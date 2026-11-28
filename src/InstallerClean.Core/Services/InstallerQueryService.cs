@@ -1529,18 +1529,19 @@ public sealed class InstallerQueryService : IInstallerQueryService
         //
         // A KEY THAT ITS ACCOUNT'S LISTS ACCOUNT FOR WITHHOLDS NO SUPERSEDED PATCH WHERE EVERY
         // NAME IN THEM IS THE CODE OF A PER-MACHINE PROGRAM, UNDER THE SYSTEM ACCOUNT, OR OF A
-        // PROGRAM THE ACCOUNT INSTALLED PER USER AND UNMANAGED, UNDER THE ACCOUNT THIS PROCESS
-        // RUNS AS. Every program those lists publish was walked or found by code, so the
+        // PROGRAM THE ACCOUNT INSTALLED PER USER, MANAGED OR NOT, UNDER THE ACCOUNT THIS
+        // PROCESS RUNS AS. Every program those lists publish was walked or found by code, so the
         // program whose records the key holds, where one does, is among them and has been
         // asked. A per-machine program, or the running account's own per-user program, whose
         // key under UserData alone has a name that is not its code is still listed by Windows
         // Installer in its own account and context, which lists its patches and answers each
-        // one's State there. A patch it holds applied then keeps its cached file through its
+        // one's State there, a managed program's from its key under Installer\Managed as well.
+        // A patch it holds applied then keeps its cached file through its
         // own claim (MergeClaim) where the walk returned it, and through the pass that asks
         // every installation about each superseded patch (ConfirmRemovableAgainstEveryProduct)
         // where it was found by code. Every other such key withholds the class: one whose lists
-        // name nothing, a managed program, a program SYSTEM installed per user, or a program of
-        // an account the process does not run as (UnreachableKeys).
+        // name nothing, a program SYSTEM installed per user, or a program of an account the
+        // process does not run as (UnreachableKeys).
         keysAccountedFor = Math.Min(keysAccountedFor, fallback.UnparseableProductKeyNames);
         var unresolvedProducts = missed.Unresolved + fallback.UnparseableProductKeyNames - keysAccountedFor;
 
@@ -6250,14 +6251,29 @@ public sealed class InstallerQueryService : IInstallerQueryService
                 continue;
             }
 
+            // A CODE THE ACCOUNT'S MANAGED LIST NAMES IS ONE MANAGED INSTALLATION, WHEREVER ELSE IT
+            // IS PUBLISHED. Windows Installer keeps one registration of a program per user: a
+            // managed installation takes over an unmanaged one, and an unmanaged one over a
+            // managed one is refused (1945). The user's own hive keeps a published key for a
+            // managed program as well, so its list names the program a second time. Read as
+            // an unmanaged installation, that name stands for one no walk returns, and the key
+            // would never be accounted for.
+            var managed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (names, _, context) in read)
+                if (context == MsiInstallContext.UserManaged)
+                    foreach (var name in names!)
+                        if (UnpackRegistryProductCode(name) is { } code)
+                            managed.Add(code);
+
             var rows = new List<(string ProductCode, string? UserSid, MsiInstallContext Context)>();
             var unnamed = 0;
             foreach (var (names, sid, context) in read)
                 foreach (var name in names!)
                     if (UnpackRegistryProductCode(name) is { } code)
                     {
-                        rows.Add((code, sid, context));
                         codes.Add(code);
+                        if (context == MsiInstallContext.UserUnmanaged && managed.Contains(code)) continue;
+                        rows.Add((code, sid, context));
                     }
                     else
                         unnamed++;
@@ -6271,7 +6287,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// <summary>
     /// What <see cref="ReadPublishedCodes"/> read: every code to ask; for each account, the
     /// installation each code in its published lists stands for, by the account and context
-    /// of the list that names it; the keys already counted as under an account whose
+    /// of the list that names it, a code its managed list names standing for the managed
+    /// installation alone; the keys already counted as under an account whose
     /// lists could not all be read; and for each account, how many names in its published
     /// lists are not a program code. The collections are null where nothing was read.
     /// </summary>
@@ -6286,8 +6303,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// account for (<see cref="EnumerationCensus.UnparseableProductKeysUnreachable"/>): those
     /// <see cref="ReadPublishedCodes"/> counted, and every such key of an account whose
     /// published lists hold a name that is not a code, or one of whose published codes has no
-    /// installation, in the account and context of the list naming it, that the walk returned
-    /// or the recovery found. A code whose own keyed answer did not
+    /// installation, in the account and context of the list naming it (a code the managed list
+    /// names, in the managed context alone), that the walk returned or the recovery found. A code whose own keyed answer did not
     /// settle (<paramref name="unsettled"/>) settles nothing, as which of its installations
     /// exist is not established.
     ///
@@ -6310,7 +6327,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// in one of two shapes: under the system account, every code they name a per-machine
     /// program's; under the account this process runs as
     /// (<see cref="FallbackRead.RunningAccount"/>), every code they name a program that
-    /// account installed per user and unmanaged. These are the keys that withhold no
+    /// account installed per user, managed or not. These are the keys that withhold no
     /// superseded patch.
     ///
     /// LISTS THAT NAME NOTHING ACCOUNT FOR NO KEY IN EITHER SHAPE. They name no program to
@@ -6321,10 +6338,11 @@ public sealed class InstallerQueryService : IInstallerQueryService
     ///
     /// ANOTHER ACCOUNT'S PER-USER PROGRAMS ACCOUNT FOR NO KEY HERE. Windows Installer lists
     /// another account's per-user unmanaged program's patches from its key under
-    /// <c>UserData</c> alone (<see cref="ListingCoversTheWalk"/>), and what it answers for such
-    /// a program whose key there has a name that is not its code is not established, so the
-    /// key withholds every superseded patch. The running account's own program's patches are
-    /// listed from its hive's published key as well. A process running as the local system is
+    /// <c>UserData</c> alone (<see cref="ListingCoversTheWalk"/>), and answers that it knows no
+    /// such program where that key has a name that is not its code, so the key withholds every
+    /// superseded patch. The running account's own unmanaged program's patches are listed from
+    /// its hive's published key as well, and its own managed program's from its key under
+    /// <c>Installer\Managed</c>. A process running as the local system is
     /// another account to every user's program: its account is the system account's, so only
     /// the per-machine shape applies to it.
     /// </summary>
@@ -6351,7 +6369,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
             else if (rows.Count > 0 && (string.Equals(account, LocalSystemAccount, StringComparison.OrdinalIgnoreCase)
                          ? rows.All(row => row.Context == MsiInstallContext.Machine)
                          : string.Equals(account, fallback.RunningAccount, StringComparison.OrdinalIgnoreCase)
-                           && rows.All(row => row.Context == MsiInstallContext.UserUnmanaged
+                           && rows.All(row => (row.Context is MsiInstallContext.UserUnmanaged or MsiInstallContext.UserManaged)
                                && string.Equals(row.UserSid, account, StringComparison.OrdinalIgnoreCase))))
                 accountedFor += keys;
         }

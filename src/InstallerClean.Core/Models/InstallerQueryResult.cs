@@ -259,15 +259,15 @@ public record InstallerQueryResult(
 /// IT WITHHOLDS THE SUPERSEDED CLASS, as the count above does, but for a key its account's
 /// published lists account for where they name at least one program and every name in them
 /// is the code of a per-machine program, under the system account, or of a program that
-/// account installed per user and unmanaged, under the account the scan runs as
+/// account installed per user, managed or not, under the account the scan runs as
 /// (<see cref="UnparseableKeysAccountedFor"/>). Such a key can hold a program's records under
 /// a name that is not its code, while Windows Installer lists the program by the code its
 /// published key carries, so every superseded patch is withheld unless every program the key
 /// could belong to has been asked about its patches. A per-machine program, or the running
 /// account's own per-user program, whose key under UserData alone is misnamed is listed by
 /// Windows Installer in its own account and context, which lists its patches and answers each
-/// one's State there, so it is asked about each superseded patch as every listed installation
-/// is.
+/// one's State there, a managed program's from its key under <c>Installer\Managed</c> as well, so
+/// it is asked about each superseded patch as every listed installation is.
 ///
 /// THE WALK-DERIVED OFFER IS WITHHELD FOR SUCH A KEY UNLESS ITS ACCOUNT'S PUBLISHED LISTS
 /// ACCOUNT FOR IT (<see cref="UnparseableProductKeysUnreachable"/>). A program's source list
@@ -590,10 +590,10 @@ public readonly record struct EnumerationCensus(
     // published lists account for them in one of two shapes, each naming at least one
     // program. Under the system account, every name in those lists is the code of a
     // per-machine program; under the account the scan runs as, every name is the code of a
-    // program that account installed per user and unmanaged. A scan running as the system
-    // account has only the first. These keys withhold neither the superseded class nor the walk-derived offer, and are
-    // the part of UnparseableProductKeyNames that InstallerQueryResult.UnaccountedProductCount
-    // does not add.
+    // program that account installed per user, managed or not. A scan running as the system
+    // account has only the first. These keys withhold neither the superseded class nor the
+    // walk-derived offer, and are the part of UnparseableProductKeyNames that
+    // InstallerQueryResult.UnaccountedProductCount does not add.
     int UnparseableKeysAccountedFor = 0)
 {
     /// <summary>
