@@ -322,6 +322,14 @@ public partial class ScanViewModel : ObservableObject
     /// </summary>
     private InHandRecoveryResult? _leftByThisScan;
 
+    /// <summary>
+    /// What the last scan put back and left in the app's own folder, as it reported it, or
+    /// null where it reported nothing: it put back and left nothing, or ended before its
+    /// put-back. A file the scan found in use is in neither. Set to null as each scan
+    /// begins, so it is the scan's own whatever that scan then came to.
+    /// </summary>
+    internal InHandRecoveryResult? RecoveryOfTheLastScan => Volatile.Read(ref _leftByThisScan);
+
     /// <summary>The line for the files in <see cref="_putBackNotYetSaid"/>, which it empties.</summary>
     private string TakePutBackLine()
     {

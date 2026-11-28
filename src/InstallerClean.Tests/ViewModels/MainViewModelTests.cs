@@ -3542,6 +3542,52 @@ public class MainViewModelTests : IDisposable
     private static string StoppedTitle(bool deleting) =>
         deleting ? Strings.Error_DeleteStoppedTitle : Strings.Error_MoveStoppedTitle;
 
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    public async Task The_finished_screen_names_a_file_as_left_in_the_apps_folder_only_where_the_rescan_left_it_there(
+        bool deleting, bool rescanPutsItBack)
+    {
+        // The batch could not put orphan1.msi back. The scan after it, which runs before
+        // the screen, puts it back or leaves it where it lies.
+        var vm = await ScannedForABatchAsync("ic-test-left-in-hand-after-the-rescan");
+        const string inHand = @"C:\Windows\Installer\InstallerClean-in-hand\0123456789abcdef0123456789abcdef";
+        const string path = @"C:\Windows\Installer\orphan1.msi";
+        FileOperationError[] failed = [new FileLeftInHand(path, inHand)];
+        if (deleting)
+            _deleteService.DeleteFilesAsync(
+                    Arg.Any<StandingCheck>(),
+                    Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+                .Returns(new DeleteResult(4, failed));
+        else
+            _moveService.MoveFilesAsync(
+                    Arg.Any<StandingCheck>(), Arg.Any<string>(),
+                    Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+                .Returns(new MoveResult(4, failed));
+        var recovery = rescanPutsItBack
+            ? new InHandRecoveryResult([path])
+            : new InHandRecoveryResult([], LeftRefused: 1, LeftForALaterScan: ["orphan1.msi"]);
+        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                call.Arg<IProgress<ScanProgressUpdate>?>()!.Report(ScanProgressUpdate.ForPutBack(recovery));
+                return Task.FromResult(ScanResultWithOrphans(1));
+            });
+
+        await RunBatch(vm, deleting);
+
+        Assert.True(vm.Completion.IsComplete);
+        FileOperationError shown = rescanPutsItBack ? new IOFailure(path) : failed[0];
+        Assert.Equal(CompletionViewModel.FormatErrorBreakdown([shown]), vm.Completion.Errors);
+        // The report carries what the batch did, not what the rescan did after it.
+        await _resultLogService.Received(1).WriteAsync(
+            Arg.Is<ResultLogEntry>(e => e != null
+                && e.Operation.Errors.Any(b => b.Category == nameof(FileLeftInHand) && b.Count == 1)),
+            Arg.Any<CancellationToken>());
+    }
+
     private async Task AssertNoServiceWasHandedABatch()
     {
         await _moveService.DidNotReceive().MoveFilesAsync(

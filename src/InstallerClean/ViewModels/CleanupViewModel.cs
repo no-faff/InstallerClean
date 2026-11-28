@@ -1188,6 +1188,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         // the "X of Y" line beneath it is what counts, and it counts the batch
         // the re-verify actually handed over rather than the one the scan found.
         OperationProgress = _operationHeading = Strings.Status_Moving;
+        _rescanRecovery = null;
         IsOperating = true;
 
         // Started with the overlay and read where the report is built, so the
@@ -1353,7 +1354,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                     // again in the sentence sending the reader to check it.
                     await ShowCardTakingReportAsync(ex.Partial.MovedCount,
                         () => _completion.ShowMoveStoppedSummary(ex.Partial.MovedCount, abortBytes,
-                            ex.Destination, ex.Partial.Errors, ClassifySpaceOutcome(destinationKind), abortCheck),
+                            ex.Destination, CardErrors(ex.Partial.Errors), ClassifySpaceOutcome(destinationKind), abortCheck),
                         () => ResultLogEntry.ForMove(preOpScan, preOpDurationMs, ex.Partial, abortBytes,
                             abortMs, destinationKind, abortCheck, firstCheck.Counts,
                             _completion.ReportRegion, _completion.ReportHost, _completion.ReportCopy,
@@ -1396,7 +1397,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                 {
                     var endedBytes = CompletedBytes(survivingFiles, result.MovedCount, result.Errors);
                     void ShowEndedCard() => _completion.ShowMoveStoppedSummary(result.MovedCount, endedBytes,
-                        dest, result.Errors, ClassifySpaceOutcome(destinationKind), reverify, reason);
+                        dest, CardErrors(result.Errors), ClassifySpaceOutcome(destinationKind), reverify, reason);
                     if (ended.EndsAsAFailure(result.MovedCount))
                         ShowEndedCard();
                     else
@@ -1443,7 +1444,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                     await ShowCardTakingReportAsync(result.MovedCount,
                         () => _completion.ShowMoveCancelledSummary(
                             result.MovedCount, survivingFiles.Count, cancelledBytes,
-                            dest, result.Errors, ClassifySpaceOutcome(destinationKind), reverify),
+                            dest, CardErrors(result.Errors), ClassifySpaceOutcome(destinationKind), reverify),
                         () => ResultLogEntry.ForMove(preOpScan, preOpDurationMs, result, cancelledBytes,
                             cancelledMs, destinationKind, reverify, firstCheck.Counts,
                             _completion.ReportRegion, _completion.ReportHost, _completion.ReportCopy));
@@ -1476,7 +1477,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             // running.
             OperationProgress = string.Empty;
             await ShowCardTakingReportAsync(movedCount,
-                () => _completion.ShowMoveSummary(movedCount, movedBytes, movedDest, result.Errors,
+                () => _completion.ShowMoveSummary(movedCount, movedBytes, movedDest, CardErrors(result.Errors),
                     ClassifySpaceOutcome(destinationKind), reverify),
                 () => ResultLogEntry.ForMove(
                     preOpScan, preOpDurationMs,
@@ -1627,6 +1628,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         // Heading before IsOperating: see the matching comment in the Move
         // path for why it carries no count.
         OperationProgress = _operationHeading = Strings.Status_Deleting;
+        _rescanRecovery = null;
         IsOperating = true;
 
         // Same span as the Move path's timer, for the same reason.
@@ -1732,7 +1734,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                 {
                     var endedBytes = CompletedBytes(survivingFiles, result.DeletedCount, result.Errors);
                     void ShowEndedCard() => _completion.ShowDeleteStoppedSummary(result.DeletedCount, endedBytes,
-                        result.Errors, reverify, reason);
+                        CardErrors(result.Errors), reverify, reason);
                     if (ended.EndsAsAFailure(result.DeletedCount))
                         ShowEndedCard();
                     else
@@ -1776,7 +1778,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                     OperationProgress = string.Empty;
                     await ShowCardTakingReportAsync(result.DeletedCount,
                         () => _completion.ShowDeleteCancelledSummary(
-                            result.DeletedCount, survivingFiles.Count, cancelledBytes, result.Errors, reverify),
+                            result.DeletedCount, survivingFiles.Count, cancelledBytes, CardErrors(result.Errors), reverify),
                         () => ResultLogEntry.ForDelete(ctx.PreOpScan, ctx.PreOpDurationMs, result, cancelledBytes,
                             cancelledMs, reverify, firstCheck.Counts,
                             _completion.ReportRegion, _completion.ReportHost, _completion.ReportCopy));
@@ -1806,7 +1808,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             // report after it.
             OperationProgress = string.Empty;
             await ShowCardTakingReportAsync(deletedCount,
-                () => _completion.ShowDeleteSummary(deletedCount, deletedBytes, result.Errors, reverify),
+                () => _completion.ShowDeleteSummary(deletedCount, deletedBytes, CardErrors(result.Errors), reverify),
                 () => ResultLogEntry.ForDelete(
                     ctx.PreOpScan, ctx.PreOpDurationMs,
                     result, deletedBytes,
@@ -2133,6 +2135,23 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
+    /// What the scan after the batch put back and left in the app's own folder, for the
+    /// finished screen's errors (<see cref="CardErrors"/>). Null from the start of each
+    /// Move and Delete until that scan has run, so a screen shown without one changes
+    /// nothing.
+    /// </summary>
+    private InHandRecoveryResult? _rescanRecovery;
+
+    /// <summary>
+    /// The errors the finished screen shows: the batch's, with each file the scan after
+    /// it put back no longer named as left in the app's folder
+    /// (<see cref="LeftInHandAfterTheRescan"/>), so the screen and the main window behind
+    /// it say the same of each file. The report carries the batch's own.
+    /// </summary>
+    private IReadOnlyList<FileOperationError> CardErrors(IReadOnlyList<FileOperationError> errors) =>
+        LeftInHandAfterTheRescan.Errors(errors, _rescanRecovery, _fs.File.Exists);
+
+    /// <summary>
     /// The refresh a Move or Delete owes the window at the end of a batch, run
     /// under a FRESH cancellation source with the overlay's Cancel button live
     /// again.
@@ -2224,6 +2243,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         try
         {
             await _scan.RefreshAsync(cts.Token, WaitsInTheHeading());
+            _rescanRecovery = _scan.RecoveryOfTheLastScan;
         }
         finally
         {
