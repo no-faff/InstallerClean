@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
 using InstallerClean.Interop.Native;
 using InstallerClean.Services;
 using InstallerClean.Tests.Helpers;
@@ -161,8 +162,11 @@ public sealed class InHandFolderTests : IDisposable
         // neither counts nor names it as a file it could not put back.
         var folder = LeaveInHand("a.msp");
         var away = Path.Combine(folder, "a.msp");
-        using var deleting = new FileStream(away, FileMode.Open, FileAccess.ReadWrite,
-            FileShare.ReadWrite | FileShare.Delete);
+        // The disposition is set through a handle opened with the right to delete, which a
+        // FileStream opened for reading and writing does not ask for.
+        using var deleting = new FileStream(away, FileMode.Open,
+            FileSystemRights.Delete | FileSystemRights.ReadData, FileShare.ReadWrite | FileShare.Delete,
+            4096, FileOptions.None);
         Assert.True(Kernel32.SetFileDispositionInfo(deleting.SafeFileHandle, Kernel32.FileDispositionInfo,
             new Kernel32.FILE_DISPOSITION_INFO { DeleteFile = 1 },
             (uint)Marshal.SizeOf<Kernel32.FILE_DISPOSITION_INFO>()));
