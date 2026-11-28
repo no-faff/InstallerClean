@@ -69,7 +69,7 @@ public sealed record InHandRecoveryResult(
     /// <summary>Never null: an absent list reads as no file left as a source.</summary>
     public IReadOnlyList<string> LeftAsSourceNames { get; init; } = LeftAsSourceNames ?? Array.Empty<string>();
 
-    /// <summary>Whether the scan put back or left any file, which its host is then told (<see cref="ScanProgressUpdate.PutBack"/>).</summary>
+    /// <summary>Whether the scan put back or left any file, which its host is then told (<see cref="Models.ScanProgressUpdate.PutBack"/>).</summary>
     public bool SaysAnything => PutBack.Count > 0 || LeftForALaterScan.Count > 0 || LeftAsSourceNames.Count > 0;
 }
 

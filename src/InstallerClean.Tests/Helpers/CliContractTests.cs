@@ -263,7 +263,7 @@ public class CliContractTests
     }
 
     [Fact]
-    public void EventId_no_two_classes_share_a_number()
+    public void EventId_no_two_classes_share_a_number_but_the_pairs_made_to()
     {
         // A DUPLICATE IS THE ONE FAULT THE TWO TESTS ABOVE CANNOT SEE, and it is
         // the likeliest: adding a class means typing a number next to a column of
@@ -280,8 +280,10 @@ public class CliContractTests
 
         //
         // The two 3006 notices share it by design, so one filter sees every update not made,
-        // and are counted as one class here. Any other pair is a fault.
-        var ids = classes.Where(c => c != CliEventClass.UpdateNotPossibleNotice)
+        // and so do the two 3009 notices, so one filter sees every file a scan left in the
+        // app's own folder; each pair is counted as one class here. Any other pair is a fault.
+        var ids = classes
+            .Where(c => c != CliEventClass.UpdateNotPossibleNotice && c != CliEventClass.ScanLeftAsSourceNotice)
             .Select(CliContract.EventIdFor).ToArray();
         var duplicated = ids.GroupBy(id => id).Where(g => g.Count() > 1).Select(g => g.Key).ToArray();
 
