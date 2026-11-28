@@ -2369,7 +2369,7 @@ Run InstallerClean again as administrator.</value></data>
   <!-- 0 = the names of the files, separated by a comma and a space. Written by the
        scan on every scan that finds such files, in the window as on the command line
        (Event ID 3009, Information). -->
-  <data name="Cli.EventLogScanLeftAsSource" xml:space="preserve"><value>Scan: left in InstallerClean's own folder inside the Installer folder files an earlier Move or Delete had left there, because a program or update was installed from them there. A scan puts them back once no record names that folder: {0}.</value></data>
+  <data name="Cli.EventLogScanLeftAsSource" xml:space="preserve"><value>Scan: left in InstallerClean's own folder inside the Installer folder files an earlier Move or Delete had left there, because a program or update was installed from them there: {0}. A scan puts them back once no record names that folder.</value></data>
   <!-- 0 = mode arg. Audit entry for a run cancelled before its scan, and for a /s
        cancelled during it, so "each /s, /d or /m run writes one summary entry" holds
        for every run, not only the ones that committed work. -->
