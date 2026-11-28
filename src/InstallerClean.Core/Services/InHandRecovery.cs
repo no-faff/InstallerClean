@@ -33,7 +33,8 @@ public interface IInHandRecovery
 /// <param name="PutBack">The files put back, each by its full path in the Installer folder.</param>
 /// <param name="LeftAsSource">
 /// Files left where they lie because a program or patch was installed from them there
-/// (<see cref="ISourceRecords"/>). They stay for good.
+/// (<see cref="ISourceRecords"/>). They stay for as long as such a record names their
+/// folder: every scan reads the records again, and puts them back once none does.
 /// </param>
 /// <param name="LeftNameTaken">Files left because another file now has their name in the Installer folder.</param>
 /// <param name="LeftRecordsUnread">Files left for this scan because the source records did not all read.</param>

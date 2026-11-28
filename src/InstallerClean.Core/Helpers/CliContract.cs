@@ -341,7 +341,8 @@ internal enum CliEventClass
     /// <summary>
     /// Notice: a scan left where they lie, in the app's own folder inside the Installer
     /// folder, files an earlier Move or Delete had left there, because a program or a patch
-    /// has been installed from them there, and leaves them for good. The entry names them.
+    /// has been installed from them there and a record still names that folder. The entry
+    /// names them. A later scan puts them back once no record names it.
     /// Written on every scan that finds them, as <see cref="ScanLeftInHandNotice"/> is, with
     /// whose Event ID it shares. INFORMATION, on the rule at
     /// <see cref="CliContract.EntryTypeFor"/>: it is true on every run for as long as that
@@ -618,7 +619,8 @@ internal static class CliContract
     /// an older version than it set out to use, and one where Ctrl+C came did not do it, so
     /// those notices are Warning. The two classes sharing 3006 differ in it, and so do the
     /// two sharing 3009: files a later scan tries again with are a run that fell short of
-    /// putting them back, and files left for good as a program's source are true on every run.
+    /// putting them back, and files left as a program's source are true on every run for as
+    /// long as its record names their folder.
     /// </summary>
     internal static EventLogEntryType EntryTypeFor(CliEventClass outcome) => outcome switch
     {

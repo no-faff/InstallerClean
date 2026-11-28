@@ -89,7 +89,8 @@ internal static class MachineContract
     /// the command line's, and once only, since the files are then back. 3009: a scan left
     /// such files where they lie, naming them, by whichever process scanned, on every scan
     /// that leaves them: one entry for the files every later scan tries again with, and one
-    /// for the files left for good as the place a program or patch was installed from. That aside, a notice never replaces the
+    /// for the files left where a program or patch was installed from them, which every scan
+    /// leaves for as long as a record names their folder. That aside, a notice never replaces the
     /// summary and never stands in for one, so counting runs means counting the summary
     /// bands and that one, and each notice repeats for as long as its own condition
     /// holds, so a machine can emit one on every run for weeks.
@@ -104,7 +105,8 @@ internal static class MachineContract
     /// where the run went on with an older version than it set out to use, or ran nothing.
     /// 3007 is Warning: the update fell short. 3008 is Information: the run fell short of
     /// nothing. 3009 is Warning for the files a later scan tries again with, which the run
-    /// fell short of putting back, and Information for the files left for good. Nothing here
+    /// fell short of putting back, and Information for the files left as a program's source.
+    /// Nothing here
     /// contradicts that: this paragraph says only that a notice is not the run's SUMMARY
     /// entry, which is what a consumer counting runs is asking.
     /// Two questions, near-identical wording, and the sense that travels between
