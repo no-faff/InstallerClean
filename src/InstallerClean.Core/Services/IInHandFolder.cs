@@ -51,7 +51,7 @@ public static class InHandFolders
     /// The folder inside the Installer folder that holds each batch's own. The scan lists
     /// only the files directly in the Installer folder, so nothing in here is ever listed.
     /// </summary>
-    public const string FolderName = "InstallerClean-in-hand";
+    public const string FolderName = "InstallerClean-temp";
 
     private const string ProbePrefix = "InstallerClean-";
     private const string ProbeSuffix = ".tmp";

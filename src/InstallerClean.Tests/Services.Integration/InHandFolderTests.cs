@@ -346,7 +346,7 @@ public sealed class InHandFolderTests : IDisposable
         var hand = new HandleInHandFolder();
         hand.BeforeTheBatchsFolderForTests = () =>
         {
-            // What a scan in another process does where it finds the in-hand folder empty.
+            // What a scan in another process does where it finds the temporary folder empty.
             if (removed++ == 0) Directory.Delete(InHand);
         };
 

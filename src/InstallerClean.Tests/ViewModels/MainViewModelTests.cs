@@ -3553,7 +3553,7 @@ public class MainViewModelTests : IDisposable
         // The batch could not put orphan1.msi back. The scan after it, which runs before
         // the screen, puts it back or leaves it where it lies.
         var vm = await ScannedForABatchAsync("ic-test-left-in-hand-after-the-rescan");
-        const string inHand = @"C:\Windows\Installer\InstallerClean-in-hand\0123456789abcdef0123456789abcdef";
+        const string inHand = @"C:\Windows\Installer\InstallerClean-temp\0123456789abcdef0123456789abcdef";
         const string path = @"C:\Windows\Installer\orphan1.msi";
         FileOperationError[] failed = [new FileLeftInHand(path, inHand)];
         if (deleting)

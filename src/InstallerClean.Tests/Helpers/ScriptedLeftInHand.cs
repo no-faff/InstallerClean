@@ -14,7 +14,7 @@ internal sealed class ScriptedLeftInHand : IInHandFolder
     private readonly Dictionary<string, HoldOutcome> _holds = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> _putBackRefusals = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>False where there is no in-hand folder, and <see cref="OpenLeft"/> answers null.</summary>
+    /// <summary>False where there is no temporary folder, and <see cref="OpenLeft"/> answers null.</summary>
     public bool HasInHandFolder { get; set; } = true;
 
     /// <summary>

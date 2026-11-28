@@ -26,7 +26,7 @@ public sealed class RegistrySourceRecordsTests
 
     private const string BatchA = "0123456789abcdef0123456789abcdef";
     private const string BatchB = "fedcba9876543210fedcba9876543210";
-    private const string InBatchA = @"C:\Windows\Installer\InstallerClean-in-hand\" + BatchA + @"\";
+    private const string InBatchA = @"C:\Windows\Installer\InstallerClean-temp\" + BatchA + @"\";
 
     private readonly RegistryTree _registry = new RegistryTree().Hive(".DEFAULT").Hive(System).Hive(Ann).Hive(Ann + "_Classes");
 
@@ -102,14 +102,14 @@ public sealed class RegistrySourceRecordsTests
 
     [Theory]
     // The folder's name in another case, and reached another way round.
-    [InlineData(@"c:\windows\installer\installerclean-in-hand\0123456789ABCDEF0123456789ABCDEF")]
-    [InlineData(@"\\localhost\C$\Windows\Installer\InstallerClean-in-hand\0123456789abcdef0123456789abcdef\")]
-    [InlineData(@"\\?\C:\Windows\Installer\InstallerClean-in-hand\0123456789abcdef0123456789abcdef\a.msi")]
-    [InlineData("file:///C:/Windows/Installer/InstallerClean-in-hand/0123456789abcdef0123456789abcdef/")]
+    [InlineData(@"c:\windows\installer\installerclean-temp\0123456789ABCDEF0123456789ABCDEF")]
+    [InlineData(@"\\localhost\C$\Windows\Installer\InstallerClean-temp\0123456789abcdef0123456789abcdef\")]
+    [InlineData(@"\\?\C:\Windows\Installer\InstallerClean-temp\0123456789abcdef0123456789abcdef\a.msi")]
+    [InlineData("file:///C:/Windows/Installer/InstallerClean-temp/0123456789abcdef0123456789abcdef/")]
     // Its short name, as a whole component.
     [InlineData(@"C:\WINDOWS\INSTAL~1\INSTAL~1\012345~1\")]
     [InlineData(@"n;1;C:\WINDOWS\INSTAL~1\INSTAL~1\012345~1")]
-    [InlineData(@"C:\Windows\Installer\InstallerClean-in-hand\012345~1\a.msi")]
+    [InlineData(@"C:\Windows\Installer\InstallerClean-temp\012345~1\a.msi")]
     public void The_folders_name_or_its_short_name_names_the_batch_however_the_path_is_spelled(string text)
     {
         _registry.Key($@"{Classes}\Products\{Product}\SourceList\Net", Text("1", text));
@@ -121,11 +121,11 @@ public sealed class RegistrySourceRecordsTests
     // The short name inside a longer component is another folder's name.
     [InlineData(@"C:\Stuff\X012345~1\")]
     [InlineData(@"C:\Stuff\012345~10\")]
-    // The in-hand folder itself, and the Installer folder, name no batch.
-    [InlineData(@"C:\Windows\Installer\InstallerClean-in-hand\")]
+    // The temporary folder itself, and the Installer folder, name no batch.
+    [InlineData(@"C:\Windows\Installer\InstallerClean-temp\")]
     [InlineData(@"C:\Windows\Installer\")]
     // A batch folder that is not one of those left.
-    [InlineData(@"C:\Windows\Installer\InstallerClean-in-hand\00000000000000000000000000000000\")]
+    [InlineData(@"C:\Windows\Installer\InstallerClean-temp\00000000000000000000000000000000\")]
     public void Text_that_does_not_hold_the_name_names_nothing(string text)
     {
         _registry.Key($@"{Classes}\Products\{Product}\SourceList\Net", Text("1", text));
@@ -160,7 +160,7 @@ public sealed class RegistrySourceRecordsTests
         _registry
             .Key($@"{Classes}\Products\{Product}\SourceList\Net", Text("1", InBatchA))
             .Key($@"{UserData}\{System}\Products\{Product}\InstallProperties",
-                Text("InstallSource", @"D:\InstallerClean-in-hand\" + BatchB));
+                Text("InstallSource", @"D:\InstallerClean-temp\" + BatchB));
 
         Assert.Equal([BatchA, BatchB], Read().Named!.OrderBy(n => n, StringComparer.Ordinal));
     }
@@ -243,7 +243,7 @@ public sealed class RegistrySourceRecordsTests
         // under HKLM and names batch A, and the machine's own list names batch B.
         _registry
             .Key($@"{UserData}\{Bob}\Products\{Product}\InstallProperties", Text("InstallSource", InBatchA))
-            .Key($@"{Classes}\Patches\{Patch}\SourceList\Net", Text("1", @"C:\Windows\Installer\InstallerClean-in-hand\" + BatchB));
+            .Key($@"{Classes}\Patches\{Patch}\SourceList\Net", Text("1", @"C:\Windows\Installer\InstallerClean-temp\" + BatchB));
 
         var read = Read();
 

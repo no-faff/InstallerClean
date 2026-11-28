@@ -21,10 +21,10 @@ internal sealed class HandleInHandFolder : IInHandFolder
     private const int STATUS_FILE_DELETED = unchecked((int)0xC0000123);
 
     /// <summary>
-    /// How many times <see cref="OpenBatch"/> makes the in-hand folder and the batch's
+    /// How many times <see cref="OpenBatch"/> makes the temporary folder and the batch's
     /// folder inside it, and how long it waits between two tries.
     ///
-    /// A SCAN IN ANOTHER PROCESS REMOVES THE IN-HAND FOLDER WHERE IT FINDS IT EMPTY
+    /// A SCAN IN ANOTHER PROCESS REMOVES THE TEMPORARY FOLDER WHERE IT FINDS IT EMPTY
     /// (<see cref="OpenLeft"/>), and can find it so between this making it and this
     /// making the batch's folder inside it. The batch's folder then fails to be made, for
     /// no reason of the batch's own, and both are made again.
@@ -33,7 +33,7 @@ internal sealed class HandleInHandFolder : IInHandFolder
     private static readonly TimeSpan BetweenOpenBatchTries = Durations.FromMilliseconds(15);
 
     /// <summary>
-    /// Null in the app. A test sets it to act between the opening of the in-hand folder and
+    /// Null in the app. A test sets it to act between the opening of the temporary folder and
     /// the making of the batch's folder inside it, as a scan in another process can.
     /// </summary>
     internal Action? BeforeTheBatchsFolderForTests { get; set; }
@@ -67,7 +67,7 @@ internal sealed class HandleInHandFolder : IInHandFolder
 
     /// <summary>
     /// One try at <see cref="OpenBatch"/>'s two folders. <paramref name="removedMeanwhile"/>
-    /// is true where it failed because the in-hand folder went, or was going, under it.
+    /// is true where it failed because the temporary folder went, or was going, under it.
     /// </summary>
     private static Batch? TryOpenBatch(
         SafeFileHandle installer, string installerFolder, Action? beforeTheBatchsFolder,
@@ -204,7 +204,7 @@ internal sealed class HandleInHandFolder : IInHandFolder
             using var folder = DirectoryGuard.OpenChildFolderNoFollow(_inHand, file.Batch);
             if (folder is null) return new FileHold(HoldOutcome.Gone);
 
-            // Opened relative to the batch's folder, itself opened relative to the in-hand
+            // Opened relative to the batch's folder, itself opened relative to the temporary
             // folder, so the file held is the one that was listed, whatever any path names
             // by now. Renaming needs the right to delete and nothing more.
             var handle = DirectoryGuard.OpenChildFileAlone(folder, file.Name, HoldAccess, out var status);

@@ -19,7 +19,7 @@ public interface IInHandRecovery
 {
     /// <summary>
     /// Puts back what earlier batches left under <paramref name="installerFolder"/> and
-    /// answers what it did. Where there is no in-hand folder it answers
+    /// answers what it did. Where there is no temporary folder it answers
     /// <see cref="InHandRecoveryResult.None"/> having read nothing else. It throws only
     /// for a cancel of <paramref name="cancellationToken"/>.
     ///
