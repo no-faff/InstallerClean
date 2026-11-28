@@ -3,6 +3,8 @@ using InstallerClean.Models;
 using InstallerClean.Services;
 
 using AccountCode = InstallerClean.Services.InstallerQueryService.AccountCode;
+using AdvertisedListKey = InstallerClean.Services.InstallerQueryService.AdvertisedListKey;
+using AdvertisedPatchesSource = InstallerClean.Services.InstallerQueryService.AdvertisedPatchesSource;
 using EstablishedPatchReach = InstallerClean.Services.InstallerQueryService.EstablishedPatchReach;
 using RegistryPackageRecord = InstallerClean.Services.InstallerQueryService.RegistryPackageRecord;
 using RegistryProductEntry = InstallerClean.Services.InstallerQueryService.RegistryProductEntry;
@@ -143,8 +145,8 @@ public class InstallerQueryServiceShortProgramTests
             listings: new() { [new AccountCode(MachineAccount, Short)] = [OtherPatch, ThirdPatch] },
             advertised: new()
             {
-                [new AccountCode(MachineAccount, Listed)] = [],
-                [new AccountCode(MachineAccount, Short)] = advertised,
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Listed)] = [],
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Short)] = advertised,
             }));
 
         AssertCounted(result, unsettled);
@@ -291,7 +293,7 @@ public class InstallerQueryServiceShortProgramTests
 
         var result = await Scan(msi, Fallback(
             listings: new() { [new AccountCode(OwnerAccount, Short)] = [OtherPatch, ThirdPatch] },
-            advertised: new() { [new AccountCode(OwnerAccount, Short)] = advertised },
+            advertised: new() { [new AdvertisedListKey(AdvertisedPatchesSource.RunningAccountHive, OwnerAccount, Short)] = advertised },
             runningAccount: OwnerAccount));
 
         AssertCounted(result, unsettled);
@@ -314,21 +316,33 @@ public class InstallerQueryServiceShortProgramTests
 
         var result = await Scan(msi, Fallback(
             listings: new() { [new AccountCode(OwnerAccount, Short)] = [OtherPatch, ThirdPatch] },
-            advertised: advertisedUnder is null ? new() : new() { [new AccountCode(advertisedUnder, Short)] = [] },
+            advertised: advertisedUnder is null
+                ? new()
+                : new() { [new AdvertisedListKey(AdvertisedPatchesSource.Machine, advertisedUnder, Short)] = [] },
             runningAccount: OwnerAccount));
 
         AssertCounted(result, unsettled: 1);
     }
 
     /// <summary>
-    /// A per-user managed program's short patch list. No listing stands in for the patches
-    /// Windows did not return for a managed installation, whoever the scan runs as.
+    /// A per-user managed program's short patch list, beside a listing under its account
+    /// naming every patch the list returned. Windows Installer lists a managed
+    /// installation's patches from the machine's <c>Installer\Managed</c> key beside
+    /// <c>UserData</c>, whoever the scan runs as, so the listing stands in only where the
+    /// managed list names nothing the listing leaves out. The managed list names the
+    /// patches given, or was not read where they are null.
     /// </summary>
     [Theory]
-    [InlineData(OtherAccount)]
-    [InlineData(OwnerAccount)]
-    public async Task A_per_user_managed_programs_short_patch_list_holds_every_superseded_patch_whatever_its_listing_names(
-        string runningAs)
+    [InlineData(new string[0], OtherAccount, 0)]
+    [InlineData(new[] { OtherPatch }, OtherAccount, 0)]
+    [InlineData(new[] { OtherPatch, ThirdPatch }, OwnerAccount, 0)]
+    [InlineData(new string[0], null, 0)]
+    [InlineData(new[] { OtherPatch, AdvertisedOnly }, OtherAccount, 1)]
+    [InlineData(new[] { AdvertisedOnly }, OwnerAccount, 1)]
+    [InlineData(null, OtherAccount, 1)]
+    [InlineData(null, OwnerAccount, 1)]
+    public async Task A_per_user_managed_programs_short_patch_list_holds_every_superseded_patch_where_its_managed_list_names_a_patch_its_listing_leaves_out(
+        string[]? advertised, string? runningAs, int unsettled)
     {
         var msi = PerUserMachine(MsiInstallContext.UserManaged);
         msi.AddPatch(Short, OtherPatch, OtherPatchFile, state: "1", uninstallable: "0");
@@ -336,8 +350,55 @@ public class InstallerQueryServiceShortProgramTests
 
         var result = await Scan(msi, Fallback(
             listings: new() { [new AccountCode(OwnerAccount, Short)] = [OtherPatch, ThirdPatch] },
-            advertised: new() { [new AccountCode(OwnerAccount, Short)] = [] },
+            advertised: new() { [new AdvertisedListKey(AdvertisedPatchesSource.Managed, OwnerAccount, Short)] = advertised },
             runningAccount: runningAs));
+
+        AssertCounted(result, unsettled);
+    }
+
+    /// <summary>
+    /// The same program where no managed list was read for it: the reads stopped before it,
+    /// or the only list read was another source's, which is not the list Windows Installer
+    /// reads beside <c>UserData</c> for a managed installation.
+    /// </summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData(nameof(AdvertisedPatchesSource.RunningAccountHive))]
+    [InlineData(nameof(AdvertisedPatchesSource.Machine))]
+    public async Task A_per_user_managed_programs_short_patch_list_holds_every_superseded_patch_where_no_managed_list_was_read_for_it(
+        string? readFrom)
+    {
+        var msi = PerUserMachine(MsiInstallContext.UserManaged);
+        msi.AddPatch(Short, OtherPatch, OtherPatchFile, state: "1", uninstallable: "0");
+        msi.PatchRowsFailFrom[Short] = 1;
+
+        var result = await Scan(msi, Fallback(
+            listings: new() { [new AccountCode(OwnerAccount, Short)] = [OtherPatch, ThirdPatch] },
+            advertised: readFrom is { } source
+                ? new() { [new AdvertisedListKey(Enum.Parse<AdvertisedPatchesSource>(source), OwnerAccount, Short)] = [] }
+                : new(),
+            runningAccount: OwnerAccount));
+
+        AssertCounted(result, unsettled: 1);
+    }
+
+    /// <summary>
+    /// A managed installation under the local system's account is not an account whose
+    /// managed key is named, so its listing answers for nothing.
+    /// </summary>
+    [Fact]
+    public async Task A_per_user_managed_program_under_the_local_systems_account_holds_every_superseded_patch_whatever_its_managed_list_names()
+    {
+        var msi = Machine();
+        msi.WalkInstances[Short] = (MachineAccount, MsiInstallContext.UserManaged);
+        msi.KeyedInstances[Short] = [(MachineAccount, MsiInstallContext.UserManaged)];
+        msi.AddPatch(Short, OtherPatch, OtherPatchFile, state: "1", uninstallable: "0");
+        msi.PatchRowsFailFrom[Short] = 1;
+
+        var result = await Scan(msi, Fallback(
+            listings: new() { [new AccountCode(MachineAccount, Short)] = [OtherPatch, ThirdPatch] },
+            advertised: new() { [new AdvertisedListKey(AdvertisedPatchesSource.Managed, MachineAccount, Short)] = [] },
+            runningAccount: OwnerAccount));
 
         AssertCounted(result, unsettled: 1);
     }
@@ -567,11 +628,11 @@ public class InstallerQueryServiceShortProgramTests
 
         var result = await Scan(msi, RecoveredProgramsKey(MachineAccount, [Superseded, OtherPatch]) with
         {
-            AdvertisedPatches = new Dictionary<AccountCode, IReadOnlyCollection<string>?>
+            AdvertisedPatches = new Dictionary<AdvertisedListKey, IReadOnlyCollection<string>?>
             {
-                [new AccountCode(MachineAccount, Listed)] = [],
-                [new AccountCode(MachineAccount, Short)] = [],
-                [new AccountCode(MachineAccount, Recovered)] = advertised,
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Listed)] = [],
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Short)] = [],
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Recovered)] = advertised,
             },
         });
 
@@ -675,17 +736,17 @@ public class InstallerQueryServiceShortProgramTests
     /// <summary>
     /// The same, with <see cref="Recovered"/> installed per user under
     /// <see cref="OwnerAccount"/>, whose product key sits under that account. Where the
-    /// installation is unmanaged and the read fails, the registry's zero covers the patch
-    /// where the program's own listing names it. A managed installation's patch is not
-    /// answered for, and holds the superseded patch back whatever the listing names.
+    /// installation is managed or not and the read fails, the registry's zero covers the
+    /// patch where the program's own listing names it.
     /// </summary>
     [Theory]
     [InlineData(true, new[] { Superseded, OtherPatch }, MsiInstallContext.UserUnmanaged, false)]
     [InlineData(true, new[] { Superseded }, MsiInstallContext.UserUnmanaged, true)]
-    [InlineData(true, new[] { Superseded, OtherPatch }, MsiInstallContext.UserManaged, true)]
+    [InlineData(true, new[] { Superseded, OtherPatch }, MsiInstallContext.UserManaged, false)]
+    [InlineData(true, new[] { Superseded }, MsiInstallContext.UserManaged, true)]
     [InlineData(false, new[] { Superseded, OtherPatch }, MsiInstallContext.UserUnmanaged, false)]
     [InlineData(false, new[] { Superseded, OtherPatch }, MsiInstallContext.UserManaged, false)]
-    public async Task A_per_user_recovered_programs_patch_whose_uninstallable_read_fails_holds_the_superseded_one_unless_it_is_unmanaged_and_its_own_listing_names_that_patch(
+    public async Task A_per_user_recovered_programs_patch_whose_uninstallable_read_fails_holds_the_superseded_one_unless_its_own_listing_names_that_patch(
         bool readFails, string[] listing, MsiInstallContext context, bool withheld)
     {
         var msi = RecoveredHolder(otherPatchUninstallable: readFails ? "1" : "0");
@@ -706,8 +767,11 @@ public class InstallerQueryServiceShortProgramTests
     /// and the registry's reading stands. For the running account's own, it stands only
     /// where that account's advertised key lists no patch the listing leaves out, and not
     /// where that key has no entry or was not read. A process running as the local system is
-    /// another account to every user's installation. Where the scan does not know which
-    /// account it runs as, and for a managed installation, the superseded patch is held back.
+    /// another account to every user's installation. For a managed installation it stands
+    /// where the account's managed advertised key lists no patch the listing leaves out,
+    /// whoever the scan runs as, and not where that key has no entry. Where the scan does not
+    /// know which account it runs as, an unmanaged installation's superseded patch is held
+    /// back.
     /// </summary>
     [Theory]
     [InlineData(MsiInstallContext.UserUnmanaged, OtherAccount, false, null, true, false)]
@@ -726,6 +790,10 @@ public class InstallerQueryServiceShortProgramTests
     [InlineData(MsiInstallContext.UserUnmanaged, MachineAccount, false, null, false, false)]
     [InlineData(MsiInstallContext.UserManaged, OtherAccount, false, null, true, true)]
     [InlineData(MsiInstallContext.UserManaged, OtherAccount, false, null, false, true)]
+    [InlineData(MsiInstallContext.UserManaged, OtherAccount, true, new string[0], true, false)]
+    [InlineData(MsiInstallContext.UserManaged, OtherAccount, true, new string[0], false, false)]
+    [InlineData(MsiInstallContext.UserManaged, null, true, new string[0], true, false)]
+    [InlineData(MsiInstallContext.UserManaged, OwnerAccount, true, new[] { AdvertisedOnly }, true, true)]
     public async Task A_per_user_recovered_programs_patch_list_Windows_refuses_holds_the_superseded_one_unless_its_own_listing_is_all_Windows_Installer_reads(
         MsiInstallContext context, string? runningAs, bool advertisedHasAnEntry, string[]? advertised,
         bool beforeAnyRow, bool withheld)
@@ -735,8 +803,13 @@ public class InstallerQueryServiceShortProgramTests
         if (beforeAnyRow) msi.PatchEnumResult[Recovered] = AccessDenied;
         else msi.PatchRowResult[(Recovered, 1)] = AccessDenied;
 
-        var lists = new Dictionary<AccountCode, IReadOnlyCollection<string>?>();
-        if (advertisedHasAnEntry) lists[new AccountCode(OwnerAccount, Recovered)] = advertised;
+        var lists = new Dictionary<AdvertisedListKey, IReadOnlyCollection<string>?>();
+        if (advertisedHasAnEntry)
+            lists[new AdvertisedListKey(
+                context == MsiInstallContext.UserManaged
+                    ? AdvertisedPatchesSource.Managed
+                    : AdvertisedPatchesSource.RunningAccountHive,
+                OwnerAccount, Recovered)] = advertised;
 
         var result = await Scan(msi, RecoveredProgramsKey(OwnerAccount, [Superseded, OtherPatch]) with
         {
@@ -805,16 +878,15 @@ public class InstallerQueryServiceShortProgramTests
     /// <summary>
     /// The same, with <see cref="Listed"/> installed per user under
     /// <see cref="OwnerAccount"/>, and its listing under that account naming every patch.
-    /// Where the installation is unmanaged and the read fails, the registry's zero covers
-    /// the patch and the superseded patch is offered. A managed installation's patch is not
-    /// answered for, and holds it back.
+    /// Where the read fails, the registry's zero covers the patch and the superseded patch
+    /// is offered, for a managed installation and an unmanaged one alike.
     /// </summary>
     [Theory]
     [InlineData(true, MsiInstallContext.UserUnmanaged, false)]
-    [InlineData(true, MsiInstallContext.UserManaged, true)]
+    [InlineData(true, MsiInstallContext.UserManaged, false)]
     [InlineData(false, MsiInstallContext.UserUnmanaged, false)]
     [InlineData(false, MsiInstallContext.UserManaged, false)]
-    public async Task A_per_user_listed_programs_patch_whose_uninstallable_read_fails_holds_the_superseded_one_unless_it_is_unmanaged_and_its_own_listing_names_that_patch(
+    public async Task A_per_user_listed_programs_patch_whose_uninstallable_read_fails_offers_the_superseded_one_where_its_own_listing_names_that_patch(
         bool readFails, MsiInstallContext context, bool withheld)
     {
         var msi = Machine();
@@ -861,11 +933,12 @@ public class InstallerQueryServiceShortProgramTests
     [InlineData(MsiInstallContext.UserUnmanaged, OwnerAccount, MsiInstallContext.UserUnmanaged, OtherAccount, false)]
     [InlineData(MsiInstallContext.UserUnmanaged, null, MsiInstallContext.UserUnmanaged, OwnerAccount, false)]
     [InlineData(MsiInstallContext.UserUnmanaged, MachineAccount, MsiInstallContext.UserUnmanaged, MachineAccount, false)]
-    [InlineData(MsiInstallContext.UserManaged, OwnerAccount, MsiInstallContext.UserManaged, OwnerAccount, false)]
+    [InlineData(MsiInstallContext.UserManaged, OwnerAccount, MsiInstallContext.UserManaged, OwnerAccount, true)]
+    [InlineData(MsiInstallContext.UserManaged, OwnerAccount, MsiInstallContext.UserManaged, OtherAccount, false)]
     [InlineData(MsiInstallContext.UserManaged, OwnerAccount, MsiInstallContext.UserUnmanaged, OwnerAccount, false)]
     [InlineData(MsiInstallContext.UserUnmanaged, null, MsiInstallContext.Machine, MachineAccount, false)]
     [InlineData(MsiInstallContext.Machine, OwnerAccount, MsiInstallContext.UserUnmanaged, OwnerAccount, false)]
-    public void Only_a_per_machine_or_per_user_unmanaged_pairings_own_listing_answers_for_a_patch_Windows_Installer_gave_no_answer_for(
+    public void Only_a_pairings_own_listing_in_its_own_context_answers_for_a_patch_Windows_Installer_gave_no_answer_for(
         MsiInstallContext installationContext, string? patchSid, MsiInstallContext patchContext,
         string listedUnder, bool answers)
     {
@@ -889,9 +962,10 @@ public class InstallerQueryServiceShortProgramTests
     [InlineData(null, MsiInstallContext.UserUnmanaged, false)]
     [InlineData(MachineAccount, MsiInstallContext.UserUnmanaged, false)]
     [InlineData(@"S-1-5-21-1\..\S-1-5-18", MsiInstallContext.UserUnmanaged, false)]
-    [InlineData(OwnerAccount, MsiInstallContext.UserManaged, false)]
+    [InlineData(OwnerAccount, MsiInstallContext.UserManaged, true)]
     [InlineData(null, MsiInstallContext.UserManaged, false)]
-    public void The_registry_holds_the_Uninstallable_of_a_per_machine_pairing_and_of_a_per_user_unmanaged_one(
+    [InlineData(MachineAccount, MsiInstallContext.UserManaged, false)]
+    public void The_registry_holds_the_Uninstallable_of_a_per_machine_pairing_and_of_a_per_user_one(
         string? patchSid, MsiInstallContext patchContext, bool isTheSource) =>
         Assert.Equal(isTheSource, InstallerQueryService.RegistryValueIsTheSource(patchSid, patchContext));
 
@@ -905,16 +979,25 @@ public class InstallerQueryServiceShortProgramTests
     public void A_listing_stands_in_only_where_the_advertised_key_lists_no_patch_it_leaves_out(
         string[]? advertised, string[]? listed, bool stands)
     {
-        var advertisedPatches = new Dictionary<AccountCode, IReadOnlyCollection<string>?>
+        var advertisedPatches = new Dictionary<AdvertisedListKey, IReadOnlyCollection<string>?>
         {
-            [new AccountCode(MachineAccount, Listed)] = advertised?.Select(code => code.ToLowerInvariant()).ToArray(),
+            [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Listed)] =
+                advertised?.Select(code => code.ToLowerInvariant()).ToArray(),
         };
 
         Assert.Equal(stands, InstallerQueryService.AdvertisedPatchesListed(
-            advertisedPatches, MachineAccount.ToLowerInvariant(), Listed, listed));
-        Assert.False(InstallerQueryService.AdvertisedPatchesListed(advertisedPatches, MachineAccount, Short, listed));
-        Assert.False(InstallerQueryService.AdvertisedPatchesListed(advertisedPatches, OwnerAccount, Listed, listed));
-        Assert.False(InstallerQueryService.AdvertisedPatchesListed(null, MachineAccount, Listed, listed));
+            advertisedPatches, AdvertisedPatchesSource.Machine, MachineAccount.ToLowerInvariant(), Listed, listed));
+        Assert.False(InstallerQueryService.AdvertisedPatchesListed(
+            advertisedPatches, AdvertisedPatchesSource.Machine, MachineAccount, Short, listed));
+        Assert.False(InstallerQueryService.AdvertisedPatchesListed(
+            advertisedPatches, AdvertisedPatchesSource.Machine, OwnerAccount, Listed, listed));
+        // A list read from one source is not the list another source holds.
+        Assert.False(InstallerQueryService.AdvertisedPatchesListed(
+            advertisedPatches, AdvertisedPatchesSource.Managed, MachineAccount, Listed, listed));
+        Assert.False(InstallerQueryService.AdvertisedPatchesListed(
+            advertisedPatches, AdvertisedPatchesSource.RunningAccountHive, MachineAccount, Listed, listed));
+        Assert.False(InstallerQueryService.AdvertisedPatchesListed(
+            null, AdvertisedPatchesSource.Machine, MachineAccount, Listed, listed));
     }
 
     /// <summary>
@@ -940,17 +1023,31 @@ public class InstallerQueryServiceShortProgramTests
     [InlineData(MsiInstallContext.UserUnmanaged, OwnerAccount, OwnerAccount, null, false)]
     [InlineData(MsiInstallContext.UserUnmanaged, MachineAccount, OtherAccount, new string[0], false)]
     [InlineData(MsiInstallContext.UserUnmanaged, null, OtherAccount, new string[0], false)]
-    [InlineData(MsiInstallContext.UserManaged, OwnerAccount, OtherAccount, new string[0], false)]
-    [InlineData(MsiInstallContext.UserManaged, OwnerAccount, OwnerAccount, new string[0], false)]
+    [InlineData(MsiInstallContext.UserManaged, OwnerAccount, OtherAccount, new string[0], true)]
+    [InlineData(MsiInstallContext.UserManaged, OwnerAccount, OwnerAccount, new string[0], true)]
+    [InlineData(MsiInstallContext.UserManaged, OwnerAccount, null, new[] { OtherPatch }, true)]
+    [InlineData(MsiInstallContext.UserManaged, OwnerAccount, OtherAccount, new[] { AdvertisedOnly }, false)]
+    [InlineData(MsiInstallContext.UserManaged, OwnerAccount, OwnerAccount, new[] { AdvertisedOnly }, false)]
+    [InlineData(MsiInstallContext.UserManaged, OwnerAccount, OtherAccount, null, false)]
+    [InlineData(MsiInstallContext.UserManaged, OwnerAccount, MachineAccount, new string[0], true)]
+    [InlineData(MsiInstallContext.UserManaged, MachineAccount, OtherAccount, new string[0], false)]
+    [InlineData(MsiInstallContext.UserManaged, null, OtherAccount, new string[0], false)]
     public void A_listing_is_all_Windows_Installer_reads_only_for_the_contexts_and_accounts_whose_keys_are_established(
         MsiInstallContext context, string? account, string? runningAs, string[]? advertised, bool covers)
     {
         var fallback = new InstallerQueryService.FallbackRead(0, 0,
             AdvertisedPatches: account is null
                 ? null
-                : new Dictionary<AccountCode, IReadOnlyCollection<string>?>
+                : new Dictionary<AdvertisedListKey, IReadOnlyCollection<string>?>
                 {
-                    [new AccountCode(account, Listed)] = advertised,
+                    [new AdvertisedListKey(
+                        context switch
+                        {
+                            MsiInstallContext.Machine => AdvertisedPatchesSource.Machine,
+                            MsiInstallContext.UserManaged => AdvertisedPatchesSource.Managed,
+                            _ => AdvertisedPatchesSource.RunningAccountHive,
+                        },
+                        account, Listed)] = advertised,
                 },
             RunningAccount: runningAs);
 
@@ -1175,7 +1272,7 @@ public class InstallerQueryServiceShortProgramTests
         RegistryProductEntry[]? productEntries = null,
         Dictionary<string, IReadOnlyCollection<string>>? heldCodes = null,
         Dictionary<AccountCode, IReadOnlyCollection<string>>? readAsZero = null,
-        Dictionary<AccountCode, IReadOnlyCollection<string>?>? advertised = null,
+        Dictionary<AdvertisedListKey, IReadOnlyCollection<string>?>? advertised = null,
         string? runningAccount = null)
     {
         registryCodes ??= [Listed, Short];
@@ -1208,7 +1305,8 @@ public class InstallerQueryServiceShortProgramTests
                 .Where(entry => !string.Equals(entry.Key.Code, removablePatchOn, StringComparison.OrdinalIgnoreCase))
                 .ToDictionary(entry => entry.Key, entry => entry.Value),
             AdvertisedPatches: advertised ?? registryCodes.ToDictionary(
-                code => new AccountCode(MachineAccount, code), IReadOnlyCollection<string>? (_) => []),
+                code => new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, code),
+                IReadOnlyCollection<string>? (_) => []),
             RunningAccount: runningAccount);
     }
 

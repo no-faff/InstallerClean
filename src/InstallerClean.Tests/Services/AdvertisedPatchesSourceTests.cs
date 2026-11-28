@@ -28,15 +28,25 @@ public class AdvertisedPatchesSourceTests
     [InlineData("s-1-5-21-1111111111-2222222222-3333333333-1002", MsiInstallContext.UserUnmanaged, Owner, nameof(Source.RunningAccountHive))]
     [InlineData(Other, MsiInstallContext.UserUnmanaged, Owner, nameof(Source.None))]
     [InlineData(Owner, MsiInstallContext.UserUnmanaged, LocalSystem, nameof(Source.None))]
-    // Not established: the local system's account per user, an unread running account,
-    // a managed installation, no account.
+    // Per user, managed: the machine's managed key for the installation's account, whoever
+    // the process runs as, the running account or not, or none read.
+    [InlineData(Owner, MsiInstallContext.UserManaged, Owner, nameof(Source.Managed))]
+    [InlineData(Other, MsiInstallContext.UserManaged, Owner, nameof(Source.Managed))]
+    [InlineData(Owner, MsiInstallContext.UserManaged, null, nameof(Source.Managed))]
+    [InlineData(Owner, MsiInstallContext.UserManaged, LocalSystem, nameof(Source.Managed))]
+    // Not established: the local system's account per user, an unread running account
+    // for an unmanaged installation, a managed installation under the local system's
+    // account or one not spelled as an account (a lower-case "s-" included), no account.
     [InlineData(LocalSystem, MsiInstallContext.UserUnmanaged, Owner, nameof(Source.Unestablished))]
     [InlineData(LocalSystem, MsiInstallContext.UserUnmanaged, LocalSystem, nameof(Source.Unestablished))]
     [InlineData(Owner, MsiInstallContext.UserUnmanaged, null, nameof(Source.Unestablished))]
     [InlineData("s-1-5-21-1111111111-2222222222-3333333333-1002", MsiInstallContext.UserUnmanaged, "s-1-5-21-1111111111-2222222222-3333333333-1002", nameof(Source.Unestablished))]
     [InlineData(Owner, MsiInstallContext.Machine, LocalSystem, nameof(Source.Unestablished))]
-    [InlineData(Owner, MsiInstallContext.UserManaged, Owner, nameof(Source.Unestablished))]
-    [InlineData(Other, MsiInstallContext.UserManaged, Owner, nameof(Source.Unestablished))]
+    [InlineData(LocalSystem, MsiInstallContext.UserManaged, Owner, nameof(Source.Unestablished))]
+    [InlineData(LocalSystem, MsiInstallContext.UserManaged, LocalSystem, nameof(Source.Unestablished))]
+    [InlineData("s-1-5-21-1111111111-2222222222-3333333333-1002", MsiInstallContext.UserManaged, Owner, nameof(Source.Unestablished))]
+    [InlineData(null, MsiInstallContext.UserManaged, Owner, nameof(Source.Unestablished))]
+    [InlineData("S-1-5-21-1\\..\\S-1-5-18", MsiInstallContext.UserManaged, Owner, nameof(Source.Unestablished))]
     [InlineData(null, MsiInstallContext.Machine, Owner, nameof(Source.Unestablished))]
     [InlineData(null, MsiInstallContext.UserUnmanaged, Owner, nameof(Source.Unestablished))]
     public void Each_installation_is_answered_from_the_keys_its_context_and_account_name(

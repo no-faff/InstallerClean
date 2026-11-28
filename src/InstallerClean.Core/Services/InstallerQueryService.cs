@@ -226,9 +226,10 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// </param>
     /// <param name="AdvertisedPatches">
     /// The patch codes a product's advertised key lists as values of its <c>Patches</c> key
-    /// (<see cref="ReadAdvertisedPatches"/>), keyed as <see cref="PatchListings"/> is, read
-    /// from each key <see cref="AdvertisedPatchesSourceFor"/> names for the product key's
-    /// account (<see cref="ReadEveryAdvertisedPatchList"/>). An entry is null where the list
+    /// (<see cref="ReadAdvertisedPatches"/>), read from each key
+    /// <see cref="AdvertisedPatchesSourceFor"/> names for the product key's account
+    /// (<see cref="ReadEveryAdvertisedPatchList"/>) and keyed by that source beside the
+    /// account and product <see cref="PatchListings"/> is keyed by. An entry is null where the list
     /// was not read, and a product has no entry where the reads stopped before it; both
     /// hold (<see cref="AdvertisedPatchesListed"/>). A product key under an account no key
     /// is named for has no entry. Null where the caller supplied no reader.
@@ -278,7 +279,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
         IReadOnlyList<RegistryProductEntry>? ProductEntries = null,
         int PatchListFailures = 0,
         IReadOnlyDictionary<AccountCode, IReadOnlyCollection<string>>? PatchesReadAsZero = null,
-        IReadOnlyDictionary<AccountCode, IReadOnlyCollection<string>?>? AdvertisedPatches = null,
+        IReadOnlyDictionary<AdvertisedListKey, IReadOnlyCollection<string>?>? AdvertisedPatches = null,
         string? RunningAccount = null,
         IReadOnlyDictionary<string, IReadOnlyCollection<string>>? PatchKeys = null,
         IReadOnlyDictionary<string, int>? UnparseableProductKeysByAccount = null)
@@ -347,6 +348,18 @@ public sealed class InstallerQueryService : IInstallerQueryService
         public override int GetHashCode() => HashCode.Combine(
             StringComparer.OrdinalIgnoreCase.GetHashCode(Account),
             StringComparer.OrdinalIgnoreCase.GetHashCode(Code));
+    }
+
+    /// <summary>
+    /// A product's advertised patch list under one <c>UserData</c> account, read from one
+    /// <see cref="AdvertisedPatchesSource"/>. The account and the code compare without case.
+    /// One account's product can have an advertised key in more than one source, so the
+    /// source is part of the key.
+    /// </summary>
+    internal readonly record struct AdvertisedListKey(AdvertisedPatchesSource Source, AccountCode Product)
+    {
+        public AdvertisedListKey(AdvertisedPatchesSource source, string account, string code)
+            : this(source, new AccountCode(account, code)) { }
     }
 
     /// <summary>
@@ -753,8 +766,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
 
     /// <summary>
     /// A constructor for a graph that does not say which account the process runs as. The
-    /// registry fallback then names no running account, and no per-user installation's
-    /// listing stands in for its patch list (<see cref="ListingCoversTheWalk"/>).
+    /// registry fallback then names no running account, and no per-user unmanaged
+    /// installation's listing stands in for its patch list (<see cref="ListingCoversTheWalk"/>).
     /// </summary>
     public InstallerQueryService(IMsiApi msi, IPackageIdentityReader identityReader)
         : this(msi, ReadRegistryFallback, null, identityReader, RegistryProductLists.Instance) { }
@@ -1834,10 +1847,9 @@ public sealed class InstallerQueryService : IInstallerQueryService
     ///
     /// A LISTING STANDS IN FOR A SHORT ENUMERATION ONLY WHERE IT IS ALL WINDOWS INSTALLER'S
     /// OWN PATCH LIST READS (<see cref="ListingCoversTheWalk"/>): for a per-machine
-    /// installation, and a per-user unmanaged one of the account this process runs as,
-    /// where its advertised key lists no patch the listing leaves out; and for a per-user
-    /// unmanaged installation of any other account. A per-user managed installation's
-    /// listing answers for nothing here.
+    /// installation, a per-user managed one, and a per-user unmanaged one of the account
+    /// this process runs as, where its advertised key lists no patch the listing leaves
+    /// out; and for a per-user unmanaged installation of any other account.
     ///
     /// A LISTING THAT LEAVES OUT A PATCH THE ENUMERATION RETURNED IS NOT THE WHOLE
     /// REGISTRATION, and nor is a product key with no <c>Patches</c> key, which says the
@@ -4075,7 +4087,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
         var packageRecords = new List<RegistryPackageRecord>();
         var patchListings = new Dictionary<AccountCode, IReadOnlyCollection<string>>();
         var patchesReadAsZero = new Dictionary<AccountCode, IReadOnlyCollection<string>>();
-        var advertisedPatches = new Dictionary<AccountCode, IReadOnlyCollection<string>?>();
+        var advertisedPatches = new Dictionary<AdvertisedListKey, IReadOnlyCollection<string>?>();
         var productEntries = new List<RegistryProductEntry>();
         var patchKeys = new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.OrdinalIgnoreCase);
         var nonStringValues = 0;
@@ -4580,9 +4592,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
     ///
     /// A WALK THAT IS NOT WHOLE LEAVES THE REGISTRY'S VERDICT STANDING ONLY FOR AN
     /// INSTALLATION WHOSE OWN LISTING NAMES EVERY ROW WINDOWS RETURNED AND IS ALL WINDOWS
-    /// INSTALLER'S OWN PATCH LIST READS (<see cref="ListingCoversTheWalk"/>). A per-user
-    /// managed installation's walk that is not whole marks the product Unestablished. A
-    /// walk Windows refused,
+    /// INSTALLER'S OWN PATCH LIST READS (<see cref="ListingCoversTheWalk"/>). A walk Windows
+    /// refused,
     /// one that never ended and one abandoned after a run of unreadable rows each keep the
     /// rows they returned, and those rows are read as a whole walk's are. A row that did not
     /// read is a patch Windows holds and did not name, so a walk that met one needs an
@@ -4676,7 +4687,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
 
     /// <summary>
     /// Whether every patch the advertised key of <paramref name="productCode"/> under
-    /// <paramref name="account"/> lists (<see cref="FallbackRead.AdvertisedPatches"/>) is
+    /// <paramref name="account"/> in <paramref name="source"/> lists
+    /// (<see cref="FallbackRead.AdvertisedPatches"/>) is
     /// named in <paramref name="listed"/>, the installation's listing under that account,
     /// which is null where that listing was not established or the product key has no
     /// <c>Patches</c> key. False where the advertised list was not read.
@@ -4689,12 +4701,13 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// cannot answer for, and its superseded patches are held back.
     /// </summary>
     internal static bool AdvertisedPatchesListed(
-        IReadOnlyDictionary<AccountCode, IReadOnlyCollection<string>?>? advertisedPatches,
+        IReadOnlyDictionary<AdvertisedListKey, IReadOnlyCollection<string>?>? advertisedPatches,
+        AdvertisedPatchesSource source,
         string account,
         string productCode,
         IReadOnlyCollection<string>? listed) =>
         advertisedPatches is not null
-        && advertisedPatches.TryGetValue(new AccountCode(account, productCode), out var advertised)
+        && advertisedPatches.TryGetValue(new AdvertisedListKey(source, account, productCode), out var advertised)
         && advertised is not null
         && advertised.All(code => listed?.Contains(code, StringComparer.OrdinalIgnoreCase) == true);
 
@@ -4723,6 +4736,12 @@ public sealed class InstallerQueryService : IInstallerQueryService
         RunningAccountHive,
 
         /// <summary>
+        /// The machine's
+        /// <c>SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\Managed\{account}\Installer\Products\{product}\Patches</c>.
+        /// </summary>
+        Managed,
+
+        /// <summary>
         /// Which keys the patch list reads is not established, and the listing answers for
         /// nothing.
         /// </summary>
@@ -4742,10 +4761,13 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// reads that account's own advertised <c>Patches</c> key, in the account's hive, in the
     /// same way. For a per-user unmanaged installation of any other account it reads the
     /// <c>UserData</c> key alone. A process running as the local system is another account
-    /// to every user's installation.
+    /// to every user's installation. For a per-user managed installation it reads the
+    /// values of the account's advertised <c>Patches</c> key under the machine's
+    /// <c>Installer\Managed</c> key beside the <c>UserData</c> key's subkeys, for whichever
+    /// account asks.
     ///
-    /// A per-user managed installation is <see cref="AdvertisedPatchesSource.Unestablished"/>,
-    /// and so is a per-user installation under the local system's account, any per-user
+    /// A per-user installation under the local system's account is
+    /// <see cref="AdvertisedPatchesSource.Unestablished"/>, and so is any per-user unmanaged
     /// installation where the running account was not read, the running account's own
     /// installation where that account is not spelled as one (<see cref="IsAccount"/>), a
     /// per-machine installation under any account but the local system's, and any
@@ -4754,9 +4776,9 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// THIS IS THE ONE PLACE THE RULE IS WRITTEN. <see cref="ReadEveryAdvertisedPatchList"/>
     /// reads the keys it names, and <see cref="ListingCoversTheWalk"/> compares a listing
     /// with what was read from the key it names, so the scan cannot read one key and judge
-    /// against another. Do not widen it to a per-user managed installation without
-    /// establishing which keys Windows Installer lists its patches from: a listing that is
-    /// not all the list reads leaves out a patch the installation holds.
+    /// against another. Do not name a key here that Windows Installer does not read, nor
+    /// leave out one it does: the scan would then take a listing that is not all the list
+    /// reads as the whole list.
     /// </summary>
     internal static AdvertisedPatchesSource AdvertisedPatchesSourceFor(
         string? account, MsiInstallContext context, string? runningAccount)
@@ -4766,6 +4788,11 @@ public sealed class InstallerQueryService : IInstallerQueryService
         var localSystem = string.Equals(account, LocalSystemAccount, StringComparison.OrdinalIgnoreCase);
         if (context == MsiInstallContext.Machine)
             return localSystem ? AdvertisedPatchesSource.Machine : AdvertisedPatchesSource.Unestablished;
+
+        if (context == MsiInstallContext.UserManaged)
+            return IsAccount(account) && !localSystem
+                ? AdvertisedPatchesSource.Managed
+                : AdvertisedPatchesSource.Unestablished;
 
         if (context != MsiInstallContext.UserUnmanaged || runningAccount is null || localSystem)
             return AdvertisedPatchesSource.Unestablished;
@@ -4794,9 +4821,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
         AdvertisedPatchesSourceFor(account, context, fallback.RunningAccount) switch
         {
             AdvertisedPatchesSource.None => true,
-            AdvertisedPatchesSource.Machine or AdvertisedPatchesSource.RunningAccountHive =>
-                AdvertisedPatchesListed(fallback.AdvertisedPatches, account!, productCode, listed),
-            _ => false,
+            AdvertisedPatchesSource.Unestablished => false,
+            var source => AdvertisedPatchesListed(fallback.AdvertisedPatches, source, account!, productCode, listed),
         };
 
     /// <summary>
@@ -4815,47 +4841,41 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// each product key in <paramref name="productEntries"/>, from every key
     /// <see cref="AdvertisedPatchesSourceFor"/> names for an installation under that key's
     /// account, for a process running as <paramref name="runningAccount"/>.
-    /// <see cref="AdvertisedPatchesSource.Machine"/> is <c>SOFTWARE\Classes\Installer\Products</c>
-    /// under <paramref name="machine"/>, the machine's hive, and
-    /// <see cref="AdvertisedPatchesSource.RunningAccountHive"/> is
-    /// <c>{account}\Software\Microsoft\Installer\Products</c> under
-    /// <paramref name="users"/>, the hive of every loaded account. A product key under an
-    /// account no source is named for gets no entry.
+    /// Each source's products key is <see cref="AdvertisedProductsKey"/>. A product key
+    /// under an account no source is named for gets no entry.
     ///
     /// Each key is read by itself: a key that will not open, or reads that stop on any
     /// other failure, leave the products not yet read with no entry, which every reader
     /// takes as a list that was not read. A failure is written to
     /// <paramref name="failureLog"/> under its own cause and not counted among the
     /// fallback's failures: these keys record no cached file.
-    ///
-    /// The lists are keyed by account and product alone, so no two sources may be named for
-    /// one account: the machine's is named for the local system's account only, and the
-    /// running account's hive for the running account only, which is never the local
-    /// system's.
     /// </summary>
     internal static void ReadEveryAdvertisedPatchList(
         Microsoft.Win32.RegistryKey machine,
         Microsoft.Win32.RegistryKey users,
         string? runningAccount,
         IReadOnlyList<RegistryProductEntry> productEntries,
-        Dictionary<AccountCode, IReadOnlyCollection<string>?> advertisedPatches,
+        Dictionary<AdvertisedListKey, IReadOnlyCollection<string>?> advertisedPatches,
         PerItemFailureLog? failureLog,
         CancellationToken ct)
     {
-        foreach (var source in new[] { AdvertisedPatchesSource.Machine, AdvertisedPatchesSource.RunningAccountHive })
-        {
-            var entries = productEntries
-                .Where(entry => ContextsOfAProductKey.Any(context =>
-                    AdvertisedPatchesSourceFor(entry.Account, context, runningAccount) == source))
-                .ToList();
-            if (entries.Count == 0) continue;
+        var keys = productEntries
+            .SelectMany(entry => ContextsOfAProductKey
+                .Select(context => AdvertisedPatchesSourceFor(entry.Account, context, runningAccount))
+                .Select(source => (Source: source,
+                    Account: source == AdvertisedPatchesSource.RunningAccountHive ? runningAccount! : entry.Account,
+                    Entry: entry))
+                .Where(read => AdvertisedProductsKey(read.Source, read.Account) is not null))
+            .GroupBy(read => (read.Source, Account: read.Account.ToUpperInvariant()));
 
+        foreach (var key in keys)
+        {
+            var (hive, path) = AdvertisedProductsKey(key.Key.Source, key.First().Account)!.Value;
             try
             {
-                using var products = source == AdvertisedPatchesSource.Machine
-                    ? machine.OpenSubKeyEarned(@"SOFTWARE\Classes\Installer\Products")
-                    : users.OpenSubKeyEarned($@"{runningAccount}\Software\Microsoft\Installer\Products");
-                ReadAdvertisedPatchLists(products, entries, advertisedPatches, failureLog, ct);
+                using var products = (hive == AdvertisedHive.Machine ? machine : users).OpenSubKeyEarned(path);
+                ReadAdvertisedPatchLists(products, key.Key.Source, key.Select(read => read.Entry).Distinct().ToList(),
+                    advertisedPatches, failureLog, ct);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -4865,15 +4885,41 @@ public sealed class InstallerQueryService : IInstallerQueryService
     }
 
     /// <summary>
+    /// Which hive an advertised products key is in (<see cref="AdvertisedProductsKey"/>).
+    /// </summary>
+    internal enum AdvertisedHive { Machine, Users }
+
+    /// <summary>
+    /// The products key <paramref name="source"/> names for <paramref name="account"/>: the
+    /// machine's <c>SOFTWARE\Classes\Installer\Products</c>, the account's own
+    /// <c>Software\Microsoft\Installer\Products</c> under the hive of every loaded account,
+    /// or the machine's <c>Installer\Managed\{account}\Installer\Products</c>. Null for a
+    /// source that names no key, and for an account that is not spelled as one
+    /// (<see cref="IsAccount"/>) where the key's path holds it.
+    /// </summary>
+    internal static (AdvertisedHive Hive, string Path)? AdvertisedProductsKey(
+        AdvertisedPatchesSource source, string account) => source switch
+    {
+        AdvertisedPatchesSource.Machine => (AdvertisedHive.Machine, @"SOFTWARE\Classes\Installer\Products"),
+        AdvertisedPatchesSource.RunningAccountHive when IsAccount(account) =>
+            (AdvertisedHive.Users, $@"{account}\Software\Microsoft\Installer\Products"),
+        AdvertisedPatchesSource.Managed when IsAccount(account) =>
+            (AdvertisedHive.Machine,
+                $@"SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\Managed\{account}\Installer\Products"),
+        _ => null,
+    };
+
+    /// <summary>
     /// Reads <see cref="ReadAdvertisedPatches"/> under <paramref name="advertisedProducts"/>
     /// for each product key in <paramref name="productEntries"/> into
-    /// <paramref name="advertisedPatches"/>. Reads nothing where
-    /// <paramref name="advertisedProducts"/> is null, a key that is not there.
+    /// <paramref name="advertisedPatches"/>, keyed by <paramref name="source"/>. Reads
+    /// nothing where <paramref name="advertisedProducts"/> is null, a key that is not there.
     /// </summary>
     internal static void ReadAdvertisedPatchLists(
         Microsoft.Win32.RegistryKey? advertisedProducts,
+        AdvertisedPatchesSource source,
         IReadOnlyList<RegistryProductEntry> productEntries,
-        Dictionary<AccountCode, IReadOnlyCollection<string>?> advertisedPatches,
+        Dictionary<AdvertisedListKey, IReadOnlyCollection<string>?> advertisedPatches,
         PerItemFailureLog? failureLog,
         CancellationToken ct)
     {
@@ -4882,7 +4928,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
         foreach (var entry in productEntries)
         {
             ct.ThrowIfCancellationRequested();
-            advertisedPatches[new AccountCode(entry.Account, entry.Code)] =
+            advertisedPatches[new AdvertisedListKey(source, entry.Account, entry.Code)] =
                 ReadAdvertisedPatches(advertisedProducts, entry.Code, ct, failureLog);
         }
     }
@@ -4891,7 +4937,9 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// The patch codes the advertised key of <paramref name="productCode"/> lists as value
     /// names of its <c>Patches</c> key, under <paramref name="advertisedProducts"/>, the
     /// machine's <c>Classes\Installer\Products</c> key, an account's own
-    /// <c>Software\Microsoft\Installer\Products</c> key or a key standing in for one. Empty where the
+    /// <c>Software\Microsoft\Installer\Products</c> key, the machine's
+    /// <c>Installer\Managed\{account}\Installer\Products</c> key or a key standing in for
+    /// one. Empty where the
     /// product key has no <c>Patches</c> key. Null where the product key is not there, which
     /// leaves the list unread for a product whose records the registry holds; where either
     /// key will not open
@@ -4965,22 +5013,20 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// installation's own product key took that patch's <c>Uninstallable</c> as a zero
     /// (<see cref="FallbackRead.PatchesReadAsZero"/>).
     ///
-    /// FOR A PER-MACHINE PAIRING AND FOR A PER-USER UNMANAGED ONE, WINDOWS INSTALLER ANSWERS
-    /// UNINSTALLABLE FROM THE REGISTRY VALUE <see cref="ReadProductPatchSet"/> READS:
+    /// FOR A PER-MACHINE PAIRING AND FOR A PER-USER ONE, MANAGED OR NOT, WINDOWS INSTALLER
+    /// ANSWERS UNINSTALLABLE FROM THE REGISTRY VALUE <see cref="ReadProductPatchSet"/> READS:
     /// <c>UserData\{account}\Products\{product}\Patches\{patch}\Uninstallable</c>, read
     /// in the calling process, the account being the local system's for a per-machine
     /// pairing and the user's own for a per-user one. A zero read there is the answer
     /// Windows Installer did not give. A patch the listing names whose value was not read
     /// is not answered for: a key gone by the time it was opened, and every patch after the
     /// first that can be uninstalled, where the registry's verdict for the product holds its
-    /// superseded patches already. A per-user managed pairing is not answered for here, and
-    /// marks its product Unestablished.
+    /// superseded patches already.
     ///
-    /// Do not widen this to the per-user managed context without establishing where Windows
-    /// Installer reads a managed patch's Uninstallable from: a value that is not the source
-    /// of the answer cannot stand in for it, and the superseded patches of the product are
-    /// offered on it. Do not test it against the listing either: the listing names patches
-    /// whose value was never read.
+    /// Do not widen this to a pairing whose Uninstallable Windows Installer answers from
+    /// anywhere else: a value that is not the source of the answer cannot stand in for it.
+    /// Do not test it against the listing either: the listing names patches whose value was
+    /// never read.
     /// </summary>
     internal static bool RegistryAnswersFor(
         IReadOnlyDictionary<AccountCode, IReadOnlyCollection<string>>? patchesReadAsZero,
@@ -4998,12 +5044,14 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// Whether a pairing of a patch in <paramref name="patchContext"/> under
     /// <paramref name="patchSid"/> is one whose Uninstallable Windows Installer answers from
     /// the <c>Uninstallable</c> value under the pairing's account in the registry: a
-    /// per-machine pairing, with no account, or a per-user unmanaged pairing under a user's
-    /// account, which the local system's is not. <see cref="RegistryAnswersFor"/> asks it.
+    /// per-machine pairing, with no account, or a per-user pairing, managed or not, under a
+    /// user's account, which the local system's is not. <see cref="RegistryAnswersFor"/>
+    /// asks it.
     /// </summary>
     internal static bool RegistryValueIsTheSource(string? patchSid, MsiInstallContext patchContext) =>
         (patchContext == MsiInstallContext.Machine && patchSid is null)
-        || (patchContext == MsiInstallContext.UserUnmanaged && IsAccount(patchSid)
+        || ((patchContext is MsiInstallContext.UserUnmanaged or MsiInstallContext.UserManaged)
+            && IsAccount(patchSid)
             && !string.Equals(patchSid, LocalSystemAccount, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
