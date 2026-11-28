@@ -649,7 +649,7 @@ internal static class Program
 
     /// <summary>
     /// After the work of a run, at a console somebody can answer in: offers to send the
-    /// report of a run that was the PC's first and finished
+    /// report of a run that was the PC's first and was not cancelled
     /// (<see cref="RunReport.Entry"/>), or sends the report an earlier run was told to
     /// send and could not, and then prints the tip line a Delete or Move held back
     /// (<see cref="WriteHeldDonation"/>). Nothing is asked or sent where nobody can answer,
@@ -1334,7 +1334,8 @@ internal static class Program
                 return pcHadEarlierRun.Value;
             }
 
-            // Carries the report of a run that finished, where this is the PC's first run:
+            // Carries the report of a run that finished, or whose batch ended before its last
+            // file or never began, where this is the PC's first run:
             // builds it, then claims the PC-wide mark, so a Ctrl+C at the question leaves
             // this the PC's first run all the same. A claim that is refused, the mark being
             // set already by a window or another run that finished first, carries nothing. A
@@ -1623,15 +1624,26 @@ internal static class Program
             // return below that comes before the service is handed the check. The
             // service disposes of it too, which is safe twice.
             var batchCheck = services.GetRequiredService<IBatchCheck>();
+            var checkTimer = Stopwatch.StartNew();
             using var firstCheck = await batchCheck.RunAsync(
                 scanResult.RemovableFiles.Select(f => f.FullPath).ToList(), BusyWaitBound,
                 new SynchronousProgress<BatchCheckProgress>(stage => SayCheckStage(stage, inTheBatch: false)),
                 workToken);
 
             // No check stood, so nothing has been touched. One of the two is always
-            // set (BatchCheckResult).
+            // set (BatchCheckResult). The run carries its report all the same: a PC on
+            // which the app could not begin is one the reports most need to hear from.
             if (firstCheck.Stood is not { } standing)
+            {
+                var checkDurationMs = checkTimer.ElapsedMilliseconds;
+                await CarryReportAsync(() => ResultLogEntry.ForBatchNotStarted(
+                    scanResult, scanDurationMs,
+                    arg == "/m" ? OperationKinds.Move : OperationKinds.Delete,
+                    arg == "/m" ? MoveDestinationClassifier.Classify(moveDest) : null,
+                    firstCheck, scanResult.RemovableFiles.Count, checkDurationMs,
+                    WindowsRegion(), ReportHost.CommandLine, RunningCopy(services)));
                 return EmitBatchEnded(arg, firstCheck.Ended!, 0, 0);
+            }
             var reverify = standing.Result;
 
             // THE DRIVES AND SHARES THIS CHECK STOPPED WAITING FOR WHILE FILES STILL HAD TO
@@ -1737,7 +1749,15 @@ internal static class Program
                 // summary: there is no completed-of-intended count for one to state. Its
                 // reason, its entry and its exit code are the whole of what it reports.
                 if (result.Ended is { } endedEarly && result.DeletedCount == 0 && result.Errors.Count == 0)
+                {
+                    if (!endedEarly.EndsAsAFailure(0))
+                        await CarryReportAsync(() => ResultLogEntry.ForDelete(
+                            scanResult, scanDurationMs, result, 0, operationDurationMs,
+                            reverify.WithLaterChecks(result.HeldBack, result.HeldBackReasons,
+                                result.SourceRootsGivenUp, result.SourceWaitCount),
+                            firstCheck.Counts, WindowsRegion(), ReportHost.CommandLine, RunningCopy(services)));
                     return EmitBatchEnded(arg, endedEarly, 0, count);
+                }
 
                 // THE RUN'S ONE HELD-BACK LINE, printed here because the batch is the
                 // last thing that can hold a file back: where a look finds Windows
@@ -1800,11 +1820,20 @@ internal static class Program
                 }
 
                 // A batch that ended before its last file has printed what it did, above:
-                // the held-back line, the count and the errors. Its reason follows, with
-                // the entry and the exit code for it, and no report is carried, as none
-                // is for a cancelled run.
+                // the held-back line, the count and the errors. It carries its report,
+                // unless its end is a failure the run ends in (BatchEnd.EndsAsAFailure), and its
+                // reason follows, with the entry and the exit code for it.
                 if (result.Ended is { } ended)
+                {
+                    if (!ended.EndsAsAFailure(result.DeletedCount))
+                        await CarryReportAsync(() => ResultLogEntry.ForDelete(
+                            scanResult, scanDurationMs, result,
+                            CompletedBytes(survivingFiles, result.DeletedCount, result.Errors), operationDurationMs,
+                            reverify.WithLaterChecks(result.HeldBack, result.HeldBackReasons,
+                                result.SourceRootsGivenUp, result.SourceWaitCount),
+                            firstCheck.Counts, WindowsRegion(), ReportHost.CommandLine, RunningCopy(services)));
                     return EmitBatchEnded(arg, ended, result.DeletedCount, count);
+                }
 
                 // The service returns its partial result on a mid-batch cancel
                 // rather than throwing, so re-enter the OCE catch by hand: a
@@ -1833,7 +1862,7 @@ internal static class Program
                     scanResult, scanDurationMs, result, actualBytes, operationDurationMs,
                     reverify.WithLaterChecks(result.HeldBack, result.HeldBackReasons,
                         result.SourceRootsGivenUp, result.SourceWaitCount),
-                    WindowsRegion(), ReportHost.CommandLine, RunningCopy(services)));
+                    firstCheck.Counts, WindowsRegion(), ReportHost.CommandLine, RunningCopy(services)));
 
                 // After the cancel re-entry, so a cancelled run never prints it: there
                 // the undo, or the cancellation itself, stays the last line.
@@ -1934,6 +1963,16 @@ internal static class Program
                     survivingFiles = FoldHeldBack(survivingFiles, ex.Partial.HeldBack);
                     count = survivingFiles.Count;
                 }
+                // It carries its report as a batch that ended part-way does.
+                var abortedDurationMs = moveTimer.ElapsedMilliseconds;
+                await CarryReportAsync(() => ResultLogEntry.ForMove(
+                    scanResult, scanDurationMs, ex.Partial,
+                    CompletedBytes(survivingFiles, ex.Partial.MovedCount, ex.Partial.Errors), abortedDurationMs,
+                    MoveDestinationClassifier.Classify(moveDest),
+                    reverify.WithLaterChecks(ex.Partial.HeldBack, ex.Partial.HeldBackReasons,
+                        ex.Partial.SourceRootsGivenUp, ex.Partial.SourceWaitCount),
+                    firstCheck.Counts, WindowsRegion(), ReportHost.CommandLine, RunningCopy(services),
+                    destinationLost: true));
                 return ReportAbortedMove(arg, ex, moveDest, count, survivingFiles);
             }
 
@@ -1942,7 +1981,16 @@ internal static class Program
             // A batch that ended with nothing moved and nothing failed prints no
             // summary. See the /d branch.
             if (moveResult.Ended is { } moveEndedEarly && moveResult.MovedCount == 0 && moveResult.Errors.Count == 0)
+            {
+                if (!moveEndedEarly.EndsAsAFailure(0))
+                    await CarryReportAsync(() => ResultLogEntry.ForMove(
+                        scanResult, scanDurationMs, moveResult, 0, moveDurationMs,
+                        MoveDestinationClassifier.Classify(moveDest),
+                        reverify.WithLaterChecks(moveResult.HeldBack, moveResult.HeldBackReasons,
+                            moveResult.SourceRootsGivenUp, moveResult.SourceWaitCount),
+                        firstCheck.Counts, WindowsRegion(), ReportHost.CommandLine, RunningCopy(services)));
                 return EmitBatchEnded(arg, moveEndedEarly, 0, count);
+            }
 
             // The run's one held-back line, and the line naming the drives and shares
             // under it. See the /d branch for why the checks' tallies are added and
@@ -1994,9 +2042,20 @@ internal static class Program
                 Console.WriteLine(string.Format(Strings.Cli_MoveRestoreHint, moveDest));
 
             // A batch that ended before its last file has printed what it did, above;
-            // its reason, its entry and its exit code are next. See the /d branch.
+            // its report, its reason, its entry and its exit code are next. See the /d
+            // branch.
             if (moveResult.Ended is { } moveEnded)
+            {
+                if (!moveEnded.EndsAsAFailure(moveResult.MovedCount))
+                    await CarryReportAsync(() => ResultLogEntry.ForMove(
+                        scanResult, scanDurationMs, moveResult,
+                        CompletedBytes(survivingFiles, moveResult.MovedCount, moveResult.Errors), moveDurationMs,
+                        MoveDestinationClassifier.Classify(moveDest),
+                        reverify.WithLaterChecks(moveResult.HeldBack, moveResult.HeldBackReasons,
+                            moveResult.SourceRootsGivenUp, moveResult.SourceWaitCount),
+                        firstCheck.Counts, WindowsRegion(), ReportHost.CommandLine, RunningCopy(services)));
                 return EmitBatchEnded(arg, moveEnded, moveResult.MovedCount, count);
+            }
 
             // Partial result returned on a mid-batch cancel; re-enter the OCE catch
             // so the machine contract matches a thrown cancellation. See the /d
@@ -2022,7 +2081,7 @@ internal static class Program
                 MoveDestinationClassifier.Classify(moveDest),
                 reverify.WithLaterChecks(moveResult.HeldBack, moveResult.HeldBackReasons,
                     moveResult.SourceRootsGivenUp, moveResult.SourceWaitCount),
-                WindowsRegion(), ReportHost.CommandLine, RunningCopy(services)));
+                firstCheck.Counts, WindowsRegion(), ReportHost.CommandLine, RunningCopy(services)));
 
             // See the /d branch. The stopped Move returns through ReportAbortedMove
             // above and never reaches this.

@@ -239,7 +239,10 @@ public class CliBatchEndedTests
         Assert.Equal(CliEventClass.Partial, entry.Class);
         Assert.Equal(
             MachineContract.English(() => Program.BatchEndedEventLogLine(arg, ended, 2, 2)), entry.Text);
-        Assert.Null(run.Report!.Entry);
+        var report = Assert.IsType<ResultLogEntry>(run.Report!.Entry);
+        Assert.Equal(OperationOutcomes.EndedEarly, report.Operation.Outcome);
+        Assert.Equal(OperationEndedReasons.RecordsKeptChanging, report.Operation.EndedReason);
+        Assert.Equal(2, report.Operation.FilesProcessed);
     }
 
     [Theory]

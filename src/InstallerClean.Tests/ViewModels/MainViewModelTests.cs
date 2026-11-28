@@ -1632,10 +1632,12 @@ public class MainViewModelTests : IDisposable
         Assert.True(vm.Completion.IsComplete);
         Assert.Contains("2 of 3", vm.Completion.Summary);
         Assert.Contains("cancel", vm.Completion.Summary, StringComparison.OrdinalIgnoreCase);
-        // A cancelled run writes no result-log entry, which keeps the public
-        // reports stats meaning what they mean.
-        await _resultLogService.DidNotReceive().WriteAsync(
-            Arg.Any<ResultLogEntry>(), Arg.Any<CancellationToken>());
+        // The card takes the report as a finished batch's does, its outcome cancelled.
+        Assert.True(vm.Completion.OffersReport);
+        await _resultLogService.Received(1).WriteAsync(
+            Arg.Is<ResultLogEntry>(e => e != null && e.Operation.Outcome == OperationOutcomes.Cancelled
+                && e.Operation.FilesProcessed == 2 && e.Operation.EndedReason == OperationEndedReasons.None),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -1665,8 +1667,11 @@ public class MainViewModelTests : IDisposable
         // The one file the cancel did reach is gone, so the summary says so
         // rather than describing the batch it was given.
         Assert.Contains("Permanently deleted", vm.Completion.Summary);
-        await _resultLogService.DidNotReceive().WriteAsync(
-            Arg.Any<ResultLogEntry>(), Arg.Any<CancellationToken>());
+        Assert.True(vm.Completion.OffersReport);
+        await _resultLogService.Received(1).WriteAsync(
+            Arg.Is<ResultLogEntry>(e => e != null && e.Operation.Outcome == OperationOutcomes.Cancelled
+                && e.Operation.FilesProcessed == 1),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -3330,6 +3335,40 @@ public class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task MoveAllAsync_a_stopped_batch_takes_the_report_as_one_that_ended_for_its_destination()
+    {
+        var vm = CreateViewModel();
+        var orphans = new List<OrphanedFile>
+        {
+            new(@"C:\Windows\Installer\a.msi", 1_048_576, false, false, false, Orphaned),
+            new(@"C:\Windows\Installer\b.msi", 1_048_576, false, false, false, Orphaned),
+        };
+        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
+            .Returns(new ScanResult(orphans, Array.Empty<RegisteredPackage>(), 0));
+        _moveService.MoveFilesAsync(
+                Arg.Any<StandingCheck>(), Arg.Any<string>(),
+                Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns<MoveResult>(_ => throw new MoveAbortedException(
+                "stopped", new MoveResult(1, Array.Empty<FileOperationError>()),
+                @"E:\where-they-really-went", MoveAbortReason.ResolvesElsewhere));
+        _confirmationService.ConfirmMove(
+            Arg.Any<int>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>()).Returns(true);
+
+        await vm.Scan.ScanWithProgressAsync(null);
+        vm.Cleanup.MoveDestination = Path.Combine(Path.GetTempPath(), "ic-test-stopped-report");
+
+        await vm.Cleanup.MoveAllCommand.ExecuteAsync(null);
+
+        Assert.True(vm.Completion.IsComplete);
+        Assert.True(vm.Completion.OffersReport);
+        await _resultLogService.Received(1).WriteAsync(
+            Arg.Is<ResultLogEntry>(e => e != null && e.Operation.Outcome == OperationOutcomes.EndedEarly
+                && e.Operation.EndedReason == OperationEndedReasons.DestinationLost
+                && e.Operation.FilesProcessed == 1),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task MoveAllAsync_a_completed_move_still_names_the_destination_it_was_given()
     {
         // The other side of the pair, and the reason the fix is scoped to the
@@ -3568,8 +3607,43 @@ public class MainViewModelTests : IDisposable
         Assert.False(cardUpAtTheDialog);
         Assert.True(vm.Completion.IsComplete);
         Assert.Equal(Strings.Error_BatchEnded_RecordsKeptChanging, vm.Completion.Restore);
+        // The card takes the report as a finished batch's does.
+        Assert.True(vm.Completion.OffersReport);
+        await _resultLogService.Received(1).WriteAsync(
+            Arg.Is<ResultLogEntry>(e => e != null && e.Operation.Outcome == OperationOutcomes.EndedEarly
+                && e.Operation.EndedReason == OperationEndedReasons.RecordsKeptChanging
+                && e.Operation.FilesProcessed == 2),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_batch_whose_check_threw_with_nothing_done_shows_its_card_and_takes_no_report(bool deleting)
+    {
+        var vm = await ScannedForABatchAsync("ic-test-batch-ended-as-a-failure");
+        var ended = new BatchEnd(BatchEndReason.CheckFailed, Failure: new InvalidOperationException("boom"));
+        FileOperationError[] failed = [new FileInUse(@"C:\Windows\Installer\a.msi")];
+        if (deleting)
+            _deleteService.DeleteFilesAsync(
+                    Arg.Any<StandingCheck>(),
+                    Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+                .Returns(new DeleteResult(0, failed, Ended: ended));
+        else
+            _moveService.MoveFilesAsync(
+                    Arg.Any<StandingCheck>(), Arg.Any<string>(),
+                    Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+                .Returns(new MoveResult(0, failed, Ended: ended));
+
+        await RunBatch(vm, deleting);
+
+        // As on the command line: an end that is a check's failure with nothing moved or
+        // deleted is a failure, and carries no report.
+        Assert.True(vm.Completion.IsComplete);
+        Assert.False(vm.Completion.OffersReport);
         await _resultLogService.DidNotReceive().WriteAsync(
             Arg.Any<ResultLogEntry>(), Arg.Any<CancellationToken>());
+        _firstRunMark.DidNotReceive().TryClaim();
     }
 
     [Theory]

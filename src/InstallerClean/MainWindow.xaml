@@ -1507,7 +1507,7 @@
                                 AutomationProperties.HelpText="{loc:Translate Automation.CloseResult}"/>
                     </StackPanel>
 
-                    <!-- The report box, on the PC's first finished card only and
+                    <!-- The report box, on the PC's first card only and
                          collapsed on every other, with the small "i" beside it that
                          opens the panel saying what the report holds. Whatever the box
                          says as the card closes is what happens. Under the buttons, so

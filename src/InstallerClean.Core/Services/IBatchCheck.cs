@@ -139,7 +139,17 @@ public sealed record BatchEnd(
     BatchEndReason Reason,
     PendingRebootResult? Signals = null,
     int WindowsError = 0,
-    Exception? Failure = null);
+    Exception? Failure = null)
+{
+    /// <summary>
+    /// Whether this end makes the run a failure rather than a batch that ended: a check that
+    /// threw, with no file moved or deleted (<paramref name="actedOn"/> nought). Such a run is
+    /// reported as any unforeseen failure is and carries no report, in the window as on the
+    /// command line.
+    /// </summary>
+    public bool EndsAsAFailure(int actedOn) =>
+        Reason == BatchEndReason.CheckFailed && Failure is not null && actedOn == 0;
+}
 
 /// <summary>
 /// The reasons a batch ends other than by reaching its last file, by a cancel or by its

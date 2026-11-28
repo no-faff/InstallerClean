@@ -217,7 +217,7 @@ public class CliReportCarryTests
     }
 
     [Fact]
-    public async Task A_stopped_move_carries_nothing()
+    public async Task A_stopped_move_carries_a_report_of_a_batch_that_ended_for_its_destination()
     {
         var rig = new Rig();
         rig.Move.MoveFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<string>(),
@@ -228,13 +228,54 @@ public class CliReportCarryTests
 
         await rig.Run("/m", Destination);
 
+        var entry = Assert.IsType<ResultLogEntry>(rig.Report.Entry);
+        Assert.Equal(OperationKinds.Move, entry.Operation.Kind);
+        Assert.Equal(OperationOutcomes.EndedEarly, entry.Operation.Outcome);
+        Assert.Equal(OperationEndedReasons.DestinationLost, entry.Operation.EndedReason);
+        Assert.Equal(1, entry.Operation.FilesProcessed);
+    }
+
+    [Fact]
+    public async Task A_delete_whose_check_threw_before_any_file_ends_as_a_failure_and_carries_nothing()
+    {
+        var rig = new Rig();
+        rig.Delete.DeleteFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(new DeleteResult(0, NoErrors,
+                Ended: new BatchEnd(BatchEndReason.CheckFailed, Failure: new InvalidOperationException("boom"))));
+
+        var exitCode = await rig.Run("/d");
+
+        Assert.NotEqual(CliExitCode.Ok, exitCode);
         Assert.Null(rig.Report.Entry);
+        rig.Mark.DidNotReceive().TryClaim();
     }
 
     [Theory]
     [InlineData("/d")]
     [InlineData("/m")]
-    public async Task A_run_whose_check_ends_on_a_blocked_signal_read_carries_nothing(string arg)
+    public async Task A_batch_that_ended_part_way_carries_a_report_of_what_it_did(string arg)
+    {
+        var rig = new Rig();
+        var ended = new BatchEnd(BatchEndReason.WaitBoundReached);
+        rig.Delete.DeleteFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(new DeleteResult(1, NoErrors, Ended: ended));
+        rig.Move.MoveFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<string>(),
+                Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(new MoveResult(1, NoErrors, Ended: ended));
+
+        var exitCode = await rig.Run(arg, arg == "/m" ? Destination : null);
+
+        Assert.Equal(CliExitCode.Partial, exitCode);
+        var entry = Assert.IsType<ResultLogEntry>(rig.Report.Entry);
+        Assert.Equal(OperationOutcomes.EndedEarly, entry.Operation.Outcome);
+        Assert.Equal(OperationEndedReasons.WaitBound, entry.Operation.EndedReason);
+        Assert.Equal(1, entry.Operation.FilesProcessed);
+    }
+
+    [Theory]
+    [InlineData("/d")]
+    [InlineData("/m")]
+    public async Task A_run_whose_check_ends_on_a_blocked_signal_read_carries_a_report_of_a_batch_not_started(string arg)
     {
         var rig = new Rig
         {
@@ -243,10 +284,16 @@ public class CliReportCarryTests
 
         var exitCode = await rig.Run(arg, arg == "/m" ? Destination : null);
 
+        // Nothing was touched, so the run sets no mark of its own; carrying the report
+        // claims it.
         Assert.NotEqual(CliExitCode.Ok, exitCode);
-        Assert.Null(rig.Report.Entry);
+        var entry = Assert.IsType<ResultLogEntry>(rig.Report.Entry);
+        Assert.Equal(arg == "/m" ? OperationKinds.Move : OperationKinds.Delete, entry.Operation.Kind);
+        Assert.Equal(OperationOutcomes.EndedEarly, entry.Operation.Outcome);
+        Assert.NotEqual(OperationEndedReasons.None, entry.Operation.EndedReason);
+        Assert.Equal(0, entry.Operation.FilesProcessed);
         rig.Mark.DidNotReceive().Set();
-        rig.Mark.DidNotReceive().TryClaim();
+        rig.Mark.Received(1).TryClaim();
     }
 
     [Fact]

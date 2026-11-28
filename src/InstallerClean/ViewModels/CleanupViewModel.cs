@@ -1308,11 +1308,11 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                 // so the service stopped and handed back what it had done. Caught
                 // here rather than at the method's own arms so the surviving list
                 // and the destination kind are still in scope to report with; the
-                // warning over the summary carries the reason. No result-log entry,
-                // for the reason recorded on the cancel arm below, and files that
-                // moved make this the PC's first run all the same.
+                // warning over the summary carries the reason. The card takes the
+                // report as an ended batch's does (TakeReportForCardAsync), its reason
+                // the destination's. Its time runs to the rescan, as a finished batch's does.
                 await RefreshAfterBatchAsync();
-                if (ex.Partial.MovedCount > 0) _completion.RecordFirstRun();
+                var abortMs = operationTimer.ElapsedMilliseconds;
                 // Same fold as the main path: a batch the destination guard
                 // stopped still owes an account of anything a check made in the
                 // middle of it dropped.
@@ -1343,16 +1343,21 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                 _dialogService.ShowWarning(ex.Message, Strings.Error_MoveStoppedTitle);
                 if (ex.Partial.MovedCount > 0 || ex.Partial.Errors.Count > 0)
                 {
+                    var abortBytes = CompletedBytes(abortSurviving, ex.Partial.MovedCount, ex.Partial.Errors);
+                    var abortCheck = reverify.WithLaterChecks(ex.Partial.HeldBack, ex.Partial.HeldBackReasons,
+                        ex.Partial.SourceRootsGivenUp, ex.Partial.SourceWaitCount);
                     // The service's destination, never `dest`. On the condition
                     // where the destination resolves somewhere else the two are
                     // different folders, so the summary line must name the one the
                     // files are in, and the line under it names the same folder
                     // again in the sentence sending the reader to check it.
-                    _completion.ShowMoveStoppedSummary(ex.Partial.MovedCount,
-                        CompletedBytes(abortSurviving, ex.Partial.MovedCount, ex.Partial.Errors),
-                        ex.Destination, ex.Partial.Errors, ClassifySpaceOutcome(destinationKind),
-                        reverify.WithLaterChecks(ex.Partial.HeldBack, ex.Partial.HeldBackReasons,
-                            ex.Partial.SourceRootsGivenUp, ex.Partial.SourceWaitCount));
+                    await ShowCardTakingReportAsync(ex.Partial.MovedCount,
+                        () => _completion.ShowMoveStoppedSummary(ex.Partial.MovedCount, abortBytes,
+                            ex.Destination, ex.Partial.Errors, ClassifySpaceOutcome(destinationKind), abortCheck),
+                        () => ResultLogEntry.ForMove(preOpScan, preOpDurationMs, ex.Partial, abortBytes,
+                            abortMs, destinationKind, abortCheck, firstCheck.Counts,
+                            _completion.ReportRegion, _completion.ReportHost, _completion.ReportCopy,
+                            destinationLost: true));
                 }
                 return;
             }
@@ -1377,19 +1382,28 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                 // (BatchEndReason). It is shown as a batch the destination guard
                 // stopped is: the reason in a dialog, then the card with what was done,
                 // carrying the same reason. The dialog goes up before the card for the
-                // reason given on that arm. No result-log entry, as for a cancelled
-                // run, and files that moved make this the PC's first run all the same.
-                // Where nothing moved and nothing failed, the folder the pre-flight
-                // made is removed, nothing having been placed in it.
+                // reason given on that arm, and the card takes the report as a finished
+                // batch's does. Where nothing moved and nothing failed there is no card
+                // and no report, and the folder the pre-flight made is removed, nothing
+                // having been placed in it. An end that is a check's failure with nothing moved
+                // shows its card and carries no report (BatchEnd.EndsAsAFailure), as on the
+                // command line.
                 await RefreshAfterBatchAsync();
-                if (result.MovedCount > 0) _completion.RecordFirstRun();
+                var endedMs = operationTimer.ElapsedMilliseconds;
                 OperationProgress = string.Empty;
                 var reason = ShowBatchEnded(ended, deleting: false);
                 if (result.MovedCount > 0 || result.Errors.Count > 0)
                 {
-                    _completion.ShowMoveStoppedSummary(result.MovedCount,
-                        CompletedBytes(survivingFiles, result.MovedCount, result.Errors),
+                    var endedBytes = CompletedBytes(survivingFiles, result.MovedCount, result.Errors);
+                    void ShowEndedCard() => _completion.ShowMoveStoppedSummary(result.MovedCount, endedBytes,
                         dest, result.Errors, ClassifySpaceOutcome(destinationKind), reverify, reason);
+                    if (ended.EndsAsAFailure(result.MovedCount))
+                        ShowEndedCard();
+                    else
+                        await ShowCardTakingReportAsync(result.MovedCount, ShowEndedCard,
+                            () => ResultLogEntry.ForMove(preOpScan, preOpDurationMs, result, endedBytes,
+                                endedMs, destinationKind, reverify, firstCheck.Counts,
+                                _completion.ReportRegion, _completion.ReportHost, _completion.ReportCopy));
                 }
                 else
                 {
@@ -1416,19 +1430,23 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             {
                 // Cancelled mid-batch: the service returned what completed rather
                 // than throwing the tally away. Report the partial on the
-                // completion overlay, and write no result-log entry for a
-                // cancelled run, which keeps the public reports stats meaning
-                // what they mean. Files that did move make this the PC's first run
-                // all the same. Only raise the overlay when something actually
-                // moved or errored; a cancel that reached no file just clears.
+                // completion overlay, which takes the report as a finished batch's
+                // does, its outcome cancelled. Only raise the overlay when something
+                // actually moved or errored; a cancel that reached no file just
+                // clears, with no report.
                 await RefreshAfterBatchAsync();
-                if (result.MovedCount > 0) _completion.RecordFirstRun();
+                var cancelledMs = operationTimer.ElapsedMilliseconds;
                 if (result.MovedCount > 0 || result.Errors.Count > 0)
                 {
-                    _completion.ShowMoveCancelledSummary(
-                        result.MovedCount, survivingFiles.Count,
-                        CompletedBytes(survivingFiles, result.MovedCount, result.Errors),
-                        dest, result.Errors, ClassifySpaceOutcome(destinationKind), reverify);
+                    var cancelledBytes = CompletedBytes(survivingFiles, result.MovedCount, result.Errors);
+                    OperationProgress = string.Empty;
+                    await ShowCardTakingReportAsync(result.MovedCount,
+                        () => _completion.ShowMoveCancelledSummary(
+                            result.MovedCount, survivingFiles.Count, cancelledBytes,
+                            dest, result.Errors, ClassifySpaceOutcome(destinationKind), reverify),
+                        () => ResultLogEntry.ForMove(preOpScan, preOpDurationMs, result, cancelledBytes,
+                            cancelledMs, destinationKind, reverify, firstCheck.Counts,
+                            _completion.ReportRegion, _completion.ReportHost, _completion.ReportCopy));
                 }
                 OperationProgress = string.Empty;
                 return;
@@ -1473,6 +1491,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                     // with the first check's and not lost: the checks keep back
                     // DIFFERENT files and the report owes an account of all of them.
                     reverify,
+                    firstCheck.Counts,
                     _completion.ReportRegion,
                     _completion.ReportHost, _completion.ReportCopy);
                 await _completion.WriteReportAsync(entry);
@@ -1708,17 +1727,24 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             {
                 // The batch ended before its last file for a reason of its own, and is
                 // shown as on the Move path: the reason in a dialog, then the card with
-                // what was done. No result-log entry, and files that went make this the
-                // PC's first run.
+                // what was done, which takes the report unless the end is a check's failure
+                // with nothing deleted.
                 await RefreshAfterBatchAsync();
-                if (result.DeletedCount > 0) _completion.RecordFirstRun();
+                var endedMs = operationTimer.ElapsedMilliseconds;
                 OperationProgress = string.Empty;
                 var reason = ShowBatchEnded(ended, deleting: true);
                 if (result.DeletedCount > 0 || result.Errors.Count > 0)
                 {
-                    _completion.ShowDeleteStoppedSummary(result.DeletedCount,
-                        CompletedBytes(survivingFiles, result.DeletedCount, result.Errors),
+                    var endedBytes = CompletedBytes(survivingFiles, result.DeletedCount, result.Errors);
+                    void ShowEndedCard() => _completion.ShowDeleteStoppedSummary(result.DeletedCount, endedBytes,
                         result.Errors, reverify, reason);
+                    if (ended.EndsAsAFailure(result.DeletedCount))
+                        ShowEndedCard();
+                    else
+                        await ShowCardTakingReportAsync(result.DeletedCount, ShowEndedCard,
+                            () => ResultLogEntry.ForDelete(ctx.PreOpScan, ctx.PreOpDurationMs, result, endedBytes,
+                                endedMs, reverify, firstCheck.Counts,
+                                _completion.ReportRegion, _completion.ReportHost, _completion.ReportCopy));
                 }
                 return;
             }
@@ -1745,16 +1771,20 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             if (result.Cancelled)
             {
                 // Cancelled mid-batch: report the partial on the completion
-                // overlay (no result-log entry for a cancelled run, which counts as
-                // the PC's first run where files went). Only raise the overlay when
-                // something actually happened.
+                // overlay, which takes the report as on the Move path. Only raise the
+                // overlay when something actually happened.
                 await RefreshAfterBatchAsync();
-                if (result.DeletedCount > 0) _completion.RecordFirstRun();
+                var cancelledMs = operationTimer.ElapsedMilliseconds;
                 if (result.DeletedCount > 0 || result.Errors.Count > 0)
                 {
                     var cancelledBytes = CompletedBytes(survivingFiles, result.DeletedCount, result.Errors);
-                    _completion.ShowDeleteCancelledSummary(
-                        result.DeletedCount, survivingFiles.Count, cancelledBytes, result.Errors, reverify);
+                    OperationProgress = string.Empty;
+                    await ShowCardTakingReportAsync(result.DeletedCount,
+                        () => _completion.ShowDeleteCancelledSummary(
+                            result.DeletedCount, survivingFiles.Count, cancelledBytes, result.Errors, reverify),
+                        () => ResultLogEntry.ForDelete(ctx.PreOpScan, ctx.PreOpDurationMs, result, cancelledBytes,
+                            cancelledMs, reverify, firstCheck.Counts,
+                            _completion.ReportRegion, _completion.ReportHost, _completion.ReportCopy));
                 }
                 OperationProgress = string.Empty;
                 return;
@@ -1791,6 +1821,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                     operationTimer.ElapsedMilliseconds,
                     // Folded, as on the Move path.
                     reverify,
+                    firstCheck.Counts,
                     _completion.ReportRegion,
                     _completion.ReportHost, _completion.ReportCopy);
                 await _completion.WriteReportAsync(entry);
@@ -1848,15 +1879,17 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Whether the card a finished Move or Delete is about to reveal carries the
-    /// report, taking it where it does (<see cref="CompletionViewModel.TakeReport"/>).
+    /// Whether the card a Move or Delete is about to reveal carries the report, taking it
+    /// where it does (<see cref="CompletionViewModel.TakeReport"/>): the card of one that
+    /// finished, and of one that ended before its last file or was cancelled having touched
+    /// a file.
     /// <paramref name="actedOn"/> is how many files the batch moved or deleted.
     ///
     /// Where the window has been asked to close (<see cref="CloseRequested"/>), the
     /// card goes with the window unseen, so it carries no box and no report is
     /// written. The wait for the start check is not begun, or ends as the close
     /// lands, and files moved or deleted make this the PC's first run all the same
-    /// (<see cref="CompletionViewModel.RecordFirstRun"/>), as on the cancel arms.
+    /// (<see cref="CompletionViewModel.RecordFirstRun"/>).
     /// </summary>
     private async Task<bool> TakeReportForCardAsync(int actedOn)
     {
@@ -1873,6 +1906,21 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         }
         if (actedOn > 0) _completion.RecordFirstRun();
         return false;
+    }
+
+    /// <summary>
+    /// Shows the card of a Move or Delete that ended before its last file, was stopped by the
+    /// destination guard, or was cancelled, having touched a file, and takes the report for it
+    /// as the finished batch's card does: the box goes on before <paramref name="showCard"/>
+    /// reveals the card, and the report <paramref name="entry"/> builds is written once it is
+    /// up, on the PC's first run only (<see cref="TakeReportForCardAsync"/>).
+    /// <paramref name="actedOn"/> is how many files the batch moved or deleted.
+    /// </summary>
+    private async Task ShowCardTakingReportAsync(int actedOn, Action showCard, Func<ResultLogEntry> entry)
+    {
+        var carriesReport = await TakeReportForCardAsync(actedOn);
+        showCard();
+        if (carriesReport) await _completion.WriteReportAsync(entry());
     }
 
     /// <summary>

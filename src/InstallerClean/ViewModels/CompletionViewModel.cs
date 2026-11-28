@@ -35,7 +35,7 @@ public enum MoveSpaceOutcome
 /// <summary>
 /// Completion-screen slice. Holds what the card shows after a scan that
 /// offers nothing and at the end of a Move or Delete, and the report box the
-/// PC's first finished card carries.
+/// PC's first card carries.
 ///
 /// THE REPORT IS THE PC'S FIRST RUN AND NO OTHER. A card that writes a report
 /// asks <see cref="ReportIsFreeAsync"/> before it is revealed and takes the box
@@ -43,11 +43,11 @@ public enum MoveSpaceOutcome
 /// carries it, and the PC-wide mark (<see cref="IFirstRunMark"/>) keeps every
 /// later sitting, in any account, from carrying it either. The report is written
 /// once the card is up (<see cref="WriteReportAsync"/>) and sent as the card
-/// closes with the box ticked, whatever closes it. A cancelled or stopped run
-/// that moved or deleted files carries no box and still counts as the first run
-/// (<see cref="RecordFirstRun"/>), and so does a Move or Delete that finishes
-/// after the window has been asked to close, its card going with the window
-/// unseen.
+/// closes with the box ticked, whatever closes it. The card of a Move or Delete
+/// that finished, ended before its last file or was cancelled having touched a
+/// file takes the box. One that moved or deleted files after the window was asked
+/// to close carries no box and still counts as the first run
+/// (<see cref="RecordFirstRun"/>), its card going with the window unseen.
 /// </summary>
 public partial class CompletionViewModel : ObservableObject
 {
@@ -212,8 +212,8 @@ public partial class CompletionViewModel : ObservableObject
     private readonly Func<ScanResult?> _lastScan;
 
     /// <summary>
-    /// True once this sitting has had the PC's first run: a card took the report,
-    /// or a cancelled or stopped run moved or deleted files. The start check's
+    /// True once this sitting has had the PC's first run: a card took the report, or
+    /// a run moved or deleted files with no card to carry it. The start check's
     /// answer is taken once per start and does not change when this sitting sets the
     /// mark, and the mark itself is not read back, so a mark that failed to save
     /// still leaves every later card in this sitting without the box.
@@ -828,10 +828,10 @@ public partial class CompletionViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Records the PC's first run where a cancelled or stopped Move or Delete moved or
-    /// deleted files, or a finished one did after the window was asked to close, or one
-    /// ended where how far it got is not known. Its card carries no box and no report
-    /// is written, and no later card in this sitting carries one.
+    /// Records the PC's first run where a Move or Delete moved or deleted files after the
+    /// window was asked to close, so that its card goes unseen, or ended where how far it got
+    /// is not known. Its card carries no box and no report is written, and no later card in
+    /// this sitting carries one.
     /// </summary>
     public void RecordFirstRun()
     {
