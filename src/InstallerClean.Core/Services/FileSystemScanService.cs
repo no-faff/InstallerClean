@@ -228,6 +228,17 @@ public sealed class FileSystemScanService : IFileSystemScanService
         // are read (CachedFileAge.ClockWentBack). It comes first: taken after the clock, it
         // would start after a step back falling between the two, which the age check would
         // then not see while the files stamped after it read as before the clock.
+        //
+        // THE CHANGE JOURNAL IS READ FIRST, BEFORE BOTH. A file whose last record is numbered at
+        // or above the number read here is kept whatever its times say (CachedFileAge.Judge), and
+        // read before the clock, the reading leaves no stretch after the clock in which a change
+        // could be recorded below it. It is not read between the two clock readings, which a
+        // step forward there and back later would let through. Task.Run keeps its handle open
+        // off the calling thread, as the signals' read below is kept.
+        var journalAtClock = _fileTimes is null
+            ? null
+            : await Task.Run(() => _fileTimes.ReadJournal(InstallerFolderForTheJournal), cancellationToken)
+                .ConfigureAwait(false);
         var wallAtStart = CachedFileAge.ReadWallClock(_clock);
         var scanClock = _clock.GetUtcNow();
 
@@ -743,8 +754,8 @@ public sealed class FileSystemScanService : IFileSystemScanService
         // are counted where they always were and this counts only what it kept
         // back from the offer.
         WithholdCandidatesNotShownSettled(
-            unclaimedByPath, withheld, withheldBy, scanClock, wallAtStart, installerActivity,
-            cancellationToken);
+            unclaimedByPath, withheld, withheldBy, scanClock, wallAtStart, journalAtClock, putBack.PutBack,
+            installerActivity, cancellationToken);
 
         removable.AddRange(unclaimedByPath);
 
@@ -1608,6 +1619,11 @@ public sealed class FileSystemScanService : IFileSystemScanService
     }
 
     /// <summary>
+    /// The folder whose volume's change journal the age check reads: the one the walk lists.
+    /// </summary>
+    private string InstallerFolderForTheJournal => _installerFolderOverride ?? InstallerCacheHelpers.InstallerFolder;
+
+    /// <summary>
     /// Moves out of <paramref name="candidates"/> and into
     /// <paramref name="withheld"/> every file not shown to have been last created,
     /// written and changed before a moment at which Windows Installer had nothing in
@@ -1629,6 +1645,19 @@ public sealed class FileSystemScanService : IFileSystemScanService
     /// (<see cref="WithholdingSplit.ScanSignalCount"/>), and the hosts give the signal's
     /// own reason for them. A signal read that did not answer is a signal set: Check
     /// returns a block for it.
+    ///
+    /// A FILE THE CHANGE JOURNAL SHOWS CHANGED AFTER IT WAS READ IS KEPT, whatever its times say,
+    /// <paramref name="journalAtClock"/> being the journal read before the clock
+    /// (<see cref="CachedFileAge.Judge(FileTimesRead, FileTimes, DateTimeOffset, ChangeJournalReading?)"/>).
+    /// It is counted with the files whose times are not before the clock: both were changed after
+    /// the scan began.
+    ///
+    /// A FILE THIS SCAN PUT BACK (<paramref name="putBack"/>) IS JUDGED WITHOUT THE JOURNAL, on its
+    /// times and the clock, as every file is where the journal did not read. Its rename
+    /// back was made before the journal was read. The hold the put-back takes shuts out every
+    /// handle with data or delete access, and not one opened for attributes alone, which is
+    /// outside the sharing check; where such a handle was open on the file, NTFS writes the
+    /// rename's close record when that handle closes, which can be after the reading.
     ///
     /// WHERE THE CLOCK WENT BACK, EVERY CANDIDATE IS KEPT TOO
     /// (<see cref="CachedFileAge.ClockWentBack(TimeProvider, WallClockReading)"/>,
@@ -1653,6 +1682,8 @@ public sealed class FileSystemScanService : IFileSystemScanService
         WithholdingSplitTally withheldBy,
         DateTimeOffset scanClock,
         WallClockReading wallAtStart,
+        ChangeJournalReading? journalAtClock,
+        IReadOnlyList<string> putBack,
         PendingRebootResult? installerActivity,
         CancellationToken cancellationToken)
     {
@@ -1670,12 +1701,14 @@ public sealed class FileSystemScanService : IFileSystemScanService
         // gives: both sides keep walk order without either being reversed.
         var survivors = new List<OrphanedFile>(candidates.Count);
         var firstHeldHere = withheld.Count;
+        var putBackHere = new HashSet<string>(putBack, StringComparer.OrdinalIgnoreCase);
         foreach (var candidate in candidates)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
             var outcome = _fileTimes.ReadOutcome(candidate.FullPath, out var times);
-            var verdict = CachedFileAge.Judge(outcome, times, scanClock);
+            var verdict = CachedFileAge.Judge(
+                outcome, times, scanClock, putBackHere.Contains(candidate.FullPath) ? null : journalAtClock);
             if (verdict == CachedFileAgeVerdict.BeforeTheClock)
             {
                 survivors.Add(candidate);
@@ -1698,8 +1731,10 @@ public sealed class FileSystemScanService : IFileSystemScanService
         // THE CLOCK, ASKED ONCE THE LAST FILE'S TIMES ARE READ. Where it went back after it
         // was read, a time before it no longer shows a file was written before it, so every
         // file that passed on its times is kept, counted in an arm of its own
-        // (WithholdingSplit.ClockSetBackCount). The files already kept for their times keep
-        // their own arms, and the list is rebuilt from the candidates so it keeps walk order.
+        // (WithholdingSplit.ClockSetBackCount). A file that passed the journal as well is kept
+        // too: a file kept open from before the journal was read can be changed again with no
+        // new record (FileJournalPosition). The files already kept for their times keep their
+        // own arms, and the list is rebuilt from the candidates so it keeps walk order.
         if (survivors.Count > 0 && CachedFileAge.ClockWentBack(_clock, wallAtStart))
         {
             withheld.RemoveRange(firstHeldHere, withheld.Count - firstHeldHere);

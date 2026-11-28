@@ -19,12 +19,21 @@ public class CachedFileAgeTests
 
     private static FileTimes AllAt(DateTime at) => new(at, at, at);
 
+    private static bool IsBeforeTheClock(FileTimesRead outcome, FileTimes times, DateTimeOffset clock) =>
+        CachedFileAge.Judge(outcome, times, clock) == CachedFileAgeVerdict.BeforeTheClock;
+
+    private const ulong JournalAtTheClock = 0x01d8a67509cb6ac2;
+    private static readonly ChangeJournalReading ReadingAtTheClock = new(JournalAtTheClock, NextUsn: 5_000);
+
+    private static FileTimes AllAtWithRecord(DateTime at, ulong journal, long usn) =>
+        new(at, at, at, new FileJournalPosition(journal, usn));
+
     // ---- What lets a file through ----
 
     [Fact]
     public void A_file_whose_three_times_are_two_days_before_the_clock_is_before_it()
     {
-        Assert.True(CachedFileAge.IsBeforeTheClock(FileTimesRead.Read, AllAt(TwoDaysBefore), Clock));
+        Assert.True(IsBeforeTheClock(FileTimesRead.Read, AllAt(TwoDaysBefore), Clock));
     }
 
     [Fact]
@@ -32,9 +41,9 @@ public class CachedFileAgeTests
     {
         // Nothing about the file's age is asked beyond that: a tick before the clock is
         // as good as a year.
-        Assert.True(CachedFileAge.IsBeforeTheClock(
+        Assert.True(IsBeforeTheClock(
             FileTimesRead.Read, AllAt(Clock.UtcDateTime - TimeSpan.FromTicks(1)), Clock));
-        Assert.True(CachedFileAge.IsBeforeTheClock(
+        Assert.True(IsBeforeTheClock(
             FileTimesRead.Read, AllAt(Clock.UtcDateTime.AddMinutes(-1)), Clock));
     }
 
@@ -43,7 +52,7 @@ public class CachedFileAgeTests
     [Fact]
     public void A_file_whose_latest_time_is_the_clock_is_not()
     {
-        Assert.False(CachedFileAge.IsBeforeTheClock(FileTimesRead.Read, AllAt(Clock.UtcDateTime), Clock));
+        Assert.False(IsBeforeTheClock(FileTimesRead.Read, AllAt(Clock.UtcDateTime), Clock));
     }
 
     [Fact]
@@ -56,7 +65,7 @@ public class CachedFileAgeTests
             LastWriteUtc: TwoDaysBefore.AddYears(-5),
             ChangeUtc: Clock.UtcDateTime.AddSeconds(5));
 
-        Assert.False(CachedFileAge.IsBeforeTheClock(FileTimesRead.Read, times, Clock));
+        Assert.False(IsBeforeTheClock(FileTimesRead.Read, times, Clock));
     }
 
     [Fact]
@@ -69,7 +78,7 @@ public class CachedFileAgeTests
             LastWriteUtc: TwoDaysBefore.AddYears(-5),
             ChangeUtc: TwoDaysBefore.AddYears(-5));
 
-        Assert.False(CachedFileAge.IsBeforeTheClock(FileTimesRead.Read, times, Clock));
+        Assert.False(IsBeforeTheClock(FileTimesRead.Read, times, Clock));
     }
 
     [Fact]
@@ -80,13 +89,13 @@ public class CachedFileAgeTests
             LastWriteUtc: Clock.UtcDateTime.AddSeconds(5),
             ChangeUtc: TwoDaysBefore);
 
-        Assert.False(CachedFileAge.IsBeforeTheClock(FileTimesRead.Read, times, Clock));
+        Assert.False(IsBeforeTheClock(FileTimesRead.Read, times, Clock));
     }
 
     [Fact]
     public void A_time_later_than_the_scan_clock_keeps_the_file()
     {
-        Assert.False(CachedFileAge.IsBeforeTheClock(
+        Assert.False(IsBeforeTheClock(
             FileTimesRead.Read, AllAt(Clock.UtcDateTime.AddDays(3)), Clock));
     }
 
@@ -97,7 +106,7 @@ public class CachedFileAgeTests
         // be refusing on the outcome and not on the times. A member added later
         // keeps the file by default, and this is where that is held.
         var permitting = Enum.GetValues<FileTimesRead>()
-            .Where(o => CachedFileAge.IsBeforeTheClock(o, AllAt(TwoDaysBefore), Clock))
+            .Where(o => IsBeforeTheClock(o, AllAt(TwoDaysBefore), Clock))
             .ToArray();
 
         Assert.Equal(new[] { FileTimesRead.Read }, permitting);
@@ -353,6 +362,83 @@ public class CachedFileAgeTests
         public override long GetTimestamp() => 0;
 
         public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    // ---- The change journal beside the times ----
+
+    [Theory]
+    [InlineData(5_000)]
+    [InlineData(5_001)]
+    [InlineData(long.MaxValue)]
+    public void A_file_with_a_record_at_or_after_the_journal_s_next_number_is_not_before_the_clock_whatever_its_times(long usn)
+    {
+        // Its times are two days before the clock, as they are for a file written while the
+        // clock was set back, or copied over an older file.
+        Assert.Equal(CachedFileAgeVerdict.NotBeforeTheClock, CachedFileAge.Judge(
+            FileTimesRead.Read, AllAtWithRecord(TwoDaysBefore, JournalAtTheClock, usn), Clock, ReadingAtTheClock));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(4_999)]
+    public void A_file_with_a_record_below_the_journal_s_next_number_has_its_times_verdict(long usn)
+    {
+        Assert.Equal(CachedFileAgeVerdict.BeforeTheClock, CachedFileAge.Judge(
+            FileTimesRead.Read, AllAtWithRecord(TwoDaysBefore, JournalAtTheClock, usn), Clock, ReadingAtTheClock));
+        Assert.Equal(CachedFileAgeVerdict.NotBeforeTheClock, CachedFileAge.Judge(
+            FileTimesRead.Read, AllAtWithRecord(Clock.UtcDateTime.AddSeconds(1), JournalAtTheClock, usn), Clock,
+            ReadingAtTheClock));
+    }
+
+    [Fact]
+    public void A_file_whose_times_were_not_established_stays_so_whatever_its_record()
+    {
+        Assert.Equal(CachedFileAgeVerdict.Unestablished, CachedFileAge.Judge(
+            FileTimesRead.NotNtfs, AllAtWithRecord(TwoDaysBefore, JournalAtTheClock, 9_000), Clock, ReadingAtTheClock));
+        Assert.Equal(CachedFileAgeVerdict.Unestablished, CachedFileAge.Judge(
+            FileTimesRead.Read, AllAtWithRecord(Clock.UtcDateTime.AddDays(3), JournalAtTheClock, 9_000), Clock,
+            ReadingAtTheClock));
+    }
+
+    [Fact]
+    public void Where_the_journal_cannot_answer_the_times_answer_alone()
+    {
+        // A record far after the reading, read off the file, which the journal cannot place.
+        Assert.Equal(CachedFileAgeVerdict.BeforeTheClock, CachedFileAge.Judge(
+            FileTimesRead.Read, AllAtWithRecord(TwoDaysBefore, JournalAtTheClock, 9_000), Clock, journalAtClock: null));
+        Assert.Equal(CachedFileAgeVerdict.BeforeTheClock, CachedFileAge.Judge(
+            FileTimesRead.Read, AllAt(TwoDaysBefore), Clock, ReadingAtTheClock));
+        Assert.Equal(CachedFileAgeVerdict.BeforeTheClock, CachedFileAge.Judge(
+            FileTimesRead.Read, AllAtWithRecord(TwoDaysBefore, JournalAtTheClock + 1, 9_000), Clock, ReadingAtTheClock));
+    }
+
+    // ---- The record the reader takes a file's number from ----
+
+    private static byte[] RecordV2(ushort majorVersion, long usn)
+    {
+        var record = new byte[1024];
+        BitConverter.GetBytes((uint)64).CopyTo(record, 0);
+        BitConverter.GetBytes(majorVersion).CopyTo(record, 4);
+        BitConverter.GetBytes(usn).CopyTo(record, 24);
+        return record;
+    }
+
+    [Fact]
+    public void A_version_2_record_yields_its_number()
+    {
+        Assert.Equal(13_108_768L, FileTimesReader.UsnOfRecord(RecordV2(2, 13_108_768), 80));
+        Assert.Equal(0L, FileTimesReader.UsnOfRecord(RecordV2(2, 0), 80));
+    }
+
+    [Theory]
+    [InlineData((ushort)3, 13_108_768L, 80u)]
+    [InlineData((ushort)2, -1L, 80u)]
+    [InlineData((ushort)2, 13_108_768L, 31u)]
+    [InlineData((ushort)2, 13_108_768L, 1025u)]
+    public void A_record_of_another_version_too_short_too_long_or_negative_yields_no_number(
+        ushort majorVersion, long usn, uint returned)
+    {
+        Assert.Null(FileTimesReader.UsnOfRecord(RecordV2(majorVersion, usn), returned));
     }
 
     // ---- The volume root the reader builds on ----

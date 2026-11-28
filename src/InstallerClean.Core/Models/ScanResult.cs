@@ -828,8 +828,9 @@ public record ScanResult(
     /// <summary>
     /// Whether this scan has a line to give about recently changed files
     /// (<see cref="Helpers.RecentChangeReport.Line(ScanResult)"/>): it held back at least
-    /// one file whose times are not before its clock, with Windows Installer's in-progress
-    /// signals clear when it read them. Such a file is one <see cref="UnsettledHeldBackCount"/>
+    /// one file whose times are not before its clock, or that the change journal shows changed
+    /// after the scan read it, with Windows Installer's in-progress signals clear when it read
+    /// them. Such a file is one <see cref="UnsettledHeldBackCount"/>
     /// counts, so a scan with this line is never <see cref="IsAllClear"/>.
     /// </summary>
     public bool HasRecentChangeLine => WithheldBy.NotBeforeTheClockCount > 0;
@@ -1070,8 +1071,9 @@ public static class ShortNameCreationLabels
 /// </summary>
 /// <param name="NotBeforeTheClockCount">
 /// Candidates the age check kept back because their times were read on a local NTFS
-/// volume and the latest of them is not before the scan's clock
-/// (<see cref="Services.CachedFileAgeVerdict.NotBeforeTheClock"/>), every other decision
+/// volume and the latest of them is not before the scan's clock, or the volume's change
+/// journal holds a record for the file written after the journal was read just before the
+/// clock (<see cref="Services.CachedFileAgeVerdict.NotBeforeTheClock"/>), every other decision
 /// having let the file through and Windows Installer's in-progress signals having read
 /// clear just after the clock. See <see cref="Services.CachedFileAge"/>.
 ///
