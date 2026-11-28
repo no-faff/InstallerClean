@@ -1,3 +1,4 @@
+using InstallerClean.Interop;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using InstallerClean.Services;
@@ -106,26 +107,27 @@ public class AdvertisedPatchesRegistryReadTests
     }
 
     /// <summary>
-    /// One key stands for one account's advertised products: the product keys the registry
-    /// read under that account are read from it, in whatever case the account is spelled,
-    /// and a product key under any other account gets no list.
+    /// The running account's advertised key is read for the product keys under that
+    /// account in whatever case the product key's account is spelled, and a product key
+    /// under any other account gets no list.
     /// </summary>
     [Fact]
-    public void An_accounts_advertised_key_is_read_for_the_product_keys_under_that_account_alone()
+    public void The_running_accounts_advertised_key_is_read_for_its_product_keys_in_any_case()
     {
-        const string account = "S-1-5-21-1111111111-2222222222-3333333333-1002";
         const string other = "S-1-5-21-1111111111-2222222222-3333333333-1001";
-        WithProducts(products =>
+        WithProducts(root =>
         {
-            using (var patches = products.CreateSubKey(PatchesKey, writable: true)!)
-                patches.SetValue(PackedPatch, ":SP1.1;:#SP1.1", RegistryValueKind.String);
+            using (var ownPatches = root.CreateSubKey(
+                       $@"{RunningAs}\Software\Microsoft\Installer\Products\{PatchesKey}", writable: true)!)
+                ownPatches.SetValue(PackedPatch, ":SP1.1;:#SP1.1", RegistryValueKind.String);
             var lists = new Dictionary<InstallerQueryService.AccountCode, IReadOnlyCollection<string>?>();
 
-            InstallerQueryService.ReadAdvertisedPatchLists(products, account.ToLowerInvariant(),
-                [new(account, ProductCode, []), new(other, ProductCode, [])], lists, null, CancellationToken.None);
+            InstallerQueryService.ReadEveryAdvertisedPatchList(root, root, RunningAs,
+                [new(RunningAs.ToLowerInvariant(), ProductCode, []), new(other, ProductCode, [])], lists, null,
+                CancellationToken.None);
 
             var read = Assert.Single(lists);
-            Assert.Equal(new InstallerQueryService.AccountCode(account, ProductCode), read.Key);
+            Assert.Equal(new InstallerQueryService.AccountCode(RunningAs, ProductCode), read.Key);
             Assert.Equal(new[] { PatchCode }, read.Value);
         });
     }
@@ -172,12 +174,66 @@ public class AdvertisedPatchesRegistryReadTests
 
     private const string RunningAs = "S-1-5-21-1111111111-2222222222-3333333333-1002";
 
+    /// <summary>
+    /// The reader and the decider follow one rule. The machine's advertised key and the
+    /// running account's own each list the patch, the listing under <c>UserData</c> names it
+    /// too, and for every account, context and running account the decider answers yes
+    /// exactly where the rule names a key it can read or no key at all. A key the rule names
+    /// and the reader did not read answers no, and fails this.
+    /// </summary>
+    [Theory]
+    [InlineData(RunningAs)]
+    [InlineData("S-1-5-18")]
+    [InlineData(null)]
+    public void The_decider_judges_a_listing_against_exactly_the_keys_the_reader_read(string? runningAs)
+    {
+        const string other = "S-1-5-21-1111111111-2222222222-3333333333-1001";
+        string[] accounts = ["S-1-5-18", RunningAs, other];
+        MsiInstallContext[] contexts =
+            [MsiInstallContext.Machine, MsiInstallContext.UserUnmanaged, MsiInstallContext.UserManaged];
+        WithProducts(root =>
+        {
+            foreach (var path in new[]
+                     {
+                         $@"SOFTWARE\Classes\Installer\Products\{PatchesKey}",
+                         $@"{RunningAs}\Software\Microsoft\Installer\Products\{PatchesKey}",
+                         $@"S-1-5-18\Software\Microsoft\Installer\Products\{PatchesKey}",
+                         $@"{other}\Software\Microsoft\Installer\Products\{PatchesKey}",
+                     })
+                using (var patches = root.CreateSubKey(path, writable: true)!)
+                    patches.SetValue(PackedPatch, "", RegistryValueKind.String);
+            var lists = new Dictionary<InstallerQueryService.AccountCode, IReadOnlyCollection<string>?>();
+
+            InstallerQueryService.ReadEveryAdvertisedPatchList(root, root, runningAs,
+                accounts.Select(account => new InstallerQueryService.RegistryProductEntry(account, ProductCode, []))
+                    .ToList(),
+                lists, null, CancellationToken.None);
+            var fallback = new InstallerQueryService.FallbackRead(0, 0,
+                AdvertisedPatches: lists, RunningAccount: runningAs);
+
+            foreach (var account in accounts)
+                foreach (var context in contexts)
+                {
+                    var source = InstallerQueryService.AdvertisedPatchesSourceFor(account, context, runningAs);
+                    var because = $"{account}, {context}, running as {runningAs ?? "nobody read"}: {source}";
+                    Assert.True(
+                        InstallerQueryService.ListingCoversTheWalk(fallback, account, context, ProductCode, [PatchCode])
+                            == (source != InstallerQueryService.AdvertisedPatchesSource.Unestablished),
+                        because);
+                    Assert.True(
+                        InstallerQueryService.ListingCoversTheWalk(fallback, account, context, ProductCode, [])
+                            == (source == InstallerQueryService.AdvertisedPatchesSource.None),
+                        because);
+                }
+        });
+    }
+
     [Fact]
     public void An_advertised_key_that_is_not_there_gives_no_product_a_list()
     {
         var lists = new Dictionary<InstallerQueryService.AccountCode, IReadOnlyCollection<string>?>();
 
-        InstallerQueryService.ReadAdvertisedPatchLists(null, "S-1-5-18",
+        InstallerQueryService.ReadAdvertisedPatchLists(null,
             [new("S-1-5-18", ProductCode, [])], lists, null, CancellationToken.None);
 
         Assert.Empty(lists);
