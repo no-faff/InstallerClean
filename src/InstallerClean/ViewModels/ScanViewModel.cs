@@ -334,14 +334,22 @@ public partial class ScanViewModel : ObservableObject
     }
 
     /// <summary>
-    /// <paramref name="failure"/> with the line naming what the scan put back before it
-    /// failed added to its message, where it put anything back. The files are back
-    /// whatever the scan then came to, and the message is the only thing on screen.
+    /// <paramref name="failure"/> with the lines naming what the scan put back, and what it
+    /// left in the app's own folder, before it failed added to its message, where there are
+    /// any. The files are where those lines say whatever the scan then came to, and the
+    /// message is the only thing on screen.
     /// </summary>
-    private ScanFailure WithWhatWasPutBack(ScanFailure failure) =>
-        TakePutBackLine() is { Length: > 0 } line
-            ? failure with { Message = failure.Message + Environment.NewLine + Environment.NewLine + line }
+    private ScanFailure WithWhatWasPutBack(ScanFailure failure)
+    {
+        var lines = string.Join(Environment.NewLine, new[]
+        {
+            TakePutBackLine(),
+            Volatile.Read(ref _leftByThisScan) is { } left ? PutBackReport.WindowLeftLines(left) : string.Empty,
+        }.Where(line => line.Length > 0));
+        return lines.Length > 0
+            ? failure with { Message = failure.Message + Environment.NewLine + Environment.NewLine + lines }
             : failure;
+    }
 
     /// <summary>
     /// Passes a scan's progress on to <paramref name="inner"/>, all but its report of

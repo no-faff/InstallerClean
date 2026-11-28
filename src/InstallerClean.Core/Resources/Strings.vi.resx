@@ -2197,7 +2197,9 @@ Hãy chạy lại InstallerClean với tư cách quản trị viên.</value></da
        given with the newer version. -->
   <data name="Cli.UpdateNoAnswer" xml:space="preserve"><value>Không có câu trả lời sau một phút, nên InstallerClean cập nhật mà không hỏi, như khi không có ai ở đó để trả lời.</value></data>
   <!-- The command line's offer to send the anonymous report, asked after the PC's first
-       finished run where somebody is at the console, once the run's work is done. 0 = the
+       run where somebody is at the console, once the run's work is done: a run whose
+       Delete or Move finished, ended before its last file or never began, and never a
+       cancelled one. 0 = the
        full path of last-run.json, which holds the report; 1 and 2 = the letters for yes
        and no, as in Cli.UpdatePrompt. The question mark is typed as it is. -->
   <data name="Cli.ReportPrompt" xml:space="preserve"><value>Gửi báo cáo ẩn danh về lần chạy này? Báo cáo được lưu tại {0}. Nhập ? để xem nội dung. [{1}/{2}/?]</value></data>

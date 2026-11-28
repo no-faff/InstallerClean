@@ -2205,7 +2205,9 @@ InstallerClean を管理者としてもう一度実行してください。</val
        given with the newer version. -->
   <data name="Cli.UpdateNoAnswer" xml:space="preserve"><value>1 分たっても応答がないため、応答できる人がいない場合と同じく、確認なしで InstallerClean を更新します。</value></data>
   <!-- The command line's offer to send the anonymous report, asked after the PC's first
-       finished run where somebody is at the console, once the run's work is done. 0 = the
+       run where somebody is at the console, once the run's work is done: a run whose
+       Delete or Move finished, ended before its last file or never began, and never a
+       cancelled one. 0 = the
        full path of last-run.json, which holds the report; 1 and 2 = the letters for yes
        and no, as in Cli.UpdatePrompt. The question mark is typed as it is. -->
   <data name="Cli.ReportPrompt" xml:space="preserve"><value>この実行の匿名レポートを送信しますか？ 保存先は {0} です。? と入力すると内容を確認できます。[{1}/{2}/?]</value></data>

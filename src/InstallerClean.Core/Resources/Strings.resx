@@ -2236,7 +2236,9 @@ Run InstallerClean again as administrator.</value></data>
        given with the newer version. -->
   <data name="Cli.UpdateNoAnswer" xml:space="preserve"><value>No answer after a minute, so InstallerClean updates without asking, as it does when nobody is there to answer.</value></data>
   <!-- The command line's offer to send the anonymous report, asked after the PC's first
-       finished run where somebody is at the console, once the run's work is done. 0 = the
+       run where somebody is at the console, once the run's work is done: a run whose
+       Delete or Move finished, ended before its last file or never began, and never a
+       cancelled one. 0 = the
        full path of last-run.json, which holds the report; 1 and 2 = the letters for yes
        and no, as in Cli.UpdatePrompt. The question mark is typed as it is. -->
   <data name="Cli.ReportPrompt" xml:space="preserve"><value>Send an anonymous report of this run? It is saved at {0}. Type ? to see what it holds. [{1}/{2}/?]</value></data>

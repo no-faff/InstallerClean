@@ -2135,7 +2135,9 @@ InstallerClean уже был запущен от имени администра
        goes ahead as it does where nobody can answer the console, and the command runs as
        given with the newer version. -->
   <!-- The command line's offer to send the anonymous report, asked after the PC's first
-       finished run where somebody is at the console, once the run's work is done. 0 = the
+       run where somebody is at the console, once the run's work is done: a run whose
+       Delete or Move finished, ended before its last file or never began, and never a
+       cancelled one. 0 = the
        full path of last-run.json, which holds the report; 1 and 2 = the letters for yes
        and no, as in Cli.UpdatePrompt. The question mark is typed as it is. -->
   <!-- Fills the {0} in Cli.ReportIntro when the question mark is typed: the chart named by

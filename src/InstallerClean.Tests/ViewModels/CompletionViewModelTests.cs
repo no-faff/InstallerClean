@@ -1190,7 +1190,7 @@ public class CompletionViewModelTests
             Substitute.For<IEarlierRunCheck>(), FirstRunMarks.Claiming(),
             windowsRegion, Substitute.For<IWindowService>(), AppCopyKind.FromSource, () => null);
 
-        Assert.True(vm.TakeReport());
+        Assert.NotNull(vm.TakeReport(AnyEntry));
 
         Assert.True(vm.OffersReport);
         Assert.True(vm.SendsReport);
@@ -1210,8 +1210,8 @@ public class CompletionViewModelTests
             Substitute.For<IEarlierRunCheck>(), mark,
             Substitute.For<IWindowsRegion>(), Substitute.For<IWindowService>(), AppCopyKind.FromSource, () => null);
 
-        Assert.False(vm.TakeReport());
-        Assert.False(vm.TakeReport());
+        Assert.Null(vm.TakeReport(AnyEntry));
+        Assert.Null(vm.TakeReport(AnyEntry));
 
         Assert.False(vm.OffersReport);
         Assert.Equal(1, claims);
@@ -1328,7 +1328,7 @@ public class CompletionViewModelTests
             Settings.Update(Arg.Any<Action<AppSettings>>()).Returns(true);
             Vm = new CompletionViewModel(ResultLog, Settings, Substitute.For<IEarlierRunCheck>(), FirstRunMark,
                 Substitute.For<IWindowsRegion>(), Windows, AppCopyKind.FromSource, () => null);
-            Assert.True(Vm.TakeReport());
+            Assert.NotNull(Vm.TakeReport(AnyEntry));
             Vm.ShowAllClear(scannedFileCount: 5, scanDurationMs: 10);
             Writing = Vm.WriteReportAsync(null!);
         }

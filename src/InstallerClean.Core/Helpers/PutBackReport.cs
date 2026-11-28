@@ -50,6 +50,10 @@ internal static class PutBackReport
                 : string.Format(Strings.Summary_LeftAsSource, Names(left.LeftAsSourceNames)),
         }.Where(line => line.Length > 0));
 
-    /// <summary>The files' names, without their folder, separated by a comma and a space.</summary>
-    internal static string Names(IEnumerable<string> paths) => string.Join(", ", paths.Select(PathText.GetFileName));
+    /// <summary>
+    /// The files' names, without their folder, separated by a comma and a space, each once:
+    /// two earlier batches can each have left a file of the same name.
+    /// </summary>
+    internal static string Names(IEnumerable<string> paths) =>
+        string.Join(", ", paths.Select(PathText.GetFileName).Distinct(StringComparer.OrdinalIgnoreCase));
 }

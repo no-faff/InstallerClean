@@ -222,4 +222,34 @@ public class ScanViewModelPutBackTests
 
         Assert.False(vm.HasPutBack);
     }
+
+    [Fact]
+    public async Task A_scan_that_fails_after_leaving_files_names_them_in_its_message()
+    {
+        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                call.Arg<IProgress<ScanProgressUpdate>?>()!.Report(ScanProgressUpdate.ForPutBack(
+                    new InHandRecoveryResult([], LeftInstallerBusy: 1, LeftForALaterScan: ["c.msi"])));
+                return Task.FromException<ScanResult>(
+                    new LocalisedInvalidOperationException("The scan stopped.", "Nothing was removed."));
+            });
+        var vm = NewViewModel();
+
+        await RescanAsync(vm);
+
+        Assert.StartsWith("The scan stopped.", vm.LastScanError, StringComparison.Ordinal);
+        Assert.EndsWith(string.Format(Strings.Summary_LeftInHand, "c.msi"), vm.LastScanError, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_name_two_earlier_batches_each_left_is_said_once()
+    {
+        ScanReports(new InHandRecoveryResult([], LeftNameTaken: 2, LeftForALaterScan: ["a.msi", "A.msi", "b.msp"]));
+        var vm = NewViewModel();
+
+        await RescanAsync(vm);
+
+        Assert.Equal(string.Format(Strings.Summary_LeftInHand, "a.msi, b.msp"), vm.PutBackText);
+    }
 }

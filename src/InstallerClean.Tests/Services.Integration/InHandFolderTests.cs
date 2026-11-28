@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using InstallerClean.Interop.Native;
 using InstallerClean.Services;
 using InstallerClean.Tests.Helpers;
@@ -150,6 +151,27 @@ public sealed class InHandFolderTests : IDisposable
         Assert.True(File.GetAttributes(path).HasFlag(FileAttributes.ReadOnly));
         File.SetAttributes(path, FileAttributes.Normal);
         Assert.False(Directory.Exists(folder));
+    }
+
+    [Fact]
+    public void A_file_being_deleted_in_the_apps_folder_answers_gone_and_is_not_refused()
+    {
+        // A batch in another process that deletes a file by the older disposition leaves it
+        // delete-pending until its handle closes. The hold reads that as gone, so the scan
+        // neither counts nor names it as a file it could not put back.
+        var folder = LeaveInHand("a.msp");
+        var away = Path.Combine(folder, "a.msp");
+        using var deleting = new FileStream(away, FileMode.Open, FileAccess.ReadWrite,
+            FileShare.ReadWrite | FileShare.Delete);
+        Assert.True(Kernel32.SetFileDispositionInfo(deleting.SafeFileHandle, Kernel32.FileDispositionInfo,
+            new Kernel32.FILE_DISPOSITION_INFO { DeleteFile = 1 },
+            (uint)Marshal.SizeOf<Kernel32.FILE_DISPOSITION_INFO>()));
+
+        using (var left = _hand.OpenLeft(_installer)!)
+        {
+            var file = Assert.Single(Assert.Single(left.Batches).Files);
+            Assert.Equal(HoldOutcome.Gone, left.Hold(file).Outcome);
+        }
     }
 
     [Fact]

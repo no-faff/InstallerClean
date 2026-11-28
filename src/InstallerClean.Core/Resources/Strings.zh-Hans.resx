@@ -2197,7 +2197,9 @@ InstallerClean 本来就以管理员身份运行，所以再那样启动一次�
        given with the newer version. -->
   <data name="Cli.UpdateNoAnswer" xml:space="preserve"><value>一分钟内没有回答，因此 InstallerClean 会像无人可回答时一样，不询问直接更新。</value></data>
   <!-- The command line's offer to send the anonymous report, asked after the PC's first
-       finished run where somebody is at the console, once the run's work is done. 0 = the
+       run where somebody is at the console, once the run's work is done: a run whose
+       Delete or Move finished, ended before its last file or never began, and never a
+       cancelled one. 0 = the
        full path of last-run.json, which holds the report; 1 and 2 = the letters for yes
        and no, as in Cli.UpdatePrompt. The question mark is typed as it is. -->
   <data name="Cli.ReportPrompt" xml:space="preserve"><value>发送本次运行的匿名报告？报告已保存在 {0}。输入 ? 可查看其内容。[{1}/{2}/?]</value></data>

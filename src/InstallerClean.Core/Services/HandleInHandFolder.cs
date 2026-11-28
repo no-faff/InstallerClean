@@ -210,6 +210,9 @@ internal sealed class HandleInHandFolder : IInHandFolder
             var handle = DirectoryGuard.OpenChildFileAlone(folder, file.Name, HoldAccess, out var status);
             if (handle is null)
             {
+                // A file being deleted, by a batch in another process among others, is gone:
+                // the status says so before it is turned into an access refusal.
+                if (IsBeingRemoved(status)) return new FileHold(HoldOutcome.Gone);
                 var error = (int)Ntdll.RtlNtStatusToDosError(status);
                 return new FileHold(OutcomeOf(error), WindowsError: error);
             }
