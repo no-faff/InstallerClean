@@ -182,6 +182,25 @@ public sealed class InHandRecoveryTests : IDisposable
     }
 
     [Fact]
+    public void Where_only_a_signed_out_accounts_own_lists_did_not_read_a_file_no_read_record_names_goes_back()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5)).Batch(BatchB, ("b.msp", 7));
+        _records.Reads = false;
+        _records.SignedOutOnly = true;
+        _records.Naming(BatchA);
+
+        var result = Recover();
+
+        Assert.Equal([Installer + @"\b.msp"], result.PutBack);
+        Assert.Equal(1, result.LeftAsSource);
+        Assert.Equal(["a.msi"], result.LeftAsSourceNames);
+        Assert.Equal(0, result.LeftRecordsUnread);
+        Assert.Empty(result.LeftForALaterScan);
+        Assert.DoesNotContain("put-back a.msi", _hand.Steps);
+        Assert.Contains(TestCrashLog.Entries(), e => e.Contains("signed out", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void A_file_in_a_folder_a_source_record_names_stays_and_the_rest_go_back()
     {
         _hand.Batch(BatchA, ("a.msi", 5)).Batch(BatchB, ("b.msp", 7));

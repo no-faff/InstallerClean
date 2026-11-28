@@ -37,7 +37,11 @@ public interface IInHandRecovery
 /// folder: every scan reads the records again, and puts them back once none does.
 /// </param>
 /// <param name="LeftNameTaken">Files left because another file now has their name in the Installer folder.</param>
-/// <param name="LeftRecordsUnread">Files left for this scan because the source records did not all read.</param>
+/// <param name="LeftRecordsUnread">
+/// Files left for this scan because a source record would not read. The source lists
+/// a signed-out account keeps in its own hive are not among them: where those alone did
+/// not read, a file no other record names is put back.
+/// </param>
 /// <param name="LeftInstallerBusy">Files left for this scan because Windows Installer was busy.</param>
 /// <param name="LeftRefused">
 /// Files left because Windows refused the open or the rename for a reason other than the
@@ -91,11 +95,14 @@ public sealed record InHandRecoveryResult(
 ///   Windows Installer not busy after the hold no such installation is under way, so the
 ///   records read next are the whole of what names the file.</item>
 ///   <item>The source records are read (<see cref="ISourceRecords"/>). A file in a folder
-///   one of them names is a program's or a patch's source where it lies, and stays.</item>
+///   one of them names is a program's or a patch's source where it lies, and stays. Where
+///   only a signed-out account's own source lists did not read, the records that did
+///   decide.</item>
 ///   <item>Each other file is renamed back through its hold, replacing nothing.</item>
 /// </list>
-/// Where Windows Installer is busy, or a source record will not read, every held file is
-/// let go where it lies, the crash log says so, and the next scan tries again.
+/// Where Windows Installer is busy, or a source record will not read (other than a
+/// signed-out account's own lists), every held file is let go where it lies, the crash
+/// log says so, and the next scan tries again.
 /// </remarks>
 internal sealed class InHandRecovery : IInHandRecovery
 {
@@ -185,14 +192,20 @@ internal sealed class InHandRecovery : IInHandRecovery
                 }
 
                 var records = _records.NamedBatches(left.Batches, cancellationToken);
-                if (!records.Read)
+                if (!records.Read && !records.SignedOutOnly)
                 {
                     recordsUnread = held.Count;
                     forALaterScan.AddRange(held.Select(h => h.File.Name));
                     CrashLog.TryWrite(new IOException(
-                        $"{Left(held.Count)} was not put back by this scan, because Windows Installer's records of where programs were installed from did not all read. An account that is signed out, with a program installed for that account alone, is one cause: a scan made while it is signed in can read them."));
+                        $"{Left(held.Count)} was not put back by this scan, because a record of where programs were installed from would not read. A scan that can read it puts them back."));
                     return Result();
                 }
+
+                // WHERE ONLY A SIGNED-OUT ACCOUNT'S OWN SOURCE LISTS DID NOT READ, THE RECORDS
+                // THAT DID DECIDE. A file one of them names stays as a source; every other file
+                // goes back to its place, where Windows Installer finds it, without waiting
+                // for that account to sign in. The folder each of that account's programs was
+                // installed from is among the records read (InstallProperties, under HKLM).
 
                 foreach (var (file, hold) in held)
                 {
@@ -223,6 +236,10 @@ internal sealed class InHandRecovery : IInHandRecovery
                             new Win32Exception(code)));
                     }
                 }
+
+                if (!records.Read && putBack.Count > 0)
+                    CrashLog.TryWrite(new IOException(
+                        $"{Left(putBack.Count)} was put back by this scan although a registry hive's own source lists were not read: that account was signed out, or signed out while the records were read. No record that was read names the folders these files were in."));
             }
             finally
             {

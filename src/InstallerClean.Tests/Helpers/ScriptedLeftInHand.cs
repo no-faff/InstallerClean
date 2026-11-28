@@ -124,6 +124,9 @@ internal sealed class ScriptedSourceRecords : ISourceRecords
     /// <summary>False where the records do not all read.</summary>
     public bool Reads { get; set; } = true;
 
+    /// <summary>Where <see cref="Reads"/> is false, true where only signed-out accounts' own source lists did not read.</summary>
+    public bool SignedOutOnly { get; set; }
+
     /// <summary>How many times the records were read.</summary>
     public int ReadCount { get; private set; }
 
@@ -141,6 +144,8 @@ internal sealed class ScriptedSourceRecords : ISourceRecords
     {
         ReadCount++;
         OnRead?.Invoke();
-        return Reads ? new SourceRecordsRead(true, _named) : default;
+        return Reads ? new SourceRecordsRead(true, _named)
+            : SignedOutOnly ? new SourceRecordsRead(false, _named, SignedOutOnly: true)
+            : default;
     }
 }

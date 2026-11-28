@@ -198,6 +198,7 @@ public sealed class RegistrySourceRecordsTests
         var read = Read();
 
         Assert.False(read.Read);
+        Assert.False(read.SignedOutOnly);
         Assert.Contains(key, _registry.Reads);
     }
 
@@ -207,6 +208,7 @@ public sealed class RegistrySourceRecordsTests
         var read = new RegistrySourceRecords(_registry, () => null).NamedBatches(Batches, CancellationToken.None);
 
         Assert.False(read.Read);
+        Assert.False(read.SignedOutOnly);
     }
 
     [Fact]
@@ -216,7 +218,11 @@ public sealed class RegistrySourceRecordsTests
         // Managed key, so its source list is in that hive.
         _registry.Key($@"{UserData}\{Bob}\Products\{Product}\InstallProperties", Text("InstallSource", @"C:\Downloads\"));
 
-        Assert.False(Read().Read);
+        var read = Read();
+
+        Assert.False(read.Read);
+        Assert.True(read.SignedOutOnly);
+        Assert.Empty(read.Named!);
     }
 
     [Fact]
@@ -224,7 +230,47 @@ public sealed class RegistrySourceRecordsTests
     {
         _registry.Key($@"{UserData}\{Bob}\Patches\{Patch}");
 
-        Assert.False(Read().Read);
+        var read = Read();
+
+        Assert.False(read.Read);
+        Assert.True(read.SignedOutOnly);
+    }
+
+    [Fact]
+    public void Beside_a_signed_out_accounts_own_lists_every_other_record_is_read_and_names_its_batch()
+    {
+        // Bob is signed out with a program of his own: the folder it was installed from is
+        // under HKLM and names batch A, and the machine's own list names batch B.
+        _registry
+            .Key($@"{UserData}\{Bob}\Products\{Product}\InstallProperties", Text("InstallSource", InBatchA))
+            .Key($@"{Classes}\Patches\{Patch}\SourceList\Net", Text("1", @"C:\Windows\Installer\InstallerClean-in-hand\" + BatchB));
+
+        var read = Read();
+
+        Assert.False(read.Read);
+        Assert.True(read.SignedOutOnly);
+        Assert.Equal([BatchA, BatchB], read.Named!.OrderBy(n => n, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void A_key_that_will_not_read_beside_a_signed_out_account_answers_nothing_but_unread()
+    {
+        // Bob, signed out with a program of his own, comes first; the account after him has
+        // a list of programs that will not read.
+        const string Carl = "S-1-5-21-1-2-3-1003";
+        _registry
+            .Key($@"{UserData}\{Bob}\Products\{Product}\InstallProperties", Text("InstallSource", InBatchA))
+            .Key($@"{UserData}\{Carl}\Products")
+            .WillNotRead($@"{UserData}\{Carl}\Products");
+
+        var read = Read();
+
+        Assert.False(read.Read);
+        Assert.False(read.SignedOutOnly);
+        Assert.False(read.Names(BatchA));
+        // Bob's account was reached, and set what a signed-out account sets, before the read that failed.
+        var bob = _registry.Reads.IndexOf($@"{Managed}\{Bob}\Installer\Products\{Product}");
+        Assert.InRange(bob, 0, _registry.Reads.IndexOf($@"{UserData}\{Carl}\Products"));
     }
 
     [Fact]
@@ -274,6 +320,25 @@ public sealed class RegistrySourceRecordsTests
         var read = new RegistrySourceRecords(_registry, () => listed).NamedBatches(Batches, CancellationToken.None);
 
         Assert.False(read.Read);
+        Assert.True(read.SignedOutOnly);
+    }
+
+    [Fact]
+    public void A_hive_unloaded_while_the_records_are_read_leaves_the_folder_its_program_came_from_read()
+    {
+        // Ann signs out part-way: her own source list is gone with her hive, and the folder
+        // her program was installed from, under HKLM, still names batch A.
+        _registry
+            .Key($@"{UserData}\{Ann}\Products\{Product}\InstallProperties", Text("InstallSource", InBatchA))
+            .Key(RegistryTree.InHive(Ann, $@"{HiveInstaller}\Products\{Product}\SourceList\Net"), Text("1", InBatchA));
+        var listed = _registry.LoadedHives;
+        _registry.Unload(Ann);
+
+        var read = new RegistrySourceRecords(_registry, () => listed).NamedBatches(Batches, CancellationToken.None);
+
+        Assert.False(read.Read);
+        Assert.True(read.SignedOutOnly);
+        Assert.Equal([BatchA], read.Named!);
     }
 
     [Fact]

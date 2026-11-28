@@ -22,10 +22,17 @@ public interface ISourceRecords
 /// <param name="Read">
 /// Whether every source record was read. False is what the type's own zero carries: where
 /// one was not read, no batch has been shown to be named by none, whatever
-/// <paramref name="Named"/> holds.
+/// <paramref name="Named"/> holds, unless <paramref name="SignedOutOnly"/> says which
+/// records those were.
 /// </param>
 /// <param name="Named">The names of the batches' folders a record names.</param>
-public readonly record struct SourceRecordsRead(bool Read, IReadOnlyCollection<string>? Named = null)
+/// <param name="SignedOutOnly">
+/// Where <paramref name="Read"/> is false, whether the records not read are only the
+/// source lists signed-out accounts keep in their own hives, every other record having
+/// read. <paramref name="Named"/> then holds what the records that read name.
+/// </param>
+public readonly record struct SourceRecordsRead(
+    bool Read, IReadOnlyCollection<string>? Named = null, bool SignedOutOnly = false)
 {
     /// <summary>Whether a record names the batch's folder <paramref name="batch"/>.</summary>
     public bool Names(string batch) => Named is not null && Named.Contains(batch);
@@ -59,8 +66,13 @@ public readonly record struct SourceRecordsRead(bool Read, IReadOnlyCollection<s
 /// AN ACCOUNT'S OWN HIVE IS READ ONLY WHILE IT IS LOADED, which is while the account is
 /// signed in. An account that is not, and that has a program or a patch under
 /// <c>UserData</c> that its <c>Managed</c> key does not hold, has a source list nobody can
-/// read, and the answer is then that the records were not all read. So is it for any key
-/// here that is there and will not open or list.
+/// read. A hive that unloads while the records are read, its account signing out, has
+/// one too: its keys read as not there. In either case the answer is that the records
+/// were not all read, with <see cref="SourceRecordsRead.SignedOutOnly"/> set and every
+/// other record read: the folder each such program was installed from is in its
+/// <c>InstallProperties</c>, under HKLM, and is read whoever is signed in. A key here that
+/// is there and will not open or list answers that the records were not all read, and
+/// nothing else.
 /// </remarks>
 internal sealed class RegistrySourceRecords : ISourceRecords
 {
@@ -109,6 +121,9 @@ internal sealed class RegistrySourceRecords : ISourceRecords
         foreach (var hive in loaded)
             if (!walk.Registrations(Key.User(hive, HiveInstaller))) return default;
 
+        // Set where a signed-out account's own source lists are not read; every other
+        // record still is.
+        var signedOutUnread = false;
         var accounts = _registry.LocalMachineSubKeys(UserData, cancellationToken);
         if (accounts.Presence == RegistryKeyPresence.Unreadable) return default;
         foreach (var sid in accounts.Names ?? [])
@@ -131,13 +146,19 @@ internal sealed class RegistrySourceRecords : ISourceRecords
             var itsManaged = Managed + @"\" + sid + @"\Installer";
             if (!EachIsManaged(itsManaged + @"\Products", products.Names)
                 || !EachIsManaged(itsManaged + @"\Patches", patches.Names))
-                return default;
+                signedOutUnread = true;
         }
 
         foreach (var hive in loaded)
-            if (_registry.UserHivePresence(hive) != RegistryKeyPresence.Present) return default;
+        {
+            var presence = _registry.UserHivePresence(hive);
+            if (presence == RegistryKeyPresence.Unreadable) return default;
+            if (presence != RegistryKeyPresence.Present) signedOutUnread = true;
+        }
 
-        return new SourceRecordsRead(true, walk.Named);
+        return signedOutUnread
+            ? new SourceRecordsRead(false, walk.Named, SignedOutOnly: true)
+            : new SourceRecordsRead(true, walk.Named);
     }
 
     /// <summary>

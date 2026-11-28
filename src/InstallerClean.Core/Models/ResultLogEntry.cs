@@ -1828,7 +1828,7 @@ public sealed record MachineInfo(
 /// (<see cref="Services.InHandRecoveryResult.LeftAsSource"/>).
 /// </param>
 /// <param name="InHandLeftNameTakenCount">Those left because another file has their name in the Installer folder.</param>
-/// <param name="InHandLeftRecordsUnreadCount">Those left because the records of where programs were installed from did not all read.</param>
+/// <param name="InHandLeftRecordsUnreadCount">Those left because a record of where programs were installed from would not read (<see cref="Services.InHandRecoveryResult.LeftRecordsUnread"/>).</param>
 /// <param name="InHandLeftInstallerBusyCount">Those left because Windows Installer was busy.</param>
 /// <param name="InHandLeftRefusedCount">
 /// Those left because Windows refused the open or the rename, the app's own empty probe file among
