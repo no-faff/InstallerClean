@@ -32,8 +32,8 @@ namespace InstallerClean.Models;
 /// A code the enumeration never returned that Windows would not say was installed
 /// (<see cref="EnumerationCensus.UnansweredProductCount"/>). And a registry product key
 /// whose name is no code (<see cref="EnumerationCensus.UnparseableProductKeyNames"/>), but
-/// for one under the system account that its published lists account for
-/// (<see cref="EnumerationCensus.UnparseableSystemKeysAccountedFor"/>). The first are codes
+/// for one its account's published lists account for in the shapes that withhold no
+/// superseded patch (<see cref="EnumerationCensus.UnparseableKeysAccountedFor"/>). The first are codes
 /// the enumeration returned, the second codes it did not, and the third have no code, so the
 /// sum is exact: the first two and the third's count less those it leaves out.
 ///
@@ -155,7 +155,7 @@ public record InstallerQueryResult(
 /// Windows would not answer about, or no code at all, and only the kinds already counted
 /// in <see cref="UnsettledEnumeratedProductCount"/>, <see cref="UnansweredProductCount"/>
 /// and <see cref="UnparseableProductKeyNames"/> withhold, the last less
-/// <see cref="UnparseableSystemKeysAccountedFor"/>.
+/// <see cref="UnparseableKeysAccountedFor"/>.
 /// </param>
 /// <param name="UnclaimedPatchFiles">
 /// The same for patch entries. <see cref="UnattributedPatchFileCount"/> is the part of it
@@ -256,14 +256,18 @@ public record InstallerQueryResult(
 /// Counted while walking every product key, not only the ones the enumeration
 /// missed, so it is a property of the registry's contents rather than of a run.
 ///
-/// IT WITHHOLDS THE SUPERSEDED CLASS, as the count above does, but for a key under the
-/// system account that its published lists account for, every name in them the code of a
-/// per-machine program (<see cref="UnparseableSystemKeysAccountedFor"/>). Such a key can hold
-/// a program's records under a name that is not its code, while Windows Installer lists the
-/// program by the code its published key carries, so every superseded patch is withheld unless
-/// every program the key could belong to has been asked about its patches. A per-machine
-/// program whose key under UserData alone is misnamed is walked, and Windows Installer lists
-/// its patches and answers each one's State, so it is asked through the product loop.
+/// IT WITHHOLDS THE SUPERSEDED CLASS, as the count above does, but for a key its account's
+/// published lists account for where they name at least one program and every name in them
+/// is the code of a per-machine program, under the system account, or of a program that
+/// account installed per user and unmanaged, under the account the scan runs as
+/// (<see cref="UnparseableKeysAccountedFor"/>). Such a key can hold a program's records under
+/// a name that is not its code, while Windows Installer lists the program by the code its
+/// published key carries, so every superseded patch is withheld unless every program the key
+/// could belong to has been asked about its patches. A per-machine program, or the running
+/// account's own per-user program, whose key under UserData alone is misnamed is listed by
+/// Windows Installer in its own account and context, which lists its patches and answers each
+/// one's State there, so it is asked about each superseded patch as every listed installation
+/// is.
 ///
 /// THE WALK-DERIVED OFFER IS WITHHELD FOR SUCH A KEY UNLESS ITS ACCOUNT'S PUBLISHED LISTS
 /// ACCOUNT FOR IT (<see cref="UnparseableProductKeysUnreachable"/>). A program's source list
@@ -275,9 +279,8 @@ public record InstallerQueryResult(
 /// <c>InstanceType</c>, and its packages are compared as any listed installation's are. A
 /// program whose published key has no code for a name is named by no Windows Installer call,
 /// so nothing asks it and the key could be its: such a name leaves the key unaccounted for, and
-/// a list holding only such names accounts for nothing. Every cached-file value
-/// under such a key, product or patch, is claimed by path by the registry fallback whatever
-/// the key's name.
+/// a list holding only such names accounts for nothing. Every cached-file value under such a
+/// key, product or patch, is claimed by path by the registry fallback whatever the key's name.
 ///
 /// Between them these three report, per machine, how many of its registry keys no walk
 /// and no keyed ask lists. The difference between the two product totals cannot answer
@@ -529,7 +532,7 @@ public readonly record struct EnumerationCensus(
     // and whose registry entry names a cached file the enumeration never claimed that
     // is on the disk, and any product row the walk passed without reading. With
     // UnansweredProductCount, and UnparseableProductKeyNames less
-    // UnparseableSystemKeysAccountedFor, it is the whole of that figure, so the report
+    // UnparseableKeysAccountedFor, it is the whole of that figure, so the report
     // carries the four and never the sum.
     int UnsettledEnumeratedProductCount = 0,
     // RecoveredEnumeratedInstallationCount: installations of a code the enumeration
@@ -574,21 +577,24 @@ public readonly record struct EnumerationCensus(
     // UnparseableProductKeysUnreachable: the members of UnparseableProductKeyNames that the
     // published lists of their account do not account for: the account's lists could not all
     // be read (its hive not loaded, or a list that would not read), a name in them is not a
-    // program code, or a code they name has no
-    // installation the walk returned or the recovery found in that list's account and context,
-    // or its own keyed answer did not settle. Each withholds the walk-derived offer
+    // program code, or a code they name has no installation the walk returned or the
+    // recovery found in that list's account and context, or its own keyed answer did not
+    // settle. Each withholds the walk-derived offer
     // (RegistryProductUnaskable). One count for every reason; the census does not say which.
     int UnparseableProductKeysUnreachable = 0,
     // PublishedCodesAsked: program codes a published list names that neither the registry's
     // own records under UserData nor a stopped list name, asked by code because a key under
     // UserData has a name that is not a code. Zero on every machine with no such key.
     int PublishedCodesAsked = 0,
-    // UnparseableSystemKeysAccountedFor: the members of UnparseableProductKeyNames under the
-    // system account whose published lists account for them, every name in those lists the
-    // code of a per-machine program. They withhold neither the superseded class nor the
-    // walk-derived offer, and are the part of UnparseableProductKeyNames that
-    // InstallerQueryResult.UnaccountedProductCount does not add.
-    int UnparseableSystemKeysAccountedFor = 0)
+    // UnparseableKeysAccountedFor: the members of UnparseableProductKeyNames whose account's
+    // published lists account for them in one of two shapes, each naming at least one
+    // program. Under the system account, every name in those lists is the code of a
+    // per-machine program; under the account the scan runs as, every name is the code of a
+    // program that account installed per user and unmanaged. A scan running as the system
+    // account has only the first. These keys withhold neither the superseded class nor the walk-derived offer, and are
+    // the part of UnparseableProductKeyNames that InstallerQueryResult.UnaccountedProductCount
+    // does not add.
+    int UnparseableKeysAccountedFor = 0)
 {
     /// <summary>
     /// Every recorded value this scan could not turn into a path, whatever refused

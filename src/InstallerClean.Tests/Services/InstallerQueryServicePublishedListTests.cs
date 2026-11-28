@@ -11,8 +11,9 @@ namespace InstallerClean.Tests.Services;
 /// asked as any recovered program is. The walk-derived offer is withheld unless those lists
 /// account for the key: every list read, no name in them that is not a code, and every code
 /// in them settled in its list's own account and context. The superseded class is withheld
-/// on every such key but one under the system account whose lists account for it, every code
-/// in them a per-machine program's.
+/// on every such key but one whose account's lists account for it, name at least one program,
+/// and name only per-machine programs, under the system account, or only programs the account
+/// itself installed per user and unmanaged, under the account the scan runs as.
 ///
 /// Every machine here holds one per-machine program, which the walk returns and whose cached
 /// package it claims. The walk returns nothing else: a program a published list names is
@@ -23,6 +24,7 @@ public class InstallerQueryServicePublishedListTests
     private const string Before = "{11111111-1111-1111-1111-111111111111}";
     private const string Missed = "{22222222-2222-2222-2222-222222222222}";
     private const string Theirs = "{33333333-3333-3333-3333-333333333333}";
+    private const string Managed = "{44444444-4444-4444-4444-444444444444}";
     private const string Account = "S-1-5-21-100-200-300-1001";
     private const string LocalSystem = "S-1-5-18";
 
@@ -42,17 +44,20 @@ public class InstallerQueryServicePublishedListTests
     }
 
     // A fallback that read the registry's product keys: Before's, and the given number of
-    // keys whose name is not a code under each account.
-    private static InstallerQueryService.FallbackReader Fallback(Dictionary<string, int>? unparseableByAccount) =>
+    // keys whose name is not a code under each account. The process runs as the signed-in
+    // account unless a test says otherwise.
+    private static InstallerQueryService.FallbackReader Fallback(Dictionary<string, int>? unparseableByAccount,
+        string? runningAccount = Account) =>
         (_, _) => new InstallerQueryService.FallbackRead(
             0, 1 + (unparseableByAccount?.Values.Sum() ?? 0),
             RegistryProductCodes: [Before],
             UnparseableProductKeyNames: unparseableByAccount?.Values.Sum() ?? 0,
-            UnparseableProductKeysByAccount: unparseableByAccount);
+            UnparseableProductKeysByAccount: unparseableByAccount,
+            RunningAccount: runningAccount);
 
     private static Task<InstallerQueryResult> Scan(FakeMsiApi msi, FakeProductLists lists,
-        Dictionary<string, int>? unparseableByAccount) =>
-        new InstallerQueryService(msi, Fallback(unparseableByAccount), productLists: lists)
+        Dictionary<string, int>? unparseableByAccount, string? runningAccount = Account) =>
+        new InstallerQueryService(msi, Fallback(unparseableByAccount, runningAccount), productLists: lists)
             .GetRegisteredPackagesAsync();
 
     [Fact]
@@ -138,9 +143,74 @@ public class InstallerQueryServicePublishedListTests
         var offered = await ScanWith(missedHoldsItApplied: false);
         var beside = await ScanWith(missedHoldsItApplied: false, listHoldsANameThatIsNoCode: true);
 
-        Assert.Equal(1, held.Census.UnparseableSystemKeysAccountedFor);
+        Assert.Equal(1, held.Census.UnparseableKeysAccountedFor);
         Assert.Equal(0, held.UnaccountedProductCount);
         Assert.Contains(held.Installations!, i => i.ProductCode == Missed);
+        Assert.Contains(held.Packages, p => p.LocalPackagePath == Path.GetFullPath(PatchFile) && !p.IsRemovable);
+        // A name in the list that is not a code is a program nothing asked: the key holds P.
+        Assert.Equal(1, beside.UnaccountedProductCount);
+        Assert.Contains(beside.Packages, p => p.LocalPackagePath == Path.GetFullPath(PatchFile) && !p.IsRemovable);
+        Assert.Equal(0, offered.UnaccountedProductCount);
+        Assert.Contains(offered.Packages, p => p.LocalPackagePath == Path.GetFullPath(PatchFile) && p.IsRemovable);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Beside_the_running_accounts_key_its_own_list_accounts_for_a_patch_is_offered_unless_its_per_user_program_holds_it_applied(
+        bool walked)
+    {
+        // The key of the account the scan runs as, accounted for by the account's own list
+        // naming a program it installed per user, which the walk returns or which is found only
+        // by asking its code. The per-machine program the walk returned holds patch P superseded. Where the
+        // per-user program holds P applied, it is asked about P in its own account and context
+        // and keeps P's cached file. Route A names only the per-machine holder, so the per-user
+        // program is asked because the walk or the recovery listed it.
+        const string Patch = "{77777777-7777-7777-7777-777777777777}";
+        const string PatchFile = @"C:\Windows\Installer\published-list-user-patch.msp";
+
+        async Task<InstallerQueryResult> ScanWith(bool theirsHoldsItApplied, bool listHoldsANameThatIsNoCode = false)
+        {
+            var msi = Machine();
+            msi.AddPatch(Before, Patch, PatchFile, state: "2", uninstallable: "0");
+            msi.RouteAHolders.Add((Patch, Before));
+            msi.KeyedInstances[Theirs] = [(Account, MsiInstallContext.UserUnmanaged)];
+            msi.SetProductProperty(Theirs, "LocalPackage", @"C:\Windows\Installer\published-list-theirs.msi");
+            if (theirsHoldsItApplied)
+                msi.AddPatch(Theirs, Patch, PatchFile, state: "1", uninstallable: "0");
+            msi.PatchSequenceFor = (_, _) => FakeMsiApi.CannotApply;
+            var lists = new FakeProductLists(msi);
+            List<string> own = listHoldsANameThatIsNoCode ? [Packed(Theirs), TooLong] : [Packed(Theirs)];
+            if (walked)
+            {
+                msi.ProductLists!.Add(new FakeProductList(MsiInstallContext.UserUnmanaged, Account, [Packed(Theirs)]));
+                msi.WalkInstances[Theirs] = (Account, MsiInstallContext.UserUnmanaged);
+            }
+            lists.PublishedInstead[(MsiInstallContext.UserUnmanaged, Account)] = own;
+
+            var sets = new Dictionary<string, ProductPatchSet>(StringComparer.OrdinalIgnoreCase)
+            {
+                [Before] = ProductPatchSet.AllNonRemovable,
+                [Theirs] = ProductPatchSet.AllNonRemovable,
+            };
+            return await new InstallerQueryService(msi,
+                    (_, _) => new InstallerQueryService.FallbackRead(0, 2,
+                        RegistryProductCodes: [Before], UnparseableProductKeyNames: 1,
+                        UnparseableProductKeysByAccount: new Dictionary<string, int> { [Account] = 1 },
+                        ProductPatchSets: sets, RunningAccount: Account),
+                    identityReader: new DeclaresBefore(), productLists: lists)
+                .GetRegisteredPackagesAsync();
+        }
+
+        var held = await ScanWith(theirsHoldsItApplied: true);
+        var offered = await ScanWith(theirsHoldsItApplied: false);
+        var beside = await ScanWith(theirsHoldsItApplied: false, listHoldsANameThatIsNoCode: true);
+
+        Assert.Equal(1, held.Census.UnparseableKeysAccountedFor);
+        Assert.Equal(walked ? 0 : 1, held.Census.RecoveredProductCount);
+        Assert.Equal(0, held.UnaccountedProductCount);
+        Assert.Contains(held.Installations!, i => i.ProductCode == Theirs && i.UserSid == Account
+            && i.Context == (int)MsiInstallContext.UserUnmanaged);
         Assert.Contains(held.Packages, p => p.LocalPackagePath == Path.GetFullPath(PatchFile) && !p.IsRemovable);
         // A name in the list that is not a code is a program nothing asked: the key holds P.
         Assert.Equal(1, beside.UnaccountedProductCount);
@@ -153,8 +223,12 @@ public class InstallerQueryServicePublishedListTests
     {
         SystemListsAccountFor, SystemListsNameAPerUserProgram, SystemListsHoldANameThatIsNoCode,
         SystemOwnListHoldsANameThatIsNoCode, SystemCodeNotInstalled, SystemCodeUnanswered, SystemListUnread,
-        AnotherAccountsListsAccountFor, AnotherAccountsListsHoldANameThatIsNoCode, AnotherAccountsListsEmpty,
-        Unreachable, SystemAndUnreachable,
+        SystemListsEmpty,
+        RunningAccountsListsAccountFor, RunningAccountsListsHoldANameThatIsNoCode, RunningAccountsListsEmpty,
+        RunningAccountsListsNameAManagedProgram, RunningAccountsListsNameAManagedAndAPerUserProgram,
+        RunningAccountsListsNameOneProgramManagedAndPerUser, AnotherAccountTheScanDoesNotRunAs,
+        ScanRunsAsTheSystemAccount, RunningAccountUnread,
+        Unreachable, SystemAndUnreachable, SystemAndRunningAccountsListsAccountFor,
     }
 
     [Theory]
@@ -165,35 +239,49 @@ public class InstallerQueryServicePublishedListTests
     [InlineData(KeyCase.SystemCodeNotInstalled, 1, 0)]
     [InlineData(KeyCase.SystemCodeUnanswered, 2, 0)]
     [InlineData(KeyCase.SystemListUnread, 1, 0)]
-    [InlineData(KeyCase.AnotherAccountsListsAccountFor, 1, 0)]
-    [InlineData(KeyCase.AnotherAccountsListsHoldANameThatIsNoCode, 1, 0)]
-    [InlineData(KeyCase.AnotherAccountsListsEmpty, 1, 0)]
+    [InlineData(KeyCase.SystemListsEmpty, 1, 0)]
+    [InlineData(KeyCase.RunningAccountsListsAccountFor, 0, 1)]
+    [InlineData(KeyCase.RunningAccountsListsHoldANameThatIsNoCode, 1, 0)]
+    [InlineData(KeyCase.RunningAccountsListsEmpty, 1, 0)]
+    [InlineData(KeyCase.RunningAccountsListsNameAManagedProgram, 1, 0)]
+    [InlineData(KeyCase.RunningAccountsListsNameAManagedAndAPerUserProgram, 1, 0)]
+    [InlineData(KeyCase.RunningAccountsListsNameOneProgramManagedAndPerUser, 1, 0)]
+    [InlineData(KeyCase.AnotherAccountTheScanDoesNotRunAs, 1, 0)]
+    [InlineData(KeyCase.ScanRunsAsTheSystemAccount, 1, 0)]
+    [InlineData(KeyCase.RunningAccountUnread, 1, 0)]
     [InlineData(KeyCase.Unreachable, 2, 0)]
     [InlineData(KeyCase.SystemAndUnreachable, 1, 1)]
-    public async Task Only_a_system_key_its_per_machine_lists_account_for_leaves_the_superseded_class_unwithheld(
-        KeyCase plant, int withheld, int systemAccountedFor)
+    [InlineData(KeyCase.SystemAndRunningAccountsListsAccountFor, 0, 2)]
+    public async Task Only_a_key_its_lists_account_for_with_per_machine_or_its_own_per_user_programs_leaves_the_superseded_class_unwithheld(
+        KeyCase plant, int withheld, int accountedFor)
     {
         // The system account's key, accounted for by a per-machine list naming a program the
         // walk left out; the same with SYSTEM's own list naming a program it installed per
         // user; with the per-machine list holding a name that is not a code; with SYSTEM's own
-        // list holding one; with the code it
-        // names not installed; with that code unanswered; with the per-machine list unread; a
-        // signed-in account's key, accounted for by its own list; the same with a name that is
-        // not a code beside its program's; the same with that account's lists empty; two keys under an account whose hive is not loaded; and the first and
-        // that one together, one key each.
+        // list holding one; with the code it names not installed; with that code unanswered;
+        // with the per-machine list unread; with all three of its lists read and naming nothing.
+        // The key of the account the scan runs as, accounted for by its own list naming a
+        // program the account installed per user; the same with a name that is not a code
+        // beside its program's; with that account's lists empty; with its managed list naming a
+        // program in place of its own list; with each list naming a program of its own; with
+        // both lists naming one program; with the scan running as another account, as the
+        // system account, or as an account it did not read. Two keys under an account whose
+        // hive is not loaded; the first and that one together, one key each; and the first with
+        // the running account's first, one key each.
         var msi = Machine();
         var lists = new FakeProductLists(msi);
         var keys = new Dictionary<string, int>();
         var system = plant is KeyCase.SystemListsAccountFor or KeyCase.SystemListsNameAPerUserProgram
             or KeyCase.SystemListsHoldANameThatIsNoCode or KeyCase.SystemOwnListHoldsANameThatIsNoCode
-            or KeyCase.SystemCodeNotInstalled
-            or KeyCase.SystemCodeUnanswered or KeyCase.SystemListUnread or KeyCase.SystemAndUnreachable;
+            or KeyCase.SystemCodeNotInstalled or KeyCase.SystemCodeUnanswered or KeyCase.SystemListUnread
+            or KeyCase.SystemListsEmpty or KeyCase.SystemAndUnreachable or KeyCase.SystemAndRunningAccountsListsAccountFor;
         if (system)
         {
             lists.PublishedInstead[(MsiInstallContext.Machine, null)] = plant switch
             {
                 KeyCase.SystemListsHoldANameThatIsNoCode => [Packed(Before), Packed(Missed), TooLong],
                 KeyCase.SystemListUnread => null,
+                KeyCase.SystemListsEmpty => [],
                 _ => [Packed(Before), Packed(Missed)],
             };
             keys[LocalSystem] = 1;
@@ -202,7 +290,7 @@ public class InstallerQueryServicePublishedListTests
             lists.PublishedInstead[(MsiInstallContext.UserUnmanaged, LocalSystem)] = [TooLong];
         if (plant == KeyCase.SystemCodeNotInstalled) msi.NotInstalled.Add(Missed);
         if (plant == KeyCase.SystemCodeUnanswered) msi.KeyedRowResult[(Missed, 0)] = 1610;
-        if (plant == KeyCase.AnotherAccountsListsEmpty)
+        if (plant == KeyCase.RunningAccountsListsEmpty)
         {
             lists.PublishedInstead[(MsiInstallContext.UserUnmanaged, Account)] = [];
             keys[Account] = 1;
@@ -212,11 +300,35 @@ public class InstallerQueryServicePublishedListTests
             msi.KeyedInstances[Theirs] = [(LocalSystem, MsiInstallContext.UserUnmanaged)];
             lists.PublishedInstead[(MsiInstallContext.UserUnmanaged, LocalSystem)] = [Packed(Theirs)];
         }
-        if (plant is KeyCase.AnotherAccountsListsAccountFor or KeyCase.AnotherAccountsListsHoldANameThatIsNoCode)
+        if (plant is KeyCase.RunningAccountsListsAccountFor or KeyCase.RunningAccountsListsHoldANameThatIsNoCode
+            or KeyCase.SystemAndRunningAccountsListsAccountFor or KeyCase.AnotherAccountTheScanDoesNotRunAs
+            or KeyCase.ScanRunsAsTheSystemAccount or KeyCase.RunningAccountUnread)
         {
             msi.KeyedInstances[Theirs] = [(Account, MsiInstallContext.UserUnmanaged)];
             lists.PublishedInstead[(MsiInstallContext.UserUnmanaged, Account)] =
-                plant == KeyCase.AnotherAccountsListsAccountFor ? [Packed(Theirs)] : [Packed(Theirs), TooLong];
+                plant == KeyCase.RunningAccountsListsHoldANameThatIsNoCode ? [Packed(Theirs), TooLong] : [Packed(Theirs)];
+            keys[Account] = 1;
+        }
+        if (plant == KeyCase.RunningAccountsListsNameAManagedProgram)
+        {
+            msi.KeyedInstances[Theirs] = [(Account, MsiInstallContext.UserManaged)];
+            lists.PublishedInstead[(MsiInstallContext.UserManaged, Account)] = [Packed(Theirs)];
+            keys[Account] = 1;
+        }
+        if (plant == KeyCase.RunningAccountsListsNameAManagedAndAPerUserProgram)
+        {
+            msi.KeyedInstances[Theirs] = [(Account, MsiInstallContext.UserUnmanaged)];
+            msi.KeyedInstances[Managed] = [(Account, MsiInstallContext.UserManaged)];
+            lists.PublishedInstead[(MsiInstallContext.UserUnmanaged, Account)] = [Packed(Theirs)];
+            lists.PublishedInstead[(MsiInstallContext.UserManaged, Account)] = [Packed(Managed)];
+            keys[Account] = 1;
+        }
+        if (plant == KeyCase.RunningAccountsListsNameOneProgramManagedAndPerUser)
+        {
+            msi.KeyedInstances[Theirs] =
+                [(Account, MsiInstallContext.UserManaged), (Account, MsiInstallContext.UserUnmanaged)];
+            lists.PublishedInstead[(MsiInstallContext.UserUnmanaged, Account)] = [Packed(Theirs)];
+            lists.PublishedInstead[(MsiInstallContext.UserManaged, Account)] = [Packed(Theirs)];
             keys[Account] = 1;
         }
         if (plant is KeyCase.Unreachable or KeyCase.SystemAndUnreachable)
@@ -225,17 +337,24 @@ public class InstallerQueryServicePublishedListTests
             keys[Account] = plant == KeyCase.Unreachable ? 2 : 1;
         }
 
-        var result = await Scan(msi, lists, keys);
+        var running = plant switch
+        {
+            KeyCase.AnotherAccountTheScanDoesNotRunAs => "S-1-5-21-100-200-300-1002",
+            KeyCase.ScanRunsAsTheSystemAccount => LocalSystem,
+            KeyCase.RunningAccountUnread => null,
+            _ => Account,
+        };
+        var result = await Scan(msi, lists, keys, running);
 
         Assert.Equal(withheld, result.UnaccountedProductCount);
-        Assert.Equal(systemAccountedFor, result.Census.UnparseableSystemKeysAccountedFor);
+        Assert.Equal(accountedFor, result.Census.UnparseableKeysAccountedFor);
         Assert.Equal(
             result.Census.UnsettledEnumeratedProductCount + result.Census.UnansweredProductCount
-                + result.Census.UnparseableProductKeyNames - result.Census.UnparseableSystemKeysAccountedFor,
+                + result.Census.UnparseableProductKeyNames - result.Census.UnparseableKeysAccountedFor,
             result.UnaccountedProductCount);
         Assert.Equal(plant is KeyCase.Unreachable or KeyCase.SystemAndUnreachable or KeyCase.SystemCodeNotInstalled
                 or KeyCase.SystemCodeUnanswered or KeyCase.SystemListUnread or KeyCase.SystemListsHoldANameThatIsNoCode
-                or KeyCase.SystemOwnListHoldsANameThatIsNoCode or KeyCase.AnotherAccountsListsHoldANameThatIsNoCode,
+                or KeyCase.SystemOwnListHoldsANameThatIsNoCode or KeyCase.RunningAccountsListsHoldANameThatIsNoCode,
             result.Census.RegistryProductUnaskable);
     }
 
@@ -258,8 +377,51 @@ public class InstallerQueryServicePublishedListTests
 
         Assert.Equal(1, result.Census.UnparseableProductKeysUnreachable);
         Assert.True(result.Census.RegistryProductUnaskable);
-        Assert.Equal(0, result.Census.UnparseableSystemKeysAccountedFor);
+        Assert.Equal(0, result.Census.UnparseableKeysAccountedFor);
         Assert.Equal(1, result.UnaccountedProductCount);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Published_lists_that_read_whole_and_name_no_program_release_no_superseded_patch(bool systemAccount)
+    {
+        // Every list the account's programs are published in reads, and none names a program.
+        // Nothing was asked about its patches that could be the program whose records the key
+        // holds, so patch P, which the program the walk returned holds superseded, keeps its
+        // cached file. No published program is left for the key to belong to, and the fallback
+        // claims its own cached files by path, so the walk-derived offer stands.
+        const string Patch = "{77777777-7777-7777-7777-777777777777}";
+        const string PatchFile = @"C:\Windows\Installer\published-list-empty-patch.msp";
+        var msi = Machine();
+        msi.AddPatch(Before, Patch, PatchFile, state: "2", uninstallable: "0");
+        msi.RouteAHolders.Add((Patch, Before));
+        msi.PatchSequenceFor = (_, _) => FakeMsiApi.CannotApply;
+        var lists = new FakeProductLists(msi);
+        var account = systemAccount ? LocalSystem : Account;
+        if (systemAccount) lists.PublishedInstead[(MsiInstallContext.Machine, null)] = [];
+        lists.PublishedInstead[(MsiInstallContext.UserManaged, account)] = [];
+        lists.PublishedInstead[(MsiInstallContext.UserUnmanaged, account)] = [];
+        var sets = new Dictionary<string, ProductPatchSet>(StringComparer.OrdinalIgnoreCase)
+        {
+            [Before] = ProductPatchSet.AllNonRemovable,
+        };
+
+        var result = await new InstallerQueryService(msi,
+                (_, _) => new InstallerQueryService.FallbackRead(0, 2,
+                    RegistryProductCodes: [Before], UnparseableProductKeyNames: 1,
+                    UnparseableProductKeysByAccount: new Dictionary<string, int> { [account] = 1 },
+                    ProductPatchSets: sets, RunningAccount: Account),
+                identityReader: new DeclaresBefore(), productLists: lists)
+            .GetRegisteredPackagesAsync();
+
+        Assert.Contains(result.Installations!, i => i.ProductCode == Before);
+        Assert.Equal(0, result.Census.PublishedCodesAsked);
+        Assert.Equal(0, result.Census.UnparseableProductKeysUnreachable);
+        Assert.False(result.Census.RegistryProductUnaskable);
+        Assert.Equal(0, result.Census.UnparseableKeysAccountedFor);
+        Assert.Equal(1, result.UnaccountedProductCount);
+        Assert.Contains(result.Packages, p => p.LocalPackagePath == Path.GetFullPath(PatchFile) && !p.IsRemovable);
     }
 
     [Fact]

@@ -126,10 +126,11 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// not a packed GUID, so no code could be taken from them. The difference
     /// between the two, and the one state where naming products sees LESS than
     /// counting them did: the registry says the machine has this product and
-    /// nothing can turn its name into a question. It withholds every superseded
-    /// patch, as a code Windows would not answer about does, and the walk-derived
-    /// offer where its account's published lists do not account for it
-    /// (<see cref="EnumerationCensus.UnparseableProductKeyNames"/>).
+    /// nothing can turn its name into a question. It withholds the walk-derived offer
+    /// where its account's published lists do not account for it, and every superseded
+    /// patch, as a code Windows would not answer about does, but where those lists account
+    /// for it in the shapes <see cref="EnumerationCensus.UnparseableKeysAccountedFor"/>
+    /// counts (<see cref="EnumerationCensus.UnparseableProductKeyNames"/>).
     /// </param>
     /// <param name="ProductPatchSets">
     /// One verdict per product code, from the registry's own per-product patch
@@ -1293,7 +1294,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
         var missed = LocateProductsTheEnumerationMissed(
             products, fallback.RegistryProductCodes, enumerated.NamedByStoppedLists,
             published.Codes, restarts, ct);
-        var (unreachableKeys, systemKeysAccountedFor) = UnreachableKeys(published, fallback, products,
+        var (unreachableKeys, keysAccountedFor) = UnreachableKeys(published, fallback, products,
             missed.Recovered, missed.UnsettledEnumerated);
 
         // THE SAME QUESTION, PUT TO THE PRODUCTS THE ENUMERATION LOST. A product it
@@ -1512,19 +1513,25 @@ public sealed class InstallerQueryService : IInstallerQueryService
         // yielded no code to ask with. The first withholds the superseded class here and the
         // walk-derived offer, through EnumerationCensus.RegistryProductUnaskable. The second
         // withholds the walk-derived offer where its account's published lists do not account
-        // for it (UnreachableKeys), and the superseded class everywhere but under the system
-        // account where they do.
+        // for it (UnreachableKeys), and the superseded class but where they account for it in
+        // one of the two shapes below.
         //
-        // A KEY UNDER THE SYSTEM ACCOUNT THAT ITS LISTS ACCOUNT FOR, WHERE EVERY NAME IN THEM IS
-        // THE CODE OF A PER-MACHINE PROGRAM, WITHHOLDS NO SUPERSEDED PATCH. Every program those
-        // lists publish was walked or found by code, so the program whose records the key holds,
-        // where one does, is among them and has been asked. A per-machine program whose key
-        // under UserData alone has a name that is not its code is still walked, and Windows
-        // Installer lists its patches and answers each one's State, so a patch it holds applied
-        // keeps its cached file through its own claim (MergeClaim). Every other such key
-        // withholds the class.
-        systemKeysAccountedFor = Math.Min(systemKeysAccountedFor, fallback.UnparseableProductKeyNames);
-        var unresolvedProducts = missed.Unresolved + fallback.UnparseableProductKeyNames - systemKeysAccountedFor;
+        // A KEY THAT ITS ACCOUNT'S LISTS ACCOUNT FOR WITHHOLDS NO SUPERSEDED PATCH WHERE EVERY
+        // NAME IN THEM IS THE CODE OF A PER-MACHINE PROGRAM, UNDER THE SYSTEM ACCOUNT, OR OF A
+        // PROGRAM THE ACCOUNT INSTALLED PER USER AND UNMANAGED, UNDER THE ACCOUNT THIS PROCESS
+        // RUNS AS. Every program those lists publish was walked or found by code, so the
+        // program whose records the key holds, where one does, is among them and has been
+        // asked. A per-machine program, or the running account's own per-user program, whose
+        // key under UserData alone has a name that is not its code is still listed by Windows
+        // Installer in its own account and context, which lists its patches and answers each
+        // one's State there. A patch it holds applied then keeps its cached file through its
+        // own claim (MergeClaim) where the walk returned it, and through the pass that asks
+        // every installation about each superseded patch (ConfirmRemovableAgainstEveryProduct)
+        // where it was found by code. Every other such key withholds the class: one whose lists
+        // name nothing, a managed program, a program SYSTEM installed per user, or a program of
+        // an account the process does not run as (UnreachableKeys).
+        keysAccountedFor = Math.Min(keysAccountedFor, fallback.UnparseableProductKeyNames);
+        var unresolvedProducts = missed.Unresolved + fallback.UnparseableProductKeyNames - keysAccountedFor;
 
         var withheldProducts = unsettledEnumeratedProducts + unresolvedProducts;
 
@@ -1601,7 +1608,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
             enumerated.FoundByCode,
             unreachableKeys,
             missed.PublishedCodesAsked,
-            systemKeysAccountedFor);
+            keysAccountedFor);
 
         // LIVE, AND ON NO ACCOUNT TO BE DELETED AS DEAD MACHINERY. A superseded row
         // on a machine whose patch sets read clean arrives here still carrying
@@ -6192,11 +6199,29 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// be the program whose records the key holds. A list holding only such names accounts
     /// for nothing.
     ///
-    /// <c>SystemAccountedFor</c> is how many of the keys under the system account its lists
-    /// account for, where every code they name is a per-machine program's: the keys that
-    /// withhold no superseded patch.
+    /// <c>AccountedFor</c> is how many of the other keys their account's lists account for
+    /// in one of two shapes: under the system account, every code they name a per-machine
+    /// program's; under the account this process runs as
+    /// (<see cref="FallbackRead.RunningAccount"/>), every code they name a program that
+    /// account installed per user and unmanaged. These are the keys that withhold no
+    /// superseded patch.
+    ///
+    /// LISTS THAT NAME NOTHING ACCOUNT FOR NO KEY IN EITHER SHAPE. They name no program to
+    /// ask, so no program was asked about its patches that could be the one whose records the
+    /// key holds. Such lists still account for the key for the walk-derived offer: every
+    /// cached-file value under the key is claimed by path whatever its name, and with every
+    /// list read whole there is no published program left for the key to belong to.
+    ///
+    /// ANOTHER ACCOUNT'S PER-USER PROGRAMS ACCOUNT FOR NO KEY HERE. Windows Installer lists
+    /// another account's per-user unmanaged program's patches from its key under
+    /// <c>UserData</c> alone (<see cref="ListingCoversTheWalk"/>), and what it answers for such
+    /// a program whose key there has a name that is not its code is not established, so the
+    /// key withholds every superseded patch. The running account's own program's patches are
+    /// listed from its hive's published key as well. A process running as the local system is
+    /// another account to every user's program: its account is the system account's, so only
+    /// the per-machine shape applies to it.
     /// </summary>
-    private static (int Unreachable, int SystemAccountedFor) UnreachableKeys(PublishedCodes published,
+    private static (int Unreachable, int AccountedFor) UnreachableKeys(PublishedCodes published,
         FallbackRead fallback,
         List<(string ProductCode, string? UserSid, MsiInstallContext Context)> products,
         List<(string ProductCode, string? Sid, MsiInstallContext Context)> recovered,
@@ -6210,17 +6235,20 @@ public sealed class InstallerQueryService : IInstallerQueryService
                 settled.Add(RowKey(row));
 
         var unreachable = published.Unreachable;
-        var systemAccountedFor = 0;
+        var accountedFor = 0;
         foreach (var (account, rows) in published.ByAccount)
         {
             var keys = fallback.UnparseableProductKeysByAccount![account];
             if (published.UnnamedByAccount![account] > 0 || !rows.All(row => settled.Contains(RowKey(row))))
                 unreachable += keys;
-            else if (string.Equals(account, LocalSystemAccount, StringComparison.OrdinalIgnoreCase)
-                     && rows.All(row => row.Context == MsiInstallContext.Machine))
-                systemAccountedFor += keys;
+            else if (rows.Count > 0 && (string.Equals(account, LocalSystemAccount, StringComparison.OrdinalIgnoreCase)
+                         ? rows.All(row => row.Context == MsiInstallContext.Machine)
+                         : string.Equals(account, fallback.RunningAccount, StringComparison.OrdinalIgnoreCase)
+                           && rows.All(row => row.Context == MsiInstallContext.UserUnmanaged
+                               && string.Equals(row.UserSid, account, StringComparison.OrdinalIgnoreCase))))
+                accountedFor += keys;
         }
-        return (unreachable, systemAccountedFor);
+        return (unreachable, accountedFor);
     }
 
     /// <summary>

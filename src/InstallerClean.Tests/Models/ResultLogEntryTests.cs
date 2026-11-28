@@ -1699,7 +1699,7 @@ public class ResultLogEntryTests
                 ProductPatchListReadFailures: 143,
                 PatchesListedWithoutRegistrationCount: 144,
                 UnparseableProductKeysUnreachable: 145,
-                UnparseableSystemKeysAccountedFor: 146),
+                UnparseableKeysAccountedFor: 146),
             ShortNameCreation: ShortNameCreationLabels.PerVolume,
             SupersededRegistrationCount: 112,
             ObsoletedRegistrationCount: 113,

@@ -194,7 +194,7 @@ public sealed record ResultLogEntry(
     /// SCHEMA 14 ADDS KEYS UNDER <c>machine</c>, <c>scan</c> AND <c>operation</c>, ADDS ONE LABEL
     /// TO <c>operation.outcome</c>, AND TAKES NONE AWAY. Under <c>machine</c>, last: the patches a
     /// program's own list names whose registration has gone, and the misnamed product keys the
-    /// scan could not account for and those under the system account it did
+    /// scan could not account for and those accounted for in the shapes that hold nothing back
     /// (<see cref="MachineInfo.PatchesListedWithoutRegistrationCount"/> to
     /// <see cref="MachineInfo.UnparseableKeyAccountedForCount"/>). Under <c>scan</c>, last:
     /// the superseded patches' files kept for a program that lacks the patch, by Windows
@@ -542,7 +542,9 @@ public sealed record AppInfo(
 /// yields no code as the unparseable count. The unanswered count withholds every superseded
 /// patch and the walk-derived offer. The unparseable count withholds the walk-derived offer
 /// where no published list accounts for the key, and every superseded patch but for a key
-/// under the system account whose lists account for it and name only per-machine programs.
+/// whose account's lists account for it and name at least one program and only per-machine
+/// programs, under the system account, or only that account's own unmanaged per-user
+/// programs, under the account the scan runs as.
 /// </param>
 /// <param name="SupersededRegistrationCount">
 /// Cached patch paths whose merged row Windows reports superseded: one per path however
@@ -768,9 +770,11 @@ public sealed record AppInfo(
 /// reason.
 /// </param>
 /// <param name="UnparseableKeyAccountedForCount">
-/// The part of <see cref="UnparseableProductKeyCount"/> under the system account whose published
-/// lists all read and name only programs installed for the whole machine, every one settled
-/// (<see cref="EnumerationCensus.UnparseableSystemKeysAccountedFor"/>). These hold nothing back. It
+/// The part of <see cref="UnparseableProductKeyCount"/> whose account's published lists all read
+/// and name at least one program and, every one settled, only programs installed for the whole
+/// machine, under the system account, or only programs that account installed for itself and
+/// that no policy manages, under the account the scan runs as
+/// (<see cref="EnumerationCensus.UnparseableKeysAccountedFor"/>). These hold nothing back. It
 /// is at most <see cref="UnparseableProductKeyCount"/> less
 /// <see cref="UnparseableProductKeyUnreachableCount"/>.
 /// </param>
@@ -873,7 +877,7 @@ public sealed record MachineInfo(
             scan.Census.ProductPatchListReadFailures,
             scan.Census.PatchesListedWithoutRegistrationCount,
             scan.Census.UnparseableProductKeysUnreachable,
-            scan.Census.UnparseableSystemKeysAccountedFor);
+            scan.Census.UnparseableKeysAccountedFor);
 
     /// <summary>
     /// Every recorded value this scan could not turn into a path, whatever refused
