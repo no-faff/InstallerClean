@@ -9,7 +9,7 @@ namespace InstallerClean.Tests.Services.Integration;
 /// The production <see cref="FileTimesReader"/> against the real filesystem, in the
 /// test run's temp folder, which on the machines the suite runs on is a local NTFS volume.
 ///
-/// TWO TESTS HOLD THE AGE CHECK'S FOOTING AS WELL AS THE READER:
+/// TWO TESTS HOLD THE AGE CHECK'S FOOTING ON THE TIMES AS WELL AS THE READER:
 /// A_file_given_old_creation_and_last_write_times_is_still_dated_by_a_time_of_its_own and
 /// A_copy_of_a_file_whose_three_times_are_old_is_dated_by_a_time_of_its_own. The check
 /// dates a file by the latest of its creation, last-write and change times, so a copy has
@@ -100,7 +100,7 @@ public class FileTimesReaderTests
             var outcome = new FileTimesReader().ReadOutcome(path, out var times);
 
             Assert.Equal(FileTimesRead.Read, outcome);
-            Assert.Equal(new FileTimes(LongAgo, LongAgo, LongAgo), times);
+            Assert.Equal(new FileTimes(LongAgo, LongAgo, LongAgo), times with { Journal = null });
         }
         finally
         {
@@ -135,6 +135,134 @@ public class FileTimesReaderTests
             File.Delete(source);
             if (File.Exists(copy)) File.Delete(copy);
         }
+    }
+
+    [Fact]
+    public void A_file_made_after_the_journal_is_read_carries_a_record_at_or_after_its_next_number()
+    {
+        var folder = Path.GetDirectoryName(TestTemp.NewFilePath("ic-times-journal-", ".msi"))!;
+        var reader = new FileTimesReader();
+        var reading = reader.ReadJournal(folder);
+        Assert.True(reading is not null, $"the change journal of the volume holding {folder} did not read");
+
+        var path = NewFile();
+        try
+        {
+            Assert.Equal(FileTimesRead.Read, reader.ReadOutcome(path, out var times));
+
+            var place = Assert.NotNull(times.Journal);
+            Assert.Equal(reading!.Value.JournalId, place.JournalId);
+            Assert.True(place.Usn >= reading.Value.NextUsn, $"record {place.Usn}, next number {reading.Value.NextUsn}");
+            Assert.Equal(CachedFileAgeVerdict.NotBeforeTheClock,
+                CachedFileAge.Judge(FileTimesRead.Read, times, DateTimeOffset.UtcNow.AddDays(1), reading));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void A_file_whose_contents_are_read_keeps_its_record_number_below_a_reading_taken_before()
+    {
+        // Read as the scan reads a candidate: its bytes, and an open through Windows Installer,
+        // which this file, not being a package, refuses after opening it.
+        var path = NewFile();
+        try
+        {
+            var reader = new FileTimesReader();
+            var settled = SettledRecord(reader, path);
+            var reading = Assert.NotNull(reader.ReadJournal(path));
+
+            _ = File.ReadAllBytes(path);
+            var opened = InstallerClean.Interop.Native.Msi.MsiOpenDatabase(path, InstallerClean.Interop.MsiDbOpen.ReadOnly, out var database);
+            if (opened == 0) InstallerClean.Interop.Native.Msi.MsiCloseHandle(database);
+            Thread.Sleep(1000);
+
+            Assert.Equal(FileTimesRead.Read, reader.ReadOutcome(path, out var again));
+
+            Assert.Equal(settled, Assert.NotNull(again.Journal));
+            Assert.True(settled.Usn < reading.NextUsn, $"record {settled.Usn}, next number {reading.NextUsn}");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void A_file_whose_three_times_are_set_old_after_the_journal_is_read_is_not_before_the_clock()
+    {
+        // The times alone read as before the clock; the record of the change to them does not.
+        var path = NewFile();
+        try
+        {
+            var reader = new FileTimesReader();
+            var settled = SettledRecord(reader, path);
+            var reading = Assert.NotNull(reader.ReadJournal(path));
+            Assert.True(settled.Usn < reading.NextUsn, $"record {settled.Usn}, next number {reading.NextUsn}");
+            var clock = DateTimeOffset.UtcNow;
+
+            SetAllTimes(path, LongAgo);
+            Assert.Equal(FileTimesRead.Read, reader.ReadOutcome(path, out var times));
+
+            Assert.Equal(CachedFileAgeVerdict.BeforeTheClock, CachedFileAge.Judge(FileTimesRead.Read, times, clock));
+            Assert.Equal(CachedFileAgeVerdict.NotBeforeTheClock, CachedFileAge.Judge(FileTimesRead.Read, times, clock, reading));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void A_copy_over_an_existing_file_takes_times_from_before_the_clock_and_a_record_after_the_journal_reading()
+    {
+        // CopyFile over an existing file keeps the destination's creation time and takes the
+        // source's last-write and change times, so all three are old.
+        var source = NewFile();
+        var destination = NewFile();
+        try
+        {
+            SetAllTimes(source, LongAgo);
+            SetAllTimes(destination, LongAgo);
+            var reader = new FileTimesReader();
+            var settled = SettledRecord(reader, destination);
+            var reading = Assert.NotNull(reader.ReadJournal(destination));
+            Assert.True(settled.Usn < reading.NextUsn, $"record {settled.Usn}, next number {reading.NextUsn}");
+            var clock = DateTimeOffset.UtcNow;
+
+            File.Copy(source, destination, overwrite: true);
+            Assert.Equal(FileTimesRead.Read, reader.ReadOutcome(destination, out var times));
+
+            Assert.Equal(CachedFileAgeVerdict.BeforeTheClock, CachedFileAge.Judge(FileTimesRead.Read, times, clock));
+            Assert.Equal(CachedFileAgeVerdict.NotBeforeTheClock, CachedFileAge.Judge(FileTimesRead.Read, times, clock, reading));
+        }
+        finally
+        {
+            File.Delete(source);
+            File.Delete(destination);
+        }
+    }
+
+    /// <summary>
+    /// The file's place in the journal once two reads half a second apart agree, up to thirty
+    /// seconds. A file just written can be opened by another process, a scanner among them, and
+    /// NTFS writes the close record for it when the last handle on it closes.
+    /// </summary>
+    private static FileJournalPosition SettledRecord(FileTimesReader reader, string path)
+    {
+        FileJournalPosition? last = null;
+        for (var i = 0; i < 60; i++)
+        {
+            Assert.Equal(FileTimesRead.Read, reader.ReadOutcome(path, out var times));
+            var now = Assert.NotNull(times.Journal);
+            if (last == now) return now;
+            last = now;
+            Thread.Sleep(500);
+        }
+
+        throw new Xunit.Sdk.XunitException($"the record number of {path} did not settle");
     }
 
     private static string NewFile()

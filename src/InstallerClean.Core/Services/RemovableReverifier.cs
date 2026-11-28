@@ -112,6 +112,11 @@ public sealed class RemovableReverifier : IRemovableReverifier
     /// </summary>
     internal bool JudgesOnTheFileStampClock => _clock is FileStampClock;
 
+    /// <summary>
+    /// The folder whose volume's change journal the age check reads: the one the scan walks.
+    /// </summary>
+    private string InstallerFolderForTheJournal => _installerFolderOverride ?? InstallerCacheHelpers.InstallerFolder;
+
     public async Task<ReverifyResult> ReverifyAsync(
         IReadOnlyList<string> candidatePaths,
         CancellationToken cancellationToken = default,
@@ -120,15 +125,20 @@ public sealed class RemovableReverifier : IRemovableReverifier
         if (candidatePaths.Count == 0)
             return new ReverifyResult(candidatePaths, Array.Empty<string>());
 
-        // The age check's clock, read once and before anything else is read, as the
-        // scan reads its own: a file created or changed while this pass runs is later
-        // than it. The in-progress signals follow it, for the reason the scan reads its
-        // own in that order (FileSystemScanService.ScanAsync), and off the calling thread
-        // as the scan reads them, the window awaiting this from its dispatcher. The
-        // wall-clock reading taken just before the clock is what the age check measures the
-        // wall clock's own advance from, and comes first, as the scan's does. The signals'
-        // read goes back on the result too, where a blocked one means the check does not
-        // stand (ReverifyResult.InstallerActivity).
+        // The age check's clock, read once and before the records, as the scan reads its
+        // own: a file created or changed while this pass runs is later than it. The
+        // in-progress signals follow it, for the reason the scan reads its own in that order
+        // (FileSystemScanService.ScanAsync), and off the calling thread as the scan reads
+        // them, the window awaiting this from its dispatcher. The wall-clock reading taken
+        // just before the clock is what the age check measures the wall clock's own advance
+        // from, and comes before it, as the scan's does. The change journal is read before
+        // both, as the scan's is, and for its reason. The signals' read goes back on the
+        // result too, where a blocked one means the check does not stand
+        // (ReverifyResult.InstallerActivity).
+        var journalAtClock = _fileTimes is null
+            ? null
+            : await Task.Run(() => _fileTimes.ReadJournal(InstallerFolderForTheJournal), cancellationToken)
+                .ConfigureAwait(false);
         var wallAtStart = CachedFileAge.ReadWallClock(_clock);
         var clock = _clock.GetUtcNow();
         var installerActivity = _installerActivity is null
@@ -205,7 +215,7 @@ public sealed class RemovableReverifier : IRemovableReverifier
 
         var (sourceRootsGivenUp, sourceWaitCount) =
             HoldWalkDerivedFilesTheScanWouldHold(
-                walkDerived, query, clock, wallAtStart, installerActivity, held, cancellationToken, progress);
+                walkDerived, query, clock, wallAtStart, journalAtClock, installerActivity, held, cancellationToken, progress);
 
         // In the order the batch was handed over, so the two lists read as the batch
         // does.
@@ -263,6 +273,7 @@ public sealed class RemovableReverifier : IRemovableReverifier
         InstallerQueryResult query,
         DateTimeOffset clock,
         WallClockReading wallAtStart,
+        ChangeJournalReading? journalAtClock,
         PendingRebootResult? installerActivity,
         Dictionary<string, HeldBackReason> held,
         CancellationToken cancellationToken,
@@ -319,8 +330,9 @@ public sealed class RemovableReverifier : IRemovableReverifier
 
         // The age check, as the scan runs it: every file held, and no file's times read, where
         // an in-progress signal was set just after the clock, and otherwise every file whose
-        // times are not before the clock, and then every file left where the clock went back
-        // while the times were read (CachedFileAge.ClockWentBack).
+        // times or place in the change journal do not show it before the clock, and then every
+        // file left where the clock went back while the times were read
+        // (CachedFileAge.ClockWentBack).
         if (_fileTimes is not null && standing.Count > 0)
         {
             if (installerActivity?.IsBlocked == true)
@@ -334,7 +346,7 @@ public sealed class RemovableReverifier : IRemovableReverifier
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     var outcome = _fileTimes.ReadOutcome(path, out var times);
-                    return CachedFileAge.IsBeforeTheClock(outcome, times, clock)
+                    return CachedFileAge.Judge(outcome, times, clock, journalAtClock) == CachedFileAgeVerdict.BeforeTheClock
                         ? null
                         : HeldBackReason.FileNotConfirmed;
                 });

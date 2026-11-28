@@ -2349,7 +2349,7 @@ internal static class Program
     /// checked against them (<paramref name="sourcesGivenUp"/>, the scan's
     /// <see cref="ScanResult.SourceRootsGivenUpKeepingFiles"/> as the caller read
     /// it), superseded files kept back, every file the folder walk found where the scan found
-    /// an in-progress signal set, files kept back because their times are not before the
+    /// an in-progress signal set, files kept back because Windows shows them changed after the
     /// moment the scan began,
     /// records the scan could not fully read, and registrations naming a file that is
     /// not there.
@@ -2528,7 +2528,7 @@ internal static class Program
                     arg, scanResult.MissingAffectedCount));
         }
 
-        // FILES HELD BACK BECAUSE THEIR TIMES ARE NOT BEFORE THE MOMENT THE SCAN BEGAN: the
+        // FILES HELD BACK BECAUSE WINDOWS SHOWS THEM CHANGED AFTER THE SCAN BEGAN: the
         // sentence the window's cards carry (RecentChangeReport.Line), printed wherever the
         // scan held at least one file back for that reason, on every mode and whatever
         // else was offered. It is on stdout only, for whoever reads the console; no
