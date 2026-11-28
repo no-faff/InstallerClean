@@ -2244,8 +2244,10 @@ public sealed record ScanInfo(
 /// <param name="SettlesForServiceCount">Those whose look found the Windows Installer service running.</param>
 /// <param name="SettlesForOtherSignalCount">Those whose look found any other sign of Windows Installer, a read refused or unanswered among them.</param>
 /// <param name="SettlesForRecordsChangedNotBusyCount">
-/// Of <paramref name="SettlesForRecordsChangedCount"/>, those whose check found Windows Installer
-/// not busy at every read it made of it (<see cref="BatchRunCounts.SettlesForRecordsChangedNotBusy"/>).
+/// Of <paramref name="SettlesForRecordsChangedCount"/>, those whose check call returned having
+/// found Windows Installer not busy at every read it made of it
+/// (<see cref="BatchRunCounts.SettlesForRecordsChangedNotBusy"/>). A settle whose check call threw
+/// or was cancelled is not among them.
 /// </param>
 /// <param name="FullChecksForRecordsChangedNotBusyCount">The full checks those settles began.</param>
 /// <param name="FullChecksForRecordsChangedNotBusyMs">The time spent in them.</param>

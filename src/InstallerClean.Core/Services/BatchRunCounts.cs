@@ -26,9 +26,11 @@ namespace InstallerClean.Services;
 /// refused or did not answer among them.
 /// </param>
 /// <param name="SettlesForRecordsChangedNotBusy">
-/// Of <paramref name="SettlesForRecordsChanged"/>, the ones whose check found Windows
-/// Installer not busy at every read it made of it (<see cref="BatchCheckCounts.CallsNeverBusy"/>):
-/// a change of the records with no installation to be seen when the batch checked again.
+/// Of <paramref name="SettlesForRecordsChanged"/>, the ones whose check call returned having
+/// found Windows Installer not busy at every read it made of it
+/// (<see cref="BatchCheckCounts.CallsNeverBusy"/>): a change of the records with no installation
+/// to be seen when the batch checked again. A settle whose check call threw or was cancelled is
+/// not among them.
 /// </param>
 /// <param name="ChecksForRecordsChangedNotBusy">The full checks those settles began.</param>
 /// <param name="CheckMillisecondsForRecordsChangedNotBusy">The time spent in those checks.</param>
