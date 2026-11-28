@@ -45,6 +45,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
     private readonly IPackageIdentityReader _identityReader;
 
     private readonly IProductLists? _productLists;
+    private readonly Func<string?> _runningAccount;
 
     /// <summary>
     /// The wait before a Windows Installer list is walked again
@@ -774,13 +775,13 @@ public sealed class InstallerQueryService : IInstallerQueryService
 
     /// <summary>
     /// Production constructor for the composed graph: DI supplies the three seams. The
-    /// account is read when a scan reads the registry fallback, and a read that throws
-    /// leaves the fallback naming no running account.
+    /// account is read when a scan settles a stopped per-user walk and when it reads the
+    /// registry fallback, and a read that throws leaves the scan naming no running account.
     /// </summary>
     public InstallerQueryService(IMsiApi msi, IPackageIdentityReader identityReader,
         IRunningAccount runningAccount)
         : this(msi, (claimed, ct) => ReadRegistryFallback(claimed, SidOrNull(runningAccount), ct),
-            null, identityReader, RegistryProductLists.Instance) { }
+            null, identityReader, RegistryProductLists.Instance, () => SidOrNull(runningAccount)) { }
 
     /// <summary>
     /// The account <paramref name="runningAccount"/> names, or null where reading it throws.
@@ -823,10 +824,16 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// (<see cref="ReadPublishedCodes"/>). Null reads none: such a walk refuses the scan, no
     /// list is walked again on its own, and every such key withholds the walk-derived offer.
     /// </param>
+    /// <param name="runningAccount">
+    /// The account this process runs as, for the product walk to read each stopped per-user
+    /// list as Windows Installer walks it for this process (<see cref="IProductLists.Names"/>).
+    /// Null, or a read that answers null, is a process whose account is not known.
+    /// </param>
     internal InstallerQueryService(IMsiApi msi, FallbackReader readFallback,
         Action<Exception>? crashLogSink = null, IPackageIdentityReader? identityReader = null,
-        IProductLists? productLists = null)
+        IProductLists? productLists = null, Func<string?>? runningAccount = null)
     {
+        _runningAccount = runningAccount ?? (() => null);
         _msi = msi;
         _readFallback = readFallback;
         _crashLogSink = crashLogSink;
@@ -6046,6 +6053,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
     {
         otherRefusal = null;
         Func<Exception>? endedBy = null;
+        var running = _runningAccount();
         var found = new List<(string ProductCode, string? UserSid, MsiInstallContext Context)>();
         var named = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var namedAfterTheEntry = new List<string>();
@@ -6067,7 +6075,11 @@ public sealed class InstallerQueryService : IInstallerQueryService
                 return false;
             }
 
-            var names = lists.Names(context, sid, ct);
+            // A managed code taken out of an unmanaged list is walked in the managed context,
+            // whose own walk returns it or is settled against the managed list.
+            var names = lists.Names(context, sid, running, ct);
+            if (context == MsiInstallContext.UserUnmanaged)
+                names = LessManagedCodes(names, lists.PublishedNames(MsiInstallContext.UserManaged, sid, ct));
             if (!SettleAgainstList(walk.Products, names, out var codes)) return false;
 
             into.AddRange(walk.Products);
@@ -6173,6 +6185,24 @@ public sealed class InstallerQueryService : IInstallerQueryService
                 return false;
 
         return true;
+    }
+
+    /// <summary>
+    /// <paramref name="names"/>, an account's unmanaged list read by name, less every name
+    /// <paramref name="managed"/>, that account's managed list, names as a code: the list the
+    /// account's unmanaged walk reads. Windows Installer keeps one registration of a program
+    /// per user, and a managed program is published in the user's own hive and kept under
+    /// UserData as well, where the unmanaged walk passes over it. A managed list that would
+    /// not read takes nothing out, and the list then settles only a walk it matches whole.
+    /// </summary>
+    private static IReadOnlyList<string>? LessManagedCodes(IReadOnlyList<string>? names, IReadOnlyList<string>? managed)
+    {
+        if (names is null || managed is null || managed.Count == 0) return names;
+        var codes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var name in managed)
+            if (UnpackRegistryProductCode(name) is { } code)
+                codes.Add(code);
+        return names.Where(name => UnpackRegistryProductCode(name) is not { } code || !codes.Contains(code)).ToList();
     }
 
     /// <summary>Whether every row in <paramref name="rows"/> is also in <paramref name="among"/>.</summary>

@@ -22,11 +22,12 @@ internal interface IProductLists
 
     /// <summary>
     /// The key names in the list the walk of <paramref name="context"/> for
-    /// <paramref name="sid"/> reads, in the order Windows gives them: empty where the list
-    /// is not there, null where it would not read. <paramref name="sid"/> is null for the
-    /// per-machine list.
+    /// <paramref name="sid"/> reads in a process running as <paramref name="runningAccount"/>,
+    /// in the order Windows gives them: empty where the list is not there, null where it would
+    /// not read. <paramref name="sid"/> is null for the per-machine list;
+    /// <paramref name="runningAccount"/> is null where the process's account was not read.
     /// </summary>
-    IReadOnlyList<string>? Names(MsiInstallContext context, string? sid, CancellationToken ct);
+    IReadOnlyList<string>? Names(MsiInstallContext context, string? sid, string? runningAccount, CancellationToken ct);
 
     /// <summary>
     /// The key names in the published list of <paramref name="context"/> for
@@ -42,9 +43,10 @@ internal interface IProductLists
 /// <summary>
 /// The lists as the registry holds them: the per-machine list under
 /// <c>HKLM\SOFTWARE\Classes\Installer\Products</c>; a managed account's under
-/// <c>Installer\Managed\&lt;account&gt;\Installer\Products</c>; an unmanaged account's in
-/// that account's own hive while it is loaded, and its records under
-/// <c>Installer\UserData\&lt;account&gt;\Products</c> while it is not.
+/// <c>Installer\Managed\&lt;account&gt;\Installer\Products</c>; an unmanaged account's, as
+/// the walk reads it, in that account's own hive for a process running as that account, and
+/// its records under <c>Installer\UserData\&lt;account&gt;\Products</c> for a process running
+/// as any other account or while the hive is not loaded.
 /// </summary>
 internal sealed class RegistryProductLists : IProductLists
 {
@@ -77,9 +79,10 @@ internal sealed class RegistryProductLists : IProductLists
     /// <c>UserData</c> key, and of <paramref name="loadedHives"/>, the subkeys of
     /// <c>HKEY_USERS</c>, each once, in that order.
     ///
-    /// AN UNMANAGED ACCOUNT'S OWN LIST IS IN ITS HIVE, so every hive loaded under an
-    /// account's name is walked as well, whether or not the account has records under
-    /// <c>UserData</c>. A hive whose name is not an account, the default user's and each
+    /// THE RUNNING ACCOUNT'S OWN LIST IS IN ITS HIVE, and an account whose hive is loaded can
+    /// have no records under <c>UserData</c>, so every hive loaded under an account's name is
+    /// walked as well, whether or not the account has records there. Another account's walk
+    /// reads its records under <c>UserData</c> (<see cref="WalksUserData"/>). A hive whose name is not an account, the default user's and each
     /// account's classes hive among them, holds no such list.
     ///
     /// THE SYSTEM ACCOUNT IS NEVER ONE: its records under <c>UserData</c> are the per-machine
@@ -98,7 +101,8 @@ internal sealed class RegistryProductLists : IProductLists
         return accounts;
     }
 
-    public IReadOnlyList<string>? Names(MsiInstallContext context, string? sid, CancellationToken ct)
+    public IReadOnlyList<string>? Names(MsiInstallContext context, string? sid, string? runningAccount,
+        CancellationToken ct)
     {
         if (context != MsiInstallContext.UserUnmanaged) return PublishedNames(context, sid, ct);
 
@@ -106,9 +110,14 @@ internal sealed class RegistryProductLists : IProductLists
         // names a key outside its own.
         if (!InstallerQueryService.IsAccount(sid)) return null;
 
-        // Windows Installer walks a signed-out account's records under UserData. A loaded
-        // hive's list is read through the hive's own key, so a hive that unloads after it is
-        // opened reads as a list that would not read rather than as an empty one.
+        if (WalksUserData(sid!, runningAccount))
+            return Read(RegistryHive.LocalMachine, InstallerKey + @"\UserData\" + sid + @"\Products", ct);
+
+        // The running account's own list, or any account's where the process's account is not
+        // known: the account's hive while it is loaded, and its records under UserData while it
+        // is not. A loaded hive's list is read through the hive's own key, so a hive that
+        // unloads after it is opened reads as a list that would not read rather than as an
+        // empty one.
         try
         {
             using var users = RegistryKey.OpenBaseKey(RegistryHive.Users, RegistryView.Registry64);
@@ -123,6 +132,21 @@ internal sealed class RegistryProductLists : IProductLists
             return null;
         }
     }
+
+    /// <summary>
+    /// Whether the per-user unmanaged walk of <paramref name="sid"/>'s programs, in a process
+    /// running as <paramref name="runningAccount"/>, reads the account's records under
+    /// <c>UserData</c> rather than its own hive: true for any account other than the running
+    /// one, false for the running account and where the running account is not known.
+    ///
+    /// WINDOWS INSTALLER WALKS ANOTHER ACCOUNT'S PROGRAMS FROM THAT ACCOUNT'S RECORDS UNDER
+    /// <c>UserData</c>, LOADED HIVE OR NOT, and the running account's own from its hive. A
+    /// process running as the local system is another account to every user. Read from the
+    /// hive for another account, the list holds no entry where the walk stops at one under
+    /// <c>UserData</c>, and the walk cannot be settled.
+    /// </summary>
+    internal static bool WalksUserData(string sid, string? runningAccount) =>
+        runningAccount is not null && !string.Equals(sid, runningAccount, StringComparison.OrdinalIgnoreCase);
 
     public IReadOnlyList<string>? PublishedNames(MsiInstallContext context, string? sid, CancellationToken ct)
     {

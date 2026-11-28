@@ -170,6 +170,65 @@ public class InstallerQueryServiceStoppedListTests
     }
 
     [Fact]
+    public async Task A_stopped_per_user_list_is_read_by_name_for_the_account_the_process_runs_as()
+    {
+        // Windows Installer walks the running account's own programs from its hive and another
+        // account's from its records under UserData, so which list is read turns on the
+        // running account, and the lists are given it.
+        const string Running = "S-1-5-21-100-200-300-1002";
+        var msi = MachineWith(Packed(Before), Packed(AfterOne));
+        msi.ProductLists!.Add(new FakeProductList(MsiInstallContext.UserUnmanaged, Account,
+            [Packed(Theirs), TooLong]));
+        msi.KeyedInstances[Theirs] = [(Account, MsiInstallContext.UserUnmanaged)];
+        var lists = new FakeProductLists(msi);
+
+        var result = await new InstallerQueryService(msi, FallbackRan, productLists: lists,
+                runningAccount: () => Running)
+            .GetRegisteredPackagesAsync();
+
+        Assert.Contains((MsiInstallContext.UserUnmanaged, (string?)Account, (string?)Running), lists.NamesAsked);
+        Assert.Equal(1, result.Census.StoppedProductLists);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_managed_program_the_unmanaged_list_also_names_is_passed_over_as_the_unmanaged_walk_passes_over_it(
+        bool managedListReads)
+    {
+        // A managed program is published in the user's own hive as well as in its managed
+        // list, and the unmanaged walk passes over it. Read by name, the hive's list names it
+        // ahead of the program the walk returned, and only taking the managed list's codes out
+        // matches the two. A managed list that will not read takes nothing out, and the list
+        // read by name then does not match the walk.
+        var msi = MachineWith(Packed(Before), Packed(AfterOne));
+        msi.ProductLists!.Add(new FakeProductList(MsiInstallContext.UserManaged, Account, [Packed(TheirsAfter)]));
+        msi.ProductLists!.Add(new FakeProductList(MsiInstallContext.UserUnmanaged, Account,
+            [Packed(Theirs), TooLong]));
+        msi.KeyedInstances[Theirs] = [(Account, MsiInstallContext.UserUnmanaged)];
+        msi.KeyedInstances[TheirsAfter] = [(Account, MsiInstallContext.UserManaged)];
+        var lists = new FakeProductLists(msi);
+        lists.NamesInstead[(MsiInstallContext.UserUnmanaged, Account)] = [Packed(TheirsAfter), Packed(Theirs), TooLong];
+        if (!managedListReads) lists.PublishedInstead[(MsiInstallContext.UserManaged, Account)] = null;
+
+        if (!managedListReads)
+        {
+            await Assert.ThrowsAsync<LocalisedInvalidOperationException>(() => Scan(msi, lists));
+            Assert.Contains((MsiInstallContext.UserUnmanaged, (string?)Account, (string?)null), lists.NamesAsked);
+            Assert.Contains((MsiInstallContext.UserManaged, (string?)Account), lists.PublishedAsked);
+            return;
+        }
+
+        var result = await Scan(msi, lists);
+
+        Assert.Equal(1, result.Census.StoppedProductLists);
+        Assert.Contains(result.Installations!, i => i.ProductCode == Theirs
+            && i.UserSid == Account && i.Context == (int)MsiInstallContext.UserUnmanaged);
+        Assert.Contains(result.Installations!, i => i.ProductCode == TheirsAfter
+            && i.UserSid == Account && i.Context == (int)MsiInstallContext.UserManaged);
+    }
+
+    [Fact]
     public async Task A_list_read_by_name_whose_codes_do_not_match_the_rows_before_the_stop_refuses_the_scan()
     {
         var msi = MachineWith(Packed(Before), TooLong, Packed(AfterOne));

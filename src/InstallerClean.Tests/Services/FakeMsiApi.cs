@@ -632,8 +632,12 @@ internal sealed class FakeProductLists(FakeMsiApi msi) : IProductLists
             : msi.ProductLists!.Where(l => l.Context == context && l.Sid is not null)
                 .Select(l => l.Sid!).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
-    public IReadOnlyList<string>? Names(MsiInstallContext context, string? sid, CancellationToken ct)
+    /// <summary>Every list read by name, with the running account it was read for, in order.</summary>
+    public List<(MsiInstallContext Context, string? Sid, string? RunningAccount)> NamesAsked { get; } = new();
+
+    public IReadOnlyList<string>? Names(MsiInstallContext context, string? sid, string? runningAccount, CancellationToken ct)
     {
+        NamesAsked.Add((context, sid, runningAccount));
         if (NamesInstead.TryGetValue((context, sid), out var instead)) return instead;
         var list = msi.ProductLists!.FirstOrDefault(l => l.Context == context
             && string.Equals(l.Sid, sid, StringComparison.OrdinalIgnoreCase));

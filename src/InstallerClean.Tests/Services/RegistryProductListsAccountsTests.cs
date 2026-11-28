@@ -78,4 +78,19 @@ public class RegistryProductListsAccountsTests
         Assert.Null(RegistryProductLists.LoadedHives(() => readings.Dequeue(), _ => { }));
         Assert.Null(RegistryProductLists.LoadedHives(() => null, _ => { }));
     }
+
+    [Theory]
+    [InlineData(WithRecords, "S-1-5-21-100-200-300-1002", true)]
+    [InlineData(WithRecords, "S-1-5-18", true)]
+    [InlineData(WithRecords, WithRecords, false)]
+    [InlineData(WithRecords, "s-1-5-21-100-200-300-1001", false)]
+    [InlineData(WithRecords, null, false)]
+    public void Another_accounts_unmanaged_walk_reads_its_records_under_UserData_and_the_running_accounts_its_hive(
+        string sid, string? runningAccount, bool walksUserData)
+    {
+        // Another account, the local system running the scan among them: UserData. The
+        // running account itself, whatever the case of its name, and an account the process
+        // could not name: the hive.
+        Assert.Equal(walksUserData, RegistryProductLists.WalksUserData(sid, runningAccount));
+    }
 }
