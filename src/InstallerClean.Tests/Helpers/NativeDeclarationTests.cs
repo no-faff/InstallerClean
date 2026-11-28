@@ -177,6 +177,8 @@ public class NativeDeclarationTests
         [typeof(Kernel32.FILE_ID_INFO)] = 24,
         [typeof(Kernel32.FILE_ID_DESCRIPTOR)] = 24,
         [typeof(Kernel32.FILE_BASIC_INFO)] = 40,
+        [typeof(Kernel32.USN_JOURNAL_DATA_V2)] = 80,
+        [typeof(Kernel32.READ_FILE_USN_DATA)] = 4,
         [typeof(Kernel32.SECURITY_ATTRIBUTES)] = 24,
         [typeof(Kernel32.FILE_DISPOSITION_INFO_EX)] = 4,
         [typeof(Kernel32.FILE_DISPOSITION_INFO)] = 1,
