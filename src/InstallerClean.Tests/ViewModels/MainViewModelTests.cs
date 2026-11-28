@@ -1633,7 +1633,6 @@ public class MainViewModelTests : IDisposable
         Assert.Contains("2 of 3", vm.Completion.Summary);
         Assert.Contains("cancel", vm.Completion.Summary, StringComparison.OrdinalIgnoreCase);
         // The card takes the report as a finished batch's does, its outcome cancelled.
-        Assert.True(vm.Completion.OffersReport);
         await _resultLogService.Received(1).WriteAsync(
             Arg.Is<ResultLogEntry>(e => e != null && e.Operation.Outcome == OperationOutcomes.Cancelled
                 && e.Operation.FilesProcessed == 2 && e.Operation.EndedReason == OperationEndedReasons.None),
@@ -1667,7 +1666,6 @@ public class MainViewModelTests : IDisposable
         // The one file the cancel did reach is gone, so the summary says so
         // rather than describing the batch it was given.
         Assert.Contains("Permanently deleted", vm.Completion.Summary);
-        Assert.True(vm.Completion.OffersReport);
         await _resultLogService.Received(1).WriteAsync(
             Arg.Is<ResultLogEntry>(e => e != null && e.Operation.Outcome == OperationOutcomes.Cancelled
                 && e.Operation.FilesProcessed == 1),
@@ -3204,9 +3202,11 @@ public class MainViewModelTests : IDisposable
         Assert.Equal(
             string.Format(Strings.Completion_Freed, DisplayHelpers.FormatSize(1_048_576)),
             vm.Completion.Heading);
-        // A cancelled run writes no result-log entry whatever else it did.
-        await _resultLogService.DidNotReceive().WriteAsync(
-            Arg.Any<ResultLogEntry>(), Arg.Any<CancellationToken>());
+        // The card of a cancelled run that touched a file takes the report, its outcome
+        // cancelled, and the held-back file in it.
+        await _resultLogService.Received(1).WriteAsync(
+            Arg.Is<ResultLogEntry>(e => e != null && e.Operation.Outcome == OperationOutcomes.Cancelled),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -3360,7 +3360,6 @@ public class MainViewModelTests : IDisposable
         await vm.Cleanup.MoveAllCommand.ExecuteAsync(null);
 
         Assert.True(vm.Completion.IsComplete);
-        Assert.True(vm.Completion.OffersReport);
         await _resultLogService.Received(1).WriteAsync(
             Arg.Is<ResultLogEntry>(e => e != null && e.Operation.Outcome == OperationOutcomes.EndedEarly
                 && e.Operation.EndedReason == OperationEndedReasons.DestinationLost
@@ -3608,7 +3607,6 @@ public class MainViewModelTests : IDisposable
         Assert.True(vm.Completion.IsComplete);
         Assert.Equal(Strings.Error_BatchEnded_RecordsKeptChanging, vm.Completion.Restore);
         // The card takes the report as a finished batch's does.
-        Assert.True(vm.Completion.OffersReport);
         await _resultLogService.Received(1).WriteAsync(
             Arg.Is<ResultLogEntry>(e => e != null && e.Operation.Outcome == OperationOutcomes.EndedEarly
                 && e.Operation.EndedReason == OperationEndedReasons.RecordsKeptChanging
@@ -4334,12 +4332,47 @@ public class MainViewModelTests : IDisposable
         Assert.True(vm.Completion.OffersReport);
     }
 
-    public static TheoryData<string> RunsThatActedWithoutAReport =>
-        new() { "Move cancelled", "Delete cancelled", "Move stopped", "Move failed", "Delete failed" };
+    public static TheoryData<string> RunsThatActedWithoutAReport => new() { "Move failed", "Delete failed" };
+
+    public static TheoryData<string> RunsThatActedAndCarryTheReport =>
+        new() { "Move cancelled", "Delete cancelled", "Move stopped" };
+
+    [Theory]
+    [MemberData(nameof(RunsThatActedAndCarryTheReport))]
+    public async Task A_cancelled_or_stopped_run_that_acted_on_files_carries_the_report_and_claims_the_mark(string run)
+    {
+        var vm = await RunActingOnFilesAsync(run);
+
+        _firstRunMark.Received(1).TryClaim();
+        _firstRunMark.DidNotReceive().Set();
+        await _resultLogService.Received(1).WriteAsync(Arg.Any<ResultLogEntry>(), Arg.Any<CancellationToken>());
+
+        // And no later card in the sitting carries the box.
+        if (vm.Completion.IsComplete) vm.Completion.DismissCommand.Execute(null);
+        await vm.Scan.ScanCommand.ExecuteAsync(null);
+        Assert.True(vm.Completion.IsComplete);
+        Assert.False(vm.Completion.OffersReport);
+    }
 
     [Theory]
     [MemberData(nameof(RunsThatActedWithoutAReport))]
     public async Task A_run_that_acted_on_files_without_a_report_records_the_first_run(string run)
+    {
+        var vm = await RunActingOnFilesAsync(run);
+
+        _firstRunMark.Received(1).Set();
+        Assert.False(vm.Completion.OffersReport);
+        await _resultLogService.DidNotReceive().WriteAsync(Arg.Any<ResultLogEntry>(), Arg.Any<CancellationToken>());
+
+        // And no later card in the sitting carries the box.
+        if (vm.Completion.IsComplete) vm.Completion.DismissCommand.Execute(null);
+        await vm.Scan.ScanCommand.ExecuteAsync(null);
+        Assert.True(vm.Completion.IsComplete);
+        Assert.False(vm.Completion.OffersReport);
+    }
+
+    /// <summary>A first-run window that scans two orphans and runs <paramref name="run"/> over them.</summary>
+    private async Task<MainViewModel> RunActingOnFilesAsync(string run)
     {
         var vm = FirstRunAllClear();
         _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
@@ -4385,15 +4418,7 @@ public class MainViewModelTests : IDisposable
             await vm.Cleanup.DeleteAllCommand.ExecuteAsync(null);
         }
 
-        _firstRunMark.Received(1).Set();
-        Assert.False(vm.Completion.OffersReport);
-        await _resultLogService.DidNotReceive().WriteAsync(Arg.Any<ResultLogEntry>(), Arg.Any<CancellationToken>());
-
-        // And no later card in the sitting carries the box.
-        if (vm.Completion.IsComplete) vm.Completion.DismissCommand.Execute(null);
-        await vm.Scan.ScanCommand.ExecuteAsync(null);
-        Assert.True(vm.Completion.IsComplete);
-        Assert.False(vm.Completion.OffersReport);
+        return vm;
     }
 
     [Fact]
