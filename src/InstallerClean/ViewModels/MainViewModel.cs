@@ -470,7 +470,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // THE CHOICE TURNS ON ScanResult.UnsettledHeldBackCount: every file held back
             // except those kept for a program Windows still has installed or for their
             // patch's registrations, together with the superseded patches the scan held
-            // back. A file whose times are not before the scan's clock, a file held
+            // back. A file Windows shows changed after the scan began, a file held
             // because an in-progress signal was set or because the clock went back, a
             // file whose times could not be established and a file the containment check
             // refused or could not answer for are in it.

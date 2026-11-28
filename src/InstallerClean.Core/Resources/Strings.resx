@@ -782,7 +782,9 @@ To put it back, you need the installer for the version you already have. Get it 
        or Summary.SourcesGivenUp. -->
   <data name="Completion.NothingOffered" xml:space="preserve"><value>No files can be deleted</value></data>
   <!-- Files the scan left alone because the latest of their times, as Windows records
-       them, is at or after the moment the scan began. The window's finished cards, its
+       them, is at or after the moment the scan began, or because the volume's change
+       journal records a change to them after the scan read it, just before that moment,
+       whatever their times say. The window's finished cards, its
        "No files can be deleted" screen and the command line all print it, from
        RecentChangeReport.Line, and only where at least one file was left alone for that
        reason on a scan that found Windows Installer's in-progress signals clear. A file
@@ -790,11 +792,11 @@ To put it back, you need the installer for the version you already have. Get it 
        signal's own line instead (Summary.ScanSignal.* on the window, Cli.ScanSignal.* on
        the command line).
 
-       IT SAYS WHAT THE FILE'S TIMES SHOW AND GIVES AN INSTALL AS A POSSIBILITY, and must
-       not say an install was running or usually is: a clock set back puts a file here as
-       well.
+       IT SAYS WHAT WINDOWS SHOWS AND GIVES AN INSTALL AS A POSSIBILITY, and must not say
+       an install was running or usually is, or name the file's times: a clock set back
+       puts a file here as well, and a file the journal shows changed can have old times.
 
-       0 = files held back for their times, 1 = pluralised "file"/"files", 2 = their size.
+       0 = files held back as changed after the scan began, 1 = pluralised "file"/"files", 2 = their size.
        THE ONE-FORM NAMES THE SIZE AND NOT THE NUMERAL, so it spends 2 and leaves 0
        and 1 unused. -->
   <data name="Completion.RecentChange.Singular" xml:space="preserve"><value>One file ({2}) was left alone because Windows shows it changed after the scan started. If something was installing or updating, scan again once it has finished.</value></data>

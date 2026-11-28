@@ -599,6 +599,111 @@ internal static class Kernel32
         uint dwBufferSize);
 
     /// <summary>
+    /// FSCTL_QUERY_USN_JOURNAL: the change journal of the volume holding the file or folder
+    /// behind the handle. It answers on a handle opened with <see cref="FILE_READ_ATTRIBUTES"/>
+    /// alone, and on a handle to the volume itself only where that handle was opened for reading.
+    /// </summary>
+    public const uint FSCTL_QUERY_USN_JOURNAL = 0x000900F4;
+
+    /// <summary>
+    /// FSCTL_READ_FILE_USN_DATA: the change journal's record for the file behind the handle,
+    /// whose <c>Usn</c> is the number of the last record written for the file, or 0 where none
+    /// has been written since the volume's journal was made. It answers on a handle opened with
+    /// <see cref="FILE_READ_ATTRIBUTES"/> alone.
+    /// </summary>
+    public const uint FSCTL_READ_FILE_USN_DATA = 0x000900EB;
+
+    /// <summary>
+    /// USN_JOURNAL_DATA_V2, what <see cref="FSCTL_QUERY_USN_JOURNAL"/> writes. A build that
+    /// writes an earlier version writes fewer bytes; the first three fields are the same in every
+    /// version.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct USN_JOURNAL_DATA_V2
+    {
+        public ulong UsnJournalID;
+        public long FirstUsn;
+        public long NextUsn;
+        public long LowestValidUsn;
+        public long MaxUsn;
+        public ulong MaximumSize;
+        public ulong AllocationDelta;
+        public ushort MinSupportedMajorVersion;
+        public ushort MaxSupportedMajorVersion;
+        public uint Flags;
+        public ulong RangeTrackChunkSize;
+        public long RangeTrackFileSizeThreshold;
+    }
+
+    /// <summary>How many bytes of <see cref="USN_JOURNAL_DATA_V2"/> hold its first three fields.</summary>
+    public const int UsnJournalDataThroughNextUsn = 24;
+
+    /// <summary>
+    /// READ_FILE_USN_DATA, the input to <see cref="FSCTL_READ_FILE_USN_DATA"/>: the lowest and
+    /// highest record version the caller reads.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct READ_FILE_USN_DATA
+    {
+        public ushort MinMajorVersion;
+        public ushort MaxMajorVersion;
+    }
+
+    /// <summary>
+    /// Where a USN_RECORD_V2 holds its MajorVersion (a ushort) and its Usn (a long), counted in
+    /// bytes from the start of the record.
+    /// </summary>
+    public const int UsnRecordV2MajorVersionOffset = 4;
+    public const int UsnRecordV2UsnOffset = 24;
+
+    /// <summary>
+    /// Room for a USN_RECORD_V2 and the longest file name NTFS allows, 255 characters.
+    /// </summary>
+    public const int UsnRecordV2BufferLength = 1024;
+
+    /// <summary>The volume-handle form of DeviceIoControl, for <see cref="FSCTL_QUERY_USN_JOURNAL"/>.</summary>
+    [DllImport(Library, EntryPoint = "DeviceIoControl", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool QueryUsnJournal(
+        SafeFileHandle hDevice,
+        uint dwIoControlCode,
+        IntPtr lpInBuffer,
+        uint nInBufferSize,
+        out USN_JOURNAL_DATA_V2 lpOutBuffer,
+        uint nOutBufferSize,
+        out uint lpBytesReturned,
+        IntPtr lpOverlapped);
+
+    /// <summary>
+    /// The form of DeviceIoControl for <see cref="FSCTL_READ_FILE_USN_DATA"/> with no input, which
+    /// is the only form Windows takes before Windows 8.
+    /// </summary>
+    [DllImport(Library, EntryPoint = "DeviceIoControl", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool ReadFileUsnDataWithNoInput(
+        SafeFileHandle hDevice,
+        uint dwIoControlCode,
+        IntPtr lpInBuffer,
+        uint nInBufferSize,
+        [Out] byte[] lpOutBuffer,
+        uint nOutBufferSize,
+        out uint lpBytesReturned,
+        IntPtr lpOverlapped);
+
+    /// <summary>The form of DeviceIoControl for <see cref="FSCTL_READ_FILE_USN_DATA"/>.</summary>
+    [DllImport(Library, EntryPoint = "DeviceIoControl", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool ReadFileUsnData(
+        SafeFileHandle hDevice,
+        uint dwIoControlCode,
+        in READ_FILE_USN_DATA lpInBuffer,
+        uint nInBufferSize,
+        [Out] byte[] lpOutBuffer,
+        uint nOutBufferSize,
+        out uint lpBytesReturned,
+        IntPtr lpOverlapped);
+
+    /// <summary>
     /// A file's four times and its attributes. Each time is a FILETIME count of
     /// 100-nanosecond intervals since 1601, UTC, carried as a signed 64-bit value
     /// because the API declares LARGE_INTEGER.

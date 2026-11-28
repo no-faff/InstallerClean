@@ -420,6 +420,64 @@ public class RemovableReverifierWalkDerivedTests
     }
 
     [Fact]
+    public async Task A_file_whose_record_is_after_the_journal_reading_is_held_whatever_its_times()
+    {
+        // written.msi has times before the clock and a record after the journal reading taken
+        // before the check's clock; spare.msi's record is before it.
+        const string spare = Folder + @"\spare.msi";
+        const string written = Folder + @"\written.msi";
+        const ulong journal = 0x01d8a67509cb6ac2;
+        var times = new ScriptedFileTimes();
+        times.JournalReads(new ChangeJournalReading(journal, 5_000));
+        times.ReadsWithRecord(spare, Old, Old, Old, journal, 10);
+        times.ReadsWithRecord(written, Old, Old, Old, journal, 5_000);
+
+        var result = await Reverifier(Query(), IdentitiesFor(spare, written), Screen(), times,
+            new ScriptedInstallerActivity(PendingRebootResult.Clean))
+            .ReverifyAsync(new[] { spare, written });
+
+        Assert.Equal(new[] { spare }, result.Surviving);
+        Assert.Equal(new[] { written }, result.Dropped);
+        Assert.Equal(new HeldBackReasons(FileNotConfirmed: 1), result.Reasons);
+        Assert.Equal(Folder, Assert.Single(times.JournalAsked), ignoreCase: true);
+    }
+
+    [Fact]
+    public async Task The_journal_is_read_once_for_the_folder_before_the_wall_clock_and_the_check_s_clock()
+    {
+        const string spare = Folder + @"\spare.msi";
+        var clock = new FixedClock(Now);
+        var times = new ScriptedFileTimes(clock);
+        times.JournalReads(new ChangeJournalReading(0x01d8a67509cb6ac2, 5_000));
+        times.ReadsWithRecord(spare, Old, Old, Old, 0x01d8a67509cb6ac2, 10);
+
+        await Reverifier(Query(), IdentitiesFor(spare), Screen(), times,
+            new ScriptedInstallerActivity(PendingRebootResult.Clean), clock)
+            .ReverifyAsync(new[] { spare });
+
+        Assert.Equal(new[] { (0, 0) }, times.ClockReadsAtEachJournalRead);
+        Assert.Equal(Folder, Assert.Single(times.JournalAsked), ignoreCase: true);
+    }
+
+    [Fact]
+    public async Task A_clock_set_back_during_the_check_holds_a_file_whose_record_is_before_the_journal_reading()
+    {
+        const string spare = Folder + @"\spare.msi";
+        const ulong journal = 0x01d8a67509cb6ac2;
+        var times = new ScriptedFileTimes();
+        times.JournalReads(new ChangeJournalReading(journal, 5_000));
+        times.ReadsWithRecord(spare, Old, Old, Old, journal, 10);
+        var clock = new SteppingClock(Now, TimeSpan.FromSeconds(-8), TimeSpan.FromSeconds(2));
+
+        var result = await Reverifier(Query(), IdentitiesFor(spare), Screen(), times,
+            new ScriptedInstallerActivity(PendingRebootResult.Clean), clock)
+            .ReverifyAsync(new[] { spare });
+
+        Assert.Empty(result.Surviving);
+        Assert.Equal(new HeldBackReasons(FileNotConfirmed: 1), result.Reasons);
+    }
+
+    [Fact]
     public async Task A_wall_clock_that_ran_ahead_during_the_check_holds_nothing_its_times_passed()
     {
         const string spare = Folder + @"\spare.msi";

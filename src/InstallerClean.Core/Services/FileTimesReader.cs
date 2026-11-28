@@ -78,18 +78,108 @@ internal sealed class FileTimesReader : IFileTimesReader
                 (uint)System.Runtime.CompilerServices.Unsafe.SizeOf<Kernel32.FILE_BASIC_INFO>());
             var volume = VolumeOf(handle);
 
-            return Classify(
+            var outcome = Classify(
                 new HandleAnswers(
                     basicRead ? basic : null,
                     volume,
                     volume is null ? DriveType.Unknown : StorageHelpers.GetDriveKind(volume),
                     FileSystemOf(handle)),
                 out times);
+
+            // The file's place in the journal is read on the same handle, after the times,
+            // and only for a file whose times are an answer. The journal is asked on this
+            // handle too, so the number is compared only with the journal it belongs to.
+            if (outcome == FileTimesRead.Read)
+                times = times with { Journal = JournalPositionOf(handle) };
+            return outcome;
         }
         catch
         {
             return FileTimesRead.Faulted;
         }
+    }
+
+    /// <inheritdoc />
+    public ChangeJournalReading? ReadJournal(string path)
+    {
+        if (string.IsNullOrEmpty(path)) return null;
+
+        try
+        {
+            // The journal asked on the folder's own handle: a handle to the volume answers
+            // only where it was opened for reading. The open follows a junction or a mount
+            // point at the folder, unlike ReadOutcome's, so the journal read is that of the
+            // volume holding the folder's files, the one each file's handle reports.
+            using var handle = Kernel32.CreateFile(
+                FullPaths.ForWindowsCall(path),
+                Kernel32.FILE_READ_ATTRIBUTES,
+                Kernel32.FILE_SHARE_ALL,
+                IntPtr.Zero,
+                Kernel32.OPEN_EXISTING,
+                Kernel32.FILE_FLAG_BACKUP_SEMANTICS,
+                IntPtr.Zero);
+            return handle.IsInvalid ? null : JournalOf(handle);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The change journal of the volume holding the file behind <paramref name="handle"/>, or
+    /// null where the call fails, the journal not being active among the reasons, or answers
+    /// too few bytes to hold the journal's next number.
+    /// </summary>
+    private static ChangeJournalReading? JournalOf(Microsoft.Win32.SafeHandles.SafeFileHandle handle)
+    {
+        if (!Kernel32.QueryUsnJournal(
+                handle, Kernel32.FSCTL_QUERY_USN_JOURNAL, IntPtr.Zero, 0, out var data,
+                (uint)System.Runtime.CompilerServices.Unsafe.SizeOf<Kernel32.USN_JOURNAL_DATA_V2>(),
+                out var returned, IntPtr.Zero)
+            || returned < Kernel32.UsnJournalDataThroughNextUsn)
+            return null;
+
+        return new ChangeJournalReading(data.UsnJournalID, data.NextUsn);
+    }
+
+    /// <summary>
+    /// The journal the file behind <paramref name="handle"/> belongs to and the number of the
+    /// last record written for it, or null where either read fails or the record is not a
+    /// version 2 record.
+    /// </summary>
+    private static FileJournalPosition? JournalPositionOf(Microsoft.Win32.SafeHandles.SafeFileHandle handle)
+    {
+        if (JournalOf(handle) is not { } journal) return null;
+
+        // Asked for a version 2 record, and asked again with no input where that is refused:
+        // Windows before Windows 8 takes no input and writes a version 2 record.
+        var record = new byte[Kernel32.UsnRecordV2BufferLength];
+        var version = new Kernel32.READ_FILE_USN_DATA { MinMajorVersion = 2, MaxMajorVersion = 2 };
+        if (!Kernel32.ReadFileUsnData(
+                handle, Kernel32.FSCTL_READ_FILE_USN_DATA, in version,
+                (uint)System.Runtime.CompilerServices.Unsafe.SizeOf<Kernel32.READ_FILE_USN_DATA>(),
+                record, (uint)record.Length, out var returned, IntPtr.Zero)
+            && !Kernel32.ReadFileUsnDataWithNoInput(
+                handle, Kernel32.FSCTL_READ_FILE_USN_DATA, IntPtr.Zero, 0,
+                record, (uint)record.Length, out returned, IntPtr.Zero))
+            return null;
+
+        return UsnOfRecord(record, returned) is { } usn ? new FileJournalPosition(journal.JournalId, usn) : null;
+    }
+
+    /// <summary>
+    /// The <c>Usn</c> of the USN_RECORD_V2 at the start of <paramref name="record"/>, of which
+    /// <paramref name="returned"/> bytes were written, or null where too few were written to
+    /// hold it, the record is another version, or the number is negative.
+    /// </summary>
+    internal static long? UsnOfRecord(byte[] record, uint returned)
+    {
+        if (returned < Kernel32.UsnRecordV2UsnOffset + sizeof(long) || returned > record.Length) return null;
+        if (BitConverter.ToUInt16(record, Kernel32.UsnRecordV2MajorVersionOffset) != 2) return null;
+
+        var usn = BitConverter.ToInt64(record, Kernel32.UsnRecordV2UsnOffset);
+        return usn < 0 ? null : usn;
     }
 
     /// <summary>

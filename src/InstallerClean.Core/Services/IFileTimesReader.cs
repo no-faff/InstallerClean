@@ -68,16 +68,47 @@ public enum FileTimesRead
 }
 
 /// <summary>
-/// The three times of a file that <see cref="CachedFileAge"/> reads, in UTC.
+/// The three times of a file that <see cref="CachedFileAge"/> reads, in UTC, and where the
+/// file stands in its volume's change journal, read on the same handle.
 ///
 /// LAST ACCESS IS NOT AMONG THEM. On a volume that updates it, any read of the file
 /// moves it, this app's own scan included, so it says nothing about when the file
 /// was made.
 /// </summary>
+/// <param name="Journal">
+/// The journal the file's handle reports and the number of the last record written for the
+/// file, or null where either did not read.
+/// </param>
 public readonly record struct FileTimes(
     DateTime CreationUtc,
     DateTime LastWriteUtc,
-    DateTime ChangeUtc);
+    DateTime ChangeUtc,
+    FileJournalPosition? Journal = null);
+
+/// <summary>
+/// A volume's change journal as one reading found it: which journal it is, and the number the
+/// next record written to it will carry.
+///
+/// NTFS numbers every record it writes for a change to a file in increasing order, whatever the
+/// system clock does, so a record written after this reading carries a number at or above
+/// <see cref="NextUsn"/>. The numbers belong to one journal: where the journal is deleted and
+/// made again, the new one has another <see cref="JournalId"/> and numbers from near zero.
+/// </summary>
+public readonly record struct ChangeJournalReading(ulong JournalId, long NextUsn);
+
+/// <summary>
+/// Where a file stands in its volume's change journal: the journal its handle reports, and
+/// <see cref="Usn"/>, the number of the last record written for the file, or 0 where no record
+/// has been written for it since that journal was made.
+///
+/// A RECORD IS WRITTEN FOR THE CHANGES TO THE FILE: a create, a write, a rename into the folder
+/// or within it, a hard link, an attribute, a stream, a change to its times. NTFS gathers a file's
+/// changes from the first open of it to the last close of every handle on it, writing a record at
+/// the first change of each kind in that time and another at the last close, so a file that stays
+/// open keeps its number through further changes of a kind already recorded, whichever handle
+/// makes them. Reading the file writes none.
+/// </summary>
+public readonly record struct FileJournalPosition(ulong JournalId, long Usn);
 
 /// <summary>
 /// Reads a file's times, and establishes that they are kept by NTFS on a local,
@@ -101,6 +132,14 @@ public interface IFileTimesReader
     /// <see cref="FileTimesRead.NotAPlainFile"/> rather than read through.
     /// </summary>
     FileTimesRead ReadOutcome(string path, out FileTimes times);
+
+    /// <summary>
+    /// The change journal of the volume holding the files in the folder <paramref name="path"/>
+    /// names, read on a handle opened for its attributes that follows a junction or a mount point
+    /// at the folder, or null where the journal is not active, the path does not open or the read
+    /// fails.
+    /// </summary>
+    ChangeJournalReading? ReadJournal(string path);
 }
 
 /// <summary>
@@ -127,9 +166,20 @@ public interface IFileTimesReader
 /// Read from the precise system time instead, it could stand up to a tick past a time
 /// stamped after it, and a copy written in that moment would read as before it.
 ///
+/// THE VOLUME'S CHANGE JOURNAL KEEPS WHAT THE TIMES CANNOT SHOW. The scan and the check made
+/// just before a Move or Delete read the journal of the folder's volume before their clock
+/// (<see cref="ChangeJournalReading"/>), and a file whose handle reports that journal and whose
+/// last record is numbered at or above the journal's next number as read then is kept, whatever
+/// its times say (<see cref="Judge(FileTimesRead, FileTimes, DateTimeOffset, ChangeJournalReading?)"/>).
+/// NTFS numbers its records in order whatever the system clock does, so this keeps a file written
+/// while the clock stood back, and a file copied over an older one, which takes times from before
+/// the clock. A record below that number lets nothing through on its own: the times are judged as
+/// before, and so is the clock (<see cref="ClockWentBack(TimeProvider, WallClockReading)"/>),
+/// because a file kept open from before the reading can be changed again without a new record.
+///
 /// EVERYTHING BUT A POSITIVE ANSWER KEEPS THE FILE, written as the one case that
-/// lets it through: a time that could not be read, a volume that is not local NTFS
-/// and a time that is not before the clock.
+/// lets it through: a time that could not be read, a volume that is not local NTFS,
+/// a time that is not before the clock and a record after the journal reading.
 /// </summary>
 public static class CachedFileAge
 {
@@ -234,10 +284,10 @@ public static class CachedFileAge
     /// WHAT IT IS FOR. While the system clock runs forward, a file written after the scan's
     /// clock is read carries a time at or after it. Where the clock is set back after it is
     /// read, a file written in the moments that follow is stamped before it, and
-    /// <see cref="Judge"/> reads it as before the clock. So the scan and the check made just
-    /// before a Move or Delete take <paramref name="atStart"/> before their clock, ask this
-    /// once they have read the last file's times, and hold every file that passed where it
-    /// answers true.
+    /// <see cref="Judge(FileTimesRead, FileTimes, DateTimeOffset)"/> reads it as before the
+    /// clock. So the scan and the check made just before a Move or Delete take
+    /// <paramref name="atStart"/> before their clock, ask this once they have read the last
+    /// file's times, and hold every file that passed where it answers true.
     /// </summary>
     public static bool ClockWentBack(TimeProvider clock, WallClockReading atStart) =>
         ClockWentBack(clock, atStart, ReadWallClock(clock));
@@ -276,10 +326,35 @@ public static class CachedFileAge
     }
 
     /// <summary>
-    /// True only where <see cref="Judge"/> answers <see cref="CachedFileAgeVerdict.BeforeTheClock"/>.
+    /// What the file's times and its place in the change journal establish against
+    /// <paramref name="scanClock"/> and <paramref name="journalAtClock"/>, the journal read
+    /// before the clock.
+    ///
+    /// THE TIMES ARE JUDGED FIRST, as <see cref="Judge(FileTimesRead, FileTimes, DateTimeOffset)"/>
+    /// judges them, and a file they do not show before the clock has that verdict.
+    ///
+    /// THEN THE JOURNAL, where the file's handle reports the journal read before the clock: a
+    /// last record numbered at or above that reading's <see cref="ChangeJournalReading.NextUsn"/>
+    /// is <see cref="CachedFileAgeVerdict.NotBeforeTheClock"/>. Every other answer leaves the
+    /// times' verdict: a record below it, no reading, no place in a journal read off the file,
+    /// a place in another journal, or a negative number.
     /// </summary>
-    public static bool IsBeforeTheClock(FileTimesRead outcome, FileTimes times, DateTimeOffset scanClock) =>
-        Judge(outcome, times, scanClock) == CachedFileAgeVerdict.BeforeTheClock;
+    public static CachedFileAgeVerdict Judge(
+        FileTimesRead outcome,
+        FileTimes times,
+        DateTimeOffset scanClock,
+        ChangeJournalReading? journalAtClock)
+    {
+        var byTimes = Judge(outcome, times, scanClock);
+        if (byTimes != CachedFileAgeVerdict.BeforeTheClock) return byTimes;
+
+        return journalAtClock is { } journal
+            && times.Journal is { } place
+            && place.JournalId == journal.JournalId
+            && place.Usn >= journal.NextUsn
+                ? CachedFileAgeVerdict.NotBeforeTheClock
+                : byTimes;
+    }
 
     /// <summary>
     /// What the file's times establish against <paramref name="scanClock"/>.
@@ -326,7 +401,8 @@ internal interface IPreciseWallClock
 }
 
 /// <summary>
-/// What <see cref="CachedFileAge.Judge"/> established about one file's times. Only
+/// What <see cref="CachedFileAge.Judge(FileTimesRead, FileTimes, DateTimeOffset, ChangeJournalReading?)"/>
+/// established about one file's times and its place in the change journal. Only
 /// <see cref="BeforeTheClock"/> lets the file through.
 ///
 /// THE TWO THAT KEEP IT ARE COUNTED APART. The opt-in report carries the two counts
@@ -348,7 +424,8 @@ public enum CachedFileAgeVerdict
 
     /// <summary>
     /// The latest of the file's times is at the scan's clock, or after it by no more than
-    /// <see cref="CachedFileAge.AheadLimit"/>.
+    /// <see cref="CachedFileAge.AheadLimit"/>, or the change journal holds a record for the
+    /// file written after the journal was read just before the clock.
     /// </summary>
     NotBeforeTheClock,
 }

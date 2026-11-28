@@ -317,7 +317,7 @@ public partial class CompletionViewModel : ObservableObject
     /// <see cref="ScanResult.IsAllClear"/>. A file kept because Windows holds a record of
     /// the program or patch it declares does not choose this screen, except where its
     /// check stopped at a drive or share the scan gave up. Every other file held back
-    /// chooses it, a file whose times are not before the scan's clock, a file the scan held
+    /// chooses it, a file Windows shows changed after the scan began, a file the scan held
     /// because an in-progress signal was set, a file the containment check refused or could
     /// not answer for and a superseded patch included.
     ///
