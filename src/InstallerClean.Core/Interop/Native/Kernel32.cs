@@ -366,6 +366,12 @@ internal static class Kernel32
     public static extern void GetSystemTimePreciseAsFileTime(out long lpSystemTimeAsFileTime);
 
     /// <summary>
+    /// The milliseconds since Windows started.
+    /// </summary>
+    [DllImport(Library, EntryPoint = "GetTickCount64", ExactSpelling = true)]
+    public static extern ulong GetTickCount64();
+
+    /// <summary>
     /// Whether the volume mounted at <paramref name="lpRootPathName"/> is fixed,
     /// removable, remote or something else. A TRAILING BACKSLASH IS REQUIRED,
     /// which Win32 states outright and which
@@ -650,11 +656,57 @@ internal static class Kernel32
     }
 
     /// <summary>
-    /// Where a USN_RECORD_V2 holds its MajorVersion (a ushort) and its Usn (a long), counted in
-    /// bytes from the start of the record.
+    /// Where a USN_RECORD_V2 holds its RecordLength (a uint), MajorVersion (a ushort),
+    /// FileReferenceNumber (a ulong), Usn (a long), TimeStamp (a FILETIME, a long) and Reason (a
+    /// uint), counted in bytes from the start of the record, and how many bytes reach the end of
+    /// Reason.
     /// </summary>
+    public const int UsnRecordV2LengthOffset = 0;
     public const int UsnRecordV2MajorVersionOffset = 4;
+    public const int UsnRecordV2FileReferenceOffset = 8;
     public const int UsnRecordV2UsnOffset = 24;
+    public const int UsnRecordV2TimeStampOffset = 32;
+    public const int UsnRecordV2ReasonOffset = 40;
+    public const int UsnRecordV2ThroughReason = 44;
+
+    /// <summary>USN_REASON_CLOSE: the record written when the last handle on the file closes.</summary>
+    public const uint USN_REASON_CLOSE = 0x80000000;
+
+    /// <summary>
+    /// FSCTL_READ_USN_JOURNAL: the change journal's records from a number on, read on a handle to
+    /// the volume opened for reading. Its output starts with the number to ask from next, a long,
+    /// and the records follow.
+    /// </summary>
+    public const uint FSCTL_READ_USN_JOURNAL = 0x000900BB;
+
+    /// <summary>
+    /// READ_USN_JOURNAL_DATA_V0, the input to <see cref="FSCTL_READ_USN_JOURNAL"/>. With
+    /// ReturnOnlyOnClose, Timeout and BytesToWaitFor all zero, the call answers at once with the
+    /// records there are.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct READ_USN_JOURNAL_DATA_V0
+    {
+        public long StartUsn;
+        public uint ReasonMask;
+        public uint ReturnOnlyOnClose;
+        public ulong Timeout;
+        public ulong BytesToWaitFor;
+        public ulong UsnJournalID;
+    }
+
+    /// <summary>The form of DeviceIoControl for <see cref="FSCTL_READ_USN_JOURNAL"/>.</summary>
+    [DllImport(Library, EntryPoint = "DeviceIoControl", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool ReadUsnJournal(
+        SafeFileHandle hDevice,
+        uint dwIoControlCode,
+        in READ_USN_JOURNAL_DATA_V0 lpInBuffer,
+        uint nInBufferSize,
+        [Out] byte[] lpOutBuffer,
+        uint nOutBufferSize,
+        out uint lpBytesReturned,
+        IntPtr lpOverlapped);
 
     /// <summary>
     /// Room for a USN_RECORD_V2 and the longest file name NTFS allows, 255 characters.

@@ -445,6 +445,23 @@ namespace InstallerClean.Models;
 /// in the app's own folder there (<see cref="Services.IInHandRecovery"/>). Null from a scan built
 /// without one, which reads as <see cref="Services.InHandRecoveryResult.None"/>.
 /// </param>
+/// <param name="AgeCheckJournal">
+/// What the age check had of the change journal of the Installer folder's volume
+/// (<see cref="Services.AgeCheckJournal"/>).
+/// </param>
+/// <param name="WithheldByTheJournalCount">
+/// The files <see cref="WithholdingSplit.NotBeforeTheClockCount"/> counts whose times are
+/// before the scan's clock and which the change journal kept: a record after the journal
+/// reading brought in a change to their contents or name, or their records did not read
+/// (<see cref="Services.AgeCheckJudgements.ByTheJournal"/>). A part of that count, never added
+/// to it.
+/// </param>
+/// <param name="WithheldByTheJournalWithNoEarlierRecordCount">
+/// Of <see cref="WithheldByTheJournalCount"/>, the files kept on their first record in the journal
+/// alone, no earlier record of them being left there and that record recording no creation
+/// (<see cref="Services.AgeCheckJudgements.WithNoEarlierRecord"/>). A part of that count, never
+/// added to it.
+/// </param>
 public record ScanResult(
     IReadOnlyList<OrphanedFile> RemovableFiles,
     IReadOnlyList<RegisteredPackage> RegisteredPackages,
@@ -480,7 +497,10 @@ public record ScanResult(
     int UnlistedKeysWithoutInstallProperties = 0,
     Services.UnlistedKeyHolds? UnlistedKeyHolds = null,
     int UnlistedKeysWithoutInstallPropertiesListUnread = 0,
-    Services.InHandRecoveryResult? PutBack = null)
+    Services.InHandRecoveryResult? PutBack = null,
+    Services.AgeCheckJournal AgeCheckJournal = Services.AgeCheckJournal.NotRead,
+    int WithheldByTheJournalCount = 0,
+    int WithheldByTheJournalWithNoEarlierRecordCount = 0)
 {
     /// <summary>Never null: a result built without one reads as a scan that found nothing left in the app's own folder.</summary>
     public Services.InHandRecoveryResult PutBack { get; init; }
@@ -979,6 +999,34 @@ public readonly record struct FileIdentityReadTally(
     /// rule needs only whether anything failed.
     /// </summary>
     public bool AnyUnestablished => RefusedTotal > 0;
+}
+
+/// <summary>
+/// The report's labels for <see cref="Services.AgeCheckJournal"/>, the value of
+/// <c>scan.ageCheckJournal</c>. The receiver accepts these and no others, so a label added here
+/// is added there first.
+/// </summary>
+public static class AgeCheckJournalLabels
+{
+    /// <summary><see cref="Services.AgeCheckJournal.Read"/>.</summary>
+    public const string Read = "read";
+
+    /// <summary><see cref="Services.AgeCheckJournal.NotRead"/>.</summary>
+    public const string NotRead = "notRead";
+
+    /// <summary><see cref="Services.AgeCheckJournal.RecordsNotRead"/>.</summary>
+    public const string RecordsNotRead = "recordsNotRead";
+
+    /// <summary>
+    /// The label for <paramref name="journal"/>. A value the enum does not declare reads as
+    /// <see cref="NotRead"/>, the one that claims nothing was read.
+    /// </summary>
+    public static string Of(Services.AgeCheckJournal journal) => journal switch
+    {
+        Services.AgeCheckJournal.Read => Read,
+        Services.AgeCheckJournal.RecordsNotRead => RecordsNotRead,
+        _ => NotRead,
+    };
 }
 
 /// <summary>

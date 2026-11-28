@@ -202,7 +202,9 @@ public sealed record ResultLogEntry(
     /// left in the app's own folder there, by reason; and the lists of installed programs whose
     /// walk stopped at an entry that is not a program code
     /// (<see cref="ScanInfo.SupersededKeptWouldApplyCount"/> to
-    /// <see cref="ScanInfo.PublishedCodeAskedCount"/>). Under <c>operation</c>, last: the sixth
+    /// <see cref="ScanInfo.PublishedCodeAskedCount"/>); then what the age check had of the change
+    /// journal and the files the journal kept (<see cref="ScanInfo.AgeCheckJournal"/> to
+    /// <see cref="ScanInfo.WithheldJournalNoEarlierRecordCount"/>). Under <c>operation</c>, last: the sixth
     /// cause of a file held back, the full checks and waits of the whole batch, the batch's
     /// settles by what each look found, its put-backs, its files in use and not finished with,
     /// a Move's copies, and why the batch ended
@@ -1845,6 +1847,23 @@ public sealed record MachineInfo(
 /// Program codes a published list names and the registry's records do not, asked by code because a
 /// key under <c>UserData</c> has a name that is not a code (<see cref="EnumerationCensus.PublishedCodesAsked"/>).
 /// </param>
+/// <param name="AgeCheckJournal">
+/// What the age check had of the change journal of the Installer folder's volume, one of
+/// <see cref="AgeCheckJournalLabels"/>: <c>read</c>, <c>notRead</c> or <c>recordsNotRead</c>
+/// (<see cref="ScanResult.AgeCheckJournal"/>).
+/// </param>
+/// <param name="WithheldJournalCount">
+/// Candidates the age check kept back whose times are before the scan's clock and which the change
+/// journal kept: a record after the journal reading brought in a change to their contents or name,
+/// or their records did not read (<see cref="ScanResult.WithheldByTheJournalCount"/>). A part of
+/// <see cref="WithheldNotBeforeTheClockCount"/>, never added to it.
+/// </param>
+/// <param name="WithheldJournalNoEarlierRecordCount">
+/// Of <see cref="WithheldJournalCount"/>, the candidates kept on their first record in the journal
+/// alone: no earlier record of them was left in the journal, and that record records no creation
+/// (<see cref="ScanResult.WithheldByTheJournalWithNoEarlierRecordCount"/>). A part of
+/// <see cref="WithheldJournalCount"/>, never added to it.
+/// </param>
 public sealed record ScanInfo(
     long DurationMs,
     int RegisteredCount,
@@ -1972,7 +1991,10 @@ public sealed record ScanInfo(
     int StoppedProductListCount,
     int UnnamedProductListEntryCount,
     int StoppedListInstallationCount,
-    int PublishedCodeAskedCount)
+    int PublishedCodeAskedCount,
+    string AgeCheckJournal,
+    int WithheldJournalCount,
+    int WithheldJournalNoEarlierRecordCount)
 {
     public static ScanInfo From(ScanResult scan, long durationMs)
     {
@@ -2161,7 +2183,11 @@ public sealed record ScanInfo(
             scan.Census.StoppedProductLists,
             scan.Census.UnnamedProductListEntries,
             scan.Census.StoppedListInstallations,
-            scan.Census.PublishedCodesAsked);
+            scan.Census.PublishedCodesAsked,
+            // What the age check had of the change journal, and the files it kept.
+            AgeCheckJournalLabels.Of(scan.AgeCheckJournal),
+            scan.WithheldByTheJournalCount,
+            scan.WithheldByTheJournalWithNoEarlierRecordCount);
     }
 }
 

@@ -97,9 +97,10 @@ public readonly record struct FileTimes(
 public readonly record struct ChangeJournalReading(ulong JournalId, long NextUsn);
 
 /// <summary>
-/// Where a file stands in its volume's change journal: the journal its handle reports, and
+/// Where a file stands in its volume's change journal: the journal its handle reports,
 /// <see cref="Usn"/>, the number of the last record written for the file, or 0 where no record
-/// has been written for it since that journal was made.
+/// has been written for it since that journal was made, and <see cref="FileReference"/>, the
+/// file reference number the journal's records name it by.
 ///
 /// A RECORD IS WRITTEN FOR THE CHANGES TO THE FILE: a create, a write, a rename into the folder
 /// or within it, a hard link, an attribute, a stream, a change to its times. NTFS gathers a file's
@@ -107,8 +108,60 @@ public readonly record struct ChangeJournalReading(ulong JournalId, long NextUsn
 /// the first change of each kind in that time and another at the last close, so a file that stays
 /// open keeps its number through further changes of a kind already recorded, whichever handle
 /// makes them. Reading the file writes none.
+///
+/// THE FILE REFERENCE IS COMPARED WHOLE. Its high sixteen bits are a sequence number NTFS
+/// changes when it gives the file's record to another file, so a file deleted and made again
+/// under the same name carries another reference and none of the first file's records.
 /// </summary>
-public readonly record struct FileJournalPosition(ulong JournalId, long Usn);
+public readonly record struct FileJournalPosition(ulong JournalId, long Usn, ulong FileReference);
+
+/// <summary>
+/// One record of a volume's change journal for one file: its number, the reasons NTFS gave it,
+/// the USN_REASON flags, and whether its time stamp is after the moment Windows last started.
+///
+/// THE REASONS GATHER. Each record NTFS writes for a file while it is open carries every reason
+/// recorded for it since its first open, the one just recorded included, and the record written
+/// at the last close of every handle carries them all and USN_REASON_CLOSE. A rename is the
+/// exception: the record naming the new name can drop USN_REASON_RENAME_OLD_NAME. The next open
+/// starts from no reasons.
+///
+/// AN OPEN DOES NOT OUTLIVE WINDOWS. Where Windows stopped without closing a file, as it does when
+/// the power goes, no close record is written for it, and the file's next open after Windows
+/// starts again begins from no reasons all the same. So a record without USN_REASON_CLOSE is taken
+/// as part of an open still going only where <see cref="WrittenSinceStart"/> is true.
+/// </summary>
+/// <param name="WrittenSinceStart">
+/// Whether the record's time stamp is after the moment Windows last started, taken as the system
+/// time less the time since it started (<see cref="Interop.Native.Kernel32.GetTickCount64"/>).
+/// The system clock set forward since Windows started makes a record written just after the start
+/// read as false, which counts every reason of the record after it as new.
+/// </param>
+public readonly record struct ChangeJournalRecord(long Usn, uint Reason, bool WrittenSinceStart);
+
+/// <summary>
+/// What the age check had of the change journal, for the opt-in report.
+/// </summary>
+public enum AgeCheckJournal
+{
+    /// <summary>
+    /// No journal was read before the clock: the volume has none active, or the read failed.
+    /// Every file was judged on its times and the clock alone.
+    /// </summary>
+    NotRead,
+
+    /// <summary>
+    /// The journal was read before the clock, and where any file's last record came after that
+    /// reading, the records read. A scan that read no file's times, every file being held for an
+    /// in-progress signal, or that had no file to judge, reads as this too.
+    /// </summary>
+    Read,
+
+    /// <summary>
+    /// The journal was read before the clock, and the records of the files whose last record
+    /// came after that reading did not read. Every such file was kept.
+    /// </summary>
+    RecordsNotRead,
+}
 
 /// <summary>
 /// Reads a file's times, and establishes that they are kept by NTFS on a local,
@@ -140,6 +193,25 @@ public interface IFileTimesReader
     /// fails.
     /// </summary>
     ChangeJournalReading? ReadJournal(string path);
+
+    /// <summary>
+    /// The change journal's records for each file in <paramref name="fileReferences"/>, read from
+    /// the volume holding the files in the folder <paramref name="path"/> names, whose journal is
+    /// the one <paramref name="reading"/> read. For each file: its last record numbered below
+    /// <paramref name="reading"/>'s <see cref="ChangeJournalReading.NextUsn"/>, where the journal
+    /// still holds one, then every record from that number on, in the order NTFS wrote them. A
+    /// file the journal holds no record of from its first record on has no entry.
+    ///
+    /// NULL WHERE THE RECORDS DID NOT ALL READ: the volume did not open for reading, the journal
+    /// is not the one read, the journal no longer holds the records from that number on, a call
+    /// failed, or a record is not a whole version 2 record.
+    ///
+    /// <paramref name="cancellationToken"/> is asked before each read of the journal, and a cancel
+    /// ends the read with <see cref="OperationCanceledException"/>.
+    /// </summary>
+    IReadOnlyDictionary<ulong, IReadOnlyList<ChangeJournalRecord>>? ReadRecords(
+        string path, ChangeJournalReading reading, IReadOnlyCollection<ulong> fileReferences,
+        CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -168,18 +240,23 @@ public interface IFileTimesReader
 ///
 /// THE VOLUME'S CHANGE JOURNAL KEEPS WHAT THE TIMES CANNOT SHOW. The scan and the check made
 /// just before a Move or Delete read the journal of the folder's volume before their clock
-/// (<see cref="ChangeJournalReading"/>), and a file whose handle reports that journal and whose
-/// last record is numbered at or above the journal's next number as read then is kept, whatever
-/// its times say (<see cref="Judge(FileTimesRead, FileTimes, DateTimeOffset, ChangeJournalReading?)"/>).
-/// NTFS numbers its records in order whatever the system clock does, so this keeps a file written
-/// while the clock stood back, and a file copied over an older one, which takes times from before
-/// the clock. A record below that number lets nothing through on its own: the times are judged as
-/// before, and so is the clock (<see cref="ClockWentBack(TimeProvider, WallClockReading)"/>),
+/// (<see cref="ChangeJournalReading"/>). NTFS numbers its records in order whatever the system
+/// clock does, so a file whose last record is numbered at or above the journal's next number as
+/// read then was changed after the reading, whatever its times say: written while the clock
+/// stood back, or copied over an older file, which takes times from before the clock. Such a
+/// file has its records read (<see cref="JudgeEach"/>), and is kept where a record after the
+/// reading brings in a change to its contents or its name
+/// (<see cref="ChangesContentsOrNameAfter"/>). A record that brings in nothing but a change to
+/// its attributes, times, security, extended attributes or named streams, or the record of its
+/// last handle closing, leaves the file to its times: its contents and name are those it had
+/// before the reading. A record below that number lets nothing through on its own: the times
+/// decide, and the clock after them (<see cref="ClockWentBack(TimeProvider, WallClockReading)"/>),
 /// because a file kept open from before the reading can be changed again without a new record.
 ///
 /// EVERYTHING BUT A POSITIVE ANSWER KEEPS THE FILE, written as the one case that
 /// lets it through: a time that could not be read, a volume that is not local NTFS,
-/// a time that is not before the clock and a record after the journal reading.
+/// a time that is not before the clock, a change to the contents or name after the journal
+/// reading, and records after the reading that did not read.
 /// </summary>
 public static class CachedFileAge
 {
@@ -326,34 +403,219 @@ public static class CachedFileAge
     }
 
     /// <summary>
+    /// The USN_REASON flags of a change to a file's contents or to its name: a write over its
+    /// data, a write past its end, a cut to its length, its creation, its deletion, either half
+    /// of a rename, a hard link made or removed, and a change to its reparse point.
+    ///
+    /// NOT AMONG THEM: a change to its attributes, its times, its security, its extended
+    /// attributes, its object ID, its indexing, compression, encryption or integrity, and a
+    /// change to a named stream or to the list of its streams. None of these changes the
+    /// file's main stream, which is what Windows Installer reads, or the name it reads it by.
+    /// Adding one here keeps every file a scanner or the shell touches that way during a
+    /// pass; taking a flag out of the set lets through a file whose contents or name changed
+    /// after the reading.
+    /// </summary>
+    public const uint ContentsOrNameReasons =
+        0x00000001 // USN_REASON_DATA_OVERWRITE
+        | 0x00000002 // USN_REASON_DATA_EXTEND
+        | 0x00000004 // USN_REASON_DATA_TRUNCATION
+        | 0x00000100 // USN_REASON_FILE_CREATE
+        | 0x00000200 // USN_REASON_FILE_DELETE
+        | 0x00001000 // USN_REASON_RENAME_OLD_NAME
+        | 0x00002000 // USN_REASON_RENAME_NEW_NAME
+        | 0x00010000 // USN_REASON_HARD_LINK_CHANGE
+        | 0x00100000; // USN_REASON_REPARSE_POINT_CHANGE
+
+    /// <summary>
+    /// Whether the file's records are needed to judge it: its times are before
+    /// <paramref name="scanClock"/>, its handle reports the journal
+    /// <paramref name="journalAtClock"/> read before the clock, and its last record is
+    /// numbered at or above that reading's <see cref="ChangeJournalReading.NextUsn"/>. Every
+    /// other file is judged on its times, and then on the clock, as every file is where no
+    /// journal was read.
+    /// </summary>
+    public static bool NeedsItsRecords(
+        FileTimesRead outcome,
+        FileTimes times,
+        DateTimeOffset scanClock,
+        ChangeJournalReading? journalAtClock) =>
+        Judge(outcome, times, scanClock) == CachedFileAgeVerdict.BeforeTheClock
+        && journalAtClock is { } journal
+        && times.Journal is { } place
+        && place.JournalId == journal.JournalId
+        && place.Usn >= journal.NextUsn;
+
+    /// <summary>
     /// What the file's times and its place in the change journal establish against
     /// <paramref name="scanClock"/> and <paramref name="journalAtClock"/>, the journal read
-    /// before the clock.
+    /// before the clock, with <paramref name="records"/> the records
+    /// <see cref="IFileTimesReader.ReadRecords"/> read for the files that need them, or null
+    /// where they did not read.
     ///
     /// THE TIMES ARE JUDGED FIRST, as <see cref="Judge(FileTimesRead, FileTimes, DateTimeOffset)"/>
     /// judges them, and a file they do not show before the clock has that verdict.
     ///
-    /// THEN THE JOURNAL, where the file's handle reports the journal read before the clock: a
-    /// last record numbered at or above that reading's <see cref="ChangeJournalReading.NextUsn"/>
-    /// is <see cref="CachedFileAgeVerdict.NotBeforeTheClock"/>. Every other answer leaves the
-    /// times' verdict: a record below it, no reading, no place in a journal read off the file,
-    /// a place in another journal, or a negative number.
+    /// THEN, FOR A FILE THAT NEEDS ITS RECORDS (<see cref="NeedsItsRecords"/>): where the records
+    /// did not read, or a record after the reading brings in a change to its contents or name
+    /// (<see cref="ChangesContentsOrNameAfter"/>), it is
+    /// <see cref="CachedFileAgeVerdict.NotBeforeTheClock"/>. A file whose records after the
+    /// reading bring in nothing of the kind keeps its times' verdict.
     /// </summary>
     public static CachedFileAgeVerdict Judge(
         FileTimesRead outcome,
         FileTimes times,
         DateTimeOffset scanClock,
-        ChangeJournalReading? journalAtClock)
+        ChangeJournalReading? journalAtClock,
+        IReadOnlyDictionary<ulong, IReadOnlyList<ChangeJournalRecord>>? records)
     {
         var byTimes = Judge(outcome, times, scanClock);
-        if (byTimes != CachedFileAgeVerdict.BeforeTheClock) return byTimes;
+        if (!NeedsItsRecords(outcome, times, scanClock, journalAtClock)) return byTimes;
 
-        return journalAtClock is { } journal
-            && times.Journal is { } place
-            && place.JournalId == journal.JournalId
-            && place.Usn >= journal.NextUsn
-                ? CachedFileAgeVerdict.NotBeforeTheClock
-                : byTimes;
+        var place = times.Journal!.Value;
+        if (records is null) return CachedFileAgeVerdict.NotBeforeTheClock;
+        var own = RecordsOfTheFile(records, place.FileReference);
+        return ChangesContentsOrNameAfter(own, journalAtClock!.Value.NextUsn, place.Usn)
+            ? CachedFileAgeVerdict.NotBeforeTheClock
+            : byTimes;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="records"/>, one file's records in the order NTFS wrote them
+    /// (<see cref="IFileTimesReader.ReadRecords"/>), show a change to its contents or name
+    /// after the journal reading whose next number was <paramref name="nextUsnAtReading"/>, up
+    /// to the record numbered <paramref name="usn"/>, the file's last record when its times were
+    /// read: <see cref="ChangeAfter"/> answering anything but
+    /// <see cref="JournalChangeAfterTheReading.None"/>.
+    /// </summary>
+    public static bool ChangesContentsOrNameAfter(
+        IReadOnlyList<ChangeJournalRecord> records,
+        long nextUsnAtReading,
+        long usn) =>
+        ChangeAfter(records, nextUsnAtReading, usn) != JournalChangeAfterTheReading.None;
+
+    /// <summary>
+    /// What <paramref name="records"/>, one file's records in the order NTFS wrote them
+    /// (<see cref="IFileTimesReader.ReadRecords"/>), show of a change to its contents or name
+    /// after the journal reading whose next number was <paramref name="nextUsnAtReading"/>, up
+    /// to the record numbered <paramref name="usn"/>, the file's last record when its times were
+    /// read.
+    ///
+    /// EACH RECORD FROM THE READING TO <paramref name="usn"/> IS ASKED WHAT IT BRINGS IN: its
+    /// reasons less those of the record before it, where that one is of the same open
+    /// (<see cref="ChangeJournalRecord"/>), which it is where it carries no USN_REASON_CLOSE and
+    /// was written since Windows last started. A record with none before it in the list brings
+    /// in every reason it carries: the record before it, if any was written, is no longer in the
+    /// journal. Only the record just before is subtracted, never the reasons of the whole open,
+    /// so a reason NTFS dropped and then recorded again counts as brought in.
+    ///
+    /// <see cref="JournalChangeAfterTheReading.WithNoEarlierRecord"/> where the only record
+    /// bringing in one of <see cref="ContentsOrNameReasons"/> is the first in the list, with none
+    /// before it, and records no creation of the file;
+    /// <see cref="JournalChangeAfterTheReading.ContentsOrName"/> where any other record brings
+    /// one in, or the list holds no record numbered <paramref name="usn"/>, or is not in
+    /// increasing order: the records read are not the ones the file's handle reported.
+    /// </summary>
+    public static JournalChangeAfterTheReading ChangeAfter(
+        IReadOnlyList<ChangeJournalRecord> records,
+        long nextUsnAtReading,
+        long usn)
+    {
+        var sawLast = false;
+        var byTheFirst = false;
+        for (var i = 0; i < records.Count; i++)
+        {
+            var record = records[i];
+            if (i > 0 && records[i - 1].Usn >= record.Usn) return JournalChangeAfterTheReading.ContentsOrName;
+            if (record.Usn < nextUsnAtReading || record.Usn > usn) continue;
+            if (record.Usn == usn) sawLast = true;
+
+            var sameOpen = i > 0
+                && (records[i - 1].Reason & Interop.Native.Kernel32.USN_REASON_CLOSE) == 0
+                && records[i - 1].WrittenSinceStart;
+            var broughtIn = sameOpen ? record.Reason & ~records[i - 1].Reason : record.Reason;
+            if ((broughtIn & ContentsOrNameReasons) == 0) continue;
+
+            if (i == 0 && (record.Reason & FileCreateReason) == 0)
+                byTheFirst = true;
+            else
+                return JournalChangeAfterTheReading.ContentsOrName;
+        }
+
+        if (!sawLast) return JournalChangeAfterTheReading.ContentsOrName;
+        return byTheFirst ? JournalChangeAfterTheReading.WithNoEarlierRecord : JournalChangeAfterTheReading.None;
+    }
+
+    /// <summary>USN_REASON_FILE_CREATE.</summary>
+    private const uint FileCreateReason = 0x00000100;
+
+    /// <summary>
+    /// The records of the file <paramref name="fileReference"/> names in <paramref name="records"/>,
+    /// or none where it has no entry.
+    /// </summary>
+    private static IReadOnlyList<ChangeJournalRecord> RecordsOfTheFile(
+        IReadOnlyDictionary<ulong, IReadOnlyList<ChangeJournalRecord>> records, ulong fileReference) =>
+        records.TryGetValue(fileReference, out var found) ? found : Array.Empty<ChangeJournalRecord>();
+
+    /// <summary>
+    /// The age check's verdict on each file <paramref name="paths"/> names, in that order,
+    /// against <paramref name="scanClock"/> and the journal <paramref name="journalAtClock"/>
+    /// read before it, the scan and the check made just before a Move or Delete both judging
+    /// their files through this.
+    ///
+    /// IN THREE STEPS. Each file's times and place in the journal are read
+    /// (<see cref="IFileTimesReader.ReadOutcome"/>), in order. Then, where any file needs its
+    /// records (<see cref="NeedsItsRecords"/>), the journal's records are read once for all of
+    /// them, from the volume holding <paramref name="folder"/>
+    /// (<see cref="IFileTimesReader.ReadRecords"/>). Then each file is judged
+    /// (<see cref="Judge(FileTimesRead, FileTimes, DateTimeOffset, ChangeJournalReading?, IReadOnlyDictionary{ulong, IReadOnlyList{ChangeJournalRecord}}?)"/>).
+    /// The caller asks the clock after this (<see cref="ClockWentBack(TimeProvider, WallClockReading)"/>).
+    /// </summary>
+    public static AgeCheckJudgements JudgeEach(
+        IFileTimesReader reader,
+        string folder,
+        IReadOnlyList<string> paths,
+        DateTimeOffset scanClock,
+        ChangeJournalReading? journalAtClock,
+        CancellationToken cancellationToken)
+    {
+        var reads = new (FileTimesRead Outcome, FileTimes Times)[paths.Count];
+        var needed = new List<ulong>();
+        for (var i = 0; i < paths.Count; i++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var outcome = reader.ReadOutcome(paths[i], out var times);
+            reads[i] = (outcome, times);
+            if (NeedsItsRecords(outcome, times, scanClock, journalAtClock))
+                needed.Add(times.Journal!.Value.FileReference);
+        }
+
+        IReadOnlyDictionary<ulong, IReadOnlyList<ChangeJournalRecord>>? records = null;
+        var journal = journalAtClock is null ? AgeCheckJournal.NotRead : AgeCheckJournal.Read;
+        if (needed.Count > 0)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            records = reader.ReadRecords(folder, journalAtClock!.Value, needed, cancellationToken);
+            if (records is null) journal = AgeCheckJournal.RecordsNotRead;
+        }
+
+        var verdicts = new CachedFileAgeVerdict[paths.Count];
+        var byTheJournal = new bool[paths.Count];
+        var withNoEarlierRecord = new bool[paths.Count];
+        for (var i = 0; i < paths.Count; i++)
+        {
+            var (outcome, times) = reads[i];
+            verdicts[i] = Judge(outcome, times, scanClock, journalAtClock, records);
+            byTheJournal[i] = verdicts[i] != CachedFileAgeVerdict.BeforeTheClock
+                && NeedsItsRecords(outcome, times, scanClock, journalAtClock);
+            withNoEarlierRecord[i] = byTheJournal[i]
+                && records is not null
+                && ChangeAfter(
+                    RecordsOfTheFile(records, times.Journal!.Value.FileReference),
+                    journalAtClock!.Value.NextUsn,
+                    times.Journal!.Value.Usn) == JournalChangeAfterTheReading.WithNoEarlierRecord;
+        }
+
+        return new AgeCheckJudgements(verdicts, byTheJournal, withNoEarlierRecord, journal);
     }
 
     /// <summary>
@@ -380,6 +642,52 @@ public static class CachedFileAge
 }
 
 /// <summary>
+/// What <see cref="CachedFileAge.JudgeEach"/> established about a list of files, each array in
+/// the list's order.
+/// </summary>
+/// <param name="Verdicts">The verdict on each file.</param>
+/// <param name="ByTheJournal">
+/// For each file, whether its times are before the clock and the journal kept it: a record after
+/// the journal reading brought in a change to its contents or name, or its records did not read.
+/// Each such file's verdict is <see cref="CachedFileAgeVerdict.NotBeforeTheClock"/>.
+/// </param>
+/// <param name="WithNoEarlierRecord">
+/// For each file kept by the journal, whether the only record bringing in a change to its contents
+/// or name is its first in the journal, with no earlier record of the file left there, and records
+/// no creation of it (<see cref="JournalChangeAfterTheReading.WithNoEarlierRecord"/>).
+/// </param>
+/// <param name="Journal">What the age check had of the change journal.</param>
+public sealed record AgeCheckJudgements(
+    IReadOnlyList<CachedFileAgeVerdict> Verdicts,
+    IReadOnlyList<bool> ByTheJournal,
+    IReadOnlyList<bool> WithNoEarlierRecord,
+    AgeCheckJournal Journal);
+
+/// <summary>
+/// What a file's records show of a change to its contents or name after the journal reading
+/// (<see cref="CachedFileAge.ChangeAfter"/>).
+/// </summary>
+public enum JournalChangeAfterTheReading
+{
+    /// <summary>No record after the reading brings in a change to the contents or name.</summary>
+    None,
+
+    /// <summary>
+    /// A record after the reading brings in a change to the contents or name, or the records are
+    /// not those the file's handle reported.
+    /// </summary>
+    ContentsOrName,
+
+    /// <summary>
+    /// The only record bringing one in is the file's first in the journal, with no earlier record
+    /// of the file left there, and it records no creation of the file. Such a record carries every
+    /// reason of its open, so a file opened before the reading and closed after it, whose earlier
+    /// records the journal no longer holds, is kept here.
+    /// </summary>
+    WithNoEarlierRecord,
+}
+
+/// <summary>
 /// A wall-clock reading taken by <see cref="CachedFileAge.ReadWallClock"/>: the monotonic
 /// timestamp just before it, the wall clock, the monotonic timestamp just after it, and how
 /// many readings were taken to get it.
@@ -401,7 +709,7 @@ internal interface IPreciseWallClock
 }
 
 /// <summary>
-/// What <see cref="CachedFileAge.Judge(FileTimesRead, FileTimes, DateTimeOffset, ChangeJournalReading?)"/>
+/// What <see cref="CachedFileAge.Judge(FileTimesRead, FileTimes, DateTimeOffset, ChangeJournalReading?, IReadOnlyDictionary{ulong, IReadOnlyList{ChangeJournalRecord}}?)"/>
 /// established about one file's times and its place in the change journal. Only
 /// <see cref="BeforeTheClock"/> lets the file through.
 ///
@@ -425,7 +733,8 @@ public enum CachedFileAgeVerdict
     /// <summary>
     /// The latest of the file's times is at the scan's clock, or after it by no more than
     /// <see cref="CachedFileAge.AheadLimit"/>, or the change journal holds a record for the
-    /// file written after the journal was read just before the clock.
+    /// file written after the journal was read just before the clock that brings in a change
+    /// to its contents or name, or whose records did not read.
     /// </summary>
     NotBeforeTheClock,
 }

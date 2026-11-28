@@ -206,7 +206,10 @@ public class ResultLogEntryTests
         StoppedProductListCount: 0,
         UnnamedProductListEntryCount: 0,
         StoppedListInstallationCount: 0,
-        PublishedCodeAskedCount: 0);
+        PublishedCodeAskedCount: 0,
+        AgeCheckJournal: AgeCheckJournalLabels.Read,
+        WithheldJournalCount: 0,
+        WithheldJournalNoEarlierRecordCount: 0);
 
     private static MachineInfo SampleMachine() => new(
         ShortNameCreation: ShortNameCreationLabels.NoVolumes,
@@ -527,6 +530,8 @@ public class ResultLogEntryTests
                 "inHandLeftRecordsUnreadCount", "inHandLeftInstallerBusyCount", "inHandLeftRefusedCount",
                 "stoppedProductListCount", "unnamedProductListEntryCount", "stoppedListInstallationCount",
                 "publishedCodeAskedCount",
+                // What the age check had of the change journal, and the files the journal kept.
+                "ageCheckJournal", "withheldJournalCount", "withheldJournalNoEarlierRecordCount",
             ],
             root.GetProperty("scan").EnumerateObject().Select(p => p.Name));
 
@@ -1789,6 +1794,34 @@ public class ResultLogEntryTests
             (5, 6, 7, 8),
             (s.StoppedProductListCount, s.UnnamedProductListEntryCount, s.StoppedListInstallationCount,
              s.PublishedCodeAskedCount));
+    }
+
+    [Theory]
+    [InlineData(AgeCheckJournal.Read, "read")]
+    [InlineData(AgeCheckJournal.NotRead, "notRead")]
+    [InlineData(AgeCheckJournal.RecordsNotRead, "recordsNotRead")]
+    public void The_scan_block_carries_what_the_age_check_had_of_the_change_journal_and_the_files_it_kept(
+        AgeCheckJournal journal, string label)
+    {
+        var scan = new ScanResult(Array.Empty<OrphanedFile>(), Array.Empty<RegisteredPackage>(), 0,
+            WithheldBy: new WithholdingSplit(NotBeforeTheClockCount: 5),
+            AgeCheckJournal: journal, WithheldByTheJournalCount: 3, WithheldByTheJournalWithNoEarlierRecordCount: 2);
+
+        var s = ScanInfo.From(scan, 0);
+
+        Assert.Equal(label, s.AgeCheckJournal);
+        Assert.Equal(3, s.WithheldJournalCount);
+        Assert.Equal(2, s.WithheldJournalNoEarlierRecordCount);
+        Assert.Equal(5, s.WithheldNotBeforeTheClockCount);
+    }
+
+    [Fact]
+    public void Every_age_check_journal_value_has_a_label_of_its_own()
+    {
+        var labels = Enum.GetValues(typeof(AgeCheckJournal)).Cast<AgeCheckJournal>().Select(AgeCheckJournalLabels.Of).ToList();
+
+        Assert.Equal(labels.Count, labels.Distinct().Count());
+        Assert.Equal(new[] { "notRead", "read", "recordsNotRead" }, labels.OrderBy(l => l, StringComparer.Ordinal));
     }
 
     // Schema 14's operation keys.

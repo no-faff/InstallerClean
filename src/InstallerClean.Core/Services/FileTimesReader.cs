@@ -165,21 +165,189 @@ internal sealed class FileTimesReader : IFileTimesReader
                 record, (uint)record.Length, out returned, IntPtr.Zero))
             return null;
 
-        return UsnOfRecord(record, returned) is { } usn ? new FileJournalPosition(journal.JournalId, usn) : null;
+        return returned <= record.Length && RecordAt(record, 0, (int)returned) is { } read
+            ? new FileJournalPosition(journal.JournalId, read.Usn, read.FileReference)
+            : null;
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyDictionary<ulong, IReadOnlyList<ChangeJournalRecord>>? ReadRecords(
+        string path, ChangeJournalReading reading, IReadOnlyCollection<ulong> fileReferences,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(path)) return null;
+
+        try
+        {
+            // The volume named by the folder's own handle, opened as ReadJournal opens the
+            // folder, so the records are those of the journal each file's handle reports.
+            string? volume;
+            using (var folder = Kernel32.CreateFile(
+                       FullPaths.ForWindowsCall(path),
+                       Kernel32.FILE_READ_ATTRIBUTES,
+                       Kernel32.FILE_SHARE_ALL,
+                       IntPtr.Zero,
+                       Kernel32.OPEN_EXISTING,
+                       Kernel32.FILE_FLAG_BACKUP_SEMANTICS,
+                       IntPtr.Zero))
+            {
+                if (folder.IsInvalid) return null;
+                volume = VolumeOf(folder);
+            }
+
+            if (volume is null) return null;
+
+            // The volume itself, \\?\Volume{guid} with no trailing backslash, opened for
+            // reading: FSCTL_READ_USN_JOURNAL answers on no other handle. Every share flag,
+            // so the open shuts nobody out of the volume.
+            using var device = Kernel32.CreateFile(
+                volume.TrimEnd('\\'),
+                Kernel32.GENERIC_READ,
+                Kernel32.FILE_SHARE_ALL,
+                IntPtr.Zero,
+                Kernel32.OPEN_EXISTING,
+                0,
+                IntPtr.Zero);
+            if (device.IsInvalid) return null;
+
+            return RecordsOf(device, reading, fileReferences, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     /// <summary>
-    /// The <c>Usn</c> of the USN_RECORD_V2 at the start of <paramref name="record"/>, of which
-    /// <paramref name="returned"/> bytes were written, or null where too few were written to
-    /// hold it, the record is another version, or the number is negative.
+    /// How many bytes each FSCTL_READ_USN_JOURNAL call is given for the records it returns.
     /// </summary>
-    internal static long? UsnOfRecord(byte[] record, uint returned)
-    {
-        if (returned < Kernel32.UsnRecordV2UsnOffset + sizeof(long) || returned > record.Length) return null;
-        if (BitConverter.ToUInt16(record, Kernel32.UsnRecordV2MajorVersionOffset) != 2) return null;
+    private const int JournalReadBufferLength = 64 * 1024;
 
-        var usn = BitConverter.ToInt64(record, Kernel32.UsnRecordV2UsnOffset);
-        return usn < 0 ? null : usn;
+    /// <summary>
+    /// The records <see cref="ReadRecords"/> answers with, read on <paramref name="device"/>, a
+    /// handle to the volume opened for reading, from the journal's first record to the next
+    /// number it reports as the read starts.
+    ///
+    /// NULL UNLESS EVERY RECORD READS. The journal must be the one <paramref name="reading"/>
+    /// read, and must still hold every record from that reading's next number on, or a record
+    /// written after the reading could be gone unread. Each call must return a whole number of
+    /// whole version 2 records in increasing order and move the read on. A record past the
+    /// next number reported as the read starts is ignored: it was written after every file's
+    /// times were read.
+    ///
+    /// THE MOMENT WINDOWS LAST STARTED is the system time less the time since it started, read
+    /// once, and each record is marked as written after it or not
+    /// (<see cref="ChangeJournalRecord.WrittenSinceStart"/>).
+    /// </summary>
+    private static IReadOnlyDictionary<ulong, IReadOnlyList<ChangeJournalRecord>>? RecordsOf(
+        Microsoft.Win32.SafeHandles.SafeFileHandle device,
+        ChangeJournalReading reading,
+        IReadOnlyCollection<ulong> fileReferences,
+        CancellationToken cancellationToken)
+    {
+        if (!Kernel32.QueryUsnJournal(
+                device, Kernel32.FSCTL_QUERY_USN_JOURNAL, IntPtr.Zero, 0, out var journal,
+                (uint)System.Runtime.CompilerServices.Unsafe.SizeOf<Kernel32.USN_JOURNAL_DATA_V2>(),
+                out var queried, IntPtr.Zero)
+            || queried < Kernel32.UsnJournalDataThroughNextUsn
+            || journal.UsnJournalID != reading.JournalId
+            || journal.FirstUsn > reading.NextUsn)
+            return null;
+
+        var wanted = new HashSet<ulong>(fileReferences);
+        var before = new Dictionary<ulong, ChangeJournalRecord>();
+        var since = new Dictionary<ulong, List<ChangeJournalRecord>>();
+        var end = journal.NextUsn;
+        var buffer = new byte[JournalReadBufferLength];
+        var input = new Kernel32.READ_USN_JOURNAL_DATA_V0
+        {
+            StartUsn = journal.FirstUsn,
+            ReasonMask = 0xFFFFFFFF,
+            UsnJournalID = reading.JournalId,
+        };
+        var lastUsn = -1L;
+        Kernel32.GetSystemTimeAsFileTime(out var now);
+        var started = now - (long)Kernel32.GetTickCount64() * TimeSpan.TicksPerMillisecond;
+
+        while (input.StartUsn < end)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!Kernel32.ReadUsnJournal(
+                    device, Kernel32.FSCTL_READ_USN_JOURNAL, in input,
+                    (uint)System.Runtime.CompilerServices.Unsafe.SizeOf<Kernel32.READ_USN_JOURNAL_DATA_V0>(),
+                    buffer, (uint)buffer.Length, out var returned, IntPtr.Zero)
+                || returned < sizeof(long)
+                || returned > buffer.Length)
+                return null;
+
+            var next = BitConverter.ToInt64(buffer, 0);
+            if (next <= input.StartUsn) return null;
+
+            for (var at = sizeof(long); at < returned;)
+            {
+                if (RecordAt(buffer, at, (int)returned) is not { } record || record.Usn <= lastUsn) return null;
+                lastUsn = record.Usn;
+                at += record.Length;
+
+                if (record.Usn >= end || !wanted.Contains(record.FileReference)) continue;
+                var entry = new ChangeJournalRecord(record.Usn, record.Reason, record.TimeStamp > started);
+                if (record.Usn < reading.NextUsn)
+                    before[record.FileReference] = entry;
+                else if (since.TryGetValue(record.FileReference, out var list))
+                    list.Add(entry);
+                else
+                    since[record.FileReference] = new List<ChangeJournalRecord> { entry };
+            }
+
+            input.StartUsn = next;
+        }
+
+        var records = new Dictionary<ulong, IReadOnlyList<ChangeJournalRecord>>();
+        foreach (var reference in wanted)
+        {
+            var list = new List<ChangeJournalRecord>();
+            if (before.TryGetValue(reference, out var last)) list.Add(last);
+            if (since.TryGetValue(reference, out var after)) list.AddRange(after);
+            if (list.Count > 0) records[reference] = list;
+        }
+
+        return records;
+    }
+
+    /// <summary>
+    /// The fields the age check reads from a USN_RECORD_V2: its length in bytes, the file
+    /// reference number of the file it is about, its number, its time stamp (a FILETIME in UTC)
+    /// and its reasons.
+    /// </summary>
+    internal readonly record struct UsnRecordV2(int Length, ulong FileReference, long Usn, long TimeStamp, uint Reason);
+
+    /// <summary>
+    /// The USN_RECORD_V2 at <paramref name="offset"/> in <paramref name="buffer"/>, whose bytes
+    /// up to <paramref name="end"/> were written, or null where it is not a whole version 2
+    /// record: too few bytes to reach its reasons, a length that does not reach them or runs
+    /// past <paramref name="end"/>, another version, or a negative number.
+    /// </summary>
+    internal static UsnRecordV2? RecordAt(byte[] buffer, int offset, int end)
+    {
+        if (offset < 0 || end > buffer.Length || end - offset < Kernel32.UsnRecordV2ThroughReason) return null;
+
+        var length = BitConverter.ToUInt32(buffer, offset + Kernel32.UsnRecordV2LengthOffset);
+        if (length < Kernel32.UsnRecordV2ThroughReason || length > end - offset) return null;
+        if (BitConverter.ToUInt16(buffer, offset + Kernel32.UsnRecordV2MajorVersionOffset) != 2) return null;
+
+        var usn = BitConverter.ToInt64(buffer, offset + Kernel32.UsnRecordV2UsnOffset);
+        if (usn < 0) return null;
+
+        return new UsnRecordV2(
+            (int)length,
+            BitConverter.ToUInt64(buffer, offset + Kernel32.UsnRecordV2FileReferenceOffset),
+            usn,
+            BitConverter.ToInt64(buffer, offset + Kernel32.UsnRecordV2TimeStampOffset),
+            BitConverter.ToUInt32(buffer, offset + Kernel32.UsnRecordV2ReasonOffset));
     }
 
     /// <summary>

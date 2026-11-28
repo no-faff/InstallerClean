@@ -420,26 +420,56 @@ public class RemovableReverifierWalkDerivedTests
     }
 
     [Fact]
-    public async Task A_file_whose_record_is_after_the_journal_reading_is_held_whatever_its_times()
+    public async Task A_file_written_after_the_journal_reading_is_held_and_one_whose_only_record_after_it_is_a_close_is_not()
     {
-        // written.msi has times before the clock and a record after the journal reading taken
-        // before the check's clock; spare.msi's record is before it.
+        // written.msi has times before the clock and a write recorded after the journal reading
+        // taken before the check's clock. putBack.msi was renamed back into the folder before
+        // the reading, with another handle open on it that closed after. spare.msi's record is
+        // before the reading.
         const string spare = Folder + @"\spare.msi";
         const string written = Folder + @"\written.msi";
+        const string putBack = Folder + @"\putBack.msi";
         const ulong journal = 0x01d8a67509cb6ac2;
         var times = new ScriptedFileTimes();
         times.JournalReads(new ChangeJournalReading(journal, 5_000));
         times.ReadsWithRecord(spare, Old, Old, Old, journal, 10);
         times.ReadsWithRecord(written, Old, Old, Old, journal, 5_000);
+        times.ReadsWithRecord(putBack, Old, Old, Old, journal, 5_200);
+        times.RecordsOf(written, (5_000, 0x1 | 0x80000000));
+        times.RecordsOf(putBack, (4_900, 0x2000), (5_200, 0x2000 | 0x80000000));
 
-        var result = await Reverifier(Query(), IdentitiesFor(spare, written), Screen(), times,
+        var result = await Reverifier(Query(), IdentitiesFor(spare, written, putBack), Screen(), times,
             new ScriptedInstallerActivity(PendingRebootResult.Clean))
-            .ReverifyAsync(new[] { spare, written });
+            .ReverifyAsync(new[] { spare, written, putBack });
 
-        Assert.Equal(new[] { spare }, result.Surviving);
+        Assert.Equal(new[] { spare, putBack }, result.Surviving);
         Assert.Equal(new[] { written }, result.Dropped);
         Assert.Equal(new HeldBackReasons(FileNotConfirmed: 1), result.Reasons);
         Assert.Equal(Folder, Assert.Single(times.JournalAsked), ignoreCase: true);
+        var asked = Assert.Single(times.RecordsAsked);
+        Assert.Equal(Folder, asked.Folder, ignoreCase: true);
+        Assert.Equal(new[] { times.ReferenceOf(written), times.ReferenceOf(putBack) }, asked.References);
+    }
+
+    [Fact]
+    public async Task Where_the_records_after_the_journal_reading_do_not_read_every_file_with_a_record_after_it_is_held()
+    {
+        const string spare = Folder + @"\spare.msi";
+        const string putBack = Folder + @"\putBack.msi";
+        const ulong journal = 0x01d8a67509cb6ac2;
+        var times = new ScriptedFileTimes();
+        times.JournalReads(new ChangeJournalReading(journal, 5_000));
+        times.ReadsWithRecord(spare, Old, Old, Old, journal, 10);
+        times.ReadsWithRecord(putBack, Old, Old, Old, journal, 5_200);
+        times.RecordsDoNotRead();
+
+        var result = await Reverifier(Query(), IdentitiesFor(spare, putBack), Screen(), times,
+            new ScriptedInstallerActivity(PendingRebootResult.Clean))
+            .ReverifyAsync(new[] { spare, putBack });
+
+        Assert.Equal(new[] { spare }, result.Surviving);
+        Assert.Equal(new[] { putBack }, result.Dropped);
+        Assert.Equal(new HeldBackReasons(FileNotConfirmed: 1), result.Reasons);
     }
 
     [Fact]

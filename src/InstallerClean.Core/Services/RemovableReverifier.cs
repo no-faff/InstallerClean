@@ -330,9 +330,9 @@ public sealed class RemovableReverifier : IRemovableReverifier
 
         // The age check, as the scan runs it: every file held, and no file's times read, where
         // an in-progress signal was set just after the clock, and otherwise every file whose
-        // times or place in the change journal do not show it before the clock, and then every
-        // file left where the clock went back while the times were read
-        // (CachedFileAge.ClockWentBack).
+        // times or records in the change journal do not show it before the clock
+        // (CachedFileAge.JudgeEach), and then every file left where the clock went back while
+        // the times were read (CachedFileAge.ClockWentBack).
         if (_fileTimes is not null && standing.Count > 0)
         {
             if (installerActivity?.IsBlocked == true)
@@ -342,14 +342,13 @@ public sealed class RemovableReverifier : IRemovableReverifier
             }
             else
             {
-                standing = Keep(standing, held, path =>
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    var outcome = _fileTimes.ReadOutcome(path, out var times);
-                    return CachedFileAge.Judge(outcome, times, clock, journalAtClock) == CachedFileAgeVerdict.BeforeTheClock
+                var verdicts = CachedFileAge.JudgeEach(
+                    _fileTimes, InstallerFolderForTheJournal, standing, clock, journalAtClock, cancellationToken).Verdicts;
+                var index = 0;
+                standing = Keep(standing, held, _ =>
+                    verdicts[index++] == CachedFileAgeVerdict.BeforeTheClock
                         ? null
-                        : HeldBackReason.FileNotConfirmed;
-                });
+                        : HeldBackReason.FileNotConfirmed);
 
                 if (standing.Count > 0 && CachedFileAge.ClockWentBack(_clock, wallAtStart))
                     _ = Keep(standing, held, _ => HeldBackReason.FileNotConfirmed);

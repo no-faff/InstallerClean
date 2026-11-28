@@ -783,8 +783,10 @@ To put it back, you need the installer for the version you already have. Get it 
   <data name="Completion.NothingOffered" xml:space="preserve"><value>No files can be deleted</value></data>
   <!-- Files the scan left alone because the latest of their times, as Windows records
        them, is at or after the moment the scan began, or because the volume's change
-       journal records a change to them after the scan read it, just before that moment,
-       whatever their times say. The window's finished cards, its
+       journal, read just before that moment, holds them whatever their times say: a record
+       after the reading shows a change to the file's contents or name, or the records
+       after the reading could not be read, when all the journal shows is that the file has
+       a record written after the reading. The window's finished cards, its
        "No files can be deleted" screen and the command line all print it, from
        RecentChangeReport.Line, and only where at least one file was left alone for that
        reason on a scan that found Windows Installer's in-progress signals clear. A file

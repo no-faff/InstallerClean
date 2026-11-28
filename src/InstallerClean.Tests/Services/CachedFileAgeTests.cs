@@ -25,9 +25,6 @@ public class CachedFileAgeTests
     private const ulong JournalAtTheClock = 0x01d8a67509cb6ac2;
     private static readonly ChangeJournalReading ReadingAtTheClock = new(JournalAtTheClock, NextUsn: 5_000);
 
-    private static FileTimes AllAtWithRecord(DateTime at, ulong journal, long usn) =>
-        new(at, at, at, new FileJournalPosition(journal, usn));
-
     // ---- What lets a file through ----
 
     [Fact]
@@ -366,16 +363,52 @@ public class CachedFileAgeTests
 
     // ---- The change journal beside the times ----
 
+    private const ulong TheFile = 0x0004_0000_0001_872e;
+
+    private static FileTimes AllAtWithRecord(DateTime at, ulong journal, long usn) =>
+        new(at, at, at, new FileJournalPosition(journal, usn, TheFile));
+
+    private static IReadOnlyDictionary<ulong, IReadOnlyList<ChangeJournalRecord>> RecordsOf(
+        ulong file, params (long Usn, uint Reason)[] records) =>
+        new Dictionary<ulong, IReadOnlyList<ChangeJournalRecord>>
+        {
+            [file] = records.Select(r => new ChangeJournalRecord(r.Usn, r.Reason, WrittenSinceStart: true)).ToList(),
+        };
+
+    private static readonly IReadOnlyDictionary<ulong, IReadOnlyList<ChangeJournalRecord>> NoRecords =
+        new Dictionary<ulong, IReadOnlyList<ChangeJournalRecord>>();
+
+    private static CachedFileAgeVerdict JudgeWith(
+        FileTimes times, IReadOnlyDictionary<ulong, IReadOnlyList<ChangeJournalRecord>>? records,
+        ChangeJournalReading? reading = null, FileTimesRead outcome = FileTimesRead.Read) =>
+        CachedFileAge.Judge(outcome, times, Clock, reading ?? ReadingAtTheClock, records);
+
+    /// <summary>Every record written since Windows last started.</summary>
+    private static bool Changes(long usn, params (long Usn, uint Reason)[] records) =>
+        CachedFileAge.ChangesContentsOrNameAfter(
+            records.Select(r => new ChangeJournalRecord(r.Usn, r.Reason, WrittenSinceStart: true)).ToList(),
+            ReadingAtTheClock.NextUsn, usn);
+
+    private const uint Close = 0x80000000;
+    private const uint DataOverwrite = 0x1;
+    private const uint DataExtend = 0x2;
+    private const uint FileCreate = 0x100;
+    private const uint RenameOldName = 0x1000;
+    private const uint RenameNewName = 0x2000;
+    private const uint HardLinkChange = 0x10000;
+    private const uint BasicInfoChange = 0x8000;
+
     [Theory]
     [InlineData(5_000)]
     [InlineData(5_001)]
     [InlineData(long.MaxValue)]
-    public void A_file_with_a_record_at_or_after_the_journal_s_next_number_is_not_before_the_clock_whatever_its_times(long usn)
+    public void A_file_with_a_record_at_or_after_the_journal_s_next_number_whose_records_did_not_read_is_not_before_the_clock(long usn)
     {
         // Its times are two days before the clock, as they are for a file written while the
         // clock was set back, or copied over an older file.
-        Assert.Equal(CachedFileAgeVerdict.NotBeforeTheClock, CachedFileAge.Judge(
-            FileTimesRead.Read, AllAtWithRecord(TwoDaysBefore, JournalAtTheClock, usn), Clock, ReadingAtTheClock));
+        var times = AllAtWithRecord(TwoDaysBefore, JournalAtTheClock, usn);
+        Assert.True(CachedFileAge.NeedsItsRecords(FileTimesRead.Read, times, Clock, ReadingAtTheClock));
+        Assert.Equal(CachedFileAgeVerdict.NotBeforeTheClock, JudgeWith(times, records: null));
     }
 
     [Theory]
@@ -383,62 +416,262 @@ public class CachedFileAgeTests
     [InlineData(4_999)]
     public void A_file_with_a_record_below_the_journal_s_next_number_has_its_times_verdict(long usn)
     {
-        Assert.Equal(CachedFileAgeVerdict.BeforeTheClock, CachedFileAge.Judge(
-            FileTimesRead.Read, AllAtWithRecord(TwoDaysBefore, JournalAtTheClock, usn), Clock, ReadingAtTheClock));
-        Assert.Equal(CachedFileAgeVerdict.NotBeforeTheClock, CachedFileAge.Judge(
-            FileTimesRead.Read, AllAtWithRecord(Clock.UtcDateTime.AddSeconds(1), JournalAtTheClock, usn), Clock,
-            ReadingAtTheClock));
+        var old = AllAtWithRecord(TwoDaysBefore, JournalAtTheClock, usn);
+        Assert.False(CachedFileAge.NeedsItsRecords(FileTimesRead.Read, old, Clock, ReadingAtTheClock));
+        Assert.Equal(CachedFileAgeVerdict.BeforeTheClock, JudgeWith(old, records: null));
+        Assert.Equal(CachedFileAgeVerdict.NotBeforeTheClock,
+            JudgeWith(AllAtWithRecord(Clock.UtcDateTime.AddSeconds(1), JournalAtTheClock, usn), records: null));
     }
 
     [Fact]
     public void A_file_whose_times_were_not_established_stays_so_whatever_its_record()
     {
-        Assert.Equal(CachedFileAgeVerdict.Unestablished, CachedFileAge.Judge(
-            FileTimesRead.NotNtfs, AllAtWithRecord(TwoDaysBefore, JournalAtTheClock, 9_000), Clock, ReadingAtTheClock));
-        Assert.Equal(CachedFileAgeVerdict.Unestablished, CachedFileAge.Judge(
-            FileTimesRead.Read, AllAtWithRecord(Clock.UtcDateTime.AddDays(3), JournalAtTheClock, 9_000), Clock,
-            ReadingAtTheClock));
+        Assert.Equal(CachedFileAgeVerdict.Unestablished,
+            JudgeWith(AllAtWithRecord(TwoDaysBefore, JournalAtTheClock, 9_000), NoRecords, outcome: FileTimesRead.NotNtfs));
+        Assert.Equal(CachedFileAgeVerdict.Unestablished,
+            JudgeWith(AllAtWithRecord(Clock.UtcDateTime.AddDays(3), JournalAtTheClock, 9_000), NoRecords));
     }
 
     [Fact]
-    public void Where_the_journal_cannot_answer_the_times_answer_alone()
+    public void Where_the_journal_cannot_place_the_file_the_times_answer_alone()
     {
-        // A record far after the reading, read off the file, which the journal cannot place.
+        // A record far after the reading, read off the file, which the journal cannot place:
+        // no reading before the clock, no place read off the file, a place in another journal.
         Assert.Equal(CachedFileAgeVerdict.BeforeTheClock, CachedFileAge.Judge(
-            FileTimesRead.Read, AllAtWithRecord(TwoDaysBefore, JournalAtTheClock, 9_000), Clock, journalAtClock: null));
-        Assert.Equal(CachedFileAgeVerdict.BeforeTheClock, CachedFileAge.Judge(
-            FileTimesRead.Read, AllAt(TwoDaysBefore), Clock, ReadingAtTheClock));
-        Assert.Equal(CachedFileAgeVerdict.BeforeTheClock, CachedFileAge.Judge(
-            FileTimesRead.Read, AllAtWithRecord(TwoDaysBefore, JournalAtTheClock + 1, 9_000), Clock, ReadingAtTheClock));
+            FileTimesRead.Read, AllAtWithRecord(TwoDaysBefore, JournalAtTheClock, 9_000), Clock,
+            journalAtClock: null, records: null));
+        Assert.Equal(CachedFileAgeVerdict.BeforeTheClock, JudgeWith(AllAt(TwoDaysBefore), records: null));
+        Assert.Equal(CachedFileAgeVerdict.BeforeTheClock,
+            JudgeWith(AllAtWithRecord(TwoDaysBefore, JournalAtTheClock + 1, 9_000), records: null));
     }
 
-    // ---- The record the reader takes a file's number from ----
+    [Fact]
+    public void A_file_whose_only_record_after_the_reading_is_the_close_of_a_rename_before_it_has_its_times_verdict()
+    {
+        // A file renamed into the folder while another handle, opened for its attributes alone,
+        // stays open across the reading: the close record is written when that handle closes.
+        var times = AllAtWithRecord(TwoDaysBefore, JournalAtTheClock, 5_100);
+        Assert.Equal(CachedFileAgeVerdict.BeforeTheClock,
+            JudgeWith(times, RecordsOf(TheFile, (4_900, RenameNewName), (5_100, RenameNewName | Close))));
+        Assert.Equal(CachedFileAgeVerdict.NotBeforeTheClock, JudgeWith(times, records: null));
+    }
 
-    private static byte[] RecordV2(ushort majorVersion, long usn)
+    [Fact]
+    public void A_file_whose_records_answer_for_another_file_reference_is_not_before_the_clock()
+    {
+        // The same record number filed under the reference of a file deleted and made again
+        // under the name: its sequence number, the high sixteen bits, differs.
+        var times = AllAtWithRecord(TwoDaysBefore, JournalAtTheClock, 5_100);
+        Assert.Equal(CachedFileAgeVerdict.NotBeforeTheClock,
+            JudgeWith(times, RecordsOf(TheFile + 0x0001_0000_0000_0000, (4_900, RenameNewName), (5_100, RenameNewName | Close))));
+        Assert.Equal(CachedFileAgeVerdict.NotBeforeTheClock, JudgeWith(times, NoRecords));
+    }
+
+    [Fact]
+    public void A_file_created_after_the_reading_changes()
+    {
+        Assert.True(Changes(5_070, (5_050, FileCreate), (5_060, FileCreate | DataExtend), (5_070, FileCreate | DataExtend | Close)));
+    }
+
+    [Fact]
+    public void A_write_in_an_open_begun_after_the_reading_changes()
+    {
+        Assert.True(Changes(5_100, (4_000, BasicInfoChange | Close), (5_050, DataOverwrite), (5_100, DataOverwrite | Close)));
+    }
+
+    [Fact]
+    public void A_hard_link_made_after_the_reading_changes_though_its_only_record_is_a_close()
+    {
+        Assert.True(Changes(5_200, (3_000, FileCreate | DataExtend | Close), (5_200, HardLinkChange | Close)));
+    }
+
+    [Theory]
+    [InlineData(0x00008000u)] // BASIC_INFO_CHANGE
+    [InlineData(0x00000800u)] // SECURITY_CHANGE
+    [InlineData(0x00000400u)] // EA_CHANGE
+    [InlineData(0x00004000u)] // INDEXABLE_CHANGE
+    [InlineData(0x00080000u)] // OBJECT_ID_CHANGE
+    [InlineData(0x00020000u)] // COMPRESSION_CHANGE
+    [InlineData(0x00040000u)] // ENCRYPTION_CHANGE
+    [InlineData(0x00800000u)] // INTEGRITY_CHANGE
+    [InlineData(0x00200000u)] // STREAM_CHANGE
+    [InlineData(0x00000010u)] // NAMED_DATA_OVERWRITE
+    [InlineData(0x00000020u)] // NAMED_DATA_EXTEND
+    [InlineData(0x00000040u)] // NAMED_DATA_TRUNCATION
+    public void A_change_to_anything_but_the_contents_or_name_after_the_reading_does_not_change(uint reason)
+    {
+        Assert.False(Changes(5_200, (4_000, FileCreate | DataExtend | Close), (5_100, reason), (5_200, reason | Close)));
+        Assert.Equal(0u, reason & CachedFileAge.ContentsOrNameReasons);
+    }
+
+    [Theory]
+    [InlineData(0x00000001u)] // DATA_OVERWRITE
+    [InlineData(0x00000002u)] // DATA_EXTEND
+    [InlineData(0x00000004u)] // DATA_TRUNCATION
+    [InlineData(0x00000100u)] // FILE_CREATE
+    [InlineData(0x00000200u)] // FILE_DELETE
+    [InlineData(0x00001000u)] // RENAME_OLD_NAME
+    [InlineData(0x00002000u)] // RENAME_NEW_NAME
+    [InlineData(0x00010000u)] // HARD_LINK_CHANGE
+    [InlineData(0x00100000u)] // REPARSE_POINT_CHANGE
+    public void A_change_to_the_contents_or_name_after_the_reading_changes(uint reason)
+    {
+        Assert.True(Changes(5_200, (4_000, BasicInfoChange | Close), (5_100, reason), (5_200, reason | Close)));
+    }
+
+    [Fact]
+    public void A_record_with_none_before_it_in_view_brings_in_every_reason_it_carries()
+    {
+        // The journal holds no earlier record of the file, so nothing shows its reasons are old.
+        Assert.True(Changes(5_100, (5_100, DataOverwrite | Close)));
+        Assert.False(Changes(5_100, (5_100, BasicInfoChange | Close)));
+    }
+
+    [Fact]
+    public void A_record_after_an_open_that_closed_before_the_reading_brings_in_every_reason_it_carries()
+    {
+        Assert.True(Changes(5_100, (4_900, DataExtend | Close), (5_100, DataExtend | Close)));
+        Assert.False(Changes(5_100, (4_900, DataExtend), (5_100, DataExtend | Close)));
+    }
+
+    [Fact]
+    public void A_record_after_one_written_before_Windows_last_started_brings_in_every_reason_it_carries()
+    {
+        // The file was open for writing when Windows stopped without closing it, so its last record
+        // before the reading has no close; after Windows started again, the same kind of write was
+        // recorded after the reading. Without the record's place before the start, the write would
+        // cancel out against the open that ended with Windows.
+        var records = new List<ChangeJournalRecord>
+        {
+            new(4_900, DataOverwrite, WrittenSinceStart: false),
+            new(5_100, DataOverwrite | Close, WrittenSinceStart: true),
+        };
+        Assert.True(CachedFileAge.ChangesContentsOrNameAfter(records, ReadingAtTheClock.NextUsn, 5_100));
+
+        // The control: the same records in one open since the start bring in nothing new.
+        records[0] = records[0] with { WrittenSinceStart = true };
+        Assert.False(CachedFileAge.ChangesContentsOrNameAfter(records, ReadingAtTheClock.NextUsn, 5_100));
+    }
+
+    [Fact]
+    public void A_reason_dropped_in_an_open_and_recorded_again_after_the_reading_changes()
+    {
+        // The record naming the new name drops RENAME_OLD_NAME; a second rename after the
+        // reading brings it back, and only the record just before is subtracted.
+        Assert.True(Changes(5_100, (4_800, RenameOldName), (4_900, RenameNewName), (5_100, RenameOldName | RenameNewName)));
+    }
+
+    private static JournalChangeAfterTheReading ChangeAfter(long usn, params (long Usn, uint Reason)[] records) =>
+        CachedFileAge.ChangeAfter(
+            records.Select(r => new ChangeJournalRecord(r.Usn, r.Reason, WrittenSinceStart: true)).ToList(),
+            ReadingAtTheClock.NextUsn, usn);
+
+    [Fact]
+    public void A_change_resting_on_the_file_s_first_record_alone_with_none_before_it_is_told_apart()
+    {
+        // The journal holds no earlier record of the file, and the first after the reading
+        // records no creation: the open it closes may have begun long before the reading.
+        Assert.Equal(JournalChangeAfterTheReading.WithNoEarlierRecord,
+            ChangeAfter(5_100, (5_100, DataOverwrite | Close)));
+        Assert.Equal(JournalChangeAfterTheReading.WithNoEarlierRecord,
+            ChangeAfter(5_200, (5_100, DataOverwrite), (5_200, DataOverwrite | Close)));
+    }
+
+    [Fact]
+    public void A_change_resting_on_a_creation_or_on_a_later_record_is_a_change_to_the_contents_or_name()
+    {
+        Assert.Equal(JournalChangeAfterTheReading.ContentsOrName,
+            ChangeAfter(5_200, (5_100, FileCreate), (5_200, FileCreate | DataExtend | Close)));
+        // An empty file created after the reading: its creation is the only change it carries.
+        Assert.Equal(JournalChangeAfterTheReading.ContentsOrName, ChangeAfter(5_100, (5_100, FileCreate | Close)));
+        Assert.Equal(JournalChangeAfterTheReading.ContentsOrName,
+            ChangeAfter(5_300, (5_100, DataOverwrite | Close), (5_300, DataExtend | Close)));
+        Assert.Equal(JournalChangeAfterTheReading.ContentsOrName,
+            ChangeAfter(5_200, (4_900, BasicInfoChange | Close), (5_200, DataOverwrite | Close)));
+        Assert.Equal(JournalChangeAfterTheReading.ContentsOrName,
+            ChangeAfter(5_200, (5_100, DataOverwrite | Close)));
+    }
+
+    [Fact]
+    public void Records_bringing_in_no_change_to_the_contents_or_name_answer_none()
+    {
+        Assert.Equal(JournalChangeAfterTheReading.None,
+            ChangeAfter(5_100, (4_900, RenameNewName), (5_100, RenameNewName | Close)));
+        Assert.Equal(JournalChangeAfterTheReading.None, ChangeAfter(5_100, (5_100, BasicInfoChange | Close)));
+    }
+
+    [Fact]
+    public void Content_reasons_recorded_before_the_reading_do_not_change()
+    {
+        Assert.False(Changes(5_100, (4_000, FileCreate | DataExtend), (5_100, FileCreate | DataExtend | Close)));
+    }
+
+    [Fact]
+    public void A_record_after_the_file_s_last_number_is_not_asked()
+    {
+        // Written after the file's times were read, so outside what the verdict is about.
+        Assert.False(Changes(5_100, (4_900, RenameNewName), (5_100, RenameNewName | Close), (5_300, FileCreate)));
+    }
+
+    [Fact]
+    public void Records_holding_no_record_at_the_file_s_last_number_change()
+    {
+        Assert.True(Changes(5_200, (4_900, RenameNewName), (5_100, RenameNewName | Close)));
+        Assert.True(Changes(5_200));
+    }
+
+    [Fact]
+    public void Records_out_of_order_change()
+    {
+        Assert.True(Changes(5_100, (5_100, RenameNewName | Close), (4_900, RenameNewName)));
+        Assert.True(Changes(5_100, (4_900, RenameNewName), (4_900, RenameNewName), (5_100, RenameNewName | Close)));
+    }
+
+    // ---- The records the reader reads ----
+
+    private static byte[] RecordV2(
+        ushort majorVersion, long usn, uint length = 64, ulong file = TheFile, uint reason = 0, long timeStamp = 0)
     {
         var record = new byte[1024];
-        BitConverter.GetBytes((uint)64).CopyTo(record, 0);
+        BitConverter.GetBytes(length).CopyTo(record, 0);
         BitConverter.GetBytes(majorVersion).CopyTo(record, 4);
+        BitConverter.GetBytes(file).CopyTo(record, 8);
         BitConverter.GetBytes(usn).CopyTo(record, 24);
+        BitConverter.GetBytes(timeStamp).CopyTo(record, 32);
+        BitConverter.GetBytes(reason).CopyTo(record, 40);
         return record;
     }
 
     [Fact]
-    public void A_version_2_record_yields_its_number()
+    public void A_version_2_record_yields_its_length_file_reference_number_time_stamp_and_reasons()
     {
-        Assert.Equal(13_108_768L, FileTimesReader.UsnOfRecord(RecordV2(2, 13_108_768), 80));
-        Assert.Equal(0L, FileTimesReader.UsnOfRecord(RecordV2(2, 0), 80));
+        var stamp = Clock.UtcDateTime.ToFileTimeUtc();
+        Assert.Equal(
+            new FileTimesReader.UsnRecordV2(64, TheFile, 13_108_768, stamp, RenameNewName | Close),
+            FileTimesReader.RecordAt(RecordV2(2, 13_108_768, reason: RenameNewName | Close, timeStamp: stamp), 0, 80));
+        Assert.Equal(0L, FileTimesReader.RecordAt(RecordV2(2, 0), 0, 64)?.Usn);
+    }
+
+    [Fact]
+    public void A_record_is_read_at_its_offset()
+    {
+        var buffer = new byte[200];
+        Array.Copy(RecordV2(2, 77, length: 48), 0, buffer, 8, 48);
+        Assert.Equal(77L, FileTimesReader.RecordAt(buffer, 8, 56)?.Usn);
+        Assert.Null(FileTimesReader.RecordAt(buffer, 8, 55));
     }
 
     [Theory]
-    [InlineData((ushort)3, 13_108_768L, 80u)]
-    [InlineData((ushort)2, -1L, 80u)]
-    [InlineData((ushort)2, 13_108_768L, 31u)]
-    [InlineData((ushort)2, 13_108_768L, 1025u)]
-    public void A_record_of_another_version_too_short_too_long_or_negative_yields_no_number(
-        ushort majorVersion, long usn, uint returned)
+    [InlineData((ushort)3, 13_108_768L, 64u, 80)]
+    [InlineData((ushort)2, -1L, 64u, 80)]
+    [InlineData((ushort)2, 13_108_768L, 64u, 43)]
+    [InlineData((ushort)2, 13_108_768L, 64u, 63)]
+    [InlineData((ushort)2, 13_108_768L, 40u, 80)]
+    [InlineData((ushort)2, 13_108_768L, 64u, 1025)]
+    public void A_record_of_another_version_negative_cut_short_or_of_a_length_that_does_not_fit_yields_nothing(
+        ushort majorVersion, long usn, uint length, int end)
     {
-        Assert.Null(FileTimesReader.UsnOfRecord(RecordV2(majorVersion, usn), returned));
+        Assert.Null(FileTimesReader.RecordAt(RecordV2(majorVersion, usn, length), 0, end));
     }
 
     // ---- The volume root the reader builds on ----

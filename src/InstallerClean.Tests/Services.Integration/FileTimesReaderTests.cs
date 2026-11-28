@@ -15,6 +15,9 @@ namespace InstallerClean.Tests.Services.Integration;
 /// dates a file by the latest of its creation, last-write and change times, so a copy has
 /// to come out of each way of making one with at least one of those three its own. Setting
 /// a file's older times and copying a file are the two ways these tests can make one.
+///
+/// THE TESTS THAT READ THE CHANGE JOURNAL'S RECORDS ARE ADMINISTRATOR FACTS: the records are read
+/// on a handle to the volume opened for reading, which Windows gives only to an administrator.
 /// </summary>
 public class FileTimesReaderTests
 {
@@ -137,7 +140,7 @@ public class FileTimesReaderTests
         }
     }
 
-    [Fact]
+    [AdministratorFact]
     public void A_file_made_after_the_journal_is_read_carries_a_record_at_or_after_its_next_number()
     {
         var folder = Path.GetDirectoryName(TestTemp.NewFilePath("ic-times-journal-", ".msi"))!;
@@ -153,8 +156,12 @@ public class FileTimesReaderTests
             var place = Assert.NotNull(times.Journal);
             Assert.Equal(reading!.Value.JournalId, place.JournalId);
             Assert.True(place.Usn >= reading.Value.NextUsn, $"record {place.Usn}, next number {reading.Value.NextUsn}");
+
+            // Its records after the reading begin with its creation.
+            var records = RecordsOf(reader, path, reading.Value, times);
+            Assert.NotEqual(0u, records[place.FileReference][0].Reason & FileCreate);
             Assert.Equal(CachedFileAgeVerdict.NotBeforeTheClock,
-                CachedFileAge.Judge(FileTimesRead.Read, times, DateTimeOffset.UtcNow.AddDays(1), reading));
+                CachedFileAge.Judge(FileTimesRead.Read, times, DateTimeOffset.UtcNow.AddDays(1), reading, records));
         }
         finally
         {
@@ -190,10 +197,11 @@ public class FileTimesReaderTests
         }
     }
 
-    [Fact]
-    public void A_file_whose_three_times_are_set_old_after_the_journal_is_read_is_not_before_the_clock()
+    [AdministratorFact]
+    public void A_file_whose_three_times_are_set_old_after_the_journal_is_read_is_left_to_its_times()
     {
-        // The times alone read as before the clock; the record of the change to them does not.
+        // The times alone read as before the clock, and the records after the reading bring in
+        // a change to its times and nothing else: its contents and name are those it had before.
         var path = NewFile();
         try
         {
@@ -207,7 +215,9 @@ public class FileTimesReaderTests
             Assert.Equal(FileTimesRead.Read, reader.ReadOutcome(path, out var times));
 
             Assert.Equal(CachedFileAgeVerdict.BeforeTheClock, CachedFileAge.Judge(FileTimesRead.Read, times, clock));
-            Assert.Equal(CachedFileAgeVerdict.NotBeforeTheClock, CachedFileAge.Judge(FileTimesRead.Read, times, clock, reading));
+            Assert.True(CachedFileAge.NeedsItsRecords(FileTimesRead.Read, times, clock, reading));
+            Assert.Equal(CachedFileAgeVerdict.BeforeTheClock,
+                CachedFileAge.Judge(FileTimesRead.Read, times, clock, reading, RecordsOf(reader, path, reading, times)));
         }
         finally
         {
@@ -215,7 +225,7 @@ public class FileTimesReaderTests
         }
     }
 
-    [Fact]
+    [AdministratorFact]
     public void A_copy_over_an_existing_file_takes_times_from_before_the_clock_and_a_record_after_the_journal_reading()
     {
         // CopyFile over an existing file keeps the destination's creation time and takes the
@@ -236,13 +246,186 @@ public class FileTimesReaderTests
             Assert.Equal(FileTimesRead.Read, reader.ReadOutcome(destination, out var times));
 
             Assert.Equal(CachedFileAgeVerdict.BeforeTheClock, CachedFileAge.Judge(FileTimesRead.Read, times, clock));
-            Assert.Equal(CachedFileAgeVerdict.NotBeforeTheClock, CachedFileAge.Judge(FileTimesRead.Read, times, clock, reading));
+            Assert.Equal(CachedFileAgeVerdict.NotBeforeTheClock, CachedFileAge.Judge(
+                FileTimesRead.Read, times, clock, reading, RecordsOf(reader, destination, reading, times)));
         }
         finally
         {
             File.Delete(source);
             File.Delete(destination);
         }
+    }
+
+    [AdministratorFact]
+    public void A_file_renamed_before_the_reading_whose_last_handle_closes_after_it_is_left_to_its_times()
+    {
+        // A put-back's rename with another handle open on the file, opened for its attributes
+        // alone: NTFS writes the rename's close record when that handle closes, after the reading.
+        var path = NewFile();
+        var renamed = path + ".renamed";
+        try
+        {
+            var reader = new FileTimesReader();
+            _ = SettledRecord(reader, path);
+            var clock = DateTimeOffset.UtcNow.AddDays(1);
+
+            ChangeJournalReading reading;
+            using (var other = OpenForAttributes(path))
+            {
+                File.Move(path, renamed);
+                reading = Assert.NotNull(reader.ReadJournal(renamed));
+            }
+
+            var times = SettledTimes(reader, renamed);
+            var place = Assert.NotNull(times.Journal);
+            Assert.True(place.Usn >= reading.NextUsn, $"record {place.Usn}, next number {reading.NextUsn}");
+            var records = RecordsOf(reader, renamed, reading, times);
+            var own = records[place.FileReference];
+            Assert.Contains(own, record => record.Usn < reading.NextUsn && (record.Reason & RenameNewName) != 0);
+
+            Assert.Equal(CachedFileAgeVerdict.BeforeTheClock,
+                CachedFileAge.Judge(FileTimesRead.Read, times, clock, reading, records));
+            Assert.Equal(CachedFileAgeVerdict.NotBeforeTheClock,
+                CachedFileAge.Judge(FileTimesRead.Read, times, clock, reading, records: null));
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+            if (File.Exists(renamed)) File.Delete(renamed);
+        }
+    }
+
+    [AdministratorFact]
+    public void A_file_written_after_the_reading_is_not_before_the_clock()
+    {
+        var path = NewFile();
+        try
+        {
+            var reader = new FileTimesReader();
+            _ = SettledRecord(reader, path);
+            var reading = Assert.NotNull(reader.ReadJournal(path));
+            var clock = DateTimeOffset.UtcNow.AddDays(1);
+
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Write))
+                stream.Write(new byte[] { 1, 2, 3, 4 }, 0, 4);
+            var times = SettledTimes(reader, path);
+
+            Assert.Equal(CachedFileAgeVerdict.BeforeTheClock, CachedFileAge.Judge(FileTimesRead.Read, times, clock));
+            Assert.Equal(CachedFileAgeVerdict.NotBeforeTheClock,
+                CachedFileAge.Judge(FileTimesRead.Read, times, clock, reading, RecordsOf(reader, path, reading, times)));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [AdministratorFact]
+    public void A_hard_link_made_after_the_reading_is_not_before_the_clock()
+    {
+        var existing = NewFile();
+        var link = existing + ".link";
+        try
+        {
+            var reader = new FileTimesReader();
+            _ = SettledRecord(reader, existing);
+            var reading = Assert.NotNull(reader.ReadJournal(existing));
+            var clock = DateTimeOffset.UtcNow.AddDays(1);
+
+            if (!CreateHardLink(link, existing, IntPtr.Zero)) throw new Win32Exception(Marshal.GetLastWin32Error());
+            var times = SettledTimes(reader, link);
+
+            Assert.Equal(CachedFileAgeVerdict.BeforeTheClock, CachedFileAge.Judge(FileTimesRead.Read, times, clock));
+            Assert.Equal(CachedFileAgeVerdict.NotBeforeTheClock,
+                CachedFileAge.Judge(FileTimesRead.Read, times, clock, reading, RecordsOf(reader, link, reading, times)));
+        }
+        finally
+        {
+            if (File.Exists(link)) File.Delete(link);
+            File.Delete(existing);
+        }
+    }
+
+    [AdministratorFact]
+    public void The_records_of_another_journal_do_not_read()
+    {
+        var path = NewFile();
+        try
+        {
+            var reader = new FileTimesReader();
+            var reading = Assert.NotNull(reader.ReadJournal(path));
+            Assert.Equal(FileTimesRead.Read, reader.ReadOutcome(path, out var times));
+            var reference = Assert.NotNull(times.Journal).FileReference;
+
+            Assert.NotNull(reader.ReadRecords(Path.GetDirectoryName(path)!, reading, new[] { reference }, CancellationToken.None));
+            Assert.Null(reader.ReadRecords(
+                Path.GetDirectoryName(path)!, reading with { JournalId = reading.JournalId + 1 }, new[] { reference }, CancellationToken.None));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [AdministratorFact]
+    public void A_cancel_ends_the_read_of_the_records()
+    {
+        var path = NewFile();
+        try
+        {
+            var reader = new FileTimesReader();
+            var reading = Assert.NotNull(reader.ReadJournal(path));
+            Assert.Equal(FileTimesRead.Read, reader.ReadOutcome(path, out var times));
+            using var cancelled = new CancellationTokenSource();
+            cancelled.Cancel();
+
+            Assert.ThrowsAny<OperationCanceledException>(() => reader.ReadRecords(
+                Path.GetDirectoryName(path)!, reading, new[] { Assert.NotNull(times.Journal).FileReference }, cancelled.Token));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    private const uint FileCreate = 0x100;
+    private const uint RenameNewName = 0x2000;
+
+    /// <summary>
+    /// The journal's records for the file whose times are <paramref name="times"/>, read from the
+    /// volume holding the folder of <paramref name="path"/>, failing the test where they do not read.
+    /// </summary>
+    private static IReadOnlyDictionary<ulong, IReadOnlyList<ChangeJournalRecord>> RecordsOf(
+        FileTimesReader reader, string path, ChangeJournalReading reading, FileTimes times)
+    {
+        var reference = Assert.NotNull(times.Journal).FileReference;
+        var records = reader.ReadRecords(Path.GetDirectoryName(path)!, reading, new[] { reference }, CancellationToken.None);
+        Assert.True(records is not null, $"the change journal's records did not read for {path}");
+        return records!;
+    }
+
+    /// <summary>The file's times once its place in the journal has settled (<see cref="SettledRecord"/>).</summary>
+    private static FileTimes SettledTimes(FileTimesReader reader, string path)
+    {
+        var settled = SettledRecord(reader, path);
+        Assert.Equal(FileTimesRead.Read, reader.ReadOutcome(path, out var times));
+        Assert.Equal(settled, times.Journal);
+        return times;
+    }
+
+    /// <summary>A handle on the file opened for its attributes alone, with every share flag.</summary>
+    private static Microsoft.Win32.SafeHandles.SafeFileHandle OpenForAttributes(string path)
+    {
+        var handle = InstallerClean.Interop.Native.Kernel32.CreateFile(
+            path,
+            InstallerClean.Interop.Native.Kernel32.FILE_READ_ATTRIBUTES,
+            InstallerClean.Interop.Native.Kernel32.FILE_SHARE_ALL,
+            IntPtr.Zero,
+            InstallerClean.Interop.Native.Kernel32.OPEN_EXISTING,
+            0,
+            IntPtr.Zero);
+        if (handle.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error());
+        return handle;
     }
 
     /// <summary>
@@ -305,6 +488,10 @@ public class FileTimesReaderTests
         public long ChangeTime;
         public uint FileAttributes;
     }
+
+    [DllImport("kernel32.dll", EntryPoint = "CreateHardLinkW", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CreateHardLink(string lpFileName, string lpExistingFileName, IntPtr lpSecurityAttributes);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

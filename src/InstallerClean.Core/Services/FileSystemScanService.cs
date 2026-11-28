@@ -348,7 +348,10 @@ public sealed class FileSystemScanService : IFileSystemScanService
         // them apart. It travels beside the list rather than being derived from it
         // afterwards: the list holds files and the files carry no verdict, so the only
         // place the question can be answered is where the decision is taken.
-        var withheldBy = new WithholdingSplitTally();
+        var withheldBy = new WithholdingSplitTally
+        {
+            Journal = journalAtClock is null ? AgeCheckJournal.NotRead : AgeCheckJournal.Read,
+        };
 
         // Candidates no registration claims by path and the containment check let
         // through, in walk order. Four passes decide THIS half of the offer: the path
@@ -754,7 +757,7 @@ public sealed class FileSystemScanService : IFileSystemScanService
         // are counted where they always were and this counts only what it kept
         // back from the offer.
         WithholdCandidatesNotShownSettled(
-            unclaimedByPath, withheld, withheldBy, scanClock, wallAtStart, journalAtClock, putBack.PutBack,
+            unclaimedByPath, withheld, withheldBy, scanClock, wallAtStart, journalAtClock,
             installerActivity, cancellationToken);
 
         removable.AddRange(unclaimedByPath);
@@ -1207,7 +1210,10 @@ public sealed class FileSystemScanService : IFileSystemScanService
             query.UnlistedProductKeys.Count(key => !key.HasInstallProperties),
             unlistedKeyHolds,
             keysWithAListUnread,
-            putBack);
+            putBack,
+            withheldBy.Journal,
+            withheldBy.ByTheJournalCount,
+            withheldBy.ByTheJournalWithNoEarlierRecordCount);
     }
 
     /// <summary>
@@ -1299,6 +1305,8 @@ public sealed class FileSystemScanService : IFileSystemScanService
         private int _screenUnanswered;
         private int _notBeforeTheClock;
         private long _notBeforeTheClockBytes;
+        private int _byTheJournal;
+        private int _byTheJournalWithNoEarlierRecord;
         private int _scanSignal;
         private int _clockSetBack;
         private int _ageUnestablished;
@@ -1311,11 +1319,35 @@ public sealed class FileSystemScanService : IFileSystemScanService
 
         internal void IdentityUnestablished() => _identityUnestablished++;
 
-        internal void NotBeforeTheClock(long sizeBytes)
+        internal void NotBeforeTheClock(long sizeBytes, bool byTheJournal = false, bool withNoEarlierRecord = false)
         {
             _notBeforeTheClock++;
             _notBeforeTheClockBytes += sizeBytes;
+            if (byTheJournal) _byTheJournal++;
+            if (byTheJournal && withNoEarlierRecord) _byTheJournalWithNoEarlierRecord++;
         }
+
+        /// <summary>
+        /// The files counted under the not-before-the-clock arm whose times are before the
+        /// clock and which the change journal kept (<see cref="AgeCheckJudgements.ByTheJournal"/>),
+        /// carried beside the split as <see cref="NotBeforeTheClockBytes"/> is: they are a part
+        /// of that arm and not an arm of their own.
+        /// </summary>
+        internal int ByTheJournalCount => _byTheJournal;
+
+        /// <summary>
+        /// Of <see cref="ByTheJournalCount"/>, the files kept on their first record in the journal
+        /// alone, no earlier record of them being left there
+        /// (<see cref="AgeCheckJudgements.WithNoEarlierRecord"/>).
+        /// </summary>
+        internal int ByTheJournalWithNoEarlierRecordCount => _byTheJournalWithNoEarlierRecord;
+
+        /// <summary>
+        /// What the age check had of the change journal, set where the age check read any
+        /// file's times (<see cref="AgeCheckJudgements.Journal"/>), and otherwise what the
+        /// reading before the clock found.
+        /// </summary>
+        internal AgeCheckJournal Journal { get; set; }
 
         internal void ScanSignal(int count) => _scanSignal += count;
 
@@ -1646,18 +1678,14 @@ public sealed class FileSystemScanService : IFileSystemScanService
     /// own reason for them. A signal read that did not answer is a signal set: Check
     /// returns a block for it.
     ///
-    /// A FILE THE CHANGE JOURNAL SHOWS CHANGED AFTER IT WAS READ IS KEPT, whatever its times say,
-    /// <paramref name="journalAtClock"/> being the journal read before the clock
-    /// (<see cref="CachedFileAge.Judge(FileTimesRead, FileTimes, DateTimeOffset, ChangeJournalReading?)"/>).
-    /// It is counted with the files whose times are not before the clock: both were changed after
-    /// the scan began.
-    ///
-    /// A FILE THIS SCAN PUT BACK (<paramref name="putBack"/>) IS JUDGED WITHOUT THE JOURNAL, on its
-    /// times and the clock, as every file is where the journal did not read. Its rename
-    /// back was made before the journal was read. The hold the put-back takes shuts out every
-    /// handle with data or delete access, and not one opened for attributes alone, which is
-    /// outside the sharing check; where such a handle was open on the file, NTFS writes the
-    /// rename's close record when that handle closes, which can be after the reading.
+    /// A FILE THE CHANGE JOURNAL SHOWS CHANGED IN ITS CONTENTS OR NAME AFTER IT WAS READ IS KEPT,
+    /// whatever its times say, <paramref name="journalAtClock"/> being the journal read before
+    /// the clock, and so is a file whose records after the reading did not read
+    /// (<see cref="CachedFileAge.JudgeEach"/>). Each is counted with the files whose times are
+    /// not before the clock, both having been changed after the scan began, and counted again
+    /// apart (<see cref="WithholdingSplitTally.ByTheJournalCount"/>). A file whose only record
+    /// after the reading is the close of a handle opened before it, a file this scan put back
+    /// among them, keeps its times' verdict.
     ///
     /// WHERE THE CLOCK WENT BACK, EVERY CANDIDATE IS KEPT TOO
     /// (<see cref="CachedFileAge.ClockWentBack(TimeProvider, WallClockReading)"/>,
@@ -1683,7 +1711,6 @@ public sealed class FileSystemScanService : IFileSystemScanService
         DateTimeOffset scanClock,
         WallClockReading wallAtStart,
         ChangeJournalReading? journalAtClock,
-        IReadOnlyList<string> putBack,
         PendingRebootResult? installerActivity,
         CancellationToken cancellationToken)
     {
@@ -1701,14 +1728,14 @@ public sealed class FileSystemScanService : IFileSystemScanService
         // gives: both sides keep walk order without either being reversed.
         var survivors = new List<OrphanedFile>(candidates.Count);
         var firstHeldHere = withheld.Count;
-        var putBackHere = new HashSet<string>(putBack, StringComparer.OrdinalIgnoreCase);
-        foreach (var candidate in candidates)
+        var judged = CachedFileAge.JudgeEach(
+            _fileTimes, InstallerFolderForTheJournal, candidates.Select(candidate => candidate.FullPath).ToList(),
+            scanClock, journalAtClock, cancellationToken);
+        withheldBy.Journal = judged.Journal;
+        for (var i = 0; i < candidates.Count; i++)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            var outcome = _fileTimes.ReadOutcome(candidate.FullPath, out var times);
-            var verdict = CachedFileAge.Judge(
-                outcome, times, scanClock, putBackHere.Contains(candidate.FullPath) ? null : journalAtClock);
+            var candidate = candidates[i];
+            var verdict = judged.Verdicts[i];
             if (verdict == CachedFileAgeVerdict.BeforeTheClock)
             {
                 survivors.Add(candidate);
@@ -1723,7 +1750,7 @@ public sealed class FileSystemScanService : IFileSystemScanService
             // (ScanResult.UnsettledHeldBackCount) takes in both.
             withheld.Add(candidate);
             if (verdict == CachedFileAgeVerdict.NotBeforeTheClock)
-                withheldBy.NotBeforeTheClock(candidate.SizeBytes);
+                withheldBy.NotBeforeTheClock(candidate.SizeBytes, judged.ByTheJournal[i], judged.WithNoEarlierRecord[i]);
             else
                 withheldBy.AgeUnestablished();
         }
