@@ -1475,13 +1475,10 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             // before the wait for the start check, as nothing it names is still
             // running.
             OperationProgress = string.Empty;
-            var carriesReport = await TakeReportForCardAsync(movedCount);
-            _completion.ShowMoveSummary(movedCount, movedBytes, movedDest, result.Errors,
-                ClassifySpaceOutcome(destinationKind), reverify);
-
-            if (carriesReport)
-            {
-                var entry = ResultLogEntry.ForMove(
+            await ShowCardTakingReportAsync(movedCount,
+                () => _completion.ShowMoveSummary(movedCount, movedBytes, movedDest, result.Errors,
+                    ClassifySpaceOutcome(destinationKind), reverify),
+                () => ResultLogEntry.ForMove(
                     preOpScan, preOpDurationMs,
                     result, movedBytes,
                     operationTimer.ElapsedMilliseconds,
@@ -1493,9 +1490,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                     reverify,
                     firstCheck.Counts,
                     _completion.ReportRegion,
-                    _completion.ReportHost, _completion.ReportCopy);
-                await _completion.WriteReportAsync(entry);
-            }
+                    _completion.ReportHost, _completion.ReportCopy));
             // Completion overlay carries the user-facing summary; the
             // bottom-row pill stays blank once the overlay dismisses.
             OperationProgress = string.Empty;
@@ -1810,12 +1805,9 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             // As on the Move path: the heading off, the box before the card, the
             // report after it.
             OperationProgress = string.Empty;
-            var carriesReport = await TakeReportForCardAsync(deletedCount);
-            _completion.ShowDeleteSummary(deletedCount, deletedBytes, result.Errors, reverify);
-
-            if (carriesReport)
-            {
-                var entry = ResultLogEntry.ForDelete(
+            await ShowCardTakingReportAsync(deletedCount,
+                () => _completion.ShowDeleteSummary(deletedCount, deletedBytes, result.Errors, reverify),
+                () => ResultLogEntry.ForDelete(
                     ctx.PreOpScan, ctx.PreOpDurationMs,
                     result, deletedBytes,
                     operationTimer.ElapsedMilliseconds,
@@ -1823,9 +1815,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                     reverify,
                     firstCheck.Counts,
                     _completion.ReportRegion,
-                    _completion.ReportHost, _completion.ReportCopy);
-                await _completion.WriteReportAsync(entry);
-            }
+                    _completion.ReportHost, _completion.ReportCopy));
             OperationProgress = string.Empty;
             return;
         }
@@ -1882,8 +1872,10 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     /// Whether the card a Move or Delete is about to reveal carries the report, taking it
     /// where it does (<see cref="CompletionViewModel.TakeReport"/>): the card of one that
     /// finished, and of one that ended before its last file or was cancelled having touched
-    /// a file.
-    /// <paramref name="actedOn"/> is how many files the batch moved or deleted.
+    /// a file. <paramref name="actedOn"/> is how many files the batch moved or deleted, and
+    /// <paramref name="build"/> builds the report before anything is claimed
+    /// (<see cref="CompletionViewModel.TakeReport(Func{ResultLogEntry})"/>). The report, or null
+    /// where the card carries none.
     ///
     /// Where the window has been asked to close (<see cref="CloseRequested"/>), the
     /// card goes with the window unseen, so it carries no box and no report is
@@ -1891,13 +1883,13 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     /// lands, and files moved or deleted make this the PC's first run all the same
     /// (<see cref="CompletionViewModel.RecordFirstRun"/>).
     /// </summary>
-    private async Task<bool> TakeReportForCardAsync(int actedOn)
+    private async Task<ResultLogEntry?> TakeReportForCardAsync(int actedOn, Func<ResultLogEntry> build)
     {
         if (!CloseRequested)
         {
             var reportFree = _completion.ReportIsFreeAsync();
             await Task.WhenAny(reportFree, _closeRequested.Task);
-            if (!CloseRequested) return await reportFree && _completion.TakeReport();
+            if (!CloseRequested) return await reportFree ? _completion.TakeReport(build) : null;
             // Left behind as the window closes, and observed all the same, so a
             // failure in it reaches the crash log.
             _ = reportFree.ContinueWith(t => CrashLog.TryWrite(t.Exception!), CancellationToken.None,
@@ -1905,22 +1897,22 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                 TaskScheduler.Default);
         }
         if (actedOn > 0) _completion.RecordFirstRun();
-        return false;
+        return null;
     }
 
     /// <summary>
-    /// Shows the card of a Move or Delete that ended before its last file, was stopped by the
-    /// destination guard, or was cancelled, having touched a file, and takes the report for it
-    /// as the finished batch's card does: the box goes on before <paramref name="showCard"/>
-    /// reveals the card, and the report <paramref name="entry"/> builds is written once it is
-    /// up, on the PC's first run only (<see cref="TakeReportForCardAsync"/>).
+    /// Shows the card of a Move or Delete, finished, ended before its last file, stopped by
+    /// the destination guard, or cancelled having touched a file, and takes the report for it:
+    /// the report <paramref name="entry"/> builds is built and the box put on before
+    /// <paramref name="showCard"/> reveals the card, and the report is written once it is up,
+    /// on the PC's first run only (<see cref="TakeReportForCardAsync"/>).
     /// <paramref name="actedOn"/> is how many files the batch moved or deleted.
     /// </summary>
     private async Task ShowCardTakingReportAsync(int actedOn, Action showCard, Func<ResultLogEntry> entry)
     {
-        var carriesReport = await TakeReportForCardAsync(actedOn);
+        var report = await TakeReportForCardAsync(actedOn, entry);
         showCard();
-        if (carriesReport) await _completion.WriteReportAsync(entry());
+        if (report is not null) await _completion.WriteReportAsync(report);
     }
 
     /// <summary>

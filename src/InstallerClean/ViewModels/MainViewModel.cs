@@ -445,7 +445,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // the scan it is for is still the one on the window.
             var reportIsFree = await Completion.ReportIsFreeAsync();
             if (!ReferenceEquals(ScanCardResult(), result)) return;
-            var carriesReport = reportIsFree && Completion.TakeReport();
+            // Built before the mark is claimed (CompletionViewModel.TakeReport).
+            var report = reportIsFree
+                ? Completion.TakeReport(() => ResultLogEntry.ForScanOnly(
+                    result, Scan.LastScanDurationMs, Completion.ReportRegion,
+                    Completion.ReportHost, Completion.ReportCopy))
+                : null;
 
             // TWO SCREENS, and which one is shown turns on a fact the lists cannot
             // carry. An empty offer means EITHER that the scan held nothing back, or
@@ -513,11 +518,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             }
             decided.TrySetResult();
 
-            if (carriesReport)
-                await Completion.WriteReportAsync(
-                    ResultLogEntry.ForScanOnly(
-                        result, Scan.LastScanDurationMs, Completion.ReportRegion,
-                        Completion.ReportHost, Completion.ReportCopy));
+            if (report is not null)
+                await Completion.WriteReportAsync(report);
         }
         catch (Exception ex)
         {

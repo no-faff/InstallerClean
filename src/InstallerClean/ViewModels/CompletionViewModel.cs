@@ -814,12 +814,42 @@ public partial class CompletionViewModel : ObservableObject
     /// leaves, or cannot be written. Either way this sitting's first run has passed, so no
     /// later card carries a box.
     /// </summary>
-    public bool TakeReport()
+    public bool TakeReport() => Claim(_windowsRegion.Read());
+
+    /// <summary>
+    /// Takes the report as <see cref="TakeReport()"/> does, building it with
+    /// <paramref name="build"/> BEFORE ANYTHING IS CLAIMED: the Country or region is read
+    /// into <see cref="ReportRegion"/> for the build, the report is built, and only then is
+    /// the mark claimed and the box put on. The report, or null wherever
+    /// <see cref="TakeReport()"/> would answer false. A build that throws is written to the
+    /// crash log and claims nothing, so that the PC's one report is not spent on a report
+    /// that was never made: a later run can still carry it.
+    /// </summary>
+    public ResultLogEntry? TakeReport(Func<ResultLogEntry> build)
+    {
+        if (_firstRunTaken) return null;
+        var region = _windowsRegion.Read();
+        ReportRegion = region;
+        ResultLogEntry entry;
+        try
+        {
+            entry = build();
+        }
+        catch (Exception ex)
+        {
+            CrashLog.TryWrite(ex);
+            return null;
+        }
+        return Claim(region) ? entry : null;
+    }
+
+    /// <summary>The claim both forms of <see cref="TakeReport()"/> make, with the region already read.</summary>
+    private bool Claim(string? region)
     {
         if (_firstRunTaken) return false;
         _firstRunTaken = true;
         if (!_firstRunMark.TryClaim()) return false;
-        ReportRegion = _windowsRegion.Read();
+        ReportRegion = region;
         _reportTicked = true;
         _boxOpen = true;
         SendsReport = true;

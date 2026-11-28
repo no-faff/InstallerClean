@@ -1218,6 +1218,88 @@ public class CompletionViewModelTests
         mark.DidNotReceive().Set();
     }
 
+    // TakeReport(build): the report is built before anything is claimed.
+
+    private static CompletionViewModel BuildingCard(IFirstRunMark mark, string? region = "GB")
+    {
+        var windowsRegion = Substitute.For<IWindowsRegion>();
+        windowsRegion.Read().Returns(region);
+        return new CompletionViewModel(
+            Substitute.For<IResultLogService>(), Substitute.For<ISettingsService>(),
+            Substitute.For<IEarlierRunCheck>(), mark,
+            windowsRegion, Substitute.For<IWindowService>(), AppCopyKind.FromSource, () => null);
+    }
+
+    private static ResultLogEntry AnyEntry() =>
+        ResultLogEntry.ForScanOnly(
+            new ScanResult(Array.Empty<OrphanedFile>(), Array.Empty<RegisteredPackage>(), 0), 0, "GB",
+            ReportHost.Window, AppCopyKind.FromSource);
+
+    [Fact]
+    public void A_card_builds_its_report_with_the_region_read_and_only_then_claims_the_mark()
+    {
+        var mark = Substitute.For<IFirstRunMark>();
+        var claimedBeforeTheBuild = false;
+        mark.TryClaim().Returns(true);
+        var vm = BuildingCard(mark, "NO");
+        string? regionAtTheBuild = null;
+        var built = AnyEntry();
+
+        var report = vm.TakeReport(() =>
+        {
+            claimedBeforeTheBuild = mark.ReceivedCalls().Any();
+            regionAtTheBuild = vm.ReportRegion;
+            return built;
+        });
+
+        Assert.Same(built, report);
+        Assert.False(claimedBeforeTheBuild);
+        Assert.Equal("NO", regionAtTheBuild);
+        mark.Received(1).TryClaim();
+        Assert.True(vm.OffersReport);
+    }
+
+    [Fact]
+    public void A_report_that_will_not_build_claims_nothing_and_leaves_the_report_for_a_later_card()
+    {
+        var mark = FirstRunMarks.Claiming();
+        var vm = BuildingCard(mark);
+
+        Assert.Null(vm.TakeReport(() => throw new ArgumentOutOfRangeException("reason")));
+
+        mark.DidNotReceive().TryClaim();
+        mark.DidNotReceive().Set();
+        Assert.False(vm.OffersReport);
+        Assert.NotNull(vm.TakeReport(AnyEntry));
+    }
+
+    [Fact]
+    public void A_card_after_the_first_builds_nothing()
+    {
+        var vm = BuildingCard(FirstRunMarks.Claiming());
+        Assert.NotNull(vm.TakeReport(AnyEntry));
+        var built = false;
+
+        Assert.Null(vm.TakeReport(() =>
+        {
+            built = true;
+            return AnyEntry();
+        }));
+
+        Assert.False(built);
+    }
+
+    [Fact]
+    public void A_refused_claim_gives_no_report_from_a_build_that_worked()
+    {
+        var mark = Substitute.For<IFirstRunMark>();
+        mark.TryClaim().Returns(false);
+        var vm = BuildingCard(mark);
+
+        Assert.Null(vm.TakeReport(AnyEntry));
+        Assert.False(vm.OffersReport);
+    }
+
     // The report panel's "See exactly what's sent" link. The card carrying the box is
     // revealed before its report is written, so the window waits for the write; and it
     // shows what the read the send also uses returned, so it cannot differ from what goes.
