@@ -782,7 +782,11 @@ Um sie zurückzuholen, brauchst du das Installationsprogramm genau der Version, 
        or Summary.SourcesGivenUp. -->
   <data name="Completion.NothingOffered" xml:space="preserve"><value>Keine Datei kann gelöscht werden</value></data>
   <!-- Files the scan left alone because the latest of their times, as Windows records
-       them, is at or after the moment the scan began. The window's finished cards, its
+       them, is at or after the moment the scan began, or because the volume's change
+       journal, read just before that moment, holds them whatever their times say: a record
+       after the reading shows a change to the file's contents or name, or the records
+       after the reading could not be read, when all the journal shows is that the file has
+       a record written after the reading. The window's finished cards, its
        "No files can be deleted" screen and the command line all print it, from
        RecentChangeReport.Line, and only where at least one file was left alone for that
        reason on a scan that found Windows Installer's in-progress signals clear. A file
@@ -790,11 +794,11 @@ Um sie zurückzuholen, brauchst du das Installationsprogramm genau der Version, 
        signal's own line instead (Summary.ScanSignal.* on the window, Cli.ScanSignal.* on
        the command line).
 
-       IT SAYS WHAT THE FILE'S TIMES SHOW AND GIVES AN INSTALL AS A POSSIBILITY, and must
-       not say an install was running or usually is: a clock set back puts a file here as
-       well.
+       IT SAYS WHAT WINDOWS SHOWS AND GIVES AN INSTALL AS A POSSIBILITY, and must not say
+       an install was running or usually is, or name the file's times: a clock set back
+       puts a file here as well, and a file the journal shows changed can have old times.
 
-       0 = files held back for their times, 1 = pluralised "file"/"files", 2 = their size.
+       0 = files held back as changed after the scan began, 1 = pluralised "file"/"files", 2 = their size.
        THE ONE-FORM NAMES THE SIZE AND NOT THE NUMERAL, so it spends 2 and leaves 0
        and 1 unused. -->
   <data name="Completion.RecentChange.Singular" xml:space="preserve"><value>Eine Datei ({2}) wurde unangetastet gelassen, weil Windows anzeigt, dass sie sich nach dem Start des Scans geändert hat. Falls gerade etwas installiert oder aktualisiert wurde, scanne erneut, sobald das fertig ist.</value></data>
