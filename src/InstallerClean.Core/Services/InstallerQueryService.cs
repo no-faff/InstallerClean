@@ -225,22 +225,20 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// </param>
     /// <param name="AdvertisedPatches">
     /// The patch codes a product's advertised key lists as values of its <c>Patches</c> key
-    /// (<see cref="ReadAdvertisedPatches"/>), keyed as <see cref="PatchListings"/> is: for
-    /// the product keys under the local system's account, read from the machine's
-    /// <c>Classes\Installer\Products</c>, and for those under
-    /// <paramref name="RunningAccount"/>, read from that account's own hive. An entry is
-    /// null where the list was not read, and a product has no entry where the reads stopped
-    /// before it; both hold (<see cref="AdvertisedPatchesListed"/>). A product key under any
-    /// other account has no entry, and what answers for it is
-    /// <see cref="ListingCoversTheWalk"/>'s to say. Null where the caller supplied no reader.
+    /// (<see cref="ReadAdvertisedPatches"/>), keyed as <see cref="PatchListings"/> is, read
+    /// from each key <see cref="AdvertisedPatchesSourceFor"/> names for the product key's
+    /// account (<see cref="ReadEveryAdvertisedPatchList"/>). An entry is null where the list
+    /// was not read, and a product has no entry where the reads stopped before it; both
+    /// hold (<see cref="AdvertisedPatchesListed"/>). A product key under an account no key
+    /// is named for has no entry. Null where the caller supplied no reader.
     /// </param>
     /// <param name="RunningAccount">
     /// The account this process runs as, or null where it was not read. Windows Installer
     /// lists that account's per-user unmanaged programs' patches from the account's own
     /// hive as well as from <c>UserData</c>, and another account's from <c>UserData</c>
     /// alone, so which of the two a program is decides what its listing must be read
-    /// beside (<see cref="ListingCoversTheWalk"/>). A process running as the local system
-    /// is another account to every user's installation.
+    /// beside (<see cref="AdvertisedPatchesSourceFor"/>). A process running as the local
+    /// system is another account to every user's installation.
     /// </param>
     /// <param name="PatchKeys">
     /// The patch codes of the keys under each account's own <c>Patches</c> key, by the
@@ -4694,69 +4692,139 @@ public sealed class InstallerQueryService : IInstallerQueryService
         && advertised.All(code => listed?.Contains(code, StringComparer.OrdinalIgnoreCase) == true);
 
     /// <summary>
+    /// Where Windows Installer's own patch list for an installation reads the patches it
+    /// holds applied, beside the subkeys of the installation's
+    /// <c>UserData\{account}\Products\{product}\Patches</c> key
+    /// (<see cref="AdvertisedPatchesSourceFor"/>).
+    /// </summary>
+    internal enum AdvertisedPatchesSource
+    {
+        /// <summary>
+        /// No other key: the <c>UserData</c> listing is all the patch list reads.
+        /// </summary>
+        None,
+
+        /// <summary>
+        /// The machine's <c>SOFTWARE\Classes\Installer\Products\{product}\Patches</c>.
+        /// </summary>
+        Machine,
+
+        /// <summary>
+        /// The running account's own
+        /// <c>Software\Microsoft\Installer\Products\{product}\Patches</c>, in its hive.
+        /// </summary>
+        RunningAccountHive,
+
+        /// <summary>
+        /// Which keys the patch list reads is not established, and the listing answers for
+        /// nothing.
+        /// </summary>
+        Unestablished,
+    }
+
+    /// <summary>
+    /// Where Windows Installer's patch list for an installation under
+    /// <paramref name="account"/>, its <see cref="UserDataAccount"/>, in
+    /// <paramref name="context"/>, reads the patches it holds applied, for a process running
+    /// as <paramref name="runningAccount"/> (null where that was not read).
+    ///
+    /// WHICH KEYS WINDOWS INSTALLER READS TURNS ON THE CONTEXT AND ON WHOSE THE PROGRAM IS.
+    /// For a per-machine installation it reads the values of the machine's advertised
+    /// <c>Patches</c> key, the patches applied, beside the <c>UserData</c> key's subkeys.
+    /// For a per-user unmanaged installation of the account the calling process runs as, it
+    /// reads that account's own advertised <c>Patches</c> key, in the account's hive, in the
+    /// same way. For a per-user unmanaged installation of any other account it reads the
+    /// <c>UserData</c> key alone. A process running as the local system is another account
+    /// to every user's installation.
+    ///
+    /// A per-user managed installation is <see cref="AdvertisedPatchesSource.Unestablished"/>,
+    /// and so is a per-user installation under the local system's account, any per-user
+    /// installation where the running account was not read, the running account's own
+    /// installation where that account is not spelled as one (<see cref="IsAccount"/>), a
+    /// per-machine installation under any account but the local system's, and any
+    /// installation with no account.
+    ///
+    /// THIS IS THE ONE PLACE THE RULE IS WRITTEN. <see cref="ReadEveryAdvertisedPatchList"/>
+    /// reads the keys it names, and <see cref="ListingCoversTheWalk"/> compares a listing
+    /// with what was read from the key it names, so the scan cannot read one key and judge
+    /// against another. Do not widen it to a per-user managed installation without
+    /// establishing which keys Windows Installer lists its patches from: a listing that is
+    /// not all the list reads leaves out a patch the installation holds.
+    /// </summary>
+    internal static AdvertisedPatchesSource AdvertisedPatchesSourceFor(
+        string? account, MsiInstallContext context, string? runningAccount)
+    {
+        if (account is null) return AdvertisedPatchesSource.Unestablished;
+
+        var localSystem = string.Equals(account, LocalSystemAccount, StringComparison.OrdinalIgnoreCase);
+        if (context == MsiInstallContext.Machine)
+            return localSystem ? AdvertisedPatchesSource.Machine : AdvertisedPatchesSource.Unestablished;
+
+        if (context != MsiInstallContext.UserUnmanaged || runningAccount is null || localSystem)
+            return AdvertisedPatchesSource.Unestablished;
+
+        if (!string.Equals(account, runningAccount, StringComparison.OrdinalIgnoreCase))
+            return AdvertisedPatchesSource.None;
+
+        return IsAccount(runningAccount)
+            ? AdvertisedPatchesSource.RunningAccountHive
+            : AdvertisedPatchesSource.Unestablished;
+    }
+
+    /// <summary>
     /// Whether <paramref name="listed"/>, the registry's listing of an installation's
     /// patches under <paramref name="account"/>, its <see cref="UserDataAccount"/>, names
     /// every patch Windows Installer's own patch list for that installation reads from any
-    /// other key. Where it does, the listing is all that list could have returned.
-    ///
-    /// WHICH KEYS WINDOWS INSTALLER READS TURNS ON THE CONTEXT AND ON WHOSE THE PROGRAM IS.
-    /// For a per-machine installation it reads the machine's advertised key beside the
-    /// <c>UserData</c> key (<see cref="AdvertisedPatchesListed"/>). For a per-user unmanaged
-    /// installation of the account the calling process runs as, it reads that account's own
-    /// <c>Software\Microsoft\Installer\Products\{product}\Patches</c> beside the
-    /// <c>UserData</c> key, in the same way. For a per-user unmanaged installation of any
-    /// other account it reads the <c>UserData</c> key alone, so that listing answers by
-    /// itself. A process running as the local system is another account to every user's
-    /// installation.
-    ///
-    /// A per-user managed installation is not answered for, nor is a per-user installation
-    /// under the local system's account, nor any per-user installation where the result
-    /// does not say which account the process runs as
-    /// (<see cref="FallbackRead.RunningAccount"/>).
-    ///
-    /// <see cref="ReadEveryAdvertisedPatchList"/> reads the advertised lists this asks
-    /// for, for the same accounts. Change the two together: a list this asks for and that
-    /// does not read holds every program it is asked about.
-    ///
-    /// Do not widen this to a per-user managed installation without establishing which keys
-    /// Windows Installer lists its patches from: a listing that is not all the list reads
-    /// leaves out a patch the installation holds, and the product's superseded patches are
-    /// offered on it.
+    /// other key (<see cref="AdvertisedPatchesSourceFor"/>). Where it does, the listing is
+    /// all that list could have returned. False where the other key's list was not read.
     /// </summary>
     internal static bool ListingCoversTheWalk(
         FallbackRead fallback,
         string? account,
         MsiInstallContext context,
         string productCode,
-        IReadOnlyCollection<string>? listed)
-    {
-        if (account is null) return false;
-        if (context == MsiInstallContext.Machine)
-            return AdvertisedPatchesListed(fallback.AdvertisedPatches, account, productCode, listed);
+        IReadOnlyCollection<string>? listed) =>
+        AdvertisedPatchesSourceFor(account, context, fallback.RunningAccount) switch
+        {
+            AdvertisedPatchesSource.None => true,
+            AdvertisedPatchesSource.Machine or AdvertisedPatchesSource.RunningAccountHive =>
+                AdvertisedPatchesListed(fallback.AdvertisedPatches, account!, productCode, listed),
+            _ => false,
+        };
 
-        if (context != MsiInstallContext.UserUnmanaged
-            || fallback.RunningAccount is not { } running
-            || string.Equals(account, LocalSystemAccount, StringComparison.OrdinalIgnoreCase))
-            return false;
-
-        return !string.Equals(account, running, StringComparison.OrdinalIgnoreCase)
-            || AdvertisedPatchesListed(fallback.AdvertisedPatches, account, productCode, listed);
-    }
+    /// <summary>
+    /// The contexts a product key under a <c>UserData</c> account subtree can be an
+    /// installation in. The subtree does not say which, so the reader reads the advertised
+    /// key each of them names (<see cref="ReadEveryAdvertisedPatchList"/>).
+    /// </summary>
+    private static readonly MsiInstallContext[] ContextsOfAProductKey =
+    [
+        MsiInstallContext.Machine, MsiInstallContext.UserUnmanaged, MsiInstallContext.UserManaged,
+    ];
 
     /// <summary>
     /// Reads the advertised patch lists the scan compares a listing with
     /// (<see cref="ListingCoversTheWalk"/>) into <paramref name="advertisedPatches"/>: for
-    /// the product keys under the local system's account, from
-    /// <c>SOFTWARE\Classes\Installer\Products</c> under <paramref name="machine"/>, the
-    /// machine's hive, and for those under <paramref name="runningAccount"/>, from
+    /// each product key in <paramref name="productEntries"/>, from every key
+    /// <see cref="AdvertisedPatchesSourceFor"/> names for an installation under that key's
+    /// account, for a process running as <paramref name="runningAccount"/>.
+    /// <see cref="AdvertisedPatchesSource.Machine"/> is <c>SOFTWARE\Classes\Installer\Products</c>
+    /// under <paramref name="machine"/>, the machine's hive, and
+    /// <see cref="AdvertisedPatchesSource.RunningAccountHive"/> is
     /// <c>{account}\Software\Microsoft\Installer\Products</c> under
-    /// <paramref name="users"/>, the hive of every loaded account. The second is not read
-    /// where the process runs as the local system, whose product keys are the machine's, or
-    /// as an account that was not read. Each of the two reads fails by itself: a key that
-    /// will not open, or reads that stop on any other failure, leave the products not yet
-    /// read with no entry, which every reader takes as a list that was not read. A failure
-    /// is written to <paramref name="failureLog"/> under its own cause and not counted among
-    /// the fallback's failures: these keys record no cached file.
+    /// <paramref name="users"/>, the hive of every loaded account. A product key under an
+    /// account no source is named for gets no entry.
+    ///
+    /// Each key is read by itself: a key that will not open, or reads that stop on any
+    /// other failure, leave the products not yet read with no entry, which every reader
+    /// takes as a list that was not read. A failure is written to
+    /// <paramref name="failureLog"/> under its own cause and not counted among the
+    /// fallback's failures: these keys record no cached file.
+    ///
+    /// The lists are keyed by account and product alone, so no two sources may be named for
+    /// one account: the machine's is named for the local system's account only, and the
+    /// running account's hive for the running account only, which is never the local
+    /// system's.
     /// </summary>
     internal static void ReadEveryAdvertisedPatchList(
         Microsoft.Win32.RegistryKey machine,
@@ -4767,44 +4835,36 @@ public sealed class InstallerQueryService : IInstallerQueryService
         PerItemFailureLog? failureLog,
         CancellationToken ct)
     {
-        try
+        foreach (var source in new[] { AdvertisedPatchesSource.Machine, AdvertisedPatchesSource.RunningAccountHive })
         {
-            using var machineProducts = machine.OpenSubKeyEarned(@"SOFTWARE\Classes\Installer\Products");
-            ReadAdvertisedPatchLists(machineProducts, LocalSystemAccount, productEntries, advertisedPatches,
-                failureLog, ct);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            failureLog?.Record(ex, cause: "advertised-patches");
-        }
+            var entries = productEntries
+                .Where(entry => ContextsOfAProductKey.Any(context =>
+                    AdvertisedPatchesSourceFor(entry.Account, context, runningAccount) == source))
+                .ToList();
+            if (entries.Count == 0) continue;
 
-        if (!IsAccount(runningAccount)
-            || string.Equals(runningAccount, LocalSystemAccount, StringComparison.OrdinalIgnoreCase))
-            return;
-
-        try
-        {
-            using var ownProducts = users.OpenSubKeyEarned(
-                $@"{runningAccount}\Software\Microsoft\Installer\Products");
-            ReadAdvertisedPatchLists(ownProducts, runningAccount!, productEntries, advertisedPatches,
-                failureLog, ct);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            failureLog?.Record(ex, cause: "advertised-patches");
+            try
+            {
+                using var products = source == AdvertisedPatchesSource.Machine
+                    ? machine.OpenSubKeyEarned(@"SOFTWARE\Classes\Installer\Products")
+                    : users.OpenSubKeyEarned($@"{runningAccount}\Software\Microsoft\Installer\Products");
+                ReadAdvertisedPatchLists(products, entries, advertisedPatches, failureLog, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                failureLog?.Record(ex, cause: "advertised-patches");
+            }
         }
     }
 
     /// <summary>
     /// Reads <see cref="ReadAdvertisedPatches"/> under <paramref name="advertisedProducts"/>
-    /// for each product key under <paramref name="account"/> in
-    /// <paramref name="productEntries"/> into <paramref name="advertisedPatches"/>, and for
-    /// no product key under any other account. Reads nothing where
+    /// for each product key in <paramref name="productEntries"/> into
+    /// <paramref name="advertisedPatches"/>. Reads nothing where
     /// <paramref name="advertisedProducts"/> is null, a key that is not there.
     /// </summary>
     internal static void ReadAdvertisedPatchLists(
         Microsoft.Win32.RegistryKey? advertisedProducts,
-        string account,
         IReadOnlyList<RegistryProductEntry> productEntries,
         Dictionary<AccountCode, IReadOnlyCollection<string>?> advertisedPatches,
         PerItemFailureLog? failureLog,
@@ -4815,7 +4875,6 @@ public sealed class InstallerQueryService : IInstallerQueryService
         foreach (var entry in productEntries)
         {
             ct.ThrowIfCancellationRequested();
-            if (!string.Equals(entry.Account, account, StringComparison.OrdinalIgnoreCase)) continue;
             advertisedPatches[new AccountCode(entry.Account, entry.Code)] =
                 ReadAdvertisedPatches(advertisedProducts, entry.Code, ct, failureLog);
         }
