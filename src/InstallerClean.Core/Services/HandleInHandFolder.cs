@@ -272,6 +272,9 @@ internal sealed class HandleInHandFolder : IInHandFolder
     /// </summary>
     internal const uint LeftHoldAccess = HoldAccess | Ntdll.FILE_READ_DATA;
 
+    /// <summary>How many bytes of each file the comparison of a left file with the file in its place reads at a time.</summary>
+    internal const int CompareBlock = 64 * 1024;
+
     private sealed class Batch : IInHandBatch
     {
         private readonly SafeFileHandle _installer;
@@ -582,13 +585,12 @@ internal sealed class HandleInHandFolder : IInHandFolder
             SafeFileHandle a, SafeFileHandle b, long length, CancellationToken cancellationToken, out int failureCode)
         {
             failureCode = 0;
-            const int Block = 64 * 1024;
-            var first = new byte[Block];
-            var second = new byte[Block];
-            for (long offset = 0; offset < length; offset += Block)
+            var first = new byte[CompareBlock];
+            var second = new byte[CompareBlock];
+            for (long offset = 0; offset < length; offset += CompareBlock)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var count = (int)Math.Min(Block, length - offset);
+                var count = (int)Math.Min(CompareBlock, length - offset);
                 if (!ReadAt(a, first, count, offset, out failureCode) || !ReadAt(b, second, count, offset, out failureCode))
                     return null;
                 fixed (byte* x = first, y = second)

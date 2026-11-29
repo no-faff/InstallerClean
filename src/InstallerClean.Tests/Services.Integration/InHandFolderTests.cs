@@ -344,6 +344,102 @@ public sealed class InHandFolderTests : IDisposable
         EventLogRecorder.Clear();
     }
 
+    // Files several times the comparison's block, so that bytes are read at offsets past
+    // the first block and in a last block that is not whole.
+    private const int Block = HandleInHandFolder.CompareBlock;
+    private const int LargeLength = 3 * Block + Block / 2;
+
+    public static TheoryData<int> ADifferingByte() =>
+    [
+        0,              // the first byte of the first block
+        Block,          // the first byte of the second block
+        2 * Block + 7,  // inside the third block
+        3 * Block,      // the first byte of the last, partial block
+        LargeLength - 1 // the last byte
+    ];
+
+    /// <summary>
+    /// Leaves a file of <see cref="LargeLength"/> bytes in a batch's folder, and puts under
+    /// its name in the Installer folder the same bytes with the byte at
+    /// <paramref name="differAt"/> changed, or no byte changed where it is negative. Answers
+    /// the batch's folder, the bytes left there and the bytes in the Installer folder.
+    /// </summary>
+    private (string Folder, byte[] Left, byte[] InPlace) LeaveLargeWithItsNameTaken(int differAt)
+    {
+        var left = new byte[LargeLength];
+        for (var i = 0; i < left.Length; i++) left[i] = (byte)(i * 7 + i / 251);
+        var home = Path.Combine(_installer, "large.msi");
+        File.WriteAllBytes(home, left);
+        string folder;
+        using (var batch = OpenBatch())
+        {
+            folder = batch.Folder;
+            var held = Held(batch, home);
+            Assert.True(held.TakeOut(out _));
+            held.Dispose();
+        }
+        var inPlace = (byte[])left.Clone();
+        if (differAt >= 0) inPlace[differAt] ^= 0xFF;
+        File.WriteAllBytes(home, inPlace);
+        return (folder, left, inPlace);
+    }
+
+    [Fact]
+    public async Task A_recovery_deletes_the_copy_of_a_file_larger_than_one_read_put_back_by_hand()
+    {
+        var (folder, _, inPlace) = LeaveLargeWithItsNameTaken(-1);
+        var home = Path.Combine(_installer, "large.msi");
+
+        var result = await new InHandRecovery(_hand).RecoverAsync(_installer, CancellationToken.None);
+
+        Assert.Equal([home], result.PutBack);
+        Assert.Equal(1, result.RemovedAsCopies);
+        Assert.Empty(result.LeftForALaterScan);
+        Assert.Equal(inPlace, File.ReadAllBytes(home));
+        Assert.False(File.Exists(Path.Combine(folder, "large.msi")));
+        Assert.False(Directory.Exists(InHand));
+        EventLogRecorder.Clear();
+    }
+
+    [Theory]
+    [MemberData(nameof(ADifferingByte))]
+    public void The_comparison_finds_a_file_larger_than_one_read_different_by_one_byte_anywhere(int differAt)
+    {
+        var (folder, left, inPlace) = LeaveLargeWithItsNameTaken(differAt);
+        var home = Path.Combine(_installer, "large.msi");
+
+        using (var hand = _hand.OpenLeft(_installer))
+        {
+            Assert.NotNull(hand);
+            var file = Assert.Single(Assert.Single(hand.Batches).Files);
+            using var held = hand.Hold(file).File!;
+            Assert.False(held.PutBack(out var code));
+            Assert.Equal(Kernel32.ERROR_ALREADY_EXISTS, code);
+            Assert.Equal(CopyInPlace.Different, held.RemoveIfItsPlaceHoldsTheSameFile(CancellationToken.None, out _));
+        }
+
+        Assert.Equal(inPlace, File.ReadAllBytes(home));
+        Assert.Equal(left, File.ReadAllBytes(Path.Combine(folder, "large.msi")));
+    }
+
+    [Theory]
+    [MemberData(nameof(ADifferingByte))]
+    public async Task A_recovery_leaves_the_copy_of_a_file_larger_than_one_read_that_differs_by_one_byte(int differAt)
+    {
+        var (folder, left, inPlace) = LeaveLargeWithItsNameTaken(differAt);
+        var home = Path.Combine(_installer, "large.msi");
+
+        var result = await new InHandRecovery(_hand).RecoverAsync(_installer, CancellationToken.None);
+
+        Assert.Empty(result.PutBack);
+        Assert.Equal(0, result.RemovedAsCopies);
+        Assert.Equal(1, result.LeftNameTaken);
+        Assert.Equal(["large.msi"], result.LeftForALaterScan);
+        Assert.Equal(inPlace, File.ReadAllBytes(home));
+        Assert.Equal(left, File.ReadAllBytes(Path.Combine(folder, "large.msi")));
+        EventLogRecorder.Clear();
+    }
+
     [Fact]
     public async Task A_recovery_leaves_a_file_whose_name_a_folder_has_taken()
     {
