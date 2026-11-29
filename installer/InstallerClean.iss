@@ -160,6 +160,9 @@ MinVersion=10.0.14393
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
+; The uninstall keeps a log, which says whether its put-back left any file in
+; InstallerClean's own folder inside the Installer folder (CurUninstallStepChanged).
+UninstallLogging=yes
 SetupIconFile=..\src\InstallerClean\Assets\app.ico
 WizardStyle=modern dynamic
 DisableProgramGroupPage=yes
@@ -230,15 +233,6 @@ Type: files; Name: "{app}\*{#HeldSuffix}"
 Type: files; Name: "{app}\*{#HeldSuffix}-*"
 Type: files; Name: "{app}\*{#DoneSuffix}"
 Type: files; Name: "{app}\*{#DoneSuffix}-*"
-
-[UninstallRun]
-; The first step of the uninstall, before any file is removed: the command line
-; puts back into the Installer folder any file a cut-short Move or Delete left in
-; InstallerClean's own folder there, and removes each start-up put-back task with
-; nothing left to put back. Do not rename the switch or the exe: tasks already
-; registered run the command line by them, and SetupUninstallPutBackTests holds
-; this line to the command line's own names.
-Filename: "{app}\installerclean-cli.exe"; Parameters: "/putback"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "PutBack"
 
 [Icons]
 Name: "{group}\InstallerClean"; Filename: "{app}\InstallerClean.exe"; IconFilename: "{app}\InstallerClean.exe"
@@ -647,5 +641,96 @@ begin
       Log(Format('%s is not there, so the app was not opened.', [App]))
     else if not ShellExec('', App, Args, '', SW_SHOWNORMAL, ewNoWait, ErrorCode) then
       Log(Format('Could not open %s: %s', [App, SysErrorMessage(ErrorCode)]));
+  end;
+end;
+
+// Whether Name is the app's own empty file a batch makes: InstallerClean-, 32 hex
+// digits, .tmp, in any case, as InHandFolders.IsProbeName reads it.
+function IsProbeName(const Name: String): Boolean;
+var
+  I: Integer;
+  C: Char;
+begin
+  Result := (Length(Name) = 51) and WildcardMatch(Lowercase(Name), 'installerclean-*.tmp');
+  if not Result then Exit;
+  for I := 16 to 47 do
+  begin
+    C := Lowercase(Name[I])[1];
+    if not (((C >= '0') and (C <= '9')) or ((C >= 'a') and (C <= 'f'))) then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
+end;
+
+// The installer files a cut-short Move or Delete left in InstallerClean's own folder
+// inside the Installer folder, one folder for each batch: every file in a batch's
+// folder but the app's own empty file a batch makes, named InstallerClean-<32 hex>.tmp.
+function FilesLeftInTheTemporaryFolder: Integer;
+var
+  Root: String;
+  Batches, Files: TFindRec;
+begin
+  Result := 0;
+  Root := ExpandConstant('{win}\Installer\InstallerClean-temp');
+  if not FindFirst(Root + '\*', Batches) then Exit;
+  try
+    repeat
+      if (Batches.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0)
+        and (Batches.Name <> '.') and (Batches.Name <> '..')
+        and FindFirst(Root + '\' + Batches.Name + '\*', Files) then
+      try
+        repeat
+          if (Files.Attributes and FILE_ATTRIBUTE_DIRECTORY = 0)
+            and not ((Files.SizeLow = 0) and (Files.SizeHigh = 0) and IsProbeName(Files.Name)) then
+            Result := Result + 1;
+        until not FindNext(Files);
+      finally
+        FindClose(Files);
+      end;
+    until not FindNext(Batches);
+  finally
+    FindClose(Batches);
+  end;
+end;
+
+// Before any file is removed, the command line puts back into the Installer folder
+// what a cut-short Move or Delete left in InstallerClean's own folder there, and
+// removes each start-up put-back task with nothing left to put back. The uninstall
+// goes on whatever it finds. Where a file is still in that folder afterwards, or the
+// command line says it left one, the person is told, and the uninstall log
+// (UninstallLogging) says so either way. Do not rename the switch
+// or the exe: tasks already registered run the command line by them, and
+// check-setup-held-copies holds this call to the command line's own names.
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  CommandLine: String;
+  ResultCode, Left: Integer;
+  Ran: Boolean;
+begin
+  if CurUninstallStep <> usUninstall then Exit;
+
+  CommandLine := ExpandConstant('{app}\installerclean-cli.exe');
+  Ran := False;
+  if not FileExists(CommandLine) then
+    Log(Format('%s is not there, so nothing was put back.', [CommandLine]))
+  else if Exec(CommandLine, '/putback', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+  begin
+    Ran := True;
+    Log(Format('%s /putback ended with exit code %d.', [CommandLine, ResultCode]));
+  end
+  else
+    Log(Format('%s /putback did not start: %s', [CommandLine, SysErrorMessage(ResultCode)]));
+
+  // The command line's exit codes 1 and 2 each mean it left a file, which counts even
+  // where the folder will not list here.
+  Left := FilesLeftInTheTemporaryFolder;
+  if (Left > 0) or (Ran and ((ResultCode = 1) or (ResultCode = 2))) then
+  begin
+    Log(Format('Files still in %s: %d.', [ExpandConstant('{win}\Installer\InstallerClean-temp'), Left]));
+    if not UninstallSilent then
+      SuppressibleMsgBox(FmtMessage(CustomMessage('UninstallFilesLeft'),
+        [ExpandConstant('{win}\Installer\InstallerClean-temp')]), mbInformation, MB_OK, IDOK);
   end;
 end;

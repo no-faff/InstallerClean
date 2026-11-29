@@ -162,6 +162,10 @@ korean.SetupAppRunningError=InstallerClean이 아직 실행 중이므로 설치�
 korean.UninstallAppRunningError=InstallerClean이 아직 실행 중이므로 제거할 수 없습니다.%n%n앱 창일 수도 있고, 백그라운드에서 실행 중인 명령줄 또는 예약 작업 프로세스일 수도 있습니다. 창을 닫거나 작업 관리자에서 InstallerClean.exe 및 installerclean-cli.exe를 종료한 다음 [확인]을 클릭하여 계속하거나 [취소]를 클릭하여 종료하세요.
 
 [CustomMessages]
+; Shown by the uninstaller where files InstallerClean had set aside are still in its
+; own folder inside the Installer folder once it has tried to put them back. %1 is the
+; folder. With no language prefix, it shows for every language.
+UninstallFilesLeft=InstallerClean couldn't put back every installer file it had set aside. They are still in %1.%n%nWindows Installer may need them to repair, change or remove programs. If InstallerClean is installed again, each scan tries to put them back.
 ; Shown where the PC does not have .NET Framework 4.8, and Setup stops: the sentence,
 ; then the link to Microsoft's installer on a line of its own.
 english.NeedsNetFramework48=InstallerClean needs .NET Framework 4.8, and this PC doesn't have it. Install it from Microsoft, restart the PC, then run this setup again.%n%nDownload .NET Framework 4.8 from Microsoft:%nhttps://go.microsoft.com/fwlink/?linkid=2088631

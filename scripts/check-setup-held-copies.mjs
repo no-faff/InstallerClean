@@ -12,7 +12,9 @@
 // - the done suffix differs from ExeReplacement.SetupDoneSuffix, the C# names the held
 //   suffix, or the setup holds no mutex of its own;
 // - the window is opened anywhere but DeinitializeSetup after its exit for a completed
-//   install, or [Code] starts any other program through an Exec or ShellExec call or
+//   install, or [Code] starts any other program through an Exec or ShellExec call (but the
+//   uninstall's put-back, the command line with CliContract.PutBackSwitch from
+//   CurUninstallStepChanged, by PutBackTaskTarget.CommandLineFileName) or
 //   declares any external but MoveFileW and DeleteFileW, or the switch is not
 //   HandOverContract.UpdateFailedSwitch, left out where the person cancelled and set
 //   before the start, or a [Run] entry in this file carries Parameters;
@@ -213,9 +215,54 @@ const deinit = setupSource.match(/procedure\s+DeinitializeSetup\s*;[\s\S]*?\nbeg
 // The Exec and ShellExec calls that start a program, every external the script
 // declares, and the switch spelled out whole, however the program's path is written.
 const setupCode = setupSource.slice(setupSource.search(/^\[Code\]/im));
-const opens = [...setupCode.matchAll(/\b(?:ShellExec|ShellExecAsOriginalUser|Exec|ExecAsOriginalUser|ExecAndLogOutput|ExecAndCaptureOutput)\s*\(/gi)]
+const allOpens = [...setupCode.matchAll(/\b(?:ShellExec|ShellExecAsOriginalUser|Exec|ExecAsOriginalUser|ExecAndLogOutput|ExecAndCaptureOutput)\s*\(/gi)]
   .map((m) => ({ index: setupSource.length - setupCode.length + m.index }));
+// The uninstall's put-back is the one other program [Code] starts: the command line, from
+// CurUninstallStepChanged, with the switch the put-back tasks run.
+const uninstallStep = setupSource.match(/procedure\s+CurUninstallStepChanged\s*\([^)]*\)\s*;[\s\S]*?\nbegin([\s\S]*?)\nend;/i);
+const inUninstallStep = (m) => uninstallStep
+  && m.index >= uninstallStep.index && m.index < uninstallStep.index + uninstallStep[0].length;
+const opens = allOpens.filter((m) => !inUninstallStep(m));
 if (opens.length !== 1) problems.push(`${SETUP_FILE}: expected one call in [Code] that starts a program, the window's, found ${opens.length}`);
+const putBackSwitch = (() => {
+  const file = 'src/InstallerClean.Core/Helpers/CliContract.cs';
+  const found = [...readCSharp(read(file)).code.matchAll(/const\s+string\s+PutBackSwitch\s*=\s*"([^"]*)"/g)].map((m) => m[1]);
+  if (found.length !== 1) problems.push(`${file}: expected one 'const string PutBackSwitch', found ${found.length}`);
+  return found[0];
+})();
+const commandLineName = (() => {
+  const file = 'src/InstallerClean.Core/Services/PutBackTaskTarget.cs';
+  const found = [...readCSharp(read(file)).code.matchAll(/const\s+string\s+CommandLineFileName\s*=\s*"([^"]*)"/g)].map((m) => m[1]);
+  if (found.length !== 1) problems.push(`${file}: expected one 'const string CommandLineFileName', found ${found.length}`);
+  return found[0];
+})();
+const putBackOpens = allOpens.filter(inUninstallStep);
+if (!uninstallStep) problems.push(`${SETUP_FILE}: no CurUninstallStepChanged found, so the uninstall puts nothing back`);
+else {
+  const body = uninstallStep[1];
+  console.log(`${SETUP_FILE}:${lineAt(uninstallStep.index)}: CurUninstallStepChanged`);
+  // Before any file is removed: the step Inno names usUninstall, and nothing else first.
+  if (!/^\s*if\s+CurUninstallStep\s*<>\s*usUninstall\s+then\s+Exit\s*;/i.test(body)) {
+    problems.push(`${SETUP_FILE}: CurUninstallStepChanged does not exit first for every step but usUninstall`);
+  }
+  const putBackCall = /\bExec\s*\(\s*CommandLine\s*,\s*'([^']*)'\s*,\s*'[^']*'\s*,\s*SW_HIDE\s*,\s*ewWaitUntilTerminated\s*,/i;
+  if ([...body.matchAll(/\bCommandLine\s*:=/gi)].length !== 1) {
+    problems.push(`${SETUP_FILE}: CommandLine is set more than once, or not at all, in CurUninstallStepChanged`);
+  }
+  if (putBackOpens.length !== 1 || !putBackCall.test(body)) {
+    problems.push(`${SETUP_FILE}: expected CurUninstallStepChanged to start one program, hidden and waited for: Exec(CommandLine, '<switch>', '', SW_HIDE, ewWaitUntilTerminated, ...), found ${putBackOpens.length}`);
+  } else {
+    const passed = body.match(putBackCall)[1];
+    if (putBackSwitch !== undefined && passed !== putBackSwitch) {
+      problems.push(`${SETUP_FILE}: the uninstall passes '${passed}', not CliContract.PutBackSwitch '${putBackSwitch}'`);
+    }
+  }
+  const exe = body.match(/CommandLine\s*:=\s*ExpandConstant\('\{app\}\\([^']*)'\)/i);
+  if (!exe) problems.push(`${SETUP_FILE}: CurUninstallStepChanged does not set CommandLine to a file in {app}`);
+  else if (commandLineName !== undefined && exe[1].toLowerCase() !== commandLineName.toLowerCase()) {
+    problems.push(`${SETUP_FILE}: the uninstall runs {app}\\${exe[1]}, not PutBackTaskTarget.CommandLineFileName ${commandLineName}`);
+  }
+}
 for (const m of setupCode.matchAll(/external\s+'([^']*)'/gi)) {
   if (!/^(?:MoveFileW|DeleteFileW)@kernel32\.dll\b/i.test(m[1])) {
     problems.push(`${SETUP_FILE}:${lineAt(setupSource.length - setupCode.length + m.index)}: an external other than MoveFileW or DeleteFileW, '${m[1]}', which this check does not read`);
