@@ -1,0 +1,233 @@
+using System.Runtime.InteropServices;
+using InstallerClean.Services;
+using InstallerClean.Tests.Helpers;
+
+namespace InstallerClean.Tests.Services;
+
+/// <summary>
+/// Which put-back tasks <see cref="PutBackTasks.RemoveStale"/> removes, against a folder in
+/// Task Scheduler that holds the tasks each test names and a batch folder check that answers
+/// which of their folders are gone. What Task Scheduler does on a real PC is the subject of
+/// <c>PutBackTasksIntegrationTests</c>.
+/// </summary>
+public sealed class PutBackTasksTests : IDisposable
+{
+    private const string Installer = @"C:\Windows\Installer";
+    private const string BatchA = "0123456789abcdef0123456789abcdef";
+    private const string BatchB = "FEDCBA9876543210FEDCBA9876543210";
+
+    private readonly ScriptedTaskFolder _folder = new();
+    private readonly HashSet<string> _gone = new(StringComparer.Ordinal);
+    private readonly List<string> _asked = [];
+    private readonly IDisposable _crashLog = TestCrashLog.OwnFolder();
+
+    public void Dispose() => _crashLog.Dispose();
+
+    private void RemoveStale(string installerFolder = Installer) =>
+        new PutBackTasks(_folder, Installer, path =>
+        {
+            _asked.Add(path);
+            return _gone.Contains(path);
+        }).RemoveStale(installerFolder);
+
+    private static string Folder(string batch) => Installer + @"\" + InHandFolders.FolderName + @"\" + batch;
+
+    [Fact]
+    public void A_task_whose_batch_folder_is_gone_is_deleted_and_the_folder_is_then_deleted()
+    {
+        _folder.Tasks.Add(PutBackTaskNames.For(BatchA));
+        _gone.Add(Folder(BatchA));
+
+        RemoveStale();
+
+        Assert.Equal([PutBackTaskNames.For(BatchA), "<folder>"], _folder.Calls);
+    }
+
+    [Fact]
+    public void A_task_whose_batch_folder_is_there_stays_and_the_folder_is_not_deleted()
+    {
+        _folder.Tasks.Add(PutBackTaskNames.For(BatchA));
+
+        RemoveStale();
+
+        Assert.Empty(_folder.Calls);
+        Assert.Equal([Folder(BatchA)], _asked);
+    }
+
+    [Fact]
+    public void Only_the_tasks_whose_batch_folder_is_gone_are_deleted_and_the_folder_is_then_kept()
+    {
+        _folder.Tasks.Add(PutBackTaskNames.For(BatchA));
+        _folder.Tasks.Add(PutBackTaskNames.For(BatchB));
+        _gone.Add(Folder(BatchA));
+
+        RemoveStale();
+
+        Assert.Equal([PutBackTaskNames.For(BatchA)], _folder.Calls);
+    }
+
+    [Theory]
+    [InlineData("Something else")]
+    [InlineData("put back 0123456789abcdef0123456789abcdef")]
+    [InlineData("Put back 0123456789abcdef0123456789abcde")]
+    public void A_task_not_named_put_back_and_32_hex_digits_stays_without_its_folder_being_asked_about(string name)
+    {
+        _folder.Tasks.Add(name);
+
+        RemoveStale();
+
+        Assert.Empty(_folder.Calls);
+        Assert.Empty(_asked);
+    }
+
+    [Fact]
+    public void A_task_that_will_not_delete_leaves_the_others_deleted_and_the_folder_kept_and_does_not_throw()
+    {
+        _folder.Tasks.Add(PutBackTaskNames.For(BatchA));
+        _folder.Tasks.Add(PutBackTaskNames.For(BatchB));
+        _gone.Add(Folder(BatchA));
+        _gone.Add(Folder(BatchB));
+        _folder.DeleteThrowsFor = PutBackTaskNames.For(BatchA);
+
+        RemoveStale();
+
+        Assert.Equal([PutBackTaskNames.For(BatchA), PutBackTaskNames.For(BatchB)], _folder.Calls);
+        Assert.DoesNotContain("<folder>", _folder.Calls);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_folder_whose_tasks_cannot_be_read_does_not_throw(bool notFromCom)
+    {
+        _folder.TaskNamesThrows = notFromCom
+            ? new InvalidOperationException("a property read as null")
+            : new COMException("Task Scheduler is not running", unchecked((int)0x80010108));
+
+        RemoveStale();
+
+        Assert.Empty(_folder.Calls);
+    }
+
+    [Fact]
+    public void A_folder_that_is_not_there_has_nothing_touched()
+    {
+        _folder.Absent = true;
+
+        RemoveStale();
+
+        Assert.Empty(_folder.Calls);
+        Assert.Empty(_asked);
+    }
+
+    [Fact]
+    public void A_folder_with_no_task_in_it_is_deleted()
+    {
+        RemoveStale();
+
+        Assert.Equal(["<folder>"], _folder.Calls);
+    }
+
+    [Fact]
+    public void Another_folder_than_the_installer_folder_touches_nothing_not_even_the_task_names()
+    {
+        _folder.Tasks.Add(PutBackTaskNames.For(BatchA));
+        _gone.Add(Folder(BatchA));
+
+        RemoveStale(@"D:\Elsewhere");
+
+        Assert.False(_folder.NamesRead);
+        Assert.Empty(_folder.Calls);
+        Assert.Empty(_asked);
+    }
+
+    [Theory]
+    [InlineData(@"C:\Windows\Installer\")]
+    [InlineData(@"c:\windows\installer")]
+    [InlineData(@"C:\WINDOWS\INSTALLER\")]
+    public void The_installer_folder_with_a_trailing_backslash_or_in_another_case_still_counts(string spelling)
+    {
+        _folder.Tasks.Add(PutBackTaskNames.For(BatchA));
+        _gone.Add(Folder(BatchA));
+
+        RemoveStale(spelling);
+
+        Assert.Equal([PutBackTaskNames.For(BatchA), "<folder>"], _folder.Calls);
+    }
+
+    [Fact]
+    public void The_batch_folder_asked_about_is_the_installer_folders_temporary_folder_and_the_tasks_batch()
+    {
+        _folder.Tasks.Add(PutBackTaskNames.For(BatchB));
+
+        RemoveStale();
+
+        Assert.Equal([Installer + @"\InstallerClean-temp\" + BatchB], _asked);
+    }
+
+    [Fact]
+    public void The_name_for_a_batch_is_read_back_as_that_batch()
+    {
+        var name = PutBackTaskNames.For(BatchA);
+
+        Assert.Equal("Put back " + BatchA, name);
+        Assert.True(PutBackTaskNames.TryReadBatch(name, out var batch));
+        Assert.Equal(BatchA, batch);
+    }
+
+    [Fact]
+    public void A_name_with_upper_case_hex_digits_is_read()
+    {
+        Assert.True(PutBackTaskNames.TryReadBatch(PutBackTaskNames.For(BatchB), out var batch));
+        Assert.Equal(BatchB, batch);
+    }
+
+    [Theory]
+    [InlineData("put back 0123456789abcdef0123456789abcdef")]
+    [InlineData("PUT BACK 0123456789abcdef0123456789abcdef")]
+    [InlineData("Put back 0123456789abcdef0123456789abcde")]
+    [InlineData("Put back 0123456789abcdef0123456789abcdef0")]
+    [InlineData("Put back 0123456789abcdef0123456789abcdeg")]
+    [InlineData("Put back 0123456789abcdef0123456789abcde ")]
+    [InlineData("Put back  123456789abcdef0123456789abcdef")]
+    [InlineData("0123456789abcdef0123456789abcdef")]
+    [InlineData("")]
+    public void A_name_that_is_not_put_back_and_32_hex_digits_is_not_read(string name)
+    {
+        Assert.False(PutBackTaskNames.TryReadBatch(name, out var batch));
+        Assert.Equal(string.Empty, batch);
+    }
+
+    /// <summary>A folder in Task Scheduler holding the named tasks, recording what is deleted and in what order.</summary>
+    private sealed class ScriptedTaskFolder : IPutBackTaskFolder
+    {
+        /// <summary>The task names in the folder.</summary>
+        public List<string> Tasks { get; } = [];
+
+        public bool Absent { get; set; }
+
+        public Exception? TaskNamesThrows { get; set; }
+
+        public string? DeleteThrowsFor { get; set; }
+
+        public bool NamesRead { get; private set; }
+
+        /// <summary>Each task's name as it is deleted, and "&lt;folder&gt;" for the folder.</summary>
+        public List<string> Calls { get; } = [];
+
+        public IReadOnlyList<string>? TaskNames()
+        {
+            NamesRead = true;
+            if (TaskNamesThrows is { } thrown) throw thrown;
+            return Absent ? null : Tasks;
+        }
+
+        public void DeleteTask(string name)
+        {
+            Calls.Add(name);
+            if (name == DeleteThrowsFor) throw new COMException("Access is denied", unchecked((int)0x80070005));
+        }
+
+        public void DeleteFolderIfEmpty() => Calls.Add("<folder>");
+    }
+}

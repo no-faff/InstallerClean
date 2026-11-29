@@ -42,6 +42,12 @@ internal enum CliCommand
     Move,
 
     /// <summary>
+    /// <see cref="CliContract.PutBackSwitch"/>: put back what earlier batches left in the
+    /// app's own folder inside the Installer folder, and nothing else.
+    /// </summary>
+    PutBack,
+
+    /// <summary>
     /// No argument at all. Treated as a usage error (non-zero exit), not a
     /// help request, so an argless scheduled task fails visibly instead of
     /// "succeeding" while doing nothing. Explicit <c>--help</c> stays Ok.
@@ -385,6 +391,17 @@ internal static class CliContract
     internal const string CancelEventSwitch = "/cancelevent:";
 
     /// <summary>
+    /// The command a put-back task runs (<see cref="IPutBackTasks"/>): put back
+    /// into the Installer folder what earlier batches left in the app's own folder there,
+    /// print what it did, and remove each put-back task with nothing left to put back. It
+    /// asks nothing, reads no update, sends no report and takes no single-instance lock, as a
+    /// scan's put-back runs beside a batch in another process. Not in the help.
+    ///
+    /// DO NOT RENAME IT: a put-back task runs it by this name.
+    /// </summary>
+    internal const string PutBackSwitch = "/putback";
+
+    /// <summary>
     /// The name of the event <paramref name="id"/> stands for, in the session's own
     /// namespace, which the newer version shares, being started by this process.
     /// </summary>
@@ -481,6 +498,11 @@ internal static class CliContract
         if (first is "--notices")
             return new CliInvocation(CliCommand.Notices, null, null);
 
+        if (first == PutBackSwitch)
+            return args.Length > 1
+                ? new CliInvocation(CliCommand.TooManyArguments, args[1], null)
+                : new CliInvocation(CliCommand.PutBack, null, null);
+
         if (first is not "/d" and not "/m" and not "/s")
             return new CliInvocation(CliCommand.UnknownArgument, args[0], null);
 
@@ -499,6 +521,22 @@ internal static class CliContract
         };
         var destination = command == CliCommand.Move && args.Length > 1 ? args[1] : null;
         return new CliInvocation(command, null, destination);
+    }
+
+    /// <summary>
+    /// The exit code of a <see cref="PutBackSwitch"/> run that did what
+    /// <paramref name="recovery"/> says: <see cref="CliExitCode.Ok"/> where it left no file,
+    /// <see cref="CliExitCode.Partial"/> where it put a file back and left another, and
+    /// <see cref="CliExitCode.Error"/> where it left a file and put none back. A file is left
+    /// because another file has its name or Windows refused it, neither of which clears by
+    /// waiting, so never <see cref="CliExitCode.Transient"/>. A file a running batch has out
+    /// is not counted, nor is the app's own empty file a batch makes, which the run does not
+    /// name either. A put-back that stopped part way counts as having left a file.
+    /// </summary>
+    internal static int PutBackExitCode(InHandRecoveryResult recovery)
+    {
+        if (recovery.LeftForALaterScan.Count == 0 && !recovery.StoppedPartWay) return CliExitCode.Ok;
+        return recovery.PutBack.Count > 0 ? CliExitCode.Partial : CliExitCode.Error;
     }
 
     /// <summary>

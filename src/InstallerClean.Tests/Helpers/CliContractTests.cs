@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using InstallerClean.Helpers;
+using InstallerClean.Services;
 
 namespace InstallerClean.Tests.Helpers;
 
@@ -497,5 +498,70 @@ public class CliContractTests
     {
         Assert.Equal("/M", CliContract.CommandToken(["/noquestions", "/noupdate", "/M", "D:\\Backup"]));
         Assert.Null(CliContract.CommandToken(["/NOQUESTIONS"]));
+    }
+
+    [Theory]
+    [InlineData("/putback")]
+    [InlineData("/PUTBACK")]
+    [InlineData("/PutBack")]
+    public void ParseArguments_the_put_back_switch_in_any_case_is_the_put_back_command(string arg)
+    {
+        var invocation = CliContract.ParseArguments([arg]);
+
+        Assert.Equal(CliCommand.PutBack, invocation.Command);
+        Assert.Null(invocation.OffendingArgument);
+        Assert.Null(invocation.MoveDestination);
+    }
+
+    [Fact]
+    public void ParseArguments_a_token_after_the_put_back_switch_is_too_many()
+    {
+        var invocation = CliContract.ParseArguments(["/putback", "x"]);
+
+        Assert.Equal(CliCommand.TooManyArguments, invocation.Command);
+        Assert.Equal("x", invocation.OffendingArgument);
+    }
+
+    [Fact]
+    public void ParseArguments_the_put_back_switch_with_the_no_update_switch_is_still_the_put_back_command()
+    {
+        var invocation = CliContract.ParseArguments(["/putback", "/noupdate"]);
+
+        Assert.Equal(CliCommand.PutBack, invocation.Command);
+        Assert.True(invocation.SkipUpdate);
+    }
+
+    [Theory]
+    [InlineData(0, 0, false, CliExitCode.Ok)]
+    [InlineData(2, 0, false, CliExitCode.Ok)]
+    [InlineData(1, 1, false, CliExitCode.Partial)]
+    [InlineData(3, 2, false, CliExitCode.Partial)]
+    [InlineData(1, 0, true, CliExitCode.Partial)]
+    [InlineData(0, 1, false, CliExitCode.Error)]
+    [InlineData(0, 3, false, CliExitCode.Error)]
+    [InlineData(0, 0, true, CliExitCode.Error)]
+    public void PutBackExitCode_is_ok_with_nothing_left_partial_with_some_back_and_some_left_and_error_with_none_back(
+        int putBack, int left, bool stoppedPartWay, int expected)
+    {
+        var files = Enumerable.Range(0, putBack).Select(i => $@"C:\Windows\Installer\{i}.msi").ToList();
+        var names = Enumerable.Range(0, left).Select(i => $"{i}.msp").ToList();
+        var result = new InHandRecoveryResult(files, LeftNameTaken: left, LeftForALaterScan: names)
+        {
+            StoppedPartWay = stoppedPartWay,
+        };
+
+        var code = CliContract.PutBackExitCode(result);
+
+        Assert.Equal(expected, code);
+        Assert.NotEqual(CliExitCode.Transient, code);
+    }
+
+    [Fact]
+    public void PutBackExitCode_does_not_count_the_apps_own_empty_file_left_because_its_delete_was_refused()
+    {
+        // Counted among the refusals and named nowhere, as the recovery counts it.
+        var result = new InHandRecoveryResult(Array.Empty<string>(), LeftRefused: 1);
+
+        Assert.Equal(CliExitCode.Ok, CliContract.PutBackExitCode(result));
     }
 }

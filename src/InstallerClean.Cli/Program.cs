@@ -482,6 +482,13 @@ internal static class Program
                 MachineContract.WriteEventLog(CliEventClass.HardError, () => Strings.Cli_EventLogNoArguments);
                 NoteEventLogUnavailable();
                 return ExitError;
+            case CliCommand.PutBack:
+                // Refused without administrator rights as a scan is: the put-back reaches the
+                // Installer folder and the put-back tasks, which SYSTEM and administrators
+                // alone may change.
+                return AdministratorRights.Held()
+                    ? RunPutBack(new InHandRecovery(new HandleInHandFolder(), new PutBackTasks()), InstallerCacheHelpers.InstallerFolder)
+                    : RefuseWithoutAdministratorRights(CliContract.PutBackSwitch);
             case CliCommand.UnknownArgument:
                 return ReportBadArguments(invocation,
                     string.Format(Strings.Cli_UnknownArgument, invocation.OffendingArgument));
@@ -928,6 +935,55 @@ internal static class Program
             default:
                 return null;
         }
+    }
+
+    /// <summary>
+    /// The <see cref="CliContract.PutBackSwitch"/> run: <paramref name="recovery"/> puts back
+    /// what earlier batches left in the app's own folder inside
+    /// <paramref name="installerFolder"/>, the Installer folder, and
+    /// removes each put-back task with nothing left to put back, and the run prints what it
+    /// put back and what it left, and nothing else. The Application log and the crash log
+    /// have what the put-back writes there. Exit code from
+    /// <see cref="CliContract.PutBackExitCode"/>, or <see cref="ExitCancelled"/> on Ctrl+C,
+    /// with whatever was put back by then staying back and printed.
+    ///
+    /// IT TAKES NO SINGLE-INSTANCE LOCK. A file a batch running in another process has out
+    /// of its place is held by that batch so that nothing else can open it, and the
+    /// put-back leaves it; a put-back waiting for the lock would miss the start-up or
+    /// sign-in its task runs at.
+    /// </summary>
+    internal static int RunPutBack(IInHandRecovery recovery, string installerFolder)
+    {
+        using var cts = new RunCancellation();
+        using var onCtrlC = CancelKey.Process.Answer(() =>
+        {
+            try
+            {
+                cts.Cancel();
+            }
+            catch (Exception ex)
+            {
+                CrashLog.TryWrite(ex);
+            }
+        });
+
+        InHandRecoveryResult result;
+        try
+        {
+            result = recovery.RecoverAsync(installerFolder, cts.Token).GetAwaiter().GetResult();
+        }
+        catch (OperationCanceledException ex)
+        {
+            if (ex is InHandRecoveryCancelledException cancelled)
+                foreach (var line in PutBackReport.CommandLines(cancelled.SoFar)) Console.WriteLine(line);
+            Console.WriteLine(Strings.Cli_Cancelled);
+            NoteEventLogUnavailable();
+            return ExitCancelled;
+        }
+
+        foreach (var line in PutBackReport.CommandLines(result)) Console.WriteLine(line);
+        NoteEventLogUnavailable();
+        return CliContract.PutBackExitCode(result);
     }
 
     /// <summary>

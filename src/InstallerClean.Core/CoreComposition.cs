@@ -97,8 +97,10 @@ public static class CoreComposition
         services.AddSingleton<IDestinationGuard, HandleDestinationGuard>();
         // Holds a file open to the app alone and renames it through that handle.
         services.AddSingleton<IInHandFolder, HandleInHandFolder>();
+        // The scheduled tasks that put such a file back at start-up or sign-in.
+        services.AddSingleton<IPutBackTasks, PutBackTasks>();
         // Puts back, at the start of every scan, a file an earlier batch left in that
-        // folder.
+        // folder, and removes each task with nothing left to put back.
         services.AddSingleton<IInHandRecovery, InHandRecovery>();
         services.AddSingleton<IMoveFilesService, MoveFilesService>();
         services.AddSingleton<IDeleteFilesService, DeleteFilesService>();

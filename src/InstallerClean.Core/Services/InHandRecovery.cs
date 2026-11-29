@@ -21,7 +21,8 @@ public interface IInHandRecovery
     /// Puts back what earlier batches left under <paramref name="installerFolder"/> and
     /// answers what it did. Where there is no temporary folder it answers
     /// <see cref="InHandRecoveryResult.None"/> having read nothing else. It throws only
-    /// for a cancel of <paramref name="cancellationToken"/>.
+    /// for a cancel of <paramref name="cancellationToken"/>, and a cancel part way through
+    /// throws <see cref="InHandRecoveryCancelledException"/>.
     ///
     /// A CALLER THAT GOES ON TO JUDGE FILES BY THEIR TIMES WAITS FIRST, where anything was
     /// put back (<see cref="InHandPause.AfterAPutBack"/>).
@@ -63,11 +64,29 @@ public sealed record InHandRecoveryResult(
     /// <summary>Nothing was put back and nothing was left.</summary>
     public static InHandRecoveryResult None { get; } = new(Array.Empty<string>());
 
+    /// <summary>
+    /// Whether the put-back stopped part way on a failure of its own, so that files may lie
+    /// in the app's folder that it did not reach. What it put back before that is in the
+    /// result.
+    /// </summary>
+    public bool StoppedPartWay { get; init; }
+
     /// <summary>Never null: an absent list reads as no file left for a later scan.</summary>
     public IReadOnlyList<string> LeftForALaterScan { get; init; } = LeftForALaterScan ?? Array.Empty<string>();
 
     /// <summary>Whether the scan put back or left any file, which its host is then told (<see cref="Models.ScanProgressUpdate.PutBack"/>).</summary>
     public bool SaysAnything => PutBack.Count > 0 || LeftForALaterScan.Count > 0;
+}
+
+/// <summary>
+/// A cancel of <see cref="IInHandRecovery.RecoverAsync"/> part way, carrying what was put
+/// back and left before it in <see cref="SoFar"/>.
+/// </summary>
+public sealed class InHandRecoveryCancelledException(InHandRecoveryResult soFar)
+    : OperationCanceledException("The put-back was cancelled.")
+{
+    /// <summary>What the put-back did before the cancel.</summary>
+    public InHandRecoveryResult SoFar { get; } = soFar;
 }
 
 /// <summary>
@@ -88,23 +107,47 @@ public sealed record InHandRecoveryResult(
 internal sealed class InHandRecovery : IInHandRecovery
 {
     private readonly IInHandFolder _hand;
+    private readonly IPutBackTasks? _tasks;
 
-    public InHandRecovery(IInHandFolder hand)
+    /// <param name="hand">The app's own folder inside the Installer folder.</param>
+    /// <param name="tasks">
+    /// The put-back tasks, each of whose batch's folder is gone once the files are back is
+    /// removed. Null where none are kept.
+    /// </param>
+    public InHandRecovery(IInHandFolder hand, IPutBackTasks? tasks = null)
     {
         _hand = hand;
+        _tasks = tasks;
     }
 
     // Off the caller's thread: the window scans from its dispatcher, and this opens
     // folders and reads files.
     public Task<InHandRecoveryResult> RecoverAsync(string installerFolder, CancellationToken cancellationToken) =>
-        Task.Run(() => Recover(installerFolder, cancellationToken), cancellationToken);
+        Task.Run(() =>
+        {
+            var result = Recover(installerFolder, cancellationToken);
+            // After the put-back, which removes each batch's folder it empties: a task whose
+            // batch's folder is then gone has nothing left to put back. A failure here never
+            // costs the caller what was put back.
+            try
+            {
+                _tasks?.RemoveStale(installerFolder);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+            {
+                CrashLog.TryWrite(ex);
+            }
+            return result;
+        }, cancellationToken);
 
     private InHandRecoveryResult Recover(string installerFolder, CancellationToken cancellationToken)
     {
         var putBack = new List<string>();
         var forALaterScan = new List<string>();
         int nameTaken = 0, refused = 0, removedAsCopies = 0;
-        InHandRecoveryResult Result() => new(putBack, nameTaken, refused, forALaterScan, removedAsCopies);
+        var stoppedPartWay = false;
+        InHandRecoveryResult Result() =>
+            new(putBack, nameTaken, refused, forALaterScan, removedAsCopies) { StoppedPartWay = stoppedPartWay };
 
         try
         {
@@ -157,10 +200,17 @@ internal sealed class InHandRecovery : IInHandRecovery
                 }
             }
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Raised with no token of its own, so the task carries this exception, and with
+            // it what was put back before the cancel, rather than a cancel with nothing in it.
+            throw new InHandRecoveryCancelledException(Result());
+        }
         catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException and not StackOverflowException)
         {
             // What was put back stays put back and is reported; whatever was not reached
             // lies where it lay, for the next scan.
+            stoppedPartWay = true;
             CrashLog.TryWrite(ex);
         }
         finally

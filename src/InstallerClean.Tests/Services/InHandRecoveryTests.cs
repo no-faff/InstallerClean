@@ -27,8 +27,25 @@ public sealed class InHandRecoveryTests : IDisposable
         _crashLog.Dispose();
     }
 
-    private InHandRecoveryResult Recover(CancellationToken token = default) =>
-        new InHandRecovery(_hand).RecoverAsync(Installer, token).GetAwaiter().GetResult();
+    private InHandRecoveryResult Recover(CancellationToken token = default, IPutBackTasks? tasks = null) =>
+        new InHandRecovery(_hand, tasks).RecoverAsync(Installer, token).GetAwaiter().GetResult();
+
+    /// <summary>Records each call into the hand's own steps, so the order against the hand shows.</summary>
+    private sealed class ThrowingTasks : IPutBackTasks
+    {
+        public void RemoveStale(string installerFolder) => throw new InvalidOperationException("the task folder would not read");
+    }
+
+    private sealed class RecordingTasks(List<string> steps) : IPutBackTasks
+    {
+        public List<string> Asked { get; } = [];
+
+        public void RemoveStale(string installerFolder)
+        {
+            Asked.Add(installerFolder);
+            steps.Add("remove-stale");
+        }
+    }
 
     [Fact]
     public void A_pc_with_no_temporary_folder_has_nothing_else_read()
@@ -408,8 +425,100 @@ public sealed class InHandRecoveryTests : IDisposable
         var result = Recover();
 
         Assert.Equal([Installer + @"\a.msi"], result.PutBack);
+        Assert.True(result.StoppedPartWay);
         Assert.Contains("the folder went away", TestCrashLog.Text(), StringComparison.Ordinal);
         Assert.Equal(CliEventClass.ScanPutBackNotice, Assert.Single(EventLogRecorder.Entries).Class);
         Assert.Equal("close", _hand.Steps[^1]);
+    }
+
+    [Fact]
+    public void The_put_back_tasks_are_asked_once_about_the_installer_folder_after_a_file_is_put_back()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5));
+        var tasks = new RecordingTasks(_hand.Steps);
+
+        var result = Recover(tasks: tasks);
+
+        Assert.Equal([Installer + @"\a.msi"], result.PutBack);
+        Assert.Equal([Installer], tasks.Asked);
+    }
+
+    [Fact]
+    public void The_put_back_tasks_are_asked_after_the_hands_folders_are_closed()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5));
+        var tasks = new RecordingTasks(_hand.Steps);
+
+        Recover(tasks: tasks);
+
+        Assert.Equal(["open", "hold a.msi", "put-back a.msi", "let-go a.msi", "close", "remove-stale"], _hand.Steps);
+    }
+
+    [Fact]
+    public void The_put_back_tasks_are_asked_where_there_is_no_temporary_folder()
+    {
+        _hand.HasInHandFolder = false;
+        var tasks = new RecordingTasks(_hand.Steps);
+
+        var result = Recover(tasks: tasks);
+
+        Assert.Same(InHandRecoveryResult.None, result);
+        Assert.Equal([Installer], tasks.Asked);
+    }
+
+    [Fact]
+    public void The_put_back_tasks_are_not_asked_when_the_recovery_is_cancelled()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5)).NameTakenBy("a.msi", CopyInPlace.Removed);
+        using var cancel = new CancellationTokenSource();
+        _hand.OnCompare = cancel.Cancel;
+        var tasks = new RecordingTasks(_hand.Steps);
+
+        Assert.ThrowsAny<OperationCanceledException>(() => Recover(cancel.Token, tasks));
+
+        Assert.Empty(tasks.Asked);
+    }
+
+    [Fact]
+    public void The_put_back_tasks_are_not_asked_when_the_token_is_cancelled_before_the_run()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5));
+        using var cancel = new CancellationTokenSource();
+        cancel.Cancel();
+        var tasks = new RecordingTasks(_hand.Steps);
+
+        Assert.ThrowsAny<OperationCanceledException>(() => Recover(cancel.Token, tasks));
+
+        Assert.Empty(tasks.Asked);
+    }
+
+    [Fact]
+    public void A_cancel_part_way_carries_what_was_put_back_before_it()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5)).Batch(BatchB, ("b.msp", 7)).NameTakenBy("b.msp", CopyInPlace.Removed);
+        using var cancel = new CancellationTokenSource();
+        _hand.OnCompare = cancel.Cancel;
+
+        var thrown = Assert.Throws<InHandRecoveryCancelledException>(() => Recover(cancel.Token));
+
+        Assert.Equal([Installer + @"\a.msi"], thrown.SoFar.PutBack);
+    }
+
+    [Fact]
+    public void A_recovery_that_reaches_every_file_has_not_stopped_part_way()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5));
+
+        Assert.False(Recover().StoppedPartWay);
+    }
+
+    [Fact]
+    public void Put_back_tasks_that_throw_cost_nothing_of_what_was_put_back()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5));
+
+        var result = Recover(tasks: new ThrowingTasks());
+
+        Assert.Equal([Installer + @"\a.msi"], result.PutBack);
     }
 }
