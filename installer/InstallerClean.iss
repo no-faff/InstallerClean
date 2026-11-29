@@ -730,7 +730,8 @@ begin
   begin
     Log(Format('Files still in %s: %d.', [ExpandConstant('{win}\Installer\InstallerClean-temp'), Left]));
     if not UninstallSilent then
-      SuppressibleMsgBox(FmtMessage(CustomMessage('UninstallFilesLeft'),
-        [ExpandConstant('{win}\Installer\InstallerClean-temp')]), mbInformation, MB_OK, IDOK);
+      // No line here may start with a bracket: ISCC reads one as a section tag.
+      SuppressibleMsgBox(FmtMessage(CustomMessage('UninstallFilesLeft'), [
+        ExpandConstant('{win}\Installer\InstallerClean-temp')]), mbInformation, MB_OK, IDOK);
   end;
 end;

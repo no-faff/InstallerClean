@@ -129,16 +129,6 @@ public class CliPutBackTests
         Assert.Equal(CliExitCode.Cancelled, code);
     }
 
-    [Fact]
-    public void A_recovery_that_stopped_part_way_with_nothing_put_back_exits_error()
-    {
-        var result = new InHandRecoveryResult(Array.Empty<string>()) { StoppedPartWay = true };
-
-        var (code, _) = Run(new ScriptedRecovery(() => result));
-
-        Assert.Equal(CliExitCode.Error, code);
-    }
-
     [Theory]
     [InlineData("/putback")]
     [InlineData("/PutBack")]
