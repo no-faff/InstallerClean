@@ -486,9 +486,16 @@ internal static class Program
                 // Refused without administrator rights as a scan is: the put-back reaches the
                 // Installer folder and the put-back tasks, which SYSTEM and administrators
                 // alone may change.
-                return AdministratorRights.Held()
-                    ? RunPutBack(new InHandRecovery(new HandleInHandFolder(), new PutBackTasks()), InstallerCacheHelpers.InstallerFolder)
-                    : RefuseWithoutAdministratorRights(CliContract.PutBackSwitch);
+                if (!AdministratorRights.Held())
+                {
+                    Console.WriteLine(Strings.Cli_PutBackAdminRightsNeeded);
+                    MachineContract.WriteEventLog(CliEventClass.HardError, () => Strings.Cli_EventLogPutBackAdminRightsNeeded);
+                    NoteEventLogUnavailable();
+                    return ExitError;
+                }
+                return RunPutBack(
+                    new InHandRecovery(new HandleInHandFolder(), new PutBackTasks(), InHandRecoveryRun.PutBack),
+                    InstallerCacheHelpers.InstallerFolder);
             case CliCommand.UnknownArgument:
                 return ReportBadArguments(invocation,
                     string.Format(Strings.Cli_UnknownArgument, invocation.OffendingArgument));
@@ -498,14 +505,13 @@ internal static class Program
                 // the answer. /m takes a path, so the extra token is usually an
                 // unquoted one with a space ("/m D:\My Backup" splits into three,
                 // leaving "Backup" over) and the hint names the quoting fix rather
-                // than calling the user's own path fragment an unknown flag. /s and
-                // /d take no path, so the way in is combining flags, which the
-                // quoting advice answers about a flag they did not type. The audit
-                // entry and exit code are identical either way; only the hint moves.
-                var takesAPath = string.Equals(CliContract.CommandToken(args), "/m", StringComparison.OrdinalIgnoreCase);
+                // than calling the user's own path fragment an unknown flag. /s, /d
+                // and /putback take no path, so the way in is combining flags, which
+                // the quoting advice answers about a flag they did not type, and
+                // /putback's hint names it. The audit entry and exit code are
+                // identical either way; only the hint moves.
                 return ReportBadArguments(invocation, string.Format(
-                    takesAPath ? Strings.Cli_TooManyArguments : Strings.Cli_TooManyArgumentsNoPath,
-                    invocation.OffendingArgument));
+                    TooManyArgumentsHint(CliContract.CommandToken(args)), invocation.OffendingArgument));
             }
         }
 
@@ -938,6 +944,18 @@ internal static class Program
     }
 
     /// <summary>
+    /// The message for a command carrying an extra token, by the command
+    /// <paramref name="command"/> names, as typed: <c>/m</c>'s names the quoting fix,
+    /// <see cref="CliContract.PutBackSwitch"/>'s names it, and <c>/s</c>'s and <c>/d</c>'s
+    /// name both of them.
+    /// </summary>
+    internal static string TooManyArgumentsHint(string? command) =>
+        string.Equals(command, "/m", StringComparison.OrdinalIgnoreCase) ? Strings.Cli_TooManyArguments
+        : string.Equals(command, CliContract.PutBackSwitch, StringComparison.OrdinalIgnoreCase)
+            ? Strings.Cli_PutBackTooManyArguments
+            : Strings.Cli_TooManyArgumentsNoPath;
+
+    /// <summary>
     /// The <see cref="CliContract.PutBackSwitch"/> run: <paramref name="recovery"/> puts back
     /// what earlier batches left in the app's own folder inside
     /// <paramref name="installerFolder"/>, the Installer folder, and
@@ -975,13 +993,13 @@ internal static class Program
         catch (OperationCanceledException ex)
         {
             if (ex is InHandRecoveryCancelledException cancelled)
-                foreach (var line in PutBackReport.CommandLines(cancelled.SoFar)) Console.WriteLine(line);
+                foreach (var line in PutBackReport.PutBackRunLines(cancelled.SoFar)) Console.WriteLine(line);
             Console.WriteLine(Strings.Cli_Cancelled);
             NoteEventLogUnavailable();
             return ExitCancelled;
         }
 
-        foreach (var line in PutBackReport.CommandLines(result)) Console.WriteLine(line);
+        foreach (var line in PutBackReport.PutBackRunLines(result)) Console.WriteLine(line);
         NoteEventLogUnavailable();
         return CliContract.PutBackExitCode(result);
     }

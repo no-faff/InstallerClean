@@ -218,6 +218,9 @@ public static class Strings
     public static string Cli_EventLogNothingOfferedPerFile => Get("Cli.EventLogNothingOfferedPerFile");
     public static string Cli_EventLogNothingOfferedPerFileNotice => Get("Cli.EventLogNothingOfferedPerFileNotice");
     public static string Cli_EventLogPendingRebootBlocked => Get("Cli.EventLogPendingRebootBlocked");
+    public static string Cli_EventLogPutBackAdminRightsNeeded => Get("Cli.EventLogPutBackAdminRightsNeeded");
+    public static string Cli_EventLogPutBackLeftInHand => Get("Cli.EventLogPutBackLeftInHand");
+    public static string Cli_EventLogPutBackPutBack => Get("Cli.EventLogPutBackPutBack");
     public static string Cli_EventLogReason_InstallerInProgress => Get("Cli.EventLogReason.InstallerInProgress");
     public static string Cli_EventLogReason_MsiExecuteMutex => Get("Cli.EventLogReason.MsiExecuteMutex");
     public static string Cli_EventLogReason_MsiExecuteMutexAccessRefused => Get("Cli.EventLogReason.MsiExecuteMutexAccessRefused");
@@ -316,6 +319,11 @@ public static class Strings
     public static string Cli_PendingRebootBlocked_PendingRenameInCache => Get("Cli.PendingRebootBlocked.PendingRenameInCache");
     public static string Cli_PendingRebootBlocked_PendingRenameUnresolved => Get("Cli.PendingRebootBlocked.PendingRenameUnresolved");
     public static string Cli_PendingRebootBlocked_RegistryCheckUnreadable => Get("Cli.PendingRebootBlocked.RegistryCheckUnreadable");
+    public static string Cli_PutBackAdminRightsNeeded => Get("Cli.PutBackAdminRightsNeeded");
+    public static string Cli_PutBackLeftInHand => Get("Cli.PutBackLeftInHand");
+    public static string Cli_PutBackPutBack => Get("Cli.PutBackPutBack");
+    public static string Cli_PutBackStoppedPartWay => Get("Cli.PutBackStoppedPartWay");
+    public static string Cli_PutBackTooManyArguments => Get("Cli.PutBackTooManyArguments");
     public static string Cli_ReportCancelledWhileSending => Get("Cli.ReportCancelledWhileSending");
     public static string Cli_ReportChartAt => Get("Cli.ReportChartAt");
     public static string Cli_ReportCouldNotBeSent => Get("Cli.ReportCouldNotBeSent");

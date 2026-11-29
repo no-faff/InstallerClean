@@ -4,11 +4,11 @@ using InstallerClean.Services;
 namespace InstallerClean.Helpers;
 
 /// <summary>
-/// The sentences saying what a scan did with the files an earlier Move or Delete had left
-/// in the app's own folder inside the Installer folder (<see cref="IInHandRecovery"/>):
-/// those it put back and those it left for a later scan to try again. One line for each of
-/// the two that has a file, each naming its files, on the command line and in the window.
-/// Empty where a list is empty.
+/// The sentences saying what a scan, or the command line's put-back run, did with the files
+/// an earlier Move or Delete had left in the app's own folder inside the Installer folder
+/// (<see cref="IInHandRecovery"/>): those it put back and those it left for a later scan to
+/// try again. One line for each of the two that has a file, each naming its files, on the
+/// command line and in the window. Empty where a list is empty.
 ///
 /// THE LINE FOR THE FILES LEFT NAMES NO CAUSE: a later scan tries again with every file
 /// left, whether its name was taken or Windows refused the open or the rename.
@@ -25,6 +25,20 @@ internal static class PutBackReport
         if (putBack.PutBack.Count > 0) yield return CommandLine(putBack);
         if (putBack.LeftForALaterScan.Count > 0)
             yield return string.Format(Strings.Cli_ScanLeftInHand, Names(putBack.LeftForALaterScan));
+    }
+
+    /// <summary>
+    /// The lines of the command line's put-back run (<see cref="CliContract.PutBackSwitch"/>)
+    /// for what <paramref name="putBack"/> did, in order, each one there is.
+    /// </summary>
+    internal static IEnumerable<string> PutBackRunLines(InHandRecoveryResult putBack)
+    {
+        if (putBack.PutBack.Count > 0) yield return string.Format(Strings.Cli_PutBackPutBack, Names(putBack.PutBack));
+        if (putBack.LeftForALaterScan.Count > 0)
+            yield return string.Format(Strings.Cli_PutBackLeftInHand, Names(putBack.LeftForALaterScan));
+        // The run's exit code counts a put-back that stopped part way as a file left, so the
+        // run says it.
+        if (putBack.StoppedPartWay) yield return Strings.Cli_PutBackStoppedPartWay;
     }
 
     /// <summary>The window's line for the files at <paramref name="paths"/>.</summary>

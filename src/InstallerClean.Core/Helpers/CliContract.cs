@@ -324,9 +324,10 @@ internal enum CliEventClass
     UpdateNotInstalledNotice,
 
     /// <summary>
-    /// Notice: a scan put back into the Installer folder one or more files an earlier
-    /// Move or Delete had left in the app's own folder there. The
-    /// entry names them. Written by whichever process made the scan, the window's among
+    /// Notice: a scan, or the command line's put-back run (<see cref="CliContract.PutBackSwitch"/>),
+    /// put back into the Installer folder one or more files an earlier Move or Delete had
+    /// left in the app's own folder there. The entry names them and opens with the run it
+    /// was part of. Written by whichever process made the put-back, the window's among
     /// them, at the moment the files go back, so it stands whatever the run then comes
     /// to. INFORMATION, on the rule at <see cref="CliContract.EntryTypeFor"/>: the run
     /// fell short of nothing.
@@ -334,10 +335,11 @@ internal enum CliEventClass
     ScanPutBackNotice,
 
     /// <summary>
-    /// Notice: a scan left where they lie, in the app's own folder inside the Installer
-    /// folder, files an earlier Move or Delete had left there, and every later scan tries
-    /// again to put them back. The entry names them. Written by whichever process made the
-    /// scan, the window's among them, on every scan that leaves them.
+    /// Notice: a scan, or the command line's put-back run, left where they lie, in the app's
+    /// own folder inside the Installer folder, files an earlier Move or Delete had left
+    /// there, and every later scan tries again to put them back. The entry names them and
+    /// opens with the run it was part of. Written by whichever process made the put-back,
+    /// the window's among them, on every put-back that leaves them.
     /// WARNING, on the rule at <see cref="CliContract.EntryTypeFor"/>: the run fell short
     /// of putting those files back, and they are neither listed nor freed meanwhile.
     /// </summary>

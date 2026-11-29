@@ -78,6 +78,16 @@ public sealed record InHandRecoveryResult(
     public bool SaysAnything => PutBack.Count > 0 || LeftForALaterScan.Count > 0;
 }
 
+/// <summary>The run a put-back is part of.</summary>
+public enum InHandRecoveryRun
+{
+    /// <summary>A scan, in the window or the command line, which puts back before it lists anything.</summary>
+    Scan,
+
+    /// <summary>The command line's put-back alone (<see cref="Helpers.CliContract.PutBackSwitch"/>), which a put-back task runs.</summary>
+    PutBack,
+}
+
 /// <summary>
 /// A cancel of <see cref="IInHandRecovery.RecoverAsync"/> part way, carrying what was put
 /// back and left before it in <see cref="SoFar"/>.
@@ -108,16 +118,19 @@ internal sealed class InHandRecovery : IInHandRecovery
 {
     private readonly IInHandFolder _hand;
     private readonly IPutBackTasks? _tasks;
+    private readonly InHandRecoveryRun _run;
 
     /// <param name="hand">The app's own folder inside the Installer folder.</param>
     /// <param name="tasks">
     /// The put-back tasks, each of whose batch's folder is gone once the files are back is
     /// removed. Null where none are kept.
     /// </param>
-    public InHandRecovery(IInHandFolder hand, IPutBackTasks? tasks = null)
+    /// <param name="run">The run the put-back is part of, which its Application-log entries name.</param>
+    public InHandRecovery(IInHandFolder hand, IPutBackTasks? tasks = null, InHandRecoveryRun run = InHandRecoveryRun.Scan)
     {
         _hand = hand;
         _tasks = tasks;
+        _run = run;
     }
 
     // Off the caller's thread: the window scans from its dispatcher, and this opens
@@ -277,14 +290,19 @@ internal sealed class InHandRecovery : IInHandRecovery
     /// Writes the Application log's entry of <paramref name="kind"/> naming the files in
     /// <paramref name="files"/>, in English, where there is one.
     /// </summary>
-    private static void Notice(CliEventClass kind, IReadOnlyCollection<string> files)
+    private void Notice(CliEventClass kind, IReadOnlyCollection<string> files)
     {
         if (files.Count == 0) return;
         var names = PutBackReport.Names(files);
         EventLogWriter.Write(kind, () => MachineCulture.English(() => string.Format(FormatFor(kind), names)));
     }
 
-    /// <summary>The English resource for <paramref name="kind"/>'s entry, read inside the English scope.</summary>
-    private static string FormatFor(CliEventClass kind) =>
-        kind == CliEventClass.ScanPutBackNotice ? Strings.Cli_EventLogScanPutBack : Strings.Cli_EventLogScanLeftInHand;
+    /// <summary>The English resource for <paramref name="kind"/>'s entry in this run, read inside the English scope.</summary>
+    private string FormatFor(CliEventClass kind) => (kind == CliEventClass.ScanPutBackNotice, _run) switch
+    {
+        (true, InHandRecoveryRun.PutBack) => Strings.Cli_EventLogPutBackPutBack,
+        (false, InHandRecoveryRun.PutBack) => Strings.Cli_EventLogPutBackLeftInHand,
+        (true, _) => Strings.Cli_EventLogScanPutBack,
+        _ => Strings.Cli_EventLogScanLeftInHand,
+    };
 }

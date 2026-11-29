@@ -681,6 +681,11 @@ const MAP = {
   'Summary.PutBack': `A scan has put back into {InstallerFolder} files an earlier Move or Delete had left in InstallerClean's own folder there: {0}`,
   'Summary.LeftInHand': `This scan couldn't put back into {InstallerFolder} these files an earlier Move or Delete had left in InstallerClean's own folder there: {0}. InstallerClean tries again each time it scans.`,
   'Cli.ScanLeftInHand': `This scan couldn't put back into {InstallerFolder} these files an earlier Move or Delete had left in InstallerClean's own folder there: {0}. InstallerClean tries again each time it scans.`,
+  'Cli.PutBackPutBack': `InstallerClean put back into {InstallerFolder} files an earlier Move or Delete had left in its own folder there: {0}`,
+  'Cli.PutBackLeftInHand': `InstallerClean couldn't put back into {InstallerFolder} these files an earlier Move or Delete had left in its own folder there: {0}. It tries again each time it scans.`,
+  'Cli.PutBackAdminRightsNeeded': `InstallerClean needs administrator rights to put files back into {InstallerFolder}, and it isn't running as administrator, so it hasn't put anything back. Nothing has been changed. Run it again from an administrator prompt.`,
+  'Cli.PutBackTooManyArguments': `Error: unexpected extra argument '{0}'. /putback takes no further arguments.`,
+  'Cli.PutBackStoppedPartWay': `InstallerClean couldn't finish putting back files an earlier Move or Delete had left in its own folder in {InstallerFolder}. It tries again each time it scans.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

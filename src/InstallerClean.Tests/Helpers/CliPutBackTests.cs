@@ -41,7 +41,7 @@ public class CliPutBackTests
     }
 
     private static string Lines(InHandRecoveryResult result) =>
-        string.Concat(PutBackReport.CommandLines(result).Select(l => l + Environment.NewLine));
+        string.Concat(PutBackReport.PutBackRunLines(result).Select(l => l + Environment.NewLine));
 
     [Fact]
     public void A_run_that_put_files_back_prints_the_report_lines_and_nothing_else_and_exits_ok()
@@ -74,7 +74,7 @@ public class CliPutBackTests
         var (code, output) = Run(new ScriptedRecovery(() => result));
 
         Assert.Equal(Lines(result), output);
-        Assert.Equal(2, PutBackReport.CommandLines(result).Count());
+        Assert.Equal(2, PutBackReport.PutBackRunLines(result).Count());
         Assert.Equal(CliExitCode.Partial, code);
     }
 
@@ -128,5 +128,30 @@ public class CliPutBackTests
         var (code, _) = Run(new ScriptedRecovery(() => result));
 
         Assert.Equal(CliExitCode.Error, code);
+    }
+
+    [Theory]
+    [InlineData("/putback")]
+    [InlineData("/PutBack")]
+    public void An_extra_argument_after_the_put_back_switch_gets_the_put_back_hint(string command) =>
+        Assert.Equal(Strings.Cli_PutBackTooManyArguments, Program.TooManyArgumentsHint(command));
+
+    [Theory]
+    [InlineData("/m", nameof(Strings.Cli_TooManyArguments))]
+    [InlineData("/s", nameof(Strings.Cli_TooManyArgumentsNoPath))]
+    [InlineData("/d", nameof(Strings.Cli_TooManyArgumentsNoPath))]
+    public void An_extra_argument_after_the_other_commands_keeps_their_hint(string command, string expected) =>
+        Assert.Equal(
+            typeof(Strings).GetProperty(expected)!.GetValue(null),
+            Program.TooManyArgumentsHint(command));
+
+    [Fact]
+    public void A_put_back_that_stopped_part_way_says_so()
+    {
+        var result = new InHandRecoveryResult([Installer + @"\a.msi"]) { StoppedPartWay = true };
+
+        Assert.Equal(
+            [string.Format(Strings.Cli_PutBackPutBack, "a.msi"), Strings.Cli_PutBackStoppedPartWay],
+            PutBackReport.PutBackRunLines(result));
     }
 }

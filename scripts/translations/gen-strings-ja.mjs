@@ -599,6 +599,11 @@ const MAP = {
   'Summary.PutBack': `A scan has put back into {InstallerFolder} files an earlier Move or Delete had left in InstallerClean's own folder there: {0}`,
   'Summary.LeftInHand': `This scan couldn't put back into {InstallerFolder} these files an earlier Move or Delete had left in InstallerClean's own folder there: {0}. InstallerClean tries again each time it scans.`,
   'Cli.ScanLeftInHand': `This scan couldn't put back into {InstallerFolder} these files an earlier Move or Delete had left in InstallerClean's own folder there: {0}. InstallerClean tries again each time it scans.`,
+  'Cli.PutBackPutBack': `InstallerClean put back into {InstallerFolder} files an earlier Move or Delete had left in its own folder there: {0}`,
+  'Cli.PutBackLeftInHand': `InstallerClean couldn't put back into {InstallerFolder} these files an earlier Move or Delete had left in its own folder there: {0}. It tries again each time it scans.`,
+  'Cli.PutBackAdminRightsNeeded': `InstallerClean needs administrator rights to put files back into {InstallerFolder}, and it isn't running as administrator, so it hasn't put anything back. Nothing has been changed. Run it again from an administrator prompt.`,
+  'Cli.PutBackTooManyArguments': `Error: unexpected extra argument '{0}'. /putback takes no further arguments.`,
+  'Cli.PutBackStoppedPartWay': `InstallerClean couldn't finish putting back files an earlier Move or Delete had left in its own folder in {InstallerFolder}. It tries again each time it scans.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,
@@ -701,6 +706,10 @@ const STRIPPED = new Set([
   'Cli.EventLogEndedNoWork',
   'Cli.EventLogScanPutBack',
   'Cli.EventLogScanLeftInHand',
+  // The /putback run's machine Cli keys, by the same rule.
+  'Cli.EventLogPutBackPutBack',
+  'Cli.EventLogPutBackLeftInHand',
+  'Cli.EventLogPutBackAdminRightsNeeded',
   // The update notices' machine Cli keys, which postdate the PR, by the same rule: the 3005,
   // and the 3006 for each reason an update was not made, with its Ctrl+C twin.
   'Cli.EventLogUpdated',

@@ -521,4 +521,19 @@ public sealed class InHandRecoveryTests : IDisposable
 
         Assert.Equal([Installer + @"\a.msi"], result.PutBack);
     }
+
+    [Theory]
+    [InlineData(InHandRecoveryRun.Scan, "Scan: ")]
+    [InlineData(InHandRecoveryRun.PutBack, "Put-back: ")]
+    public void Each_Application_log_entry_names_the_run_the_put_back_is_part_of(InHandRecoveryRun run, string opening)
+    {
+        _hand.Batch(BatchA, ("a.msi", 5)).Batch(BatchB, ("b.msp", 7)).PutBackRefused("b.msp", 5);
+
+        new InHandRecovery(_hand, run: run).RecoverAsync(Installer, default).GetAwaiter().GetResult();
+
+        Assert.Equal(
+            [CliEventClass.ScanPutBackNotice, CliEventClass.ScanLeftInHandNotice],
+            EventLogRecorder.Entries.Select(e => e.Class));
+        Assert.All(EventLogRecorder.Entries, e => Assert.StartsWith(opening, e.Text, StringComparison.Ordinal));
+    }
 }
