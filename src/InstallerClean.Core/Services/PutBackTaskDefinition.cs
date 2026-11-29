@@ -1,5 +1,5 @@
 using System.Globalization;
-using System.Xml.Linq;
+using System.Security;
 using InstallerClean.Helpers;
 
 namespace InstallerClean.Services;
@@ -24,8 +24,6 @@ internal static class PutBackTaskDefinition
     internal const string Description =
         "Puts back an installer file that InstallerClean had set aside when a Move or Delete was cut short. It removes itself once there is nothing to put back.";
 
-    private static readonly XNamespace Task = "http://schemas.microsoft.com/windows/2004/02/mit/task";
-
     /// <summary>
     /// The task XML for a task made at <paramref name="madeAt"/>, local time, that runs the
     /// command line at <paramref name="commandLine"/>, a full path.
@@ -42,47 +40,44 @@ internal static class PutBackTaskDefinition
         var start = Stamp(madeAt - Durations.FromDays(1));
         var end = Stamp(madeAt + Lifetime);
 
-        XElement Trigger(string kind) => new(Task + kind,
-            new XElement(Task + "StartBoundary", start),
-            new XElement(Task + "EndBoundary", end),
-            new XElement(Task + "Enabled", "true"));
+        string Trigger(string kind) =>
+            $"<{kind}><StartBoundary>{start}</StartBoundary><EndBoundary>{end}</EndBoundary><Enabled>true</Enabled></{kind}>";
 
-        var task = new XElement(Task + "Task",
-            new XAttribute("version", "1.2"),
-            new XElement(Task + "RegistrationInfo",
-                new XElement(Task + "Author", Author),
-                new XElement(Task + "Description", Description)),
-            new XElement(Task + "Triggers",
-                Trigger("BootTrigger"),
-                // A sign-in trigger naming no account fires at any account's sign-in.
-                Trigger("LogonTrigger")),
-            new XElement(Task + "Principals",
-                new XElement(Task + "Principal",
-                    new XAttribute("id", "Author"),
-                    new XElement(Task + "UserId", "S-1-5-18"),
-                    new XElement(Task + "RunLevel", "HighestAvailable"))),
-            new XElement(Task + "Settings",
-                new XElement(Task + "MultipleInstancesPolicy", "IgnoreNew"),
-                new XElement(Task + "DisallowStartIfOnBatteries", "false"),
-                new XElement(Task + "StopIfGoingOnBatteries", "false"),
-                new XElement(Task + "StartWhenAvailable", "true"),
-                new XElement(Task + "RunOnlyIfNetworkAvailable", "false"),
-                new XElement(Task + "IdleSettings",
-                    new XElement(Task + "StopOnIdleEnd", "false"),
-                    new XElement(Task + "RestartOnIdle", "false")),
-                new XElement(Task + "Enabled", "true"),
-                new XElement(Task + "Hidden", "false"),
-                new XElement(Task + "RunOnlyIfIdle", "false"),
-                new XElement(Task + "ExecutionTimeLimit", "PT10M"),
-                new XElement(Task + "DeleteExpiredTaskAfter", "PT0S")),
-            new XElement(Task + "Actions",
-                new XAttribute("Context", "Author"),
-                new XElement(Task + "Exec",
-                    new XElement(Task + "Command", "\"" + commandLine + "\""),
-                    new XElement(Task + "Arguments", CliContract.PutBackSwitch))));
-
-        return task.ToString(SaveOptions.DisableFormatting);
+        // Written as text: the exes bind to no XML library. Every value not fixed here is
+        // escaped (Text).
+        return "<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">"
+            + "<RegistrationInfo>"
+            + $"<Author>{Text(Author)}</Author>"
+            + $"<Description>{Text(Description)}</Description>"
+            + "</RegistrationInfo>"
+            + "<Triggers>"
+            + Trigger("BootTrigger")
+            // A sign-in trigger naming no account fires at any account's sign-in.
+            + Trigger("LogonTrigger")
+            + "</Triggers>"
+            + "<Principals><Principal id=\"Author\"><UserId>S-1-5-18</UserId><RunLevel>HighestAvailable</RunLevel></Principal></Principals>"
+            + "<Settings>"
+            + "<MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>"
+            + "<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>"
+            + "<StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>"
+            + "<StartWhenAvailable>true</StartWhenAvailable>"
+            + "<RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>"
+            + "<IdleSettings><StopOnIdleEnd>false</StopOnIdleEnd><RestartOnIdle>false</RestartOnIdle></IdleSettings>"
+            + "<Enabled>true</Enabled>"
+            + "<Hidden>false</Hidden>"
+            + "<RunOnlyIfIdle>false</RunOnlyIfIdle>"
+            + "<ExecutionTimeLimit>PT10M</ExecutionTimeLimit>"
+            + "<DeleteExpiredTaskAfter>PT0S</DeleteExpiredTaskAfter>"
+            + "</Settings>"
+            + "<Actions Context=\"Author\"><Exec>"
+            + $"<Command>{Text("\"" + commandLine + "\"")}</Command>"
+            + $"<Arguments>{Text(CliContract.PutBackSwitch)}</Arguments>"
+            + "</Exec></Actions>"
+            + "</Task>";
     }
+
+    /// <summary><paramref name="value"/> as XML element text: &amp;, &lt;, &gt; and both quotes escaped.</summary>
+    private static string Text(string value) => SecurityElement.Escape(value);
 
     // Task Scheduler's boundaries in local time, with no zone, as its own editor writes them.
     private static string Stamp(DateTime at) => at.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
