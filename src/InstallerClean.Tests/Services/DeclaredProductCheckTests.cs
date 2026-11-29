@@ -408,7 +408,7 @@ public class DeclaredProductCheckTests
         }
 
         Assert.Equal(
-            ["AsksAndFindsNoPackage", "InstallSourceOf", "NamesNothing", "RegistryRecordsNoCachedPackage", "ValuesOf"],
+            ["AddInstallSource", "AsksAndFindsNoPackage", "NamesNothing", "RegistryRecordsNoCachedPackage", "ValuesOf"],
             reached.Where(m => m != "(not the check)").ToArray());
     }
 
@@ -780,12 +780,14 @@ public class DeclaredProductCheckTests
     }
 
     [Fact]
-    public void A_copy_is_kept_when_the_running_accounts_own_hive_holds_its_source_list_otherwise()
+    public void A_copy_is_compared_with_a_folder_the_running_accounts_own_hive_holds_on_its_source_list()
     {
+        // The account's key holds a folder the API does not return, and the package there is
+        // the copy kept beside the candidate.
         var f = ACopyBesideAPerUserUnmanagedInstallation();
         f.Msi.Registry.Holds(UsersSourceList + @"\Net", ExpandSz("1", @"E:\Elsewhere\"));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f, runningAccount: new Account(UserSid));
+        AssertLetThroughBesideAKeptCopy(f, @"E:\Elsewhere\setup.msi", runningAccount: new Account(UserSid));
     }
 
     [Fact]
@@ -2304,6 +2306,40 @@ public class DeclaredProductCheckTests
     /// <summary>A REG_DWORD value, which reads with no text.</summary>
     private static RegistryValue Dword(string name) => new(name, RegistryValueKind.DWord, null);
 
+    /// <summary>A copy of product A in the Installer folder beside <see cref="Candidate"/>.</summary>
+    private const string KeptCopy = @"C:\Windows\Installer\kept.msi";
+
+    /// <summary>
+    /// Screens <see cref="Candidate"/> beside <paramref name="keptCopy"/>, a copy of product A that
+    /// opens as the same file as <paramref name="opensAs"/> where that is given, and asserts that
+    /// the candidate is let through and the copy kept for <paramref name="keptFor"/>. A fixture
+    /// that lets the candidate through still compares the package the copy is.
+    /// </summary>
+    private static void AssertLetThroughBesideAKeptCopy(
+        (ScriptedPackageIdentities Packages, ScriptedMsiProducts Msi,
+            ScriptedFileIdentities Files, MockFileSystem Disk) f,
+        string? opensAs,
+        DeclaredProductInstalledCause keptFor = DeclaredProductInstalledCause.IsAtItsSources,
+        string keptCopy = KeptCopy,
+        IRunningAccount? runningAccount = null)
+    {
+        f.Packages.Declares(keptCopy, ProductA);
+        f.Files.Opens(keptCopy, 7);
+        if (opensAs is not null) f.Files.Opens(opensAs, 7);
+        f.Disk.AddFile(keptCopy, new MockFileData(new byte[100]));
+
+        var screening = ScriptedCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry, runningAccount)
+            .Screen([Package(Candidate), Package(keptCopy)], [], [], default, null, InInstallerFolder);
+
+        Assert.Equal(
+            new[]
+            {
+                (DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile, DeclaredProductInstalledCause.None),
+                (DeclaredProductOutcome.DeclaredProductInstalled, keptFor),
+            },
+            screening.Outcomes.Zip(screening.InstalledCauses, (outcome, cause) => (outcome, cause)).ToArray());
+    }
+
     [Fact]
     public void A_copy_is_let_through_when_the_registry_holds_the_list_the_API_returned()
     {
@@ -2338,22 +2374,38 @@ public class DeclaredProductCheckTests
 
     [Theory]
     [InlineData("other.msi")]
-    [InlineData("SETUP.MSI")]
-    [InlineData("")]
-    [InlineData(@"Windows\Installer\setup.msi")]
-    [InlineData("Windows/setup.msi")]
-    [InlineData("C:setup.msi")]
-    [InlineData("%SETUP%.msi")]
-    public void A_copy_is_kept_when_the_list_s_key_holds_another_package_name(string stored)
+    [InlineData("Other.MSI")]
+    public void A_copy_is_compared_under_both_package_names_where_the_list_s_key_holds_another(string stored)
     {
-        // The API answers the fixture's own name, so only the name the key holds keeps
-        // the copy.
+        // The API answers the fixture's own name and the key another, and the package under
+        // each is looked for in every folder. The package under the key's name is the copy
+        // kept beside the candidate.
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.Registry.Holds(ProductAKey,
             Sz(MsiInstallProperty.PackageName, stored),
             ExpandSz(MsiInstallProperty.LastUsedSource, "n;1;" + SetupFolder));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f);
+        AssertLetThroughBesideAKeptCopy(f, SetupFolder + stored);
+        Assert.Contains(SetupPackage, f.Files.Reads);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(@"Windows\Installer\setup.msi")]
+    [InlineData("Windows/setup.msi")]
+    [InlineData("C:setup.msi")]
+    [InlineData("%SETUP%.msi")]
+    [InlineData("setup.msi\0")]
+    public void A_copy_is_kept_when_the_list_s_key_holds_a_package_name_that_names_more_than_a_file(string stored)
+    {
+        // The API answers the fixture's own name, so only the name the key holds keeps the
+        // copy, held to the test the API's name is held to.
+        var f = ACopyBesideTheRecordedPackage();
+        f.Msi.Registry.Holds(ProductAKey,
+            Sz(MsiInstallProperty.PackageName, stored),
+            ExpandSz(MsiInstallProperty.LastUsedSource, "n;1;" + SetupFolder));
+
+        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormPackageName, f);
     }
 
     [Fact]
@@ -2362,19 +2414,20 @@ public class DeclaredProductCheckTests
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.Registry.Holds(ProductAKey, ExpandSz(MsiInstallProperty.LastUsedSource, "n;1;" + SetupFolder));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f);
+        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormPackageName, f);
     }
 
     [Fact]
     public void A_copy_is_kept_when_the_list_s_key_holds_the_package_name_as_a_REG_EXPAND_SZ()
     {
-        // The API's own text, so only the type keeps the copy.
+        // The API's own text, so only the type keeps the copy: with the name stored that way,
+        // Windows Installer looks for a name neither reading gives.
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.Registry.Holds(ProductAKey,
             ExpandSz(MsiInstallProperty.PackageName, SetupName),
             ExpandSz(MsiInstallProperty.LastUsedSource, "n;1;" + SetupFolder));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f);
+        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormPackageName, f);
     }
 
     [Fact]
@@ -2385,68 +2438,80 @@ public class DeclaredProductCheckTests
             Dword(MsiInstallProperty.PackageName),
             ExpandSz(MsiInstallProperty.LastUsedSource, "n;1;" + SetupFolder));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f);
+        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormPackageName, f);
     }
 
     [Fact]
-    public void A_copy_is_kept_when_the_list_s_key_holds_an_entry_past_a_gap()
+    public void A_copy_is_compared_with_an_entry_the_list_s_key_holds_past_a_gap()
     {
         // The API returned the first entry. The key also holds the Installer folder,
-        // numbered 3, which the API's walk does not reach.
+        // numbered 3, which the API's walk does not reach and Windows Installer tries. The
+        // package there is the copy kept beside the candidate.
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.Registry.Holds(ProductAKey + @"\Net",
             ExpandSz("1", SetupFolder), ExpandSz("3", InstallerFolder + @"\"));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f);
+        AssertLetThroughBesideAKeptCopy(f, InstallerFolder + @"\" + SetupName);
     }
 
     [Fact]
-    public void A_copy_is_kept_when_the_list_s_key_holds_one_entry_more_than_the_API_returned()
+    public void A_copy_is_compared_with_an_entry_the_list_s_key_holds_beyond_the_API_s_list()
     {
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.Registry.Holds(ProductAKey + @"\Net",
             ExpandSz("1", SetupFolder), ExpandSz("2", MediaFolder));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f);
+        AssertLetThroughBesideAKeptCopy(f, MediaPackage);
     }
 
     [Fact]
-    public void A_copy_is_kept_when_the_list_s_key_holds_one_entry_fewer_than_the_API_returned()
+    public void A_copy_is_compared_with_an_entry_the_API_returns_and_the_list_s_key_does_not_hold()
     {
-        // The same two entries let the copy through when the key holds both.
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.RecordsSources(ProductA, null, MsiInstallContext.Machine, SetupName, SetupFolder, MediaFolder);
-        f.Files.Opens(MediaPackage, 9);
         f.Msi.Registry.Holds(ProductAKey + @"\Net", ExpandSz("1", SetupFolder));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f);
+        AssertLetThroughBesideAKeptCopy(f, MediaPackage);
     }
 
     [Theory]
     [InlineData("2")]
     [InlineData("01")]
+    [InlineData("x")]
     [InlineData("")]
-    public void A_copy_is_kept_when_the_list_s_one_value_is_named_anything_but_1(string name)
+    public void A_copy_is_compared_with_a_network_value_of_any_name(string name)
     {
-        // The empty name is the key's default value.
+        // The empty name is the key's default value. Windows Installer tries a value whose name
+        // is not a number, and the API's walk does not return it.
         var f = ACopyBesideTheRecordedPackage();
-        f.Msi.Registry.Holds(ProductAKey + @"\Net", ExpandSz(name, SetupFolder));
+        f.Msi.Registry.Holds(ProductAKey + @"\Net", ExpandSz("1", SetupFolder), ExpandSz(name, OtherFolder));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f);
+        AssertLetThroughBesideAKeptCopy(f, OtherPackage);
     }
 
     [Theory]
     [InlineData(@"D:\Other\")]
     [InlineData(@"d:\setup\")]
     [InlineData(@"D:\Setup")]
-    [InlineData(null)]
-    public void A_copy_is_kept_when_the_list_s_key_holds_other_text_than_the_API_returned(string? text)
+    public void A_copy_is_compared_with_the_text_the_list_s_key_holds_beside_the_API_s(string text)
     {
-        // Null is a value of a type other than a string.
+        // Each spelling is a folder of its own, read as it is spelt.
         var f = ACopyBesideTheRecordedPackage();
-        f.Msi.Registry.Holds(ProductAKey + @"\Net", text is null ? Dword("1") : ExpandSz("1", text));
+        f.Msi.Registry.Holds(ProductAKey + @"\Net", ExpandSz("1", text));
+        var package = (text.EndsWith('\\') ? text : text + @"\") + SetupName;
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f);
+        AssertLetThroughBesideAKeptCopy(f, package);
+        Assert.Contains(package, f.Files.Reads);
+        Assert.Contains(SetupPackage, f.Files.Reads);
+    }
+
+    [Fact]
+    public void A_copy_is_kept_when_a_network_value_is_not_a_string()
+    {
+        var f = ACopyBesideTheRecordedPackage();
+        f.Msi.Registry.Holds(ProductAKey + @"\Net", ExpandSz("1", SetupFolder), Dword("2"));
+
+        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormOther, f);
     }
 
     [Theory]
@@ -2464,20 +2529,23 @@ public class DeclaredProductCheckTests
             : DeclaredProductInstalledCause.SourcesWouldNotRead, f);
     }
 
-    [Theory]
-    [InlineData(RegistryKeyPresence.Absent)]
-    [InlineData(RegistryKeyPresence.Unreadable)]
-    public void A_copy_is_kept_when_the_network_key_is_not_read_while_the_API_returned_an_entry(
-        RegistryKeyPresence presence)
+    [Fact]
+    public void A_copy_is_kept_when_the_network_key_will_not_read()
     {
         var f = ACopyBesideTheRecordedPackage();
-        f.Msi.Registry.Answers(ProductAKey + @"\Net", presence);
+        f.Msi.Registry.Answers(ProductAKey + @"\Net", RegistryKeyPresence.Unreadable);
 
-        // A key that is not there holds otherwise than the API answers, and one that will not
-        // read was not read.
-        AssertKeptFor(presence == RegistryKeyPresence.Absent
-            ? DeclaredProductInstalledCause.SourcesRegistryDiffers
-            : DeclaredProductInstalledCause.SourcesWouldNotRead, f);
+        AssertKeptFor(DeclaredProductInstalledCause.SourcesWouldNotRead, f);
+    }
+
+    [Fact]
+    public void A_copy_is_compared_with_the_API_s_entry_where_the_network_key_is_not_there()
+    {
+        // The key adds no folder, and the API's entry is compared all the same.
+        var f = ACopyBesideTheRecordedPackage();
+        f.Msi.Registry.Answers(ProductAKey + @"\Net", RegistryKeyPresence.Absent);
+
+        AssertLetThroughBesideAKeptCopy(f, SetupPackage);
     }
 
     [Fact]
@@ -2572,12 +2640,27 @@ public class DeclaredProductCheckTests
     }
 
     [Fact]
-    public void A_copy_is_kept_when_the_URL_key_holds_an_entry_the_API_did_not_return()
+    public void A_copy_is_kept_when_the_URL_key_holds_an_entry_the_API_did_not_return_that_is_no_web_address()
     {
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.Registry.Holds(ProductAKey + @"\URL", ExpandSz("2", "file:///C:/Windows/Installer/"));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f);
+        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormUrl, f);
+    }
+
+    [Theory]
+    [InlineData("https://example.com/setup/")]
+    [InlineData(null)]
+    public void A_URL_value_the_API_did_not_return_keeps_nothing_where_it_is_a_web_address_and_keeps_the_copy_otherwise(
+        string? text)
+    {
+        // Null is a value of a type other than a string. The web address is compared nowhere,
+        // and the rest of the list still is.
+        var f = ACopyBesideTheRecordedPackage();
+        f.Msi.Registry.Holds(ProductAKey + @"\URL", text is null ? Dword("2") : ExpandSz("2", text));
+
+        if (text is null) AssertKeptFor(DeclaredProductInstalledCause.SourcesFormUrl, f);
+        else AssertLetThroughBesideAKeptCopy(f, SetupPackage);
     }
 
     [Theory]
@@ -2663,8 +2746,9 @@ public class DeclaredProductCheckTests
     }
 
     [Fact]
-    public void A_copy_is_kept_when_the_registry_holds_a_web_address_used_last_otherwise_than_the_API_answers()
+    public void A_copy_is_let_through_when_the_registry_holds_a_web_address_used_last_other_than_the_API_s()
     {
+        // Neither web address names a folder, and the list is compared all the same.
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.ListProperty(ProductA, isPatch: false, null, MsiInstallContext.Machine,
             MsiInstallProperty.LastUsedType, "u");
@@ -2674,7 +2758,8 @@ public class DeclaredProductCheckTests
             Sz(MsiInstallProperty.PackageName, SetupName),
             ExpandSz(MsiInstallProperty.LastUsedSource, "u;1;http://elsewhere/setup/"));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f);
+        AssertLetThroughBesideAKeptCopy(f, SetupPackage);
+        Assert.DoesNotContain(f.Files.Reads, read => read.Contains("//", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -2870,16 +2955,34 @@ public class DeclaredProductCheckTests
     }
 
     [Theory]
-    [InlineData(@"n;1;C:\Windows\Installer\")]
-    [InlineData(@"u;1;D:\Setup\")]
-    [InlineData("n;1")]
-    [InlineData("n")]
-    [InlineData(null)]
-    public void A_copy_is_kept_when_the_registry_holds_the_source_used_last_otherwise_than_the_API_answers(
-        string? stored)
+    [InlineData(@"n;1;C:\Windows\Installer\", @"C:\Windows\Installer\setup.msi")]
+    [InlineData(@"m;2;D:\Other\", OtherPackage)]
+    [InlineData(@"n;1;D:\Odd;Name\", @"D:\Odd;Name\setup.msi")]
+    public void A_copy_is_compared_with_the_folder_the_registry_holds_as_the_source_used_last_beside_the_API_s(
+        string stored, string package)
+    {
+        // The API answers the fixture's own entry, of type "n", and the key another folder, a
+        // ';' in a folder included. The package there is the copy kept beside the candidate.
+        var f = ACopyBesideTheRecordedPackage();
+        f.Msi.Registry.Holds(ProductAKey,
+            Sz(MsiInstallProperty.PackageName, SetupName),
+            ExpandSz(MsiInstallProperty.LastUsedSource, stored));
+
+        AssertLetThroughBesideAKeptCopy(f, package);
+    }
+
+    [Theory]
+    [InlineData(@"u;1;D:\Setup\", DeclaredProductInstalledCause.SourcesFormUrl)]
+    [InlineData(@"x;1;D:\Setup\", DeclaredProductInstalledCause.SourcesFormOther)]
+    [InlineData(@"n;1;%TEMP%\Setup\", DeclaredProductInstalledCause.SourcesFormVariable)]
+    [InlineData("n;1", DeclaredProductInstalledCause.SourcesFormOther)]
+    [InlineData("n", DeclaredProductInstalledCause.SourcesFormOther)]
+    [InlineData(null, DeclaredProductInstalledCause.SourcesFormOther)]
+    public void A_copy_is_kept_when_the_registry_holds_a_source_used_last_that_is_no_folder_the_check_compares(
+        string? stored, DeclaredProductInstalledCause cause)
     {
         // The API answers the fixture's own entry, of type "n". Null is a value of a type
-        // other than a string.
+        // other than a string, and fewer than three parts hold no folder.
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.Registry.Holds(ProductAKey,
             Sz(MsiInstallProperty.PackageName, SetupName),
@@ -2887,26 +2990,26 @@ public class DeclaredProductCheckTests
                 ? Dword(MsiInstallProperty.LastUsedSource)
                 : ExpandSz(MsiInstallProperty.LastUsedSource, stored));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f);
+        AssertKeptFor(cause, f);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void A_copy_is_kept_when_the_registry_holds_no_source_used_last_while_the_API_answers_one(bool emptyValue)
+    public void A_copy_is_compared_with_the_API_s_source_used_last_where_the_registry_holds_none(bool emptyValue)
     {
-        // The API answers the fixture's own entry, which is on the list, so only what the
-        // key holds keeps the copy: no LastUsedSource value, or an empty one.
-        var f = ACopyBesideTheRecordedPackage();
+        // The API answers a folder off the list as the source used last, and the key holds no
+        // LastUsedSource value, or an empty one. The package in the API's folder is compared.
+        var f = ACopyWithTheSourceUsedLast(OtherFolder);
         f.Msi.Registry.Holds(ProductAKey, emptyValue
             ? new[] { Sz(MsiInstallProperty.PackageName, SetupName), ExpandSz(MsiInstallProperty.LastUsedSource, "") }
             : new[] { Sz(MsiInstallProperty.PackageName, SetupName) });
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f);
+        AssertLetThroughBesideAKeptCopy(f, OtherPackage);
     }
 
     [Fact]
-    public void A_copy_is_kept_when_the_registry_holds_a_source_used_last_the_API_answers_as_none()
+    public void A_copy_is_compared_with_the_registry_s_source_used_last_where_the_API_answers_none()
     {
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.ListProperty(ProductA, isPatch: false, null, MsiInstallContext.Machine,
@@ -2915,50 +3018,59 @@ public class DeclaredProductCheckTests
             MsiInstallProperty.LastUsedType, "");
         f.Msi.Registry.Holds(ProductAKey,
             Sz(MsiInstallProperty.PackageName, SetupName),
-            ExpandSz(MsiInstallProperty.LastUsedSource, "n;1;" + SetupFolder));
+            ExpandSz(MsiInstallProperty.LastUsedSource, "n;1;" + OtherFolder));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f);
+        AssertLetThroughBesideAKeptCopy(f, OtherPackage);
     }
+
+    /// <summary>The copy of product A in the Installer folder named as the fixture's package.</summary>
+    private const string CopyNamedAsThePackage = @"C:\Windows\Installer\setup.msi";
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void A_copy_is_kept_when_the_API_answers_a_media_package_path_the_media_key_does_not_hold(bool keyThere)
+    public void A_media_package_path_the_API_alone_answers_keeps_the_copy_named_as_the_package(bool keyThere)
     {
-        // The registry's Media key names none, or is not there, so only the API's answer keeps
-        // the copy.
+        // The registry's Media key names none, or is not there, and the API's answer names one,
+        // so the media search keeps the copy whose name the package could be, and lets the
+        // candidate, named otherwise, through.
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.ListProperty(ProductA, isPatch: false, null, MsiInstallContext.Machine,
             MsiInstallProperty.MediaPackagePath, "disk1");
         if (keyThere) f.Msi.Registry.Holds(ProductAKey + @"\Media", Sz("1", ";"));
         else f.Msi.Registry.Answers(ProductAKey + @"\Media", RegistryKeyPresence.Absent);
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f);
+        AssertLetThroughBesideAKeptCopy(f, null, DeclaredProductInstalledCause.ByName, CopyNamedAsThePackage);
     }
 
     [Fact]
-    public void A_copy_is_kept_when_the_media_key_holds_another_media_package_path_than_the_API_answers()
+    public void A_media_package_path_both_readings_name_in_other_text_keeps_the_copy_named_as_the_package()
     {
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.ListProperty(ProductA, isPatch: false, null, MsiInstallContext.Machine,
             MsiInstallProperty.MediaPackagePath, @"\disk1\");
         f.Msi.Registry.Holds(ProductAKey + @"\Media", Sz("1", ";"), Sz("MediaPackage", @"\disk2\"));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f);
+        AssertLetThroughBesideAKeptCopy(f, null, DeclaredProductInstalledCause.ByName, CopyNamedAsThePackage);
     }
 
-    [Theory]
-    [InlineData("disk1")]
-    [InlineData(null)]
-    public void A_copy_is_kept_when_the_media_key_holds_a_media_package_path(string? text)
+    [Fact]
+    public void A_media_package_path_the_media_key_alone_holds_keeps_the_copy_named_as_the_package()
     {
-        // The API answers none, so only the registry's value keeps the copy. Null is a
-        // value of a type other than a string.
+        // The API answers none, and the registry's value names one.
         var f = ACopyBesideTheRecordedPackage();
-        f.Msi.Registry.Holds(ProductAKey + @"\Media",
-            Sz("1", ";"), text is null ? Dword("MediaPackage") : Sz("MediaPackage", text));
+        f.Msi.Registry.Holds(ProductAKey + @"\Media", Sz("1", ";"), Sz("MediaPackage", "disk1"));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f);
+        AssertLetThroughBesideAKeptCopy(f, null, DeclaredProductInstalledCause.ByName, CopyNamedAsThePackage);
+    }
+
+    [Fact]
+    public void A_copy_is_kept_when_the_media_key_holds_a_media_package_path_that_is_not_a_string()
+    {
+        var f = ACopyBesideTheRecordedPackage();
+        f.Msi.Registry.Holds(ProductAKey + @"\Media", Sz("1", ";"), Dword("MediaPackage"));
+
+        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormMedia, f);
     }
 
     [Fact]
@@ -3826,11 +3938,12 @@ public class DeclaredProductCheckTests
     [InlineData(RegistryKeyPresence.Unreadable)]
     public void A_copy_is_kept_when_the_InstallProperties_key_is_not_read(RegistryKeyPresence presence)
     {
+        // The package code the installation records does not read, so a key that is not there
+        // is not taken as one holding no InstallSource, and one that will not read was not read.
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.Registry.Answers(ProductAProperties, presence);
+        f.Msi.PackageCodeAnswers(ProductA, null, MsiInstallContext.Machine, MsiError.UnknownProperty);
 
-        // A key that is not there holds otherwise than the API answers, and one that will not
-        // read was not read.
         AssertKeptFor(presence == RegistryKeyPresence.Absent
             ? DeclaredProductInstalledCause.SourcesRegistryDiffers
             : DeclaredProductInstalledCause.SourcesWouldNotRead, f);
@@ -3841,35 +3954,50 @@ public class DeclaredProductCheckTests
     [InlineData(@"d:\setup\")]
     [InlineData(@"D:\Setup")]
     [InlineData("")]
-    public void A_copy_is_kept_when_the_InstallProperties_key_holds_another_InstallSource(string stored)
+    public void A_copy_is_compared_with_the_InstallSource_the_InstallProperties_key_holds_beside_the_API_s(string stored)
     {
-        // The API answers the fixture's own folder.
+        // The API answers the fixture's own folder, and the key another or none. The package
+        // in each folder named is compared.
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.Registry.Holds(ProductAProperties, Sz(MsiInstallProperty.InstallSource, stored));
+        var package = stored.Length == 0 ? SetupPackage : (stored.EndsWith('\\') ? stored : stored + @"\") + SetupName;
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f);
+        AssertLetThroughBesideAKeptCopy(f, package);
+        Assert.Contains(package, f.Files.Reads);
     }
 
     [Fact]
-    public void A_copy_is_kept_when_the_InstallProperties_key_holds_no_InstallSource_while_the_API_answers_one()
+    public void A_copy_is_compared_with_the_API_s_InstallSource_where_the_InstallProperties_key_holds_none()
     {
         var f = ACopyBesideTheRecordedPackage();
+        f.Msi.RecordsInstallSource(ProductA, null, MsiInstallContext.Machine, OtherFolder);
         f.Msi.Registry.Holds(ProductAProperties);
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f);
+        AssertLetThroughBesideAKeptCopy(f, OtherPackage);
     }
 
     [Theory]
-    [InlineData(SetupFolder)]
+    [InlineData(OtherFolder)]
     [InlineData("http://localhost/setup/")]
-    public void A_copy_is_kept_when_the_InstallProperties_key_holds_the_InstallSource_as_a_REG_EXPAND_SZ(string folder)
+    public void A_copy_is_compared_with_an_InstallSource_the_InstallProperties_key_holds_as_a_REG_EXPAND_SZ_with_no_variable(
+        string folder)
     {
-        // The API's own text, so only the type keeps the copy.
+        // Expansion leaves text holding no '%' as it stands, so the key's text is the folder,
+        // and a web address names none.
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.RecordsInstallSource(ProductA, null, MsiInstallContext.Machine, folder);
         f.Msi.Registry.Holds(ProductAProperties, ExpandSz(MsiInstallProperty.InstallSource, folder));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f);
+        AssertLetThroughBesideAKeptCopy(f, folder == OtherFolder ? OtherPackage : SetupPackage);
+    }
+
+    [Fact]
+    public void A_copy_is_kept_when_the_InstallProperties_key_holds_the_InstallSource_as_a_REG_EXPAND_SZ_naming_a_variable()
+    {
+        var f = ACopyBesideTheRecordedPackage();
+        f.Msi.Registry.Holds(ProductAProperties, ExpandSz(MsiInstallProperty.InstallSource, @"%SystemDrive%\Setup\"));
+
+        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormOther, f);
     }
 
     [Theory]
@@ -3891,17 +4019,17 @@ public class DeclaredProductCheckTests
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.Registry.Holds(ProductAProperties, Dword(MsiInstallProperty.InstallSource));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f);
+        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormOther, f);
     }
 
     [Fact]
-    public void A_copy_is_kept_when_the_InstallProperties_key_holds_an_InstallSource_the_API_answers_as_none()
+    public void A_copy_is_compared_with_the_InstallSource_the_InstallProperties_key_holds_where_the_API_answers_none()
     {
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.InstallSourceAnswers(ProductA, null, MsiInstallContext.Machine, MsiError.UnknownProperty);
-        f.Msi.Registry.Holds(ProductAProperties, Sz(MsiInstallProperty.InstallSource, SetupFolder));
+        f.Msi.Registry.Holds(ProductAProperties, Sz(MsiInstallProperty.InstallSource, OtherFolder));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f);
+        AssertLetThroughBesideAKeptCopy(f, OtherPackage);
     }
 
     [Theory]
@@ -3936,6 +4064,639 @@ public class DeclaredProductCheckTests
         f.Files.Answers(package, FileIdentityRead.NamesNothing);
 
         AssertKeptFor(DeclaredProductInstalledCause.SourcesFormOther, f);
+    }
+
+    // ---- Both readings of a source list, carried together ----
+    //
+    // Where the API and the registry hold a program's sources differently, every folder and
+    // every package name either reading gives is compared. Each test below sets up one shape
+    // only the registry reading names, or one that keeps the copy whichever reading holds it.
+
+    [Fact]
+    public void A_copy_is_kept_where_a_network_value_whose_name_is_not_a_number_holds_the_folder_its_package_is_in()
+    {
+        const string OtherCopy = @"C:\Windows\Installer\other.msi";
+        var f = ACopyBesideTheRecordedPackage();
+        f.Msi.Registry.Holds(ProductAKey + @"\Net", ExpandSz("1", SetupFolder), ExpandSz("x", OtherFolder));
+        f.Files.Opens(OtherPackage, 1);
+        f.Packages.Declares(OtherCopy, ProductA);
+        f.Files.Opens(OtherCopy, 8);
+        f.Disk.AddFile(OtherCopy, new MockFileData(new byte[100]));
+
+        var screening = ScriptedCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry)
+            .Screen([Package(Candidate), Package(OtherCopy)], [], [], default, null, InInstallerFolder);
+
+        Assert.Equal(
+            new[] { DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile },
+            screening.Outcomes);
+        Assert.Equal(new[] { DeclaredProductInstalledCause.IsAtItsSources, DeclaredProductInstalledCause.None },
+            screening.InstalledCauses);
+    }
+
+    [Fact]
+    public void A_copy_named_as_the_package_in_a_network_folder_the_key_holds_past_a_gap_is_kept_by_its_name()
+    {
+        // The package name is the candidate's own, and the folder on the share is the third
+        // value of the network key with no second, which the API's walk does not reach. The
+        // package there does not open, so the candidate it could be is kept, and a copy named
+        // otherwise is let through without it being read.
+        const string NamedOtherwise = @"C:\Windows\Installer\other.msi";
+        var f = ACopyBesideTheRecordedPackage();
+        f.Msi.RecordsSources(ProductA, null, MsiInstallContext.Machine, CandidateName, SetupFolder);
+        f.Files.Answers(SetupFolder + CandidateName, FileIdentityRead.NamesNothing);
+        f.Msi.Registry.Holds(ProductAKey + @"\Net", ExpandSz("1", SetupFolder), ExpandSz("3", NasFolder));
+        f.Files.Answers(NasFolder + CandidateName, FileIdentityRead.OpenRefused);
+        f.Packages.Declares(NamedOtherwise, ProductA);
+        f.Files.Opens(NamedOtherwise, 8);
+        f.Disk.AddFile(NamedOtherwise, new MockFileData(new byte[100]));
+
+        var screening = CheckBesideASource(f)
+            .Screen([Package(Candidate), Package(NamedOtherwise)], [], [], default, null, InInstallerFolder);
+
+        Assert.Equal(
+            new[] { DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile },
+            screening.Outcomes);
+        Assert.Equal(new[] { DeclaredProductInstalledCause.ByName, DeclaredProductInstalledCause.None },
+            screening.InstalledCauses);
+    }
+
+    [Fact]
+    public void A_copy_is_kept_when_a_network_value_the_API_does_not_return_names_a_variable()
+    {
+        var f = ACopyBesideTheRecordedPackage();
+        f.Msi.Registry.Holds(ProductAKey + @"\Net", ExpandSz("1", SetupFolder), ExpandSz("2", @"%SystemDrive%\Setup\"));
+
+        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormVariable, f);
+    }
+
+    /// <summary>
+    /// <see cref="ACopyBesideTheRecordedPackage"/> with product A's installation listed, recording
+    /// no cached package, with no <c>InstallProperties</c> key, and its record answering with
+    /// <see cref="OrdinaryRecordedPackageCode"/> and the InstanceType given, both through the API
+    /// and in its product key. The copy carries <see cref="AnotherPackageCode"/>.
+    /// </summary>
+    private static (ScriptedPackageIdentities Packages, ScriptedMsiProducts Msi,
+        ScriptedFileIdentities Files, MockFileSystem Disk) ACopyBesideAnInstallationWithNoInstallPropertiesKey(
+        string instanceType = "0")
+    {
+        var f = ACopyBesideTheRecordedPackage();
+        f.Msi.RecordsPackage(ProductA, null, MsiInstallContext.Machine, string.Empty);
+        f.Msi.Registry.Answers(ProductAProperties, RegistryKeyPresence.Absent);
+        f.Msi.AnswersItsOwnRecord(ProductA, null, MsiInstallContext.Machine, instanceType);
+        f.Packages.CarriesPackageCode(Candidate, AnotherPackageCode);
+        return f;
+    }
+
+    /// <summary>Product A's one installation, per machine, as the scan lists it.</summary>
+    private static readonly ListedInstallation[] ProductAListed =
+        [new ListedInstallation(ProductA, null, (int)MsiInstallContext.Machine, false)];
+
+    /// <summary>
+    /// Screens <see cref="Candidate"/> beside <see cref="KeptCopy"/>, a copy of product A carrying
+    /// <paramref name="keptCopysCode"/>, with <paramref name="listed"/> as the scan's list, and
+    /// returns the two verdicts and causes.
+    /// </summary>
+    private static (DeclaredProductOutcome, DeclaredProductInstalledCause)[] ScreenBesideACopyCarrying(
+        (ScriptedPackageIdentities Packages, ScriptedMsiProducts Msi,
+            ScriptedFileIdentities Files, MockFileSystem Disk) f,
+        string? keptCopysCode,
+        IReadOnlyList<ListedInstallation> listed)
+    {
+        f.Packages.Declares(KeptCopy, ProductA);
+        f.Packages.CarriesPackageCode(KeptCopy, keptCopysCode);
+        f.Files.Opens(KeptCopy, 7);
+        f.Disk.AddFile(KeptCopy, new MockFileData(new byte[100]));
+
+        var screening = ScriptedCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry)
+            .Screen([Package(Candidate), Package(KeptCopy)], listed, [], default, null, InInstallerFolder);
+        return screening.Outcomes.Zip(screening.InstalledCauses, (outcome, cause) => (outcome, cause)).ToArray();
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("1")]
+    public void An_installation_with_no_InstallProperties_key_keeps_the_copy_carrying_its_recorded_package_code_alone(
+        string instanceType)
+    {
+        // Its recorded package code reads through the API and from its product key, so the
+        // absent key is read as holding no InstallSource and its sources are compared. Its lost
+        // cached package carries that code, and the copy carrying it is kept, an ordinary
+        // installation by its record and one of another InstanceType once its sources release it.
+        var f = ACopyBesideAnInstallationWithNoInstallPropertiesKey(instanceType);
+
+        Assert.Equal(
+            new[]
+            {
+                (DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile, DeclaredProductInstalledCause.None),
+                (DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductInstalledCause.UndeclaredPackageCodeIsIt),
+            },
+            ScreenBesideACopyCarrying(f, OrdinaryRecordedPackageCode, ProductAListed));
+        Assert.Contains(SetupPackage, f.Files.Reads);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void An_installation_with_no_InstallProperties_key_keeps_every_copy_where_its_recorded_package_code_does_not_read(
+        bool throughTheApi)
+    {
+        // The API answers no package code, or the product key holds none.
+        var f = ACopyBesideAnInstallationWithNoInstallPropertiesKey();
+        if (throughTheApi) f.Msi.PackageCodeAnswers(ProductA, null, MsiInstallContext.Machine, MsiError.UnknownProperty);
+        else f.Msi.Registry.Holds(ProductAPublishedKey);
+
+        Assert.All(
+            ScreenBesideACopyCarrying(f, AnotherPackageCode, ProductAListed),
+            verdict => Assert.Equal(
+                (DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductInstalledCause.SourcesRegistryDiffers),
+                verdict));
+    }
+
+    [Fact]
+    public void A_copy_is_let_through_beside_an_installation_whose_InstallProperties_key_holds_nothing()
+    {
+        // The key is there and holds no value, so it names no InstallSource, and the API's is
+        // compared.
+        var f = ACopyBesideTheRecordedPackage();
+        f.Msi.Registry.Holds(ProductAProperties);
+
+        AssertLetThroughBesideAKeptCopy(f, SetupPackage);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_registration_with_no_package_to_open_keeps_the_copy_carrying_its_recorded_package_code(bool listed)
+    {
+        // Office's feature registration, answering with a package code through the API and in its
+        // product key. Its lost cached package carries the code, and only that copy is kept, whether
+        // the registration is found through the scan's list or answers for the copy's own code.
+        var f = ACopyBesideOfficesFeatureRegistration();
+        f.Msi.PackageCodeAnswers(OfficeFeatures, null, MsiInstallContext.Machine, MsiError.Success,
+            OrdinaryRecordedPackageCode);
+        const string Carrying = @"C:\Windows\Installer\kept.msi";
+        f.Packages.Declares(Carrying, listed ? ProductA : OfficeFeatures);
+        f.Packages.CarriesPackageCode(Carrying, OrdinaryRecordedPackageCode);
+        f.Files.Opens(Carrying, 7);
+        f.Disk.AddFile(Carrying, new MockFileData(new byte[100]));
+        if (!listed)
+        {
+            f.Packages.Declares(Candidate, OfficeFeatures);
+            f.Msi.Installed(OfficeFeatures);
+        }
+
+        var screening = ScriptedCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry, TheOwner)
+            .Screen([Package(Candidate), Package(Carrying)], listed ? f.Listed : [], [], default, null, InInstallerFolder);
+
+        Assert.Equal(
+            new[]
+            {
+                listed ? DeclaredProductOutcome.DeclaredProductNotInstalled : DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile,
+                DeclaredProductOutcome.DeclaredProductInstalled,
+            },
+            screening.Outcomes);
+        Assert.Equal(DeclaredProductInstalledCause.UndeclaredPackageCodeIsIt, screening.InstalledCauses[1]);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_registration_with_no_package_to_open_keeps_every_copy_where_its_recorded_package_code_does_not_read(
+        bool listed)
+    {
+        // The API's read fails, so nothing says which copy is its lost cached package. A record
+        // that holds no package code at all keeps nothing (Offices_feature_registration_keeps_nothing).
+        var f = ACopyBesideOfficesFeatureRegistration();
+        f.Msi.PackageCodeAnswers(OfficeFeatures, null, MsiInstallContext.Machine, MsiError.AccessDenied);
+        if (!listed)
+        {
+            f.Packages.Declares(Candidate, OfficeFeatures);
+            f.Msi.Installed(OfficeFeatures);
+        }
+
+        var recorded = new List<string>();
+
+        var screening = ScriptedCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry, TheOwner)
+            .Screen([Package(Candidate)], listed ? f.Listed : [], [], default, (_, cause) => recorded.Add(cause),
+                InInstallerFolder);
+
+        Assert.Equal(
+            listed
+                ? (DeclaredProductOutcome.SecondCopyUnestablished, DeclaredProductInstalledCause.None)
+                : (DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductInstalledCause.MissingPackageCodeUnread),
+            (screening.Outcomes[0], screening.InstalledCauses[0]));
+        if (listed)
+            Assert.Equal(
+                new[] { DeclaredProductCheck.NoPackageToOpenLinksCause + DeclaredProductCheck.NoPackageToOpenDetail },
+                recorded);
+    }
+
+    [Fact]
+    public void A_registration_with_no_package_to_open_keeps_every_copy_where_its_two_package_codes_do_not_both_read()
+    {
+        // The API answers a package code and the product key holds one that is no GUID.
+        var f = ACopyBesideOfficesFeatureRegistration();
+        f.Msi.PackageCodeAnswers(OfficeFeatures, null, MsiInstallContext.Machine, MsiError.Success,
+            OrdinaryRecordedPackageCode);
+        f.Msi.Registry.Holds(@"SOFTWARE\Classes\Installer\Products\99E80CA9B0328E74791254777B1F42AE",
+            Sz(MsiInstallProperty.PackageCode, "not a code"));
+
+        var screening = ScriptedCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry, TheOwner)
+            .Screen([Package(Candidate)], f.Listed, [], default, null, InInstallerFolder);
+
+        Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished, screening.Outcomes[0]);
+    }
+
+    // ---- The package code, where a program's sources do not settle ----
+    //
+    // Windows Installer takes a file at a source of an installation with no patch registered
+    // only where it carries the package code the installation records. So where the sources do
+    // not settle, a copy carrying another code is let through from that hold alone, and goes on
+    // to every other comparison. Each fixture refuses the sources for one reason, records a
+    // package code that reads and registers no patch.
+
+    /// <summary>The key one per-machine installation of <paramref name="code"/> registers its patches under, as subkeys.</summary>
+    private static string UserDataPatchesKey(string code) =>
+        @"SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\"
+        + ScriptedMsiProducts.PackedForTheFake(code) + @"\Patches";
+
+    /// <summary>The <c>Patches</c> key of the key <paramref name="code"/> is published under per machine.</summary>
+    private static string PublishedPatchesKey(string code) =>
+        @"SOFTWARE\Classes\Installer\Products\" + ScriptedMsiProducts.PackedForTheFake(code) + @"\Patches";
+
+    /// <summary>
+    /// Scripts the per-machine installation of <paramref name="code"/> with no patch registered:
+    /// its patch enumeration ends at the first index, and neither <c>Patches</c> key is there.
+    /// </summary>
+    private static void HoldsNoPatchFor(ScriptedMsiProducts msi, string code)
+    {
+        msi.InstallationsPatchesAnswer(code, null, MsiInstallContext.Machine, MsiError.NoMoreItems);
+        msi.Registry.AnswersSubKeys(UserDataPatchesKey(code), RegistryKeyPresence.Absent);
+        msi.Registry.Answers(PublishedPatchesKey(code), RegistryKeyPresence.Absent);
+    }
+
+    /// <summary>
+    /// <see cref="ACopyBesideTheRecordedPackage"/> with product A's sources refused for
+    /// <paramref name="shape"/>, its installation recording <see cref="OrdinaryRecordedPackageCode"/>,
+    /// which its cached package carries as well, and no patch registered. The copy carries
+    /// <see cref="AnotherPackageCode"/>. The cause the sources are refused for is returned.
+    /// </summary>
+    private static DeclaredProductInstalledCause RefuseTheSources(
+        (ScriptedPackageIdentities Packages, ScriptedMsiProducts Msi,
+            ScriptedFileIdentities Files, MockFileSystem Disk) f,
+        string shape)
+    {
+        f.Msi.AnswersItsOwnRecord(ProductA, null, MsiInstallContext.Machine);
+        HoldsNoPatchFor(f.Msi, ProductA);
+        f.Packages.CarriesPackageCode(Recorded, OrdinaryRecordedPackageCode);
+        f.Packages.CarriesPackageCode(Candidate, AnotherPackageCode);
+        var usedLast = ExpandSz(MsiInstallProperty.LastUsedSource, "n;1;" + SetupFolder);
+        switch (shape)
+        {
+            case "package name a REG_EXPAND_SZ":
+                f.Msi.Registry.Holds(ProductAKey, ExpandSz(MsiInstallProperty.PackageName, SetupName), usedLast);
+                return DeclaredProductInstalledCause.SourcesFormPackageName;
+            case "no package name":
+                f.Msi.Registry.Holds(ProductAKey, usedLast);
+                return DeclaredProductInstalledCause.SourcesFormPackageName;
+            case "package name a REG_DWORD":
+                f.Msi.Registry.Holds(ProductAKey, Dword(MsiInstallProperty.PackageName), usedLast);
+                return DeclaredProductInstalledCause.SourcesFormPackageName;
+            case "InstallSource a REG_DWORD":
+                f.Msi.Registry.Holds(ProductAProperties, Dword(MsiInstallProperty.InstallSource));
+                return DeclaredProductInstalledCause.SourcesFormOther;
+            case "a network value naming a variable":
+                f.Msi.Registry.Holds(ProductAKey + @"\Net", ExpandSz("1", SetupFolder), ExpandSz("2", @"%TEMP%\Setup\"));
+                return DeclaredProductInstalledCause.SourcesFormVariable;
+            case "a URL that is no web address":
+                f.Msi.RecordsUrls(ProductA, isPatch: false, null, MsiInstallContext.Machine, "ftp://server/setup/");
+                return DeclaredProductInstalledCause.SourcesFormUrl;
+            case "a media package path that is not a string":
+                f.Msi.Registry.Holds(ProductAKey + @"\Media", Sz("1", ";"), Dword("MediaPackage"));
+                return DeclaredProductInstalledCause.SourcesFormMedia;
+            case "no SourceList key":
+                f.Msi.Registry.Answers(ProductAKey, RegistryKeyPresence.Absent);
+                return DeclaredProductInstalledCause.SourcesRegistryDiffers;
+            case "a package that will not identify":
+                f.Files.Answers(SetupPackage, FileIdentityRead.OpenRefused);
+                return DeclaredProductInstalledCause.SourcePackageNotRuledOut;
+            case "nothing else":
+                return DeclaredProductInstalledCause.None;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(shape), shape, null);
+        }
+    }
+
+    [Theory]
+    [InlineData("package name a REG_EXPAND_SZ")]
+    [InlineData("no package name")]
+    [InlineData("package name a REG_DWORD")]
+    [InlineData("InstallSource a REG_DWORD")]
+    [InlineData("a network value naming a variable")]
+    [InlineData("a URL that is no web address")]
+    [InlineData("a media package path that is not a string")]
+    [InlineData("no SourceList key")]
+    [InlineData("a package that will not identify")]
+    public void Where_the_sources_do_not_settle_a_copy_carrying_another_package_code_is_let_through_and_one_carrying_the_recorded_code_is_kept(
+        string shape)
+    {
+        var f = ACopyBesideTheRecordedPackage();
+        var cause = RefuseTheSources(f, shape);
+
+        Assert.Equal(
+            new[]
+            {
+                (DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile, DeclaredProductInstalledCause.None),
+                (DeclaredProductOutcome.DeclaredProductInstalled, cause),
+            },
+            ScreenBesideACopyCarrying(f, OrdinaryRecordedPackageCode, []));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Where_the_sources_do_not_settle_a_copy_whose_package_code_does_not_read_is_kept_unless_it_has_no_Revision_Number(
+        bool noRevisionNumber)
+    {
+        var f = ACopyBesideTheRecordedPackage();
+        RefuseTheSources(f, "package name a REG_EXPAND_SZ");
+        f.Packages.CarriesPackageCode(Candidate, null);
+        if (noRevisionNumber) f.Packages.HasNoRevisionNumber(Candidate);
+
+        if (noRevisionNumber) Assert.Equal(DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile, ScreenTheCopy(f));
+        else AssertKeptFor(DeclaredProductInstalledCause.SourcesFormPackageName, f);
+    }
+
+    [Fact]
+    public void Where_the_sources_do_not_settle_a_copy_carrying_the_package_code_its_cached_package_carries_is_kept()
+    {
+        // The cached package carries another code than the record holds, and both are kept.
+        const string CachedCode = "{CAC4ED00-0000-0000-0000-00000000C0DE}";
+        var f = ACopyBesideTheRecordedPackage();
+        RefuseTheSources(f, "package name a REG_EXPAND_SZ");
+        f.Packages.CarriesPackageCode(Recorded, CachedCode);
+
+        Assert.Equal(
+            new[]
+            {
+                (DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile, DeclaredProductInstalledCause.None),
+                (DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductInstalledCause.SourcesFormPackageName),
+            },
+            ScreenBesideACopyCarrying(f, CachedCode, []));
+    }
+
+    [Fact]
+    public void Where_the_sources_do_not_settle_every_copy_is_kept_while_any_installation_s_recorded_package_code_does_not_read()
+    {
+        // Two installations of product A, the second per user in the account the check runs as,
+        // whose record holds no package code that reads, though it has no patch registered.
+        var f = ACopyBesideAPerUserUnmanagedInstallation();
+        RefuseTheSources(f, "package name a REG_EXPAND_SZ");
+        f.Msi.PackageCodeAnswers(ProductA, UserSid, MsiInstallContext.UserUnmanaged, MsiError.UnknownProperty);
+        f.Msi.InstallationsPatchesAnswer(ProductA, UserSid, MsiInstallContext.UserUnmanaged, MsiError.NoMoreItems);
+        f.Msi.Registry.AnswersSubKeys(
+            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\" + UserSid + @"\Products\"
+            + ScriptedMsiProducts.PackedForTheFake(ProductA) + @"\Patches", RegistryKeyPresence.Absent);
+        f.Msi.Registry.Answers(ScriptedSourceListRegistry.InHive(UserSid,
+            @"Software\Microsoft\Installer\Products\" + ScriptedMsiProducts.PackedForTheFake(ProductA) + @"\Patches"),
+            RegistryKeyPresence.Absent);
+
+        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormPackageName, f, runningAccount: new Account(UserSid));
+        Assert.Contains((MsiInstallProperty.PackageCode, ProductA, (string?)UserSid, MsiInstallContext.UserUnmanaged),
+            f.Msi.RecordReads);
+    }
+
+    /// <summary>The ways a patch registered for product A's installation can show, each of which keeps every copy.</summary>
+    public enum PatchShape
+    {
+        ApiAnswersAPatch,
+        ApiAnswersAnErrorEveryTime,
+        UserDataKeyHasASubkey,
+        UserDataKeyWillNotRead,
+        PublishedKeyHoldsValuesAndNoSubkey,
+        PublishedKeyHasASubkey,
+        PublishedKeyWillNotRead,
+        PublishedKeysSubkeysWillNotRead,
+    }
+
+    [Theory]
+    [InlineData(PatchShape.ApiAnswersAPatch)]
+    [InlineData(PatchShape.ApiAnswersAnErrorEveryTime)]
+    [InlineData(PatchShape.UserDataKeyHasASubkey)]
+    [InlineData(PatchShape.UserDataKeyWillNotRead)]
+    [InlineData(PatchShape.PublishedKeyHoldsValuesAndNoSubkey)]
+    [InlineData(PatchShape.PublishedKeyHasASubkey)]
+    [InlineData(PatchShape.PublishedKeyWillNotRead)]
+    [InlineData(PatchShape.PublishedKeysSubkeysWillNotRead)]
+    public void Where_the_sources_do_not_settle_every_copy_is_kept_while_a_patch_may_be_registered(PatchShape shape)
+    {
+        // The published key holding values and no subkey is how a patched program's product key
+        // reads: a value named by the packed patch code and a Patches string list.
+        const string PackedPatch = "0A1B2C3D4E5F60718293A4B5C6D7E8F9";
+        var f = ACopyBesideTheRecordedPackage();
+        RefuseTheSources(f, "package name a REG_EXPAND_SZ");
+        switch (shape)
+        {
+            case PatchShape.ApiAnswersAPatch:
+                f.Msi.InstallationsPatchesAnswer(ProductA, null, MsiInstallContext.Machine, MsiError.Success);
+                break;
+            case PatchShape.ApiAnswersAnErrorEveryTime:
+                f.Msi.InstallationsPatchesAnswer(ProductA, null, MsiInstallContext.Machine, MsiError.AccessDenied);
+                break;
+            case PatchShape.UserDataKeyHasASubkey:
+                f.Msi.Registry.HoldsSubKeys(UserDataPatchesKey(ProductA), PackedPatch);
+                break;
+            case PatchShape.UserDataKeyWillNotRead:
+                f.Msi.Registry.AnswersSubKeys(UserDataPatchesKey(ProductA), RegistryKeyPresence.Unreadable);
+                break;
+            case PatchShape.PublishedKeyHoldsValuesAndNoSubkey:
+                f.Msi.Registry.AnswersSubKeys(UserDataPatchesKey(ProductA), RegistryKeyPresence.Present);
+                f.Msi.Registry.HoldsSubKeys(UserDataPatchesKey(ProductA));
+                f.Msi.Registry.Holds(PublishedPatchesKey(ProductA),
+                    Sz(PackedPatch, ""), new RegistryValue("Patches", RegistryValueKind.MultiString, null));
+                f.Msi.Registry.HoldsSubKeys(PublishedPatchesKey(ProductA));
+                break;
+            case PatchShape.PublishedKeyHasASubkey:
+                f.Msi.Registry.Holds(PublishedPatchesKey(ProductA));
+                f.Msi.Registry.HoldsSubKeys(PublishedPatchesKey(ProductA), PackedPatch);
+                break;
+            case PatchShape.PublishedKeyWillNotRead:
+                f.Msi.Registry.Answers(PublishedPatchesKey(ProductA), RegistryKeyPresence.Unreadable);
+                break;
+            case PatchShape.PublishedKeysSubkeysWillNotRead:
+                f.Msi.Registry.Holds(PublishedPatchesKey(ProductA));
+                f.Msi.Registry.AnswersSubKeys(PublishedPatchesKey(ProductA), RegistryKeyPresence.Unreadable);
+                break;
+        }
+
+        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormPackageName, f);
+    }
+
+    [Fact]
+    public void Where_the_sources_do_not_settle_a_patch_enumeration_that_answers_an_error_once_is_asked_again()
+    {
+        // The second ask answers that there is no patch, and both Patches keys are there with
+        // nothing in them.
+        var f = ACopyBesideTheRecordedPackage();
+        RefuseTheSources(f, "package name a REG_EXPAND_SZ");
+        f.Msi.InstallationsPatchesAnswer(ProductA, null, MsiInstallContext.Machine, MsiError.AccessDenied, MsiError.NoMoreItems);
+        f.Msi.Registry.HoldsSubKeys(UserDataPatchesKey(ProductA));
+        f.Msi.Registry.Holds(PublishedPatchesKey(ProductA));
+        f.Msi.Registry.HoldsSubKeys(PublishedPatchesKey(ProductA));
+
+        Assert.Equal(DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile, ScreenTheCopy(f));
+        Assert.Equal(2, f.Msi.InstallationPatchAsks.Count);
+        Assert.Contains(PublishedPatchesKey(ProductA), f.Msi.Registry.SubKeyReads);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Where_the_sources_do_not_settle_the_package_codes_stand_in_for_them_only_where_the_system_keeps_no_per_user_list(
+        bool systemsListThere)
+    {
+        // The per-machine installation's own list refuses, so S-1-5-18's own per-user list of the
+        // code, read after it, is not read, and the per-user installation it belongs to records a
+        // package code and patches the codes read here do not cover.
+        var f = ACopyBesideTheRecordedPackage();
+        var cause = RefuseTheSources(f, "package name a REG_EXPAND_SZ");
+        if (systemsListThere)
+        {
+            f.Msi.Registry.Holds(SystemsOwnListOfA, Sz(MsiInstallProperty.PackageName, "a.msi"));
+            foreach (var key in new[] { "Net", "URL", "Media" })
+                f.Msi.Registry.Answers(SystemsOwnListOfA + @"\" + key, RegistryKeyPresence.Absent);
+        }
+
+        if (systemsListThere) AssertKeptFor(cause, f);
+        else Assert.Equal(DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile, ScreenTheCopy(f));
+        Assert.Contains(SystemsOwnListOfA, f.Msi.Registry.Reads);
+    }
+
+    [Fact]
+    public void Where_the_systems_own_per_user_source_list_does_not_settle_every_copy_is_kept_whatever_its_package_code()
+    {
+        // That installation has a product key and a recorded package code of its own, which are
+        // not read.
+        var f = ACopyBesideTheRecordedPackage();
+        RefuseTheSources(f, "nothing else");
+        f.Msi.Registry.Holds(SystemsOwnListOfA, Sz(MsiInstallProperty.PackageName, "a.msi"));
+        f.Msi.Registry.Holds(SystemsOwnListOfA + @"\Net", ExpandSz("1", @"%SystemRoot%\Installer\"));
+
+        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormOther, f);
+    }
+
+    [Theory]
+    [InlineData("a network key that will not read")]
+    [InlineData("another account's per-user unmanaged installation")]
+    [InlineData("an InstallProperties key holding a cached package")]
+    public void Where_the_sources_did_not_answer_every_copy_is_kept_whatever_its_package_code(string shape)
+    {
+        var f = shape == "another account's per-user unmanaged installation"
+            ? ACopyBesideAPerUserUnmanagedInstallation()
+            : ACopyBesideTheRecordedPackage();
+        RefuseTheSources(f, "nothing else");
+        var cause = DeclaredProductInstalledCause.SourcesWouldNotRead;
+        switch (shape)
+        {
+            case "a network key that will not read":
+                f.Msi.Registry.Answers(ProductAKey + @"\Net", RegistryKeyPresence.Unreadable);
+                break;
+            case "another account's per-user unmanaged installation":
+                // Its record is not read either, so no package code of its stands in for its
+                // sources.
+                cause = DeclaredProductInstalledCause.SourcesPerUserUnmanaged;
+                break;
+            default:
+                f.Msi.RecordsPackage(ProductA, null, MsiInstallContext.Machine, string.Empty);
+                PropertiesShow(f.Msi.Registry, ProductAProperties, PropertiesFault.HoldsACachedPackage);
+                cause = DeclaredProductInstalledCause.NoneRecordedRegistryDisagrees;
+                break;
+        }
+
+        AssertKeptFor(cause, f);
+    }
+
+    [Fact]
+    public void A_copy_let_through_where_the_sources_do_not_settle_is_kept_where_a_second_copy_caches_it()
+    {
+        // Product A's sources do not settle and the copy carries another code, so that hold lets
+        // it through. The second copy's cached package is the copy, and that keeps it.
+        var f = AMarkedSecondCopy();
+        AlsoInstallProductA(f);
+        var withoutTheList = (f.Packages, f.Msi, f.Files, f.Disk);
+        RefuseTheSources(withoutTheList, "package name a REG_EXPAND_SZ");
+        f.Files.Opens(Candidate, 2);
+
+        var screening = ScreeningBesideTheSecondCopy(f);
+
+        Assert.Equal((DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductInstalledCause.IsAnotherCachedPackage),
+            (screening.Outcomes[0], screening.InstalledCauses[0]));
+    }
+
+    [Fact]
+    public void Where_one_installation_s_sources_do_not_settle_a_copy_is_still_compared_with_what_the_others_open()
+    {
+        // The per-machine installation's sources are refused; the per-user one's are read, and
+        // its source folder holds the copy kept beside the candidate. Its cached package is
+        // another file, and the candidate carries neither installation's code.
+        var f = ACopyBesideAPerUserUnmanagedInstallation();
+        RefuseTheSources(f, "package name a REG_EXPAND_SZ");
+        const string UsersFolder = @"D:\UsersSetup\";
+        f.Msi.RecordsSources(ProductA, UserSid, MsiInstallContext.UserUnmanaged, SetupName, UsersFolder);
+        f.Msi.PackageCodeAnswers(ProductA, UserSid, MsiInstallContext.UserUnmanaged, MsiError.Success, MissingPackageCode);
+        f.Msi.InstallationsPatchesAnswer(ProductA, UserSid, MsiInstallContext.UserUnmanaged, MsiError.NoMoreItems);
+        f.Msi.Registry.AnswersSubKeys(
+            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\" + UserSid + @"\Products\"
+            + ScriptedMsiProducts.PackedForTheFake(ProductA) + @"\Patches", RegistryKeyPresence.Absent);
+        f.Msi.Registry.Answers(ScriptedSourceListRegistry.InHive(UserSid,
+            @"Software\Microsoft\Installer\Products\" + ScriptedMsiProducts.PackedForTheFake(ProductA) + @"\Patches"),
+            RegistryKeyPresence.Absent);
+        f.Packages.CarriesPackageCode(@"C:\Windows\Installer\c.msi", MissingPackageCode);
+        f.Packages.Declares(KeptCopy, ProductA);
+        f.Packages.CarriesPackageCode(KeptCopy, AnotherPackageCode);
+        f.Files.Opens(KeptCopy, 7);
+        f.Files.Opens(UsersFolder + SetupName, 7);
+        f.Disk.AddFile(KeptCopy, new MockFileData(new byte[100]));
+
+        var screening = ScriptedCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry, new Account(UserSid))
+            .Screen([Package(Candidate), Package(KeptCopy)], [], [], default, null, InInstallerFolder);
+
+        Assert.Equal(
+            new[] { DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile, DeclaredProductOutcome.DeclaredProductInstalled },
+            screening.Outcomes);
+        Assert.Equal(new[] { DeclaredProductInstalledCause.None, DeclaredProductInstalledCause.IsAtItsSources },
+            screening.InstalledCauses);
+    }
+
+    [Fact]
+    public void Where_the_sources_stop_at_a_drive_given_up_a_copy_carrying_another_package_code_is_let_through_and_not_counted_against_it()
+    {
+        // The copy carrying the recorded code is kept for the drive, and counted against it.
+        var f = ACopyInstalledFromDriveE("list", SetupName);
+        RefuseTheSources(f, "nothing else");
+        f.Packages.Declares(KeptCopy, ProductA);
+        f.Packages.CarriesPackageCode(KeptCopy, OrdinaryRecordedPackageCode);
+        f.Files.Opens(KeptCopy, 7);
+        f.Disk.AddFile(KeptCopy, new MockFileData(new byte[100]));
+
+        var screening = new DeclaredProductCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry)
+        {
+            SourceFolderTimeLimit = ShortLimit,
+            DriveKindOf = drive => drive.StartsWith('E') ? DriveType.CDRom : DriveType.Fixed,
+            DriveIsNotReadyOf = drive =>
+            {
+                if (drive.StartsWith('E')) Thread.Sleep(HeldFor);
+                return true;
+            },
+            NamesInFolderOf = NameOnly,
+        }.Screen([Package(Candidate), Package(KeptCopy)], [], [], default, null, InInstallerFolderWithNoDriveE);
+
+        Assert.Equal(
+            new[] { DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile, DeclaredProductOutcome.DeclaredProductInstalled },
+            screening.Outcomes);
+        Assert.Equal(new[] { DeclaredProductInstalledCause.None, DeclaredProductInstalledCause.SourcesGivenUp },
+            screening.InstalledCauses);
+        Assert.Equal([("E:", 1)], screening.RootsGivenUp.Select(given => (given.Root, given.FilesKept)));
     }
 
     // ---- A patch copy and its patch's registrations ----
@@ -5413,6 +6174,12 @@ public class DeclaredProductCheckTests
         foreach (var cause in causes)
             Assert.Single(causes, other => other.StartsWith(cause, StringComparison.Ordinal)
                 || cause.StartsWith(other, StringComparison.Ordinal));
+
+        // The links step's two kinds of installation keeping every package log under it, apart.
+        string[] links = [DeclaredProductCheck.OrdinaryLinksCause, DeclaredProductCheck.NoPackageToOpenLinksCause];
+        Assert.All(links, cause => Assert.StartsWith(DeclaredProductCheck.LinksCause, cause));
+        Assert.False(links[0].StartsWith(links[1], StringComparison.Ordinal)
+            || links[1].StartsWith(links[0], StringComparison.Ordinal));
     }
 
     [Theory]
@@ -10657,7 +11424,9 @@ internal sealed class ScriptedMsiProducts : IMsiApi
     /// <summary>
     /// Answers the machine-wide patch enumeration, the one call made with no product
     /// code, one scripted row per index and <see cref="MsiError.NoMoreItems"/> past the
-    /// last. Anything narrower is a question this area does not ask, and throws.
+    /// last, and one installation's own patches, asked by its code, account and context
+    /// (<see cref="InstallationsPatchesAnswer"/>). Anything else is a question this area does
+    /// not ask, and throws.
     ///
     /// AN UNSCRIPTED ENUMERATION THROWS. A machine holding no patch registration is an
     /// answer that lets a patch copy through, so a fake giving it by default would let a
@@ -10669,7 +11438,9 @@ internal sealed class ScriptedMsiProducts : IMsiApi
     {
         targetProductContext = MsiInstallContext.Machine;
 
-        if (productCode is not null || userSid != "S-1-1-0"
+        if (productCode is not null) return InstallationsPatchesAt(productCode, userSid, context, filter, index);
+
+        if (userSid != "S-1-1-0"
             || context != MsiInstallContext.All || filter != MsiPatchFilter.All)
             throw new InvalidOperationException(
                 "the declared-product check enumerates every patch of every product in every account, "
@@ -10704,6 +11475,42 @@ internal sealed class ScriptedMsiProducts : IMsiApi
         else targetUserSidLength = 0;
 
         return MsiError.Success;
+    }
+
+    private readonly Dictionary<(string ProductCode, string? Sid, MsiInstallContext Context), Queue<uint>>
+        _installationsPatches = new();
+
+    /// <summary>Every installation whose own patches were asked for, in order, once per call.</summary>
+    public List<(string ProductCode, string? Sid, MsiInstallContext Context)> InstallationPatchAsks { get; } = new();
+
+    /// <summary>
+    /// What the first index of one installation's own patch enumeration answers, one answer per
+    /// call in the order given, the last repeating: <see cref="MsiError.NoMoreItems"/> for an
+    /// installation with no patch registered, <see cref="MsiError.Success"/> for one with a patch.
+    /// </summary>
+    public void InstallationsPatchesAnswer(string productCode, string? sid, MsiInstallContext context,
+        params uint[] answers) =>
+        _installationsPatches[(productCode, sid, context)] = new Queue<uint>(answers);
+
+    /// <summary>
+    /// Answers one installation's own patch enumeration at its first index, as scripted. An
+    /// installation no test scripted answers <see cref="MsiError.BadConfiguration"/> at every
+    /// call, which is no answer that there is no patch, so a fixture that says nothing about an
+    /// installation's patches keeps every file this enumeration decides. Any other index and any
+    /// filter but every state throws: the check asks only whether there is a first patch.
+    /// </summary>
+    private uint InstallationsPatchesAt(string productCode, string? userSid, MsiInstallContext context,
+        MsiPatchFilter filter, uint index)
+    {
+        if (filter != MsiPatchFilter.All || index != 0)
+            throw new InvalidOperationException(
+                $"the declared-product check asks for the first patch of {productCode} in every state, "
+                + $"and was asked at index {index} with filter {filter}");
+
+        InstallationPatchAsks.Add((productCode, userSid, context));
+        if (!_installationsPatches.TryGetValue((productCode, userSid, context), out var answers))
+            return MsiError.BadConfiguration;
+        return answers.Count > 1 ? answers.Dequeue() : answers.Peek();
     }
 
     private readonly Dictionary<(string ProductCode, string? Sid, MsiInstallContext Context), (uint Error, string Value)>
@@ -11891,11 +12698,35 @@ internal sealed class ScriptedSourceListRegistry : IRegistryReader
     public RegistryMultiStringRead LocalMachineMultiStringValue(string keyPath, string valueName) =>
         throw new InvalidOperationException($"the declared-product check reads no string array, and was asked for {keyPath} {valueName}");
 
-    public RegistrySubKeyNames LocalMachineSubKeys(string keyPath, CancellationToken cancellationToken) =>
-        throw new InvalidOperationException($"the declared-product check lists no key's subkeys, and was asked for those of {keyPath}");
+    private readonly Dictionary<string, RegistrySubKeyNames> _subKeys = new(StringComparer.Ordinal);
 
+    /// <summary>Every key path whose subkeys this reader was asked for, in order, spelled as asked.</summary>
+    public List<string> SubKeyReads { get; } = new();
+
+    /// <summary>The key is there and has these subkeys.</summary>
+    public void HoldsSubKeys(string keyPath, params string[] names) =>
+        _subKeys[keyPath] = new RegistrySubKeyNames(RegistryKeyPresence.Present, names);
+
+    /// <summary>The key is not there, or will not read, as a listing of its subkeys finds it.</summary>
+    public void AnswersSubKeys(string keyPath, RegistryKeyPresence presence) =>
+        _subKeys[keyPath] = new RegistrySubKeyNames(presence);
+
+    /// <summary>
+    /// The subkeys of a key a test scripted (<see cref="HoldsSubKeys"/>, <see cref="AnswersSubKeys"/>).
+    /// The check lists the subkeys of an installation's <c>Patches</c> keys alone, and A KEY NO TEST
+    /// SCRIPTED THROWS: a key with no subkey is an answer that lets a file through.
+    /// </summary>
+    public RegistrySubKeyNames LocalMachineSubKeys(string keyPath, CancellationToken cancellationToken)
+    {
+        SubKeyReads.Add(keyPath);
+        return _subKeys.TryGetValue(keyPath, out var scripted)
+            ? scripted
+            : throw new InvalidOperationException($"the fake registry was asked for the subkeys of {keyPath}, which no test scripted");
+    }
+
+    /// <summary>A key in an account's own hive, spelled from <c>HKEY_USERS</c> (<see cref="InHive"/>).</summary>
     public RegistrySubKeyNames UserSubKeys(string sid, string keyPath, CancellationToken cancellationToken) =>
-        throw new InvalidOperationException($"the declared-product check lists no key's subkeys, and was asked for those of {InHive(sid, keyPath)}");
+        LocalMachineSubKeys(InHive(sid, keyPath), cancellationToken);
 
     public RegistryDwordRead LocalMachineDwordValue(string keyPath, string valueName)
     {

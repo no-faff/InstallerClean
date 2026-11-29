@@ -15,7 +15,9 @@ namespace InstallerClean.Services;
 /// opens as none of that program's packages, which has that as its cause. A file whose own
 /// program's packages could not all be seen has the step that stopped the read of them, at the
 /// first installation of the program that could not be seen, and every file declaring that
-/// program has the same one.
+/// program has the same one. Where that step is one of an installation's own sources and the
+/// package codes the program's installations record stand in for them, only a file carrying one
+/// of those codes, or whose own does not read and has a Revision Number, is kept for it.
 ///
 /// Every step that keeps a file with that verdict names exactly one member. A step added without
 /// one leaves its files counted nowhere, and the counts then fall short of the files kept.
@@ -71,10 +73,11 @@ public enum DeclaredProductInstalledCause
     NotThereUnestablished,
 
     /// <summary>
-    /// An installation's cached-package path is shown to name nothing, and the package code Windows
-    /// Installer records for the installation was not read: through the API or from the product's
-    /// key in the registry it does not read or is not a GUID, the two differ, or the installation is
-    /// per user and not the account the check runs as.
+    /// An installation's cached-package path is shown to name nothing, or it records no cached
+    /// package, has no <c>InstallProperties</c> key and has no package to open, and the package code
+    /// Windows Installer records for the installation was not read: through the API or from the
+    /// product's key in the registry it does not read or is not a GUID, the two differ, or the
+    /// installation is per user and not the account the check runs as.
     /// </summary>
     MissingPackageCodeUnread,
 
@@ -114,15 +117,18 @@ public enum DeclaredProductInstalledCause
     SourcesWouldNotRead,
 
     /// <summary>
-    /// The registry holds an installation's source list, its package name, its media package
-    /// path, the source it used last or its <c>InstallSource</c> otherwise than Windows Installer
-    /// answers for it, or holds none of the key Windows Installer answers from.
+    /// The registry holds no <c>SourceList</c> key for an installation whose package name Windows
+    /// Installer answers, or no <c>InstallProperties</c> key for one whose recorded package code
+    /// does not read; or, for an installation with no source list, holds its <c>InstallSource</c>
+    /// otherwise than Windows Installer answers it.
     /// </summary>
     SourcesRegistryDiffers,
 
     /// <summary>
-    /// An installation's source list holds a URL other than an http or https address, or the
-    /// source it used last is a URL source other than one. The first of the five forms the check
+    /// An installation's source list holds a URL other than an http or https address, as Windows
+    /// Installer answers it or as its <c>URL</c> key holds it, a value there that is not a string
+    /// included, or the source it used last is a URL source other than one. The first of the five
+    /// forms the check
     /// does not compare, which, with <see cref="SourcesFormMedia"/>,
     /// <see cref="SourcesFormVariable"/>, <see cref="SourcesFormPackageName"/> and
     /// <see cref="SourcesFormOther"/>, take a file by the first such form the check met on its
@@ -132,7 +138,8 @@ public enum DeclaredProductInstalledCause
 
     /// <summary>
     /// An installation's source list names a media package path while Windows is set to follow a
-    /// symbolic link reached through a network path to this PC or to another network path.
+    /// symbolic link reached through a network path to this PC or to another network path, or its
+    /// <c>Media</c> key holds a <c>MediaPackage</c> value that is not a string.
     /// </summary>
     SourcesFormMedia,
 
@@ -143,15 +150,19 @@ public enum DeclaredProductInstalledCause
     SourcesFormVariable,
 
     /// <summary>
-    /// An installation's package name is empty, or names a folder, a drive, a stream or a variable,
-    /// or holds a null.
+    /// An installation's package name, as Windows Installer answers it or as its <c>SourceList</c>
+    /// key holds it, is empty, or names a folder, a drive, a stream or a variable, or holds a null;
+    /// or the key holds no package name, more than one, or one that is not a REG_SZ.
     /// </summary>
     SourcesFormPackageName,
 
     /// <summary>
     /// An entry on an installation's source list, the source it used last or its
-    /// <c>InstallSource</c> holds a null or is in a form not compared, or the source it used last is
-    /// a network source with no folder or a source of any other kind.
+    /// <c>InstallSource</c>, in either reading, holds a null or is in a form not compared; the
+    /// source it used last is a network source with no folder or a source of any other kind; or
+    /// the registry holds a network entry, the source used last or the <c>InstallSource</c> in a
+    /// value that is not a string, the source used last with fewer than two ';', or the
+    /// <c>InstallSource</c> more than once or as a REG_EXPAND_SZ holding a '%'.
     /// </summary>
     SourcesFormOther,
 
@@ -191,14 +202,17 @@ public enum DeclaredProductInstalledCause
     /// The file carries the package code recorded by an ordinary installation whose cached package
     /// does not say what product it declares, which can be one made from a copy in the Installer
     /// folder through a transform giving it a new product code: it is the package that installation
-    /// needs once its cached package is gone.
+    /// needs once its cached package is gone. Or it carries the package code recorded by an
+    /// installation recording no cached package that its sources release, or that has no package to
+    /// open and no <c>InstallProperties</c> key: it is that installation's lost cached package.
     /// </summary>
     UndeclaredPackageCodeIsIt,
 
     /// <summary>
-    /// There is an ordinary installation whose cached package does not say what product it
-    /// declares, and the file's own package code would not read, its Revision Number being set
-    /// or not shown to be unset, so the file could be the package it records.
+    /// There is an installation whose package code the file is put to for
+    /// <see cref="UndeclaredPackageCodeIsIt"/>, and the file's own package code would not read, its
+    /// Revision Number being set or not shown to be unset, so the file could be the package it
+    /// records.
     /// </summary>
     UndeclaredPackageCodeUnread,
 }
