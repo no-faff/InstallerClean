@@ -231,6 +231,15 @@ Type: files; Name: "{app}\*{#HeldSuffix}-*"
 Type: files; Name: "{app}\*{#DoneSuffix}"
 Type: files; Name: "{app}\*{#DoneSuffix}-*"
 
+[UninstallRun]
+; The first step of the uninstall, before any file is removed: the command line
+; puts back into the Installer folder any file a cut-short Move or Delete left in
+; InstallerClean's own folder there, and removes each start-up put-back task with
+; nothing left to put back. Do not rename the switch or the exe: tasks already
+; registered run the command line by them, and SetupUninstallPutBackTests holds
+; this line to the command line's own names.
+Filename: "{app}\installerclean-cli.exe"; Parameters: "/putback"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "PutBack"
+
 [Icons]
 Name: "{group}\InstallerClean"; Filename: "{app}\InstallerClean.exe"; IconFilename: "{app}\InstallerClean.exe"
 Name: "{group}\{cm:UninstallApp}"; Filename: "{uninstallexe}"

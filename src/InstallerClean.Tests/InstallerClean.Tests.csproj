@@ -106,6 +106,9 @@
          the app's copy is read against the first, and its Apache terms against the second. -->
     <EmbeddedResource Include="..\..\THIRD-PARTY-NOTICES" LogicalName="Repository.THIRD-PARTY-NOTICES" />
     <EmbeddedResource Include="..\..\LICENSE" LogicalName="Repository.LICENSE" />
+    <!-- The setup script, for Services/SetupUninstallPutBackTests: its uninstall step names
+         the command line and its put-back switch. -->
+    <EmbeddedResource Include="..\..\installer\InstallerClean.iss" LogicalName="Repository.InstallerClean.iss" />
   </ItemGroup>
 
   <ItemGroup>
