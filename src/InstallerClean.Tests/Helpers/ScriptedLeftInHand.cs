@@ -13,27 +13,29 @@ internal sealed class ScriptedLeftInHand : IInHandFolder
     private readonly List<LeftBatch> _batches = [];
     private readonly Dictionary<string, HoldOutcome> _holds = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> _putBackRefusals = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, CopyInPlace> _namesTaken = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _deleteRefusals = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Exception> _holdThrows = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>False where there is no temporary folder, and <see cref="OpenLeft"/> answers null.</summary>
     public bool HasInHandFolder { get; set; } = true;
 
     /// <summary>
-    /// Every act, in order: "open", "hold name", "put-back name", "delete name",
-    /// "let-go name" and "close".
+    /// Every act, in order: "open", "hold name", "put-back name", "compare name",
+    /// "delete name", "let-go name" and "close".
     /// </summary>
     public List<string> Steps { get; } = [];
+
+    /// <summary>Called as each comparison begins, before it reads anything.</summary>
+    public Action? OnCompare { get; set; }
 
     /// <summary>The installer folder each <see cref="OpenLeft"/> was asked about.</summary>
     public List<string> Opened { get; } = [];
 
     /// <summary>A batch's folder holding <paramref name="files"/>, each a name and a length.</summary>
-    public ScriptedLeftInHand Batch(string name, params (string Name, long Length)[] files) =>
-        Batch(name, null, files);
-
-    /// <summary>The same, with the folder's short name.</summary>
-    public ScriptedLeftInHand Batch(string name, string? shortName, params (string Name, long Length)[] files)
+    public ScriptedLeftInHand Batch(string name, params (string Name, long Length)[] files)
     {
-        _batches.Add(new LeftBatch(name, shortName, files.Select(f => new LeftFile(name, f.Name, f.Length)).ToList()));
+        _batches.Add(new LeftBatch(name, files.Select(f => new LeftFile(name, f.Name, f.Length)).ToList()));
         return this;
     }
 
@@ -48,6 +50,34 @@ internal sealed class ScriptedLeftInHand : IInHandFolder
     public ScriptedLeftInHand PutBackRefused(string file, int windowsError)
     {
         _putBackRefusals[file] = windowsError;
+        return this;
+    }
+
+    /// <summary>
+    /// The name of the file named <paramref name="file"/> is taken in the Installer folder:
+    /// its put-back is refused with <see cref="Kernel32.ERROR_ALREADY_EXISTS"/>, and the
+    /// comparison with the file of that name finds <paramref name="found"/>.
+    /// <see cref="CopyInPlace.Removed"/> scripts the same file there; the copy's delete then
+    /// answers as <see cref="DeleteRefused"/> says.
+    /// </summary>
+    public ScriptedLeftInHand NameTakenBy(string file, CopyInPlace found)
+    {
+        _putBackRefusals[file] = Kernel32.ERROR_ALREADY_EXISTS;
+        _namesTaken[file] = found;
+        return this;
+    }
+
+    /// <summary>The hold of the file named <paramref name="file"/> throws <paramref name="exception"/>.</summary>
+    public ScriptedLeftInHand HoldThrows(string file, Exception exception)
+    {
+        _holdThrows[file] = exception;
+        return this;
+    }
+
+    /// <summary>The delete of the file named <paramref name="file"/> is refused.</summary>
+    public ScriptedLeftInHand DeleteRefused(string file)
+    {
+        _deleteRefusals.Add(file);
         return this;
     }
 
@@ -69,6 +99,7 @@ internal sealed class ScriptedLeftInHand : IInHandFolder
         public FileHold Hold(LeftFile file)
         {
             owner.Steps.Add("hold " + file.Name);
+            if (owner._holdThrows.TryGetValue(file.Name, out var thrown)) throw thrown;
             var outcome = owner._holds.TryGetValue(file.Name, out var scripted) ? scripted : HoldOutcome.Held;
             return outcome == HoldOutcome.Held
                 ? new FileHold(HoldOutcome.Held, new Held(owner, installerFolder + @"\" + file.Name, file.Name))
@@ -105,47 +136,30 @@ internal sealed class ScriptedLeftInHand : IInHandFolder
         public bool Delete(out int failureCode)
         {
             owner.Steps.Add("delete " + name);
+            failureCode = owner._deleteRefusals.Contains(name) ? Kernel32.ERROR_ACCESS_DENIED : 0;
+            return failureCode == 0;
+        }
+
+        public CopyInPlace RemoveIfItsPlaceHoldsTheSameFile(CancellationToken cancellationToken, out int failureCode)
+        {
+            owner.Steps.Add("compare " + name);
+            if (!IsOut) throw new InvalidOperationException("A file back in its place is not compared with itself.");
+            owner.OnCompare?.Invoke();
+            cancellationToken.ThrowIfCancellationRequested();
             failureCode = 0;
-            return true;
+            var found = owner._namesTaken.TryGetValue(name, out var scripted) ? scripted : CopyInPlace.Different;
+            if (found == CopyInPlace.Unread)
+            {
+                failureCode = Kernel32.ERROR_ACCESS_DENIED;
+                return CopyInPlace.Unread;
+            }
+            if (found != CopyInPlace.Removed) return found;
+            return Delete(out failureCode) ? CopyInPlace.Removed : CopyInPlace.DeleteRefused;
         }
 
         public bool MoveInto(DestinationFolder destination, string name, out int failureCode) =>
             throw new InvalidOperationException("A recovery sends no file on.");
 
         public void Dispose() => owner.Steps.Add("let-go " + name);
-    }
-}
-
-/// <summary>Source records that answer what a test says, and count the times they were read.</summary>
-internal sealed class ScriptedSourceRecords : ISourceRecords
-{
-    private readonly HashSet<string> _named = new(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>False where the records do not all read.</summary>
-    public bool Reads { get; set; } = true;
-
-    /// <summary>Where <see cref="Reads"/> is false, true where only signed-out accounts' own source lists did not read.</summary>
-    public bool SignedOutOnly { get; set; }
-
-    /// <summary>How many times the records were read.</summary>
-    public int ReadCount { get; private set; }
-
-    /// <summary>Called as each read begins.</summary>
-    public Action? OnRead { get; set; }
-
-    /// <summary>A record names the batch's folder <paramref name="batch"/>.</summary>
-    public ScriptedSourceRecords Naming(string batch)
-    {
-        _named.Add(batch);
-        return this;
-    }
-
-    public SourceRecordsRead NamedBatches(IReadOnlyList<LeftBatch> batches, CancellationToken cancellationToken)
-    {
-        ReadCount++;
-        OnRead?.Invoke();
-        return Reads ? new SourceRecordsRead(true, _named)
-            : SignedOutOnly ? new SourceRecordsRead(false, _named, SignedOutOnly: true)
-            : default;
     }
 }

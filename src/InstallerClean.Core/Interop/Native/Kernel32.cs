@@ -485,6 +485,21 @@ internal static class Kernel32
         SafeFileHandle hFile,
         out BY_HANDLE_FILE_INFORMATION lpFileInformation);
 
+    /// <summary>
+    /// Reads up to <paramref name="nNumberOfBytesToRead"/> bytes from the file
+    /// <paramref name="hFile"/> names. On a handle opened for synchronous use, a non-null
+    /// <paramref name="lpOverlapped"/> gives the offset the read starts at, and the call
+    /// returns once the read is done.
+    /// </summary>
+    [DllImport(Library, EntryPoint = "ReadFile", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern unsafe bool ReadFile(
+        SafeFileHandle hFile,
+        byte* lpBuffer,
+        uint nNumberOfBytesToRead,
+        out uint lpNumberOfBytesRead,
+        System.Threading.NativeOverlapped* lpOverlapped);
+
     [StructLayout(LayoutKind.Sequential)]
     public struct BY_HANDLE_FILE_INFORMATION
     {
@@ -1463,6 +1478,7 @@ internal static class Kernel32
 
     // What CreateDirectory answers where something already has the name.
     public const int ERROR_ALREADY_EXISTS = 183;
+    public const int ERROR_HANDLE_EOF = 38;
 
     // What OpenProcess answers where no process has the id, and one of the answers to a
     // disposition form that the system or the file system does not take.

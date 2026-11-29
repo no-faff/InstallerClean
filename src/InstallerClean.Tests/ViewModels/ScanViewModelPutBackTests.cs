@@ -162,10 +162,9 @@ public class ScanViewModelPutBackTests
     }
 
     [Fact]
-    public async Task Files_a_scan_left_are_named_under_the_files_it_put_back_those_for_a_later_scan_first()
+    public async Task Files_a_scan_left_are_named_under_the_files_it_put_back()
     {
-        ScanReports(new InHandRecoveryResult(
-            [A], LeftAsSource: 1, LeftNameTaken: 1, LeftForALaterScan: ["c.msi"], LeftAsSourceNames: ["d.msi"]));
+        ScanReports(new InHandRecoveryResult([A], LeftNameTaken: 1, LeftRefused: 1, LeftForALaterScan: ["c.msi", "d.msi"]));
         var vm = NewViewModel();
 
         await RescanAsync(vm);
@@ -173,15 +172,14 @@ public class ScanViewModelPutBackTests
         Assert.Equal(
             string.Join(Environment.NewLine,
                 string.Format(Strings.Summary_PutBack, "a.msi"),
-                string.Format(Strings.Summary_LeftInHand, "c.msi"),
-                string.Format(Strings.Summary_LeftAsSource, "d.msi")),
+                string.Format(Strings.Summary_LeftInHand, "c.msi, d.msi")),
             vm.PutBackText);
     }
 
     [Fact]
     public async Task Files_left_by_a_scan_that_put_nothing_back_show_on_their_own()
     {
-        ScanReports(new InHandRecoveryResult([], LeftInstallerBusy: 1, LeftForALaterScan: ["c.msi"]));
+        ScanReports(new InHandRecoveryResult([], LeftNameTaken: 1, LeftForALaterScan: ["c.msi"]));
         var vm = NewViewModel();
 
         await RescanAsync(vm);
@@ -193,7 +191,7 @@ public class ScanViewModelPutBackTests
     [Fact]
     public async Task Files_left_are_said_by_each_scan_for_itself_and_go_with_a_scan_that_left_none()
     {
-        ScanReports(new InHandRecoveryResult([], LeftInstallerBusy: 1, LeftForALaterScan: ["c.msi"]));
+        ScanReports(new InHandRecoveryResult([], LeftNameTaken: 1, LeftForALaterScan: ["c.msi"]));
         var vm = NewViewModel();
         await RescanAsync(vm);
         Assert.True(vm.HasPutBack);
@@ -211,7 +209,7 @@ public class ScanViewModelPutBackTests
             .Returns(call =>
             {
                 call.Arg<IProgress<ScanProgressUpdate>?>()!.Report(ScanProgressUpdate.ForPutBack(
-                    new InHandRecoveryResult([], LeftInstallerBusy: 1, LeftForALaterScan: ["c.msi"])));
+                    new InHandRecoveryResult([], LeftNameTaken: 1, LeftForALaterScan: ["c.msi"])));
                 return Task.FromException<ScanResult>(new OperationCanceledException());
             });
         var vm = NewViewModel();
@@ -230,7 +228,7 @@ public class ScanViewModelPutBackTests
             .Returns(call =>
             {
                 call.Arg<IProgress<ScanProgressUpdate>?>()!.Report(ScanProgressUpdate.ForPutBack(
-                    new InHandRecoveryResult([], LeftInstallerBusy: 1, LeftForALaterScan: ["c.msi"])));
+                    new InHandRecoveryResult([], LeftNameTaken: 1, LeftForALaterScan: ["c.msi"])));
                 return Task.FromException<ScanResult>(
                     new LocalisedInvalidOperationException("The scan stopped.", "Nothing was removed."));
             });

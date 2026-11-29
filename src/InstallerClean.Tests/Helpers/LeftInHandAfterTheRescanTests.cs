@@ -34,15 +34,7 @@ public class LeftInHandAfterTheRescanTests
     [Fact]
     public void A_file_the_rescan_left_for_a_later_scan_stays_named_as_in_the_apps_folder()
     {
-        var rescan = new InHandRecoveryResult([], LeftInstallerBusy: 1, LeftForALaterScan: ["a.msi"]);
-
-        Assert.Same(Left, Assert.Single(LeftInHandAfterTheRescan.Errors([Left], rescan, Gone)));
-    }
-
-    [Fact]
-    public void A_file_the_rescan_left_as_a_programs_source_stays_named_as_in_the_apps_folder()
-    {
-        var rescan = new InHandRecoveryResult([], LeftAsSource: 1, LeftAsSourceNames: ["a.msi"]);
+        var rescan = new InHandRecoveryResult([], LeftRefused: 1, LeftForALaterScan: ["a.msi"]);
 
         Assert.Same(Left, Assert.Single(LeftInHandAfterTheRescan.Errors([Left], rescan, Gone)));
     }

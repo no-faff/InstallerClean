@@ -279,11 +279,10 @@ public class CliContractTests
             + "measuring what it claims.");
 
         //
-        // The two 3006 notices share it by design, so one filter sees every update not made,
-        // and so do the two 3009 notices, so one filter sees every file a scan left in the
-        // app's own folder; each pair is counted as one class here. Any other pair is a fault.
+        // The two 3006 notices share it by design, so one filter sees every update not made;
+        // the pair is counted as one class here. Any other pair is a fault.
         var ids = classes
-            .Where(c => c != CliEventClass.UpdateNotPossibleNotice && c != CliEventClass.ScanLeftAsSourceNotice)
+            .Where(c => c != CliEventClass.UpdateNotPossibleNotice)
             .Select(CliContract.EventIdFor).ToArray();
         var duplicated = ids.GroupBy(id => id).Where(g => g.Count() > 1).Select(g => g.Key).ToArray();
 

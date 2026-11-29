@@ -66,29 +66,28 @@ public class CliScanNoticeOrderTests
     [Theory]
     [InlineData("/s")]
     [InlineData("/d")]
-    public async Task Files_the_scan_left_follow_the_put_back_line_those_for_a_later_scan_first(string arg)
+    public async Task Files_the_scan_left_follow_the_put_back_line(string arg)
     {
         var run = await Run(arg, EveryNotice(), recovery: new InHandRecoveryResult(
-            [@"C:\Windows\Installer\a.msi"], LeftAsSource: 1, LeftInstallerBusy: 2,
-            LeftForALaterScan: ["b.msp", "c.msi"], LeftAsSourceNames: ["d.msi"]));
+            [@"C:\Windows\Installer\a.msi"], LeftNameTaken: 1, LeftRefused: 1,
+            LeftForALaterScan: ["b.msp", "c.msi"]));
 
         var lines = run.Stdout.Split(Environment.NewLine);
         Assert.Equal(Strings.Cli_ScanningInstaller, lines[0]);
         Assert.Equal(string.Format(Strings.Cli_ScanPutBack, "a.msi"), lines[1]);
         Assert.Equal(string.Format(Strings.Cli_ScanLeftInHand, "b.msp, c.msi"), lines[2]);
-        Assert.Equal(string.Format(Strings.Cli_ScanLeftAsSource, "d.msi"), lines[3]);
+        Assert.Single(lines, l => l.StartsWith(Opening(Strings.Cli_ScanLeftInHand), StringComparison.Ordinal));
     }
 
     [Fact]
     public async Task Files_left_by_a_scan_that_put_nothing_back_are_named_straight_after_the_scanning_line()
     {
         var run = await Run("/s", EveryNotice(), recovery: new InHandRecoveryResult(
-            [], LeftRecordsUnread: 1, LeftForALaterScan: ["b.msp"]));
+            [], LeftNameTaken: 1, LeftForALaterScan: ["b.msp"]));
 
         var lines = run.Stdout.Split(Environment.NewLine);
         Assert.Equal(string.Format(Strings.Cli_ScanLeftInHand, "b.msp"), lines[1]);
         Assert.DoesNotContain(Opening(Strings.Cli_ScanPutBack), run.Stdout, StringComparison.Ordinal);
-        Assert.DoesNotContain(Opening(Strings.Cli_ScanLeftAsSource), run.Stdout, StringComparison.Ordinal);
     }
 
     [Fact]

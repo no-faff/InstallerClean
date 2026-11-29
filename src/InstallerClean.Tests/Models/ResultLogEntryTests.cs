@@ -198,10 +198,8 @@ public class ResultLogEntryTests
         SupersededKeptAnswerNotHadCount: 0,
         SupersededKeptAnswerNotHadBytes: 0,
         InHandPutBackCount: 0,
-        InHandLeftAsSourceCount: 0,
+        InHandRemovedAsCopyCount: 0,
         InHandLeftNameTakenCount: 0,
-        InHandLeftRecordsUnreadCount: 0,
-        InHandLeftInstallerBusyCount: 0,
         InHandLeftRefusedCount: 0,
         StoppedProductListCount: 0,
         UnnamedProductListEntryCount: 0,
@@ -522,12 +520,12 @@ public class ResultLogEntryTests
                 "secondCopyKeepOrdinaryPackageCodeNotRuledOutCount",
                 // Schema 14's: the superseded patches' files kept for a program that lacks the
                 // patch, by Windows Installer's answer, with their bytes; what the scan put back
-                // and left in the app's own folder, by reason; the lists whose walk stopped.
+                // and left in the app's own folder, by what was done; the lists whose walk stopped.
                 "supersededKeptWouldApplyCount", "supersededKeptWouldApplyBytes",
                 "supersededKeptSupersededThereCount", "supersededKeptSupersededThereBytes",
                 "supersededKeptAnswerNotHadCount", "supersededKeptAnswerNotHadBytes",
-                "inHandPutBackCount", "inHandLeftAsSourceCount", "inHandLeftNameTakenCount",
-                "inHandLeftRecordsUnreadCount", "inHandLeftInstallerBusyCount", "inHandLeftRefusedCount",
+                "inHandPutBackCount", "inHandRemovedAsCopyCount", "inHandLeftNameTakenCount",
+                "inHandLeftRefusedCount",
                 "stoppedProductListCount", "unnamedProductListEntryCount", "stoppedListInstallationCount",
                 "publishedCodeAskedCount",
                 // What the age check had of the change journal, and the files the journal kept.
@@ -1778,8 +1776,8 @@ public class ResultLogEntryTests
             Census: new EnumerationCensus(
                 StoppedProductLists: 5, UnnamedProductListEntries: 6, StoppedListInstallations: 7, PublishedCodesAsked: 8),
             PutBack: new InHandRecoveryResult(
-                [@"C:\Windows\Installer\x.msi"], LeftAsSource: 11, LeftNameTaken: 12, LeftRecordsUnread: 13,
-                LeftInstallerBusy: 14, LeftRefused: 15));
+                [@"C:\Windows\Installer\x.msi", @"C:\Windows\Installer\y.msi"], LeftNameTaken: 12, LeftRefused: 15,
+                RemovedAsCopies: 1));
 
         var s = ScanInfo.From(scan, 0);
 
@@ -1787,9 +1785,8 @@ public class ResultLogEntryTests
         Assert.Equal((1, 300L), (s.SupersededKeptSupersededThereCount, s.SupersededKeptSupersededThereBytes));
         Assert.Equal((1, 4000L), (s.SupersededKeptAnswerNotHadCount, s.SupersededKeptAnswerNotHadBytes));
         Assert.Equal(
-            (1, 11, 12, 13, 14, 15),
-            (s.InHandPutBackCount, s.InHandLeftAsSourceCount, s.InHandLeftNameTakenCount,
-             s.InHandLeftRecordsUnreadCount, s.InHandLeftInstallerBusyCount, s.InHandLeftRefusedCount));
+            (2, 1, 12, 15),
+            (s.InHandPutBackCount, s.InHandRemovedAsCopyCount, s.InHandLeftNameTakenCount, s.InHandLeftRefusedCount));
         Assert.Equal(
             (5, 6, 7, 8),
             (s.StoppedProductListCount, s.UnnamedProductListEntryCount, s.StoppedListInstallationCount,

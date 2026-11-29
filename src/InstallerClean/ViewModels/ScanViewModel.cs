@@ -291,7 +291,7 @@ public partial class ScanViewModel : ObservableObject
     /// The line naming the files a scan put back into the Installer folder, which an
     /// earlier Move or Delete had left in the app's own folder there
     /// (<see cref="PutBackReport.WindowLine"/>), shown under the left-alone line, then the
-    /// lines naming the files the scan of the result on screen left there
+    /// line naming the files the scan of the result on screen left there
     /// (<see cref="PutBackReport.WindowLeftLines"/>). Empty where neither has a file, which
     /// collapses the line.
     ///

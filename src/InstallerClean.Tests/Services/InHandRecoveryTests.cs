@@ -7,10 +7,8 @@ namespace InstallerClean.Tests.Services;
 
 /// <summary>
 /// The rules by which a scan puts back what earlier batches left in the app's own folder
-/// (<see cref="InHandRecovery"/>), against a hand, signals and source records that answer
-/// what each test says. What Windows refuses on real files is the subject of
-/// <c>InHandFolderTests</c>, and what the registry holds that of
-/// <see cref="RegistrySourceRecordsTests"/>.
+/// (<see cref="InHandRecovery"/>), against a hand that answers what each test says. What
+/// Windows refuses on real files is the subject of <c>InHandFolderTests</c>.
 /// </summary>
 public sealed class InHandRecoveryTests : IDisposable
 {
@@ -19,8 +17,6 @@ public sealed class InHandRecoveryTests : IDisposable
     private const string BatchB = "fedcba9876543210fedcba9876543210";
 
     private readonly ScriptedLeftInHand _hand = new();
-    private readonly ScriptedSignals _signals = new();
-    private readonly ScriptedSourceRecords _records = new();
     private readonly IDisposable _crashLog = TestCrashLog.OwnFolder();
 
     public InHandRecoveryTests() => EventLogRecorder.Clear();
@@ -32,10 +28,10 @@ public sealed class InHandRecoveryTests : IDisposable
     }
 
     private InHandRecoveryResult Recover(CancellationToken token = default) =>
-        new InHandRecovery(_hand, _signals, _records).RecoverAsync(Installer, token).GetAwaiter().GetResult();
+        new InHandRecovery(_hand).RecoverAsync(Installer, token).GetAwaiter().GetResult();
 
     [Fact]
-    public void A_pc_with_no_in_hand_folder_has_nothing_else_read()
+    public void A_pc_with_no_temporary_folder_has_nothing_else_read()
     {
         _hand.HasInHandFolder = false;
 
@@ -43,68 +39,56 @@ public sealed class InHandRecoveryTests : IDisposable
 
         Assert.Same(InHandRecoveryResult.None, result);
         Assert.Equal([Installer], _hand.Opened);
-        Assert.Equal(0, _signals.BusyReads);
-        Assert.Equal(0, _records.ReadCount);
         Assert.Empty(EventLogRecorder.Entries);
         Assert.Equal(string.Empty, TestCrashLog.Text());
     }
 
     [Fact]
-    public void An_in_hand_folder_with_nothing_in_it_has_no_signal_and_no_record_read()
+    public void A_temporary_folder_with_nothing_in_it_is_opened_and_closed()
     {
         _hand.Batch(BatchA);
 
         var result = Recover();
 
         Assert.Empty(result.PutBack);
-        Assert.Equal(0, _signals.BusyReads);
-        Assert.Equal(0, _records.ReadCount);
         Assert.Equal(["open", "close"], _hand.Steps);
     }
 
     [Fact]
-    public void A_file_left_goes_back_held_first_then_the_signals_then_the_records_then_the_rename()
+    public void A_file_left_is_held_then_renamed_back_and_let_go_before_the_folders_close()
     {
         _hand.Batch(BatchA, ("a.msi", 5));
-        var order = new List<string>();
-        _records.OnRead = () => order.Add($"records after {_signals.BusyReads} busy read(s) and steps [{string.Join(", ", _hand.Steps)}]");
 
         var result = Recover();
 
         Assert.Equal([Installer + @"\a.msi"], result.PutBack);
-        Assert.Equal(1, _signals.BusyReads);
-        Assert.Equal(1, _records.ReadCount);
-        // The records were read with the file held, after the one busy read, and before any rename.
-        Assert.Equal(["records after 1 busy read(s) and steps [open, hold a.msi]"], order);
+        Assert.Equal(0, result.RemovedAsCopies);
         // The hold is let go before the folders are closed, which is what removes them.
         Assert.Equal(["open", "hold a.msi", "put-back a.msi", "let-go a.msi", "close"], _hand.Steps);
     }
 
     [Fact]
-    public void Every_file_left_is_held_before_the_one_busy_read()
+    public void Each_file_is_put_back_and_let_go_before_the_next_is_held()
     {
         _hand.Batch(BatchA, ("a.msi", 5)).Batch(BatchB, ("b.msp", 7));
 
         var result = Recover();
 
         Assert.Equal([Installer + @"\a.msi", Installer + @"\b.msp"], result.PutBack);
-        Assert.Equal(1, _signals.BusyReads);
         Assert.Equal(
-            ["open", "hold a.msi", "hold b.msp", "put-back a.msi", "put-back b.msp", "let-go a.msi", "let-go b.msp", "close"],
+            ["open", "hold a.msi", "put-back a.msi", "let-go a.msi", "hold b.msp", "put-back b.msp", "let-go b.msp", "close"],
             _hand.Steps);
     }
 
     [Fact]
-    public void A_file_in_use_is_a_running_batchs_and_is_left_without_a_count_or_a_read()
+    public void A_file_in_use_is_a_running_batchs_and_is_left_without_a_count()
     {
         _hand.Batch(BatchA, ("a.msi", 5)).HoldAnswers("a.msi", HoldOutcome.InUse);
 
         var result = Recover();
 
         Assert.Empty(result.PutBack);
-        Assert.Equal(0, result.LeftRefused + result.LeftInstallerBusy + result.LeftRecordsUnread + result.LeftAsSource + result.LeftNameTaken);
-        Assert.Equal(0, _signals.BusyReads);
-        Assert.Equal(0, _records.ReadCount);
+        Assert.Equal(0, result.LeftRefused + result.LeftNameTaken);
         Assert.Equal(["open", "hold a.msi", "close"], _hand.Steps);
         Assert.Equal(string.Empty, TestCrashLog.Text());
     }
@@ -135,105 +119,7 @@ public sealed class InHandRecoveryTests : IDisposable
     }
 
     [Fact]
-    public void While_Windows_Installer_is_busy_nothing_is_renamed_and_no_record_is_read()
-    {
-        _hand.Batch(BatchA, ("a.msi", 5)).Batch(BatchB, ("b.msp", 7));
-        _signals.Busy(PendingRebootResult.Block(PendingRebootReason.InstallerServiceRunning));
-
-        var result = Recover();
-
-        Assert.Empty(result.PutBack);
-        Assert.Equal(2, result.LeftInstallerBusy);
-        Assert.Single(TestCrashLog.Entries(), e => e.Contains("2 files", StringComparison.Ordinal));
-        Assert.Equal(0, _records.ReadCount);
-        Assert.Equal(["open", "hold a.msi", "hold b.msp", "let-go a.msi", "let-go b.msp", "close"], _hand.Steps);
-        Assert.DoesNotContain(EventLogRecorder.Entries, e => e.Class == CliEventClass.ScanPutBackNotice);
-    }
-
-    [Fact]
-    public void A_busy_read_that_throws_counts_as_busy()
-    {
-        _hand.Batch(BatchA, ("a.msi", 5));
-        _signals.BusyThrows(new InvalidOperationException("the signals did not read"));
-
-        var result = Recover();
-
-        Assert.Empty(result.PutBack);
-        Assert.Equal(1, result.LeftInstallerBusy);
-        Assert.DoesNotContain("put-back a.msi", _hand.Steps);
-    }
-
-    [Fact]
-    public void Where_the_source_records_do_not_all_read_nothing_is_renamed()
-    {
-        _hand.Batch(BatchA, ("a.msi", 5)).Batch(BatchB, ("b.msp", 7));
-        _records.Reads = false;
-        // A record that did read names one batch. It decides nothing: the other batch's
-        // file is not shown to be named by none.
-        _records.Naming(BatchA);
-
-        var result = Recover();
-
-        Assert.Empty(result.PutBack);
-        Assert.Equal(2, result.LeftRecordsUnread);
-        Assert.Single(TestCrashLog.Entries(), e => e.Contains("2 files", StringComparison.Ordinal));
-        Assert.Equal(0, result.LeftAsSource);
-        Assert.DoesNotContain(_hand.Steps, s => s.StartsWith("put-back", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public void Where_only_a_signed_out_accounts_own_lists_did_not_read_a_file_no_read_record_names_goes_back()
-    {
-        _hand.Batch(BatchA, ("a.msi", 5)).Batch(BatchB, ("b.msp", 7));
-        _records.Reads = false;
-        _records.SignedOutOnly = true;
-        _records.Naming(BatchA);
-
-        var result = Recover();
-
-        Assert.Equal([Installer + @"\b.msp"], result.PutBack);
-        Assert.Equal(1, result.LeftAsSource);
-        Assert.Equal(["a.msi"], result.LeftAsSourceNames);
-        Assert.Equal(0, result.LeftRecordsUnread);
-        Assert.Empty(result.LeftForALaterScan);
-        Assert.DoesNotContain("put-back a.msi", _hand.Steps);
-        Assert.Contains(TestCrashLog.Entries(), e => e.Contains("signed out", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public void A_file_in_a_folder_a_source_record_names_stays_and_the_rest_go_back()
-    {
-        _hand.Batch(BatchA, ("a.msi", 5)).Batch(BatchB, ("b.msp", 7));
-        _records.Naming(BatchA);
-
-        var result = Recover();
-
-        Assert.Equal(1, result.LeftAsSource);
-        Assert.Equal([Installer + @"\b.msp"], result.PutBack);
-        Assert.DoesNotContain("put-back a.msi", _hand.Steps);
-        // The file that stays is named in the crash log, and the one put back is not.
-        var entry = Assert.Single(TestCrashLog.Entries());
-        Assert.Contains("a.msi", entry, StringComparison.Ordinal);
-        Assert.DoesNotContain("b.msp", entry, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_file_whose_name_is_taken_stays_and_the_crash_log_names_it()
-    {
-        _hand.Batch(BatchA, ("a.msi", 5)).PutBackRefused("a.msi", Kernel32.ERROR_ALREADY_EXISTS);
-
-        var result = Recover();
-
-        Assert.Empty(result.PutBack);
-        Assert.Equal(1, result.LeftNameTaken);
-        Assert.Equal(0, result.LeftRefused);
-        var log = TestCrashLog.Text();
-        Assert.Contains("a.msi", log, StringComparison.Ordinal);
-        Assert.Contains(BatchA, log, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_rename_Windows_refuses_for_another_reason_leaves_the_file_counted_apart()
+    public void A_rename_Windows_refuses_for_another_reason_leaves_the_file_counted_apart_with_no_comparison()
     {
         _hand.Batch(BatchA, ("a.msi", 5)).PutBackRefused("a.msi", Kernel32.ERROR_ACCESS_DENIED);
 
@@ -242,48 +128,92 @@ public sealed class InHandRecoveryTests : IDisposable
         Assert.Empty(result.PutBack);
         Assert.Equal(0, result.LeftNameTaken);
         Assert.Equal(1, result.LeftRefused);
+        Assert.DoesNotContain("compare a.msi", _hand.Steps);
         Assert.Contains("a.msi", TestCrashLog.Text(), StringComparison.Ordinal);
     }
 
-    // The names of the files left, for the lines the person reads (PutBackReport).
+    // A name already taken in the Installer folder: the two files are compared.
 
     [Fact]
-    public void Files_left_while_Windows_Installer_is_busy_are_named_for_a_later_scan()
+    public void A_name_taken_by_the_same_file_has_the_copy_deleted_and_counts_as_put_back()
     {
-        _hand.Batch(BatchA, ("a.msi", 5)).Batch(BatchB, ("b.msp", 7));
-        _signals.Busy(PendingRebootResult.Block(PendingRebootReason.InstallerServiceRunning));
+        _hand.Batch(BatchA, ("a.msi", 5)).NameTakenBy("a.msi", CopyInPlace.Removed);
 
         var result = Recover();
 
-        Assert.Equal(["a.msi", "b.msp"], result.LeftForALaterScan);
-        Assert.Empty(result.LeftAsSourceNames);
-        Assert.True(result.SaysAnything);
+        Assert.Equal([Installer + @"\a.msi"], result.PutBack);
+        Assert.Equal(1, result.RemovedAsCopies);
+        Assert.Equal(0, result.LeftNameTaken);
+        Assert.Empty(result.LeftForALaterScan);
+        Assert.Equal(
+            ["open", "hold a.msi", "put-back a.msi", "compare a.msi", "delete a.msi", "let-go a.msi", "close"],
+            _hand.Steps);
+        var entry = Assert.Single(TestCrashLog.Entries());
+        Assert.Contains("a.msi", entry, StringComparison.Ordinal);
+        Assert.Contains("same file", entry, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void Files_left_because_the_records_did_not_all_read_are_named_for_a_later_scan()
+    [Theory]
+    [InlineData(CopyInPlace.Different)]
+    [InlineData(CopyInPlace.Unread)]
+    public void A_name_taken_by_a_different_file_or_one_that_will_not_compare_leaves_the_copy(CopyInPlace found)
     {
-        _hand.Batch(BatchA, ("a.msi", 5));
-        _records.Reads = false;
+        _hand.Batch(BatchA, ("a.msi", 5)).NameTakenBy("a.msi", found);
 
         var result = Recover();
 
-        Assert.Equal(["a.msi"], result.LeftForALaterScan);
-        Assert.Empty(result.LeftAsSourceNames);
-    }
-
-    [Fact]
-    public void A_file_left_as_a_source_is_named_apart_from_the_files_for_a_later_scan()
-    {
-        _hand.Batch(BatchA, ("a.msi", 5)).Batch(BatchB, ("b.msp", 7)).PutBackRefused("b.msp", Kernel32.ERROR_ALREADY_EXISTS);
-        _records.Naming(BatchA);
-
-        var result = Recover();
-
-        Assert.Equal(["a.msi"], result.LeftAsSourceNames);
-        Assert.Equal(["b.msp"], result.LeftForALaterScan);
         Assert.Empty(result.PutBack);
+        Assert.Equal(0, result.RemovedAsCopies);
+        Assert.Equal(1, result.LeftNameTaken);
+        Assert.Equal(0, result.LeftRefused);
+        Assert.Equal(["a.msi"], result.LeftForALaterScan);
+        Assert.DoesNotContain("delete a.msi", _hand.Steps);
+        var log = TestCrashLog.Text();
+        Assert.Contains("a.msi", log, StringComparison.Ordinal);
+        Assert.Contains(BatchA, log, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void The_same_file_whose_copy_will_not_delete_is_left_for_a_later_scan()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5)).NameTakenBy("a.msi", CopyInPlace.Removed).DeleteRefused("a.msi");
+
+        var result = Recover();
+
+        Assert.Empty(result.PutBack);
+        Assert.Equal(0, result.RemovedAsCopies);
+        Assert.Equal(1, result.LeftNameTaken);
+        Assert.Equal(["a.msi"], result.LeftForALaterScan);
+        Assert.Contains("refused to delete", TestCrashLog.Text(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Two_batches_each_with_a_copy_of_the_file_in_place_have_both_copies_deleted_and_the_file_counted_once()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5)).Batch(BatchB, ("a.msi", 5)).NameTakenBy("a.msi", CopyInPlace.Removed);
+
+        var result = Recover();
+
+        Assert.Equal([Installer + @"\a.msi"], result.PutBack);
+        Assert.Equal(1, result.RemovedAsCopies);
+        Assert.Equal(2, _hand.Steps.Count(s => s == "delete a.msi"));
+        var entry = Assert.Single(EventLogRecorder.Entries);
+        Assert.Equal(CliEventClass.ScanPutBackNotice, entry.Class);
+    }
+
+    [Fact]
+    public void A_name_taken_by_the_same_file_is_written_to_the_Application_log_as_put_back()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5)).NameTakenBy("a.msi", CopyInPlace.Removed);
+
+        Recover();
+
+        var entry = Assert.Single(EventLogRecorder.Entries);
+        Assert.Equal(CliEventClass.ScanPutBackNotice, entry.Class);
+        Assert.Contains("a.msi", entry.Text, StringComparison.Ordinal);
+    }
+
+    // The names of the files left, for the lines the person reads (PutBackReport).
 
     [Fact]
     public void A_rename_refused_for_another_reason_is_named_for_a_later_scan()
@@ -293,6 +223,7 @@ public sealed class InHandRecoveryTests : IDisposable
         var result = Recover();
 
         Assert.Equal(["a.msi"], result.LeftForALaterScan);
+        Assert.True(result.SaysAnything);
     }
 
     [Theory]
@@ -340,7 +271,6 @@ public sealed class InHandRecoveryTests : IDisposable
 
         Assert.Equal([Installer + @"\a.msi"], result.PutBack);
         Assert.Empty(result.LeftForALaterScan);
-        Assert.Empty(result.LeftAsSourceNames);
         Assert.True(result.SaysAnything);
     }
 
@@ -353,10 +283,22 @@ public sealed class InHandRecoveryTests : IDisposable
         var result = Recover();
 
         Assert.Empty(result.PutBack);
+        Assert.Equal(0, result.LeftRefused);
         Assert.Equal(["open", "hold " + probe, "delete " + probe, "let-go " + probe, "close"], _hand.Steps);
-        // Nothing else was left, so nothing else was read.
-        Assert.Equal(0, _signals.BusyReads);
-        Assert.Equal(0, _records.ReadCount);
+    }
+
+    [Fact]
+    public void The_apps_own_empty_probe_whose_delete_is_refused_is_counted_and_written_to_the_crash_log()
+    {
+        var probe = InHandFolders.NewProbeName();
+        _hand.Batch(BatchA, (probe, 0)).DeleteRefused(probe);
+
+        var result = Recover();
+
+        Assert.Equal(1, result.LeftRefused);
+        Assert.Empty(result.LeftForALaterScan);
+        Assert.DoesNotContain("put-back " + probe, _hand.Steps);
+        Assert.Contains(probe, Assert.Single(TestCrashLog.Entries()), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -399,8 +341,8 @@ public sealed class InHandRecoveryTests : IDisposable
     [Fact]
     public void Files_left_for_a_later_scan_are_written_to_the_Application_log_as_a_warning_naming_each()
     {
-        _hand.Batch(BatchA, ("a.msi", 5)).Batch(BatchB, ("b.msp", 7));
-        _signals.Busy(PendingRebootResult.Block(PendingRebootReason.InstallerServiceRunning));
+        _hand.Batch(BatchA, ("a.msi", 5)).Batch(BatchB, ("b.msp", 7))
+            .NameTakenBy("a.msi", CopyInPlace.Different).PutBackRefused("b.msp", Kernel32.ERROR_ACCESS_DENIED);
 
         Recover();
 
@@ -409,24 +351,6 @@ public sealed class InHandRecoveryTests : IDisposable
         Assert.Equal(3009, CliContract.EventIdFor(entry.Class));
         Assert.Equal(System.Diagnostics.EventLogEntryType.Warning, CliContract.EntryTypeFor(entry.Class));
         Assert.Contains("a.msi, b.msp", entry.Text, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Files_left_as_a_source_are_written_to_the_Application_log_as_information_apart_from_the_rest()
-    {
-        _hand.Batch(BatchA, ("a.msi", 5)).Batch(BatchB, ("b.msp", 7)).PutBackRefused("b.msp", Kernel32.ERROR_ALREADY_EXISTS);
-        _records.Naming(BatchA);
-
-        Recover();
-
-        Assert.Equal(2, EventLogRecorder.Entries.Count);
-        var later = Assert.Single(EventLogRecorder.Entries, e => e.Class == CliEventClass.ScanLeftInHandNotice);
-        Assert.Contains("b.msp", later.Text, StringComparison.Ordinal);
-        var source = Assert.Single(EventLogRecorder.Entries, e => e.Class == CliEventClass.ScanLeftAsSourceNotice);
-        Assert.Equal(3009, CliContract.EventIdFor(source.Class));
-        Assert.Equal(System.Diagnostics.EventLogEntryType.Information, CliContract.EntryTypeFor(source.Class));
-        Assert.Contains("a.msi", source.Text, StringComparison.Ordinal);
-        Assert.DoesNotContain("b.msp", source.Text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -463,17 +387,29 @@ public sealed class InHandRecoveryTests : IDisposable
     }
 
     [Fact]
+    public void A_cancel_during_a_comparison_throws_and_deletes_no_copy()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5)).NameTakenBy("a.msi", CopyInPlace.Removed);
+        using var cancel = new CancellationTokenSource();
+        _hand.OnCompare = cancel.Cancel;
+
+        Assert.ThrowsAny<OperationCanceledException>(() => Recover(cancel.Token));
+
+        Assert.DoesNotContain("delete a.msi", _hand.Steps);
+        Assert.Contains("let-go a.msi", _hand.Steps);
+    }
+
+    [Fact]
     public void A_hand_that_throws_part_way_reports_what_was_put_back_and_does_not_throw()
     {
-        _hand.Batch(BatchA, ("a.msi", 5)).Batch(BatchB, ("b.msp", 7));
-        _records.OnRead = () => throw new IOException("the registry went away");
+        _hand.Batch(BatchA, ("a.msi", 5)).Batch(BatchB, ("b.msp", 7))
+            .HoldThrows("b.msp", new IOException("the folder went away"));
 
         var result = Recover();
 
-        Assert.Empty(result.PutBack);
-        Assert.Contains("the registry went away", TestCrashLog.Text(), StringComparison.Ordinal);
-        // Both holds are let go whatever was thrown.
-        Assert.Contains("let-go a.msi", _hand.Steps);
-        Assert.Contains("let-go b.msp", _hand.Steps);
+        Assert.Equal([Installer + @"\a.msi"], result.PutBack);
+        Assert.Contains("the folder went away", TestCrashLog.Text(), StringComparison.Ordinal);
+        Assert.Equal(CliEventClass.ScanPutBackNotice, Assert.Single(EventLogRecorder.Entries).Class);
+        Assert.Equal("close", _hand.Steps[^1]);
     }
 }

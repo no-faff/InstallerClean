@@ -67,9 +67,9 @@ public sealed class InHandFolderTests : IDisposable
     /// Leaves <paramref name="name"/> as a batch whose process died leaves the file it had
     /// out of its place: in the batch's folder, with no handle on it. Answers that folder.
     /// </summary>
-    private string LeaveInHand(string name)
+    private string LeaveInHand(string name, FileAttributes attributes = FileAttributes.Normal)
     {
-        var path = Cached(name);
+        var path = Cached(name, attributes);
         using var batch = OpenBatch();
         var held = Held(batch, path);
         Assert.True(held.TakeOut(out _));
@@ -267,25 +267,6 @@ public sealed class InHandFolderTests : IDisposable
         Assert.Equal(HoldOutcome.Gone, left.Hold(file).Outcome);
     }
 
-    [Fact]
-    public void A_batchs_short_name_is_listed_where_the_volume_gives_it_one()
-    {
-        var folder = LeaveInHand("a.msp");
-
-        using var left = _hand.OpenLeft(_installer)!;
-        var batch = Assert.Single(left.Batches);
-
-        // A volume that makes no short names gives none, and the name alone is then the
-        // whole of what a source record could spell the folder as.
-        var names = InstallerClean.Helpers.StorageHelpers.GetNamesInFolder(folder);
-        Assert.NotNull(names);
-        Assert.Equal(names.Count > 1 ? names[1] : null, batch.ShortName);
-        Assert.NotEqual(batch.Name, batch.ShortName);
-
-        using var held = left.Hold(batch.Files[0]).File!;
-        Assert.True(held.PutBack(out _));
-    }
-
     /// <summary>
     /// The whole recovery over real files: the file a dead batch left is back in its place
     /// with a later change time, which is why the recovery waits before the scan reads its
@@ -307,8 +288,7 @@ public sealed class InHandFolderTests : IDisposable
         Assert.False(File.Exists(path));
         EventLogRecorder.Clear();
 
-        var result = await new InHandRecovery(_hand, new ScriptedSignals(), new ScriptedSourceRecords())
-            .RecoverAsync(_installer, CancellationToken.None);
+        var result = await new InHandRecovery(_hand).RecoverAsync(_installer, CancellationToken.None);
 
         Assert.Equal([path], result.PutBack);
         Assert.Equal([1, 2, 3, 4, 5], File.ReadAllBytes(path));
@@ -322,19 +302,84 @@ public sealed class InHandFolderTests : IDisposable
         EventLogRecorder.Clear();
     }
 
+    // ---- A file whose name is taken in the Installer folder ----
+
+    [Theory]
+    [InlineData(FileAttributes.Normal)]
+    [InlineData(FileAttributes.ReadOnly)]
+    public async Task A_recovery_deletes_the_copy_of_a_file_put_back_by_hand_and_leaves_the_file_in_its_place(
+        FileAttributes attributes)
+    {
+        var folder = LeaveInHand("a.msi", attributes);
+        var home = Path.Combine(_installer, "a.msi");
+        // What a person copying the file back by hand makes: the same bytes, under its name.
+        File.WriteAllBytes(home, [1, 2, 3, 4, 5]);
+        EventLogRecorder.Clear();
+
+        var result = await new InHandRecovery(_hand).RecoverAsync(_installer, CancellationToken.None);
+
+        Assert.Equal([home], result.PutBack);
+        Assert.Equal(1, result.RemovedAsCopies);
+        Assert.Equal(0, result.LeftNameTaken);
+        Assert.Equal([1, 2, 3, 4, 5], File.ReadAllBytes(home));
+        Assert.False(File.Exists(Path.Combine(folder, "a.msi")));
+        Assert.False(Directory.Exists(InHand));
+        EventLogRecorder.Clear();
+    }
+
     [Fact]
-    public async Task A_recovery_leaves_a_file_whose_batch_folder_a_source_record_names()
+    public async Task A_recovery_leaves_a_file_whose_name_a_different_file_of_the_same_length_has_taken()
     {
         var folder = LeaveInHand("a.msi");
+        var home = Path.Combine(_installer, "a.msi");
+        File.WriteAllBytes(home, [1, 2, 3, 4, 6]);
 
-        var result = await new InHandRecovery(
-                _hand, new ScriptedSignals(), new ScriptedSourceRecords().Naming(Path.GetFileName(folder)))
-            .RecoverAsync(_installer, CancellationToken.None);
+        var result = await new InHandRecovery(_hand).RecoverAsync(_installer, CancellationToken.None);
 
         Assert.Empty(result.PutBack);
-        Assert.Equal(1, result.LeftAsSource);
-        Assert.True(File.Exists(Path.Combine(folder, "a.msi")));
-        Assert.False(File.Exists(Path.Combine(_installer, "a.msi")));
+        Assert.Equal(1, result.LeftNameTaken);
+        Assert.Equal(["a.msi"], result.LeftForALaterScan);
+        Assert.Equal([1, 2, 3, 4, 6], File.ReadAllBytes(home));
+        Assert.Equal([1, 2, 3, 4, 5], File.ReadAllBytes(Path.Combine(folder, "a.msi")));
+        EventLogRecorder.Clear();
+    }
+
+    [Fact]
+    public async Task A_recovery_leaves_a_file_whose_name_a_folder_has_taken()
+    {
+        var folder = LeaveInHand("a.msi");
+        var home = Path.Combine(_installer, "a.msi");
+        Directory.CreateDirectory(home);
+
+        var result = await new InHandRecovery(_hand).RecoverAsync(_installer, CancellationToken.None);
+
+        Assert.Empty(result.PutBack);
+        Assert.Equal(1, result.LeftNameTaken);
+        Assert.True(Directory.Exists(home));
+        Assert.Equal([1, 2, 3, 4, 5], File.ReadAllBytes(Path.Combine(folder, "a.msi")));
+        EventLogRecorder.Clear();
+    }
+
+    [Fact]
+    public void A_comparison_with_a_different_file_lets_go_of_the_file_in_its_place()
+    {
+        LeaveInHand("a.msi");
+        var home = Path.Combine(_installer, "a.msi");
+        File.WriteAllBytes(home, [1, 2, 3, 4, 6]);
+
+        using var left = _hand.OpenLeft(_installer);
+        Assert.NotNull(left);
+        var file = Assert.Single(Assert.Single(left.Batches).Files);
+        var hold = left.Hold(file);
+        Assert.Equal(HoldOutcome.Held, hold.Outcome);
+        using var held = hold.File!;
+
+        Assert.False(held.PutBack(out var code));
+        Assert.Equal(Kernel32.ERROR_ALREADY_EXISTS, code);
+        Assert.Equal(CopyInPlace.Different, held.RemoveIfItsPlaceHoldsTheSameFile(CancellationToken.None, out _));
+        // The comparison has closed its open of the file in its place.
+        File.Delete(home);
+        Assert.False(File.Exists(home));
     }
 
     // ---- A scan in another process beside a batch that is starting ----

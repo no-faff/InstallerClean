@@ -104,22 +104,23 @@ public interface ILeftInHand : IDisposable
     /// without following a link. The held file is out of its place
     /// (<see cref="IHeldFile.IsOut"/>), its <see cref="IHeldFile.RecordedPath"/> is its
     /// own name directly in the Installer folder, and <see cref="IHeldFile.PutBack"/>
-    /// renames it there, replacing nothing.
+    /// renames it there, replacing nothing. Where that name is taken,
+    /// <see cref="IHeldFile.RemoveIfItsPlaceHoldsTheSameFile"/> compares the two.
     /// </summary>
     FileHold Hold(LeftFile file);
 }
 
 /// <summary>One batch's folder as an earlier batch left it.</summary>
 /// <param name="Name">The folder's name inside <see cref="InHandFolders.FolderName"/>.</param>
-/// <param name="ShortName">Its 8.3 short name where it has one, and null where it has none or it could not be read.</param>
 /// <param name="Files">The files in it. Folders in it are not listed: no batch makes one.</param>
-public sealed record LeftBatch(string Name, string? ShortName, IReadOnlyList<LeftFile> Files);
+public sealed record LeftBatch(string Name, IReadOnlyList<LeftFile> Files);
 
 /// <summary>One file in a batch's folder.</summary>
 /// <param name="Batch">The name of the batch's folder it is in.</param>
 /// <param name="Name">The file's name, which is the name it had in the Installer folder.</param>
 /// <param name="Length">Its length in bytes, as the folder's listing gave it.</param>
-public sealed record LeftFile(string Batch, string Name, long Length)
+/// <param name="Attributes">Its attributes, as the folder's listing gave them.</param>
+public sealed record LeftFile(string Batch, string Name, long Length, FileAttributes Attributes = default)
 {
     /// <summary>
     /// Whether this is the empty file a batch makes to ask whether a rename reaches a
@@ -289,4 +290,38 @@ public interface IHeldFile : IDisposable
     /// on another volume.
     /// </summary>
     bool MoveInto(DestinationFolder destination, string name, out int failureCode);
+
+    /// <summary>
+    /// For a file an earlier batch left (<see cref="ILeftInHand.Hold"/>) whose name is
+    /// taken in the Installer folder: compares this file with the one at
+    /// <see cref="RecordedPath"/>, byte for byte, and deletes this one where the two are
+    /// the same. The file at <see cref="RecordedPath"/> is opened so that nothing can
+    /// write, rename or delete it until this file's delete is done, so the two are never
+    /// both gone. On <see cref="CopyInPlace.Removed"/> this hold is closed and the file
+    /// gone; on any other answer both files are as they were, with the Windows error in
+    /// <paramref name="failureCode"/> where there is one. A cancel of
+    /// <paramref name="cancellationToken"/> between two reads throws, with both files as
+    /// they were. It throws as well for a file that is not out of its place
+    /// (<see cref="IsOut"/>), which would be compared with itself.
+    /// </summary>
+    CopyInPlace RemoveIfItsPlaceHoldsTheSameFile(CancellationToken cancellationToken, out int failureCode);
+}
+
+/// <summary>What <see cref="IHeldFile.RemoveIfItsPlaceHoldsTheSameFile"/> found and did.</summary>
+public enum CopyInPlace
+{
+    /// <summary>
+    /// The two files could not be compared: an open or a read failed. First member so
+    /// that it is what the type's own zero carries.
+    /// </summary>
+    Unread,
+
+    /// <summary>The file in the Installer folder is the same file, and the held copy is deleted.</summary>
+    Removed,
+
+    /// <summary>The two differ, or what has the name in the Installer folder is a link or a folder.</summary>
+    Different,
+
+    /// <summary>The two are the same, and Windows refused the held copy's delete.</summary>
+    DeleteRefused,
 }

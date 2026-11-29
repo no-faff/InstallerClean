@@ -51,10 +51,11 @@ internal sealed class ByPathInHandFolder(IFileSystem fileSystem) : IInHandFolder
                 var name = PathText.GetFileName(folder);
                 var files = new List<LeftFile>();
                 foreach (var file in _fs.Directory.GetFiles(folder))
-                    files.Add(new LeftFile(name, PathText.GetFileName(file), _fs.FileInfo.New(file).Length));
-
-                // A substitute keeps no short names.
-                batches.Add(new LeftBatch(name, null, files));
+                {
+                    var info = _fs.FileInfo.New(file);
+                    files.Add(new LeftFile(name, PathText.GetFileName(file), info.Length, info.Attributes));
+                }
+                batches.Add(new LeftBatch(name, files));
             }
             return new Left(_fs, installerFolder, inHand, batches);
         }
@@ -273,6 +274,32 @@ internal sealed class ByPathInHandFolder(IFileSystem fileSystem) : IInHandFolder
                 }
                 return false;
             }
+        }
+
+        public CopyInPlace RemoveIfItsPlaceHoldsTheSameFile(CancellationToken cancellationToken, out int failureCode)
+        {
+            failureCode = 0;
+            if (lyingAt is null || !IsOut)
+                throw new InvalidOperationException("Only a file an earlier batch left, out of its place, is compared with the file in its place.");
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                if (fs.Directory.Exists(RecordedPath)) return CopyInPlace.Different;
+                if (fs.File.GetAttributes(RecordedPath).HasFlag(FileAttributes.ReparsePoint)) return CopyInPlace.Different;
+                // Allowed here as the by-path destination guard's own reads are: these
+                // read only through the filesystem a test substitutes.
+#pragma warning disable RS0030
+                var there = fs.File.ReadAllBytes(RecordedPath);
+                var here = fs.File.ReadAllBytes(_current);
+#pragma warning restore RS0030
+                if (!Enumerable.SequenceEqual(there, here)) return CopyInPlace.Different;
+            }
+            catch (Exception ex)
+            {
+                failureCode = ByPathDestinationGuard.Win32CodeOf(ex);
+                return CopyInPlace.Unread;
+            }
+            return Delete(out failureCode) ? CopyInPlace.Removed : CopyInPlace.DeleteRefused;
         }
 
         // A name already taken refuses the rename, as it does for the app's own.

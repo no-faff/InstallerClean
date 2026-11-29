@@ -20,6 +20,9 @@ internal sealed class HandleInHandFolder : IInHandFolder
     private const int STATUS_DELETE_PENDING = unchecked((int)0xC0000056);
     private const int STATUS_FILE_DELETED = unchecked((int)0xC0000123);
 
+    // The answer to an open of a non-directory file where a folder has the name.
+    private const int STATUS_FILE_IS_A_DIRECTORY = unchecked((int)0xC00000BA);
+
     /// <summary>
     /// How many times <see cref="OpenBatch"/> makes the temporary folder and the batch's
     /// folder inside it, and how long it waits between two tries.
@@ -146,7 +149,6 @@ internal sealed class HandleInHandFolder : IInHandFolder
                 return null;
             }
 
-            var inHandPath = PathText.Combine(installerFolder, InHandFolders.FolderName);
             var folders = new List<string>();
             var batches = new List<LeftBatch>();
             foreach (var entry in entries)
@@ -162,10 +164,9 @@ internal sealed class HandleInHandFolder : IInHandFolder
 
                 var files = new List<LeftFile>();
                 foreach (var file in inside)
-                    if (!file.IsFolder) files.Add(new LeftFile(entry.Name, file.Name, file.Length));
-
-                var names = StorageHelpers.GetNamesInFolder(PathText.Combine(inHandPath, entry.Name));
-                batches.Add(new LeftBatch(entry.Name, names is { Count: > 1 } ? names[1] : null, files));
+                    if (!file.IsFolder)
+                        files.Add(new LeftFile(entry.Name, file.Name, file.Length, (FileAttributes)file.Attributes));
+                batches.Add(new LeftBatch(entry.Name, files));
             }
 
             return new Left(installer, inHand!, installerFolder, folders, batches);
@@ -206,8 +207,13 @@ internal sealed class HandleInHandFolder : IInHandFolder
 
             // Opened relative to the batch's folder, itself opened relative to the temporary
             // folder, so the file held is the one that was listed, whatever any path names
-            // by now. Renaming needs the right to delete and nothing more.
-            var handle = DirectoryGuard.OpenChildFileAlone(folder, file.Name, HoldAccess, out var status);
+            // by now. Renaming needs the right to delete. The right to read the file's
+            // bytes is for the comparison with a file that has taken its name, and the right
+            // to write attributes, for a read-only file alone, is for the delete that follows
+            // where the two are the same.
+            var access = LeftHoldAccess;
+            if ((file.Attributes & FileAttributes.ReadOnly) != 0) access |= Kernel32.FILE_WRITE_ATTRIBUTES;
+            var handle = DirectoryGuard.OpenChildFileAlone(folder, file.Name, access, out var status);
             if (handle is null)
             {
                 // A file being deleted, by a batch in another process among others, is gone:
@@ -258,6 +264,13 @@ internal sealed class HandleInHandFolder : IInHandFolder
     /// added for a read-only file alone, whose attribute is cleared before it is deleted.
     /// </summary>
     internal const uint HoldAccess = Ntdll.DELETE | Kernel32.FILE_READ_ATTRIBUTES | Ntdll.SYNCHRONIZE;
+
+    /// <summary>
+    /// What the hold of a file an earlier batch left asks for: <see cref="HoldAccess"/>,
+    /// and the right to read the file's bytes. The open shares nothing either way, so the
+    /// added right refuses no open that <see cref="HoldAccess"/> alone would let in.
+    /// </summary>
+    internal const uint LeftHoldAccess = HoldAccess | Ntdll.FILE_READ_DATA;
 
     private sealed class Batch : IInHandBatch
     {
@@ -512,6 +525,106 @@ internal sealed class HandleInHandFolder : IInHandFolder
             if (!Rename(_handle, destination, name, out failureCode)) return false;
             IsOut = false;
             return true;
+        }
+
+        public CopyInPlace RemoveIfItsPlaceHoldsTheSameFile(CancellationToken cancellationToken, out int failureCode)
+        {
+            failureCode = 0;
+            if (_home is null || !IsOut)
+                throw new InvalidOperationException("Only a file an earlier batch left, out of its place, is compared with the file in its place.");
+
+            // Shares reading alone, so nothing can write, rename or delete the file in the
+            // Installer folder while it is compared, nor before this hold has closed on the
+            // delete below.
+            using var inPlace = DirectoryGuard.OpenChildFileSharingRead(
+                _home, PathText.GetFileName(RecordedPath), Ntdll.FILE_GENERIC_READ, out var status);
+            if (inPlace is null)
+            {
+                // A folder under the name is refused by the open as a non-directory file,
+                // and is not the same file.
+                if (status == STATUS_FILE_IS_A_DIRECTORY) return CopyInPlace.Different;
+                failureCode = (int)Ntdll.RtlNtStatusToDosError(status);
+                return CopyInPlace.Unread;
+            }
+
+            if (!Kernel32.GetFileInformationByHandle(inPlace, out var there)
+                || !Kernel32.GetFileInformationByHandle(_handle, out var here))
+            {
+                failureCode = Marshal.GetLastWin32Error();
+                return CopyInPlace.Unread;
+            }
+            if ((there.dwFileAttributes & Kernel32.FILE_ATTRIBUTE_REPARSE_POINT) != 0) return CopyInPlace.Different;
+            if (there.nFileSizeHigh != here.nFileSizeHigh || there.nFileSizeLow != here.nFileSizeLow)
+                return CopyInPlace.Different;
+
+            var length = ((long)here.nFileSizeHigh << 32) | here.nFileSizeLow;
+            switch (SameBytes(_handle, inPlace, length, cancellationToken, out failureCode))
+            {
+                case null: return CopyInPlace.Unread;
+                case false: return CopyInPlace.Different;
+            }
+
+            if (!Delete(out failureCode)) return CopyInPlace.DeleteRefused;
+
+            // The copy goes as its handle closes, with the file in the Installer folder still
+            // open against any delete.
+            _handle.Dispose();
+            return CopyInPlace.Removed;
+        }
+
+        /// <summary>
+        /// Whether the first <paramref name="length"/> bytes of the two files are the same,
+        /// each read from its start at the offset given to every read. Null where a read
+        /// fails or ends short, with the Windows error in <paramref name="failureCode"/>.
+        /// A cancel is taken before each block.
+        /// </summary>
+        private static unsafe bool? SameBytes(
+            SafeFileHandle a, SafeFileHandle b, long length, CancellationToken cancellationToken, out int failureCode)
+        {
+            failureCode = 0;
+            const int Block = 64 * 1024;
+            var first = new byte[Block];
+            var second = new byte[Block];
+            for (long offset = 0; offset < length; offset += Block)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var count = (int)Math.Min(Block, length - offset);
+                if (!ReadAt(a, first, count, offset, out failureCode) || !ReadAt(b, second, count, offset, out failureCode))
+                    return null;
+                fixed (byte* x = first, y = second)
+                {
+                    for (var i = 0; i < count; i++)
+                        if (x[i] != y[i]) return false;
+                }
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Reads <paramref name="count"/> bytes at <paramref name="offset"/> into the start
+        /// of <paramref name="buffer"/>. A handle opened for synchronous use reads at the
+        /// offset in the structure passed and returns once the read is done. False where the
+        /// read fails or returns fewer bytes, with the Windows error in <paramref name="failureCode"/>.
+        /// </summary>
+        private static unsafe bool ReadAt(SafeFileHandle handle, byte[] buffer, int count, long offset, out int failureCode)
+        {
+            failureCode = 0;
+            var at = new NativeOverlapped
+            {
+                OffsetLow = unchecked((int)offset),
+                OffsetHigh = (int)(offset >> 32),
+            };
+            fixed (byte* bytes = buffer)
+            {
+                if (!Kernel32.ReadFile(handle, bytes, (uint)count, out var read, &at))
+                {
+                    failureCode = Marshal.GetLastWin32Error();
+                    return false;
+                }
+                if (read == count) return true;
+                failureCode = Kernel32.ERROR_HANDLE_EOF;
+                return false;
+            }
         }
 
         /// <summary>

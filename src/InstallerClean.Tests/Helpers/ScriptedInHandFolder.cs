@@ -157,6 +157,9 @@ internal sealed class ScriptedInHandFolder(IFileSystem fileSystem) : IInHandFold
             return !script.Refused("delete", RecordedPath, out failureCode) && inner.Delete(out failureCode);
         }
 
+        public CopyInPlace RemoveIfItsPlaceHoldsTheSameFile(CancellationToken cancellationToken, out int failureCode) =>
+            inner.RemoveIfItsPlaceHoldsTheSameFile(cancellationToken, out failureCode);
+
         public bool MoveInto(DestinationFolder destination, string name, out int failureCode)
         {
             script.Record("move-into", RecordedPath);

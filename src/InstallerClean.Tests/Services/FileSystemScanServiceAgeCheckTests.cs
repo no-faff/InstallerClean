@@ -738,7 +738,7 @@ public class FileSystemScanServiceAgeCheckTests
         // A rename moves a file's change time and the age check keeps a file changed at or
         // after the clock, so the put-back has to be over before either reading is taken.
         var clock = new FixedClock(Now);
-        var putBack = new InHandRecoveryResult([$@"{Folder}\back.msi"], LeftAsSource: 1);
+        var putBack = new InHandRecoveryResult([$@"{Folder}\back.msi"], LeftNameTaken: 1, LeftForALaterScan: ["left.msi"]);
         var recovery = new ScriptedRecovery(putBack, clock);
         var times = new ScriptedFileTimes();
         times.Reads($@"{Folder}\back.msi", Old, Old, Old);
@@ -844,7 +844,7 @@ public class FileSystemScanServiceAgeCheckTests
         {
             await Scan(new[] { $@"{Folder}\old.msi" }, times,
                 recovery: new ScriptedRecovery(
-                    new InHandRecoveryResult([], LeftRecordsUnread: 1, LeftForALaterScan: ["left.msi"]), new FixedClock(Now)));
+                    new InHandRecoveryResult([], LeftNameTaken: 1, LeftForALaterScan: ["left.msi"]), new FixedClock(Now)));
         }
         finally
         {
@@ -860,7 +860,7 @@ public class FileSystemScanServiceAgeCheckTests
         var times = new ScriptedFileTimes();
         times.Reads($@"{Folder}\old.msi", Old, Old, Old);
         var progress = new RecordedProgress();
-        var left = new InHandRecoveryResult([], LeftInstallerBusy: 1, LeftForALaterScan: ["left.msi"]);
+        var left = new InHandRecoveryResult([], LeftRefused: 1, LeftForALaterScan: ["left.msi"]);
 
         var result = await Scan(new[] { $@"{Folder}\old.msi" }, times,
             recovery: new ScriptedRecovery(left, new FixedClock(Now)), progress: progress);

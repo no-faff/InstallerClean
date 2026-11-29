@@ -1823,13 +1823,14 @@ public sealed record MachineInfo(
 /// Files the scan put back into the Installer folder that an earlier Move or Delete had left in the
 /// app's own folder there (<see cref="Services.InHandRecoveryResult.PutBack"/>).
 /// </param>
-/// <param name="InHandLeftAsSourceCount">
-/// Such files the scan left where they lie because a program or patch was installed from them there
-/// (<see cref="Services.InHandRecoveryResult.LeftAsSource"/>).
+/// <param name="InHandRemovedAsCopyCount">
+/// Those among them whose place in the Installer folder already held the same file, byte for byte,
+/// so that the copy in the app's folder was deleted (<see cref="Services.InHandRecoveryResult.RemovedAsCopies"/>).
 /// </param>
-/// <param name="InHandLeftNameTakenCount">Those left because another file has their name in the Installer folder.</param>
-/// <param name="InHandLeftRecordsUnreadCount">Those left because a record of where programs were installed from would not read (<see cref="Services.InHandRecoveryResult.LeftRecordsUnread"/>).</param>
-/// <param name="InHandLeftInstallerBusyCount">Those left because Windows Installer was busy.</param>
+/// <param name="InHandLeftNameTakenCount">
+/// Such files the scan left where they lie because another file has their name in the Installer
+/// folder (<see cref="Services.InHandRecoveryResult.LeftNameTaken"/>).
+/// </param>
 /// <param name="InHandLeftRefusedCount">
 /// Those left because Windows refused the open or the rename, the app's own empty probe file among
 /// them. A file a running batch has in hand is in none of these counts.
@@ -1985,10 +1986,8 @@ public sealed record ScanInfo(
     int SupersededKeptAnswerNotHadCount,
     long SupersededKeptAnswerNotHadBytes,
     int InHandPutBackCount,
-    int InHandLeftAsSourceCount,
+    int InHandRemovedAsCopyCount,
     int InHandLeftNameTakenCount,
-    int InHandLeftRecordsUnreadCount,
-    int InHandLeftInstallerBusyCount,
     int InHandLeftRefusedCount,
     int StoppedProductListCount,
     int UnnamedProductListEntryCount,
@@ -2177,10 +2176,8 @@ public sealed record ScanInfo(
             scan.SupersededKeptForLackingProgramCount(LackingProgramKeep.AnswerNotHad),
             scan.SupersededKeptForLackingProgramBytes(LackingProgramKeep.AnswerNotHad),
             scan.PutBack.PutBack.Count,
-            scan.PutBack.LeftAsSource,
+            scan.PutBack.RemovedAsCopies,
             scan.PutBack.LeftNameTaken,
-            scan.PutBack.LeftRecordsUnread,
-            scan.PutBack.LeftInstallerBusy,
             scan.PutBack.LeftRefused,
             scan.Census.StoppedProductLists,
             scan.Census.UnnamedProductListEntries,

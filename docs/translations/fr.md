@@ -239,7 +239,6 @@ Where French needs a different form of a line for some counts, the form is in a 
 | This PC's clock went back or lost time while the scan was running, so InstallerClean couldn't tell which files had just been added, and left alone every file that could have been. Re-scan. | L'horloge de ce PC a reculé ou pris du retard pendant l'analyse, donc InstallerClean ne pouvait pas savoir quels fichiers venaient d'être ajoutés, et a laissé de côté tous ceux qui pourraient en faire partie. Cliquez sur Réanalyser. |
 | A scan has put back into {InstallerFolder} files an earlier Move or Delete had left in InstallerClean's own folder there: {0} | A scan has put back into {InstallerFolder} files an earlier Move or Delete had left in InstallerClean's own folder there: {0} |
 | This scan couldn't put back into {InstallerFolder} these files an earlier Move or Delete had left in InstallerClean's own folder there: {0}. InstallerClean tries again each time it scans. | This scan couldn't put back into {InstallerFolder} these files an earlier Move or Delete had left in InstallerClean's own folder there: {0}. InstallerClean tries again each time it scans. |
-| Files an earlier Move or Delete had left in InstallerClean's own folder inside {InstallerFolder} stay there, because a program or update was installed from them where they are: {0} | Files an earlier Move or Delete had left in InstallerClean's own folder inside {InstallerFolder} stay there, because a program or update was installed from them where they are: {0} |
 | {0} of {1} {2} | {0} sur {1} {2} |
 | {0} unneeded {1} ({2}) | {0} {1} à nettoyer ({2}) |
 | {0} file left alone ({1}) | {0} fichier laissé de côté ({1}) |
@@ -521,7 +520,6 @@ Where French needs a different form of a line for some counts, the form is in a 
 | Scanning {InstallerFolder}... | Analyse de {InstallerFolder}... |
 | This scan put back into {InstallerFolder} files an earlier Move or Delete had left in InstallerClean's own folder there: {0} | This scan put back into {InstallerFolder} files an earlier Move or Delete had left in InstallerClean's own folder there: {0} |
 | This scan couldn't put back into {InstallerFolder} these files an earlier Move or Delete had left in InstallerClean's own folder there: {0}. InstallerClean tries again each time it scans. | This scan couldn't put back into {InstallerFolder} these files an earlier Move or Delete had left in InstallerClean's own folder there: {0}. InstallerClean tries again each time it scans. |
-| Files an earlier Move or Delete had left in InstallerClean's own folder inside {InstallerFolder} stay there, because a program or update was installed from them where they are: {0} | Files an earlier Move or Delete had left in InstallerClean's own folder inside {InstallerFolder} stay there, because a program or update was installed from them where they are: {0} |
 | Found {0} unneeded {1} to clean up ({2}). | {0} {1} inutiles à nettoyer ont été trouvés ({2}). |
 | Found {0} unneeded {1} to clean up ({2}).<br>_(one form)_ | {0} {1} inutile à nettoyer a été trouvé ({2}). |
 | No unneeded files identified. | Aucun fichier inutile identifié. |

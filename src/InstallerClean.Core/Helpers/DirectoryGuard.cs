@@ -229,6 +229,19 @@ internal static class DirectoryGuard
             directory, leaf, access, 0,
             Ntdll.FILE_OPEN, Ntdll.FILE_OPEN_REPARSE_POINT | Ntdll.FILE_NON_DIRECTORY_FILE, IntPtr.Zero, out status);
 
+    /// <summary>
+    /// Opens the file <paramref name="leaf"/> inside <paramref name="directory"/> with
+    /// <paramref name="access"/>, sharing reading and nothing else, resolved against that
+    /// handle and without following a link in <paramref name="leaf"/>. While it is open
+    /// nothing can write, rename or delete the file. Null where the open fails, with the
+    /// NTSTATUS in <paramref name="status"/>.
+    /// </summary>
+    internal static SafeFileHandle? OpenChildFileSharingRead(
+        SafeFileHandle directory, string leaf, uint access, out int status) =>
+        OpenChildNoFollow(
+            directory, leaf, access, Kernel32.FILE_SHARE_READ,
+            Ntdll.FILE_OPEN, Ntdll.FILE_OPEN_REPARSE_POINT | Ntdll.FILE_NON_DIRECTORY_FILE, IntPtr.Zero, out status);
+
     /// <summary>One entry of a folder as <see cref="ListChildren"/> reads it.</summary>
     internal readonly record struct ChildEntry(string Name, uint Attributes, long Length)
     {
