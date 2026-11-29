@@ -4347,11 +4347,6 @@ public class DeclaredProductCheckTests
     // every other comparison. Each fixture refuses the sources for one reason and records a
     // package code that reads.
 
-    /// <summary>The key one per-machine installation of <paramref name="code"/> registers its patches under, as subkeys.</summary>
-    private static string UserDataPatchesKey(string code) =>
-        @"SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\"
-        + ScriptedMsiProducts.PackedForTheFake(code) + @"\Patches";
-
     /// <summary>The <c>Patches</c> key of the key <paramref name="code"/> is published under per machine.</summary>
     private static string PublishedPatchesKey(string code) =>
         @"SOFTWARE\Classes\Installer\Products\" + ScriptedMsiProducts.PackedForTheFake(code) + @"\Patches";
@@ -4482,16 +4477,15 @@ public class DeclaredProductCheckTests
     [Fact]
     public void Where_the_sources_do_not_settle_a_patched_installation_s_recorded_package_code_stands_in_for_them_as_any_other_s()
     {
-        // A patch is registered for the installation, to Windows Installer and in both Patches
-        // keys. A source is checked against the package code the installation records whether or
-        // not a patch is applied, so the copy carrying another code is let through and the one
-        // carrying the recorded code is kept, and no patch is asked about.
+        // A patch is registered for the installation, to Windows Installer and in its published
+        // Patches key. A source is checked against the package code the installation records
+        // whether or not a patch is applied, so the copy carrying another code is let through and
+        // the one carrying the recorded code is kept, and no patch is asked about.
         const string PackedPatch = "0A1B2C3D4E5F60718293A4B5C6D7E8F9";
         var f = ACopyBesideTheRecordedPackage();
         var cause = RefuseTheSources(f, "package name a REG_EXPAND_SZ");
         f.Msi.InstallationsPatchesAnswer(ProductA, null, MsiInstallContext.Machine, MsiError.Success);
-        // A patch planted in both Patches keys: this fails if the check ever reads them to hold the file.
-        f.Msi.Registry.HoldsSubKeys(UserDataPatchesKey(ProductA), PackedPatch);
+        // A patch planted in the published Patches key, which the check never reads.
         f.Msi.Registry.Holds(PublishedPatchesKey(ProductA),
             Sz(PackedPatch, ""), new RegistryValue("Patches", RegistryValueKind.MultiString, null));
 
@@ -4503,7 +4497,7 @@ public class DeclaredProductCheckTests
             },
             ScreenBesideACopyCarrying(f, OrdinaryRecordedPackageCode, []));
         Assert.Empty(f.Msi.InstallationPatchAsks);
-        Assert.Empty(f.Msi.Registry.SubKeyReads);
+        Assert.DoesNotContain(PublishedPatchesKey(ProductA), f.Msi.Registry.Reads);
     }
 
     [Theory]
@@ -12663,37 +12657,6 @@ internal sealed class ScriptedSourceListRegistry : IRegistryReader
 
     public RegistryMultiStringRead LocalMachineMultiStringValue(string keyPath, string valueName) =>
         throw new InvalidOperationException($"the declared-product check reads no string array, and was asked for {keyPath} {valueName}");
-
-    private readonly Dictionary<string, RegistrySubKeyNames> _subKeys = new(StringComparer.Ordinal);
-
-    /// <summary>Every key path whose subkeys this reader was asked for, in order, spelled as asked.</summary>
-    public List<string> SubKeyReads { get; } = new();
-
-    /// <summary>The key is there and has these subkeys.</summary>
-    public void HoldsSubKeys(string keyPath, params string[] names) =>
-        _subKeys[keyPath] = new RegistrySubKeyNames(RegistryKeyPresence.Present, names);
-
-    /// <summary>The key is not there, or will not read, as a listing of its subkeys finds it.</summary>
-    public void AnswersSubKeys(string keyPath, RegistryKeyPresence presence) =>
-        _subKeys[keyPath] = new RegistrySubKeyNames(presence);
-
-    /// <summary>
-    /// The subkeys of a key a test scripted (<see cref="HoldsSubKeys"/>, <see cref="AnswersSubKeys"/>).
-    /// The check reads no <c>Patches</c> subkeys, or any other key's; this is here so a test can
-    /// plant them and pin that nothing reads them (<see cref="SubKeyReads"/>). A KEY NO TEST SCRIPTED
-    /// THROWS.
-    /// </summary>
-    public RegistrySubKeyNames LocalMachineSubKeys(string keyPath, CancellationToken cancellationToken)
-    {
-        SubKeyReads.Add(keyPath);
-        return _subKeys.TryGetValue(keyPath, out var scripted)
-            ? scripted
-            : throw new InvalidOperationException($"the fake registry was asked for the subkeys of {keyPath}, which no test scripted");
-    }
-
-    /// <summary>A key in an account's own hive, spelled from <c>HKEY_USERS</c> (<see cref="InHive"/>).</summary>
-    public RegistrySubKeyNames UserSubKeys(string sid, string keyPath, CancellationToken cancellationToken) =>
-        LocalMachineSubKeys(InHive(sid, keyPath), cancellationToken);
 
     public RegistryDwordRead LocalMachineDwordValue(string keyPath, string valueName)
     {
