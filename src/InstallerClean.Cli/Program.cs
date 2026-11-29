@@ -493,9 +493,10 @@ internal static class Program
                     NoteEventLogUnavailable();
                     return ExitError;
                 }
+                var hand = new HandleInHandFolder();
                 return RunPutBack(
-                    new InHandRecovery(new HandleInHandFolder(), new PutBackTasks(), InHandRecoveryRun.PutBack),
-                    InstallerCacheHelpers.InstallerFolder);
+                    new InHandRecovery(hand, new PutBackTasks(), InHandRecoveryRun.PutBack),
+                    hand, InstallerCacheHelpers.InstallerFolder);
             case CliCommand.UnknownArgument:
                 return ReportBadArguments(invocation,
                     string.Format(Strings.Cli_UnknownArgument, invocation.OffendingArgument));
@@ -965,12 +966,16 @@ internal static class Program
     /// <see cref="CliContract.PutBackExitCode"/>, or <see cref="ExitCancelled"/> on Ctrl+C,
     /// with whatever was put back by then staying back and printed.
     ///
+    /// WHAT IT SAYS IT LEFT IS READ OFF THE FOLDER AFTERWARDS (<see cref="AsTheFolderStands"/>),
+    /// so a file still out of its place never lets the run exit
+    /// <see cref="CliExitCode.Ok"/>.
+    ///
     /// IT TAKES NO SINGLE-INSTANCE LOCK. A file a batch running in another process has out
     /// of its place is held by that batch so that nothing else can open it, and the
     /// put-back leaves it; a put-back waiting for the lock would miss the start-up or
     /// sign-in its task runs at.
     /// </summary>
-    internal static int RunPutBack(IInHandRecovery recovery, string installerFolder)
+    internal static int RunPutBack(IInHandRecovery recovery, IInHandFolder hand, string installerFolder)
     {
         using var cts = new RunCancellation();
         using var onCtrlC = CancelKey.Process.Answer(() =>
@@ -999,9 +1004,48 @@ internal static class Program
             return ExitCancelled;
         }
 
+        result = AsTheFolderStands(result, hand, installerFolder);
         foreach (var line in PutBackReport.PutBackRunLines(result)) Console.WriteLine(line);
         NoteEventLogUnavailable();
         return CliContract.PutBackExitCode(result);
+    }
+
+    /// <summary>
+    /// <paramref name="result"/> with the files it left read off the app's own folder inside
+    /// <paramref name="installerFolder"/> once the put-back is over: every installer file still
+    /// in a batch's folder, by name, whatever the put-back counted. A file it found in use is
+    /// among them, whatever holds it, a batch running in another process included, and the
+    /// Application log gets a 3009 entry naming each file the put-back had not named itself.
+    ///
+    /// The read settles whether the put-back stopped part way: it did where a batch's folder is
+    /// there and will not list, where the app's folder is there and will not open
+    /// (<paramref name="isGone"/> answers whether a path is not there), or where the read fails,
+    /// and did not where the folder lists whole or is gone. The counts by cause stay the put-back's.
+    /// </summary>
+    internal static InHandRecoveryResult AsTheFolderStands(
+        InHandRecoveryResult result, IInHandFolder hand, string installerFolder, Func<string, bool>? isGone = null)
+    {
+        try
+        {
+            using var left = hand.OpenLeft(installerFolder);
+            if (left is null)
+                return (isGone ?? PutBackTasks.FolderIsGone)(PathText.Combine(installerFolder, InHandFolders.FolderName))
+                    ? result with { LeftForALaterScan = Array.Empty<string>(), StoppedPartWay = false }
+                    : result with { StoppedPartWay = true };
+
+            var still = left.Batches.SelectMany(batch => batch.Files).Where(file => !file.IsProbe)
+                .Select(file => file.Name).ToList();
+            var unnamed = still.Except(result.LeftForALaterScan, StringComparer.OrdinalIgnoreCase).ToList();
+            if (unnamed.Count > 0)
+                MachineContract.WriteEventLog(CliEventClass.ScanLeftInHandNotice,
+                    () => string.Format(Strings.Cli_EventLogPutBackLeftInHand, PutBackReport.Names(unnamed)));
+            return result with { LeftForALaterScan = still, StoppedPartWay = !left.EveryBatchListed };
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            CrashLog.TryWrite(ex);
+            return result with { StoppedPartWay = true };
+        }
     }
 
     /// <summary>

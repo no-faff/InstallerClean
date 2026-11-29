@@ -34,7 +34,7 @@ public interface IInHandFolder
     /// Opens what earlier batches left in <see cref="InHandFolders.FolderName"/> inside
     /// <paramref name="installerFolder"/>: the batches' folders that are there, and the
     /// files in each. Null where there is no such folder, or it does not open as a folder
-    /// of its own, and there is then nothing to put back.
+    /// of its own, and there is then nothing this can put back.
     ///
     /// A BATCH THAT ENDS LEAVES NOTHING. A process that dies with a file out of its place
     /// leaves that one file in its batch's folder, whole, and a file Windows would not let
@@ -98,6 +98,13 @@ public interface ILeftInHand : IDisposable
 {
     /// <summary>Each batch's folder that was there and could be listed, with what it holds.</summary>
     IReadOnlyList<LeftBatch> Batches { get; }
+
+    /// <summary>
+    /// Whether every batch's folder that was there is in <see cref="Batches"/>. False where one
+    /// would not open or list, so that what it holds is not known; a folder that went between
+    /// the listing and its own open is not counted against it.
+    /// </summary>
+    bool EveryBatchListed { get; }
 
     /// <summary>
     /// Opens <paramref name="file"/> where it lies so that nothing else can open it,

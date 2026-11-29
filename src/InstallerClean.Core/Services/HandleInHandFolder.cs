@@ -151,16 +151,23 @@ internal sealed class HandleInHandFolder : IInHandFolder
 
             var folders = new List<string>();
             var batches = new List<LeftBatch>();
+            var everyBatchListed = true;
             foreach (var entry in entries)
             {
                 if (!entry.IsFolder) continue;
                 folders.Add(entry.Name);
 
                 // A folder that has gone since the listing, or will not open or list, is
-                // left out: a batch that has just ended removes its own.
-                using var folder = DirectoryGuard.OpenChildFolderNoFollow(inHand!, entry.Name);
+                // left out: a batch that has just ended removes its own. One that is there
+                // and will not open or list is counted (EveryBatchListed).
+                using var folder = DirectoryGuard.OpenChildFolderNoFollow(
+                    inHand!, entry.Name, Ntdll.FILE_GENERIC_READ, out var folderStatus);
                 var inside = folder is null ? null : DirectoryGuard.ListChildren(folder);
-                if (inside is null) continue;
+                if (inside is null)
+                {
+                    if (folder is not null || !IsBeingRemoved(folderStatus)) everyBatchListed = false;
+                    continue;
+                }
 
                 var files = new List<LeftFile>();
                 foreach (var file in inside)
@@ -169,7 +176,7 @@ internal sealed class HandleInHandFolder : IInHandFolder
                 batches.Add(new LeftBatch(entry.Name, files));
             }
 
-            return new Left(installer, inHand!, installerFolder, folders, batches);
+            return new Left(installer, inHand!, installerFolder, folders, batches) { EveryBatchListed = everyBatchListed };
         }
         catch
         {
@@ -199,6 +206,8 @@ internal sealed class HandleInHandFolder : IInHandFolder
         }
 
         public IReadOnlyList<LeftBatch> Batches { get; }
+
+        public bool EveryBatchListed { get; init; } = true;
 
         public FileHold Hold(LeftFile file)
         {

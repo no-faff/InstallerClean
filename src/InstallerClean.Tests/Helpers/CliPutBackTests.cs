@@ -12,6 +12,7 @@ namespace InstallerClean.Tests.Helpers;
 public class CliPutBackTests
 {
     private const string Installer = @"C:\Windows\Installer";
+    private const string BatchA = "0123456789abcdef0123456789abcdef";
 
     private sealed class ScriptedRecovery(Func<InHandRecoveryResult> answer) : IInHandRecovery
     {
@@ -24,14 +25,17 @@ public class CliPutBackTests
         }
     }
 
-    private static (int Code, string Output) Run(IInHandRecovery recovery)
+    // The app's folder as the run reads it once the put-back is over: there and empty unless a
+    // test puts files in it.
+    private static (int Code, string Output) Run(IInHandRecovery recovery, ScriptedLeftInHand? folder = null)
     {
+        var hand = folder ?? new ScriptedLeftInHand();
         var original = Console.Out;
         using var buffer = new StringWriter();
         try
         {
             Console.SetOut(buffer);
-            var code = Program.RunPutBack(recovery, Installer);
+            var code = Program.RunPutBack(recovery, hand, Installer);
             return (code, buffer.ToString());
         }
         finally
@@ -69,12 +73,16 @@ public class CliPutBackTests
     public void A_run_that_left_a_file_prints_both_lines_and_exits_partial()
     {
         var result = new InHandRecoveryResult(
-            [Installer + @"\a.msi"], LeftNameTaken: 1, LeftForALaterScan: [Installer + @"\b.msp"]);
+            [Installer + @"\a.msi"], LeftNameTaken: 1, LeftForALaterScan: ["b.msp"]);
 
-        var (code, output) = Run(new ScriptedRecovery(() => result));
+        // The folder holds a second file the put-back did not name; the run reports both.
+        var (code, output) = Run(
+            new ScriptedRecovery(() => result), new ScriptedLeftInHand().Batch(BatchA, ("b.msp", 7), ("c.msi", 9)));
 
-        Assert.Equal(Lines(result), output);
-        Assert.Equal(2, PutBackReport.PutBackRunLines(result).Count());
+        Assert.Equal(
+            string.Format(Strings.Cli_PutBackPutBack, "a.msi") + Environment.NewLine
+            + string.Format(Strings.Cli_PutBackLeftInHand, "b.msp, c.msi") + Environment.NewLine,
+            output);
         Assert.Equal(CliExitCode.Partial, code);
     }
 
@@ -84,7 +92,8 @@ public class CliPutBackTests
         var result = new InHandRecoveryResult(
             Array.Empty<string>(), LeftRefused: 1, LeftForALaterScan: [Installer + @"\b.msp"]);
 
-        var (code, output) = Run(new ScriptedRecovery(() => result));
+        var (code, output) = Run(
+            new ScriptedRecovery(() => result), new ScriptedLeftInHand().Batch(BatchA, ("b.msp", 7)));
 
         Assert.Equal(Lines(result), output);
         Assert.Equal(CliExitCode.Error, code);
@@ -153,5 +162,93 @@ public class CliPutBackTests
         Assert.Equal(
             [string.Format(Strings.Cli_PutBackPutBack, "a.msi"), Strings.Cli_PutBackStoppedPartWay],
             PutBackReport.PutBackRunLines(result));
+    }
+
+    [Fact]
+    public void A_file_still_in_the_folder_that_the_put_back_did_not_count_is_reported_left_and_the_run_does_not_exit_ok()
+    {
+        // The put-back found the file in use and counted nothing; the folder still holds it.
+        var (code, output) = Run(
+            new ScriptedRecovery(() => InHandRecoveryResult.None), new ScriptedLeftInHand().Batch(BatchA, ("b.msp", 7)));
+
+        Assert.Equal(string.Format(Strings.Cli_PutBackLeftInHand, "b.msp") + Environment.NewLine, output);
+        Assert.Equal(CliExitCode.Error, code);
+    }
+
+    [Fact]
+    public void The_apps_own_empty_file_still_in_the_folder_is_not_reported_and_the_run_exits_ok()
+    {
+        var (code, output) = Run(
+            new ScriptedRecovery(() => InHandRecoveryResult.None),
+            new ScriptedLeftInHand().Batch(BatchA, ("InstallerClean-0123456789abcdef0123456789abcdef.tmp", 0)));
+
+        Assert.Equal(string.Empty, output);
+        Assert.Equal(CliExitCode.Ok, code);
+    }
+
+    [Fact]
+    public void A_file_the_put_back_counted_left_but_that_is_gone_from_the_folder_is_not_reported_left()
+    {
+        var result = new InHandRecoveryResult([Installer + @"\a.msi"], LeftNameTaken: 1, LeftForALaterScan: [Installer + @"\b.msp"]);
+
+        var (code, output) = Run(new ScriptedRecovery(() => result));
+
+        Assert.Equal(string.Format(Strings.Cli_PutBackPutBack, "a.msi") + Environment.NewLine, output);
+        Assert.Equal(CliExitCode.Ok, code);
+    }
+
+    [Fact]
+    public void A_batchs_folder_that_will_not_list_counts_as_stopped_part_way()
+    {
+        var (code, output) = Run(
+            new ScriptedRecovery(() => InHandRecoveryResult.None), new ScriptedLeftInHand { EveryBatchListed = false });
+
+        Assert.Equal(Strings.Cli_PutBackStoppedPartWay + Environment.NewLine, output);
+        Assert.Equal(CliExitCode.Error, code);
+    }
+
+    [Fact]
+    public void A_put_back_that_stopped_part_way_but_left_the_folder_empty_has_not_left_anything()
+    {
+        var result = new InHandRecoveryResult([Installer + @"\a.msi"]) { StoppedPartWay = true };
+
+        var (code, output) = Run(new ScriptedRecovery(() => result));
+
+        Assert.Equal(string.Format(Strings.Cli_PutBackPutBack, "a.msi") + Environment.NewLine, output);
+        Assert.Equal(CliExitCode.Ok, code);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void A_temporary_folder_that_does_not_open_is_nothing_left_where_it_is_gone_and_a_stop_where_it_is_there(
+        bool gone, bool stoppedPartWay)
+    {
+        var asked = new List<string>();
+        var result = Program.AsTheFolderStands(
+            new InHandRecoveryResult(Array.Empty<string>(), LeftRefused: 1, LeftForALaterScan: ["b.msp"]),
+            new ScriptedLeftInHand { HasInHandFolder = false }, Installer,
+            path => { asked.Add(path); return gone; });
+
+        Assert.Equal([Installer + @"\InstallerClean-temp"], asked);
+        Assert.Equal(stoppedPartWay, result.StoppedPartWay);
+        Assert.Equal(gone ? Array.Empty<string>() : ["b.msp"], result.LeftForALaterScan);
+    }
+
+    [Fact]
+    public void A_folder_read_that_throws_counts_as_stopped_part_way_and_keeps_what_was_put_back()
+    {
+        var result = Program.AsTheFolderStands(
+            new InHandRecoveryResult([Installer + @"\a.msi"]), new ThrowingFolder(), Installer);
+
+        Assert.True(result.StoppedPartWay);
+        Assert.Equal([Installer + @"\a.msi"], result.PutBack);
+    }
+
+    private sealed class ThrowingFolder : IInHandFolder
+    {
+        public IInHandBatch? OpenBatch(string installerFolder, out int failureCode) => throw new NotSupportedException();
+
+        public ILeftInHand? OpenLeft(string installerFolder) => throw new IOException("the folder went away");
     }
 }

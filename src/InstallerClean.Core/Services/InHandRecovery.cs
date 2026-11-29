@@ -47,8 +47,10 @@ public interface IInHandRecovery
 /// <param name="LeftForALaterScan">
 /// The names of the files counted in <paramref name="LeftNameTaken"/> and
 /// <paramref name="LeftRefused"/>, each without its folder: files every later scan tries
-/// to put back again. The app's own empty file a batch makes to try a rename
-/// (<see cref="LeftFile.IsProbe"/>), refused, is counted there and not named here.
+/// to put back again. The command line's put-back run replaces it with every file the folder
+/// still holds once the put-back is over, and keeps the two counts. The app's own empty
+/// file a batch makes to try a rename (<see cref="LeftFile.IsProbe"/>), refused, is counted
+/// there and not named here.
 /// </param>
 /// <param name="RemovedAsCopies">
 /// How many of <paramref name="PutBack"/> were already in their place, the same file

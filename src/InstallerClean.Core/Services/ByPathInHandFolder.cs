@@ -70,6 +70,8 @@ internal sealed class ByPathInHandFolder(IFileSystem fileSystem) : IInHandFolder
     {
         public IReadOnlyList<LeftBatch> Batches { get; } = batches;
 
+        public bool EveryBatchListed => true;
+
         public FileHold Hold(LeftFile file)
         {
             var folder = PathText.Combine(inHand, file.Batch);

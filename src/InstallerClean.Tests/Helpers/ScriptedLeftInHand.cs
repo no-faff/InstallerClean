@@ -20,6 +20,9 @@ internal sealed class ScriptedLeftInHand : IInHandFolder
     /// <summary>False where there is no temporary folder, and <see cref="OpenLeft"/> answers null.</summary>
     public bool HasInHandFolder { get; set; } = true;
 
+    /// <summary>False where a batch's folder is there and would not list (<see cref="ILeftInHand.EveryBatchListed"/>).</summary>
+    public bool EveryBatchListed { get; set; } = true;
+
     /// <summary>
     /// Every act, in order: "open", "hold name", "put-back name", "compare name",
     /// "delete name", "let-go name" and "close".
@@ -95,6 +98,8 @@ internal sealed class ScriptedLeftInHand : IInHandFolder
     private sealed class Left(ScriptedLeftInHand owner, string installerFolder) : ILeftInHand
     {
         public IReadOnlyList<LeftBatch> Batches => owner._batches;
+
+        public bool EveryBatchListed => owner.EveryBatchListed;
 
         public FileHold Hold(LeftFile file)
         {
