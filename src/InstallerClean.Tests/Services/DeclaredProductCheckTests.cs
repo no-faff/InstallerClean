@@ -503,7 +503,7 @@ public class DeclaredProductCheckTests
         return (packages, msi, files, disk);
     }
 
-    /// <summary>The package code <see cref="RecordsAPackageCode"/> gives an installation of <paramref name="productCode"/>.</summary>
+    /// <summary>The package code <see cref="RecordsAPackageCode(ScriptedMsiProducts, ScriptedPackageIdentities, string, string, string[])"/> gives an installation of <paramref name="productCode"/>.</summary>
     private static string PackageCodeOfTheFixture(string productCode) => "{C0DE" + productCode.Substring(5);
 
     /// <summary>
