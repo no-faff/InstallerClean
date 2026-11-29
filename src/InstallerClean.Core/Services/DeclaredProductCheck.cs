@@ -52,9 +52,8 @@ namespace InstallerClean.Services;
 /// account this process runs as is read like any other. Every source list it does read is read
 /// twice, through the API and from the registry key that holds it, and every folder and package
 /// name either reading gives is compared. Every <c>InstallSource</c> it reads is read the same two
-/// ways, and both are compared. Where an installation's own sources still do not settle, and no
-/// installation of the program has a patch registered, the package codes its installations record
-/// stand in for them: only a candidate carrying one, or whose own package code does not read,
+/// ways, and both are compared. Where an installation's own sources still do not settle, the
+/// package codes its installations record stand in for them: only a candidate carrying one, or whose own package code does not read,
 /// unless it has no Revision Number, is kept for those sources. A file all of that would let through is put to the
 /// product keys no installation accounts for (<see cref="PutToUnlistedKeys"/>), whose sources are
 /// read from the registry alone.
@@ -593,9 +592,11 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// <see cref="DeclaredProductInstalledCause.None"/> otherwise and for every other answer, the
     /// candidate's package code not being read for one.
     ///
-    /// WINDOWS INSTALLER TAKES A FILE AT A SOURCE OF AN INSTALLATION WITH NO PATCH REGISTERED ONLY
-    /// WHERE IT CARRIES THE PACKAGE CODE THE INSTALLATION RECORDS, and a file with no Revision
-    /// Number carries none. So a candidate carrying a code that is none of them is no package any
+    /// WINDOWS INSTALLER TAKES A FILE AT A SOURCE ONLY WHERE IT CARRIES THE PACKAGE CODE THE
+    /// INSTALLATION RECORDS, and a file with no Revision Number carries none. A patch applied to the
+    /// installation does not change the code a source is checked against, so this holds for a
+    /// patched installation too, and a patch's own updated package carrying another code is refused
+    /// at the source like any other file. So a candidate carrying a code that is none of them is no package any
     /// of those sources can give, wherever they are, and goes on to be compared with every package
     /// the installations open, as any candidate does. An answer giving no code keeps every
     /// candidate.
@@ -1940,8 +1941,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// A refusal of its own sources for a form or a root the check does not compare, for a
     /// per-machine installation only where <c>S-1-5-18</c> keeps no per-user list for the code
     /// (<see cref="Unsettles"/>), does not make the answer null at once: every other installation is
-    /// read as one whose sources settle is, and then, where no installation of the program has a
-    /// patch registered (<see cref="NoPatchRegistered"/>) and the package codes every installation
+    /// read as one whose sources settle is, and then, where the package codes every installation
     /// records read (<see cref="AddRecordedPackageCodes"/>), the answer carries those codes and the
     /// code each cached package read here carries (<see cref="OpenedPackages.UnsettledPackageCodes"/>),
     /// the cause of the first such refusal (<see cref="OpenedPackages.SourcesUnsettled"/>) and, in
@@ -2124,18 +2124,18 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
 
         // WHERE AN INSTALLATION'S SOURCES DID NOT SETTLE, a candidate can still be shown to be
         // no package of this program by its package code. Windows Installer takes a file at a
-        // source as the original package of an installation with no patch registered only where
-        // the file carries the package code the installation records, and refuses a file there
-        // carrying another code, or none. So the codes are taken only where no installation of
-        // the program has a patch registered and every installation's recorded code reads, and
-        // otherwise every candidate is kept for the refusal's cause. A candidate whose code is
+        // source as an installation's original package only where the file carries the package
+        // code the installation records, and refuses a file there carrying another code, or none.
+        // A patch applied to the installation leaves that recorded code as the one a source is
+        // checked against, so a patched installation is no different here. The codes are taken
+        // where every installation's recorded code reads, and otherwise every candidate is kept
+        // for the refusal's cause. A candidate whose code is
         // none of them goes on through the rest of Settle and is compared with every package
         // gathered here, a refused installation's included (KeptForUnsettledSources).
         var codes = new List<string>();
         foreach (var (registeredCode, sid, context) in installations)
         {
-            if (!NoPatchRegistered(registeredCode, sid, context, pass)
-                || !AddRecordedPackageCodes(registeredCode, sid, context, pass, codes))
+            if (!AddRecordedPackageCodes(registeredCode, sid, context, pass, codes))
             {
                 givenUp = unsettledGivenUp;
                 cause = CauseOf(unsettled);
@@ -2176,8 +2176,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// A PER-MACHINE INSTALLATION'S OWN REFUSAL COUNTS ONLY WHERE <c>S-1-5-18</c> KEEPS NO PER-USER
     /// LIST FOR <paramref name="code"/> (<see cref="SystemKeepsNoOwnPerUserList"/>). Those lists are
     /// read after the installation's own, so a refusal of its own leaves them unread, and the
-    /// per-user installation they belong to records a package code and patches of its own that
-    /// the codes read here do not cover.
+    /// per-user installation they belong to records a package code of its own that the codes read
+    /// here do not cover.
     /// </summary>
     private bool Unsettles(
         SourceRefusal refusal, bool itsOwnSources, string? givenUp, string code, MsiInstallContext context,
@@ -2266,63 +2266,6 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         return key.Presence == RegistryKeyPresence.Present && key.Values is not null
             && ValueNamed(key.Values, MsiInstallProperty.PackageCode, out _) is null;
     }
-
-    /// <summary>
-    /// Whether no patch is registered for one installation of a product, read by the code it is
-    /// registered under, in its account and context, two ways, each of which has to show none:
-    /// - <c>MsiEnumPatchesEx</c>, asked for the installation's patches in every state
-    ///   (<see cref="MsiPatchFilter.All"/>), answers that there is none at the first index
-    ///   (<see cref="MsiError.NoMoreItems"/>). An answer that is neither that nor a patch is
-    ///   asked for again (<see cref="WalkRestarts.KeyedWalk"/>), and the first that is one of
-    ///   those is taken.
-    /// - In the registry, the installation's <c>Patches</c> key beside its
-    ///   <c>InstallProperties</c> key (<see cref="InstallPropertiesKeyPath"/>) is not there or has
-    ///   no subkey, a patch being registered there as a subkey named by its packed code, as
-    ///   <see cref="InstallerQueryService.ReadProductPatchSet"/> reads a product's patches; and the
-    ///   <c>Patches</c> key of the product's key (<see cref="ProductKeyPath"/>) is not there or holds
-    ///   no value and no subkey. That key can name a patch by a value alone, so a value is a patch
-    ///   too.
-    /// A key that will not read, and a check without its registry reader, answer false.
-    /// </summary>
-    private bool NoPatchRegistered(string code, string? sid, MsiInstallContext context, PassAnswers pass)
-    {
-        if (_registry is null) return false;
-
-        var patchCode = new char[Interop.Native.Msi.GuidBufferLength];
-        var targetProductCode = new char[Interop.Native.Msi.GuidBufferLength];
-        var answer = pass.Restarts.KeyedWalk(
-            () =>
-            {
-                Array.Clear(patchCode);
-                Array.Clear(targetProductCode);
-                uint sidLength = 0;
-                return _msi.EnumPatches(code, sid, context, MsiPatchFilter.All, 0, patchCode, targetProductCode,
-                    out _, null, ref sidLength);
-            },
-            answered => answered is MsiError.NoMoreItems or MsiError.Success);
-        if (answer != MsiError.NoMoreItems) return false;
-
-        if (InstallPropertiesKeyPath(code, sid, context) is not { } properties
-            || ProductKeyPath(code, sid, context) is not { } productKey)
-            return false;
-
-        var userData = properties[..properties.LastIndexOf('\\')] + @"\Patches";
-        if (!HoldsNone(_registry.LocalMachineSubKeys(userData, pass.CancellationToken))) return false;
-
-        var published = productKey.Below("Patches");
-        var values = ValuesOf(_registry, published, pass.CancellationToken);
-        if (values.Presence == RegistryKeyPresence.Absent) return true;
-        if (values.Presence != RegistryKeyPresence.Present || values.Values is not { Count: 0 }) return false;
-
-        return HoldsNone(published.Account is null
-            ? _registry.LocalMachineSubKeys(published.Path, pass.CancellationToken)
-            : _registry.UserSubKeys(published.Account, published.Path, pass.CancellationToken));
-    }
-
-    /// <summary>Whether a key's subkeys, <paramref name="subKeys"/>, are none: the key is not there, or has none.</summary>
-    private static bool HoldsNone(RegistrySubKeyNames subKeys) =>
-        subKeys.Presence == RegistryKeyPresence.Absent
-        || (subKeys.Presence == RegistryKeyPresence.Present && subKeys.Names is { Count: 0 });
 
     /// <summary>
     /// Whether <paramref name="path"/>, the <c>LocalPackage</c> one installation records and
