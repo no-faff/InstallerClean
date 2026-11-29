@@ -198,6 +198,8 @@ public class NativeDeclarationTests
         [typeof(User32.USEROBJECTFLAGS)] = 12,
         [typeof(VARIANT)] = 24,
         [typeof(Guid)] = 16,
+        // OVERLAPPED, which ReadFile takes for the offset a synchronous read starts at.
+        [typeof(System.Threading.NativeOverlapped)] = 32,
     };
 
     /// <summary>
