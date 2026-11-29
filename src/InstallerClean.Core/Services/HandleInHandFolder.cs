@@ -294,6 +294,10 @@ internal sealed class HandleInHandFolder : IInHandFolder
 
         public string Folder { get; }
 
+        public string Name => _name;
+
+        public bool FolderRemoved { get; private set; }
+
         public FileHold Hold(string path)
         {
             // The attributes by path first, for the one thing they decide: whether the
@@ -422,7 +426,7 @@ internal sealed class HandleInHandFolder : IInHandFolder
             // file that could not be put back stays, with both folders, until a scan puts
             // it back.
             _batch.Dispose();
-            DirectoryGuard.TryRemoveEmptyChildFolder(_inHand, _name);
+            FolderRemoved = DirectoryGuard.TryRemoveEmptyChildFolder(_inHand, _name);
             _inHand.Dispose();
             DirectoryGuard.TryRemoveEmptyChildFolder(_installer, InHandFolders.FolderName);
             _installer.Dispose();

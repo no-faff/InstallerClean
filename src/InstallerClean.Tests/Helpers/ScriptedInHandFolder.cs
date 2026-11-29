@@ -101,6 +101,10 @@ internal sealed class ScriptedInHandFolder(IFileSystem fileSystem) : IInHandFold
     {
         public string Folder => inner.Folder;
 
+        public string Name => inner.Name;
+
+        public bool FolderRemoved => inner.FolderRemoved;
+
         public FileHold Hold(string path)
         {
             script.Record("hold", path);

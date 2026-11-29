@@ -116,6 +116,10 @@ internal sealed class ByPathInHandFolder(IFileSystem fileSystem) : IInHandFolder
     {
         public string Folder { get; } = folder;
 
+        public string Name => PathText.GetFileName(Folder);
+
+        public bool FolderRemoved { get; private set; }
+
         public FileHold Hold(string path)
         {
             try
@@ -180,6 +184,7 @@ internal sealed class ByPathInHandFolder(IFileSystem fileSystem) : IInHandFolder
                 {
                     return;
                 }
+                if (each == Folder) FolderRemoved = true;
             }
         }
     }

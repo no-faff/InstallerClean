@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Security.AccessControl;
 using System.Runtime.InteropServices;
 
 namespace InstallerClean.Services;
@@ -75,6 +76,93 @@ internal sealed class TaskSchedulerFolder : IPutBackTaskFolder
         }
         return true;
     }, whereAbsent: true);
+
+    // Who may change the folder and each task in it: SYSTEM and the Administrators group, with
+    // every signed-in account allowed to read them. Whoever could change a task SYSTEM runs
+    // could have it run something else, and whoever could delete one could take a put-back
+    // away while its file is still out of its place.
+    internal const string Protected = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FR;;;AU)";
+
+    // The parts of a security descriptor read back: its owner and its permissions.
+    private const int OwnerAndPermissions = 0x1 | 0x4;
+
+    // TASK_CREATE_OR_UPDATE, and TASK_LOGON_SERVICE_ACCOUNT for a task that runs as SYSTEM.
+    private const int CreateOrUpdate = 6;
+    private const int ServiceAccountLogon = 5;
+    private const int AlreadyExists = unchecked((int)0x800700B7);
+
+    // Each try makes the folder where it is not there. A put-back in another process removes
+    // the folder where it finds it empty, and can do so between the folder being made here and
+    // the task being registered in it, so a task refused for want of its folder is tried again.
+    private const int RegisterTries = 3;
+
+    public void Register(string name, string xml) => WithService(service =>
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            var folder = FolderMade(service);
+            try
+            {
+                Release(Call(folder, "RegisterTask", name, xml, CreateOrUpdate, "SYSTEM", null, ServiceAccountLogon, Protected));
+                return true;
+            }
+            catch (Exception ex) when (ex.HResult is FileNotFound or PathNotFound && attempt < RegisterTries)
+            {
+            }
+            finally
+            {
+                Release(folder);
+            }
+        }
+    });
+
+    /// <summary>
+    /// The app's folder, made under the root where it is not there, with permissions that let
+    /// nobody but SYSTEM and the Administrators group change it (<see cref="Protected"/>).
+    ///
+    /// A FOLDER ALREADY THERE IS USED ONLY WHERE ITS OWN PERMISSIONS SAY THE SAME, read back
+    /// and judged as the folder holding the command line is
+    /// (<see cref="PutBackTaskTarget.OnlyAdministratorsCanChange"/>): one somebody else made
+    /// first, or whose permissions were loosened, throws, and no task is registered in it.
+    /// </summary>
+    private object FolderMade(object service)
+    {
+        object folder;
+        try
+        {
+            folder = Call(service, "GetFolder", FolderPath);
+        }
+        catch (Exception ex) when (ex.HResult is FileNotFound or PathNotFound)
+        {
+            var root = Call(service, "GetFolder", @"\");
+            try
+            {
+                folder = Call(root, "CreateFolder", _name, Protected);
+            }
+            catch (Exception exists) when (exists.HResult == AlreadyExists)
+            {
+                folder = Call(service, "GetFolder", FolderPath);
+            }
+            finally
+            {
+                Release(root);
+            }
+        }
+
+        try
+        {
+            var sddl = (string)Call(folder, "GetSecurityDescriptor", OwnerAndPermissions);
+            if (!PutBackTaskTarget.OnlyAdministratorsCanChange(new RawSecurityDescriptor(sddl), PutBackTaskTarget.Role.ExeFolder))
+                throw new UnauthorizedAccessException(
+                    $"The folder '{FolderPath}' in Task Scheduler lets someone other than SYSTEM or the Administrators group change it, so no task is registered in it.");
+            return folder;
+        }
+        catch
+        {
+            Release(folder);
+            throw;
+        }
+    }
 
     public void DeleteFolderIfEmpty() => WithService(service =>
     {

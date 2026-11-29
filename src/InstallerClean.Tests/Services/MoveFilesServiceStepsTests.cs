@@ -534,4 +534,67 @@ public class MoveFilesServiceStepsTests
         public ICopyTarget? CreateCopy(DestinationFolder destination, out int failureCode) =>
             inner.CreateCopy(destination, out failureCode);
     }
+
+    // The put-back task each batch makes.
+
+    [Fact]
+    public async Task The_batchs_put_back_task_is_made_after_its_folder_is_opened_and_before_the_first_hold_and_removed_once_the_folder_is_gone()
+    {
+        var order = new List<string>();
+        _hand.OnStep = (step, path) =>
+        {
+            if (step == "hold") order.Add("hold " + _fs.Path.GetFileName(path));
+        };
+        var tasks = new RecordingPutBackTasks(order) { InstallerFolder = Dir };
+        var folderThereAtMake = false;
+        bool? folderThereAtRemove = null;
+        tasks.OnMake = _ => folderThereAtMake = _hand.BatchFolder is { } folder && _fs.Directory.Exists(folder);
+        tasks.OnRemove = _ => folderThereAtRemove = _fs.Directory.Exists(_hand.BatchFolder!);
+
+        var result = await new MoveFilesService(_fs, _signals, _checks, _hand, null, Dir, tasks).MoveFilesAsync(
+            StandingChecks.Of([A, B, C], _watch), SameDrive);
+
+        Assert.Equal(3, result.MovedCount);
+        var name = _fs.Path.GetFileName(_hand.BatchFolder!);
+        Assert.Equal("make " + name, order[0]);
+        Assert.Equal("hold a.msi", order[1]);
+        Assert.Equal(["make " + name], tasks.Made);
+        Assert.True(folderThereAtMake);
+        Assert.Equal(["remove " + name], tasks.Removed);
+        Assert.False(folderThereAtRemove);
+        Assert.Equal("remove " + name, order[^1]);
+    }
+
+    [Fact]
+    public async Task A_batch_with_a_file_left_in_its_folder_keeps_its_task()
+    {
+        _hand.Refuse("move-into", A, Kernel32.ERROR_ACCESS_DENIED).Refuse("put-back", A, Kernel32.ERROR_ACCESS_DENIED);
+        var tasks = new RecordingPutBackTasks { InstallerFolder = Dir };
+
+        var result = await new MoveFilesService(_fs, _signals, _checks, _hand, null, Dir, tasks).MoveFilesAsync(
+            StandingChecks.Of([A, B, C], _watch), SameDrive);
+
+        Assert.IsType<FileLeftInHand>(Assert.Single(result.Errors));
+        Assert.Single(tasks.Made);
+        Assert.Empty(tasks.Removed);
+    }
+
+    [Fact]
+    public async Task A_task_that_fails_does_not_stop_the_batch_and_a_batch_whose_folder_cannot_be_made_makes_none()
+    {
+        var failing = new RecordingPutBackTasks { InstallerFolder = Dir, Answer = new(PutBackTaskOutcome.Failed, 5) };
+
+        var result = await new MoveFilesService(_fs, _signals, _checks, _hand, null, Dir, failing).MoveFilesAsync(
+            StandingChecks.Of([A, B, C], _watch), SameDrive);
+
+        Assert.Equal(3, result.MovedCount);
+        Assert.Empty(failing.Removed);
+
+        _hand.OpenBatchError = Kernel32.ERROR_DIRECTORY;
+        var unopened = new RecordingPutBackTasks { InstallerFolder = Dir };
+        await new MoveFilesService(_fs, _signals, _checks, _hand, null, Dir, unopened).MoveFilesAsync(
+            StandingChecks.Of([A], new FakeRecordsWatch()), SameDrive);
+
+        Assert.Empty(unopened.Steps);
+    }
 }

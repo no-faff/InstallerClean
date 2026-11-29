@@ -33,12 +33,20 @@ public sealed class InHandRecoveryTests : IDisposable
     /// <summary>Records each call into the hand's own steps, so the order against the hand shows.</summary>
     private sealed class ThrowingTasks : IPutBackTasks
     {
+        public PutBackTaskMade Make(string installerFolder, string batch) => throw new NotSupportedException();
+
+        public void Remove(string installerFolder, string batch) => throw new NotSupportedException();
+
         public void RemoveStale(string installerFolder) => throw new InvalidOperationException("the task folder would not read");
     }
 
     private sealed class RecordingTasks(List<string> steps) : IPutBackTasks
     {
         public List<string> Asked { get; } = [];
+
+        public PutBackTaskMade Make(string installerFolder, string batch) => throw new NotSupportedException();
+
+        public void Remove(string installerFolder, string batch) => throw new NotSupportedException();
 
         public void RemoveStale(string installerFolder)
         {

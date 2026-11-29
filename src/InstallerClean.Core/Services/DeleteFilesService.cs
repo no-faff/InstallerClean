@@ -36,6 +36,7 @@ public sealed class DeleteFilesService : IDeleteFilesService
     private readonly IPendingRebootService _signals;
     private readonly IBatchCheck _batchCheck;
     private readonly IInHandFolder _hand;
+    private readonly IPutBackTasks _tasks;
 
     /// <summary>
     /// Test-only real-folder override for the Installer folder (null in production). See
@@ -49,6 +50,12 @@ public sealed class DeleteFilesService : IDeleteFilesService
         IFileSystem fileSystem, IPendingRebootService signals, IBatchCheck batchCheck, IInHandFolder hand)
         : this(fileSystem, signals, batchCheck, hand, null) { }
 
+    /// <summary>The app's own, with the put-back task each batch makes (<see cref="IPutBackTasks"/>).</summary>
+    public DeleteFilesService(
+        IFileSystem fileSystem, IPendingRebootService signals, IBatchCheck batchCheck, IInHandFolder hand,
+        IPutBackTasks putBackTasks)
+        : this(fileSystem, signals, batchCheck, hand, null, putBackTasks) { }
+
     /// <summary>
     /// Test constructor for a substituted filesystem: signals that read clean, a hand that
     /// acts by path through <paramref name="fileSystem"/>, and no later check, so a test
@@ -61,8 +68,9 @@ public sealed class DeleteFilesService : IDeleteFilesService
     /// <summary>Seam constructor: each piece a test passes as null takes the quiet form the constructor above names.</summary>
     internal DeleteFilesService(
         IFileSystem fileSystem, IPendingRebootService? signals, IBatchCheck? batchCheck, IInHandFolder? hand,
-        string? installerFolderOverride)
+        string? installerFolderOverride, IPutBackTasks? putBackTasks = null)
     {
+        _tasks = putBackTasks ?? NoPutBackTasks.Instance;
         _fs = fileSystem;
         _signals = signals ?? QuietInstallerSignals.Instance;
         _batchCheck = batchCheck ?? NoLaterBatchCheck.Instance;
@@ -100,8 +108,12 @@ public sealed class DeleteFilesService : IDeleteFilesService
         // The batch's folder is made before any file is opened, and removed when the
         // batch ends where it is empty. Declared after the run so that it is disposed of
         // first; every held file is closed before either.
-        using var hand = _hand.OpenBatch(
-            _installerFolderOverride ?? InstallerCacheHelpers.InstallerFolder, out var handError);
+        //
+        // Its put-back task is declared before it, so that it is disposed of after the
+        // hand, when whether the batch's folder went is known.
+        var installerFolder = _installerFolderOverride ?? InstallerCacheHelpers.InstallerFolder;
+        using var putBackTask = new BatchPutBackTask(_tasks, installerFolder);
+        using var hand = _hand.OpenBatch(installerFolder, out var handError);
         if (hand is null)
         {
             CrashLog.TryWrite(new IOException(
@@ -111,6 +123,10 @@ public sealed class DeleteFilesService : IDeleteFilesService
                 Ended: new BatchEnd(BatchEndReason.InHandFolderUnavailable, WindowsError: handError),
                 Counts: run.Counts);
         }
+
+        // Made before any file is held, so a file that is out of its place when the process
+        // dies or the power goes has a task to put it back at the next start-up or sign-in.
+        putBackTask.MakeFor(hand);
 
         var deleted = 0;
         var cancelled = false;

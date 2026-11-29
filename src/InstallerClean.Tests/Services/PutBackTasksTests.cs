@@ -198,6 +198,130 @@ public sealed class PutBackTasksTests : IDisposable
         Assert.Equal(string.Empty, batch);
     }
 
+    // Make and Remove.
+
+    private static readonly DateTime Now = new(2026, 11, 30, 9, 15, 0, DateTimeKind.Local);
+    private const string ExePath = @"C:\Program Files\InstallerClean\installerclean-cli.exe";
+
+    private PutBackTasks Tasks(PutBackTaskTarget.Target? target = null) =>
+        new(_folder, Installer, _ => false,
+            () => target ?? new PutBackTaskTarget.Target(ExePath, PutBackTaskTargetRefusal.None), () => Now);
+
+    [Fact]
+    public void Make_for_another_folder_asks_for_no_task_and_registers_nothing()
+    {
+        var made = Tasks().Make(@"D:\Somewhere\Installer", BatchA);
+
+        Assert.Equal(PutBackTaskOutcome.NotAsked, made.Outcome);
+        Assert.Empty(_folder.Registered);
+        Assert.Empty(_folder.Calls);
+    }
+
+    private void ARefusalAnswers(PutBackTaskTargetRefusal refusal, PutBackTaskOutcome expected)
+    {
+        var made = Tasks(new PutBackTaskTarget.Target(null, refusal)).Make(Installer, BatchA);
+
+        Assert.Equal(expected, made.Outcome);
+        Assert.Null(made.WindowsError);
+        Assert.Empty(_folder.Registered);
+        Assert.Empty(_folder.Calls);
+    }
+
+    [Fact]
+    public void Make_where_the_exe_is_writable_answers_ExeWritable_and_registers_nothing() =>
+        ARefusalAnswers(PutBackTaskTargetRefusal.ExeWritable, PutBackTaskOutcome.ExeWritable);
+
+    [Fact]
+    public void Make_where_there_is_no_command_line_answers_NoCommandLine_and_registers_nothing() =>
+        ARefusalAnswers(PutBackTaskTargetRefusal.NoCommandLine, PutBackTaskOutcome.NoCommandLine);
+
+    [Fact]
+    public void Make_where_the_command_line_is_not_on_the_Windows_volume_answers_NotOnWindowsVolume_and_registers_nothing() =>
+        ARefusalAnswers(PutBackTaskTargetRefusal.NotOnWindowsVolume, PutBackTaskOutcome.NotOnWindowsVolume);
+
+    [Fact]
+    public void Make_with_a_target_registers_the_task_under_the_batchs_name_from_the_definition()
+    {
+        var made = Tasks().Make(Installer + @"\", BatchA);
+
+        Assert.Equal(PutBackTaskOutcome.Made, made.Outcome);
+        var (name, xml) = Assert.Single(_folder.Registered);
+        Assert.Equal("Put back " + BatchA, name);
+        Assert.Equal(PutBackTaskDefinition.Xml(ExePath, Now), xml);
+    }
+
+    [Fact]
+    public void Make_that_Task_Scheduler_refuses_with_access_denied_answers_Failed_with_Windows_error_5_and_does_not_throw()
+    {
+        _folder.RegisterThrows = new COMException("Access is denied", unchecked((int)0x80070005));
+
+        var made = Tasks().Make(Installer, BatchA);
+
+        Assert.Equal(PutBackTaskOutcome.Failed, made.Outcome);
+        Assert.Equal(5, made.WindowsError);
+        Assert.Empty(_folder.Registered);
+    }
+
+    [Fact]
+    public void Make_that_Task_Scheduler_refuses_with_an_HRESULT_outside_the_Win32_facility_answers_that_HRESULT()
+    {
+        const int invalidTask = unchecked((int)0x80041318);
+        _folder.RegisterThrows = new COMException("The task XML is malformed", invalidTask);
+
+        var made = Tasks().Make(Installer, BatchA);
+
+        Assert.Equal(PutBackTaskOutcome.Failed, made.Outcome);
+        Assert.Equal(invalidTask, made.WindowsError);
+    }
+
+    [Fact]
+    public void Remove_deletes_the_batchs_task_and_then_the_folder_where_no_task_is_left()
+    {
+        Tasks().Remove(Installer, BatchA);
+
+        Assert.Equal([PutBackTaskNames.For(BatchA), "<folder>"], _folder.Calls);
+    }
+
+    [Fact]
+    public void Remove_keeps_the_folder_where_another_task_is_left()
+    {
+        _folder.Tasks.Add(PutBackTaskNames.For(BatchB));
+
+        Tasks().Remove(Installer, BatchA);
+
+        Assert.Equal([PutBackTaskNames.For(BatchA)], _folder.Calls);
+    }
+
+    [Fact]
+    public void Remove_keeps_the_folder_where_it_is_not_there_to_read()
+    {
+        _folder.Absent = true;
+
+        Tasks().Remove(Installer, BatchA);
+
+        Assert.Equal([PutBackTaskNames.For(BatchA)], _folder.Calls);
+    }
+
+    [Fact]
+    public void Remove_for_another_folder_touches_nothing()
+    {
+        Tasks().Remove(@"D:\Somewhere\Installer", BatchA);
+
+        Assert.Empty(_folder.Calls);
+        Assert.False(_folder.NamesRead);
+    }
+
+    [Fact]
+    public void Remove_never_throws_where_the_task_will_not_delete_and_the_folder_is_then_not_asked_about()
+    {
+        _folder.DeleteThrowsFor = PutBackTaskNames.For(BatchA);
+
+        Tasks().Remove(Installer, BatchA);
+
+        Assert.Equal([PutBackTaskNames.For(BatchA)], _folder.Calls);
+        Assert.False(_folder.NamesRead);
+    }
+
     /// <summary>A folder in Task Scheduler holding the named tasks, recording what is deleted and in what order.</summary>
     private sealed class ScriptedTaskFolder : IPutBackTaskFolder
     {
@@ -229,5 +353,18 @@ public sealed class PutBackTasksTests : IDisposable
         }
 
         public void DeleteFolderIfEmpty() => Calls.Add("<folder>");
+
+        /// <summary>Each task registered, by name, with its XML.</summary>
+        public List<(string Name, string Xml)> Registered { get; } = [];
+
+        public Exception? RegisterThrows { get; set; }
+
+        public void Register(string name, string xml)
+        {
+            Calls.Add("register " + name);
+            if (RegisterThrows is { } thrown) throw thrown;
+            Registered.Add((name, xml));
+            Tasks.Add(name);
+        }
     }
 }

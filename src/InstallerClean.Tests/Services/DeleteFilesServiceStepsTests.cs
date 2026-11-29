@@ -778,4 +778,103 @@ public class DeleteFilesServiceStepsTests
         Assert.Equal([C], result.HeldBack);
         Assert.Equal(0, result.Counts.FilesNotFinished);
     }
+
+    // The put-back task each batch makes.
+
+    private readonly List<string> _order = [];
+
+    private RecordingPutBackTasks Tasks()
+    {
+        _hand.OnStep = (step, path) =>
+        {
+            if (step == "hold") _order.Add("hold " + _fs.Path.GetFileName(path));
+        };
+        return new RecordingPutBackTasks(_order) { InstallerFolder = Dir };
+    }
+
+    private Task<DeleteResult> DeleteWith(IPutBackTasks tasks) =>
+        new DeleteFilesService(_fs, _signals, _checks, _hand, Dir, tasks).DeleteFilesAsync(
+            StandingChecks.Of([A, B, C], _watch), new SyncProgress<OperationProgress>(_reports.Add));
+
+    [Fact]
+    public async Task The_batchs_put_back_task_is_made_once_with_the_batchs_name_after_its_folder_is_opened_and_before_the_first_hold()
+    {
+        var tasks = Tasks();
+        var folderThereAtMake = false;
+        tasks.OnMake = _ => folderThereAtMake = _hand.BatchFolder is { } folder && _fs.Directory.Exists(folder);
+
+        var result = await DeleteWith(tasks);
+
+        Assert.Equal(3, result.DeletedCount);
+        var name = _fs.Path.GetFileName(_hand.BatchFolder!);
+        Assert.Equal(["make " + name], tasks.Made);
+        Assert.True(folderThereAtMake);
+        Assert.Equal("make " + name, _order[0]);
+        Assert.Equal("hold a.msi", _order[1]);
+        Assert.Equal([Dir, Dir], tasks.Folders);
+    }
+
+    [Fact]
+    public async Task A_batch_that_deletes_every_file_removes_its_task_after_the_hand_is_disposed_of_and_its_folder_gone()
+    {
+        var tasks = Tasks();
+        bool? folderThereAtRemove = null;
+        tasks.OnRemove = _ => folderThereAtRemove = _fs.Directory.Exists(_hand.BatchFolder!);
+
+        await DeleteWith(tasks);
+
+        var name = _fs.Path.GetFileName(_hand.BatchFolder!);
+        Assert.Equal(["remove " + name], tasks.Removed);
+        Assert.False(folderThereAtRemove);
+        Assert.Equal("remove " + name, _order[^1]);
+        Assert.Equal("hold c.msi", _order[^2]);
+        Assert.Equal(1, _order.Count(step => step.StartsWith("make ", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task A_batch_with_a_file_left_in_its_folder_keeps_its_task()
+    {
+        RecordsChangeAtRead(2);
+        _hand.Refuse("put-back", A, Kernel32.ERROR_ALREADY_EXISTS);
+        var tasks = Tasks();
+
+        var result = await DeleteWith(tasks);
+
+        Assert.IsType<FileLeftInHand>(Assert.Single(result.Errors));
+        Assert.True(_fs.Directory.Exists(_hand.BatchFolder!));
+        Assert.Single(tasks.Made);
+        Assert.Empty(tasks.Removed);
+    }
+
+    [Theory]
+    [InlineData(PutBackTaskOutcome.Failed)]
+    [InlineData(PutBackTaskOutcome.ExeWritable)]
+    [InlineData(PutBackTaskOutcome.NoCommandLine)]
+    [InlineData(PutBackTaskOutcome.NotOnWindowsVolume)]
+    public async Task A_task_that_is_not_made_does_not_stop_the_batch_and_is_not_removed(PutBackTaskOutcome outcome)
+    {
+        var tasks = Tasks();
+        tasks.Answer = new PutBackTaskMade(outcome, outcome == PutBackTaskOutcome.Failed ? 5 : null);
+
+        var result = await DeleteWith(tasks);
+
+        Assert.Equal(3, result.DeletedCount);
+        Assert.Empty(result.Errors);
+        Assert.Null(result.Ended);
+        Assert.All(new[] { A, B, C }, path => Assert.False(_fs.File.Exists(path)));
+        Assert.Single(tasks.Made);
+        Assert.Empty(tasks.Removed);
+    }
+
+    [Fact]
+    public async Task A_batch_whose_folder_cannot_be_made_makes_no_task()
+    {
+        _hand.OpenBatchError = Kernel32.ERROR_DIRECTORY;
+        var tasks = Tasks();
+
+        var result = await DeleteWith(tasks);
+
+        Assert.Equal(BatchEndReason.InHandFolderUnavailable, result.Ended!.Reason);
+        Assert.Empty(tasks.Steps);
+    }
 }

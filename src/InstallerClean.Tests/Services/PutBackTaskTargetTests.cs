@@ -1,0 +1,649 @@
+using System.Security.AccessControl;
+using System.Security.Principal;
+using InstallerClean.Services;
+
+namespace InstallerClean.Tests.Services;
+
+/// <summary>
+/// Which command lines <see cref="PutBackTaskTarget"/> lets a SYSTEM task name. Every descriptor
+/// is built from SDDL in the shape Windows gives the folder or file the test names, and
+/// <see cref="PutBackTaskTarget.Judge"/> reads them through a reader that holds only what each
+/// test sets up. What the real file system answers is not the subject.
+/// </summary>
+public sealed class PutBackTaskTargetTests
+{
+    private const string TI = "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464";
+    private const string AllApplicationPackages = "S-1-15-2-1";
+    private const string OwnerRights = "S-1-3-4";
+    private const string SomeUser = "S-1-5-21-1-2-3-1001";
+
+    // Owner Administrators; SYSTEM and Administrators full; Users read and run.
+    private const string Good = "O:BAD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1200a9;;;BU)";
+
+    private const string Exe = @"C:\Program Files\InstallerClean\installerclean-cli.exe";
+    private const string ExeFolder = @"C:\Program Files\InstallerClean";
+    private const string ProgramFiles = @"C:\Program Files";
+    private const string Root = @"C:\";
+    private const string Windows = @"C:\Windows";
+
+    private static readonly string[] OwnFolders = [@"C:\Windows", @"C:\Program Files", @"C:\Program Files (x86)"];
+
+    private static RawSecurityDescriptor Of(string sddl) => new(sddl);
+
+    private static bool Only(string sddl, PutBackTaskTarget.Role role) =>
+        PutBackTaskTarget.OnlyAdministratorsCanChange(Of(sddl), role);
+
+    private static bool ForFile(string sddl) => Only(sddl, PutBackTaskTarget.Role.File);
+    private static bool ForExeFolder(string sddl) => Only(sddl, PutBackTaskTarget.Role.ExeFolder);
+    private static bool ForAncestor(string sddl) => Only(sddl, PutBackTaskTarget.Role.Ancestor);
+    private static bool ForAboveOwn(string sddl) => Only(sddl, PutBackTaskTarget.Role.AboveWindowsOwnFolder);
+
+    private static PutBackTaskTargetRefusal Judge(string exe, ISecurityReader reader) =>
+        PutBackTaskTarget.Judge(exe, Windows, OwnFolders, reader);
+
+    private sealed class FakeReader : ISecurityReader
+    {
+        public readonly HashSet<string> Files = new(StringComparer.OrdinalIgnoreCase);
+        public readonly Dictionary<string, string> Sddl = new(StringComparer.OrdinalIgnoreCase);
+        public readonly List<string> Asked = [];
+
+        /// <summary>Where a path's volume is not what it would be by default; null is a volume that would not read.</summary>
+        public readonly Dictionary<string, string?> Volumes = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>What each folder lists. A folder not here lists nothing.</summary>
+        public readonly Dictionary<string, List<(string Path, bool IsFolder)>> Listed = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>The folders that will not list.</summary>
+        public readonly HashSet<string> Unlistable = new(StringComparer.OrdinalIgnoreCase);
+
+        public bool FileExists(string path) => Files.Contains(path);
+
+        public RawSecurityDescriptor? Of(string path)
+        {
+            Asked.Add(path);
+            return Sddl.TryGetValue(path, out var sddl) ? new RawSecurityDescriptor(sddl) : null;
+        }
+
+        public string? VolumeOf(string path)
+        {
+            if (Volumes.TryGetValue(path, out var volume)) return volume;
+            return path.StartsWith(@"C:\", StringComparison.OrdinalIgnoreCase) ? "C:" : null;
+        }
+
+        public IReadOnlyList<(string Path, bool IsFolder)>? Entries(string folder)
+        {
+            if (Unlistable.Contains(folder)) return null;
+            return Listed.TryGetValue(folder, out var entries) ? entries : [];
+        }
+
+        /// <summary>Puts a file or folder inside <paramref name="folder"/>, with its descriptor.</summary>
+        public void Put(string folder, string path, bool isFolder, string sddl)
+        {
+            if (!Listed.TryGetValue(folder, out var entries)) Listed[folder] = entries = [];
+            entries.Add((path, isFolder));
+            Sddl[path] = sddl;
+        }
+    }
+
+    // The folder above a path, in the drive-letter form the tests use.
+    private static string? Parent(string path)
+    {
+        var trimmed = path.TrimEnd('\\');
+        var at = trimmed.LastIndexOf('\\');
+        if (at < 0) return null;
+        return at == 2 && trimmed[1] == ':' ? trimmed.Substring(0, 3) : trimmed.Substring(0, at);
+    }
+
+    // The exe present with its folder and every folder above it good, and the exe the one thing its folder holds.
+    private static FakeReader Layout(string exe)
+    {
+        var reader = new FakeReader();
+        reader.Files.Add(exe);
+        var folder = Parent(exe)!;
+        reader.Put(folder, exe, false, Good);
+        for (var path = folder; path is not null; path = Parent(path)) reader.Sddl[path] = Good;
+        return reader;
+    }
+
+    // The exe present, and a good descriptor for it, its folder, Program Files and C:\.
+    private static FakeReader GoodInstall() => Layout(Exe);
+
+    // ---- OnlyAdministratorsCanChange ----
+
+    private static string ProgramFilesFolder =>
+        $"O:{TI}D:PAI(A;;FA;;;{TI})(A;CIIO;FA;;;{TI})(A;;0x1301bf;;;SY)(A;OICIIO;GA;;;SY)"
+        + $"(A;;0x1301bf;;;BA)(A;OICIIO;GA;;;BA)(A;;0x1200a9;;;BU)(A;OICIIO;GXGR;;;BU)"
+        + $"(A;;0x1200a9;;;{AllApplicationPackages})(A;OICIIO;GXGR;;;{AllApplicationPackages})(A;OICIIO;GA;;;CO)";
+
+    [Fact]
+    public void Program_Files_own_folder_shape_is_only_administrators_as_an_ancestor()
+    {
+        Assert.True(ForAncestor(ProgramFilesFolder));
+    }
+
+    [Fact]
+    public void Program_Files_own_folder_shape_is_only_administrators_as_the_exe_folder()
+    {
+        Assert.True(ForExeFolder(ProgramFilesFolder));
+    }
+
+    [Fact]
+    public void An_installed_file_under_Program_Files_with_inherited_entries_is_only_administrators_as_a_file()
+    {
+        const string file = "O:BAD:AI(A;ID;FA;;;SY)(A;ID;FA;;;BA)(A;ID;0x1200a9;;;BU)(A;ID;0x1200a9;;;S-1-15-2-1)";
+        Assert.True(ForFile(file));
+    }
+
+    private const string MadeUnderRoot = "O:BAD:AI(A;ID;0x1301bf;;;AU)(A;ID;FA;;;SY)(A;ID;FA;;;BA)";
+
+    [Fact]
+    public void A_folder_inheriting_Authenticated_Users_Modify_is_not_only_administrators_as_the_exe_folder()
+    {
+        Assert.False(ForExeFolder(MadeUnderRoot));
+    }
+
+    [Fact]
+    public void A_file_inheriting_Authenticated_Users_Modify_is_not_only_administrators_as_a_file()
+    {
+        Assert.False(ForFile(MadeUnderRoot));
+    }
+
+    [Fact]
+    public void A_folder_inheriting_Authenticated_Users_Modify_is_not_only_administrators_as_an_ancestor_because_Modify_includes_Delete()
+    {
+        Assert.False(ForAncestor(MadeUnderRoot));
+    }
+
+    private const string RootShape =
+        "O:SYD:PAI(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x4;;;AU)(A;OICIIO;0x1301bf;;;AU)(A;OICI;0x1200a9;;;BU)";
+
+    [Fact]
+    public void The_root_of_C_with_append_only_for_Authenticated_Users_on_itself_is_not_only_administrators_as_an_ancestor_because_a_subfolder_may_be_added()
+    {
+        Assert.False(ForAncestor(RootShape));
+    }
+
+    [Fact]
+    public void The_root_of_C_with_append_only_for_Authenticated_Users_on_itself_is_only_administrators_above_one_of_Windows_own_folders()
+    {
+        Assert.True(ForAboveOwn(RootShape));
+    }
+
+    [Fact]
+    public void The_root_of_C_with_append_only_for_Authenticated_Users_on_itself_is_not_only_administrators_as_the_exe_folder()
+    {
+        Assert.False(ForExeFolder(RootShape));
+    }
+
+    [Fact]
+    public void A_root_owned_by_TrustedInstaller_with_the_same_entries_gives_the_same_answers()
+    {
+        var sddl = RootShape.Replace("O:SY", "O:" + TI);
+        Assert.False(ForAncestor(sddl));
+        Assert.True(ForAboveOwn(sddl));
+        Assert.False(ForExeFolder(sddl));
+    }
+
+    private const string AdminsOnly = "O:BAD:(A;;FA;;;SY)(A;;FA;;;BA)";
+
+    [Fact]
+    public void Add_Subdirectory_for_Authenticated_Users_alone_is_not_only_administrators_as_an_ancestor_and_is_above_Windows_own_folders()
+    {
+        const string sddl = "O:BAD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x4;;;AU)";
+        Assert.False(ForAncestor(sddl));
+        Assert.True(ForAboveOwn(sddl));
+    }
+
+    [Fact]
+    public void Add_File_for_a_user_alone_is_not_only_administrators_as_an_ancestor_and_is_above_Windows_own_folders()
+    {
+        var sddl = $"{AdminsOnly}(A;;0x2;;;{SomeUser})";
+        Assert.False(ForAncestor(sddl));
+        Assert.True(ForAboveOwn(sddl));
+    }
+
+    [Fact]
+    public void Delete_Child_for_a_user_is_not_only_administrators_as_an_ancestor_or_above_Windows_own_folders()
+    {
+        var sddl = $"{AdminsOnly}(A;;0x40;;;{SomeUser})";
+        Assert.False(ForAncestor(sddl));
+        Assert.False(ForAboveOwn(sddl));
+    }
+
+    [Fact]
+    public void A_user_owner_with_only_administrator_entries_is_not_only_administrators_for_any_role()
+    {
+        var sddl = $"O:{SomeUser}D:(A;;FA;;;SY)(A;;FA;;;BA)";
+        Assert.False(ForFile(sddl));
+        Assert.False(ForExeFolder(sddl));
+        Assert.False(ForAncestor(sddl));
+    }
+
+    [Fact]
+    public void A_user_owner_whose_Owner_Rights_entry_grants_read_and_execute_only_is_only_administrators_for_every_role()
+    {
+        var sddl = $"O:{SomeUser}D:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1200a9;;;{OwnerRights})";
+        Assert.True(ForFile(sddl));
+        Assert.True(ForExeFolder(sddl));
+        Assert.True(ForAncestor(sddl));
+    }
+
+    [Fact]
+    public void A_user_owner_whose_Owner_Rights_entry_grants_Write_DAC_is_not_only_administrators_for_any_role()
+    {
+        var sddl = $"O:{SomeUser}D:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x40000;;;{OwnerRights})";
+        Assert.False(ForFile(sddl));
+        Assert.False(ForExeFolder(sddl));
+        Assert.False(ForAncestor(sddl));
+    }
+
+    [Fact]
+    public void A_deny_for_Everyone_does_not_protect_an_Authenticated_Users_Modify_allow()
+    {
+        const string sddl = "O:BAD:(D;;FA;;;WD)(A;;0x1301bf;;;AU)(A;;FA;;;SY)(A;;FA;;;BA)";
+        Assert.False(ForFile(sddl));
+        Assert.False(ForExeFolder(sddl));
+        Assert.False(ForAncestor(sddl));
+    }
+
+    [Fact]
+    public void A_deny_for_a_user_added_to_an_otherwise_good_descriptor_still_passes()
+    {
+        var sddl = $"O:BAD:(D;;FA;;;{SomeUser})(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1200a9;;;BU)";
+        Assert.True(ForFile(sddl));
+        Assert.True(ForExeFolder(sddl));
+        Assert.True(ForAncestor(sddl));
+    }
+
+    // SDDL's NO_ACCESS_CONTROL is not parsed everywhere, so the descriptor is built from its parts.
+    private static RawSecurityDescriptor WithNullList() =>
+        new(ControlFlags.None, new SecurityIdentifier("BA"), null, null, null);
+
+    [Fact]
+    public void A_missing_list_of_entries_is_not_only_administrators_for_any_role()
+    {
+        Assert.Null(WithNullList().DiscretionaryAcl);
+        Assert.False(PutBackTaskTarget.OnlyAdministratorsCanChange(WithNullList(), PutBackTaskTarget.Role.File));
+        Assert.False(PutBackTaskTarget.OnlyAdministratorsCanChange(WithNullList(), PutBackTaskTarget.Role.ExeFolder));
+        Assert.False(PutBackTaskTarget.OnlyAdministratorsCanChange(WithNullList(), PutBackTaskTarget.Role.Ancestor));
+    }
+
+    [Fact]
+    public void A_null_descriptor_is_not_only_administrators_for_any_role()
+    {
+        Assert.False(PutBackTaskTarget.OnlyAdministratorsCanChange(null, PutBackTaskTarget.Role.File));
+        Assert.False(PutBackTaskTarget.OnlyAdministratorsCanChange(null, PutBackTaskTarget.Role.ExeFolder));
+        Assert.False(PutBackTaskTarget.OnlyAdministratorsCanChange(null, PutBackTaskTarget.Role.Ancestor));
+    }
+
+    [Fact]
+    public void An_object_entry_on_an_otherwise_good_descriptor_is_not_only_administrators()
+    {
+        const string sddl = Good + "(OA;;CR;00299570-246d-11d0-a768-00aa006e0529;;BU)";
+        Assert.False(ForFile(sddl));
+        Assert.False(ForExeFolder(sddl));
+        Assert.False(ForAncestor(sddl));
+    }
+
+    [Fact]
+    public void A_callback_entry_on_an_otherwise_good_descriptor_is_not_only_administrators()
+    {
+        // SDDL's callback entries are not parsed everywhere, so the entry is added to the list directly.
+        RawSecurityDescriptor WithCallback()
+        {
+            var descriptor = Of(Good);
+            descriptor.DiscretionaryAcl!.InsertAce(0, new CommonAce(
+                AceFlags.None, AceQualifier.AccessAllowed, 0x1, new SecurityIdentifier("BU"), true, new byte[4]));
+            Assert.Equal(AceType.AccessAllowedCallback, descriptor.DiscretionaryAcl[0].AceType);
+            return descriptor;
+        }
+
+        Assert.False(PutBackTaskTarget.OnlyAdministratorsCanChange(WithCallback(), PutBackTaskTarget.Role.File));
+        Assert.False(PutBackTaskTarget.OnlyAdministratorsCanChange(WithCallback(), PutBackTaskTarget.Role.ExeFolder));
+        Assert.False(PutBackTaskTarget.OnlyAdministratorsCanChange(WithCallback(), PutBackTaskTarget.Role.Ancestor));
+    }
+
+    [Fact]
+    public void An_ancestor_granting_a_user_only_Delete_Child_is_not_only_administrators_as_an_ancestor()
+    {
+        Assert.False(ForAncestor($"O:BAD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x40;;;{SomeUser})"));
+    }
+
+    [Fact]
+    public void An_ancestor_granting_a_user_only_Write_Attributes_is_only_administrators_as_an_ancestor()
+    {
+        Assert.True(ForAncestor($"O:BAD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x100;;;{SomeUser})"));
+    }
+
+    [Fact]
+    public void An_exe_folder_granting_a_user_only_Write_Attributes_is_not_only_administrators_as_the_exe_folder()
+    {
+        Assert.False(ForExeFolder($"O:BAD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x100;;;{SomeUser})"));
+    }
+
+    [Fact]
+    public void Generic_write_for_Users_on_a_file_is_not_only_administrators()
+    {
+        Assert.False(ForFile("O:BAD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;GW;;;BU)"));
+    }
+
+    [Fact]
+    public void Generic_read_and_execute_for_Users_on_a_file_is_only_administrators()
+    {
+        Assert.True(ForFile("O:BAD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;GRGX;;;BU)"));
+    }
+
+    [Fact]
+    public void An_inherit_only_entry_for_Users_granting_Full_Control_is_not_read()
+    {
+        Assert.True(ForExeFolder("O:BAD:(A;;FA;;;SY)(A;;FA;;;BA)(A;OICIIO;FA;;;BU)"));
+    }
+
+    // ---- Judge ----
+
+    private const string BadFile = "O:BAD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1301bf;;;BU)";
+
+    [Fact]
+    public void Judge_answers_None_for_an_exe_under_Program_Files_whose_every_descriptor_is_good()
+    {
+        var reader = GoodInstall();
+        Assert.Equal(PutBackTaskTargetRefusal.None, Judge(Exe, reader));
+    }
+
+    [Fact]
+    public void Judge_answers_NoCommandLine_where_the_exe_is_not_there()
+    {
+        var reader = GoodInstall();
+        reader.Files.Clear();
+        Assert.Equal(PutBackTaskTargetRefusal.NoCommandLine, Judge(Exe, reader));
+    }
+
+    [Fact]
+    public void Judge_answers_NotOnWindowsVolume_for_an_exe_on_D()
+    {
+        const string exe = @"D:\Tools\installerclean-cli.exe";
+        var reader = GoodInstall();
+        reader.Files.Add(exe);
+        Assert.Equal(PutBackTaskTargetRefusal.NotOnWindowsVolume, Judge(exe, reader));
+    }
+
+    [Fact]
+    public void Judge_answers_NotOnWindowsVolume_for_an_exe_on_a_share()
+    {
+        const string exe = @"\\server\share\installerclean-cli.exe";
+        var reader = GoodInstall();
+        reader.Files.Add(exe);
+        Assert.Equal(PutBackTaskTargetRefusal.NotOnWindowsVolume, Judge(exe, reader));
+    }
+
+    [Fact]
+    public void Judge_answers_NotOnWindowsVolume_where_a_volume_mounted_in_a_folder_holds_the_exe_though_its_path_starts_with_C()
+    {
+        var reader = GoodInstall();
+        reader.Volumes[Exe] = @"C:\Program Files\InstallerClean";
+        Assert.Equal(PutBackTaskTargetRefusal.NotOnWindowsVolume, Judge(Exe, reader));
+    }
+
+    [Fact]
+    public void Judge_answers_NotOnWindowsVolume_where_the_exes_volume_is_C_Tools_and_the_Windows_folders_is_C()
+    {
+        const string exe = @"C:\Tools\IC\installerclean-cli.exe";
+        var reader = Layout(exe);
+        reader.Volumes[exe] = @"C:\Tools";
+        reader.Volumes[Windows] = "C:";
+        Assert.Equal(PutBackTaskTargetRefusal.NotOnWindowsVolume, Judge(exe, reader));
+    }
+
+    [Fact]
+    public void Judge_answers_NotOnWindowsVolume_where_the_exes_volume_does_not_read()
+    {
+        var reader = GoodInstall();
+        reader.Volumes[Exe] = null;
+        Assert.Equal(PutBackTaskTargetRefusal.NotOnWindowsVolume, Judge(Exe, reader));
+    }
+
+    [Fact]
+    public void Judge_answers_NotOnWindowsVolume_where_the_Windows_folders_volume_does_not_read()
+    {
+        var reader = GoodInstall();
+        reader.Volumes[Windows] = null;
+        Assert.Equal(PutBackTaskTargetRefusal.NotOnWindowsVolume, Judge(Exe, reader));
+    }
+
+    [Fact]
+    public void Judge_answers_ExeWritable_where_a_config_beside_the_exe_is_writable_by_Users()
+    {
+        var reader = GoodInstall();
+        reader.Files.Add(Exe + ".config");
+        reader.Put(ExeFolder, Exe + ".config", false, BadFile);
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, Judge(Exe, reader));
+        Assert.Contains(Exe + ".config", reader.Asked);
+    }
+
+    [Fact]
+    public void Judge_answers_None_where_a_config_beside_the_exe_is_administrators_only()
+    {
+        var reader = GoodInstall();
+        reader.Files.Add(Exe + ".config");
+        reader.Put(ExeFolder, Exe + ".config", false, Good);
+        Assert.Equal(PutBackTaskTargetRefusal.None, Judge(Exe, reader));
+        Assert.Contains(Exe + ".config", reader.Asked);
+    }
+
+    [Fact]
+    public void Judge_does_not_ask_for_a_config_that_is_not_there()
+    {
+        var reader = GoodInstall();
+        Judge(Exe, reader);
+        Assert.DoesNotContain(reader.Asked, asked => asked.EndsWith(".config", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Judge_answers_ExeWritable_where_a_folder_two_levels_up_is_writable_by_Authenticated_Users()
+    {
+        var reader = GoodInstall();
+        reader.Sddl[ProgramFiles] = "O:BAD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1301bf;;;AU)";
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, Judge(Exe, reader));
+    }
+
+    [Fact]
+    public void Judge_answers_ExeWritable_where_the_exe_folder_is_writable_by_Users()
+    {
+        var reader = GoodInstall();
+        reader.Sddl[ExeFolder] = "O:BAD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1301bf;;;BU)";
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, Judge(Exe, reader));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Judge_answers_ExeWritable_where_the_descriptor_of_one_path_does_not_read(int which)
+    {
+        var path = new[] { Exe, ExeFolder, ProgramFiles, Root }[which];
+        var reader = GoodInstall();
+        reader.Sddl.Remove(path);
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, Judge(Exe, reader));
+    }
+
+    [Fact]
+    public void Judge_asks_for_the_exe_folder_the_exe_and_every_folder_up_to_and_including_C_root()
+    {
+        var reader = GoodInstall();
+        Judge(Exe, reader);
+        Assert.Equal([ExeFolder, Exe, ProgramFiles, Root], reader.Asked);
+    }
+
+    [Fact]
+    public void Judge_asks_for_every_folder_of_a_deeper_path()
+    {
+        const string deep = @"C:\Tools\a\b\installerclean-cli.exe";
+        var reader = Layout(deep);
+        Assert.Equal(PutBackTaskTargetRefusal.None, Judge(deep, reader));
+        Assert.Equal([@"C:\Tools\a\b", deep, @"C:\Tools\a", @"C:\Tools", Root], reader.Asked);
+    }
+
+    // The setup puts the command line under Program Files, which is one of Windows' own folders.
+    [Fact]
+    public void Judge_answers_None_for_the_setups_path_where_the_root_of_C_lets_Authenticated_Users_add_a_subfolder()
+    {
+        var reader = GoodInstall();
+        reader.Sddl[Root] = RootShape;
+        Assert.Equal(PutBackTaskTargetRefusal.None, Judge(@"C:\Program Files\InstallerClean\installerclean-cli.exe", reader));
+    }
+
+    [Fact]
+    public void Judge_answers_None_for_a_Program_Files_x86_path_where_the_root_of_C_lets_Authenticated_Users_add_a_subfolder()
+    {
+        const string exe = @"C:\Program Files (x86)\InstallerClean\installerclean-cli.exe";
+        var reader = Layout(exe);
+        reader.Sddl[Root] = RootShape;
+        Assert.Equal(PutBackTaskTargetRefusal.None, Judge(exe, reader));
+    }
+
+    [Fact]
+    public void Judge_answers_ExeWritable_for_a_copy_in_C_Tools_where_the_root_of_C_lets_Authenticated_Users_add_a_subfolder()
+    {
+        // C:\Tools is not one of Windows' own folders: it could go and be made again by a user.
+        const string exe = @"C:\Tools\IC\installerclean-cli.exe";
+        var reader = Layout(exe);
+        reader.Sddl[Root] = RootShape;
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, Judge(exe, reader));
+    }
+
+    [Fact]
+    public void Judge_answers_ExeWritable_for_the_update_staging_shape_where_C_ProgramData_lets_Users_add_a_subfolder()
+    {
+        var exe = @"C:\ProgramData\InstallerClean-update-" + Guid.NewGuid().ToString("N") + @"\installerclean-cli.exe";
+        var reader = Layout(exe);
+        reader.Sddl[@"C:\ProgramData"] = "O:BAD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x4;;;BU)";
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, Judge(exe, reader));
+    }
+
+    // ---- Judge: everything inside the exe's folder ----
+
+    [Fact]
+    public void Judge_answers_ExeWritable_where_a_DLL_beside_the_exe_is_writable_by_Users()
+    {
+        var reader = GoodInstall();
+        reader.Put(ExeFolder, ExeFolder + @"\helper.dll", false, BadFile);
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, Judge(Exe, reader));
+    }
+
+    [Fact]
+    public void Judge_answers_ExeWritable_where_a_subfolder_of_the_exe_folder_is_writable_by_Users()
+    {
+        var reader = GoodInstall();
+        reader.Put(ExeFolder, ExeFolder + @"\de", true, BadFile);
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, Judge(Exe, reader));
+    }
+
+    [Fact]
+    public void Judge_answers_ExeWritable_where_a_file_inside_an_administrators_only_subfolder_is_writable_by_Users()
+    {
+        var reader = GoodInstall();
+        reader.Put(ExeFolder, ExeFolder + @"\de", true, Good);
+        reader.Put(ExeFolder + @"\de", ExeFolder + @"\de\InstallerClean.resources.dll", false, BadFile);
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, Judge(Exe, reader));
+    }
+
+    [Fact]
+    public void Judge_answers_ExeWritable_where_a_subfolder_of_the_exe_folder_will_not_list()
+    {
+        var reader = GoodInstall();
+        reader.Put(ExeFolder, ExeFolder + @"\de", true, Good);
+        reader.Unlistable.Add(ExeFolder + @"\de");
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, Judge(Exe, reader));
+    }
+
+    [Fact]
+    public void Judge_answers_ExeWritable_where_the_exe_folder_itself_will_not_list()
+    {
+        var reader = GoodInstall();
+        reader.Unlistable.Add(ExeFolder);
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, Judge(Exe, reader));
+    }
+
+    // A chain of administrators-only folders, each inside the last, the first inside the exe's folder.
+    private static FakeReader Nested(int count)
+    {
+        var reader = GoodInstall();
+        var folder = ExeFolder;
+        for (var i = 1; i <= count; i++)
+        {
+            var next = folder + @"\n" + i;
+            reader.Put(folder, next, true, Good);
+            folder = next;
+        }
+        return reader;
+    }
+
+    [Fact]
+    public void Judge_answers_ExeWritable_for_a_chain_of_ten_nested_administrators_only_folders()
+    {
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, Judge(Exe, Nested(10)));
+    }
+
+    [Fact]
+    public void Judge_answers_None_for_a_chain_of_eight_nested_administrators_only_folders()
+    {
+        Assert.Equal(PutBackTaskTargetRefusal.None, Judge(Exe, Nested(8)));
+    }
+
+    [Fact]
+    public void Judge_answers_None_for_a_folder_of_the_exe_its_config_two_text_files_and_one_administrators_only_subfolder()
+    {
+        var reader = GoodInstall();
+        reader.Files.Add(Exe + ".config");
+        reader.Put(ExeFolder, Exe + ".config", false, Good);
+        reader.Put(ExeFolder, ExeFolder + @"\LICENSE.txt", false, Good);
+        reader.Put(ExeFolder, ExeFolder + @"\README.txt", false, Good);
+        reader.Put(ExeFolder, ExeFolder + @"\de", true, Good);
+        Assert.Equal(PutBackTaskTargetRefusal.None, Judge(Exe, reader));
+    }
+
+    // ---- CommandLineFor and SameLocalVolume ----
+
+    [Theory]
+    [InlineData(@"C:\Program Files\InstallerClean\installerclean-cli.exe")]
+    [InlineData(@"C:\Program Files\InstallerClean\INSTALLERCLEAN-CLI.EXE")]
+    [InlineData(@"C:\Program Files\InstallerClean\Installerclean-Cli.exe")]
+    public void CommandLineFor_a_process_that_is_the_command_line_answers_itself(string processPath)
+    {
+        Assert.Equal(processPath, PutBackTaskTarget.CommandLineFor(processPath));
+    }
+
+    [Fact]
+    public void CommandLineFor_the_window_answers_the_command_line_in_the_same_folder()
+    {
+        Assert.Equal(Exe, PutBackTaskTarget.CommandLineFor(@"C:\Program Files\InstallerClean\InstallerClean.exe"));
+    }
+
+    [Fact]
+    public void SameLocalVolume_is_true_for_the_same_drive_in_either_case()
+    {
+        Assert.True(PutBackTaskTarget.SameLocalVolume(@"c:\", @"C:\"));
+        Assert.True(PutBackTaskTarget.SameLocalVolume(@"c:\Tools\x.exe", @"C:\Windows"));
+    }
+
+    [Fact]
+    public void SameLocalVolume_is_false_for_another_drive()
+    {
+        Assert.False(PutBackTaskTarget.SameLocalVolume(@"D:\", @"C:\"));
+    }
+
+    [Fact]
+    public void SameLocalVolume_is_false_for_a_share()
+    {
+        Assert.False(PutBackTaskTarget.SameLocalVolume(@"\\server\share\x.exe", @"C:\Windows"));
+        Assert.False(PutBackTaskTarget.SameLocalVolume(@"C:\x.exe", @"\\server\share"));
+    }
+
+    [Fact]
+    public void SameLocalVolume_is_false_for_a_relative_path()
+    {
+        Assert.False(PutBackTaskTarget.SameLocalVolume(@"Tools\x.exe", @"C:\Windows"));
+        Assert.False(PutBackTaskTarget.SameLocalVolume(@"C:x.exe", @"C:\Windows"));
+    }
+}

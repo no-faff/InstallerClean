@@ -142,6 +142,15 @@ public interface IInHandBatch : IDisposable
     /// <summary>The batch's folder, as a full path.</summary>
     string Folder { get; }
 
+    /// <summary>The batch's folder's own name inside <see cref="InHandFolders.FolderName"/>: 32 hex digits.</summary>
+    string Name { get; }
+
+    /// <summary>
+    /// Whether disposing of the batch removed its folder, which it does only where nothing is
+    /// left in it. False until then, and false where a file stayed or the folder would not go.
+    /// </summary>
+    bool FolderRemoved { get; }
+
     /// <summary>
     /// Opens the file at <paramref name="path"/> where it stands, so that nothing else
     /// can open it, without following a link. The file has not moved.

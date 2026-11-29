@@ -56,6 +56,7 @@ public sealed class MoveFilesService : IMoveFilesService
     private readonly IPendingRebootService _signals;
     private readonly IBatchCheck _batchCheck;
     private readonly IInHandFolder _hand;
+    private readonly IPutBackTasks _tasks;
     private readonly IDestinationGuard _destinationGuard;
 
     /// <summary>
@@ -72,6 +73,12 @@ public sealed class MoveFilesService : IMoveFilesService
         IDestinationGuard destinationGuard)
         : this(fileSystem, signals, batchCheck, hand, destinationGuard, null) { }
 
+    /// <summary>The app's own, with the put-back task each batch makes (<see cref="IPutBackTasks"/>).</summary>
+    public MoveFilesService(
+        IFileSystem fileSystem, IPendingRebootService signals, IBatchCheck batchCheck, IInHandFolder hand,
+        IDestinationGuard destinationGuard, IPutBackTasks putBackTasks)
+        : this(fileSystem, signals, batchCheck, hand, destinationGuard, null, putBackTasks) { }
+
     /// <summary>
     /// Test constructor for a substituted filesystem: signals that read clean, a hand and
     /// a destination guard that act by path through <paramref name="fileSystem"/>, and no
@@ -84,8 +91,9 @@ public sealed class MoveFilesService : IMoveFilesService
     /// <summary>Seam constructor: each piece a test passes as null takes the quiet form the constructor above names.</summary>
     internal MoveFilesService(
         IFileSystem fileSystem, IPendingRebootService? signals, IBatchCheck? batchCheck, IInHandFolder? hand,
-        IDestinationGuard? destinationGuard, string? installerFolderOverride)
+        IDestinationGuard? destinationGuard, string? installerFolderOverride, IPutBackTasks? putBackTasks = null)
     {
+        _tasks = putBackTasks ?? NoPutBackTasks.Instance;
         _fs = fileSystem;
         _signals = signals ?? QuietInstallerSignals.Instance;
         _batchCheck = batchCheck ?? NoLaterBatchCheck.Instance;
@@ -300,8 +308,12 @@ public sealed class MoveFilesService : IMoveFilesService
         // before any file is opened, and removed when the batch ends where it is empty.
         // Declared after the run so that it is disposed of first; every held file is
         // closed before either.
-        using var hand = _hand.OpenBatch(
-            _installerFolderOverride ?? InstallerCacheHelpers.InstallerFolder, out var handError);
+        //
+        // Its put-back task is declared before it, so that it is disposed of after the
+        // hand, when whether the batch's folder went is known.
+        var installerFolder = _installerFolderOverride ?? InstallerCacheHelpers.InstallerFolder;
+        using var putBackTask = new BatchPutBackTask(_tasks, installerFolder);
+        using var hand = _hand.OpenBatch(installerFolder, out var handError);
         if (hand is null)
         {
             CrashLog.TryWrite(new IOException(
@@ -311,6 +323,10 @@ public sealed class MoveFilesService : IMoveFilesService
                 Ended: new BatchEnd(BatchEndReason.InHandFolderUnavailable, WindowsError: handError),
                 Counts: run.Counts), null);
         }
+
+        // Made before any file is held, so a file that is out of its place when the process
+        // dies or the power goes has a task to put it back at the next start-up or sign-in.
+        putBackTask.MakeFor(hand);
 
         // The destination is opened once and stays open for the batch. Every file sent
         // into it, every copy made in it and every copy removed from it is reached

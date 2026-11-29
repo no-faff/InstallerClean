@@ -16,6 +16,23 @@ namespace InstallerClean.Services;
 public interface IPutBackTasks
 {
     /// <summary>
+    /// Makes the task that puts back at the next start-up or sign-in what the batch whose
+    /// folder is <paramref name="batch"/> leaves inside <paramref name="installerFolder"/>,
+    /// where the command line may be named in it (<see cref="PutBackTaskTarget"/>), and answers
+    /// what became of it. It never throws: a failure is written to the crash log and answered
+    /// as <see cref="PutBackTaskOutcome.Failed"/>, and the batch goes on as it would without
+    /// one.
+    /// </summary>
+    PutBackTaskMade Make(string installerFolder, string batch);
+
+    /// <summary>
+    /// Removes the task <see cref="Make"/> made for <paramref name="batch"/>, once that batch's
+    /// folder is gone. It never throws: a task left behind is removed by the next put-back
+    /// (<see cref="RemoveStale"/>), or by Windows when its triggers end.
+    /// </summary>
+    void Remove(string installerFolder, string batch);
+
+    /// <summary>
     /// Removes each put-back task whose batch's folder inside
     /// <paramref name="installerFolder"/> is not there, and the tasks' own folder in Task
     /// Scheduler where that leaves it empty. A task whose batch's folder is there stays:
@@ -24,6 +41,35 @@ public interface IPutBackTasks
     /// </summary>
     void RemoveStale(string installerFolder);
 }
+
+/// <summary>What became of a batch's put-back task.</summary>
+public enum PutBackTaskOutcome
+{
+    /// <summary>No task was asked for: the batch's folder is not in the Installer folder the tasks run against.</summary>
+    NotAsked,
+
+    /// <summary>The task is registered.</summary>
+    Made,
+
+    /// <summary>Task Scheduler refused the task, or could not be reached.</summary>
+    Failed,
+
+    /// <summary>
+    /// Someone other than SYSTEM, the Administrators group or TrustedInstaller could change the
+    /// command line, the config beside it or a folder on the way to it, or their permissions
+    /// would not read (<see cref="PutBackTaskTargetRefusal.ExeWritable"/>).
+    /// </summary>
+    ExeWritable,
+
+    /// <summary>The window's copy has no command line beside it.</summary>
+    NoCommandLine,
+
+    /// <summary>The command line is not on the volume holding the Windows folder.</summary>
+    NotOnWindowsVolume,
+}
+
+/// <summary>What <see cref="IPutBackTasks.Make"/> answered, with the Windows error where Task Scheduler refused.</summary>
+public readonly record struct PutBackTaskMade(PutBackTaskOutcome Outcome, int? WindowsError = null);
 
 /// <summary>The names the put-back tasks are registered under.</summary>
 internal static class PutBackTaskNames
@@ -72,6 +118,12 @@ internal interface IPutBackTaskFolder
     void DeleteTask(string name);
 
     /// <summary>
+    /// Registers the task <paramref name="name"/> in the folder from <paramref name="xml"/>, to
+    /// run as SYSTEM, making the folder where it is not there. A task of that name is replaced.
+    /// </summary>
+    void Register(string name, string xml);
+
+    /// <summary>
     /// Deletes the folder where it holds no task. A folder that is not there, or that holds
     /// a task, is not an error, and the folder then stays.
     /// </summary>
@@ -84,19 +136,88 @@ internal sealed class PutBackTasks : IPutBackTasks
     private readonly IPutBackTaskFolder _folder;
     private readonly string _installerFolder;
     private readonly Func<string, bool> _isGone;
+    private readonly Func<PutBackTaskTarget.Target> _target;
+    private readonly Func<DateTime> _now;
 
-    public PutBackTasks() : this(new TaskSchedulerFolder(), InstallerCacheHelpers.InstallerFolder, FolderIsGone)
+    public PutBackTasks()
+        : this(new TaskSchedulerFolder(), InstallerCacheHelpers.InstallerFolder, FolderIsGone,
+            () => PutBackTaskTarget.OfThisCopy(Environment.ProcessPath), () => DateTime.Now)
     {
     }
 
     /// <param name="folder">The app's folder in Task Scheduler.</param>
     /// <param name="installerFolder">The Installer folder, against which every task runs.</param>
     /// <param name="isGone">Whether the batch's folder at a full path is not there.</param>
-    internal PutBackTasks(IPutBackTaskFolder folder, string installerFolder, Func<string, bool> isGone)
+    /// <param name="target">The command line this copy names in a task, or why it names none.</param>
+    /// <param name="now">The local time, from which a task's triggers run.</param>
+    internal PutBackTasks(
+        IPutBackTaskFolder folder, string installerFolder, Func<string, bool> isGone,
+        Func<PutBackTaskTarget.Target>? target = null, Func<DateTime>? now = null)
     {
         _folder = folder;
         _installerFolder = installerFolder;
         _isGone = isGone;
+        _target = target ?? (() => new PutBackTaskTarget.Target(null, PutBackTaskTargetRefusal.NoCommandLine));
+        _now = now ?? (() => DateTime.Now);
+    }
+
+    public PutBackTaskMade Make(string installerFolder, string batch)
+    {
+        if (!IsTheInstallerFolder(installerFolder)) return new PutBackTaskMade(PutBackTaskOutcome.NotAsked);
+
+        try
+        {
+            var target = _target();
+            if (target.Refusal != PutBackTaskTargetRefusal.None || target.CommandLine is not { } commandLine)
+                return new PutBackTaskMade(target.Refusal switch
+                {
+                    PutBackTaskTargetRefusal.NotOnWindowsVolume => PutBackTaskOutcome.NotOnWindowsVolume,
+                    PutBackTaskTargetRefusal.ExeWritable => PutBackTaskOutcome.ExeWritable,
+                    _ => PutBackTaskOutcome.NoCommandLine,
+                });
+
+            _folder.Register(PutBackTaskNames.For(batch), PutBackTaskDefinition.Xml(commandLine, _now()));
+            return new PutBackTaskMade(PutBackTaskOutcome.Made);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            CrashLog.TryWrite(new IOException(
+                $"The scheduled task '\\{PutBackTaskNames.Folder}\\{PutBackTaskNames.For(batch)}' was not made, so a file this Move or Delete leaves in '{InHandFolders.FolderName}\\{batch}' goes back at the next scan rather than at start-up.",
+                ex));
+            return new PutBackTaskMade(PutBackTaskOutcome.Failed, ErrorOf(ex));
+        }
+    }
+
+    public void Remove(string installerFolder, string batch)
+    {
+        if (!IsTheInstallerFolder(installerFolder)) return;
+
+        try
+        {
+            _folder.DeleteTask(PutBackTaskNames.For(batch));
+            if (_folder.TaskNames() is { Count: 0 }) _folder.DeleteFolderIfEmpty();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            CrashLog.TryWrite(new IOException(
+                $"The scheduled task '\\{PutBackTaskNames.Folder}\\{PutBackTaskNames.For(batch)}' is left in Task Scheduler after its batch ended; the next put-back removes it.",
+                ex));
+        }
+    }
+
+    /// <summary>
+    /// The Windows error a failed call into Task Scheduler answered: the Windows error number
+    /// where the HRESULT is in the Windows error facility (0x8007xxxx), and otherwise the
+    /// HRESULT itself, Task Scheduler's own among them (0x8004xxxx), which as a signed number
+    /// is negative and so never mistaken for a Windows error number.
+    /// </summary>
+    internal static int? ErrorOf(Exception ex)
+    {
+        if (WindowsErrors.Of(ex) is { } code) return code;
+        // A COM error .NET maps to another exception (0x80070005 as an
+        // UnauthorizedAccessException) keeps the HRESULT it was raised with.
+        if ((ex.HResult & unchecked((int)0xFFFF0000)) == unchecked((int)0x80070000)) return ex.HResult & 0xFFFF;
+        return ex is COMException ? ex.HResult : null;
     }
 
     public void RemoveStale(string installerFolder)
@@ -161,4 +282,66 @@ internal sealed class PutBackTasks : IPutBackTasks
         var error = Marshal.GetLastWin32Error();
         return error is Kernel32.ERROR_FILE_NOT_FOUND or Kernel32.ERROR_PATH_NOT_FOUND;
     }
+}
+
+/// <summary>
+/// One batch's put-back task: made once the batch's folder is (<see cref="MakeFor"/>) and
+/// before any file is held, and removed on disposal where the batch's folder went
+/// (<see cref="IInHandBatch.FolderRemoved"/>).
+///
+/// DISPOSE OF IT AFTER THE BATCH. It reads whether the batch's folder went at that moment, so
+/// disposed of first it finds the folder still there and leaves the task, which the next
+/// put-back removes once the folder is gone (<see cref="IPutBackTasks.RemoveStale"/>). So does a
+/// batch that throws past it or a process that ends before it is disposed of.
+/// </summary>
+internal sealed class BatchPutBackTask(IPutBackTasks tasks, string installerFolder) : IDisposable
+{
+    private IInHandBatch? _batch;
+
+    /// <summary>What became of the task; <see cref="PutBackTaskOutcome.NotAsked"/> until <see cref="MakeFor"/>.</summary>
+    public PutBackTaskMade Made { get; private set; } = new(PutBackTaskOutcome.NotAsked);
+
+    /// <summary>Makes the task for <paramref name="batch"/>, whose folder has just been made.</summary>
+    public PutBackTaskMade MakeFor(IInHandBatch batch)
+    {
+        _batch = batch;
+        // The batch goes on whatever becomes of its task.
+        try
+        {
+            Made = tasks.Make(installerFolder, batch.Name);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            CrashLog.TryWrite(ex);
+            Made = new PutBackTaskMade(PutBackTaskOutcome.Failed, PutBackTasks.ErrorOf(ex));
+        }
+        return Made;
+    }
+
+    public void Dispose()
+    {
+        if (Made.Outcome != PutBackTaskOutcome.Made || _batch is not { FolderRemoved: true } batch) return;
+        try
+        {
+            tasks.Remove(installerFolder, batch.Name);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            CrashLog.TryWrite(ex);
+        }
+    }
+}
+
+/// <summary>The <see cref="IPutBackTasks"/> of a test seam that keeps no tasks: none is ever asked for.</summary>
+internal sealed class NoPutBackTasks : IPutBackTasks
+{
+    internal static readonly NoPutBackTasks Instance = new();
+
+    private NoPutBackTasks() { }
+
+    public PutBackTaskMade Make(string installerFolder, string batch) => new(PutBackTaskOutcome.NotAsked);
+
+    public void Remove(string installerFolder, string batch) { }
+
+    public void RemoveStale(string installerFolder) { }
 }
