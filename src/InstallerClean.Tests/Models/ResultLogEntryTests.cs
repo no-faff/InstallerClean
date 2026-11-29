@@ -74,7 +74,9 @@ public class ResultLogEntryTests
         FilesNotFinishedCount: 0,
         MovedByCopyCount: 0,
         CopiesMadeAgainCount: 0,
-        EndedReason: OperationEndedReasons.None);
+        EndedReason: OperationEndedReasons.None,
+        PutBackTask: PutBackTaskLabels.None,
+        PutBackTaskError: null);
 
     /// <summary>A check made when Move or Delete is clicked that held back by <paramref name="reasons"/>.</summary>
     private static ReverifyResult Check(HeldBackReasons reasons = default) => new([], [], reasons);
@@ -555,7 +557,7 @@ public class ResultLogEntryTests
                 // Schema 14's: the sixth cause of a file held back and the part later checks
                 // held back; the batch's full checks and waits; its settles by what each look
                 // found; its put-backs, files in use and files not finished with; a Move's
-                // copies; and why the batch ended.
+                // copies; why the batch ended; and what became of its start-up put-back task.
                 "heldBackLackingProgram", "heldBackByLaterChecksCount",
                 "fullCheckCount", "fullCheckNotStandingCount", "fullCheckMs", "laterFullCheckCount",
                 "installerWaitMs", "waitsForMutexCount", "waitsForInProgressKeyCount",
@@ -567,6 +569,7 @@ public class ResultLogEntryTests
                 "fullChecksForRecordsChangedNotBusyMs",
                 "putBackCount", "inUseAtTakeCount", "inUseTakenAtSecondTryCount", "filesNotFinishedCount",
                 "movedByCopyCount", "copiesMadeAgainCount", "endedReason",
+                "putBackTask", "putBackTaskError",
             ],
             root.GetProperty("operation").EnumerateObject().Select(p => p.Name));
     }
@@ -1931,20 +1934,99 @@ public class ResultLogEntryTests
         Assert.Equal(1_800_100, op.DurationMs);
     }
 
+    [Theory]
+    [InlineData(PutBackTaskOutcome.NotAsked, "none")]
+    [InlineData(PutBackTaskOutcome.Made, "made")]
+    [InlineData(PutBackTaskOutcome.Failed, "failed")]
+    [InlineData(PutBackTaskOutcome.ExeWritable, "exeWritable")]
+    [InlineData(PutBackTaskOutcome.NoCommandLine, "noCommandLine")]
+    [InlineData(PutBackTaskOutcome.NotOnWindowsVolume, "notOnWindowsVolume")]
+    public void Each_put_back_task_outcome_of_a_delete_and_of_a_move_is_its_label(
+        PutBackTaskOutcome outcome, string label)
+    {
+        var made = new PutBackTaskMade(outcome);
+
+        var delete = OperationInfo.FromDelete(
+            new DeleteResult(1, Array.Empty<FileOperationError>(), PutBackTask: made),
+            bytesFreed: 0, durationMs: 0, check: Check(), firstCheck: default);
+        var move = OperationInfo.FromMove(
+            new MoveResult(1, Array.Empty<FileOperationError>(), PutBackTask: made), bytesFreed: 0, durationMs: 0,
+            moveDestinationKind: MoveDestinationKinds.SameDrive, check: Check(), firstCheck: default);
+
+        Assert.Equal(label, delete.PutBackTask);
+        Assert.Equal(label, move.PutBackTask);
+        Assert.Equal(label, PutBackTaskLabels.For(outcome));
+    }
+
+    [Fact]
+    public void A_failed_put_back_task_carries_its_windows_error_and_no_other_outcome_carries_one()
+    {
+        var failed = OperationInfo.FromDelete(
+            new DeleteResult(1, Array.Empty<FileOperationError>(),
+                PutBackTask: new PutBackTaskMade(PutBackTaskOutcome.Failed, 5)),
+            bytesFreed: 0, durationMs: 0, check: Check(), firstCheck: default);
+        var failedWithoutAnError = OperationInfo.FromMove(
+            new MoveResult(1, Array.Empty<FileOperationError>(),
+                PutBackTask: new PutBackTaskMade(PutBackTaskOutcome.Failed)),
+            bytesFreed: 0, durationMs: 0, moveDestinationKind: MoveDestinationKinds.SameDrive, check: Check(),
+            firstCheck: default);
+
+        Assert.Equal(("failed", 5), (failed.PutBackTask, failed.PutBackTaskError));
+        Assert.Equal(("failed", (int?)null), (failedWithoutAnError.PutBackTask, failedWithoutAnError.PutBackTaskError));
+
+        foreach (var outcome in Enum.GetValues(typeof(PutBackTaskOutcome)).Cast<PutBackTaskOutcome>()
+                     .Where(o => o != PutBackTaskOutcome.Failed))
+        {
+            var op = OperationInfo.FromDelete(
+                new DeleteResult(1, Array.Empty<FileOperationError>(), PutBackTask: new PutBackTaskMade(outcome, 5)),
+                bytesFreed: 0, durationMs: 0, check: Check(), firstCheck: default);
+            Assert.Null(op.PutBackTaskError);
+        }
+    }
+
+    [Fact]
+    public void Every_put_back_task_outcome_has_its_own_label()
+    {
+        var labels = Enum.GetValues(typeof(PutBackTaskOutcome)).Cast<PutBackTaskOutcome>()
+            .Select(PutBackTaskLabels.For).ToList();
+
+        Assert.Equal(labels.Count, labels.Distinct().Count());
+        Assert.Equal(typeof(PutBackTaskLabels).GetFields().Select(f => (string)f.GetValue(null)!).OrderBy(l => l),
+            labels.OrderBy(l => l));
+    }
+
+    [Fact]
+    public void A_put_back_task_outcome_with_no_label_fails_rather_than_sending_one_the_receiver_does_not_know() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => PutBackTaskLabels.For((PutBackTaskOutcome)99));
+
+    [Fact]
+    public void A_scan_only_report_and_a_batch_whose_first_check_never_stood_have_no_put_back_task()
+    {
+        var scanOnly = OperationInfo.ScanOnly();
+        var first = new BatchCheckResult(null, new BatchEnd(BatchEndReason.WaitBoundReached), default);
+        var notStarted = OperationInfo.NotStarted(OperationKinds.Move, MoveDestinationKinds.SameDrive, first,
+            fileCount: 3, durationMs: 10);
+
+        Assert.Equal(("none", (int?)null), (scanOnly.PutBackTask, scanOnly.PutBackTaskError));
+        Assert.Equal(("none", (int?)null), (notStarted.PutBackTask, notStarted.PutBackTaskError));
+    }
+
     [Fact]
     public void A_scan_only_report_ended_for_no_reason() =>
         Assert.Equal(OperationEndedReasons.None, OperationInfo.ScanOnly().EndedReason);
 
     [Fact]
-    public void Every_ended_reason_label_and_outcome_label_is_one_the_receiver_accepts_from_schema_14()
+    public void Every_ended_reason_outcome_and_put_back_task_label_is_one_the_receiver_accepts_from_schema_14()
     {
         // The receiver's OPERATION_ENDED_REASONS and OPERATION_OUTCOMES_V14, as at schema 14.
         string[] reasons = ["none", "signalNotClearing", "waitBound", "recordsKeptChanging", "watchNotArmed",
             "batchFolderNotMade", "checkFailed", "destinationLost"];
         string[] outcomes = ["complete", "partial", "cancelled", "failed", "noFiles", "endedEarly"];
+        string[] putBackTasks = ["none", "made", "failed", "exeWritable", "noCommandLine", "notOnWindowsVolume"];
 
         Assert.Equal(reasons, typeof(OperationEndedReasons).GetFields().Select(f => (string)f.GetValue(null)!));
         Assert.Equal(outcomes.OrderBy(o => o),
             typeof(OperationOutcomes).GetFields().Select(f => (string)f.GetValue(null)!).OrderBy(o => o));
+        Assert.Equal(putBackTasks, typeof(PutBackTaskLabels).GetFields().Select(f => (string)f.GetValue(null)!));
     }
 }

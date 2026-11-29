@@ -207,8 +207,9 @@ public sealed record ResultLogEntry(
     /// <see cref="ScanInfo.WithheldJournalNoEarlierRecordCount"/>). Under <c>operation</c>, last: the sixth
     /// cause of a file held back, the full checks and waits of the whole batch, the batch's
     /// settles by what each look found, its put-backs, its files in use and not finished with,
-    /// a Move's copies, and why the batch ended
-    /// (<see cref="OperationInfo.HeldBackLackingProgram"/> to <see cref="OperationInfo.EndedReason"/>).
+    /// a Move's copies, why the batch ended, and what became of its start-up put-back task with
+    /// the Windows error behind a failed one
+    /// (<see cref="OperationInfo.HeldBackLackingProgram"/> to <see cref="OperationInfo.PutBackTaskError"/>).
     /// A BATCH THAT ENDED BEFORE ITS LAST FILE, OR WAS CANCELLED, REPORTS FROM 14: its outcome is
     /// <c>endedEarly</c> or <c>cancelled</c>, which no earlier schema sends.
     ///
@@ -2293,6 +2294,16 @@ public sealed record ScanInfo(
 /// <c>none</c> where it did not, a cancelled batch included, whose cancel is its
 /// <paramref name="Outcome"/>.
 /// </param>
+/// <param name="PutBackTask">
+/// What became of the batch's start-up put-back task, as <see cref="PutBackTaskLabels"/> labels it:
+/// <c>none</c> where none was asked for, which is every scan-only operation and every batch that
+/// made no folder.
+/// </param>
+/// <param name="PutBackTaskError">
+/// The Windows error behind <paramref name="PutBackTask"/> where it is <c>failed</c> and the
+/// failure carried one, from Task Scheduler or from reading what the task would run;
+/// otherwise null.
+/// </param>
 public sealed record OperationInfo(
     string Kind,
     string Outcome,
@@ -2342,7 +2353,9 @@ public sealed record OperationInfo(
     int FilesNotFinishedCount,
     int MovedByCopyCount,
     int CopiesMadeAgainCount,
-    string EndedReason)
+    string EndedReason,
+    string PutBackTask,
+    int? PutBackTaskError)
 {
     // Every held-back cause, every give-up count and every count of the batch nought, no
     // check having run.
@@ -2351,7 +2364,7 @@ public sealed record OperationInfo(
             Array.Empty<ErrorBucket>(), null, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            OperationEndedReasons.None);
+            OperationEndedReasons.None, PutBackTaskLabels.None, null);
 
     /// <summary>
     /// The operation block of a Move. <paramref name="check"/> is the result of the check made
@@ -2366,7 +2379,7 @@ public sealed record OperationInfo(
         Build(OperationKinds.Move, result.MovedCount, result.Errors, result.Cancelled,
             destinationLost ? OperationEndedReasons.DestinationLost : OperationEndedReasons.For(result.Ended),
             bytesFreed, durationMs, moveDestinationKind, check, firstCheck, result.CheckCounts,
-            result.Counts, result.HeldBack.Count);
+            result.Counts, result.HeldBack.Count, result.PutBackTask);
 
     /// <summary>
     /// The operation block of a Delete, <paramref name="check"/> and
@@ -2376,7 +2389,7 @@ public sealed record OperationInfo(
         ReverifyResult check, BatchCheckCounts firstCheck) =>
         Build(OperationKinds.Delete, result.DeletedCount, result.Errors, result.Cancelled,
             OperationEndedReasons.For(result.Ended), bytesFreed, durationMs, null, check, firstCheck,
-            result.CheckCounts, result.Counts, result.HeldBack.Count);
+            result.CheckCounts, result.Counts, result.HeldBack.Count, result.PutBackTask);
 
     /// <summary>
     /// The operation block of a Move or Delete whose first check never stood
@@ -2389,12 +2402,13 @@ public sealed record OperationInfo(
         Build(kind, 0, Array.Empty<FileOperationError>(), cancelled: false,
             OperationEndedReasons.For(firstCheck.Ended), 0, durationMs, moveDestinationKind,
             new ReverifyResult(Array.Empty<string>(), Array.Empty<string>()), firstCheck.Counts,
-            default, new BatchRunCounts(FilesNotFinished: fileCount), 0);
+            default, new BatchRunCounts(FilesNotFinished: fileCount), 0, default);
 
     private static OperationInfo Build(
         string kind, int processed, IReadOnlyList<FileOperationError> errors, bool cancelled, string endedReason,
         long bytesFreed, long durationMs, string? moveDestinationKind, ReverifyResult check,
-        BatchCheckCounts first, BatchCheckCounts later, BatchRunCounts run, int heldBackByLaterChecks)
+        BatchCheckCounts first, BatchCheckCounts later, BatchRunCounts run, int heldBackByLaterChecks,
+        PutBackTaskMade putBack)
     {
         var heldBack = check.Reasons;
         var givenUp = SourcesGivenUpCounts.Of(check);
@@ -2448,7 +2462,9 @@ public sealed record OperationInfo(
             run.FilesNotFinished,
             run.MovedByCopy,
             run.CopiesMadeAgain,
-            endedReason);
+            endedReason,
+            PutBackTaskLabels.For(putBack.Outcome),
+            putBack.Outcome == PutBackTaskOutcome.Failed ? putBack.WindowsError : null);
     }
 
     /// <summary>
@@ -2609,6 +2625,37 @@ public static class OperationEndedReasons
         BatchEndReason.CheckFailed => CheckFailed,
         { } reason => throw new ArgumentOutOfRangeException(nameof(ended), reason,
             "A batch end with no report label. Add it here and to the receiver's list in the same edit."),
+    };
+}
+
+/// <summary>The labels of <see cref="OperationInfo.PutBackTask"/>.</summary>
+public static class PutBackTaskLabels
+{
+    public const string None = "none";
+    public const string Made = "made";
+    public const string Failed = "failed";
+    public const string ExeWritable = "exeWritable";
+    public const string NoCommandLine = "noCommandLine";
+    public const string NotOnWindowsVolume = "notOnWindowsVolume";
+
+    /// <summary>
+    /// The label for <paramref name="outcome"/>.
+    ///
+    /// AN OUTCOME WITH NO LABEL HERE THROWS, so the first report meeting it fails rather than
+    /// sending a label the receiver does not know. A member added to
+    /// <see cref="PutBackTaskOutcome"/> gains a label here, and in the receiver's list, in the same edit.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">An outcome with no label, a defect in this type.</exception>
+    internal static string For(PutBackTaskOutcome outcome) => outcome switch
+    {
+        PutBackTaskOutcome.NotAsked => None,
+        PutBackTaskOutcome.Made => Made,
+        PutBackTaskOutcome.Failed => Failed,
+        PutBackTaskOutcome.ExeWritable => ExeWritable,
+        PutBackTaskOutcome.NoCommandLine => NoCommandLine,
+        PutBackTaskOutcome.NotOnWindowsVolume => NotOnWindowsVolume,
+        _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome,
+            "A put-back task outcome with no report label. Add it here and to the receiver's list in the same edit."),
     };
 }
 

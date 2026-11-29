@@ -324,10 +324,6 @@ public sealed class MoveFilesService : IMoveFilesService
                 Counts: run.Counts), null);
         }
 
-        // Made before any file is held, so a file that is out of its place when the process
-        // dies or the power goes has a task to put it back at the next start-up or sign-in.
-        putBackTask.MakeFor(hand);
-
         // The destination is opened once and stays open for the batch. Every file sent
         // into it, every copy made in it and every copy removed from it is reached
         // relative to this handle, so each lands in the folder that passed the gates
@@ -337,6 +333,12 @@ public sealed class MoveFilesService : IMoveFilesService
             throw new LocalisedAccessException(
                 string.Format(Strings.Error_CannotWriteFolder, destinationFolder),
                 new Win32Exception(openError));
+
+        // Made once the batch will go ahead and before any file is held, so a file that is
+        // out of its place when the process dies or the power goes has a task to put it back
+        // at the next start-up or sign-in, and every result from here carries what became
+        // of it.
+        putBackTask.MakeFor(hand);
 
         // Asked once, before any file is taken, because a file that cannot go by a rename
         // has to be copied before it is taken. An answer that was not established is
@@ -385,7 +387,8 @@ public sealed class MoveFilesService : IMoveFilesService
 
         return (new MoveResult(batch.Moved, run.Errors.AsReadOnly(), cancelled,
             run.HeldBack.ToList().AsReadOnly(), run.HeldBackReasons, run.Ended,
-            run.SourceRootsGivenUp.ToList().AsReadOnly(), run.SourceWaitCount, run.CheckCounts, run.Counts),
+            run.SourceRootsGivenUp.ToList().AsReadOnly(), run.SourceWaitCount, run.CheckCounts, run.Counts,
+            putBackTask.Made),
             batch.AbortReason);
     }
 

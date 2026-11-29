@@ -555,6 +555,7 @@ public class MoveFilesServiceStepsTests
             StandingChecks.Of([A, B, C], _watch), SameDrive);
 
         Assert.Equal(3, result.MovedCount);
+        Assert.Equal(new PutBackTaskMade(PutBackTaskOutcome.Made), result.PutBackTask);
         var name = _fs.Path.GetFileName(_hand.BatchFolder!);
         Assert.Equal("make " + name, order[0]);
         Assert.Equal("hold a.msi", order[1]);
@@ -589,6 +590,7 @@ public class MoveFilesServiceStepsTests
 
         Assert.Equal(3, result.MovedCount);
         Assert.Empty(failing.Removed);
+        Assert.Equal(new PutBackTaskMade(PutBackTaskOutcome.Failed, 5), result.PutBackTask);
 
         _hand.OpenBatchError = Kernel32.ERROR_DIRECTORY;
         var unopened = new RecordingPutBackTasks { InstallerFolder = Dir };

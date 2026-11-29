@@ -249,7 +249,9 @@
     "filesNotFinishedCount": 8843,
     "movedByCopyCount": 8880,
     "copiesMadeAgainCount": 8917,
-    "endedReason": "Fran\u00E7ais \u65E5\u672C\u8A9E \u0420\u0443\u0441\u0441\u043A\u0438\u0439"
+    "endedReason": "Fran\u00E7ais \u65E5\u672C\u8A9E \u0420\u0443\u0441\u0441\u043A\u0438\u0439",
+    "putBackTask": "\u003Ca href=\u0022x\u0022\u003E\u0026amp;\u003C/a\u003E \u002B \u0027q\u0027 \u0060b\u0060",
+    "putBackTaskError": 9028
   },
-  "reportId": "000000f3-0000-4000-8000-0000000000f3"
+  "reportId": "000000f5-0000-4000-8000-0000000000f5"
 }

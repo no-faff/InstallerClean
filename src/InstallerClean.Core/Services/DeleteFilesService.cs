@@ -169,7 +169,8 @@ public sealed class DeleteFilesService : IDeleteFilesService
 
         return new DeleteResult(deleted, run.Errors.AsReadOnly(), cancelled,
             run.HeldBack.ToList().AsReadOnly(), run.HeldBackReasons, run.Ended,
-            run.SourceRootsGivenUp.ToList().AsReadOnly(), run.SourceWaitCount, run.CheckCounts, run.Counts);
+            run.SourceRootsGivenUp.ToList().AsReadOnly(), run.SourceWaitCount, run.CheckCounts, run.Counts,
+            putBackTask.Made);
     }
 
     private static async Task<FileOutcome> DeleteOneAsync(

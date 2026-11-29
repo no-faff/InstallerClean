@@ -75,6 +75,10 @@ public interface IDeleteFilesService
 /// <param name="SourceWaitCount">The waits on a source folder those checks made.</param>
 /// <param name="CheckCounts">What those checks did, for the opt-in report.</param>
 /// <param name="Counts">What the batch did on its way through the files, for the opt-in report.</param>
+/// <param name="PutBackTask">
+/// What became of the batch's start-up put-back task (<see cref="PutBackTaskMade"/>); the default,
+/// <see cref="PutBackTaskOutcome.NotAsked"/>, for a batch that made no folder.
+/// </param>
 public record DeleteResult(
     int DeletedCount,
     IReadOnlyList<FileOperationError> Errors,
@@ -85,7 +89,8 @@ public record DeleteResult(
     IReadOnlyList<SourceRootGivenUp>? SourceRootsGivenUp = null,
     int SourceWaitCount = 0,
     BatchCheckCounts CheckCounts = default,
-    BatchRunCounts Counts = default)
+    BatchRunCounts Counts = default,
+    PutBackTaskMade PutBackTask = default)
 {
     /// <summary>Never null: an absent list reads as nothing held back.</summary>
     public IReadOnlyList<string> HeldBack { get; init; } = HeldBack ?? Array.Empty<string>();

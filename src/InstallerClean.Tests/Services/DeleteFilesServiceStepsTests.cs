@@ -806,6 +806,7 @@ public class DeleteFilesServiceStepsTests
         var result = await DeleteWith(tasks);
 
         Assert.Equal(3, result.DeletedCount);
+        Assert.Equal(new PutBackTaskMade(PutBackTaskOutcome.Made), result.PutBackTask);
         var name = _fs.Path.GetFileName(_hand.BatchFolder!);
         Assert.Equal(["make " + name], tasks.Made);
         Assert.True(folderThereAtMake);
@@ -864,6 +865,7 @@ public class DeleteFilesServiceStepsTests
         Assert.All(new[] { A, B, C }, path => Assert.False(_fs.File.Exists(path)));
         Assert.Single(tasks.Made);
         Assert.Empty(tasks.Removed);
+        Assert.Equal(tasks.Answer, result.PutBackTask);
     }
 
     [Fact]
@@ -876,5 +878,6 @@ public class DeleteFilesServiceStepsTests
 
         Assert.Equal(BatchEndReason.InHandFolderUnavailable, result.Ended!.Reason);
         Assert.Empty(tasks.Steps);
+        Assert.Equal(PutBackTaskOutcome.NotAsked, result.PutBackTask.Outcome);
     }
 }
