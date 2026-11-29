@@ -15,7 +15,9 @@ internal sealed class TaskSchedulerFolder : IPutBackTaskFolder
     private const int TaskEnumHidden = 1;
 
     // The HRESULTs Task Scheduler answers in for a folder or task that is not there, and
-    // for a folder it will not delete because it holds a task.
+    // for a folder it will not delete because it holds a task. .NET raises a COM error in the
+    // Windows error facility as the exception it maps the number to (0x80070002 as a
+    // FileNotFoundException), so each is told apart by its HResult, never by its type.
     private const int FileNotFound = unchecked((int)0x80070002);
     private const int PathNotFound = unchecked((int)0x80070003);
     private const int DirNotEmpty = unchecked((int)0x80070091);
@@ -68,7 +70,7 @@ internal sealed class TaskSchedulerFolder : IPutBackTaskFolder
         {
             Call(folder, "DeleteTask", name, 0);
         }
-        catch (COMException ex) when (ex.HResult is FileNotFound or PathNotFound)
+        catch (Exception ex) when (ex.HResult is FileNotFound or PathNotFound)
         {
         }
         return true;
@@ -81,7 +83,7 @@ internal sealed class TaskSchedulerFolder : IPutBackTaskFolder
         {
             Call(root, "DeleteFolder", _name, 0);
         }
-        catch (COMException ex) when (ex.HResult is FileNotFound or PathNotFound or DirNotEmpty)
+        catch (Exception ex) when (ex.HResult is FileNotFound or PathNotFound or DirNotEmpty)
         {
         }
         finally
@@ -102,7 +104,7 @@ internal sealed class TaskSchedulerFolder : IPutBackTaskFolder
         {
             folder = Call(service, "GetFolder", FolderPath);
         }
-        catch (COMException ex) when (ex.HResult is FileNotFound or PathNotFound)
+        catch (Exception ex) when (ex.HResult is FileNotFound or PathNotFound)
         {
             return whereAbsent;
         }
