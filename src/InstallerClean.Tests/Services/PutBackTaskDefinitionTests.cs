@@ -230,8 +230,8 @@ public sealed class PutBackTaskDefinitionTests
 
         Assert.Contains("Put-back: put back into the Installer folder", script, StringComparison.Ordinal);
         Assert.Contains("Put-back: did not put back into the Installer folder", script, StringComparison.Ordinal);
-        Assert.Contains(",3008)", script, StringComparison.Ordinal);
-        Assert.Contains(",3009)", script, StringComparison.Ordinal);
+        Assert.Contains(") '" + CliContract.EntryTypeFor(CliEventClass.ScanPutBackNotice) + "' 3008}", script, StringComparison.Ordinal);
+        Assert.Contains(") '" + CliContract.EntryTypeFor(CliEventClass.ScanLeftInHandNotice) + "' 3009}", script, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -277,12 +277,62 @@ public sealed class PutBackTaskDefinitionTests
     }
 
     [Fact]
-    public void The_script_writes_the_log_only_where_the_source_is_registered_against_the_Application_log()
+    public void The_script_writes_only_where_the_source_reads_as_registered_against_the_Application_log_after_any_registration()
     {
         var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
 
-        Assert.Contains("LogNameFromSourceName", script, StringComparison.Ordinal);
-        Assert.Contains("-eq 'Application'", script, StringComparison.Ordinal);
+        var registration = script.IndexOf("CreateEventSource", StringComparison.Ordinal);
+        var reading = script.IndexOf("if([Diagnostics.EventLog]::LogNameFromSourceName('InstallerClean','.') -eq 'Application'){", StringComparison.Ordinal);
+        var firstWrite = script.IndexOf("WriteEntry", StringComparison.Ordinal);
+
+        Assert.True(registration > 0 && reading > registration && firstWrite > reading,
+            $"Registration at {registration}, reading at {reading}, first write at {firstWrite}.");
+    }
+
+    [Fact]
+    public void The_script_registers_the_apps_source_against_the_Application_log_only_where_no_source_of_that_name_is_registered()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
+
+        Assert.Contains("if(-not [Diagnostics.EventLog]::SourceExists('InstallerClean')){$c=1;"
+            + "try{[Diagnostics.EventLog]::CreateEventSource('InstallerClean','Application')}catch{}}", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_script_tries_an_entry_again_for_the_apps_settle_bound_only_under_a_source_new_to_the_run_and_only_on_InvalidOperationException()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
+        var tries = (int)(EventLogWriter.RegistrationSettleBound.Ticks / EventLogWriter.RegistrationSettleInterval.Ticks);
+
+        Assert.Equal(20, tries);
+        Assert.Contains("$e=$c*20;", script, StringComparison.Ordinal);
+        Assert.Contains("Start-Sleep -Milliseconds 250", script, StringComparison.Ordinal);
+        Assert.Contains("try{if($p.Count -or $l.Count){$c=0;", script, StringComparison.Ordinal);
+        Assert.Contains("if($r -isnot [InvalidOperationException] -or $r -is [ObjectDisposedException] -or --$e -lt 0){return}", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_scripts_log_step_comes_after_the_moves_and_the_folders_reading()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
+
+        var lastMove = script.LastIndexOf("Move-Item", StringComparison.Ordinal);
+        var lastRead = script.LastIndexOf("$x=1", StringComparison.Ordinal);
+        var firstLogCall = script.IndexOf("[Diagnostics.EventLog]", StringComparison.Ordinal);
+
+        Assert.True(lastMove > 0 && lastRead > lastMove && firstLogCall > lastRead,
+            $"Move at {lastMove}, reading at {lastRead}, first log call at {firstLogCall}.");
+    }
+
+    [Fact]
+    public void The_script_writes_under_the_source_it_is_given_and_never_the_apps()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch, "ICTestSource");
+
+        Assert.Contains("SourceExists('ICTestSource')", script, StringComparison.Ordinal);
+        Assert.Contains("CreateEventSource('ICTestSource','Application')", script, StringComparison.Ordinal);
+        Assert.Contains("WriteEntry('ICTestSource',", script, StringComparison.Ordinal);
+        Assert.DoesNotContain("'InstallerClean'", script, StringComparison.Ordinal);
     }
 
     [Theory]

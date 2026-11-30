@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using System.Diagnostics.Eventing.Reader;
 using System.Xml.Linq;
+using InstallerClean.Helpers;
 using InstallerClean.Services;
 using InstallerClean.Tests.Helpers;
 
@@ -23,6 +25,10 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
     private readonly string _taskFolderName = "InstallerClean-tests-" + Guid.NewGuid().ToString("N");
     private readonly List<IDisposable> _held = [];
 
+    // The event source the scripts write under: the test's own, never the app's, so a test
+    // host gets no entry and no registration in the app's name. Deleted when the test ends.
+    private readonly string _source = "ICTest" + Guid.NewGuid().ToString("N").Substring(0, 12);
+
     public PutBackPowerShellTaskIntegrationTests()
     {
         _installer = Path.Combine(_root, "Installer");
@@ -38,7 +44,14 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
         }
         finally
         {
-            DeleteTestFolder(_taskFolderName);
+            try
+            {
+                DeleteTestFolder(_taskFolderName);
+            }
+            finally
+            {
+                if (EventLog.SourceExists(_source)) EventLog.DeleteEventSource(_source);
+            }
         }
     }
 
@@ -64,11 +77,13 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
 
     /// <summary>
     /// Runs what the task for <paramref name="batch"/> runs: the command and the arguments from the
-    /// task's XML, started with no shell and no window. Answers its exit code.
+    /// task's XML, started with no shell and no window, its entries written under
+    /// <paramref name="eventSource"/>, or the test's own source where it is null. Answers its
+    /// exit code.
     /// </summary>
-    private int RunTask(string batch)
+    private int RunTask(string batch, string? eventSource = null)
     {
-        var xml = PutBackTaskDefinition.PowerShellXml(PowerShellPath, _installer, _taskFolderName, batch, DateTime.Now);
+        var xml = PutBackTaskDefinition.PowerShellXml(PowerShellPath, _installer, _taskFolderName, batch, DateTime.Now, eventSource ?? _source);
         var exec = XDocument.Parse(xml).Descendants().Single(e => e.Name.LocalName == "Exec");
         var command = exec.Elements().Single(e => e.Name.LocalName == "Command").Value;
         var arguments = exec.Elements().Single(e => e.Name.LocalName == "Arguments").Value;
@@ -140,6 +155,145 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
         AssertBytes(kept, Path.Combine(_installer, "taken.msi"));
         AssertBytes(left, Path.Combine(folder, "taken.msi"));
         Assert.True(Directory.Exists(folder));
+    }
+
+    [AdministratorFact]
+    public void With_no_source_registered_the_script_registers_it_against_the_Application_log_and_writes_3008_and_3009()
+    {
+        Assert.False(EventLog.SourceExists(_source));
+        var batch = NewBatch();
+        var folder = MakeBatchFolder(batch);
+        File.WriteAllBytes(Path.Combine(folder, "back.msi"), Bytes(20));
+        File.WriteAllBytes(Path.Combine(folder, "taken.msp"), Bytes(21));
+        File.WriteAllBytes(Path.Combine(_installer, "taken.msp"), Bytes(22));
+        var since = DateTime.UtcNow;
+
+        var exit = RunTask(batch);
+
+        AssertExit(2, exit);
+        Assert.True(EventLog.SourceExists(_source));
+        Assert.Equal("Application", EventLog.LogNameFromSourceName(_source, "."));
+        Assert.Equal(
+            new[]
+            {
+                "3008 Information: Put-back: put back into the Installer folder files an earlier Move or Delete had left in InstallerClean's own folder there: back.msi.",
+                "3009 Warning: Put-back: did not put back into the Installer folder files an earlier Move or Delete had left in InstallerClean's own folder there; every scan tries again: taken.msp.",
+            },
+            EntriesOnceThere(_source, since, 2));
+    }
+
+    [AdministratorFact]
+    public void With_nothing_to_write_the_script_registers_no_source()
+    {
+        Assert.False(EventLog.SourceExists(_source));
+        var batch = NewBatch();
+        var folder = MakeBatchFolder(batch);
+
+        var exit = RunTask(batch);
+
+        AssertExit(0, exit);
+        Assert.False(Directory.Exists(folder));
+        Assert.False(EventLog.SourceExists(_source));
+    }
+
+    [AdministratorFact]
+    public void A_source_registered_against_another_log_gets_no_entry_and_stays_registered_there()
+    {
+        var suffix = Guid.NewGuid().ToString("N").Substring(0, 10);
+        var source = "ICTest" + suffix;
+        var log = "ICT" + suffix;
+        EventLog.CreateEventSource(new EventSourceCreationData(source, log));
+        try
+        {
+            // A control entry, read back from the other log before the run, so an empty
+            // reading of that log after it is one the query could have filled.
+            // Windows can refuse a write under a source registered moments before until it has
+            // caught up, as EventLogWriter allows for, so the control write is tried again too.
+            var since = DateTime.UtcNow;
+            var deadline = Stopwatch.StartNew();
+            while (true)
+            {
+                try
+                {
+                    EventLog.WriteEntry(source, "control", EventLogEntryType.Information, 1);
+                    break;
+                }
+                catch (InvalidOperationException) when (deadline.Elapsed < TimeSpan.FromSeconds(30))
+                {
+                    Thread.Sleep(250);
+                }
+            }
+            var control = new[] { "1 Information: control" };
+            Assert.Equal(control, EntriesOnceThere(source, since, 1, log));
+
+            var batch = NewBatch();
+            var folder = MakeBatchFolder(batch);
+            var msi = Bytes(23);
+            File.WriteAllBytes(Path.Combine(folder, "back.msi"), msi);
+
+            var exit = RunTask(batch, source);
+
+            AssertExit(0, exit);
+            AssertBytes(msi, Path.Combine(_installer, "back.msi"));
+            Assert.Equal(log, EventLog.LogNameFromSourceName(source, "."));
+            Assert.Equal(control, EntriesSince(source, since, log));
+            Assert.Empty(EntriesSince(source, since));
+        }
+        finally
+        {
+            EventLog.Delete(log);
+        }
+    }
+
+    /// <summary>
+    /// <see cref="EntriesSince"/> once it holds at least <paramref name="count"/> entries, read
+    /// every quarter second for up to 30 seconds, a log Windows does not know yet reading as
+    /// none; whatever it holds at the end otherwise.
+    /// </summary>
+    private static string[] EntriesOnceThere(string source, DateTime since, int count, string log = "Application")
+    {
+        var deadline = Stopwatch.StartNew();
+        while (true)
+        {
+            string[] found;
+            try
+            {
+                found = EntriesSince(source, since, log);
+            }
+            catch (EventLogNotFoundException) when (deadline.Elapsed < TimeSpan.FromSeconds(30))
+            {
+                found = [];
+            }
+            if (found.Length >= count || deadline.Elapsed >= TimeSpan.FromSeconds(30)) return found;
+            Thread.Sleep(250);
+        }
+    }
+
+    /// <summary>
+    /// The entries <paramref name="source"/> wrote to <paramref name="log"/> from
+    /// <paramref name="since"/>, UTC, oldest first, each as its Event ID, its level and its one
+    /// insertion string, which needs no message file to read.
+    /// </summary>
+    private static string[] EntriesSince(string source, DateTime since, string log = "Application")
+    {
+        var query = new EventLogQuery(log, PathType.LogName,
+            $"*[System[Provider[@Name='{source}'] and TimeCreated[@SystemTime >= '{since.AddSeconds(-1):yyyy-MM-ddTHH:mm:ss.fffZ}']]]");
+        var found = new List<string>();
+        using var reader = new EventLogReader(query);
+        for (var record = reader.ReadEvent(); record is not null; record = reader.ReadEvent())
+        {
+            using (record)
+            {
+                var level = (StandardEventLevel)(record.Level ?? 0) switch
+                {
+                    StandardEventLevel.Informational => "Information",
+                    StandardEventLevel.Warning => "Warning",
+                    _ => "Level " + record.Level,
+                };
+                found.Add($"{record.Id} {level}: {record.Properties[0].Value}");
+            }
+        }
+        return found.ToArray();
     }
 
     [AdministratorFact]

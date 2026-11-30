@@ -38,17 +38,20 @@ internal static class PutBackTaskDefinition
     /// The task XML for a task made at <paramref name="madeAt"/>, local time, that runs Windows
     /// PowerShell at <paramref name="powerShell"/>, a full path, with the put-back written out in
     /// the task itself (<see cref="PowerShellScript"/>): the task of a copy whose command line no
-    /// task may name.
+    /// task may name. <paramref name="eventSource"/> is the event source its entries are written
+    /// under.
     /// </summary>
-    internal static string PowerShellXml(string powerShell, string installerFolder, string taskFolder, string batch, DateTime madeAt) =>
-        Task(powerShell, PowerShellArguments(installerFolder, taskFolder, batch), madeAt);
+    internal static string PowerShellXml(string powerShell, string installerFolder, string taskFolder, string batch, DateTime madeAt,
+        string eventSource = EventLogWriter.SourceName) =>
+        Task(powerShell, PowerShellArguments(installerFolder, taskFolder, batch, eventSource), madeAt);
 
     /// <summary>
     /// PowerShell's arguments: no profile, nothing asked of anyone, and the script as the
     /// command. The script holds no double quote, so the quotes round it are the only ones.
     /// </summary>
-    internal static string PowerShellArguments(string installerFolder, string taskFolder, string batch) =>
-        "-NoProfile -NonInteractive -Command \"" + PowerShellScript(installerFolder, taskFolder, batch) + "\"";
+    internal static string PowerShellArguments(string installerFolder, string taskFolder, string batch,
+        string eventSource = EventLogWriter.SourceName) =>
+        "-NoProfile -NonInteractive -Command \"" + PowerShellScript(installerFolder, taskFolder, batch, eventSource) + "\"";
 
     /// <summary>
     /// The put-back as a Windows PowerShell script, for a copy whose command line no task may
@@ -70,10 +73,18 @@ internal static class PutBackTaskDefinition
     /// still in a batch's folder but the app's own empty ones is left, whoever's put-back ran
     /// beside it, and a folder that will not list counts as a put-back stopped part way. Its exit
     /// code is <see cref="CliContract.PutBackExitCode"/>'s on that reading. It writes the
-    /// Application log's put-back entries (3008 and 3009) in the app's words where the app's
-    /// event source is registered against the Application log, as <see cref="EventLogWriter"/>
-    /// requires, and deletes its own task, <paramref name="batch"/>'s in
-    /// <paramref name="taskFolder"/>, where that batch's folder is gone.
+    /// Application log's put-back entries (3008 and 3009) in the app's words, and deletes its
+    /// own task, <paramref name="batch"/>'s in <paramref name="taskFolder"/>, where that
+    /// batch's folder is gone.
+    ///
+    /// THE ENTRIES GO WHERE <see cref="EventLogWriter"/> PUTS THEM. Where the script has an
+    /// entry to write and the app's event source is not registered at all, it registers the
+    /// source against the Application log, as the app's first entry does, and tries each
+    /// entry again for the settle bound the app gives a source it has just registered
+    /// (<see cref="EventLogWriter.RegistrationSettleBound"/>). Where the source is registered
+    /// against another log, it writes nothing and registers nothing, and a run with nothing
+    /// to write registers nothing. The task runs as SYSTEM, so a PC whose app has never written an entry still
+    /// gets its put-back recorded.
     ///
     /// A FILE MOVES BY A RENAME THAT NEVER REPLACES: .NET's <c>File.Move</c>, and where the
     /// language PowerShell runs in has no .NET calls (Constrained Language Mode, under an
@@ -81,17 +92,19 @@ internal static class PutBackTaskDefinition
     /// the name is taken. A folder of the name would take the file into itself under
     /// <c>Move-Item</c>, so a name anything has is left alone first. The rename is by path, and a
     /// running batch's file is still refused: the batch holds it sharing nothing, so Windows
-    /// refuses the rename. In Constrained Language Mode the Application log entries and the
-    /// task's own deletion are refused too; the next scan's put-back removes the task, or
-    /// Windows does when its triggers end. Every step after the moves is its own try, so none
-    /// can stop the put-back.
+    /// refuses the rename. In Constrained Language Mode the source's registration, the
+    /// Application log entries and the task's own deletion are refused too; the next scan's
+    /// put-back removes the task, or Windows does when its triggers end. Every step after the
+    /// moves is its own try, so none can stop the put-back, and the first refused call of the
+    /// log's step comes before any try again, so a refusal never waits.
     ///
     /// PowerShell looks for the commands the script uses only in its own modules folder, which
     /// the permissions rule judges with PowerShell itself
     /// (<see cref="PutBackTaskTarget.OfPowerShell"/>), never in a folder another program added
     /// to the module path.
     /// </summary>
-    internal static string PowerShellScript(string installerFolder, string taskFolder, string batch)
+    internal static string PowerShellScript(string installerFolder, string taskFolder, string batch,
+        string eventSource = EventLogWriter.SourceName)
     {
         // A single quote ends a PowerShell string whichever of its forms it takes, so each is
         // doubled.
@@ -115,13 +128,17 @@ internal static class PutBackTaskDefinition
         }
         var putBack = Halves(() => Strings.Cli_EventLogPutBackPutBack);
         var left = Halves(() => Strings.Cli_EventLogPutBackLeftInHand);
-        var source = Literal(EventLogWriter.SourceName);
+        var source = Literal(eventSource);
 
-        // As EventLogWriter writes them: the entry type and Event ID of the scan's own notice.
+        // As EventLogWriter writes them: the entry type and Event ID of the scan's own notice,
+        // each entry through W, the write the script defines below.
         string Entry(string list, (string Before, string After) text, CliEventClass kind) =>
-            "if(" + list + ".Count){[Diagnostics.EventLog]::WriteEntry(" + source + ","
-            + Literal(text.Before) + "+((" + list + "|Sort-Object -Unique) -join ', ')+" + Literal(text.After)
-            + "," + Literal(CliContract.EntryTypeFor(kind).ToString()) + "," + CliContract.EventIdFor(kind) + ")}";
+            "if(" + list + ".Count){W (" + Literal(text.Before) + "+((" + list + "|Sort-Object -Unique) -join ', ')+"
+            + Literal(text.After) + ") " + Literal(CliContract.EntryTypeFor(kind).ToString()) + " " + CliContract.EventIdFor(kind) + "}";
+
+        // Tries after the first while the source is new, a pause apart: EventLogWriter's
+        // settle bound over its interval.
+        var settleTries = (int)(EventLogWriter.RegistrationSettleBound.Ticks / EventLogWriter.RegistrationSettleInterval.Ticks);
 
         var probe = "($f.Length -eq 0 -and $f.Name -match " + Literal(InHandFolders.ProbeNamePattern) + ")";
         const string link = "-match 'ReparsePoint'";
@@ -150,12 +167,25 @@ internal static class PutBackTaskDefinition
             + "if(-not " + probe + "){$l+=$f.Name}}}catch{$x=1}}}catch{$x=1}"
             + "if(-not @(Get-ChildItem -LiteralPath $t -Force -ErrorAction SilentlyContinue).Count){"
             + "Remove-Item -LiteralPath $t -ErrorAction SilentlyContinue}}"
-            // The Application log, where the app's source writes to it.
-            + "try{if([Diagnostics.EventLog]::SourceExists(" + source + ")"
-            + " -and [Diagnostics.EventLog]::LogNameFromSourceName(" + source + ",'.') -eq 'Application'){"
+            // The Application log, where there is an entry to write: the app's source
+            // registered against it where no source of that name is registered, and the
+            // entries written where the source is registered there. A registration another
+            // process makes first, a second put-back task at the same start-up among them,
+            // makes this one's refused; the reading after it decides whether to write either
+            // way. W writes one entry, and tries it again for the settle bound where the
+            // source was not registered when the run began and Windows refuses the write
+            // with InvalidOperationException, as EventLogWriter does.
+            + "try{if($p.Count -or $l.Count){$c=0;if(-not [Diagnostics.EventLog]::SourceExists(" + source + ")){$c=1;"
+            + "try{[Diagnostics.EventLog]::CreateEventSource(" + source + ",'Application')}catch{}}"
+            + "if([Diagnostics.EventLog]::LogNameFromSourceName(" + source + ",'.') -eq 'Application'){"
+            + "function W($m,$y,$n){$e=$c*" + settleTries + ";while(1){"
+            + "try{[Diagnostics.EventLog]::WriteEntry(" + source + ",$m,$y,$n);return}"
+            + "catch{$r=$_.Exception.InnerException;"
+            + "if($r -isnot [InvalidOperationException] -or $r -is [ObjectDisposedException] -or --$e -lt 0){return}"
+            + "Start-Sleep -Milliseconds " + (int)EventLogWriter.RegistrationSettleInterval.TotalMilliseconds + "}}}"
             + Entry("$p", putBack, CliEventClass.ScanPutBackNotice)
             + Entry("$l", left, CliEventClass.ScanLeftInHandNotice)
-            + "}}catch{}"
+            + "}}}catch{}"
             // The task's own deletion, once its batch's folder is gone.
             + "if(-not (Test-Path -LiteralPath ($t+" + Literal("\\" + batch) + "))){"
             + "try{$s=New-Object -ComObject Schedule.Service;$s.Connect();"
