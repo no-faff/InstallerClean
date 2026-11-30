@@ -82,10 +82,11 @@ internal static class PutBackTaskDefinition
     /// IT TAKES THE PUT-BACK'S TURN FIRST (<see cref="PutBackTurn"/>), unless the app's folder
     /// is shown to be absent, so that, holding it, it runs beside no other put-back and calls
     /// no file another has in hand left. It makes the turn's mutex as the app does where none
-    /// is there, waits as long, and lets it go before it deletes its own task. A run that
-    /// cannot have the turn puts nothing back, reads nothing, writes no entry, deletes its own
-    /// task where its batch's folder is shown to be gone, and exits with <see cref="CliExitCode.Transient"/>:
-    /// the put-back holding the turn, or the next, deals with the files.
+    /// is there, waits as long, and lets it go before it deletes its own task. A run whose wait
+    /// runs out with the turn still held puts nothing back, reads nothing, writes no entry,
+    /// deletes its own task where its batch's folder is shown to be gone, and exits with
+    /// <see cref="CliExitCode.Transient"/>: the put-back holding the turn has the files. A run
+    /// whose turn will not open, be made or be waited on goes on without it.
     ///
     /// THE ENTRIES GO WHERE <see cref="EventLogWriter"/> PUTS THEM. Where the script has an
     /// entry to write and the app's event source is not registered at all, it registers the
@@ -172,14 +173,17 @@ internal static class PutBackTaskDefinition
             // PutBackTurn waits. A mutex whose last owner ended without letting it go is taken: Windows
             // hands it over and .NET throws AbandonedMutexException. E matches an exception
             // .NET threw whether PowerShell carries it as it is or as the inner exception.
-            // Without the turn the script puts nothing back, reads nothing and writes no
-            // entry, and exits with CliExitCode.Transient. Constrained Language Mode refuses
-            // the calls the turn needs, and in that mode the put-back goes on without it.
+            // Where the wait runs out with the turn still held, the script puts nothing back,
+            // reads nothing and writes no entry, and exits with CliExitCode.Transient: the
+            // put-back holding the turn has the files. Where the turn will not open, be made or
+            // be waited on, nothing shows another put-back is running, and the put-back goes
+            // on without it, as it does in Constrained Language Mode, which refuses the calls
+            // the turn needs.
             + "if($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage'){"
             + "function E($e,$y){$e -is $y -or $e.InnerException -is $y}"
             + "$g=1;try{$null=[IO.File]::GetAttributes($t)}"
             + "catch{if((E $_.Exception ([IO.FileNotFoundException])) -or (E $_.Exception ([IO.DirectoryNotFoundException]))){$g=0}}"
-            + "if($g){$z=" + CliExitCode.Transient + ";"
+            + "if($g){"
             + "try{while(1){"
             + "try{$u=[Threading.Mutex]::OpenExisting(" + turn + "," + mutexRights + "'Synchronize, Modify');break}"
             + "catch{if(-not (E $_.Exception ([Threading.WaitHandleCannotBeOpenedException]))){throw}}"
@@ -191,9 +195,9 @@ internal static class PutBackTaskDefinition
             // Made by another process between the open and the make, and so opened here with
             // whatever the make asked for: opened again as the first.
             + "$n=$false;$u=[Threading.Mutex]::new($false," + turn + ",[ref]$n,$s);if($n){break}$u.Dispose();$u=$null}"
-            + "try{$h=$u.WaitOne(" + (long)(turnWait ?? PutBackTurn.Wait).TotalMilliseconds + ")}"
+            + "try{$h=$u.WaitOne(" + (long)(turnWait ?? PutBackTurn.Wait).TotalMilliseconds + ");if(-not $h){$z=" + CliExitCode.Transient + "}}"
             + "catch{if(E $_.Exception ([Threading.AbandonedMutexException])){$h=1}}"
-            + "}catch{}if($h){$z=0}}}"
+            + "}catch{}}}"
             // Everything up to the exit code runs holding the turn, which is let go before the
             // task's own deletion.
             + "if(-not $z){try{"

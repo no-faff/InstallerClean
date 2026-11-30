@@ -86,10 +86,10 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
     /// <paramref name="turnWait"/> for the test's own turn, or the app's wait where it is null.
     /// Answers its exit code.
     /// </summary>
-    private int RunTask(string batch, string? eventSource = null, TimeSpan? turnWait = null)
+    private int RunTask(string batch, string? eventSource = null, TimeSpan? turnWait = null, string? turn = null)
     {
         var xml = PutBackTaskDefinition.PowerShellXml(
-            PowerShellPath, _installer, _taskFolderName, batch, DateTime.Now, eventSource ?? _source, _turn, turnWait);
+            PowerShellPath, _installer, _taskFolderName, batch, DateTime.Now, eventSource ?? _source, turn ?? _turn, turnWait);
         var exec = XDocument.Parse(xml).Descendants().Single(e => e.Name.LocalName == "Exec");
         var command = exec.Elements().Single(e => e.Name.LocalName == "Command").Value;
         var arguments = exec.Elements().Single(e => e.Name.LocalName == "Arguments").Value;
@@ -326,6 +326,22 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
         AssertBytes(msi, Path.Combine(folder, "waits.msi"));
         Assert.False(File.Exists(Path.Combine(_installer, "waits.msi")));
         Assert.False(EventLog.SourceExists(_source));
+    }
+
+    [AdministratorFact]
+    public void A_turn_Windows_will_not_open_or_make_is_gone_on_without_and_the_file_goes_back()
+    {
+        var batch = NewBatch();
+        var folder = MakeBatchFolder(batch);
+        var msi = Bytes(36);
+        File.WriteAllBytes(Path.Combine(folder, "unturned.msi"), msi);
+
+        // A backslash past the namespace's own names no folder Windows has for objects, so
+        // the open and the make are both refused.
+        var exit = RunTask(batch, turnWait: TimeSpan.FromSeconds(1), turn: _turn + @"\no-such-folder");
+
+        AssertExit(0, exit);
+        AssertBytes(msi, Path.Combine(_installer, "unturned.msi"));
     }
 
     [AdministratorFact]

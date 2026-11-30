@@ -32,7 +32,10 @@ internal enum CliCommand
     /// </summary>
     Notices,
 
-    /// <summary><c>/s</c>: scan and list removable files, read-only.</summary>
+    /// <summary>
+    /// <c>/s</c>: scan and list removable files, removing nothing; the scan first puts back
+    /// what an earlier Move or Delete left aside.
+    /// </summary>
     ScanOnly,
 
     /// <summary><c>/d</c>: scan, then delete removable files permanently.</summary>

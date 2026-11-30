@@ -271,12 +271,31 @@ public sealed class PutBackTaskDefinitionTests
         Assert.Contains("if($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage'){", script, StringComparison.Ordinal);
         Assert.Contains("$g=1;try{$null=[IO.File]::GetAttributes($t)}"
             + "catch{if((E $_.Exception ([IO.FileNotFoundException])) -or (E $_.Exception ([IO.DirectoryNotFoundException]))){$g=0}}"
-            + "if($g){$z=" + CliExitCode.Transient + ";", script, StringComparison.Ordinal);
+            + "if($g){try{while(1){", script, StringComparison.Ordinal);
         Assert.Contains("catch{if(-not (E $_.Exception ([Threading.WaitHandleCannotBeOpenedException]))){throw}}", script, StringComparison.Ordinal);
         Assert.Contains("[Threading.Mutex]::OpenExisting('" + PutBackTurn.Name + "',[Security.AccessControl.MutexRights]'Synchronize, Modify')",
             script, StringComparison.Ordinal);
         Assert.Contains("[Threading.Mutex]::new($false,'" + PutBackTurn.Name + "',[ref]$n,$s)", script, StringComparison.Ordinal);
         Assert.Contains("$h=$u.WaitOne(" + (long)PutBackTurn.Wait.TotalMilliseconds + ")", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_script_answers_75_only_where_its_wait_for_the_turn_runs_out_and_otherwise_goes_on()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
+
+        Assert.Contains("$h=$u.WaitOne(" + (long)PutBackTurn.Wait.TotalMilliseconds + ");if(-not $h){$z=" + CliExitCode.Transient + "}}",
+            script, StringComparison.Ordinal);
+        Assert.Equal(1, Occurrences(script, "$z=" + CliExitCode.Transient));
+        Assert.Contains("}catch{}}}if(-not $z){try{", script, StringComparison.Ordinal);
+    }
+
+    private static int Occurrences(string text, string part)
+    {
+        var count = 0;
+        for (var at = text.IndexOf(part, StringComparison.Ordinal); at >= 0; at = text.IndexOf(part, at + part.Length, StringComparison.Ordinal))
+            count++;
+        return count;
     }
 
     [Fact]
@@ -295,7 +314,6 @@ public sealed class PutBackTaskDefinitionTests
 
         Assert.Contains("function E($e,$y){$e -is $y -or $e.InnerException -is $y}", script, StringComparison.Ordinal);
         Assert.Contains("catch{if(E $_.Exception ([Threading.AbandonedMutexException])){$h=1}}", script, StringComparison.Ordinal);
-        Assert.Contains("if($h){$z=0}", script, StringComparison.Ordinal);
     }
 
     [Fact]

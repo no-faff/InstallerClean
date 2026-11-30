@@ -709,7 +709,8 @@ internal static class Program
     /// The run's own take of the single-instance mutex, and the line saying it runs with this
     /// version. Mutate-the-cache operations (/d and /m) take the same mutex the WPF GUI uses,
     /// so a command-line run cannot race the GUI mid-delete or mid-move, and a second
-    /// command-line run is turned away too. /s is read-only and takes none.
+    /// command-line run is turned away too. /s removes nothing and takes none: before it scans,
+    /// it puts back what an earlier Move or Delete left aside, under the put-back's own turn.
     /// For /d and /m the copy a run stands for (<paramref name="standsForCopy"/>) holds it until
     /// this run has ended (HandOverContract.ReadReplaceRequest), so such a run takes no lock
     /// here and is given the cover <paramref name="newCover"/> makes
