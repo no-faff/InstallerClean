@@ -564,6 +564,43 @@ function Show-HiveHolders([string]$sid) {
         catch { Say "    Handle was not run: $($_.Exception.Message)" }
     }
 }
+# Lets go of the logon sessions a second account's scheduled tasks left behind. A session
+# stays, and with it the account's loaded profile, while a process holds a token of it, and
+# the Task Scheduler's service host holds one for each task it ran as the account. Where the
+# only service in the process holding them is the Task Scheduler, on a CI runner, the process
+# is ended and the service started again; anywhere else the holders are named and left alone.
+function Stop-LogonSessionHolders {
+    $exe = Resolve-Handle
+    if (-not $exe) { Say 'The holders of the account''s logon sessions were not looked for: Handle is not there.'; return }
+    try {
+        $out = & $exe -accepteula -nobanner -a -u $otherAccountName 2>&1 | Out-String
+        $holders = @{}
+        foreach ($m in [regex]::Matches($out, '(?m)^(\S+)\s+pid:\s+(\d+)\s+type: Token')) {
+            if ($m.Groups[1].Value -ne 'lsass.exe') { $holders[[int]$m.Groups[2].Value] = $m.Groups[1].Value }
+        }
+        if (-not $holders.Count) { Say 'No process but lsass.exe holds a token of the account''s logon sessions.'; return }
+        foreach ($id in @($holders.Keys)) {
+            $services = @(Get-CimInstance -ClassName Win32_Service -Filter "ProcessId=$id" | ForEach-Object Name)
+            Say "$($holders[$id]) $id holds a token of the account's logon sessions, and hosts the services: $(if ($services) { $services -join ', ' } else { 'none' })."
+            if ($env:GITHUB_ACTIONS -ne 'true') { Say '    It is left running: a process is ended only on a CI runner.'; continue }
+            if ($holders[$id] -ne 'svchost.exe' -or $services.Count -ne 1 -or $services[0] -ne 'Schedule') {
+                Say '    It is left running: only a service host whose one service is the Task Scheduler is ended.'
+                continue
+            }
+            try { Stop-Process -Id $id -Force -ErrorAction Stop; Say "    The Task Scheduler's service host $id is ended." }
+            catch { Say "    The Task Scheduler's service host $id was not ended: $($_.Exception.Message)" }
+            # The service starts again by itself in time; later steps register tasks, so it is started now.
+            try { Start-Service -Name Schedule -ErrorAction Stop } catch { }
+            $clock = [Diagnostics.Stopwatch]::StartNew()
+            while ((Get-Service -Name Schedule).Status -ne 'Running' -and $clock.Elapsed.TotalSeconds -lt 60) {
+                try { Start-Service -Name Schedule -ErrorAction Stop } catch { }
+                Start-Sleep -Seconds 2
+            }
+            Say "    The Task Scheduler service is $((Get-Service -Name Schedule).Status) $([int]$clock.Elapsed.TotalSeconds) s after."
+        }
+    }
+    catch { Say "The holders of the account's logon sessions were not let go: $($_.Exception.Message)" }
+}
 # Waits for an account's hive to leave HKU, and says what it took. A hive still loaded after
 # $seconds is waited on again once the Windows Installer service is stopped, and after that is
 # unloaded with reg.exe. Answers whether the hive is loaded at the end.
@@ -594,6 +631,9 @@ function Wait-HiveUnloaded([string]$sid, [int]$seconds) {
         if (-not (& $isLoaded)) { Say "The hive HKU\$sid left $waited s after those processes were stopped."; return $false }
     }
     Show-HiveHolders $sid
+    Stop-LogonSessionHolders
+    $waited = & $wait
+    if (-not (& $isLoaded)) { Say "The hive HKU\$sid left $waited s after the logon sessions' holders were let go."; return $false }
     foreach ($name in "${sid}_Classes", $sid) {
         $out = & reg.exe unload "HKU\$name" 2>&1
         Say "reg unload HKU\${name}: exit code $LASTEXITCODE ($(($out | Out-String).Trim()))"
