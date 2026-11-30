@@ -141,6 +141,7 @@ internal sealed class InHandRecovery : IInHandRecovery
     private readonly IPutBackTasks? _tasks;
     private readonly InHandRecoveryRun _run;
     private readonly IPutBackTurn _turn;
+    private readonly Func<string, bool> _isGone;
 
     /// <param name="hand">The app's own folder inside the Installer folder.</param>
     /// <param name="tasks">
@@ -149,14 +150,19 @@ internal sealed class InHandRecovery : IInHandRecovery
     /// </param>
     /// <param name="run">The run the put-back is part of, which its Application-log entries name.</param>
     /// <param name="turn">The turn every put-back takes; <see cref="PutBackTurn"/>'s where null.</param>
+    /// <param name="isGone">
+    /// Whether a folder is not there, which no put-back waits for its turn to learn;
+    /// <see cref="PutBackTasks.FolderIsGone"/> where null.
+    /// </param>
     public InHandRecovery(
         IInHandFolder hand, IPutBackTasks? tasks = null, InHandRecoveryRun run = InHandRecoveryRun.Scan,
-        IPutBackTurn? turn = null)
+        IPutBackTurn? turn = null, Func<string, bool>? isGone = null)
     {
         _hand = hand;
         _tasks = tasks;
         _run = run;
         _turn = turn ?? new PutBackTurn();
+        _isGone = isGone ?? PutBackTasks.FolderIsGone;
     }
 
     // Off the caller's thread: the window scans from its dispatcher, and this opens
@@ -194,20 +200,22 @@ internal sealed class InHandRecovery : IInHandRecovery
         IDisposable? turn = null;
         try
         {
-            // Disposed of after each hold is closed: disposing of it removes the folders
-            // that are then empty.
-            using var left = _hand.OpenLeft(installerFolder);
-            if (left is null) return InHandRecoveryResult.None;
-
-            // Another put-back that keeps its turn past the wait is putting these files back
-            // itself, and the next put-back finds whatever it leaves.
+            // The turn is taken before the folder is read, so the reading is of the folder as
+            // the put-back before this one left it, and only where there is a folder to read.
+            // Without it, the put-back that has it, or the next, puts these files back.
+            if (_isGone(PathText.Combine(installerFolder, InHandFolders.FolderName))) return InHandRecoveryResult.None;
             turn = _turn.Take(cancellationToken);
             if (turn is null)
             {
                 CrashLog.TryWrite(new TimeoutException(
-                    $"The put-back of what earlier batches left in '{InHandFolders.FolderName}' did not run: another put-back kept its turn."));
+                    $"The put-back of what earlier batches left in '{InHandFolders.FolderName}' did not run: its turn was not had."));
                 return InHandRecoveryResult.None;
             }
+
+            // Disposed of after each hold is closed: disposing of it removes the folders
+            // that are then empty.
+            using var left = _hand.OpenLeft(installerFolder);
+            if (left is null) return InHandRecoveryResult.None;
 
             foreach (var batch in left.Batches)
             {
@@ -427,7 +435,7 @@ internal sealed class PutBackTurn(string name = PutBackTurn.Name, TimeSpan? wait
         Mutex? mutex = null;
         try
         {
-            mutex = new Mutex(initiallyOwned: false, name);
+            mutex = Open(name);
             var (index, result) = HandleWait.Any(
                 [mutex.SafeWaitHandle, cancellationToken.WaitHandle.SafeWaitHandle], _wait);
             if (index == 0 && result is HandleWaitResult.Signalled or HandleWaitResult.Abandoned)
@@ -440,6 +448,44 @@ internal sealed class PutBackTurn(string name = PutBackTurn.Name, TimeSpan? wait
         mutex?.Dispose();
         cancellationToken.ThrowIfCancellationRequested();
         return null;
+    }
+
+    /// <summary>
+    /// The mutex <paramref name="mutexName"/> names, opened asking only to wait on it and
+    /// let it go, or made where it is not there, with every administrator and SYSTEM
+    /// allowed both: the start-up task makes it as SYSTEM and the window, as an
+    /// administrator, has to take it, and a mutex made with a process's default
+    /// permissions gives the other account no more than reading it.
+    /// </summary>
+    private static Mutex Open(string mutexName)
+    {
+        while (true)
+        {
+            try
+            {
+                return Mutex.OpenExisting(mutexName,
+                    System.Security.AccessControl.MutexRights.Synchronize | System.Security.AccessControl.MutexRights.Modify);
+            }
+            catch (WaitHandleCannotBeOpenedException)
+            {
+            }
+
+            var security = new System.Security.AccessControl.MutexSecurity();
+            foreach (var account in new[]
+                     {
+                         System.Security.Principal.WellKnownSidType.BuiltinAdministratorsSid,
+                         System.Security.Principal.WellKnownSidType.LocalSystemSid,
+                     })
+                security.AddAccessRule(new System.Security.AccessControl.MutexAccessRule(
+                    new System.Security.Principal.SecurityIdentifier(account, null),
+                    System.Security.AccessControl.MutexRights.FullControl,
+                    System.Security.AccessControl.AccessControlType.Allow));
+            var made = new Mutex(false, mutexName, out var createdNew, security);
+            if (createdNew) return made;
+            // Made by another process between the open and the make, and so opened here with
+            // whatever the make asked for: opened again as the first.
+            made.Dispose();
+        }
     }
 
     private sealed class Held(Mutex mutex) : IDisposable

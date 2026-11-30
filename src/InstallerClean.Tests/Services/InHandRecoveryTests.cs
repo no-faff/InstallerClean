@@ -55,7 +55,7 @@ public sealed class InHandRecoveryTests : IDisposable
     }
 
     private InHandRecoveryResult Recover(CancellationToken token = default, IPutBackTasks? tasks = null) =>
-        new InHandRecovery(_hand, tasks, turn: _turn).RecoverAsync(Installer, token).GetAwaiter().GetResult();
+        new InHandRecovery(_hand, tasks, turn: _turn, isGone: _ => !_hand.HasInHandFolder).RecoverAsync(Installer, token).GetAwaiter().GetResult();
 
     /// <summary>Records each call into the hand's own steps, so the order against the hand shows.</summary>
     private sealed class ThrowingTasks : IPutBackTasks
@@ -96,7 +96,8 @@ public sealed class InHandRecoveryTests : IDisposable
         var result = Recover();
 
         Assert.Same(InHandRecoveryResult.None, result);
-        Assert.Equal([Installer], _hand.Opened);
+        Assert.Empty(_hand.Opened);
+        Assert.Equal(0, _turn.Taken);
         Assert.Empty(EventLogRecorder.Entries);
         Assert.Equal(string.Empty, TestCrashLog.Text());
     }
@@ -182,18 +183,8 @@ public sealed class InHandRecoveryTests : IDisposable
         Assert.Empty(result.PutBack);
         Assert.Empty(result.LeftForALaterScan);
         Assert.False(result.SaysAnything);
-        Assert.Equal(["open", "close"], _hand.Steps);
+        Assert.Empty(_hand.Steps);
         Assert.Empty(EventLogRecorder.Entries);
-    }
-
-    [Fact]
-    public void With_no_folder_of_its_own_a_put_back_takes_no_turn()
-    {
-        _hand.HasInHandFolder = false;
-
-        Recover();
-
-        Assert.Equal(0, _turn.Taken);
     }
 
     [Fact]
@@ -701,7 +692,7 @@ public sealed class InHandRecoveryTests : IDisposable
     {
         _hand.Batch(BatchA, ("a.msi", 5)).Batch(BatchB, ("b.msp", 7)).PutBackRefused("b.msp", 5);
 
-        new InHandRecovery(_hand, run: run, turn: _turn).RecoverAsync(Installer, default).GetAwaiter().GetResult();
+        new InHandRecovery(_hand, run: run, turn: _turn, isGone: _ => !_hand.HasInHandFolder).RecoverAsync(Installer, default).GetAwaiter().GetResult();
 
         Assert.Equal(
             [CliEventClass.ScanPutBackNotice, CliEventClass.ScanLeftInHandNotice],

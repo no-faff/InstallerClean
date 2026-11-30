@@ -976,7 +976,9 @@ internal static class Program
     /// IT TAKES NO SINGLE-INSTANCE LOCK. A file a batch running in another process has out
     /// of its place is held by that batch so that nothing else can open it, and the
     /// put-back leaves it; a put-back waiting for the lock would miss the start-up or
-    /// sign-in its task runs at.
+    /// sign-in its task runs at. Its put-back takes the put-back's own turn
+    /// (<see cref="PutBackTurn"/>), which another put-back holds only for its own run and
+    /// which is waited for no longer than <see cref="PutBackTurn.Wait"/>.
     /// </summary>
     internal static int RunPutBack(IInHandRecovery recovery, IInHandFolder hand, string installerFolder)
     {
