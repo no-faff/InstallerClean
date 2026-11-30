@@ -1478,6 +1478,9 @@ internal static class Kernel32
 
     // What CreateDirectory answers where something already has the name.
     public const int ERROR_ALREADY_EXISTS = 183;
+
+    /// <summary>The file exists (ERROR_FILE_EXISTS).</summary>
+    public const int ERROR_FILE_EXISTS = 80;
     public const int ERROR_HANDLE_EOF = 38;
 
     // What OpenProcess answers where no process has the id, and one of the answers to a

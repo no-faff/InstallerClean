@@ -380,6 +380,114 @@ public sealed class DestinationGuardTests : IDisposable
         Assert.True(File.Exists(copy));
     }
 
+    // What an earlier Move left in the destination.
+
+    private static void Write(string path, int length) => File.WriteAllBytes(path, new byte[length]);
+
+    [Fact]
+    public void Clearing_the_leftovers_removes_each_copy_and_each_empty_probe_file_and_nothing_else()
+    {
+        var destination = Directory.CreateDirectory(Path.Combine(_root, "leftovers")).FullName;
+        var copyWithBytes = Path.Combine(destination, HandleDestinationGuard.TemporaryCopyName());
+        var emptyCopy = Path.Combine(destination, HandleDestinationGuard.TemporaryCopyName());
+        var emptyProbe = Path.Combine(destination, InHandFolders.NewProbeName());
+        var probeWithBytes = Path.Combine(destination, InHandFolders.NewProbeName());
+        var other = Path.Combine(destination, "InstallerClean-other.tmp");
+        var cached = Path.Combine(destination, "a.msi");
+        var subfolder = Directory.CreateDirectory(Path.Combine(destination, "sub")).FullName;
+        var inSubfolder = Path.Combine(subfolder, HandleDestinationGuard.TemporaryCopyName());
+        Write(copyWithBytes, 4096);
+        Write(emptyCopy, 0);
+        Write(emptyProbe, 0);
+        Write(probeWithBytes, 3);
+        Write(other, 0);
+        Write(cached, 10);
+        Write(inSubfolder, 10);
+        using var folder = _guard.Open(destination, out _)!;
+
+        _guard.ClearLeftovers(folder);
+
+        Assert.False(File.Exists(copyWithBytes));
+        Assert.False(File.Exists(emptyCopy));
+        Assert.False(File.Exists(emptyProbe));
+        Assert.True(File.Exists(probeWithBytes));
+        Assert.True(File.Exists(other));
+        Assert.True(File.Exists(cached));
+        Assert.True(File.Exists(inSubfolder));
+    }
+
+    [Fact]
+    public void A_copy_the_same_guard_is_still_writing_is_left_and_stays_open_through_the_clearing()
+    {
+        var destination = Directory.CreateDirectory(Path.Combine(_root, "still-writing")).FullName;
+        using var folder = _guard.Open(destination, out _)!;
+        using var copy = _guard.CreateCopy(folder, out _)!;
+        copy.Content.Write(new byte[100], 0, 100);
+        var name = Assert.Single(Directory.GetFiles(destination));
+        Assert.True(HandleDestinationGuard.IsTemporaryCopyName(Path.GetFileName(name)));
+
+        _guard.ClearLeftovers(folder);
+
+        Assert.True(File.Exists(name));
+        copy.Content.Write(new byte[100], 0, 100);
+        copy.Content.Flush();
+        Assert.Equal(200, copy.Content.Length);
+    }
+
+    [Fact]
+    public void A_copy_held_open_for_reading_only_is_left()
+    {
+        var destination = Directory.CreateDirectory(Path.Combine(_root, "held-for-reading")).FullName;
+        var held = Path.Combine(destination, HandleDestinationGuard.TemporaryCopyName());
+        var released = Path.Combine(destination, HandleDestinationGuard.TemporaryCopyName());
+        Write(held, 64);
+        Write(released, 64);
+        using var folder = _guard.Open(destination, out _)!;
+        using (new FileStream(held, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            _guard.ClearLeftovers(folder);
+
+            Assert.True(File.Exists(held));
+        }
+        Assert.False(File.Exists(released));
+    }
+
+    [Fact]
+    public void An_empty_file_is_discarded_by_the_empty_only_form()
+    {
+        var destination = Directory.CreateDirectory(Path.Combine(_root, "empty-child")).FullName;
+        var file = Path.Combine(destination, "empty.tmp");
+        Write(file, 0);
+
+        using var folder = DirectoryGuard.OpenDirectoryFollow(destination, out _);
+        Assert.True(DirectoryGuard.TryDiscardEmptyChild(folder!, "empty.tmp", out _));
+
+        Assert.False(File.Exists(file));
+    }
+
+    [Fact]
+    public void A_file_that_holds_something_is_left_by_the_empty_only_form_with_ERROR_FILE_EXISTS()
+    {
+        var destination = Directory.CreateDirectory(Path.Combine(_root, "full-child")).FullName;
+        var file = Path.Combine(destination, "full.tmp");
+        Write(file, 1);
+
+        using var folder = DirectoryGuard.OpenDirectoryFollow(destination, out _);
+        Assert.False(DirectoryGuard.TryDiscardEmptyChild(folder!, "full.tmp", out var code));
+
+        Assert.Equal(Kernel32.ERROR_FILE_EXISTS, code);
+        Assert.True(File.Exists(file));
+    }
+
+    [Fact]
+    public void A_file_that_is_not_there_is_answered_gone_by_the_empty_only_form()
+    {
+        var destination = Directory.CreateDirectory(Path.Combine(_root, "no-child")).FullName;
+
+        using var folder = DirectoryGuard.OpenDirectoryFollow(destination, out _);
+        Assert.True(DirectoryGuard.TryDiscardEmptyChild(folder!, "missing.tmp", out _));
+    }
+
     /// <summary>
     /// A copy of a system library at the path given, loaded into this process until it is
     /// disposed. Windows refuses to delete a file that a library is loaded from.

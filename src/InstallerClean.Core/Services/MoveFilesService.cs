@@ -334,6 +334,10 @@ public sealed class MoveFilesService : IMoveFilesService
                 string.Format(Strings.Error_CannotWriteFolder, destinationFolder),
                 new Win32Exception(openError));
 
+        // What a Move into this folder left when it was cut short goes before this one sends
+        // anything: a part-made copy can be as large as the file it was a copy of.
+        _destinationGuard.ClearLeftovers(destination);
+
         // Made once the batch will go ahead and before any file is held, so a file that is
         // out of its place when the process dies or the power goes has a task to put it back
         // at the next start-up or sign-in, and every result from here carries what became

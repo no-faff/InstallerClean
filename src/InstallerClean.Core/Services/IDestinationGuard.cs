@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.IO.Abstractions;
 using System.Runtime.InteropServices;
 using InstallerClean.Helpers;
@@ -76,6 +77,17 @@ public interface IDestinationGuard
     /// created, with the Win32 cause in <paramref name="failureCode"/>.
     /// </summary>
     ICopyTarget? CreateCopy(DestinationFolder destination, out int failureCode);
+
+    /// <summary>
+    /// Removes from <paramref name="destination"/> what an earlier Move into it left when it
+    /// was cut short: a copy it was still writing, under the guard's temporary name for one
+    /// (<see cref="HandleDestinationGuard.IsTemporaryCopyName"/>), and the empty file a batch
+    /// sends there to ask whether a rename reaches it (<see cref="InHandFolders.IsProbeName"/>).
+    /// Nothing else is touched, and a file of either name that another Move still holds is
+    /// left: it holds each sharing nothing but reading, so Windows refuses the delete. Never
+    /// throws.
+    /// </summary>
+    void ClearLeftovers(DestinationFolder destination);
 }
 
 /// <summary>
@@ -227,7 +239,71 @@ internal sealed class HandleDestinationGuard : IDestinationGuard
     /// The name a copy is written under until it is finished: the app's own prefix, a
     /// random part and <c>.tmp</c>, which no cached file is named.
     /// </summary>
-    internal static string TemporaryCopyName() => "InstallerClean-copying-" + Guid.NewGuid().ToString("N") + ".tmp";
+    internal static string TemporaryCopyName() => TemporaryCopyPrefix + Guid.NewGuid().ToString("N") + TemporaryCopySuffix;
+
+    private const string TemporaryCopyPrefix = "InstallerClean-copying-";
+    private const string TemporaryCopySuffix = ".tmp";
+
+    /// <summary>Whether <paramref name="name"/> is one <see cref="TemporaryCopyName"/> gives, in any case.</summary>
+    internal static bool IsTemporaryCopyName(string name)
+    {
+        if (name.Length != TemporaryCopyPrefix.Length + 32 + TemporaryCopySuffix.Length
+            || !name.StartsWith(TemporaryCopyPrefix, StringComparison.OrdinalIgnoreCase)
+            || !name.EndsWith(TemporaryCopySuffix, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        for (var i = TemporaryCopyPrefix.Length; i < TemporaryCopyPrefix.Length + 32; i++)
+        {
+            var c = name[i];
+            if (c is not ((>= '0' and <= '9') or (>= 'a' and <= 'f') or (>= 'A' and <= 'F'))) return false;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// Lists the leftovers' names through the folder's handle and removes each through it
+    /// (<see cref="DirectoryGuard.TryDiscardChildCopy(Microsoft.Win32.SafeHandles.SafeFileHandle, string, out int)"/>), so
+    /// what is listed and what is removed are in the folder the Move holds; a link or a folder
+    /// of either name is left. A copy is removed whatever it holds, and the empty file only
+    /// where it is empty (<see cref="DirectoryGuard.TryDiscardEmptyChild"/>). Windows refuses
+    /// to delete a file another process holds, which is the expected answer for a running
+    /// Move's own, and that is not recorded; anything else that leaves a leftover is written
+    /// to the crash log.
+    /// </summary>
+    public void ClearLeftovers(DestinationFolder destination)
+    {
+        if (destination.Handle is not { } folder) return;
+
+        try
+        {
+            var entries = DirectoryGuard.ListChildren(folder, "InstallerClean-*.tmp");
+            if (entries is null) return;
+            foreach (var entry in entries)
+            {
+                if (entry.IsFolder) continue;
+                int failureCode;
+                if (IsTemporaryCopyName(entry.Name)) DirectoryGuard.TryDiscardChildCopy(folder, entry.Name, out failureCode);
+                else if (InHandFolders.IsProbeName(entry.Name)) DirectoryGuard.TryDiscardEmptyChild(folder, entry.Name, out failureCode);
+                else continue;
+
+                var why = failureCode switch
+                {
+                    0 or Kernel32.ERROR_SHARING_VIOLATION or Kernel32.ERROR_FILE_EXISTS => null,
+                    Kernel32.ERROR_REPARSE_POINT_ENCOUNTERED => "it is a link, which the app does not act on.",
+                    Kernel32.ERROR_DIRECTORY_NOT_SUPPORTED => "it is a folder, which the app does not act on.",
+                    _ => "Windows refused to delete it.",
+                };
+                if (why is not null)
+                    CrashLog.TryWrite(new IOException(
+                        $"'{entry.Name}', named as a Move leaves a file it was cut short with, is left in the Move's destination: {why}",
+                        new Win32Exception(failureCode)));
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            CrashLog.TryWrite(ex);
+        }
+    }
 
     public ICopyTarget? CreateCopy(DestinationFolder destination, out int failureCode)
     {
@@ -505,6 +581,44 @@ internal sealed class ByPathDestinationGuard(IFileSystem fileSystem) : IDestinat
             failureCode = Win32CodeOf(ex);
             return null;
         }
+    }
+
+    /// <summary>
+    /// Removes each leftover by its path through the filesystem a test substitutes, with the
+    /// app's guard's rule for which names and sizes (<see cref="HandleDestinationGuard.ClearLeftovers"/>).
+    /// </summary>
+    public void ClearLeftovers(DestinationFolder destination)
+    {
+        // Allowed here for the reason the write probe above gives: this guard reads and
+        // writes only through the filesystem a test substitutes. Each file is its own try,
+        // as each is in the app's guard.
+#pragma warning disable RS0030
+        IEnumerable<string> paths;
+        try
+        {
+            paths = _fs.Directory.EnumerateFiles(destination.Path).ToList();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            CrashLog.TryWrite(ex);
+            return;
+        }
+
+        foreach (var path in paths)
+        {
+            try
+            {
+                var name = PathText.GetFileName(path);
+                var leftover = HandleDestinationGuard.IsTemporaryCopyName(name)
+                    || (InHandFolders.IsProbeName(name) && _fs.FileInfo.New(path).Length == 0);
+                if (leftover) _fs.File.Delete(path);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+            {
+                CrashLog.TryWrite(ex);
+            }
+        }
+#pragma warning restore RS0030
     }
 
     public ICopyTarget? CreateCopy(DestinationFolder destination, out int failureCode)

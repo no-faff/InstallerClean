@@ -533,6 +533,84 @@ public class MoveFilesServiceStepsTests
 
         public ICopyTarget? CreateCopy(DestinationFolder destination, out int failureCode) =>
             inner.CreateCopy(destination, out failureCode);
+
+        public void ClearLeftovers(DestinationFolder destination) => inner.ClearLeftovers(destination);
+    }
+
+    /// <summary>A destination guard that does what the one it wraps does and adds each of its calls that matters to a shared list.</summary>
+    private sealed class RecordingGuard(IDestinationGuard inner, List<string> order) : IDestinationGuard
+    {
+        public FolderCreation TryCreateFolder(string folder) => inner.TryCreateFolder(folder);
+
+        public bool TryProbeWritable(string folder, out int failureCode, out WriteProbeRefusal refusal) =>
+            inner.TryProbeWritable(folder, out failureCode, out refusal);
+
+        public bool TryDiscardCopy(DestinationFolder destination, string name, out int failureCode) =>
+            inner.TryDiscardCopy(destination, name, out failureCode);
+
+        public bool TryRemoveEmptyFolder(string folder, string existingAncestor) =>
+            inner.TryRemoveEmptyFolder(folder, existingAncestor);
+
+        public DestinationFolder? Open(string folder, out int failureCode)
+        {
+            order.Add("open");
+            return inner.Open(folder, out failureCode);
+        }
+
+        public ICopyTarget? CreateCopy(DestinationFolder destination, out int failureCode)
+        {
+            order.Add("create-copy");
+            return inner.CreateCopy(destination, out failureCode);
+        }
+
+        public void ClearLeftovers(DestinationFolder destination)
+        {
+            order.Add("clear-leftovers");
+            inner.ClearLeftovers(destination);
+        }
+    }
+
+    // What an earlier Move left in the destination.
+
+    [Fact]
+    public async Task A_move_clears_the_destinations_leftovers_once_after_opening_it_and_before_the_first_hold()
+    {
+        var order = new List<string>();
+        _hand.OnStep = (step, path) => order.Add(step + " " + _fs.Path.GetFileName(path));
+        var guard = new RecordingGuard(new ByPathDestinationGuard(_fs), order);
+
+        var result = await Move(SameDrive, guard: guard);
+
+        Assert.Equal(3, result.MovedCount);
+        Assert.Single(order, entry => entry == "clear-leftovers");
+        Assert.Equal(["open", "clear-leftovers"], order.Take(2));
+        Assert.Equal("hold a.msi", order[2]);
+    }
+
+    [Fact]
+    public async Task A_move_by_copy_clears_the_destinations_leftovers_before_the_first_copy_is_created()
+    {
+        var order = new List<string>();
+        var guard = new RecordingGuard(new ByPathDestinationGuard(_fs), order);
+
+        var result = await Move(OtherDrive, guard: guard);
+
+        Assert.Equal(3, result.MovedCount);
+        Assert.Single(order, entry => entry == "clear-leftovers");
+        Assert.True(order.IndexOf("open") < order.IndexOf("clear-leftovers"));
+        Assert.True(order.IndexOf("clear-leftovers") < order.IndexOf("create-copy"));
+    }
+
+    [Fact]
+    public async Task A_leftover_copy_in_the_destination_is_gone_by_the_time_the_move_has_run()
+    {
+        var leftover = At(SameDrive, "InstallerClean-copying-" + new string('a', 32) + ".tmp");
+        _fs.AddFile(leftover, new MockFileData("half a copy"));
+
+        var result = await Move(SameDrive, guard: new ByPathDestinationGuard(_fs));
+
+        Assert.Equal(3, result.MovedCount);
+        Assert.False(_fs.File.Exists(leftover));
     }
 
     // The put-back task each batch makes.

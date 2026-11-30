@@ -242,7 +242,7 @@ internal static class DirectoryGuard
             directory, leaf, access, Kernel32.FILE_SHARE_READ,
             Ntdll.FILE_OPEN, Ntdll.FILE_OPEN_REPARSE_POINT | Ntdll.FILE_NON_DIRECTORY_FILE, IntPtr.Zero, out status);
 
-    /// <summary>One entry of a folder as <see cref="ListChildren"/> reads it.</summary>
+    /// <summary>One entry of a folder as <see cref="ListChildren(SafeFileHandle)"/> reads it.</summary>
     internal readonly record struct ChildEntry(string Name, uint Attributes, long Length)
     {
         /// <summary>Whether the entry is a folder.</summary>
@@ -256,11 +256,39 @@ internal static class DirectoryGuard
     /// listing. The handle carries the right to list, which
     /// <see cref="Ntdll.FILE_GENERIC_READ"/> includes.
     /// </summary>
-    internal static unsafe IReadOnlyList<ChildEntry>? ListChildren(SafeFileHandle directory)
+    internal static IReadOnlyList<ChildEntry>? ListChildren(SafeFileHandle directory) =>
+        ListChildren(directory, pattern: null);
+
+    /// <summary>
+    /// <see cref="ListChildren(SafeFileHandle)"/>, of the entries whose names match
+    /// <paramref name="pattern"/> alone, where one is given: a name with <c>*</c> and
+    /// <c>?</c> as Windows matches them, which the file system applies, so a folder of many
+    /// entries hands back only those.
+    /// </summary>
+    internal static unsafe IReadOnlyList<ChildEntry>? ListChildren(SafeFileHandle directory, string? pattern)
     {
         const int BufferSize = 64 * 1024;
         var buffer = Marshal.AllocHGlobal(BufferSize);
-        try
+        fixed (char* patternText = pattern)
+        {
+            var filter = new Ntdll.UNICODE_STRING
+            {
+                Length = (ushort)((pattern?.Length ?? 0) * sizeof(char)),
+                MaximumLength = (ushort)((pattern?.Length ?? 0) * sizeof(char)),
+                Buffer = (IntPtr)patternText,
+            };
+            var fileName = pattern is null ? IntPtr.Zero : (IntPtr)(&filter);
+            try
+            {
+                return List(fileName);
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(buffer);
+            }
+        }
+
+        IReadOnlyList<ChildEntry>? List(IntPtr fileName)
         {
             var entries = new List<ChildEntry>();
             byte restart = 1;
@@ -268,7 +296,7 @@ internal static class DirectoryGuard
             {
                 var status = Ntdll.NtQueryDirectoryFile(
                     directory, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, out _, buffer, BufferSize,
-                    Ntdll.FileFullDirectoryInformation, ReturnSingleEntry: 0, IntPtr.Zero, RestartScan: restart);
+                    Ntdll.FileFullDirectoryInformation, ReturnSingleEntry: 0, fileName, RestartScan: restart);
                 restart = 0;
                 if (status == Ntdll.STATUS_NO_MORE_FILES) return entries;
                 if (status != Ntdll.STATUS_SUCCESS) return null;
@@ -283,10 +311,6 @@ internal static class DirectoryGuard
                     entry = (Ntdll.FILE_FULL_DIR_INFORMATION*)((byte*)entry + entry->NextEntryOffset);
                 }
             }
-        }
-        finally
-        {
-            Marshal.FreeHGlobal(buffer);
         }
     }
 
@@ -634,11 +658,25 @@ internal static class DirectoryGuard
     /// not go. False where the file is present and could not be removed, is a reparse
     /// point, or is a folder, which is left in place.
     /// </summary>
-    internal static bool TryDiscardChildCopy(SafeFileHandle dir, string leaf, out int failureCode)
+    internal static bool TryDiscardChildCopy(SafeFileHandle dir, string leaf, out int failureCode) =>
+        TryDiscardChild(dir, leaf, onlyIfEmpty: false, out failureCode);
+
+    /// <summary>
+    /// <see cref="TryDiscardChildCopy(SafeFileHandle, string, out int)"/>, removing the file
+    /// only where it is empty: one that holds anything is left, and answered false with
+    /// ERROR_FILE_EXISTS.
+    /// </summary>
+    internal static bool TryDiscardEmptyChild(SafeFileHandle dir, string leaf, out int failureCode) =>
+        TryDiscardChild(dir, leaf, onlyIfEmpty: true, out failureCode);
+
+    private static bool TryDiscardChild(SafeFileHandle dir, string leaf, bool onlyIfEmpty, out int failureCode)
     {
         failureCode = 0;
+        // A file removed only where it is empty is held sharing reading alone, so nothing
+        // writes to it between its size being read and its removal.
         using var child = OpenChildNoFollow(
-            dir, leaf, DiscardAccess, Ntdll.FILE_OPEN, DiscardOptions, out var status);
+            dir, leaf, DiscardAccess, onlyIfEmpty ? Kernel32.FILE_SHARE_READ : Kernel32.FILE_SHARE_ALL,
+            Ntdll.FILE_OPEN, DiscardOptions, IntPtr.Zero, out var status);
         if (child is null)
         {
             if (status == STATUS_OBJECT_NAME_NOT_FOUND || status == STATUS_OBJECT_PATH_NOT_FOUND)
@@ -661,6 +699,13 @@ internal static class DirectoryGuard
         if ((info.dwFileAttributes & Kernel32.FILE_ATTRIBUTE_REPARSE_POINT) != 0)
         {
             failureCode = Kernel32.ERROR_REPARSE_POINT_ENCOUNTERED;
+            return false;
+        }
+
+        // Read through the handle the delete goes through, so the file judged is the file removed.
+        if (onlyIfEmpty && (info.nFileSizeHigh != 0 || info.nFileSizeLow != 0))
+        {
+            failureCode = Kernel32.ERROR_FILE_EXISTS;
             return false;
         }
 
