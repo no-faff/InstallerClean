@@ -6,7 +6,8 @@ namespace InstallerClean.Services;
 /// The single-instance mutex the window, a command-line Delete or Move and a command-line
 /// update all take, so no two of them run at once. The setup names it too, as AppMutex,
 /// and stops while the name can be opened, which it can while any process has it open,
-/// held or not.
+/// held or not. The uninstaller holds it from just before its put-back until every file is
+/// removed, so none of them starts while the app is removed.
 /// </summary>
 /// <remarks>
 /// A mutex is owned by the thread that took it and only that thread can release it, so

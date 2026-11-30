@@ -80,6 +80,14 @@ public sealed record InHandRecoveryResult(
     /// </summary>
     public bool StoppedPartWay { get; init; }
 
+    /// <summary>
+    /// Whether the put-back did nothing because another put-back still held the turn
+    /// (<see cref="IPutBackTurn"/>) when its wait ran out: it read no folder, so it says
+    /// nothing of what is there, and the put-back holding the turn, or the next, deals with
+    /// the files.
+    /// </summary>
+    public bool NoTurn { get; init; }
+
     /// <summary>Never null: an absent list reads as no file left for a later scan.</summary>
     public IReadOnlyList<string> LeftForALaterScan { get; init; } = LeftForALaterScan ?? Array.Empty<string>();
 
@@ -127,7 +135,8 @@ public sealed class InHandRecoveryCancelledException(InHandRecoveryResult soFar)
 /// EVERY PUT-BACK TAKES ONE TURN FOR THE WHOLE OF ITS RUN (<see cref="IPutBackTurn"/>), the
 /// window's, the command line's and their scans' alike, so no put-back finds a file in use
 /// because another put-back has it in hand. A put-back that cannot have its turn puts
-/// nothing back and leaves every file to the next.
+/// nothing back, leaves every file to the put-back holding it or the next, and says so
+/// (<see cref="InHandRecoveryResult.NoTurn"/>).
 ///
 /// WHERE ANOTHER FILE HAS ITS NAME IN THE INSTALLER FOLDER, the two are compared byte for
 /// byte (<see cref="IHeldFile.RemoveIfItsPlaceHoldsTheSameFile"/>). The same file there is
@@ -204,11 +213,21 @@ internal sealed class InHandRecovery : IInHandRecovery
             // the put-back before this one left it, and only where there is a folder to read.
             // Without it, the put-back that has it, or the next, puts these files back.
             if (_isGone(PathText.Combine(installerFolder, InHandFolders.FolderName))) return InHandRecoveryResult.None;
-            turn = _turn.Take(cancellationToken);
+            turn = _turn.Take(cancellationToken, out var heldElsewhere);
             if (turn is null)
             {
-                CrashLog.TryWrite(new TimeoutException(
-                    $"The put-back of what earlier batches left in '{InHandFolders.FolderName}' did not run: its turn was not had."));
+                // Where the turn would not open or be waited on, nothing shows another
+                // put-back is running, so the answer is the one a put-back that did nothing
+                // gives, and the command line's put-back reads the folder and names what is
+                // still there.
+                if (heldElsewhere)
+                {
+                    CrashLog.TryWrite(new TimeoutException(
+                        $"The put-back of what earlier batches left in '{InHandFolders.FolderName}' did not run: another put-back held its turn."));
+                    return InHandRecoveryResult.None with { NoTurn = true };
+                }
+                CrashLog.TryWrite(new InvalidOperationException(
+                    $"The put-back of what earlier batches left in '{InHandFolders.FolderName}' did not run: its turn could not be taken."));
                 return InHandRecoveryResult.None;
             }
 
@@ -402,11 +421,13 @@ internal interface IPutBackTurn
 {
     /// <summary>
     /// Takes the turn, waiting for a put-back that has it, and answers what lets it go, or
-    /// null where it could not be had. Let go on the thread that took it. Throws
+    /// null where it could not be had: <paramref name="heldElsewhere"/> is then true where
+    /// the wait ran out with the turn still held, and false where the turn could not be
+    /// opened or waited on at all. Let go on the thread that took it. Throws
     /// <see cref="OperationCanceledException"/> where <paramref name="cancellationToken"/> is
     /// cancelled first.
     /// </summary>
-    IDisposable? Take(CancellationToken cancellationToken);
+    IDisposable? Take(CancellationToken cancellationToken, out bool heldElsewhere);
 }
 
 /// <summary>
@@ -430,8 +451,12 @@ internal sealed class PutBackTurn(string name = PutBackTurn.Name, TimeSpan? wait
 
     private readonly TimeSpan _wait = wait ?? Wait;
 
-    public IDisposable? Take(CancellationToken cancellationToken)
+    /// <summary><see cref="Take(CancellationToken, out bool)"/>, for a caller that does not ask why.</summary>
+    public IDisposable? Take(CancellationToken cancellationToken) => Take(cancellationToken, out _);
+
+    public IDisposable? Take(CancellationToken cancellationToken, out bool heldElsewhere)
     {
+        heldElsewhere = false;
         Mutex? mutex = null;
         try
         {
@@ -440,6 +465,7 @@ internal sealed class PutBackTurn(string name = PutBackTurn.Name, TimeSpan? wait
                 [mutex.SafeWaitHandle, cancellationToken.WaitHandle.SafeWaitHandle], _wait);
             if (index == 0 && result is HandleWaitResult.Signalled or HandleWaitResult.Abandoned)
                 return new Held(mutex);
+            heldElsewhere = result == HandleWaitResult.TimedOut;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {

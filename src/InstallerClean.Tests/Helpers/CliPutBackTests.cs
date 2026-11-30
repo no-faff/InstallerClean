@@ -93,6 +93,19 @@ public class CliPutBackTests
     }
 
     [Fact]
+    public void A_run_that_did_not_have_its_turn_prints_the_no_turn_line_only_exits_transient_and_never_opens_the_folder()
+    {
+        var hand = new ScriptedLeftInHand().Batch(BatchA, ("b.msp", 7));
+
+        var (code, output) = Run(
+            new ScriptedRecovery(() => InHandRecoveryResult.None with { NoTurn = true }), hand);
+
+        Assert.Equal(Strings.Cli_PutBackNoTurn + Environment.NewLine, output);
+        Assert.Equal(CliExitCode.Transient, code);
+        Assert.Empty(hand.Opened);
+    }
+
+    [Fact]
     public void A_run_that_left_a_file_prints_both_lines_and_exits_partial()
     {
         var result = new InHandRecoveryResult(
@@ -279,6 +292,28 @@ public class CliPutBackTests
             new ScriptedLeftInHand().Batch(BatchB, ("b.msp", 7)));
 
         Assert.Equal(CliExitCode.LeftWithATask, code);
+        Assert.Equal([BatchB], Assert.Single(tasks.Kept));
+    }
+
+    [Fact]
+    public void An_uninstall_put_back_that_did_not_have_its_turn_exits_3_where_the_task_of_the_batch_left_is_kept()
+    {
+        var (code, tasks) = RunUninstall(
+            new ScriptedRecovery(() => InHandRecoveryResult.None with { NoTurn = true }),
+            new ScriptedLeftInHand().Batch(BatchB, ("b.msp", 7)));
+
+        Assert.Equal(CliExitCode.LeftWithATask, code);
+        Assert.Equal([BatchB], Assert.Single(tasks.Kept));
+    }
+
+    [Fact]
+    public void An_uninstall_put_back_that_did_not_have_its_turn_exits_transient_where_the_task_is_not_kept()
+    {
+        var (code, tasks) = RunUninstall(
+            new ScriptedRecovery(() => InHandRecoveryResult.None with { NoTurn = true }),
+            new ScriptedLeftInHand().Batch(BatchB, ("b.msp", 7)), keepAnswer: false);
+
+        Assert.Equal(CliExitCode.Transient, code);
         Assert.Equal([BatchB], Assert.Single(tasks.Kept));
     }
 

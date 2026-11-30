@@ -24,13 +24,18 @@ public sealed class InHandRecoveryTests : IDisposable
     {
         public bool Had { get; set; } = true;
 
+        // Where the turn is not had: another put-back holds it, unless a test says the turn
+        // could not be taken at all.
+        public bool HeldElsewhere { get; set; } = true;
+
         public int Taken { get; private set; }
 
         public int LetGo { get; private set; }
 
-        public IDisposable? Take(CancellationToken cancellationToken)
+        public IDisposable? Take(CancellationToken cancellationToken, out bool heldElsewhere)
         {
             Taken++;
+            heldElsewhere = !Had && HeldElsewhere;
             return Had ? new LetGoOnDispose(this) : null;
         }
 
@@ -96,6 +101,7 @@ public sealed class InHandRecoveryTests : IDisposable
         var result = Recover();
 
         Assert.Same(InHandRecoveryResult.None, result);
+        Assert.False(result.NoTurn);
         Assert.Empty(_hand.Opened);
         Assert.Equal(0, _turn.Taken);
         Assert.Empty(EventLogRecorder.Entries);
@@ -184,6 +190,37 @@ public sealed class InHandRecoveryTests : IDisposable
         Assert.Empty(result.LeftForALaterScan);
         Assert.False(result.SaysAnything);
         Assert.Empty(_hand.Steps);
+        Assert.Empty(EventLogRecorder.Entries);
+    }
+
+    [Fact]
+    public void A_put_back_without_its_turn_says_so_and_is_not_the_empty_result()
+    {
+        _turn.Had = false;
+        _hand.Batch(BatchA, ("a.msi", 5));
+
+        var result = Recover();
+
+        Assert.True(result.NoTurn);
+        Assert.NotSame(InHandRecoveryResult.None, result);
+        Assert.Empty(result.PutBack);
+        Assert.Empty(result.LeftForALaterScan);
+        Assert.Empty(_hand.Opened);
+        Assert.Empty(EventLogRecorder.Entries);
+    }
+
+    [Fact]
+    public void A_put_back_whose_turn_could_not_be_taken_at_all_answers_the_empty_result_not_that_another_held_it()
+    {
+        _turn.Had = false;
+        _turn.HeldElsewhere = false;
+        _hand.Batch(BatchA, ("a.msi", 5));
+
+        var result = Recover();
+
+        Assert.Same(InHandRecoveryResult.None, result);
+        Assert.False(result.NoTurn);
+        Assert.Empty(_hand.Opened);
         Assert.Empty(EventLogRecorder.Entries);
     }
 

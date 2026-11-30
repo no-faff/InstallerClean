@@ -15,7 +15,10 @@
 //   install, or [Code] starts any other program through an Exec or ShellExec call (but the
 //   uninstall's put-back, the command line with CliContract.UninstallPutBackSwitch from
 //   CurUninstallStepChanged, by PutBackTaskTarget.CommandLineFileName) or
-//   declares any external but MoveFileW and DeleteFileW, or the switch is not
+//   declares any external but MoveFileW and DeleteFileW, and the calls the uninstaller
+//   makes for the single-instance mutex, which name no file and start no program, or makes
+//   that mutex anywhere but TakeAppMutex or under any name but AppMutexName, or the switch
+//   is not
 //   HandOverContract.UpdateFailedSwitch, left out where the person cancelled and set
 //   before the start, or a [Run] entry in this file carries Parameters;
 // - CancelButtonClick does not ask Setup's own question and record only a yes.
@@ -245,12 +248,12 @@ else {
   if (!/^\s*if\s+CurUninstallStep\s*<>\s*usUninstall\s+then\s+Exit\s*;/i.test(body)) {
     problems.push(`${SETUP_FILE}: CurUninstallStepChanged does not exit first for every step but usUninstall`);
   }
-  const putBackCall = /\bExec\s*\(\s*CommandLine\s*,\s*'([^']*)'\s*,\s*'[^']*'\s*,\s*SW_HIDE\s*,\s*ewWaitUntilTerminated\s*,/i;
+  const putBackCall = /\bExec(?:AndLogOutput)?\s*\(\s*CommandLine\s*,\s*'([^']*)'\s*,\s*'[^']*'\s*,\s*SW_HIDE\s*,\s*ewWaitUntilTerminated\s*,/i;
   if ([...body.matchAll(/\bCommandLine\s*:=/gi)].length !== 1) {
     problems.push(`${SETUP_FILE}: CommandLine is set more than once, or not at all, in CurUninstallStepChanged`);
   }
   if (putBackOpens.length !== 1 || !putBackCall.test(body)) {
-    problems.push(`${SETUP_FILE}: expected CurUninstallStepChanged to start one program, hidden and waited for: Exec(CommandLine, '<switch>', '', SW_HIDE, ewWaitUntilTerminated, ...), found ${putBackOpens.length}`);
+    problems.push(`${SETUP_FILE}: expected CurUninstallStepChanged to start one program, hidden and waited for: Exec or ExecAndLogOutput(CommandLine, '<switch>', '', SW_HIDE, ewWaitUntilTerminated, ...), found ${putBackOpens.length}`);
   } else {
     const passed = body.match(putBackCall)[1];
     if (putBackSwitch !== undefined && passed !== putBackSwitch) {
@@ -264,9 +267,24 @@ else {
   }
 }
 for (const m of setupCode.matchAll(/external\s+'([^']*)'/gi)) {
-  if (!/^(?:MoveFileW|DeleteFileW)@kernel32\.dll\b/i.test(m[1])) {
-    problems.push(`${SETUP_FILE}:${lineAt(setupSource.length - setupCode.length + m.index)}: an external other than MoveFileW or DeleteFileW, '${m[1]}', which this check does not read`);
+  if (!/^(?:(?:MoveFileW|DeleteFileW|CreateMutexExW|WaitForSingleObject|ReleaseMutex|CloseHandle|LocalFree)@kernel32|ConvertStringSecurityDescriptorToSecurityDescriptorW@advapi32)\.dll\b/i.test(m[1])) {
+    problems.push(`${SETUP_FILE}:${lineAt(setupSource.length - setupCode.length + m.index)}: an external other than MoveFileW, DeleteFileW and the mutex calls, '${m[1]}', which this check does not read`);
   }
+}
+// The one mutex [Code] makes: the single-instance mutex, in TakeAppMutex.
+const takeAppMutex = setupSource.match(/function\s+TakeAppMutex\s*:\s*Boolean\s*;[\s\S]*?\nbegin([\s\S]*?)\nend;/i);
+// Every call that makes or opens a mutex, Inno Setup's own CreateMutex among them, but the
+// external's declaration.
+const mutexMakes = [...setupCode.matchAll(/\b(?<!function\s+)CreateMutex(?:ExW|W|A)?\s*\(([^;]*?)\)\s*(?:;|then\b|[=<>])/gi)];
+if (!takeAppMutex) problems.push(`${SETUP_FILE}: no TakeAppMutex found`);
+else if (mutexMakes.length !== 1
+  || setupSource.length - setupCode.length + mutexMakes[0].index < takeAppMutex.index
+  || setupSource.length - setupCode.length + mutexMakes[0].index > takeAppMutex.index + takeAppMutex[0].length) {
+  problems.push(`${SETUP_FILE}: expected one call in [Code] that makes a mutex, CreateMutexExW in TakeAppMutex, found ${mutexMakes.length}`);
+} else if (!/^\s*\w+\s*,\s*'\{#AppMutexName\}'\s*,/.test(mutexMakes[0][1])) {
+  problems.push(`${SETUP_FILE}: TakeAppMutex makes a mutex under another name than {#AppMutexName}: ${mutexMakes[0][1]}`);
+} else {
+  console.log(`${SETUP_FILE}:${lineAt(setupSource.length - setupCode.length + mutexMakes[0].index)}: TakeAppMutex makes {#AppMutexName}`);
 }
 const spellings = failedSwitch === undefined ? [] : [...setupCode.matchAll(new RegExp(failedSwitch.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'), 'gi'))];
 if (failedSwitch !== undefined && spellings.length !== 1) {

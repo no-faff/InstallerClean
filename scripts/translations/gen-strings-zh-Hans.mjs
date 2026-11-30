@@ -344,7 +344,7 @@ const MAP = {
   'Cli.PendingRebootBlocked.PendingRenameInCache': `错误：Windows 有一项对 {InstallerFolder} 的更改在等待下次重启（{0}）。/m 和 /d 会被阻止。请重启 Windows，然后再试。`,
   'Cli.MovingFiles': `正在把 {0} 个不需要的{1}移动到 {2}…`,
   'Cli.MovedFiles': `已移动 {0} 个不需要的{1}。`,
-  'Cli.MutexBlocked': `另一个 InstallerClean 进程正持有单实例锁（GUI 或另一次 CLI 运行）。退出代码 75（暂时性）；稍后可安全重试。`,
+  'Cli.MutexBlocked': `Another InstallerClean process holds the single-instance lock (the app's window, another command-line run, or its uninstaller). Exit 75 (transient); safe to retry later.`,
   'Cli.EventLogUnavailable': `注意：事件日志写入失败。请检查应用程序日志的权限或组策略。`,
   'CrashLog.PrivacyHeader': `# crash.log 记录 InstallerClean 未处理的异常。\n# 在提升权限的情况下，框架的异常消息可能包含当前会话中的文件路径\n# （包括 Windows Installer 查询所枚举的其他用户的配置文件）。\n# 更新检查或结果日志上传的网络故障消息，可能包含目标 URL 以及\n# 解析出的 IP 或代理地址。关于无法读取的 Windows Installer 记录的\n# 条目，可能包含 Windows 账户 SID（S-1-5-21-...）以及已安装软件的\n# 产品代码。\n# 把此文件附到公开的错误报告之前，请先删除这三类信息。\n`,
   'Cli.Help.Header': `InstallerClean - 清理 {InstallerFolder}`,
@@ -586,6 +586,7 @@ const MAP = {
   'Cli.ScanLeftInHand.Plural': `This scan couldn't put back into {InstallerFolder} these files an earlier Move or Delete had left in InstallerClean's own folder there: {0}. InstallerClean tries again each time it scans. If a restart and another scan don't put them back, you can move them back into {InstallerFolder} yourself. If Windows says files with the same names are already there, choose Skip these files.`,
   'Cli.PutBackLeftInHand.Singular': `InstallerClean couldn't put back into {InstallerFolder} this file an earlier Move or Delete had left in its own folder there: {0}. It tries again each time it scans. If a restart and another scan don't put it back, you can move it back into {InstallerFolder} yourself. If Windows says a file with the same name is already there, choose Skip this file.`,
   'Cli.PutBackLeftInHand.Plural': `InstallerClean couldn't put back into {InstallerFolder} these files an earlier Move or Delete had left in its own folder there: {0}. It tries again each time it scans. If a restart and another scan don't put them back, you can move them back into {InstallerFolder} yourself. If Windows says files with the same names are already there, choose Skip these files.`,
+  'Cli.PutBackNoTurn': `This run put nothing back: another InstallerClean run was still putting files back into {InstallerFolder} when this one stopped waiting for it.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

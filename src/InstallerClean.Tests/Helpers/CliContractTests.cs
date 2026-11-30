@@ -590,6 +590,12 @@ public class CliContractTests
     [InlineData(new[] { "B" }, 2, false, 2)]
     [InlineData(new[] { "B" }, 1, false, 1)]
     [InlineData(new[] { "B", "C" }, 2, true, 3)]
+    [InlineData(new string[0], 75, false, 75)]
+    [InlineData(new string[0], 75, true, 75)]
+    [InlineData(new[] { "B" }, 75, true, 3)]
+    [InlineData(new[] { "B" }, 75, false, 75)]
+    [InlineData(null, 75, false, 75)]
+    [InlineData(null, 75, true, 75)]
     public void UninstallPutBackExitCode_is_3_only_where_a_file_is_left_and_every_batch_holding_one_has_its_task(
         string[]? batches, int putBack, bool kept, int expected)
     {

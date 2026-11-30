@@ -84,6 +84,8 @@ AppVerName=InstallerClean {#AppVersion}
 ; running from {app}; [Code] holds each file aside before it is written for that
 ; reason (HoldAllAside below). Started by an update, from the window or the
 ; command line, Setup first waits for the app to close (InitializeSetup below).
+; The uninstaller checks it the same way, then holds the mutex itself while it
+; removes the app (TakeAppMutex below).
 AppMutex={#AppMutexName}
 SetupMutex={#SetupMutexName}
 ; Setup does not close programs holding the files it replaces: a running
@@ -755,31 +757,130 @@ begin
   end;
 end;
 
+// The calls the uninstaller makes for the single-instance mutex it holds while it removes
+// the app. A pointer is a UINT_PTR, which Inno Setup sizes for its own process.
+type
+  TSecurityAttributes = record
+    Length: Cardinal;
+    SecurityDescriptor: UINT_PTR;
+    InheritHandle: Cardinal;
+  end;
+
+function ConvertStringSecurityDescriptorToSecurityDescriptorW(Text: String; Revision: Cardinal;
+  var Descriptor: UINT_PTR; Size: UINT_PTR): Boolean;
+  external 'ConvertStringSecurityDescriptorToSecurityDescriptorW@advapi32.dll stdcall';
+function CreateMutexExW(var Attributes: TSecurityAttributes; Name: String; Flags, Access: Cardinal): THandle;
+  external 'CreateMutexExW@kernel32.dll stdcall';
+function WaitForSingleObject(Handle: THandle; Milliseconds: Cardinal): Cardinal;
+  external 'WaitForSingleObject@kernel32.dll stdcall';
+function ReleaseMutex(Handle: THandle): Boolean;
+  external 'ReleaseMutex@kernel32.dll stdcall';
+function CloseHandle(Handle: THandle): Boolean;
+  external 'CloseHandle@kernel32.dll stdcall';
+function LocalFree(Memory: UINT_PTR): UINT_PTR;
+  external 'LocalFree@kernel32.dll stdcall';
+
+const
+  WAIT_OBJECT_0 = 0;
+  WAIT_ABANDONED = $80;
+  WAIT_TIMEOUT = $102;
+  // SYNCHRONIZE and MUTEX_MODIFY_STATE: what waiting on the mutex and letting it go need.
+  MUTEX_WAIT_AND_RELEASE = $00100001;
+  // Every administrator and SYSTEM given full control, as the app's put-back turn
+  // (PutBackTurn) gives them.
+  APP_MUTEX_PERMISSIONS = 'D:(A;;GA;;;BA)(A;;GA;;;SY)';
+
+var
+  // The single-instance mutex while the uninstaller owns it, and 0 otherwise.
+  AppMutexHeld: THandle;
+
+// The uninstaller owns the single-instance mutex from just before the command line's
+// put-back until every file is removed, so that no window, Move or Delete starts meanwhile:
+// a Move or Delete started after the put-back's tasks are kept would make a task that runs
+// the command line the uninstall removes. Inno Setup has just found no copy of the app
+// holding the mutex open (usAppMutexCheck), so anything holding it now started since, and
+// it is waited for, up to 60 seconds. The mutex is made with every administrator and SYSTEM
+// given full control, whichever account the uninstaller runs as, and opened asking only to
+// wait on it and let it go. Answers whether the uninstaller holds it: a task kept for a file
+// left is counted on only where it does.
+function TakeAppMutex: Boolean;
+var
+  Attributes: TSecurityAttributes;
+  Descriptor: UINT_PTR;
+  Handle: THandle;
+  Waited: Cardinal;
+begin
+  Result := False;
+  Descriptor := 0;
+  if not ConvertStringSecurityDescriptorToSecurityDescriptorW(APP_MUTEX_PERMISSIONS, 1, Descriptor, 0) then
+  begin
+    Log(Format('The single-instance mutex''s permissions were not made: %s', [SysErrorMessage(DLLGetLastError)]));
+    Exit;
+  end;
+  Attributes.Length := SizeOf(Attributes);
+  Attributes.SecurityDescriptor := Descriptor;
+  Attributes.InheritHandle := 0;
+  Handle := CreateMutexExW(Attributes, '{#AppMutexName}', 0, MUTEX_WAIT_AND_RELEASE);
+  if Handle = 0 then
+    Log(Format('The single-instance mutex was not made or opened: %s', [SysErrorMessage(DLLGetLastError)]));
+  LocalFree(Descriptor);
+  if Handle = 0 then Exit;
+  Waited := WaitForSingleObject(Handle, 60000);
+  if (Waited = WAIT_OBJECT_0) or (Waited = WAIT_ABANDONED) then
+  begin
+    AppMutexHeld := Handle;
+    Log('The uninstaller holds the single-instance mutex.');
+    Result := True;
+    Exit;
+  end;
+  if Waited = WAIT_TIMEOUT then
+    Log('The single-instance mutex was still held by another InstallerClean process after 60 seconds, so the uninstaller does not hold it.')
+  else
+    Log(Format('The wait for the single-instance mutex failed: %s', [SysErrorMessage(DLLGetLastError)]));
+  CloseHandle(Handle);
+end;
+
+// Lets the single-instance mutex go, where the uninstaller owns it, so that a copy started
+// as the uninstall ends finds it free rather than left by an owner that ended.
+procedure ReleaseAppMutex;
+begin
+  if AppMutexHeld = 0 then Exit;
+  ReleaseMutex(AppMutexHeld);
+  CloseHandle(AppMutexHeld);
+  AppMutexHeld := 0;
+end;
+
 // Before any file is removed, the command line puts back into the Installer folder
 // what a cut-short Move or Delete left in InstallerClean's own folder there. For each
 // file still there it makes the batch's start-up put-back task again to run Windows
 // PowerShell, which needs nothing the uninstall removes, and it deletes the tasks'
-// folder in Task Scheduler where none is left. Its exit code 3, and only that, says
-// files are left and each has a task that puts it back. The uninstall goes on whatever it finds. Where a file
-// is still in that folder afterwards the person is told, and the uninstall log
-// (UninstallLogging) says so either way. Do not rename the switch or the exe:
-// check-setup-held-copies holds this call to the command line's own names.
+// folder in Task Scheduler where none is left, whether or not its put-back ran. Its exit
+// code 3, and only that, says files are left and each has a task that puts it back; 75
+// says its put-back did not run, another put-back holding the turn, and no task is
+// counted on. The uninstall goes on whatever it finds. Where a file is still in that
+// folder afterwards the person is told, and the uninstall log (UninstallLogging) says so
+// either way and holds what the command line printed. Do not rename the switch or the
+// exe: check-setup-held-copies holds this call to the command line's own names.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   CommandLine, Folder, Installer, Batch, Where, Mode, Key, Message: String;
   ResultCode, Left: Integer;
-  Ran, Tasked: Boolean;
+  Ran, Tasked, Held: Boolean;
 begin
   if CurUninstallStep <> usUninstall then Exit;
+
+  Held := TakeAppMutex;
 
   CommandLine := ExpandConstant('{app}\installerclean-cli.exe');
   Ran := False;
   if not FileExists(CommandLine) then
     Log(Format('%s is not there, so nothing was put back.', [CommandLine]))
-  else if Exec(CommandLine, '/uninstall-putback', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+  else if ExecAndLogOutput(CommandLine, '/uninstall-putback', '', SW_HIDE, ewWaitUntilTerminated, ResultCode, nil) then
   begin
     Ran := True;
     Log(Format('%s /uninstall-putback ended with exit code %d.', [CommandLine, ResultCode]));
+    if ResultCode = 75 then
+      Log('Its put-back did not run: another InstallerClean put-back had its turn.');
   end
   else
     Log(Format('%s /uninstall-putback did not start: %s', [CommandLine, SysErrorMessage(ResultCode)]));
@@ -788,8 +889,10 @@ begin
   Folder := Installer + '\InstallerClean-temp';
   Left := FilesLeftInTheTemporaryFolder(Batch);
   // Exit code 3 alone says every file left has a start-up task that puts it back; any
-  // other answer, or none, means no task can be counted on.
-  Tasked := Ran and (ResultCode = 3);
+  // other answer, or none, means no task can be counted on. Without the single-instance
+  // mutex, a Move or Delete running beside the uninstall can leave a file whose task runs
+  // the command line the uninstall removes, so no task is counted on then either.
+  Tasked := Ran and (ResultCode = 3) and Held;
   if Left = 0 then
   begin
     if Ran and (ResultCode <> 0) then
@@ -827,4 +930,19 @@ begin
     Where := Folder + '\' + Batch;
   Message := FmtMessage(CustomMessage(Key), [IntToStr(Left), Where, Installer]);
   SuppressibleMsgBox(Message, mbInformation, MB_OK, IDOK);
+end;
+
+// Every file is removed: the single-instance mutex goes before the closing box, which can
+// wait for a click while a new setup runs.
+<event('CurUninstallStepChanged')>
+procedure ReleaseAppMutexOnceRemoved(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usPostUninstall then ReleaseAppMutex;
+end;
+
+// The uninstaller ends, an uninstall stopped part way included: the single-instance mutex
+// goes, where it still owns it.
+procedure DeinitializeUninstall;
+begin
+  ReleaseAppMutex;
 end;

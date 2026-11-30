@@ -45,16 +45,29 @@ public sealed class PutBackTurnTests
     }
 
     [Fact]
-    public void A_turn_another_thread_has_is_not_had_once_the_wait_runs_out()
+    public void A_turn_another_thread_has_is_not_had_once_the_wait_runs_out_and_is_answered_as_held_elsewhere()
     {
         using var release = new ManualResetEventSlim();
         var holder = Holder(release);
 
-        var turn = new PutBackTurn(_name, TimeSpan.FromMilliseconds(300)).Take(CancellationToken.None);
+        var turn = new PutBackTurn(_name, TimeSpan.FromMilliseconds(300)).Take(CancellationToken.None, out var heldElsewhere);
 
         Assert.Null(turn);
+        Assert.True(heldElsewhere);
         release.Set();
         Assert.True(holder.Join(TimeSpan.FromSeconds(10)));
+    }
+
+    [Fact]
+    public void A_turn_whose_mutex_Windows_will_not_open_is_not_had_and_is_not_answered_as_held_elsewhere()
+    {
+        // A backslash past the namespace's own names no folder Windows has for objects, so
+        // the open and the make are both refused.
+        using var crashLog = TestCrashLog.OwnFolder();
+        var turn = new PutBackTurn(_name + @"\no-such-folder").Take(CancellationToken.None, out var heldElsewhere);
+
+        Assert.Null(turn);
+        Assert.False(heldElsewhere);
     }
 
     [Fact]

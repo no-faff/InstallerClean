@@ -322,6 +322,7 @@ public static class Strings
     public static string Cli_PutBackAdminRightsNeeded => Get("Cli.PutBackAdminRightsNeeded");
     public static string Cli_PutBackLeftInHand_Plural => Get("Cli.PutBackLeftInHand.Plural");
     public static string Cli_PutBackLeftInHand_Singular => Get("Cli.PutBackLeftInHand.Singular");
+    public static string Cli_PutBackNoTurn => Get("Cli.PutBackNoTurn");
     public static string Cli_PutBackPutBack => Get("Cli.PutBackPutBack");
     public static string Cli_PutBackStoppedPartWay => Get("Cli.PutBackStoppedPartWay");
     public static string Cli_PutBackTooManyArguments => Get("Cli.PutBackTooManyArguments");

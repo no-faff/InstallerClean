@@ -165,16 +165,19 @@ internal static class CliExitCode
     /// <summary>
     /// 3: the uninstaller's put-back (<see cref="CliContract.UninstallPutBackSwitch"/>) left
     /// files in the app's own folder inside the Installer folder, and each batch's folder holding
-    /// one has its start-up put-back task, made to run Windows PowerShell. No other run answers
-    /// it, and no failure does, so the uninstaller tells the person a task will put the files
-    /// back only on this code.
+    /// one has its start-up put-back task, made to run Windows PowerShell, the put-back having had
+    /// its turn or not. No other run answers it, and no failure does, so the uninstaller tells
+    /// the person a task will put the files back only on this code.
     /// </summary>
     public const int LeftWithATask = 3;
 
     /// <summary>
     /// 75 (POSIX EX_TEMPFAIL): a temporary condition blocked the run, the
-    /// single-instance mutex was held, or a pending Windows Installer
-    /// transaction blocks cache changes. Distinct from <see cref="Error"/> so a
+    /// single-instance mutex was held, a pending Windows Installer
+    /// transaction blocks cache changes, or the put-back of
+    /// <see cref="CliContract.PutBackSwitch"/> or <see cref="CliContract.UninstallPutBackSwitch"/>
+    /// waited out another put-back's turn (<see cref="Services.InHandRecoveryResult.NoTurn"/>),
+    /// the second answering <see cref="LeftWithATask"/> instead where every file left has its task. Distinct from <see cref="Error"/> so a
     /// retry-on-transient policy can fire here and back off on hard failure.
     /// </summary>
     public const int Transient = 75;
@@ -565,7 +568,8 @@ internal static class CliContract
     /// <see cref="CliExitCode.Partial"/> where it put a file back and left another, and
     /// <see cref="CliExitCode.Error"/> where it left a file and put none back. A file left is
     /// still out of its place, whatever kept it there, so the run fell short of its job and
-    /// the code is never <see cref="CliExitCode.Transient"/>, a run that did no work. The run reads the files left off
+    /// the code is never <see cref="CliExitCode.Transient"/>, a run that did no work: the run
+    /// answers that before it gets here, where its put-back did not have its turn. The run reads the files left off
     /// the folder afterwards, so a file in use, a running batch's included, is counted; the
     /// app's own empty file a batch makes is not, and the run does not name it either. A
     /// put-back that stopped part way counts as having left a file.
@@ -584,7 +588,8 @@ internal static class CliContract
     /// <paramref name="kept"/>:
     /// <list type="bullet">
     /// <item>no batch with a file left: <paramref name="putBack"/>;</item>
-    /// <item>some, every one with its task: <see cref="CliExitCode.LeftWithATask"/>;</item>
+    /// <item>some, every one with its task: <see cref="CliExitCode.LeftWithATask"/>, whether or
+    /// not the put-back had its turn;</item>
     /// <item>otherwise <paramref name="putBack"/>, and <see cref="CliExitCode.Error"/> where that
     /// is <see cref="CliExitCode.Ok"/>, so a file left never answers as nothing left.</item>
     /// </list>

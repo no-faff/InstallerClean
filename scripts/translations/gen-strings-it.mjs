@@ -365,7 +365,7 @@ const MAP = {
   'Cli.PendingRebootBlocked.PendingRenameInCache': `Errore: Windows ha una modifica a {InstallerFolder} in attesa del prossimo riavvio ({0}). /m e /d sono bloccati. Riavvia Windows, poi riprova.`,
   'Cli.MovingFiles': `Spostamento di {0} {1} non necessari in {2}...`,
   'Cli.MovedFiles': `Spostati {0} {1} non necessari.`,
-  'Cli.MutexBlocked': `Un altro processo InstallerClean mantiene il blocco a istanza singola (la GUI o un'altra esecuzione della CLI). Codice di uscita 75 (transitorio); è sicuro riprovare più tardi.`,
+  'Cli.MutexBlocked': `Another InstallerClean process holds the single-instance lock (the app's window, another command-line run, or its uninstaller). Exit 75 (transient); safe to retry later.`,
   'Cli.EventLogUnavailable': `Nota: scrittura nel registro eventi non riuscita. Controlla i permessi del registro Applicazione o i Criteri di gruppo.`,
   'CrashLog.PrivacyHeader': `# crash.log raccoglie le eccezioni non gestite di InstallerClean.\n# Con privilegi elevati, i messaggi di eccezione del framework possono\n# includere percorsi di file della sessione in corso (compresi i\n# profili di altri utenti enumerati dalle query di Windows Installer).\n# I messaggi di errore di rete del controllo aggiornamenti o dell'invio\n# del registro dei risultati possono includere l'URL di destinazione e\n# l'indirizzo IP o proxy risolto. Le voci sui record di Windows\n# Installer illeggibili possono includere un SID di account Windows\n# (S-1-5-21-...) e i codici prodotto del software installato.\n# Rimuovi tutte e tre le categorie di dati prima di allegare questo\n# file a una segnalazione di bug pubblica.\n`,
   'Cli.Help.Header': `InstallerClean - pulizia di {InstallerFolder}`,
@@ -607,6 +607,7 @@ const MAP = {
   'Cli.ScanLeftInHand.Plural': `This scan couldn't put back into {InstallerFolder} these files an earlier Move or Delete had left in InstallerClean's own folder there: {0}. InstallerClean tries again each time it scans. If a restart and another scan don't put them back, you can move them back into {InstallerFolder} yourself. If Windows says files with the same names are already there, choose Skip these files.`,
   'Cli.PutBackLeftInHand.Singular': `InstallerClean couldn't put back into {InstallerFolder} this file an earlier Move or Delete had left in its own folder there: {0}. It tries again each time it scans. If a restart and another scan don't put it back, you can move it back into {InstallerFolder} yourself. If Windows says a file with the same name is already there, choose Skip this file.`,
   'Cli.PutBackLeftInHand.Plural': `InstallerClean couldn't put back into {InstallerFolder} these files an earlier Move or Delete had left in its own folder there: {0}. It tries again each time it scans. If a restart and another scan don't put them back, you can move them back into {InstallerFolder} yourself. If Windows says files with the same names are already there, choose Skip these files.`,
+  'Cli.PutBackNoTurn': `This run put nothing back: another InstallerClean run was still putting files back into {InstallerFolder} when this one stopped waiting for it.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

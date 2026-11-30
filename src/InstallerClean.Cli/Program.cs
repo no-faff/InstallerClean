@@ -969,6 +969,10 @@ internal static class Program
     /// <see cref="CliContract.PutBackExitCode"/>, or <see cref="ExitCancelled"/> on Ctrl+C,
     /// with whatever was put back by then staying back and printed.
     ///
+    /// A PUT-BACK THAT DID NOT HAVE ITS TURN (<see cref="InHandRecoveryResult.NoTurn"/>) did
+    /// nothing while another put-back had the files in hand: the run says so in one line,
+    /// reads nothing, writes no entry and answers <see cref="ExitTransient"/>.
+    ///
     /// WHAT IT SAYS IT LEFT IS READ OFF THE FOLDER AFTERWARDS (<see cref="AsTheFolderStands"/>),
     /// so a file still out of its place never lets the run exit
     /// <see cref="CliExitCode.Ok"/>.
@@ -1009,6 +1013,15 @@ internal static class Program
             return ExitCancelled;
         }
 
+        if (result.NoTurn)
+        {
+            // Another put-back has the files in hand, so the folder is not read: what it holds
+            // now says nothing of what that put-back leaves.
+            Console.WriteLine(Strings.Cli_PutBackNoTurn);
+            NoteEventLogUnavailable();
+            return ExitTransient;
+        }
+
         result = AsTheFolderStands(result, hand, installerFolder);
         foreach (var line in PutBackReport.PutBackRunLines(result)) Console.WriteLine(line);
         NoteEventLogUnavailable();
@@ -1019,7 +1032,10 @@ internal static class Program
     /// The <see cref="CliContract.UninstallPutBackSwitch"/> run: the put-back of
     /// <see cref="RunPutBack"/>, then the tasks kept for what it left
     /// (<see cref="IPutBackTasks.KeepForUninstall"/>), and the exit code
-    /// <see cref="CliContract.UninstallPutBackExitCode"/> gives.
+    /// <see cref="CliContract.UninstallPutBackExitCode"/> gives. A put-back that did not have its
+    /// turn still has its tasks kept: every batch whose folder still holds a file when it is
+    /// read keeps a task that needs nothing the uninstall removes, whatever the put-back holding
+    /// the turn then does with it.
     /// </summary>
     internal static int RunUninstallPutBack(IInHandRecovery recovery, IInHandFolder hand, IPutBackTasks tasks, string installerFolder)
     {
