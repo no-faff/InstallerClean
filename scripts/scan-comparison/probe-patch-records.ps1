@@ -542,7 +542,7 @@ function Show-HiveHolders([string]$sid) {
         foreach ($session in $own) {
             $logonId = $session.Dependent.LogonId
             $detail = Get-CimInstance -ClassName Win32_LogonSession -Filter "LogonId='$logonId'"
-            Say "        LogonId $logonId, LogonType $($detail.LogonType), started $($detail.StartTime), AuthenticationPackage $($detail.AuthenticationPackage)"
+            Say "        LogonId $logonId (hex $('{0:x}' -f [int64]$logonId)), LogonType $($detail.LogonType), started $($detail.StartTime), AuthenticationPackage $($detail.AuthenticationPackage)"
         }
     }
     catch { Say "    The account's logon sessions were not read: $($_.Exception.Message)" }
@@ -551,6 +551,14 @@ function Show-HiveHolders([string]$sid) {
         try {
             $out = & $exe -accepteula -nobanner -a $sid 2>&1 | Out-String
             Say "    Handles whose name holds $sid (handle64 -a), exit code ${LASTEXITCODE}:"
+            foreach ($line in ($out.Trim() -split "`r?`n")) { Say "        $line" }
+        }
+        catch { Say "    Handle was not run: $($_.Exception.Message)" }
+        # A logon session stays while any process holds a handle to a token of it, and a
+        # token handle is named by the account and the session.
+        try {
+            $out = & $exe -accepteula -nobanner -a -u $otherAccountName 2>&1 | Out-String
+            Say "    Handles whose name holds $otherAccountName (handle64 -a -u), exit code ${LASTEXITCODE}:"
             foreach ($line in ($out.Trim() -split "`r?`n")) { Say "        $line" }
         }
         catch { Say "    Handle was not run: $($_.Exception.Message)" }
