@@ -198,6 +198,7 @@ $otherAccountName = 'icprobe'
 $fast = 'MSIFASTINSTALL=1'
 $script:procmonExe = ''
 $script:handleExe = $null
+$script:policyNotClean = 0
 
 if ((Test-Path -LiteralPath $result) -and -not $TeardownOnly) {
     Rename-Item -LiteralPath $result -NewName ('patch-records.earlier-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.txt')
@@ -451,16 +452,18 @@ function Invoke-TaskAsSystem([string]$what, [string]$execute, [string]$argument)
 # how many logon sessions the account has once the process has ended. Windows Installer treats
 # the account's token here as a non-administrator's, and with the machine policy DisableMsi at 1
 # it refuses a program no administrator has assigned to the machine (exit code 1625). The
-# policy is set to 0 for the run and put back as it was, its key removed where the run made it.
+# policy key is journalled, the value is set to 0 for the run, and the key is put back as the
+# journal holds it, with a CLEAN or NOT CLEAN line; $script:policyNotClean counts the failures.
+$policyLocation = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Installer'
 function Invoke-MsiexecAs([string]$what, [string]$msiArgs, [string]$account, [string]$password) {
     $log = Join-Path $logs (($what -replace '[^A-Za-z0-9]+', '-') + '.log')
     $credential = [pscredential]::new($account, (ConvertTo-SecureString $password -AsPlainText -Force))
     $result = -1
-    $policyKeyExisted = Test-Location 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Installer'
-    $policy = $hklm.CreateSubKey('SOFTWARE\Policies\Microsoft\Windows\Installer')
-    $policyBefore = $policy.GetValue('DisableMsi', $null, 'DoNotExpandEnvironmentNames')
-    $policy.SetValue('DisableMsi', 0, 'DWord')
+    Say "The policy value DisableMsi before the run of ${what}: $(Show-Value $policyLocation 'DisableMsi')"
+    $entry = Start-Change "the DisableMsi policy set to 0 for $what" $policyLocation 'tree'
     try {
+        $policy = $hklm.CreateSubKey('SOFTWARE\Policies\Microsoft\Windows\Installer')
+        try { $policy.SetValue('DisableMsi', 0, 'DWord') } finally { $policy.Dispose() }
         $process = Start-Process -FilePath $msiexec -ArgumentList "$msiArgs /qn /norestart /l*v `"$log`"" -Credential $credential -LoadUserProfile -WorkingDirectory (Join-Path $env:SystemRoot 'System32') -WindowStyle Hidden -PassThru
         if ($process.WaitForExit(300000)) { $result = $process.ExitCode; Say "msiexec as $account, ${what}: exit code $result" }
         else {
@@ -470,9 +473,9 @@ function Invoke-MsiexecAs([string]$what, [string]$msiArgs, [string]$account, [st
     }
     catch { Say "msiexec as $account, ${what}: was not started: $($_.Exception.Message)" }
     finally {
-        if ($null -eq $policyBefore) { $policy.DeleteValue('DisableMsi', $false) } else { $policy.SetValue('DisableMsi', $policyBefore, 'DWord') }
-        $policy.Dispose()
-        if (-not $policyKeyExisted) { $hklm.DeleteSubKey('SOFTWARE\Policies\Microsoft\Windows\Installer', $false) }
+        $line = Undo-Change $entry
+        Say "    $line"
+        if ($line -like 'NOT CLEAN*') { $script:policyNotClean++ }
     }
     $sid = Get-OtherAccountSid
     if ($sid) {
@@ -791,6 +794,7 @@ function Invoke-Teardown {
     $running = @(Get-Process -Name 'Procmon*' -ErrorAction SilentlyContinue)
     if ($running.Count) { $notClean++; Say "NOT CLEAN: Process Monitor is still running ($(($running | ForEach-Object { "$($_.Name) $($_.Id)" }) -join ', '))." }
     else { Say 'CLEAN: Process Monitor is not running.' }
+    $notClean += $script:policyNotClean
     Say "TEARDOWN: $(if ($notClean) { "NOT CLEAN, $notClean lines above say what is left" } else { 'CLEAN' })"
     return $notClean
 }
