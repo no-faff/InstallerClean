@@ -146,7 +146,7 @@ public sealed class InHandRecoveryTests : IDisposable
     }
 
     [Fact]
-    public void A_file_in_use_in_the_folder_of_a_running_batch_is_left_without_a_count_a_name_or_an_entry()
+    public void A_file_in_use_in_the_folder_of_a_running_batch_is_left_with_no_count_or_name_and_one_crash_log_line()
     {
         _hand.Batch(BatchA, ("a.msi", 5)).HoldAnswers("a.msi", HoldOutcome.InUse).BatchRunning(BatchA);
 
@@ -156,8 +156,44 @@ public sealed class InHandRecoveryTests : IDisposable
         Assert.Equal(0, result.LeftRefused + result.LeftNameTaken + result.LeftInUse);
         Assert.Empty(result.LeftForALaterScan);
         Assert.Equal(["open", "hold a.msi", "held? " + BatchA, "close"], _hand.Steps);
-        Assert.Equal(string.Empty, TestCrashLog.Text());
         Assert.Empty(EventLogRecorder.Entries);
+        var entry = Assert.Single(TestCrashLog.Entries());
+        Assert.Contains(InHandFolders.FolderName + @"\" + BatchA, entry, StringComparison.Ordinal);
+        Assert.Contains("'a.msi'", entry, StringComparison.Ordinal);
+        Assert.Contains("held open", entry, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Each_real_file_in_use_in_the_folder_of_a_running_batch_has_a_crash_log_line_and_the_probe_none()
+    {
+        var probe = InHandFolders.NewProbeName();
+        _hand.Batch(BatchA, ("a.msi", 5), ("b.msp", 5), (probe, 0))
+            .HoldAnswers("a.msi", HoldOutcome.InUse).HoldAnswers("b.msp", HoldOutcome.InUse)
+            .HoldAnswers(probe, HoldOutcome.InUse).BatchRunning(BatchA);
+
+        var result = Recover();
+
+        Assert.Equal(0, result.LeftRefused + result.LeftNameTaken + result.LeftInUse);
+        Assert.Empty(result.LeftForALaterScan);
+        var entries = TestCrashLog.Entries();
+        Assert.Equal(2, entries.Count);
+        Assert.Contains(entries, entry => entry.Contains("'a.msi'", StringComparison.Ordinal));
+        Assert.Contains(entries, entry => entry.Contains("'b.msp'", StringComparison.Ordinal));
+        Assert.DoesNotContain(entries, entry => entry.Contains(probe, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_apps_own_empty_file_in_use_in_the_folder_of_a_running_batch_is_left_unnamed_everywhere()
+    {
+        var probe = InHandFolders.NewProbeName();
+        _hand.Batch(BatchA, (probe, 0)).HoldAnswers(probe, HoldOutcome.InUse).BatchRunning(BatchA);
+
+        var result = Recover();
+
+        Assert.Equal(0, result.LeftRefused + result.LeftNameTaken + result.LeftInUse);
+        Assert.Empty(result.LeftForALaterScan);
+        Assert.Equal(["open", "hold " + probe, "held? " + BatchA, "close"], _hand.Steps);
+        Assert.Equal(string.Empty, TestCrashLog.Text());
     }
 
     [Fact]

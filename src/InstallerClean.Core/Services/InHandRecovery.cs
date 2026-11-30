@@ -60,7 +60,8 @@ public interface IInHandRecovery
 /// <param name="LeftInUse">
 /// Files left because something has them open, where no running batch holds their batch's
 /// folder (<see cref="ILeftInHand.BatchFolderHeld"/>). A file in use in the folder of a batch
-/// that is running is that batch's, out of its place for a moment, and is in no count.
+/// that is running is that batch's, out of its place for a moment, and is in no count; it is
+/// named in the crash log.
 /// </param>
 public sealed record InHandRecoveryResult(
     IReadOnlyList<string> PutBack,
@@ -127,10 +128,10 @@ public sealed class InHandRecoveryCancelledException(InHandRecoveryResult soFar)
 /// <see cref="BatchRun.PauseBeforeTheSecondTry"/> has passed since the last file was found in
 /// use, as a batch's second try waits. Where a running batch holds its batch's folder
 /// (<see cref="ILeftInHand.BatchFolderHeld"/>), the file is that batch's, out of its place
-/// for a moment, and is not counted or touched. Otherwise it is held again: a file now free
-/// is put back as any other, and one still in use is left, named and written down like a
-/// file whose put-back Windows refused, because something other than a batch has a file
-/// Windows Installer may need open out of its place.
+/// for a moment, and is not counted, put back or listed, and is named in the crash log.
+/// Otherwise it is held again: a file now free is put back as any other, and one still in
+/// use is left, named and written down like a file whose put-back Windows refused, because
+/// something other than a batch has a file Windows Installer may need open out of its place.
 ///
 /// EVERY PUT-BACK TAKES ONE TURN FOR THE WHOLE OF ITS RUN (<see cref="IPutBackTurn"/>), the
 /// window's, the command line's and their scans' alike, so no put-back finds a file in use
@@ -251,7 +252,16 @@ internal sealed class InHandRecovery : IInHandRecovery
             var running = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
             foreach (var file in inUse)
                 if (!running.ContainsKey(file.Batch)) running[file.Batch] = left.BatchFolderHeld(file.Batch);
-            inUse.RemoveAll(file => running[file.Batch]);
+            inUse.RemoveAll(file =>
+            {
+                if (!running[file.Batch]) return false;
+                // Named in the crash log: the file is in no count and on no list, so this
+                // line is the only trace of it. The app's own empty file is never named.
+                if (!file.IsProbe)
+                    CrashLog.TryWrite(new IOException(
+                        $"A file in '{InHandFolders.FolderName}\\{file.Batch}' inside the Installer folder, '{file.Name}', is in use and its folder is held open, which reads as a batch still running, so it is left where it is."));
+                return true;
+            });
             if (inUse.Count > 0)
             {
                 var wait = BatchRun.PauseBeforeTheSecondTry - Durations.Since(lastInUseAt);
