@@ -565,13 +565,23 @@ function Show-HiveHolders([string]$sid) {
             foreach ($line in ($out.Trim() -split "`r?`n")) { Say "        $line" }
         }
         catch { Say "    Handle was not run: $($_.Exception.Message)" }
+        # A process that has ended keeps its token, and so its logon session, while any process
+        # still holds a handle to it, so the handles onto msiexec processes are listed as well.
+        try {
+            $out = & $exe -accepteula -nobanner -a msiexec 2>&1 | Out-String
+            Say "    Handles whose name holds msiexec (handle64 -a), exit code ${LASTEXITCODE}:"
+            foreach ($line in ($out.Trim() -split "`r?`n")) { Say "        $line" }
+        }
+        catch { Say "    Handle was not run: $($_.Exception.Message)" }
     }
 }
-# Lets go of the logon sessions a second account's scheduled tasks left behind. A session
-# stays, and with it the account's loaded profile, while a process holds a token of it, and
-# the Task Scheduler's service host holds one for each task it ran as the account. Where the
-# only service in the process holding them is the Task Scheduler, on a CI runner, the process
-# is ended and the service started again; anywhere else the holders are named and left alone.
+# Lets go of the logon sessions a second account's scheduled tasks leave behind. A session
+# stays, and with it the account's loaded profile, while a process holds a token of it. On a CI
+# runner a service host other than lsass.exe holds a token of the account's sessions, and the
+# service it hosts is PcaSvc, the Program Compatibility Assistant service. Where that is the
+# only service in the holding process, the service is stopped by name, with no process ended.
+# A holder hosting any other service is named and left running, and nothing is stopped outside
+# a CI runner.
 function Stop-LogonSessionHolders {
     $exe = Resolve-Handle
     if (-not $exe) { Say 'The holders of the account''s logon sessions were not looked for: Handle is not there.'; return }
@@ -585,25 +595,17 @@ function Stop-LogonSessionHolders {
         foreach ($id in @($holders.Keys)) {
             $services = @(Get-CimInstance -ClassName Win32_Service -Filter "ProcessId=$id" | ForEach-Object Name)
             Say "$($holders[$id]) $id holds a token of the account's logon sessions, and hosts the services: $(if ($services) { $services -join ', ' } else { 'none' })."
-            if ($env:GITHUB_ACTIONS -ne 'true') { Say '    It is left running: a process is ended only on a CI runner.'; continue }
-            if ($holders[$id] -ne 'svchost.exe' -or $services.Count -ne 1 -or $services[0] -ne 'Schedule') {
-                Say '    It is left running: only a service host whose one service is the Task Scheduler is ended.'
+            if ($env:GITHUB_ACTIONS -ne 'true') { Say '    It is left running: a service is stopped only on a CI runner.'; continue }
+            if ($holders[$id] -ne 'svchost.exe' -or $services.Count -ne 1 -or $services[0] -ne 'PcaSvc') {
+                Say '    It is left running: only a service host whose one service is PcaSvc has that service stopped.'
                 continue
             }
-            try { Stop-Process -Id $id -Force -ErrorAction Stop; Say "    The Task Scheduler's service host $id is ended." }
-            catch { Say "    The Task Scheduler's service host $id was not ended: $($_.Exception.Message)"; continue }
-            # The service starts again by itself in time; later steps register tasks, so it is
-            # started now. It is up again once it runs in a process other than the one ended, which
-            # is not read from its status alone: the status can read Running for a moment after
-            # its host has gone.
-            $clock = [Diagnostics.Stopwatch]::StartNew()
-            $now = $null
-            do {
-                Start-Sleep -Seconds 1
-                $now = Get-CimInstance -ClassName Win32_Service -Filter "Name='Schedule'"
-                if ($now.State -eq 'Stopped') { try { Start-Service -Name Schedule -ErrorAction Stop } catch { } }
-            } while (-not ($now.State -eq 'Running' -and $now.ProcessId -ne 0 -and $now.ProcessId -ne $id) -and $clock.Elapsed.TotalSeconds -lt 60)
-            Say "    The Task Scheduler service is $($now.State) in process $($now.ProcessId) $([int]$clock.Elapsed.TotalSeconds) s after."
+            try {
+                Stop-Service -Name PcaSvc -Force -ErrorAction Stop
+                $now = Get-Service -Name PcaSvc
+                Say "    PcaSvc is $($now.Status)."
+            }
+            catch { Say "    PcaSvc was not stopped: $($_.Exception.Message)" }
         }
     }
     catch { Say "The holders of the account's logon sessions were not let go: $($_.Exception.Message)" }
@@ -641,6 +643,7 @@ function Wait-HiveUnloaded([string]$sid, [int]$seconds) {
     Stop-LogonSessionHolders
     $waited = & $wait
     if (-not (& $isLoaded)) { Say "The hive HKU\$sid left $waited s after the logon sessions' holders were let go."; return $false }
+    Show-HiveHolders $sid
     foreach ($name in "${sid}_Classes", $sid) {
         $out = & reg.exe unload "HKU\$name" 2>&1
         Say "reg unload HKU\${name}: exit code $LASTEXITCODE ($(($out | Out-String).Trim()))"
