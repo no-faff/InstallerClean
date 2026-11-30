@@ -6,7 +6,9 @@ namespace InstallerClean.Tests.Services.Integration;
 /// <summary>
 /// <see cref="InstanceLock"/> against real named mutexes. Each test names a fresh
 /// <c>Local\</c> mutex, never <see cref="InstanceLock.Name"/>, so a copy of InstallerClean
-/// running on the machine neither fails a test nor is kept out by one.
+/// running on the machine neither fails a test nor is kept out by one. They run elevated, as
+/// the suite runs: a second lock on a name opens the mutex the first made, which allows only
+/// administrators and SYSTEM, and a refused open would read as held whatever the first did.
 /// </summary>
 public class InstanceLockTests
 {

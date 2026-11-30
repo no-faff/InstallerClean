@@ -460,7 +460,7 @@ internal sealed class PutBackTurn(string name = PutBackTurn.Name, TimeSpan? wait
         Mutex? mutex = null;
         try
         {
-            mutex = Open(name);
+            mutex = SharedMutex.Open(name);
             var (index, result) = HandleWait.Any(
                 [mutex.SafeWaitHandle, cancellationToken.WaitHandle.SafeWaitHandle], _wait);
             if (index == 0 && result is HandleWaitResult.Signalled or HandleWaitResult.Abandoned)
@@ -474,44 +474,6 @@ internal sealed class PutBackTurn(string name = PutBackTurn.Name, TimeSpan? wait
         mutex?.Dispose();
         cancellationToken.ThrowIfCancellationRequested();
         return null;
-    }
-
-    /// <summary>
-    /// The mutex <paramref name="mutexName"/> names, opened asking only to wait on it and
-    /// let it go, or made where it is not there, with every administrator and SYSTEM
-    /// allowed both: the start-up task makes it as SYSTEM and the window, as an
-    /// administrator, has to take it, and a mutex made with a process's default
-    /// permissions gives the other account no more than reading it.
-    /// </summary>
-    private static Mutex Open(string mutexName)
-    {
-        while (true)
-        {
-            try
-            {
-                return Mutex.OpenExisting(mutexName,
-                    System.Security.AccessControl.MutexRights.Synchronize | System.Security.AccessControl.MutexRights.Modify);
-            }
-            catch (WaitHandleCannotBeOpenedException)
-            {
-            }
-
-            var security = new System.Security.AccessControl.MutexSecurity();
-            foreach (var account in new[]
-                     {
-                         System.Security.Principal.WellKnownSidType.BuiltinAdministratorsSid,
-                         System.Security.Principal.WellKnownSidType.LocalSystemSid,
-                     })
-                security.AddAccessRule(new System.Security.AccessControl.MutexAccessRule(
-                    new System.Security.Principal.SecurityIdentifier(account, null),
-                    System.Security.AccessControl.MutexRights.FullControl,
-                    System.Security.AccessControl.AccessControlType.Allow));
-            var made = new Mutex(false, mutexName, out var createdNew, security);
-            if (createdNew) return made;
-            // Made by another process between the open and the make, and so opened here with
-            // whatever the make asked for: opened again as the first.
-            made.Dispose();
-        }
     }
 
     private sealed class Held(Mutex mutex) : IDisposable

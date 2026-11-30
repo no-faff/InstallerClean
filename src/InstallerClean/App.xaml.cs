@@ -329,9 +329,11 @@ public partial class App : Application
         // in OnExit. A process that ends without releasing it hands it to
         // the next instance, which InstanceLock counts as taken.
         //
-        // Before the handlers below are hooked too, so it carries its own catch, as the
-        // administrator check does: where Windows will not open the mutex, the app shows
-        // the dialog saying it failed to start, with the crash log, and closes.
+        // A mutex Windows refuses this process to open reads as held (InstanceLock), as one
+        // another copy holds. Before the handlers below are hooked too, so it carries its own
+        // catch, as the administrator check does: where the mutex fails to open for any other
+        // reason, or the wait fails, the app shows the dialog saying it failed to start, with
+        // the crash log, and closes.
         bool tookInstanceLock;
         try
         {

@@ -786,8 +786,8 @@ const
   WAIT_TIMEOUT = $102;
   // SYNCHRONIZE and MUTEX_MODIFY_STATE: what waiting on the mutex and letting it go need.
   MUTEX_WAIT_AND_RELEASE = $00100001;
-  // Every administrator and SYSTEM given full control, as the app's put-back turn
-  // (PutBackTurn) gives them.
+  // Every administrator and SYSTEM given full control, as the app makes the same mutex
+  // (SharedMutex, from InstanceLock); the two change together.
   APP_MUTEX_PERMISSIONS = 'D:(A;;GA;;;BA)(A;;GA;;;SY)';
 
 var

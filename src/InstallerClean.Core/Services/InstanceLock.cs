@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using InstallerClean.Helpers;
 
 namespace InstallerClean.Services;
@@ -11,8 +12,9 @@ namespace InstallerClean.Services;
 /// </summary>
 /// <remarks>
 /// A mutex is owned by the thread that took it and only that thread can release it, so
-/// each caller takes and releases it on one thread. Opening it throws where Windows refuses
-/// the name, and the throw reaches the caller.
+/// each caller takes and releases it on one thread. A mutex Windows refuses this process to
+/// open or make reads as held (see the constructor); any other failure to open it, or a
+/// failed wait, throws, and the throw reaches the caller.
 /// </remarks>
 internal sealed class InstanceLock : IDisposable
 {
@@ -23,13 +25,39 @@ internal sealed class InstanceLock : IDisposable
     /// </summary>
     public const string Name = @"Global\InstallerClean_SingleInstance";
 
-    private readonly Mutex _mutex;
+    private readonly string _name;
+
+    // Null while Windows refuses this process the open.
+    private Mutex? _mutex;
 
     /// <summary>Opens the mutex <see cref="Name"/> names, without taking it.</summary>
     public InstanceLock() : this(Name) { }
 
-    /// <summary>Opens the mutex <paramref name="name"/> names, without taking it.</summary>
-    internal InstanceLock(string name) => _mutex = new Mutex(initiallyOwned: false, name);
+    /// <summary>
+    /// Opens the mutex <paramref name="name"/> names, without taking it, made where it is not
+    /// there so that an administrator and SYSTEM can each take it (<see cref="SharedMutex"/>).
+    /// A mutex whose permissions refuse this process the open, as a copy that makes it with
+    /// its own default permissions running as SYSTEM leaves it for an administrator, is one
+    /// another process has open, and reads as held until it can be opened. A refused make reads
+    /// the same way; every caller runs as an administrator or SYSTEM, which may make it.
+    /// </summary>
+    internal InstanceLock(string name)
+    {
+        _name = name;
+        _mutex = TryOpen(name);
+    }
+
+    private static Mutex? TryOpen(string name)
+    {
+        try
+        {
+            return SharedMutex.Open(name);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>Whether this lock holds the mutex.</summary>
     public bool IsHeld { get; private set; }
@@ -50,18 +78,38 @@ internal sealed class InstanceLock : IDisposable
     public bool TryTake(TimeSpan wait)
     {
         if (IsHeld) return true;
+        var forever = wait == Timeout.InfiniteTimeSpan;
+        if (wait < TimeSpan.Zero && !forever)
+            throw new ArgumentOutOfRangeException(nameof(wait), wait, "A wait is never negative, other than Timeout.InfiniteTimeSpan.");
+
+        // A mutex this process may not open is opened again at once, then every quarter second
+        // for as long as the wait lasts: it goes once every process holding it has closed it,
+        // and the next open makes it.
+        var waited = Stopwatch.StartNew();
+        _mutex ??= TryOpen(_name);
+        while (_mutex is null)
+        {
+            var left = forever ? RefusedOpenInterval : wait - waited.Elapsed;
+            if (left <= TimeSpan.Zero) return false;
+            Thread.Sleep(left < RefusedOpenInterval ? left : RefusedOpenInterval);
+            _mutex = TryOpen(_name);
+        }
 
         // Abandoned: its last owner ended without releasing it, and Windows hands it to this
         // thread.
-        IsHeld = HandleWait.One(_mutex.SafeWaitHandle, wait) is not HandleWaitResult.TimedOut;
+        var rest = forever ? wait : wait - waited.Elapsed;
+        IsHeld = HandleWait.One(_mutex.SafeWaitHandle, forever || rest > TimeSpan.Zero ? rest : TimeSpan.Zero)
+            is not HandleWaitResult.TimedOut;
         return IsHeld;
     }
+
+    private static readonly TimeSpan RefusedOpenInterval = Durations.FromMilliseconds(250);
 
     /// <summary>Releases the mutex where this lock holds it, and answers whether it did.</summary>
     public bool Release()
     {
         if (!IsHeld) return false;
-        _mutex.ReleaseMutex();
+        _mutex!.ReleaseMutex();
         IsHeld = false;
         return true;
     }
@@ -70,5 +118,5 @@ internal sealed class InstanceLock : IDisposable
     /// Closes the handle. Closing it does not release a mutex this lock holds: that stays
     /// owned by the thread that took it until the thread ends, so release it first.
     /// </summary>
-    public void Dispose() => _mutex.Dispose();
+    public void Dispose() => _mutex?.Dispose();
 }
