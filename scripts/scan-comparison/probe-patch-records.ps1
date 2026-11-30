@@ -448,11 +448,18 @@ function Invoke-TaskAsSystem([string]$what, [string]$execute, [string]$argument)
 # account's profile loaded: a per-user install needs the profile while msiexec runs, and the
 # logon session ends with the process. Answers msiexec's exit code, or -1 where it was not
 # started or had not ended after 300 s, and says whether the account's hive has left HKU and
-# how many logon sessions the account has once the process has ended.
+# how many logon sessions the account has once the process has ended. Windows Installer treats
+# the account's token here as a non-administrator's, and with the machine policy DisableMsi at 1
+# it refuses a program no administrator has assigned to the machine (exit code 1625). The
+# policy is set to 0 for the run and put back as it was, its key removed where the run made it.
 function Invoke-MsiexecAs([string]$what, [string]$msiArgs, [string]$account, [string]$password) {
     $log = Join-Path $logs (($what -replace '[^A-Za-z0-9]+', '-') + '.log')
     $credential = [pscredential]::new($account, (ConvertTo-SecureString $password -AsPlainText -Force))
     $result = -1
+    $policyKeyExisted = Test-Location 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Installer'
+    $policy = $hklm.CreateSubKey('SOFTWARE\Policies\Microsoft\Windows\Installer')
+    $policyBefore = $policy.GetValue('DisableMsi', $null, 'DoNotExpandEnvironmentNames')
+    $policy.SetValue('DisableMsi', 0, 'DWord')
     try {
         $process = Start-Process -FilePath $msiexec -ArgumentList "$msiArgs /qn /norestart /l*v `"$log`"" -Credential $credential -LoadUserProfile -WorkingDirectory (Join-Path $env:SystemRoot 'System32') -WindowStyle Hidden -PassThru
         if ($process.WaitForExit(300000)) { $result = $process.ExitCode; Say "msiexec as $account, ${what}: exit code $result" }
@@ -462,6 +469,11 @@ function Invoke-MsiexecAs([string]$what, [string]$msiArgs, [string]$account, [st
         }
     }
     catch { Say "msiexec as $account, ${what}: was not started: $($_.Exception.Message)" }
+    finally {
+        if ($null -eq $policyBefore) { $policy.DeleteValue('DisableMsi', $false) } else { $policy.SetValue('DisableMsi', $policyBefore, 'DWord') }
+        $policy.Dispose()
+        if (-not $policyKeyExisted) { $hklm.DeleteSubKey('SOFTWARE\Policies\Microsoft\Windows\Installer', $false) }
+    }
     $sid = Get-OtherAccountSid
     if ($sid) {
         $clock = [Diagnostics.Stopwatch]::StartNew()
