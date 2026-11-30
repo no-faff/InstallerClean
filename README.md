@@ -386,7 +386,7 @@ No ads. The only other connections are a version check when the app starts (one 
 ## What it doesn't do
 
 - WinSxS (`C:\Windows\WinSxS`) is a different folder with different rules. For that one, run `Dism /Online /Cleanup-Image /StartComponentCleanup` from an elevated prompt.
-- No background service, no scheduled task, no auto-clean. The app runs when you launch it.
+- No background service and no auto-clean. The app runs when you launch it. The one scheduled task it makes lasts only while a Move or Delete could leave a file out of its place: if the Move or Delete is cut short, the task puts the file back at the next start-up, and it goes once nothing is left to put back, or after 30 days.
 - It doesn't change your installed programs or the Windows Installer database, only reads them. It writes two things to the registry: the one-time event-source registration the command-line tool needs so its runs can appear in the Windows Event Log, and a value recording that the PC has had its first run, so the anonymous report is only ever offered once.
 - It makes two kinds of connection off its own bat: a quick check of GitHub's releases page for a newer version when you run it, which you can switch off in About, and an anonymous report from a PC's first finished run (numbers about the run, nothing that names you or your files), unless you untick its box. Everything else only happens when you tell it to: links to the GitHub docs and a donate page, which open in your browser if you click them.
 - No toolbars, no bundled software, no adware.
