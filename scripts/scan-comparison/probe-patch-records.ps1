@@ -15,7 +15,7 @@
 #    Windows Installer records that as a managed installation, PG is read as one; the result
 #    says which registry keys it made either way.
 #  - PM, per machine.
-#  - PO, with -SecondAccount: per user, installed and patched by a scheduled task run as a
+#  - PO, with -SecondAccount: per user, installed and patched by msiexec started as a
 #    local administrator account the script creates, and read once that account's registry
 #    hive is no longer loaded. PO's records in HKLM are also copied under an account that
 #    does not exist, which has no hive, and read there.
@@ -422,15 +422,14 @@ function Assert-Msiexec([string]$what, [string[]]$msiArgs) {
     $code = Invoke-Msiexec $what $msiArgs
     if ($code -ne 0) { throw "msiexec, $what, exited $code; its log is in $logs." }
 }
-# One program run as another account, from a scheduled task, waited on until it ends. Answers
-# the task's result, or -1 where it had not ended after 300 s. SYSTEM takes no password. Every
-# task's name starts as $taskPrefix does, and the task is removed once it has ended.
+# One program run as SYSTEM, from a scheduled task, waited on until it ends. Answers the task's
+# result, or -1 where it had not ended after 300 s. Every task's name starts as $taskPrefix does,
+# and the task is removed once it has ended.
 $taskPrefix = 'InstallerClean patch records, '
-function Invoke-TaskAs([string]$what, [string]$execute, [string]$argument, [string]$account, [string]$password) {
+function Invoke-TaskAsSystem([string]$what, [string]$execute, [string]$argument) {
     $taskName = $taskPrefix + ($what -replace '[^A-Za-z0-9 ]+', '')
     $action = New-ScheduledTaskAction -Execute $execute -Argument $argument
-    if ($password) { $null = Register-ScheduledTask -TaskName $taskName -Action $action -User $account -Password $password -RunLevel Highest -Force }
-    else { $null = Register-ScheduledTask -TaskName $taskName -Action $action -User $account -RunLevel Highest -Force }
+    $null = Register-ScheduledTask -TaskName $taskName -Action $action -User 'SYSTEM' -RunLevel Highest -Force
     try {
         Start-ScheduledTask -TaskName $taskName
         # 267011 is the task's result before its first run and 267009 its result while it runs.
@@ -445,12 +444,32 @@ function Invoke-TaskAs([string]$what, [string]$execute, [string]$argument, [stri
     finally { Unregister-ScheduledTask -TaskName $taskName -Confirm:$false }
     if ($ended) { return $taskResult } else { return -1 }
 }
-# One msiexec run as another account. Answers what Invoke-TaskAs answers.
+# One msiexec run as another account, started through the Secondary Logon service with the
+# account's profile loaded: a per-user install needs the profile while msiexec runs, and the
+# logon session ends with the process. Answers msiexec's exit code, or -1 where it was not
+# started or had not ended after 300 s, and says whether the account's hive has left HKU and
+# how many logon sessions the account has once the process has ended.
 function Invoke-MsiexecAs([string]$what, [string]$msiArgs, [string]$account, [string]$password) {
     $log = Join-Path $logs (($what -replace '[^A-Za-z0-9]+', '-') + '.log')
-    $taskResult = Invoke-TaskAs $what $msiexec "$msiArgs /qn /norestart /l*v `"$log`"" $account $password
-    Say "msiexec as $account, ${what}: $(if ($taskResult -ne -1) { "exit code $taskResult" } else { 'had not ended after 300 s' })"
-    return $taskResult
+    $credential = [pscredential]::new($account, (ConvertTo-SecureString $password -AsPlainText -Force))
+    $result = -1
+    try {
+        $process = Start-Process -FilePath $msiexec -ArgumentList "$msiArgs /qn /norestart /l*v `"$log`"" -Credential $credential -LoadUserProfile -WorkingDirectory (Join-Path $env:SystemRoot 'System32') -WindowStyle Hidden -PassThru
+        if ($process.WaitForExit(300000)) { $result = $process.ExitCode; Say "msiexec as $account, ${what}: exit code $result" }
+        else {
+            Say "msiexec as $account, ${what}: had not ended after 300 s"
+            try { $process.Kill() } catch { }
+        }
+    }
+    catch { Say "msiexec as $account, ${what}: was not started: $($_.Exception.Message)" }
+    $sid = Get-OtherAccountSid
+    if ($sid) {
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        while (($hku.GetSubKeyNames() -contains $sid) -and $clock.Elapsed.TotalSeconds -lt 10) { Start-Sleep -Milliseconds 500 }
+        $sessions = @(Get-CimInstance -ClassName Win32_LoggedOnUser | Where-Object { $_.Antecedent.Name -eq $otherAccountName -and $_.Antecedent.Domain -eq $env:COMPUTERNAME }).Count
+        Say "    $([Math]::Round($clock.Elapsed.TotalSeconds, 1)) s after that run the hive HKU\$sid is $(if ($hku.GetSubKeyNames() -contains $sid) { 'still loaded' } else { 'not loaded' }) and the account has $sessions logon sessions."
+    }
+    return $result
 }
 
 # ---- What the programs can leave behind, read by what is there.
@@ -575,7 +594,7 @@ function Show-HiveHolders([string]$sid) {
         catch { Say "    Handle was not run: $($_.Exception.Message)" }
     }
 }
-# Lets go of the logon sessions a second account's scheduled tasks leave behind. A session
+# Lets go of the logon sessions a second account's msiexec runs leave behind. A session
 # stays, and with it the account's loaded profile, while a process holds a token of it. On a CI
 # runner a service host other than lsass.exe holds a token of the account's sessions, and the
 # service it hosts is PcaSvc, the Program Compatibility Assistant service. Where that is the
@@ -621,8 +640,8 @@ function Wait-HiveUnloaded([string]$sid, [int]$seconds) {
         [int]$clock.Elapsed.TotalSeconds
     }
     $waited = & $wait
-    if (-not (& $isLoaded)) { Say "The hive HKU\$sid left by itself, $waited s after the account's last task ended."; return $false }
-    Say "The hive HKU\$sid was still loaded $waited s after the account's last task ended."
+    if (-not (& $isLoaded)) { Say "The hive HKU\$sid left by itself, $waited s after the account's last msiexec ended."; return $false }
+    Say "The hive HKU\$sid was still loaded $waited s after the account's last msiexec ended."
     Show-HiveHolders $sid
     $service = Get-Service -Name msiserver
     if ($service.Status -ne 'Stopped') {
@@ -856,7 +875,7 @@ function Read-AsSystem($installation) {
     $spec = "$($installation.Code);$($installation.Sid);$($installation.Context);$((Get-PatchCodes $installation.Tag) -join ',')"
     $file = Join-Path $OutDir 'asked-as-system.json'
     Remove-Item -LiteralPath $file -ErrorAction SilentlyContinue
-    $taskResult = Invoke-TaskAs 'ask as SYSTEM' $pwshExe "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -OutDir `"$OutDir`" -Ask `"$spec`" -AskOut `"$file`"" 'SYSTEM' ''
+    $taskResult = Invoke-TaskAsSystem 'ask as SYSTEM' $pwshExe "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -OutDir `"$OutDir`" -Ask `"$spec`" -AskOut `"$file`""
     if ($taskResult -ne 0 -or -not (Test-Path -LiteralPath $file)) { throw "The task that asks about $($installation.Tag) as SYSTEM ended with $taskResult and wrote $(if (Test-Path -LiteralPath $file) { 'its answers' } else { 'no answers' })." }
     return Format-Answers (Get-Content -LiteralPath $file -Raw | ConvertFrom-Json -AsHashtable)
 }
