@@ -339,6 +339,7 @@ public static class Strings
     public static string Cli_ScanLeftInHand_Plural => Get("Cli.ScanLeftInHand.Plural");
     public static string Cli_ScanLeftInHand_Singular => Get("Cli.ScanLeftInHand.Singular");
     public static string Cli_ScanPutBack => Get("Cli.ScanPutBack");
+    public static string Cli_ScanPutBackNoTurn => Get("Cli.ScanPutBackNoTurn");
     public static string Cli_ScanSignal_AccessRefused => Get("Cli.ScanSignal.AccessRefused");
     public static string Cli_ScanSignal_Busy => Get("Cli.ScanSignal.Busy");
     public static string Cli_ScanSignal_ClockSetBack => Get("Cli.ScanSignal.ClockSetBack");
@@ -368,6 +369,7 @@ public static class Strings
     public static string Cli_UpdatePrompt => Get("Cli.UpdatePrompt");
     public static string Cli_UpdateRunningInstead => Get("Cli.UpdateRunningInstead");
     public static string Cli_UpdateRunningNewer => Get("Cli.UpdateRunningNewer");
+    public static string Cli_WaitingForAPutBack => Get("Cli.WaitingForAPutBack");
     public static string Cli_WaitingForInstaller => Get("Cli.WaitingForInstaller");
     public static string Completion_AllClean => Get("Completion.AllClean");
     public static string Completion_DonateAsk => Get("Completion.DonateAsk");
@@ -566,6 +568,7 @@ public static class Strings
     public static string Status_ScanningCache => Get("Status.ScanningCache");
     public static string Status_StartingScan => Get("Status.StartingScan");
     public static string Status_StopWaitingLeavesAlone => Get("Status.StopWaitingLeavesAlone");
+    public static string Status_WaitingForAPutBack => Get("Status.WaitingForAPutBack");
     public static string Status_WaitingForDrive => Get("Status.WaitingForDrive");
     public static string Status_WaitingForInstaller => Get("Status.WaitingForInstaller");
     public static string Status_WaitingForPath => Get("Status.WaitingForPath");
@@ -583,6 +586,7 @@ public static class Strings
     public static string Summary_OrphanedToCleanUp_Singular => Get("Summary.OrphanedToCleanUp.Singular");
     public static string Summary_OrphanedWindow => Get("Summary.OrphanedWindow");
     public static string Summary_PutBack => Get("Summary.PutBack");
+    public static string Summary_PutBackNoTurn => Get("Summary.PutBackNoTurn");
     public static string Summary_RegisteredStillUsed_Plural => Get("Summary.RegisteredStillUsed.Plural");
     public static string Summary_RegisteredStillUsed_Singular => Get("Summary.RegisteredStillUsed.Singular");
     public static string Summary_RegisteredWindow_Missing_Plural => Get("Summary.RegisteredWindow.Missing.Plural");

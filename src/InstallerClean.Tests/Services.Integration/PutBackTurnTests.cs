@@ -120,6 +120,121 @@ public sealed class PutBackTurnTests
     }
 
     [Fact]
+    public void A_wait_that_runs_out_tells_its_caller_it_is_waiting_and_then_that_it_has_stopped()
+    {
+        using var release = new ManualResetEventSlim();
+        var holder = Holder(release);
+        var told = new List<bool>();
+
+        var turn = new PutBackTurn(_name, TimeSpan.FromMilliseconds(700), TimeSpan.FromMilliseconds(150))
+            .Take(CancellationToken.None, out var heldElsewhere, told.Add);
+
+        Assert.Null(turn);
+        Assert.True(heldElsewhere);
+        Assert.Equal([true, false], told);
+        release.Set();
+        Assert.True(holder.Join(TimeSpan.FromSeconds(10)));
+    }
+
+    [Fact]
+    public void A_turn_that_comes_before_the_wait_is_told_of_is_had_without_a_word_to_the_caller()
+    {
+        using var release = new ManualResetEventSlim();
+        var holder = Holder(release);
+        var told = new List<bool>();
+
+        // Taken and let go on the one thread, as a turn is.
+        var waiting = Task.Run(() =>
+        {
+            var turn = new PutBackTurn(_name, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(5))
+                .Take(CancellationToken.None, out _, told.Add);
+            turn?.Dispose();
+            return turn is not null;
+        });
+        Thread.Sleep(200);
+        release.Set();
+
+        Assert.True(waiting.GetAwaiter().GetResult());
+        Assert.Empty(told);
+        Assert.True(holder.Join(TimeSpan.FromSeconds(10)));
+    }
+
+    [Fact]
+    public void A_turn_that_comes_after_the_wait_is_told_of_is_had_and_the_caller_is_told_it_has_stopped_waiting()
+    {
+        using var release = new ManualResetEventSlim();
+        var holder = Holder(release);
+        var told = new List<bool>();
+        using var toldWaiting = new ManualResetEventSlim();
+
+        var waiting = Task.Run(() =>
+        {
+            var turn = new PutBackTurn(_name, TimeSpan.FromSeconds(10), TimeSpan.FromMilliseconds(100))
+                .Take(CancellationToken.None, out _, isWaiting =>
+                {
+                    lock (told) told.Add(isWaiting);
+                    if (isWaiting) toldWaiting.Set();
+                });
+            turn?.Dispose();
+            return turn is not null;
+        });
+        Assert.True(toldWaiting.Wait(TimeSpan.FromSeconds(10)), "The caller was never told of the wait.");
+        release.Set();
+
+        Assert.True(waiting.GetAwaiter().GetResult());
+        Assert.Equal([true, false], told);
+        Assert.True(holder.Join(TimeSpan.FromSeconds(10)));
+    }
+
+    [Fact]
+    public void A_cancel_during_a_wait_the_caller_was_told_of_tells_it_the_wait_has_stopped()
+    {
+        using var release = new ManualResetEventSlim();
+        var holder = Holder(release);
+        using var cancel = new CancellationTokenSource();
+        var told = new List<bool>();
+
+        Assert.ThrowsAny<OperationCanceledException>(
+            () => new PutBackTurn(_name, TimeSpan.FromSeconds(30), TimeSpan.FromMilliseconds(100))
+                .Take(cancel.Token, out _, isWaiting =>
+                {
+                    told.Add(isWaiting);
+                    if (isWaiting) cancel.Cancel();
+                }));
+
+        Assert.Equal([true, false], told);
+        release.Set();
+        Assert.True(holder.Join(TimeSpan.FromSeconds(10)));
+    }
+
+    [Fact]
+    public void A_caller_that_throws_when_told_costs_the_turn_nothing()
+    {
+        using var crashLog = TestCrashLog.OwnFolder();
+        using var release = new ManualResetEventSlim();
+        var holder = Holder(release);
+        using var toldWaiting = new ManualResetEventSlim();
+
+        var waiting = Task.Run(() =>
+        {
+            var turn = new PutBackTurn(_name, TimeSpan.FromSeconds(10), TimeSpan.FromMilliseconds(100))
+                .Take(CancellationToken.None, out _, isWaiting =>
+                {
+                    if (isWaiting) toldWaiting.Set();
+                    throw new IOException("the console is closed");
+                });
+            turn?.Dispose();
+            return turn is not null;
+        });
+        Assert.True(toldWaiting.Wait(TimeSpan.FromSeconds(10)), "The caller was never told of the wait.");
+        release.Set();
+
+        Assert.True(waiting.GetAwaiter().GetResult());
+        Assert.True(holder.Join(TimeSpan.FromSeconds(10)));
+        Assert.Contains("the console is closed", TestCrashLog.Text(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_name_something_else_has_taken_is_a_turn_not_had_and_throws_nothing()
     {
         using var squatter = new EventWaitHandle(false, EventResetMode.ManualReset, _name);

@@ -775,6 +775,56 @@ public class FileSystemScanServiceAgeCheckTests
     }
 
     [Fact]
+    public async Task A_put_back_waiting_for_its_turn_is_reported_as_a_wait_with_no_stop_and_then_as_ended()
+    {
+        var times = new ScriptedFileTimes();
+        times.Reads($@"{Folder}\old.msi", Old, Old, Old);
+        var progress = new RecordedProgress();
+
+        await Scan(new[] { $@"{Folder}\old.msi" }, times,
+            recovery: new ScriptedRecovery(InHandRecoveryResult.None, new FixedClock(Now)) { Waits = true },
+            progress: progress);
+
+        var waits = progress.Updates.Where(u => u.IsPutBackWait).ToList();
+        Assert.Equal(2, waits.Count);
+        Assert.Same(waits[0], progress.Updates[0]);
+        Assert.Same(waits[1], progress.Updates[1]);
+        Assert.All(waits, u => Assert.True(u.IsWait));
+        Assert.All(waits, u => Assert.False(u.IsMilestone));
+        Assert.All(waits, u => Assert.Null(u.Wait));
+        Assert.Equal(InstallerClean.Resources.Strings.Status_WaitingForAPutBack, waits[0].Message);
+        Assert.Equal(string.Empty, waits[1].Message);
+    }
+
+    [Fact]
+    public async Task A_scan_whose_put_back_never_waited_reports_no_wait()
+    {
+        var times = new ScriptedFileTimes();
+        times.Reads($@"{Folder}\old.msi", Old, Old, Old);
+        var progress = new RecordedProgress();
+
+        await Scan(new[] { $@"{Folder}\old.msi" }, times,
+            recovery: new ScriptedRecovery(InHandRecoveryResult.None, new FixedClock(Now)), progress: progress);
+
+        Assert.DoesNotContain(progress.Updates, u => u.IsPutBackWait);
+    }
+
+    [Fact]
+    public async Task A_scan_whose_put_back_did_not_have_its_turn_says_so_to_the_host_and_goes_on()
+    {
+        var noTurn = InHandRecoveryResult.None with { NoTurn = true };
+        var times = new ScriptedFileTimes();
+        times.Reads($@"{Folder}\old.msi", Old, Old, Old);
+        var progress = new RecordedProgress();
+
+        var result = await Scan(new[] { $@"{Folder}\old.msi" }, times,
+            recovery: new ScriptedRecovery(noTurn, new FixedClock(Now)), progress: progress);
+
+        Assert.Same(noTurn, Assert.Single(progress.Updates, u => u.PutBack is not null).PutBack);
+        Assert.NotNull(result);
+    }
+
+    [Fact]
     public async Task The_scan_waits_after_a_put_back_and_only_then_reads_its_clock()
     {
         var clock = new FixedClock(Now);
@@ -972,8 +1022,18 @@ internal sealed class ScriptedRecovery(InHandRecoveryResult result, FixedClock c
     /// <summary>Where set, what each call throws.</summary>
     public Exception? Throws { get; init; }
 
-    public Task<InHandRecoveryResult> RecoverAsync(string installerFolder, CancellationToken cancellationToken)
+    /// <summary>Where set, each call tells its caller that it is waiting and then that it has stopped.</summary>
+    public bool Waits { get; init; }
+
+    public Task<InHandRecoveryResult> RecoverAsync(
+        string installerFolder, CancellationToken cancellationToken, Action<bool>? waiting = null)
     {
+        if (Waits)
+        {
+            waiting?.Invoke(true);
+            waiting?.Invoke(false);
+        }
+
         ClockAndPreciseReadsAtEachCall.Add((clock.Reads, clock.PreciseReadsBeforeTheFirstRead));
         Folders.Add(installerFolder);
         return Throws is null ? Task.FromResult(result) : Task.FromException<InHandRecoveryResult>(Throws);

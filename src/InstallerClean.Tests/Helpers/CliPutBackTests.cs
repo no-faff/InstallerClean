@@ -24,7 +24,8 @@ public class CliPutBackTests
     {
         public List<string> Asked { get; } = [];
 
-        public Task<InHandRecoveryResult> RecoverAsync(string installerFolder, CancellationToken cancellationToken)
+        public Task<InHandRecoveryResult> RecoverAsync(
+            string installerFolder, CancellationToken cancellationToken, Action<bool>? waiting = null)
         {
             Asked.Add(installerFolder);
             return Task.FromResult(answer());

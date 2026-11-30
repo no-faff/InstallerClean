@@ -8,7 +8,8 @@ namespace InstallerClean.Helpers;
 /// an earlier Move or Delete had left in the app's own folder inside the Installer folder
 /// (<see cref="IInHandRecovery"/>): those it put back and those it left for a later scan to
 /// try again. One line for each of the two that has a file, each naming its files, on the
-/// command line and in the window. Empty where a list is empty.
+/// command line and in the window. Empty where a list is empty. A scan that did not have its
+/// turn (<see cref="InHandRecoveryResult.NoTurn"/>) has one line saying so, and no file is named.
 ///
 /// THE LINE FOR THE FILES LEFT NAMES NO CAUSE: a later scan tries again with every file
 /// left, whether its name was taken, Windows refused the open or the rename, or something
@@ -24,6 +25,7 @@ internal static class PutBackReport
     /// <summary>The command line's lines for what <paramref name="putBack"/> did, in order, each one there is.</summary>
     internal static IEnumerable<string> CommandLines(InHandRecoveryResult putBack)
     {
+        if (putBack.NoTurn) yield return Strings.Cli_ScanPutBackNoTurn;
         if (putBack.PutBack.Count > 0) yield return CommandLine(putBack);
         if (putBack.LeftForALaterScan.Count > 0)
         {
@@ -66,6 +68,13 @@ internal static class PutBackReport
         return string.Format(DisplayHelpers.Pluralise(shown.Count, Strings.Summary_LeftInHand_Singular,
             Strings.Summary_LeftInHand_Plural, "Summary.LeftInHand"), string.Join(", ", shown));
     }
+
+    /// <summary>
+    /// The window's line for a scan that did not have its turn (<see cref="InHandRecoveryResult.NoTurn"/>)
+    /// and went ahead without it. Empty for any other result.
+    /// </summary>
+    internal static string WindowNoTurnLine(InHandRecoveryResult left) =>
+        left.NoTurn ? Strings.Summary_PutBackNoTurn : string.Empty;
 
     /// <summary>
     /// The files at <paramref name="paths"/>, each where it lies, spelt as a person reads it

@@ -318,14 +318,15 @@ public partial class ScanViewModel : ObservableObject
     /// <summary>
     /// What the scan running now left where it lies, from its report before anything else
     /// (<see cref="ScanProgressUpdate.PutBack"/>). Null until it reports; a scan that left
-    /// nothing reports nothing about it.
+    /// nothing, and had its turn, reports nothing about it.
     /// </summary>
     private InHandRecoveryResult? _leftByThisScan;
 
     /// <summary>
     /// What the last scan put back and left in the app's own folder, as it reported it, or
     /// null where it reported nothing: it put back and left nothing, or ended before its
-    /// put-back, or did not have its turn (<see cref="IPutBackTurn"/>) and so reported nothing.
+    /// put-back. A scan that did not have its turn (<see cref="IPutBackTurn"/>) reports a
+    /// result saying so (<see cref="InHandRecoveryResult.NoTurn"/>) with no file in it.
     /// A file the scan found in use in the folder of a running batch is in neither. Set to null as each scan
     /// begins, so it is the scan's own whatever that scan then came to.
     /// </summary>
@@ -514,6 +515,7 @@ public partial class ScanViewModel : ObservableObject
             {
                 TakePutBackLine(),
                 Volatile.Read(ref _leftByThisScan) is { } left ? PutBackReport.WindowLeftLines(left) : string.Empty,
+                Volatile.Read(ref _leftByThisScan) is { } noTurn ? PutBackReport.WindowNoTurnLine(noTurn) : string.Empty,
             }.Where(line => line.Length > 0));
 
             PendingRebootResult = pendingRebootResult;

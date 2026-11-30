@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using InstallerClean.Helpers;
 using InstallerClean.Interop.Native;
 using InstallerClean.Resources;
@@ -27,8 +28,14 @@ public interface IInHandRecovery
     ///
     /// A CALLER THAT GOES ON TO JUDGE FILES BY THEIR TIMES WAITS FIRST, where anything was
     /// put back (<see cref="InHandPause.AfterAPutBack"/>).
+    ///
+    /// <paramref name="waiting"/> is called with true once the put-back has waited about a
+    /// second for another put-back's turn, and with false when it stops waiting, whether
+    /// it then has the turn, gives up or is cancelled. It is called on the thread that
+    /// waits, and a call that throws costs the put-back nothing.
     /// </summary>
-    Task<InHandRecoveryResult> RecoverAsync(string installerFolder, CancellationToken cancellationToken);
+    Task<InHandRecoveryResult> RecoverAsync(
+        string installerFolder, CancellationToken cancellationToken, Action<bool>? waiting = null);
 }
 
 /// <summary>What one run of <see cref="IInHandRecovery.RecoverAsync"/> did.</summary>
@@ -92,8 +99,11 @@ public sealed record InHandRecoveryResult(
     /// <summary>Never null: an absent list reads as no file left for a later scan.</summary>
     public IReadOnlyList<string> LeftForALaterScan { get; init; } = LeftForALaterScan ?? Array.Empty<string>();
 
-    /// <summary>Whether the scan put back or left any file, which its host is then told (<see cref="Models.ScanProgressUpdate.PutBack"/>).</summary>
-    public bool SaysAnything => PutBack.Count > 0 || LeftForALaterScan.Count > 0;
+    /// <summary>
+    /// Whether the scan put back or left any file, or did not have its turn, which its host is
+    /// then told (<see cref="Models.ScanProgressUpdate.PutBack"/>).
+    /// </summary>
+    public bool SaysAnything => PutBack.Count > 0 || LeftForALaterScan.Count > 0 || NoTurn;
 }
 
 /// <summary>The run a put-back is part of.</summary>
@@ -177,10 +187,11 @@ internal sealed class InHandRecovery : IInHandRecovery
 
     // Off the caller's thread: the window scans from its dispatcher, and this opens
     // folders and reads files.
-    public Task<InHandRecoveryResult> RecoverAsync(string installerFolder, CancellationToken cancellationToken) =>
+    public Task<InHandRecoveryResult> RecoverAsync(
+        string installerFolder, CancellationToken cancellationToken, Action<bool>? waiting = null) =>
         Task.Run(() =>
         {
-            var result = Recover(installerFolder, cancellationToken);
+            var result = Recover(installerFolder, cancellationToken, waiting);
             // After the put-back, which removes each batch's folder it empties: a task whose
             // batch's folder is then gone has nothing left to put back. A failure here never
             // costs the caller what was put back.
@@ -195,7 +206,8 @@ internal sealed class InHandRecovery : IInHandRecovery
             return result;
         }, cancellationToken);
 
-    private InHandRecoveryResult Recover(string installerFolder, CancellationToken cancellationToken)
+    private InHandRecoveryResult Recover(
+        string installerFolder, CancellationToken cancellationToken, Action<bool>? waiting = null)
     {
         var putBack = new List<string>();
         var forALaterScan = new List<string>();
@@ -214,7 +226,7 @@ internal sealed class InHandRecovery : IInHandRecovery
             // the put-back before this one left it, and only where there is a folder to read.
             // Without it, the put-back that has it, or the next, puts these files back.
             if (_isGone(PathText.Combine(installerFolder, InHandFolders.FolderName))) return InHandRecoveryResult.None;
-            turn = _turn.Take(cancellationToken, out var heldElsewhere);
+            turn = _turn.Take(cancellationToken, out var heldElsewhere, waiting);
             if (turn is null)
             {
                 // Where the turn would not open or be waited on, nothing shows another
@@ -436,16 +448,23 @@ internal interface IPutBackTurn
     /// opened or waited on at all. Let go on the thread that took it. Throws
     /// <see cref="OperationCanceledException"/> where <paramref name="cancellationToken"/> is
     /// cancelled first.
+    ///
+    /// <paramref name="waiting"/> is called with true once the wait has gone on for a moment
+    /// with the turn still held, and with false when the wait ends however it ends; it is not
+    /// called for a turn had at once or soon. A call that throws is written to the crash log
+    /// and costs the turn nothing.
     /// </summary>
-    IDisposable? Take(CancellationToken cancellationToken, out bool heldElsewhere);
+    IDisposable? Take(CancellationToken cancellationToken, out bool heldElsewhere, Action<bool>? waiting = null);
 }
 
 /// <summary>
 /// The app's <see cref="IPutBackTurn"/>: the mutex <paramref name="name"/> names, waited for
 /// up to <paramref name="wait"/> or until the wait is cancelled. A mutex whose last owner
-/// ended without letting it go is taken.
+/// ended without letting it go is taken. A caller that asks to be told is told once the wait
+/// has gone on for <paramref name="showWaitingAfter"/>.
 /// </summary>
-internal sealed class PutBackTurn(string name = PutBackTurn.Name, TimeSpan? wait = null) : IPutBackTurn
+internal sealed class PutBackTurn(
+    string name = PutBackTurn.Name, TimeSpan? wait = null, TimeSpan? showWaitingAfter = null) : IPutBackTurn
 {
     /// <summary>
     /// The mutex's name. Every copy, older and newer, that keeps a turn takes this one name,
@@ -459,20 +478,42 @@ internal sealed class PutBackTurn(string name = PutBackTurn.Name, TimeSpan? wait
     /// </summary>
     internal static readonly TimeSpan Wait = Durations.FromSeconds(60);
 
+    /// <summary>
+    /// How long a wait goes on before the caller is told of it, the time a wait on a source
+    /// folder takes to be shown (<see cref="DeclaredProductCheck"/>): a turn that comes
+    /// within it is had without a line on screen.
+    /// </summary>
+    internal static readonly TimeSpan ShowWaitingAfter = Durations.FromSeconds(1);
+
     private readonly TimeSpan _wait = wait ?? Wait;
+    private readonly TimeSpan _showWaitingAfter = showWaitingAfter ?? ShowWaitingAfter;
 
     /// <summary><see cref="Take(CancellationToken, out bool)"/>, for a caller that does not ask why.</summary>
     public IDisposable? Take(CancellationToken cancellationToken) => Take(cancellationToken, out _);
 
-    public IDisposable? Take(CancellationToken cancellationToken, out bool heldElsewhere)
+    public IDisposable? Take(CancellationToken cancellationToken, out bool heldElsewhere, Action<bool>? waiting = null)
     {
         heldElsewhere = false;
         Mutex? mutex = null;
         try
         {
             mutex = SharedMutex.Open(name);
-            var (index, result) = HandleWait.Any(
-                [mutex.SafeWaitHandle, cancellationToken.WaitHandle.SafeWaitHandle], _wait);
+            SafeHandle[] handles = [mutex.SafeWaitHandle, cancellationToken.WaitHandle.SafeWaitHandle];
+            var first = waiting is null || _wait <= _showWaitingAfter ? _wait : _showWaitingAfter;
+            var (index, result) = HandleWait.Any(handles, first);
+            if (result == HandleWaitResult.TimedOut && first < _wait)
+            {
+                Tell(waiting, true);
+                try
+                {
+                    (index, result) = HandleWait.Any(handles, _wait - first);
+                }
+                finally
+                {
+                    Tell(waiting, false);
+                }
+            }
+
             if (index == 0 && result is HandleWaitResult.Signalled or HandleWaitResult.Abandoned)
                 return new Held(mutex);
             heldElsewhere = result == HandleWaitResult.TimedOut;
@@ -484,6 +525,19 @@ internal sealed class PutBackTurn(string name = PutBackTurn.Name, TimeSpan? wait
         mutex?.Dispose();
         cancellationToken.ThrowIfCancellationRequested();
         return null;
+    }
+
+    /// <summary>Calls <paramref name="waiting"/> with <paramref name="isWaiting"/>; a call that throws is written to the crash log.</summary>
+    private static void Tell(Action<bool>? waiting, bool isWaiting)
+    {
+        try
+        {
+            waiting?.Invoke(isWaiting);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            CrashLog.TryWrite(ex);
+        }
     }
 
     private sealed class Held(Mutex mutex) : IDisposable

@@ -97,6 +97,40 @@ public class CliScanNoticeOrderTests
         Assert.DoesNotContain(Opening(Strings.Cli_ScanPutBack), run.Stdout, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("/s")]
+    [InlineData("/d")]
+    public async Task A_scan_that_waited_for_another_put_backs_turn_prints_one_line_saying_so_after_the_scanning_line(string arg)
+    {
+        var run = await Run(arg, EveryNotice(), waits: true);
+
+        var lines = run.Stdout.Split(Environment.NewLine);
+        Assert.Equal(Strings.Cli_ScanningInstaller, lines[0]);
+        Assert.Equal(Strings.Cli_WaitingForAPutBack, lines[1]);
+        Assert.Single(lines, l => l == Strings.Cli_WaitingForAPutBack);
+    }
+
+    [Fact]
+    public async Task A_scan_that_never_waited_prints_no_waiting_line()
+    {
+        var run = await Run("/s", EveryNotice());
+
+        Assert.DoesNotContain(Strings.Cli_WaitingForAPutBack, run.Stdout, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("/s")]
+    [InlineData("/d")]
+    public async Task A_scan_whose_put_back_did_not_have_its_turn_says_so_in_the_line_after_the_scanning_line(string arg)
+    {
+        var run = await Run(arg, EveryNotice(), recovery: InHandRecoveryResult.None with { NoTurn = true });
+
+        var lines = run.Stdout.Split(Environment.NewLine);
+        Assert.Equal(Strings.Cli_ScanningInstaller, lines[0]);
+        Assert.Equal(Strings.Cli_ScanPutBackNoTurn, lines[1]);
+        Assert.Single(lines, l => l == Strings.Cli_ScanPutBackNoTurn);
+    }
+
     [Fact]
     public async Task A_scan_that_put_nothing_back_prints_no_such_line()
     {
@@ -375,14 +409,22 @@ public class CliScanNoticeOrderTests
     /// <param name="putBack">Where given, the files the scan reports as put back before it does anything else.</param>
     /// <param name="scanFails">Where given, what the scan ends in after that report.</param>
     /// <param name="recovery">Where given, the whole of what the scan reports it put back and left, in place of <paramref name="putBack"/>.</param>
+    /// <param name="waits">Where true, the scan first reports that it waits for another put-back's turn, and that it has stopped.</param>
     private static async Task<RunResult> Run(
         string arg, ScanResult result, StringWriter? console = null,
-        string[]? putBack = null, Exception? scanFails = null, InHandRecoveryResult? recovery = null)
+        string[]? putBack = null, Exception? scanFails = null, InHandRecoveryResult? recovery = null,
+        bool waits = false)
     {
         var scan = Substitute.For<IFileSystemScanService>();
         scan.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
             .Returns(call =>
             {
+                if (waits)
+                {
+                    call.Arg<IProgress<ScanProgressUpdate>?>()?.Report(ScanProgressUpdate.WaitingForAPutBack(true));
+                    call.Arg<IProgress<ScanProgressUpdate>?>()?.Report(ScanProgressUpdate.WaitingForAPutBack(false));
+                }
+
                 var reported = recovery ?? (putBack is null ? null : new InHandRecoveryResult(putBack));
                 if (reported is not null)
                     call.Arg<IProgress<ScanProgressUpdate>?>()?.Report(ScanProgressUpdate.ForPutBack(reported));

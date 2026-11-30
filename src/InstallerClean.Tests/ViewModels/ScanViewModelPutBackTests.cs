@@ -94,6 +94,18 @@ public class ScanViewModelPutBackTests
     }
 
     [Fact]
+    public async Task A_scan_that_did_not_have_its_turn_says_so_with_its_result()
+    {
+        ScanReports(InHandRecoveryResult.None with { NoTurn = true });
+        var vm = NewViewModel();
+
+        await RescanAsync(vm);
+
+        Assert.True(vm.HasPutBack);
+        Assert.Equal(Strings.Summary_PutBackNoTurn, vm.PutBackText);
+    }
+
+    [Fact]
     public async Task The_line_goes_with_the_next_result_that_put_nothing_back()
     {
         ScanPutsBack([A], Result);
@@ -228,6 +240,24 @@ public class ScanViewModelPutBackTests
         await RescanAsync(vm);
 
         Assert.False(vm.HasPutBack);
+    }
+
+    [Fact]
+    public async Task A_scan_that_did_not_have_its_turn_and_then_fails_leaves_the_line_out_of_its_message()
+    {
+        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                call.Arg<IProgress<ScanProgressUpdate>?>()!.Report(
+                    ScanProgressUpdate.ForPutBack(InHandRecoveryResult.None with { NoTurn = true }));
+                return Task.FromException<ScanResult>(
+                    new LocalisedInvalidOperationException("The scan stopped.", "Nothing was removed."));
+            });
+        var vm = NewViewModel();
+
+        await RescanAsync(vm);
+
+        Assert.DoesNotContain(Strings.Summary_PutBackNoTurn, vm.LastScanError, StringComparison.Ordinal);
     }
 
     [Fact]

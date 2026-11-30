@@ -202,10 +202,14 @@ public sealed class FileSystemScanService : IFileSystemScanService
         // the clock was read would be kept for this scan. Put back before it, and with
         // the wait made below after a put-back, the file is walked and judged as any
         // other is.
+        //
+        // A put-back waiting for another's turn tells its host as the wait goes on past a
+        // moment and as it ends (ScanProgressUpdate.IsPutBackWait).
         var putBack = _recovery is null
             ? InHandRecoveryResult.None
             : await _recovery.RecoverAsync(
-                    _installerFolderOverride ?? InstallerCacheHelpers.InstallerFolder, cancellationToken)
+                    _installerFolderOverride ?? InstallerCacheHelpers.InstallerFolder, cancellationToken,
+                    progress is null ? null : waiting => progress.Report(ScanProgressUpdate.WaitingForAPutBack(waiting)))
                 .ConfigureAwait(false);
 
         // Said to the host now and not left to the result: a scan that stops or is

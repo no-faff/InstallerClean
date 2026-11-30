@@ -32,9 +32,18 @@ public sealed class InHandRecoveryTests : IDisposable
 
         public int LetGo { get; private set; }
 
-        public IDisposable? Take(CancellationToken cancellationToken, out bool heldElsewhere)
+        // Where set, the turn tells its caller it is waiting and then that it has stopped.
+        public bool Waits { get; set; }
+
+        public IDisposable? Take(CancellationToken cancellationToken, out bool heldElsewhere, Action<bool>? waiting = null)
         {
             Taken++;
+            if (Waits)
+            {
+                waiting?.Invoke(true);
+                waiting?.Invoke(false);
+            }
+
             heldElsewhere = !Had && HeldElsewhere;
             return Had ? new LetGoOnDispose(this) : null;
         }
@@ -224,9 +233,34 @@ public sealed class InHandRecoveryTests : IDisposable
 
         Assert.Empty(result.PutBack);
         Assert.Empty(result.LeftForALaterScan);
-        Assert.False(result.SaysAnything);
+        Assert.True(result.NoTurn);
         Assert.Empty(_hand.Steps);
         Assert.Empty(EventLogRecorder.Entries);
+    }
+
+    [Fact]
+    public void A_put_back_without_its_turn_is_one_its_host_is_told_of_and_one_whose_turn_could_not_be_taken_is_not()
+    {
+        _turn.Had = false;
+        _hand.Batch(BatchA, ("a.msi", 5));
+        Assert.True(Recover().SaysAnything);
+
+        _turn.HeldElsewhere = false;
+        Assert.False(Recover().SaysAnything);
+    }
+
+    [Fact]
+    public void A_put_back_passes_what_it_is_told_of_the_wait_for_its_turn_to_the_caller()
+    {
+        _turn.Waits = true;
+        _hand.Batch(BatchA, ("a.msi", 5));
+        var told = new List<bool>();
+
+        var result = new InHandRecovery(_hand, null, turn: _turn, isGone: _ => !_hand.HasInHandFolder)
+            .RecoverAsync(Installer, CancellationToken.None, told.Add).GetAwaiter().GetResult();
+
+        Assert.Equal([true, false], told);
+        Assert.Equal([Installer + @"\a.msi"], result.PutBack);
     }
 
     [Fact]

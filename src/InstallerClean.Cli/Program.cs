@@ -1582,6 +1582,14 @@ internal static class Program
             var scanResult = await scanService.ScanAsync(
                 new SynchronousProgress<ScanProgressUpdate>(update =>
                 {
+                    // The scan waiting for another put-back's turn says so, once; the end of
+                    // that wait and the waits on source folders print nothing.
+                    if (update.IsPutBackWait)
+                    {
+                        if (update.Message.Length > 0) Console.WriteLine(Strings.Cli_WaitingForAPutBack);
+                        return;
+                    }
+
                     if (update.PutBack is not { } putBack) return;
                     foreach (var line in PutBackReport.CommandLines(putBack)) Console.WriteLine(line);
                 }),

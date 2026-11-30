@@ -701,6 +701,10 @@ const MAP = {
   'Cli.PutBackLeftInHand.Singular': `InstallerClean couldn't put back into {InstallerFolder} this file an earlier Move or Delete had left in its own folder there: {0}. It tries again each time it scans. If a restart and another scan don't put it back, you can move it back into {InstallerFolder} yourself. If Windows says a file with the same name is already there, choose Skip this file.`,
   'Cli.PutBackLeftInHand.Plural': `InstallerClean couldn't put back into {InstallerFolder} these files an earlier Move or Delete had left in its own folder there: {0}. It tries again each time it scans. If a restart and another scan don't put them back, you can move them back into {InstallerFolder} yourself. If Windows says files with the same names are already there, choose Skip these files.`,
   'Cli.PutBackNoTurn': `This run put nothing back: another InstallerClean run was still putting files back into {InstallerFolder} when this one stopped waiting for it.`,
+  'Status.WaitingForAPutBack': `Waiting for another InstallerClean run to finish putting files back...`,
+  'Summary.PutBackNoTurn': `Another InstallerClean run was still putting files back into {InstallerFolder}, so this scan went ahead without waiting for it to finish.`,
+  'Cli.WaitingForAPutBack': `Waiting for another InstallerClean run to finish putting files back into {InstallerFolder}...`,
+  'Cli.ScanPutBackNoTurn': `Another InstallerClean run was still putting files back into {InstallerFolder}, so this scan went ahead without waiting for it to finish.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

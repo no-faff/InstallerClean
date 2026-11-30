@@ -685,6 +685,11 @@ To put it back, you need the installer for the version you already have. Get it 
   <!-- As Status.WaitingForDrive, for a folder that is not on a drive letter.
        0 = a network share such as "\\fileserver\apps", or another path -->
   <data name="Status.WaitingForPath" xml:space="preserve"><value>Waiting for {0} to respond...</value></data>
+  <!-- The line over the scan's progress bar while the scan waits for another InstallerClean
+       run to finish putting files back into the Installer folder, shown once the wait has
+       lasted about a second and taken off when it ends. No placeholder. The scan goes on
+       by itself, after at most a minute. -->
+  <data name="Status.WaitingForAPutBack" xml:space="preserve"><value>Waiting for another InstallerClean run to finish putting files back...</value></data>
   <!-- The line under Action.StopWaiting's button, shown while the button is: what
        giving up on the drive or share costs. A file already checked against it keeps
        its answer; every file still to be checked against it is left alone rather than
@@ -1125,6 +1130,10 @@ To put it back, you need the installer for the version you already have. Get it 
        beyond the allowance. Never shown beside a Summary.ScanSignal.* line above: where a
        signal was set, no file's times are read. -->
   <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>This PC's clock went back or lost time while the scan was running, so InstallerClean couldn't tell which files had just been added, and left alone every file that could have been. Re-scan.</value></data>
+  <!-- A line under the left-alone count in the main window after a scan that waited a
+       minute for another InstallerClean run to finish putting files back into the
+       Installer folder and then went ahead without it. No placeholder but the folder. -->
+  <data name="Summary.PutBackNoTurn" xml:space="preserve"><value>Another InstallerClean run was still putting files back into {InstallerFolder}, so this scan went ahead without waiting for it to finish.</value></data>
   <!-- 0 = the names of the files put back, separated by a comma and a space. A line
        under the left-alone count in the main window, and the last paragraph of the
        message of a scan that failed after putting them back. One sentence for one
@@ -1804,6 +1813,14 @@ Run InstallerClean again as administrator.</value></data>
        start-up or sign-in) when the put-back stopped before it reached every file,
        on an error of its own. No placeholder but the folder. The run exits 1 or 2. -->
   <data name="Cli.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean couldn't finish putting back files an earlier Move or Delete had left in its own folder in {InstallerFolder}. It tries again each time it scans.</value></data>
+  <!-- Printed by /s, /d and /m when the scan has waited about a second for another
+       InstallerClean run to finish putting files back into the Installer folder. Printed
+       once; nothing is printed when the wait ends. No placeholder but the folder. -->
+  <data name="Cli.WaitingForAPutBack" xml:space="preserve"><value>Waiting for another InstallerClean run to finish putting files back into {InstallerFolder}...</value></data>
+  <!-- Printed by /s, /d and /m after the scanning line when the scan waited a minute for
+       another InstallerClean run to finish putting files back into the Installer folder
+       and then went ahead without it. No placeholder but the folder. -->
+  <data name="Cli.ScanPutBackNoTurn" xml:space="preserve"><value>Another InstallerClean run was still putting files back into {InstallerFolder}, so this scan went ahead without waiting for it to finish.</value></data>
   <!-- Printed by the command line's /putback run (a scheduled task runs it at
        start-up or sign-in), and by the uninstaller's put-back, when another put-back
        was still running after the run had waited for it, so this run put nothing back.

@@ -557,6 +557,8 @@ const MAP = {
   'Summary.PutBack': `A scan has put back into {InstallerFolder} files an earlier Move or Delete had left in InstallerClean's own folder there: {0}`,
   'Summary.LeftInHand.Singular': `InstallerClean couldn't put this file back into {InstallerFolder}: {0}.\nWindows Installer may need it to repair, change or remove a program. InstallerClean tries to put it back each time it scans.\nIf a restart and another scan don't put it back, you can move it back into {InstallerFolder} yourself. If Windows says a file with the same name is already there, choose Skip this file.`,
   'Summary.LeftInHand.Plural': `InstallerClean couldn't put these files back into {InstallerFolder}: {0}.\nWindows Installer may need them to repair, change or remove a program. InstallerClean tries to put them back each time it scans.\nIf a restart and another scan don't put them back, you can move them back into {InstallerFolder} yourself. If Windows says files with the same names are already there, choose Skip these files.`,
+  'Status.WaitingForAPutBack': `Waiting for another InstallerClean run to finish putting files back...`,
+  'Summary.PutBackNoTurn': `Another InstallerClean run was still putting files back into {InstallerFolder}, so this scan went ahead without waiting for it to finish.`,
 };
 
 // Russian CLDR-category overrides beyond the neutral one/other split. They do NOT
@@ -753,6 +755,8 @@ const CLI = {
   'Cli.PutBackLeftInHand.Singular': `InstallerClean couldn't put back into {InstallerFolder} this file an earlier Move or Delete had left in its own folder there: {0}. It tries again each time it scans. If a restart and another scan don't put it back, you can move it back into {InstallerFolder} yourself. If Windows says a file with the same name is already there, choose Skip this file.`,
   'Cli.PutBackLeftInHand.Plural': `InstallerClean couldn't put back into {InstallerFolder} these files an earlier Move or Delete had left in its own folder there: {0}. It tries again each time it scans. If a restart and another scan don't put them back, you can move them back into {InstallerFolder} yourself. If Windows says files with the same names are already there, choose Skip these files.`,
   'Cli.PutBackNoTurn': `This run put nothing back: another InstallerClean run was still putting files back into {InstallerFolder} when this one stopped waiting for it.`,
+  'Cli.WaitingForAPutBack': `Waiting for another InstallerClean run to finish putting files back into {InstallerFolder}...`,
+  'Cli.ScanPutBackNoTurn': `Another InstallerClean run was still putting files back into {InstallerFolder}, so this scan went ahead without waiting for it to finish.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

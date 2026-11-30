@@ -1,4 +1,5 @@
 using InstallerClean.Helpers;
+using InstallerClean.Resources;
 
 namespace InstallerClean.Models;
 
@@ -35,10 +36,18 @@ namespace InstallerClean.Models;
 /// waiting for that drive or share (<see cref="SourceFolderWait.StopWaiting"/>). The empty
 /// one carries none.
 ///
+/// A wait for another put-back's turn (<see cref="IsPutBackWait"/>) is an update of this kind
+/// too, reported after a put-back has waited about a second for the put-back that has the
+/// turn (<see cref="Services.IInHandRecovery"/>), and an empty one when it stops waiting. It
+/// carries no <see cref="Wait"/>, so no host offers to stop it: Cancel ends it. The window
+/// shows <see cref="Message"/>, and the command line prints its own line for the first of
+/// the pair and nothing for the second; the waits on source folders it does not print.
+///
 /// <see cref="PutBack"/> marks the fourth kind, of which a scan reports at most one, and
 /// before any other update: the scan has put back into the Installer folder files an
 /// earlier Move or Delete had left in the app's own folder there, or left such files where
-/// they lie, or both (<see cref="Services.IInHandRecovery"/>). It is neither a milestone nor a line of the
+/// they lie, or both, or went ahead without the put-back's turn
+/// (<see cref="Services.IInHandRecovery"/>). It is neither a milestone nor a line of the
 /// ticker and carries no message. A host tells the person from it and not from the scan's
 /// result, so that a scan which then fails or is cancelled has still said what it did.
 /// </summary>
@@ -49,11 +58,20 @@ public sealed record ScanProgressUpdate(
     int Total = 0,
     bool IsWait = false,
     SourceFolderWait? Wait = null,
-    Services.InHandRecoveryResult? PutBack = null)
+    Services.InHandRecoveryResult? PutBack = null,
+    bool IsPutBackWait = false)
 {
     /// <summary>The update saying what the scan put back before it began, <paramref name="putBack"/>.</summary>
     internal static ScanProgressUpdate ForPutBack(Services.InHandRecoveryResult putBack) =>
         new(string.Empty, IsMilestone: false, PutBack: putBack);
+
+    /// <summary>
+    /// The update saying that a put-back is waiting for another's turn, or, for
+    /// <paramref name="waiting"/> false, that it has stopped waiting.
+    /// </summary>
+    internal static ScanProgressUpdate WaitingForAPutBack(bool waiting) =>
+        new(waiting ? Strings.Status_WaitingForAPutBack : string.Empty,
+            IsMilestone: false, IsWait: true, IsPutBackWait: true);
 
     /// <summary>
     /// The update naming <paramref name="wait"/>, a wait on a drive letter and its colon, a

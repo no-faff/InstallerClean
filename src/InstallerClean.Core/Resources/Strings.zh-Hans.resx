@@ -685,6 +685,11 @@
   <!-- As Status.WaitingForDrive, for a folder that is not on a drive letter.
        0 = a network share such as "\\fileserver\apps", or another path -->
   <data name="Status.WaitingForPath" xml:space="preserve"><value>正在等待 {0} 响应…</value></data>
+  <!-- The line over the scan's progress bar while the scan waits for another InstallerClean
+       run to finish putting files back into the Installer folder, shown once the wait has
+       lasted about a second and taken off when it ends. No placeholder. The scan goes on
+       by itself, after at most a minute. -->
+  <data name="Status.WaitingForAPutBack" xml:space="preserve"><value>Waiting for another InstallerClean run to finish putting files back...</value></data>
   <!-- The line under Action.StopWaiting's button, shown while the button is: what
        giving up on the drive or share costs. A file already checked against it keeps
        its answer; every file still to be checked against it is left alone rather than
@@ -1129,6 +1134,10 @@
        under the left-alone count in the main window, and the last paragraph of the
        message of a scan that failed after putting them back. One sentence for one
        file or several. -->
+  <!-- A line under the left-alone count in the main window after a scan that waited a
+       minute for another InstallerClean run to finish putting files back into the
+       Installer folder and then went ahead without it. No placeholder but the folder. -->
+  <data name="Summary.PutBackNoTurn" xml:space="preserve"><value>Another InstallerClean run was still putting files back into {InstallerFolder}, so this scan went ahead without waiting for it to finish.</value></data>
   <data name="Summary.PutBack" xml:space="preserve"><value>A scan has put back into {InstallerFolder} files an earlier Move or Delete had left in InstallerClean's own folder there: {0}</value></data>
   <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
        in the Installer folder, separated by a comma and a space. A line under the
@@ -1810,6 +1819,14 @@ InstallerClean 本来就以管理员身份运行，所以再那样启动一次�
        No placeholder but the folder. /putback then exits 75; the uninstaller's
        put-back goes on to keep a start-up task for each file still out of its place,
        and exits 3 where each has one and 75 otherwise. -->
+  <!-- Printed by /s, /d and /m when the scan has waited about a second for another
+       InstallerClean run to finish putting files back into the Installer folder. Printed
+       once; nothing is printed when the wait ends. No placeholder but the folder. -->
+  <data name="Cli.WaitingForAPutBack" xml:space="preserve"><value>Waiting for another InstallerClean run to finish putting files back into {InstallerFolder}...</value></data>
+  <!-- Printed by /s, /d and /m after the scanning line when the scan waited a minute for
+       another InstallerClean run to finish putting files back into the Installer folder
+       and then went ahead without it. No placeholder but the folder. -->
+  <data name="Cli.ScanPutBackNoTurn" xml:space="preserve"><value>Another InstallerClean run was still putting files back into {InstallerFolder}, so this scan went ahead without waiting for it to finish.</value></data>
   <data name="Cli.PutBackNoTurn" xml:space="preserve"><value>This run put nothing back: another InstallerClean run was still putting files back into {InstallerFolder} when this one stopped waiting for it.</value></data>
   <!-- 0 = file count, 1 = pluralised noun, 2 = size display. Never reached with
        a count of zero: that run prints another line instead, so this one does not
