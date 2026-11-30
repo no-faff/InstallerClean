@@ -26,7 +26,7 @@ public class InstallerPathTextTests
     // rather than the C: literal: KeepWhole binds %SystemRoot%\Installer, so a
     // hardcoded path would assert nothing on a machine whose Windows lives
     // elsewhere and would fail there while the app was working correctly.
-    private static readonly string Path = InstallerCacheHelpers.InstallerFolder;
+    private static readonly string Path = InstallerCacheHelpers.InstallerFolderAsShown;
 
     // Built from Path by the rule rather than written out again: a joiner
     // either side of every backslash. That is all four seams, the drive colon
@@ -69,13 +69,13 @@ public class InstallerPathTextTests
     }
 
     [Fact]
-    public void KeepWhole_matches_case_insensitively_and_keeps_the_case_it_found()
+    public void KeepWhole_matches_case_insensitively_and_spells_the_folder_as_it_is_on_disk()
     {
         var lowered = Path.ToLowerInvariant();
 
         var result = InstallerPathText.KeepWhole(lowered);
 
-        Assert.Equal(lowered.Replace("\\", Wj + "\\" + Wj), result);
+        Assert.Equal(Path.Replace("\\", Wj + "\\" + Wj), result);
     }
 
     [Theory]

@@ -85,10 +85,10 @@ namespace InstallerClean.Helpers;
 /// </summary>
 internal static class InstallerPathText
 {
-    // The resolved folder, not a literal, and the same one the scan uses: a
+    // The resolved folder, not a literal, and spelt as the strings carry it: a
     // hardcoded C: match target would find nothing to bind on a machine whose
     // Windows lives elsewhere, so the path would break there and only there.
-    private static readonly string InstallerFolder = InstallerCacheHelpers.InstallerFolder;
+    private static readonly string InstallerFolder = InstallerCacheHelpers.InstallerFolderAsShown;
 
     // The crash log's own path, resolved for the same reason the folder above is.
     private static readonly string LogPath = CrashLog.LogPath;
@@ -160,12 +160,14 @@ internal static class InstallerPathText
 
     /// <summary>
     /// Returns <paramref name="text"/> with every occurrence of the installer
-    /// folder bound together, or unchanged when it names no such path (the
-    /// overwhelming majority of strings, and the reason for the early exit).
-    /// The match ignores case, because a path is case-insensitive on Windows
-    /// and the folder can reach a sentence from somewhere other than the token
-    /// substitution, in whatever case that source wrote it; the matched run is
-    /// rebuilt from the text itself, so the case it arrived in survives.
+    /// folder bound together and spelt as it is on disk, or unchanged when it
+    /// names no such path (the overwhelming majority of strings, and the reason
+    /// for the early exit). The match ignores case, because a path is
+    /// case-insensitive on Windows and the folder can reach a sentence from
+    /// somewhere other than the token substitution, a walked file's path among
+    /// them, in whatever case that source wrote it; the matched run is drawn as
+    /// <see cref="InstallerCacheHelpers.InstallerFolderAsShown"/>, which differs
+    /// from it in case alone.
     /// </summary>
     public static string KeepWhole(string? text)
     {
@@ -181,7 +183,7 @@ internal static class InstallerPathText
         while (at >= 0)
         {
             joined.Append(text, copiedTo, at - copiedTo);
-            AppendBound(joined, text.AsSpan(at, InstallerFolder.Length));
+            AppendBound(joined, InstallerFolder.AsSpan());
             copiedTo = at + InstallerFolder.Length;
             at = text.IndexOfOrdinal(InstallerFolder, copiedTo, StringComparison.OrdinalIgnoreCase);
         }
@@ -380,6 +382,21 @@ internal sealed class AnyPathTextConverter : IValueConverter
         => InstallerPathText.AllowFolderBreaksInAnyPath(InstallerPathText.ForDrawing(value as string));
 
     // One-way only, for the reason the converter above gives.
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+
+/// <summary>
+/// A path as a person reads it, the Installer folder in it spelt as it is on disk
+/// (<see cref="InstallerCacheHelpers.AsShown"/>), for a binding: the file lists' tooltips,
+/// which show each file's full path as the scan's walk built it.
+/// </summary>
+internal sealed class ShownPathConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => InstallerCacheHelpers.AsShown(value as string);
+
+    // One-way only: the spelling is for the screen, and the path the app acts on stays as the walk built it.
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();
 }

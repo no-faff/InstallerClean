@@ -79,6 +79,68 @@ internal static class InstallerCacheHelpers
         PathText.Combine(KnownFolders.GetPath(Environment.SpecialFolder.Windows), "Installer");
 
     /// <summary>
+    /// <see cref="InstallerFolder"/> as a person sees it named: each folder in it spelt as the
+    /// folder above holds its name, which can differ in case from how Windows gives its own
+    /// folder (<c>C:\WINDOWS</c>, as the registry spells it, for <c>C:\Windows</c>). It differs
+    /// from <see cref="InstallerFolder"/> in case alone (<see cref="OnDiskSpelling(string)"/>).
+    ///
+    /// FOR WHAT A PERSON READS ONLY. Paths are compared against <see cref="InstallerFolder"/>,
+    /// which is the spelling the registry and Windows Installer use.
+    /// </summary>
+    internal static string InstallerFolderAsShown => ShownFolder.Value;
+
+    private static readonly Lazy<string> ShownFolder = new(() => OnDiskSpelling(InstallerFolder));
+
+    /// <summary>
+    /// <paramref name="text"/> with every run of it that names <see cref="InstallerFolder"/>,
+    /// in any case, spelt as <see cref="InstallerFolderAsShown"/>: for a path the walk or a
+    /// message built from <see cref="InstallerFolder"/>, as a person reads it.
+    /// </summary>
+    internal static string AsShown(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return text ?? string.Empty;
+
+        var shown = InstallerFolderAsShown;
+        var at = text!.IndexOfOrdinal(InstallerFolder, StringComparison.OrdinalIgnoreCase);
+        if (at < 0) return text;
+
+        var spelt = new System.Text.StringBuilder(text.Length);
+        var copiedTo = 0;
+        while (at >= 0)
+        {
+            spelt.Append(text, copiedTo, at - copiedTo).Append(shown);
+            copiedTo = at + InstallerFolder.Length;
+            at = text.IndexOfOrdinal(InstallerFolder, copiedTo, StringComparison.OrdinalIgnoreCase);
+        }
+        return spelt.Append(text, copiedTo, text.Length - copiedTo).ToString();
+    }
+
+    /// <summary>
+    /// <paramref name="path"/>, a full path on a drive letter, with its drive letter in upper
+    /// case and each folder and file in it spelt as the folder above holds its name
+    /// (<see cref="StorageHelpers.GetNamesInFolder"/>). A part whose name will not read, or
+    /// whose name there is not the part in another case (a short name given for a long one),
+    /// keeps the spelling given, so the answer differs from <paramref name="path"/> in case alone.
+    /// </summary>
+    internal static string OnDiskSpelling(string path) =>
+        OnDiskSpelling(path, StorageHelpers.GetNamesInFolder);
+
+    internal static string OnDiskSpelling(string path, Func<string, IReadOnlyList<string>?> namesInFolder)
+    {
+        if (path.Length < 3 || path[1] != ':' || path[2] != '\\') return path;
+
+        var spelt = char.ToUpperInvariant(path[0]) + @":\";
+        foreach (var part in path.Substring(3).Split(new[] { '\\' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var given = PathText.Combine(spelt, part);
+            spelt = namesInFolder(given) is { Count: > 0 } names && string.Equals(names[0], part, StringComparison.OrdinalIgnoreCase)
+                ? PathText.Combine(spelt, names[0])
+                : given;
+        }
+        return spelt;
+    }
+
+    /// <summary>
     /// True if <paramref name="path"/> resolves to <c>C:\Windows\Installer</c>
     /// or any descendant after symlinks/junctions/subst-mapped drives are
     /// expanded, or reaches it through this PC's own share

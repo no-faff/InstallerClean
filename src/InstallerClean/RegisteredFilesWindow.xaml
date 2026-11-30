@@ -22,6 +22,7 @@
 
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <a11y:ShownPathConverter x:Key="ShownPath"/>
     </Window.Resources>
 
     <Grid Margin="{StaticResource Margin.DetailWindow}">
@@ -154,7 +155,7 @@
                                 <DataTemplate>
                                     <TextBlock Text="{Binding FileName}" Foreground="{StaticResource Text.Body}"
                                                FontSize="{DynamicResource Type.Body}" TextTrimming="CharacterEllipsis"
-                                               ToolTip="{Binding FullPath}"/>
+                                               ToolTip="{Binding FullPath, Converter={StaticResource ShownPath}}"/>
                                 </DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
@@ -282,7 +283,7 @@
                                     <StackPanel Margin="0,3">
                                         <TextBlock Text="{Binding FileName}" Foreground="{StaticResource Text.Heading}"
                                                    FontSize="{DynamicResource Type.Heading.Sm}" TextTrimming="CharacterEllipsis"
-                                                   ToolTip="{Binding FullPath}"/>
+                                                   ToolTip="{Binding FullPath, Converter={StaticResource ShownPath}}"/>
                                         <TextBlock Text="{Binding SizeDisplay}" FontSize="{DynamicResource Type.Caption}">
                                             <TextBlock.Style>
                                                 <!-- Text.Dim on the selected-row background

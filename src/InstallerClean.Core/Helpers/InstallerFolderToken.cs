@@ -13,7 +13,8 @@ namespace InstallerClean.Helpers;
 /// </summary>
 /// <remarks>
 /// The folder is <c>%SystemRoot%\Installer</c>, resolved once for the whole app
-/// by <see cref="InstallerCacheHelpers.InstallerFolder"/>. A literal C: path in a
+/// by <see cref="InstallerCacheHelpers.InstallerFolder"/> and spelt as it is on disk
+/// (<see cref="InstallerCacheHelpers.InstallerFolderAsShown"/>). A literal C: path in a
 /// string names a folder the app is not touching on any machine whose Windows
 /// lives elsewhere.
 ///
@@ -41,6 +42,6 @@ internal static class InstallerFolderToken
     /// </summary>
     internal static string Resolve(string value) =>
         value.Contains(Token, StringComparison.Ordinal)
-            ? value.Replace(Token, InstallerCacheHelpers.InstallerFolder, StringComparison.Ordinal)
+            ? value.Replace(Token, InstallerCacheHelpers.InstallerFolderAsShown, StringComparison.Ordinal)
             : value;
 }
