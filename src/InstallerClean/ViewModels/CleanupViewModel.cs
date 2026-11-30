@@ -209,10 +209,20 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     [ObservableProperty] private double _operationProgressPercent;
 
     /// <summary>
+    /// Whether the file <see cref="OperationCurrentFile"/> counts is still in hand. False
+    /// after the batch says it goes on after a check naming no file: the file it had reached
+    /// was finished with or dropped, so every file counted is done.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(OperationProgressPercentShown))]
+    private bool _operationFileInHand = true;
+
+    /// <summary>
     /// The whole percentage the label beside the bar shows, of the files done: see
     /// <see cref="ShownPercent"/> and <see cref="FilesDone"/>.
     /// </summary>
-    public int OperationProgressPercentShown => ShownPercent(FilesDone(OperationCurrentFile), OperationTotalFiles);
+    public int OperationProgressPercentShown =>
+        ShownPercent(OperationFileInHand ? FilesDone(OperationCurrentFile) : OperationCurrentFile, OperationTotalFiles);
 
     /// <summary>
     /// The files a batch has finished, from the count its progress names. The move and
@@ -2422,7 +2432,11 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             "A reason a batch ended for with no sentence. Add it to EndedLine in the same edit as the enum member."),
     };
 
-    private void OnOperationProgressUpdate(OperationProgress p)
+    /// <summary>
+    /// Shows one report of a running Move or Delete: a check's stage in the heading, or a
+    /// file's count and name, with the heading the check took put back.
+    /// </summary>
+    internal void OnOperationProgressUpdate(OperationProgress p)
     {
         // A wait or a check made in the middle of the batch takes the heading, and the
         // count stays as it was.
@@ -2432,7 +2446,8 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             return;
         }
 
-        // A file's own line puts the operation's heading back after such a wait or check.
+        // A file's own line, or the batch's line saying it goes on, puts the operation's
+        // heading back after such a wait or check.
         if (_checkStageInTheHeading)
         {
             _checkStageInTheHeading = false;
@@ -2442,17 +2457,21 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         // The batch's first count ends the stretch before it, which the bar spends
         // moving over no count.
         IsOperationProgressIndeterminate = false;
+        OperationFileInHand = !(p.Resumed && p.CurrentFileName.Length == 0);
         OperationCurrentFile = p.CurrentFile;
         OperationTotalFiles = p.TotalFiles;
         OperationCurrentFileName = p.CurrentFileName;
         OperationProgressPercent = p.TotalFiles > 0
-            ? (double)FilesDone(p.CurrentFile) / p.TotalFiles * 100
+            ? (double)(OperationFileInHand ? FilesDone(p.CurrentFile) : p.CurrentFile) / p.TotalFiles * 100
             : 0;
         // Heading stays at the original "Moving N files..." / "Deleting
         // N files..." action verb for the operation's duration; the
         // DockPanel below the bar shows the live count via
         // OperationProgressDetail.
 
+        // The batch going on after a check, or trying a file a second time, has moved the
+        // count on by nothing, so a reader of the screen hears nothing new.
+        if (p.Resumed) return;
         var decile = p.TotalFiles > 0 ? p.CurrentFile * 10 / p.TotalFiles : 0;
         if (p.CurrentFile == 1 || p.CurrentFile == p.TotalFiles || decile != _lastAnnouncedDecile)
         {

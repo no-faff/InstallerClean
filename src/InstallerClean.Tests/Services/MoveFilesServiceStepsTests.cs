@@ -41,11 +41,14 @@ public class MoveFilesServiceStepsTests
         _hand = new ScriptedInHandFolder(_fs);
     }
 
+    private readonly List<OperationProgress> _reports = [];
+
     private Task<MoveResult> Move(
         string destination, IReadOnlyList<string>? files = null, CancellationToken token = default,
         Func<string, bool>? mayAct = null, IDestinationGuard? guard = null) =>
         new MoveFilesService(_fs, _signals, _checks, _hand, guard, installerFolderOverride: null).MoveFilesAsync(
-            StandingChecks.Of(files ?? [A, B, C], _watch), destination, cancellationToken: token, mayAct: mayAct);
+            StandingChecks.Of(files ?? [A, B, C], _watch), destination,
+            new SyncProgress<OperationProgress>(_reports.Add), cancellationToken: token, mayAct: mayAct);
 
     /// <summary>Makes the batch's first watch read as changed at one read of it, counted from one.</summary>
     private void RecordsChangeAtRead(int read) =>
@@ -218,6 +221,35 @@ public class MoveFilesServiceStepsTests
 
         Assert.Equal(3, _watch.Reads);
         Assert.Equal(3, _signals.BusyReads);
+    }
+
+    [Fact]
+    public async Task By_copy_a_check_before_a_files_copy_that_reported_is_followed_by_the_line_saying_the_batch_goes_on_with_it()
+    {
+        // a's three looks are reads 1 to 3; b's look before its copy is read 4.
+        RecordsChangeAtRead(4);
+        _checks.Reports = [new BatchCheckProgress(BatchCheckStage.Checking)];
+
+        var result = await Move(OtherDrive);
+
+        Assert.Equal(3, result.MovedCount);
+        Assert.Equal(
+            [("a.msi", 1, 3, false, false), ("b.msi", 2, 3, false, false), ("", 2, 3, true, false),
+                ("b.msi", 2, 3, false, true), ("c.msi", 3, 3, false, false)],
+            _reports.Select(r => (r.CurrentFileName, r.CurrentFile, r.TotalFiles, r.Check is not null, r.Resumed)));
+    }
+
+    [Fact]
+    public async Task A_file_moved_at_its_second_try_is_named_again_without_moving_the_count()
+    {
+        _hand.InUse(A, times: 1);
+
+        var result = await Move(SameDrive);
+
+        Assert.Equal(3, result.MovedCount);
+        Assert.Equal(
+            [("a.msi", 1, 3, false), ("b.msi", 2, 3, false), ("c.msi", 3, 3, false), ("a.msi", 3, 3, true)],
+            _reports.Select(r => (r.CurrentFileName, r.CurrentFile, r.TotalFiles, r.Resumed)));
     }
 
     [Fact]

@@ -194,7 +194,7 @@ public sealed class DeleteFilesService : IDeleteFilesService
                 // Before the checks below, so a missing file still advances the visible
                 // counter. Inside the try, so a progress consumer that throws costs this
                 // one file an unknown error and not the batch.
-                run.ReportReached(filePath);
+                run.ReportReached(filePath, lastTry);
                 // Asked again after the report, which can block on the console: a cancel
                 // that came meanwhile leaves this file alone.
                 cancellationToken.ThrowIfCancellationRequested();

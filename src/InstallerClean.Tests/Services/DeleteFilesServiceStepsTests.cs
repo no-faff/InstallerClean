@@ -319,6 +319,63 @@ public class DeleteFilesServiceStepsTests
     }
 
     [Fact]
+    public async Task After_a_check_that_reported_the_batch_says_it_goes_on_with_the_file_the_settle_starts_again()
+    {
+        RecordsChangeAtRead(3);
+        _checks.Reports = [new BatchCheckProgress(BatchCheckStage.Checking)];
+
+        await Delete();
+
+        Assert.Equal(
+            [("a.msi", 1, 3, false, false), ("b.msi", 2, 3, false, false), ("", 2, 3, true, false),
+                ("b.msi", 2, 3, false, true), ("c.msi", 3, 3, false, false)],
+            _reports.Select(Line));
+    }
+
+    [Fact]
+    public async Task After_a_check_that_reported_nothing_the_batch_adds_no_line()
+    {
+        RecordsChangeAtRead(3);
+
+        await Delete();
+
+        Assert.Equal(
+            [("a.msi", 1, 3, false, false), ("b.msi", 2, 3, false, false), ("c.msi", 3, 3, false, false)],
+            _reports.Select(Line));
+    }
+
+    [Fact]
+    public async Task A_check_that_drops_the_last_file_while_it_is_in_hand_says_the_batch_goes_on_naming_no_file()
+    {
+        RecordsChangeAtRead(6);
+        _checks.Reports = [new BatchCheckProgress(BatchCheckStage.Checking)];
+        _checks.ThenStands(C);
+
+        await Delete();
+
+        Assert.Equal(
+            [("a.msi", 1, 3, false, false), ("b.msi", 2, 3, false, false), ("c.msi", 3, 3, false, false),
+                ("", 3, 3, true, false), ("", 2, 2, false, true)],
+            _reports.Select(Line));
+    }
+
+    [Fact]
+    public async Task The_second_try_names_the_file_it_tries_again_without_moving_the_count()
+    {
+        _hand.InUse(A, times: 1);
+
+        await Delete();
+
+        Assert.Equal(
+            [("a.msi", 1, 3, false, false), ("b.msi", 2, 3, false, false), ("c.msi", 3, 3, false, false),
+                ("a.msi", 3, 3, false, true)],
+            _reports.Select(Line));
+    }
+
+    private static (string Name, int Count, int Total, bool Check, bool Resumed) Line(OperationProgress report) =>
+        (report.CurrentFileName, report.CurrentFile, report.TotalFiles, report.Check is not null, report.Resumed);
+
+    [Fact]
     public async Task What_a_later_check_gave_up_and_counted_comes_back_on_the_result()
     {
         var root = new SourceRootGivenUp(@"D:\", SourceRootGiveUpRoute.StoppedWaiting, 1);

@@ -1505,6 +1505,48 @@ public class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public void The_batch_going_on_after_a_check_puts_the_heading_and_the_bar_back_and_announces_nothing()
+    {
+        var vm = CreateViewModel();
+        var cleanup = vm.Cleanup;
+        cleanup.OnOperationProgressUpdate(new OperationProgress(2, 3, "b.msi"));
+        var heading = cleanup.OperationProgress;
+        var announced = cleanup.OperationProgressAnnouncement;
+
+        cleanup.OnOperationProgressUpdate(new OperationProgress(2, 3, string.Empty, new BatchCheckProgress(BatchCheckStage.Checking)));
+        Assert.Equal(Strings.Status_CheckingAgain, cleanup.OperationProgress);
+        Assert.True(cleanup.IsOperationProgressIndeterminate);
+
+        cleanup.OperationProgressAnnouncement = "unchanged";
+        cleanup.OnOperationProgressUpdate(new OperationProgress(2, 3, "b.msi", Resumed: true));
+
+        Assert.Equal(heading, cleanup.OperationProgress);
+        Assert.NotEqual(Strings.Status_CheckingAgain, cleanup.OperationProgress);
+        Assert.False(cleanup.IsOperationProgressIndeterminate);
+        Assert.Equal((2, 3, "b.msi"), (cleanup.OperationCurrentFile, cleanup.OperationTotalFiles, cleanup.OperationCurrentFileName));
+        Assert.Equal(33, cleanup.OperationProgressPercentShown);
+        Assert.Equal("unchanged", cleanup.OperationProgressAnnouncement);
+        Assert.NotEqual("unchanged", announced);
+    }
+
+    [Fact]
+    public void The_batch_going_on_naming_no_file_counts_every_file_counted_as_done()
+    {
+        var vm = CreateViewModel();
+        var cleanup = vm.Cleanup;
+        cleanup.OnOperationProgressUpdate(new OperationProgress(3, 3, "c.msi"));
+        Assert.Equal(67, cleanup.OperationProgressPercentShown);
+
+        cleanup.OnOperationProgressUpdate(new OperationProgress(2, 2, string.Empty, Resumed: true));
+
+        Assert.Equal(100, cleanup.OperationProgressPercentShown);
+        Assert.Equal(100, cleanup.OperationProgressPercent);
+
+        cleanup.OnOperationProgressUpdate(new OperationProgress(3, 4, "d.msi"));
+        Assert.Equal(50, cleanup.OperationProgressPercentShown);
+    }
+
+    [Fact]
     public async Task DeleteAllAsync_crash_surfaces_a_dialog_not_an_inline_status()
     {
         var vm = CreateViewModel();

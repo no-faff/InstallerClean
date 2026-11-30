@@ -456,7 +456,7 @@ public sealed class MoveFilesService : IMoveFilesService
                     // Before the checks below, so the visible counter advances on missing
                     // and reparse-point entries. Inside the try, so a progress consumer
                     // that throws costs this one file an error and not the batch.
-                    run.ReportReached(sourcePath);
+                    run.ReportReached(sourcePath, lastTry);
                     // Asked again after the report, which can block on the console: a
                     // cancel that came meanwhile leaves this file alone.
                     cancellationToken.ThrowIfCancellationRequested();

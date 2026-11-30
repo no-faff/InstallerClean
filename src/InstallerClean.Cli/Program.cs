@@ -1866,9 +1866,10 @@ internal static class Program
             var progress = new SynchronousProgress<OperationProgress>(p =>
             {
                 // A wait or a check made in the middle of the batch has a line of its
-                // own, and a file its count and name.
+                // own, and a file its count and name, once: the batch going on after a
+                // check, or trying a file a second time, prints nothing more.
                 if (p.Check is { } stage) SayCheckStage(stage, inTheBatch: true);
-                else SayProgress($"  [{p.CurrentFile}/{p.TotalFiles}] {p.CurrentFileName}");
+                else if (!p.Resumed) SayProgress($"  [{p.CurrentFile}/{p.TotalFiles}] {p.CurrentFileName}");
             });
 
             // Set where a batch moves or deletes a file, or ends where how far it got is

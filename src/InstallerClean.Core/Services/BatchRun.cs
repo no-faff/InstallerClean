@@ -60,6 +60,9 @@ internal sealed class BatchRun : IDisposable
     private readonly List<string> _inUse = [];
     private StandingCheck _check;
     private int _position;
+    // The file the last line named, and whether a check has reported since that line.
+    private string? _lastNamed;
+    private bool _checkReported;
     private long _putBackAt;
     private long _refusedAsInUseAt;
     private BatchRunCounts _counts;
@@ -162,13 +165,57 @@ internal sealed class BatchRun : IDisposable
     /// <summary>
     /// Reports <paramref name="path"/> as the file the run has reached, once however often
     /// a settle starts the file again. The count is of the files reached and the total of
-    /// the files still in the batch.
+    /// the files still in the batch. At the second try (<paramref name="lastTry"/>) a file
+    /// already reached is named again, the count as it stands, where the last line named
+    /// another (<see cref="OperationProgress.Resumed"/>).
     /// </summary>
-    internal void ReportReached(string path)
+    internal void ReportReached(string path, bool lastTry = false)
     {
-        if (!_reported.Add(path)) return;
-        _position++;
-        _progress?.Report(new OperationProgress(_position, Files.Count - _dropped.Count, PathText.GetFileName(path)));
+        if (_reported.Add(path))
+        {
+            _position++;
+            Name(path, resumed: false);
+        }
+        else if (lastTry && !string.Equals(_lastNamed, path, StringComparison.OrdinalIgnoreCase))
+        {
+            Name(path, resumed: true);
+        }
+    }
+
+    /// <summary>Reports the line naming <paramref name="path"/>, at the count as it stands.</summary>
+    private void Name(string path, bool resumed)
+    {
+        _lastNamed = path;
+        _checkReported = false;
+        _progress?.Report(new OperationProgress(
+            _position, Files.Count - _dropped.Count, PathText.GetFileName(path), Resumed: resumed));
+    }
+
+    /// <summary>
+    /// After a check in the middle of the batch that stood, where the check reported a stage,
+    /// reports that the batch goes on (<see cref="OperationProgress.Resumed"/>): the check's
+    /// stage holds the host's heading, and a file the settle starts again is not reported
+    /// again, while a settle at the last file, or one dropping every file left, has no file
+    /// after it to report at all. It names the file last named where that file is still in
+    /// the batch and not finished with, which is the file the settle starts again.
+    /// </summary>
+    private void ReportGoingOn()
+    {
+        if (!_checkReported) return;
+        _checkReported = false;
+        var name = _lastNamed is { } last && InBatch(last) && !_done.Contains(last)
+            ? PathText.GetFileName(last)
+            : string.Empty;
+        // A host that throws here costs no file: the file in hand may already be dropped or
+        // filed, and the line is only the heading's.
+        try
+        {
+            _progress?.Report(new OperationProgress(_position, Files.Count - _dropped.Count, name, Resumed: true));
+        }
+        catch (Exception ex) when (!BatchStop.EndsBatch(ex, _token))
+        {
+            CrashLog.TryWrite(ex);
+        }
     }
 
     /// <summary>
@@ -493,6 +540,7 @@ internal sealed class BatchRun : IDisposable
         HeldBackReasons += stood.Result.Reasons;
         _sourceRootsGivenUp.AddRange(stood.Result.SourceRootsGivenUp);
         SourceWaitCount += stood.Result.SourceWaitCount;
+        ReportGoingOn();
         return true;
     }
 
@@ -532,8 +580,11 @@ internal sealed class BatchRun : IDisposable
     /// </summary>
     private sealed class CheckReports(BatchRun run) : IProgress<BatchCheckProgress>
     {
-        public void Report(BatchCheckProgress value) =>
+        public void Report(BatchCheckProgress value)
+        {
+            run._checkReported = true;
             run._progress?.Report(new OperationProgress(
                 run._position, run.Files.Count - run._dropped.Count, string.Empty, value));
+        }
     }
 }

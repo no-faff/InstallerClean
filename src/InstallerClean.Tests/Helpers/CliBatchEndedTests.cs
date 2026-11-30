@@ -404,6 +404,27 @@ public class CliBatchEndedTests
     }
 
     [Fact]
+    public async Task The_batch_going_on_after_a_check_prints_no_second_line_for_its_file()
+    {
+        var delete = Substitute.For<IDeleteFilesService>();
+        delete.DeleteFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(ci =>
+            {
+                var progress = ci.Arg<IProgress<OperationProgress>>();
+                progress.Report(new OperationProgress(2, 5, "b.msi"));
+                progress.Report(new OperationProgress(2, 5, string.Empty, new BatchCheckProgress(BatchCheckStage.Checking)));
+                progress.Report(new OperationProgress(2, 5, "b.msi", Resumed: true));
+                return new DeleteResult(2, NoErrors);
+            });
+
+        var run = await Run("/d", CliRunFixtures.BatchCheckStandingOverEverything(), delete,
+            Substitute.For<IMoveFilesService>());
+
+        Assert.Single(run.Stdout.Split('\n'), line => line.Contains("[2/5] b.msi"));
+        Assert.Contains(Strings.Cli_CheckingAgain, run.Stdout);
+    }
+
+    [Fact]
     public async Task A_wait_in_the_check_before_the_batch_prints_its_line()
     {
         var run = await RunWithFirstCheckReporting(BatchCheckStage.Waiting);
