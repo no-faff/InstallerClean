@@ -50,8 +50,8 @@
   </p>
   </details>
   <!-- reports-scaled-end -->
-- **Is it safe:** Yes. All it touches is files in `C:\Windows\Installer`. It asks Windows Installer what's still needed, and reads the same records out of the registry as well. It lists a file as safe to delete only when nothing installed on the machine claims it, or a newer patch has replaced it and no program here could go back to the old one. Anything it can't get a straight answer about, it leaves alone. [More below](#how-it-works).
-- **Nothing about you:** Open source (Apache 2.0). No account, no ads, no tracking, nothing running in the background. It checks GitHub for a newer version when you run it, which you can turn off, and the first time it finishes on a PC it sends one anonymous report of how the run went, unless you untick the box on the result screen.
+- **Is it safe:** Yes. Apart from its own temporary files, the only files it moves or deletes are in `C:\Windows\Installer`. It asks Windows Installer what's still needed, and reads the same records out of the registry as well. It lists a file as safe to delete only when nothing installed on the machine claims it, or a newer patch has replaced it and no program here could go back to the old one. Anything it can't get a straight answer about, it leaves alone. [More below](#how-it-works).
+- **Nothing about you:** Open source (Apache 2.0). No account, no ads, no tracking, and nothing running in the background, apart from a start-up task that tries to put back any file a Move or Delete leaves out of place. It checks GitHub for a newer version when you run it, which you can turn off, and the first time it finishes on a PC it sends one anonymous report of how the run went, unless you untick the box on the result screen.
 - **Get it:** [Download the latest release](../../releases/latest). Run it; click through [any warning Windows shows](#unknown-publisher) and [the admin prompt](#admin). Move or delete what it finds. Done.
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nofaff)
