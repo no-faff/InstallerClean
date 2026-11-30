@@ -60,7 +60,7 @@ internal static class PutBackTaskTarget
     /// The command line the copy whose exe is at <paramref name="processPath"/> may name in a
     /// put-back task, resolved to its final path so that a link or a drive letter mapped for
     /// one account names in the task what SYSTEM finds there, and judged
-    /// (<see cref="Judge"/>) against the volume of the Installer folder, which is in the Windows
+    /// (<see cref="Judge(string, string, IReadOnlyCollection{string}, ISecurityReader)"/>) against the volume of the Installer folder, which is in the Windows
     /// folder.
     /// </summary>
     internal static Target OfThisCopy(string? processPath)
@@ -74,7 +74,7 @@ internal static class PutBackTaskTarget
     /// <summary>
     /// Windows PowerShell, which the task of a copy whose command line no task may name runs
     /// (<see cref="PutBackTaskDefinition.PowerShellXml"/>), as its final path resolves, judged
-    /// as the command line is (<see cref="Judge"/>): the copy Windows installs in the System32 folder,
+    /// as the command line is (<see cref="Judge(string, string, IReadOnlyCollection{string}, ISecurityReader)"/>): the copy Windows installs in the System32 folder,
     /// where nobody but SYSTEM, the Administrators group and TrustedInstaller can change it or
     /// anything beside it.
     /// </summary>
@@ -84,7 +84,7 @@ internal static class PutBackTaskTarget
             KnownFolders.GetPath(Environment.SpecialFolder.Windows), "System32", "WindowsPowerShell", "v1.0", "powershell.exe"));
     }
 
-    /// <summary>The exe at <paramref name="exe"/> as a task may name it, resolved and judged (<see cref="Judge"/>).</summary>
+    /// <summary>The exe at <paramref name="exe"/> as a task may name it, resolved and judged (<see cref="Judge(string, string, IReadOnlyCollection{string}, ISecurityReader, out string)"/>).</summary>
     private static Target Of(string exe)
     {
         if (!FrameworkFile.Exists(exe)) return new Target(null, PutBackTaskTargetRefusal.NoCommandLine, $"'{exe}' is not there");
@@ -358,7 +358,7 @@ internal static class PutBackTaskTarget
         path.Length >= 3 && char.IsLetter(path[0]) && path[1] == ':' && path[2] == '\\' ? path.Substring(0, 2) : null;
 }
 
-/// <summary>Reads what <see cref="PutBackTaskTarget.Judge"/> asks of the file system.</summary>
+/// <summary>Reads what <see cref="PutBackTaskTarget.Judge(string, string, IReadOnlyCollection{string}, ISecurityReader)"/> asks of the file system.</summary>
 internal interface ISecurityReader
 {
     /// <summary>Whether a file is at <paramref name="path"/>.</summary>

@@ -7,7 +7,7 @@ namespace InstallerClean.Tests.Services;
 /// <summary>
 /// Which command lines <see cref="PutBackTaskTarget"/> lets a SYSTEM task name. Every descriptor
 /// is built from SDDL in the shape Windows gives the folder or file the test names, and
-/// <see cref="PutBackTaskTarget.Judge"/> reads them through a reader that holds only what each
+/// <see cref="PutBackTaskTarget.Judge(string, string, IReadOnlyCollection{string}, ISecurityReader)"/> reads them through a reader that holds only what each
 /// test sets up. What the real file system answers is not the subject.
 /// </summary>
 public sealed class PutBackTaskTargetTests
