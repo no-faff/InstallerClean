@@ -15,13 +15,11 @@ internal sealed class TaskSchedulerFolder : IPutBackTaskFolder
     // TASK_ENUM_HIDDEN: GetTasks lists hidden tasks too.
     private const int TaskEnumHidden = 1;
 
-    // The HRESULTs Task Scheduler answers in for a folder or task that is not there, and
-    // for a folder it will not delete because it holds a task. .NET raises a COM error in the
+    // The HRESULTs Task Scheduler answers in for a folder or task that is not there. .NET raises a COM error in the
     // Windows error facility as the exception it maps the number to (0x80070002 as a
     // FileNotFoundException), so each is told apart by its HResult, never by its type.
     private const int FileNotFound = unchecked((int)0x80070002);
     private const int PathNotFound = unchecked((int)0x80070003);
-    private const int DirNotEmpty = unchecked((int)0x80070091);
 
     private readonly string _name;
 
@@ -83,6 +81,11 @@ internal sealed class TaskSchedulerFolder : IPutBackTaskFolder
     // away while its file is still out of its place.
     internal const string Protected = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FR;;;AU)";
 
+    // The folder's owner and permissions, as it is made and as they are set back. The owner is
+    // given, so a PC whose policy makes an administrator's new objects their own account's
+    // still gets a folder the Administrators group owns.
+    private const string OwnedAndProtected = "O:BA" + Protected;
+
     // The parts of a security descriptor read back: its owner and its permissions.
     private const int OwnerAndPermissions = 0x1 | 0x4;
 
@@ -91,71 +94,73 @@ internal sealed class TaskSchedulerFolder : IPutBackTaskFolder
     private const int ServiceAccountLogon = 5;
     private const int AlreadyExists = unchecked((int)0x800700B7);
 
-    // Each try makes the folder where it is not there. A put-back in another process removes
-    // the folder where it finds it empty, and can do so between the folder being made here and
-    // the task being registered in it, so a task refused for want of its folder is tried again.
-    private const int RegisterTries = 3;
-
     public void Register(string name, string xml) => WithService(service =>
     {
-        for (var attempt = 1; ; attempt++)
+        var folder = FolderMade(service);
+        try
         {
-            var folder = FolderMade(service);
-            try
-            {
-                Release(Call(folder, "RegisterTask", name, xml, CreateOrUpdate, "SYSTEM", null, ServiceAccountLogon, Protected));
-                return true;
-            }
-            catch (Exception ex) when (ex.HResult is FileNotFound or PathNotFound && attempt < RegisterTries)
-            {
-            }
-            finally
-            {
-                Release(folder);
-            }
+            Release(Call(folder, "RegisterTask", name, xml, CreateOrUpdate, "SYSTEM", null, ServiceAccountLogon, Protected));
+            return true;
+        }
+        finally
+        {
+            Release(folder);
         }
     });
 
     /// <summary>
-    /// The app's folder, made under the root where it is not there, with permissions that let
-    /// nobody but SYSTEM and the Administrators group change it (<see cref="Protected"/>).
+    /// The app's folder, made under the root where it is not there, owned by the Administrators
+    /// group and with permissions that let nobody but SYSTEM and that group change it
+    /// (<see cref="Protected"/>).
     ///
-    /// A FOLDER ALREADY THERE IS USED ONLY WHERE ITS OWN PERMISSIONS SAY THE SAME, read back
-    /// and judged as the folder holding the command line is
-    /// (<see cref="PutBackTaskTarget.OnlyAdministratorsCanChange"/>): one somebody else made
-    /// first, or whose permissions were loosened, throws, and no task is registered in it.
+    /// A FOLDER ALREADY THERE IS USED ONLY WHERE ITS OWN OWNER AND PERMISSIONS SAY THE SAME,
+    /// read back and judged as the folder holding the command line is (<see cref="Fits"/>).
+    /// Task Scheduler makes a folder that is not there when a task is registered into it, with
+    /// the permissions of the library's root, which let every signed-in account write. So a
+    /// folder that does not fit is:
+    /// <list type="bullet">
+    /// <item>deleted and made again where it holds no task;</item>
+    /// <item>otherwise, where its owner is SYSTEM, the Administrators group or TrustedInstaller
+    /// and nobody else can change any task in it, given its owner and permissions again;</item>
+    /// <item>otherwise refused (<see cref="TaskFolderRefusedException"/>), and no task is
+    /// registered in it.</item>
+    /// </list>
+    /// Each answer is judged again before the folder is used.
     /// </summary>
     private object FolderMade(object service)
     {
-        object folder;
+        var folder = FolderOrNew(service);
         try
         {
-            folder = Call(service, "GetFolder", FolderPath);
-        }
-        catch (Exception ex) when (ex.HResult is FileNotFound or PathNotFound)
-        {
-            var root = Call(service, "GetFolder", @"\");
-            try
-            {
-                folder = Call(root, "CreateFolder", _name, Protected);
-            }
-            catch (Exception exists) when (exists.HResult == AlreadyExists)
-            {
-                folder = Call(service, "GetFolder", FolderPath);
-            }
-            finally
-            {
-                Release(root);
-            }
-        }
+            if (Fits(folder)) return folder;
 
-        try
-        {
-            var sddl = (string)Call(folder, "GetSecurityDescriptor", OwnerAndPermissions);
-            if (!PutBackTaskTarget.OnlyAdministratorsCanChange(new RawSecurityDescriptor(sddl), PutBackTaskTarget.Role.ExeFolder))
-                throw new UnauthorizedAccessException(
-                    $"The folder '{FolderPath}' in Task Scheduler lets someone other than SYSTEM or the Administrators group change it, so no task is registered in it.");
-            return folder;
+            if (TaskCount(folder) == 0)
+            {
+                Release(folder);
+                folder = null!;
+                var remade = TryDeleteFolder(service);
+                folder = FolderOrNew(service);
+                if (remade)
+                {
+                    if (Fits(folder)) return folder;
+                    throw new TaskFolderRefusedException(
+                        $"The folder '{FolderPath}' in Task Scheduler, made again, still lets someone other than SYSTEM or the Administrators group change it, so no task is registered in it.");
+                }
+                // Task Scheduler refused to delete the folder, as it does once Windows has
+                // deleted an expired task from it, so its owner and permissions are set instead.
+            }
+
+            if (DescriptorOf(folder).Owner is not { } owner || !PutBackTaskTarget.IsTrusted(owner))
+                throw new TaskFolderRefusedException(
+                    $"The folder '{FolderPath}' in Task Scheduler is owned by someone other than SYSTEM, the Administrators group or TrustedInstaller, and holds a task or would not be deleted, so no task is registered in it.");
+            if (!EveryTaskFits(folder))
+                throw new TaskFolderRefusedException(
+                    $"The folder '{FolderPath}' in Task Scheduler holds a task someone other than SYSTEM or the Administrators group can change, so no task is registered in it.");
+
+            Call(folder, "SetSecurityDescriptor", OwnedAndProtected, 0);
+            if (Fits(folder)) return folder;
+            throw new TaskFolderRefusedException(
+                $"The folder '{FolderPath}' in Task Scheduler still lets someone other than SYSTEM or the Administrators group change it once its owner and permissions are set, so no task is registered in it.");
         }
         catch
         {
@@ -164,22 +169,95 @@ internal sealed class TaskSchedulerFolder : IPutBackTaskFolder
         }
     }
 
-    public void DeleteFolderIfEmpty() => WithService(service =>
+    /// <summary>The app's folder, made where it is not there (<see cref="OwnedAndProtected"/>).</summary>
+    private object FolderOrNew(object service)
+    {
+        try
+        {
+            return Call(service, "GetFolder", FolderPath);
+        }
+        catch (Exception ex) when (ex.HResult is FileNotFound or PathNotFound)
+        {
+            var root = Call(service, "GetFolder", @"\");
+            try
+            {
+                return Call(root, "CreateFolder", _name, OwnedAndProtected);
+            }
+            catch (Exception exists) when (exists.HResult == AlreadyExists)
+            {
+                return Call(service, "GetFolder", FolderPath);
+            }
+            finally
+            {
+                Release(root);
+            }
+        }
+    }
+
+    /// <summary>Whether Task Scheduler deleted the app's folder. Any refusal answers false.</summary>
+    private bool TryDeleteFolder(object service)
     {
         var root = Call(service, "GetFolder", @"\");
         try
         {
             Call(root, "DeleteFolder", _name, 0);
+            return true;
         }
-        catch (Exception ex) when (ex.HResult is FileNotFound or PathNotFound or DirNotEmpty)
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
+            return ex.HResult is FileNotFound or PathNotFound;
         }
         finally
         {
             Release(root);
         }
-        return true;
-    });
+    }
+
+    private static bool Fits(object folderOrTask) =>
+        PutBackTaskTarget.OnlyAdministratorsCanChange(DescriptorOf(folderOrTask), PutBackTaskTarget.Role.ExeFolder);
+
+    private static RawSecurityDescriptor DescriptorOf(object folderOrTask) =>
+        new((string)Call(folderOrTask, "GetSecurityDescriptor", OwnerAndPermissions));
+
+    private static int TaskCount(object folder)
+    {
+        var tasks = Call(folder, "GetTasks", TaskEnumHidden);
+        try
+        {
+            return (int)Get(tasks, "Count");
+        }
+        finally
+        {
+            Release(tasks);
+        }
+    }
+
+    /// <summary>Whether nobody but SYSTEM, the Administrators group and TrustedInstaller can change any task in <paramref name="folder"/>.</summary>
+    private static bool EveryTaskFits(object folder)
+    {
+        var tasks = Call(folder, "GetTasks", TaskEnumHidden);
+        try
+        {
+            var count = (int)Get(tasks, "Count");
+            for (var i = 1; i <= count; i++)
+            {
+                var task = Get(tasks, "Item", i);
+                try
+                {
+                    if (!Fits(task)) return false;
+                }
+                finally
+                {
+                    Release(task);
+                }
+            }
+            return true;
+        }
+        finally
+        {
+            Release(tasks);
+        }
+    }
 
     /// <summary>
     /// <paramref name="use"/> on the app's folder, or <paramref name="whereAbsent"/> where
@@ -260,3 +338,11 @@ internal sealed class TaskSchedulerFolder : IPutBackTaskFolder
         if (comObject is not null && Marshal.IsComObject(comObject)) Marshal.FinalReleaseComObject(comObject);
     }
 }
+
+/// <summary>
+/// The app's own refusal of its folder in Task Scheduler (<see cref="TaskSchedulerFolder"/>):
+/// its owner or permissions, or a task in it, let someone other than SYSTEM, the Administrators
+/// group or TrustedInstaller change it. It carries no Windows error, so a report tells it apart
+/// from a refusal by Task Scheduler itself.
+/// </summary>
+internal sealed class TaskFolderRefusedException(string message) : Exception(message);

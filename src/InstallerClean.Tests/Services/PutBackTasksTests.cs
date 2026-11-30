@@ -33,18 +33,18 @@ public sealed class PutBackTasksTests : IDisposable
     private static string Folder(string batch) => Installer + @"\" + InHandFolders.FolderName + @"\" + batch;
 
     [Fact]
-    public void A_task_whose_batch_folder_is_gone_is_deleted_and_the_folder_is_then_deleted()
+    public void A_task_whose_batch_folder_is_gone_is_deleted_and_the_task_folder_is_left()
     {
         _folder.Tasks.Add(PutBackTaskNames.For(BatchA));
         _gone.Add(Folder(BatchA));
 
         RemoveStale();
 
-        Assert.Equal([PutBackTaskNames.For(BatchA), "<folder>"], _folder.Calls);
+        Assert.Equal([PutBackTaskNames.For(BatchA)], _folder.Calls);
     }
 
     [Fact]
-    public void A_task_whose_batch_folder_is_there_stays_and_the_folder_is_not_deleted()
+    public void A_task_whose_batch_folder_is_there_stays_and_nothing_is_deleted()
     {
         _folder.Tasks.Add(PutBackTaskNames.For(BatchA));
 
@@ -55,7 +55,7 @@ public sealed class PutBackTasksTests : IDisposable
     }
 
     [Fact]
-    public void Only_the_tasks_whose_batch_folder_is_gone_are_deleted_and_the_folder_is_then_kept()
+    public void Only_the_tasks_whose_batch_folder_is_gone_are_deleted()
     {
         _folder.Tasks.Add(PutBackTaskNames.For(BatchA));
         _folder.Tasks.Add(PutBackTaskNames.For(BatchB));
@@ -81,7 +81,7 @@ public sealed class PutBackTasksTests : IDisposable
     }
 
     [Fact]
-    public void A_task_that_will_not_delete_leaves_the_others_deleted_and_the_folder_kept_and_does_not_throw()
+    public void A_task_that_will_not_delete_leaves_the_others_deleted_and_does_not_throw()
     {
         _folder.Tasks.Add(PutBackTaskNames.For(BatchA));
         _folder.Tasks.Add(PutBackTaskNames.For(BatchB));
@@ -92,7 +92,19 @@ public sealed class PutBackTasksTests : IDisposable
         RemoveStale();
 
         Assert.Equal([PutBackTaskNames.For(BatchA), PutBackTaskNames.For(BatchB)], _folder.Calls);
-        Assert.DoesNotContain("<folder>", _folder.Calls);
+    }
+
+    [Fact]
+    public void Every_task_stale_is_deleted_one_by_one_and_nothing_else_is_deleted()
+    {
+        _folder.Tasks.Add(PutBackTaskNames.For(BatchA));
+        _folder.Tasks.Add(PutBackTaskNames.For(BatchB));
+        _gone.Add(Folder(BatchA));
+        _gone.Add(Folder(BatchB));
+
+        RemoveStale();
+
+        Assert.Equal([PutBackTaskNames.For(BatchA), PutBackTaskNames.For(BatchB)], _folder.Calls);
     }
 
     [Theory]
@@ -121,11 +133,11 @@ public sealed class PutBackTasksTests : IDisposable
     }
 
     [Fact]
-    public void A_folder_with_no_task_in_it_is_deleted()
+    public void A_folder_with_no_task_in_it_is_left()
     {
         RemoveStale();
 
-        Assert.Equal(["<folder>"], _folder.Calls);
+        Assert.Empty(_folder.Calls);
     }
 
     [Fact]
@@ -136,7 +148,7 @@ public sealed class PutBackTasksTests : IDisposable
 
         RemoveStale(@"D:\Elsewhere");
 
-        Assert.False(_folder.NamesRead);
+        Assert.Equal(0, _folder.NameReads);
         Assert.Empty(_folder.Calls);
         Assert.Empty(_asked);
     }
@@ -152,7 +164,7 @@ public sealed class PutBackTasksTests : IDisposable
 
         RemoveStale(spelling);
 
-        Assert.Equal([PutBackTaskNames.For(BatchA), "<folder>"], _folder.Calls);
+        Assert.Equal([PutBackTaskNames.For(BatchA)], _folder.Calls);
     }
 
     [Fact]
@@ -275,31 +287,40 @@ public sealed class PutBackTasksTests : IDisposable
     }
 
     [Fact]
-    public void Remove_deletes_the_batchs_task_and_then_the_folder_where_no_task_is_left()
+    public void ErrorOf_answers_no_Windows_error_for_the_apps_own_refusal_of_its_task_folder()
     {
-        Tasks().Remove(Installer, BatchA);
-
-        Assert.Equal([PutBackTaskNames.For(BatchA), "<folder>"], _folder.Calls);
+        Assert.Null(PutBackTasks.ErrorOf(new TaskFolderRefusedException("x")));
     }
 
     [Fact]
-    public void Remove_keeps_the_folder_where_another_task_is_left()
+    public void Remove_deletes_only_the_batchs_task_and_leaves_the_task_folder_where_no_task_is_left()
+    {
+        Tasks().Remove(Installer, BatchA);
+
+        Assert.Equal([PutBackTaskNames.For(BatchA)], _folder.Calls);
+        Assert.Equal(0, _folder.NameReads);
+    }
+
+    [Fact]
+    public void Remove_deletes_only_its_own_task_where_another_task_is_left()
     {
         _folder.Tasks.Add(PutBackTaskNames.For(BatchB));
 
         Tasks().Remove(Installer, BatchA);
 
         Assert.Equal([PutBackTaskNames.For(BatchA)], _folder.Calls);
+        Assert.Equal(0, _folder.NameReads);
     }
 
     [Fact]
-    public void Remove_keeps_the_folder_where_it_is_not_there_to_read()
+    public void Remove_deletes_its_task_and_nothing_else_where_the_folder_is_not_there_to_read()
     {
         _folder.Absent = true;
 
         Tasks().Remove(Installer, BatchA);
 
         Assert.Equal([PutBackTaskNames.For(BatchA)], _folder.Calls);
+        Assert.Equal(0, _folder.NameReads);
     }
 
     [Fact]
@@ -308,18 +329,18 @@ public sealed class PutBackTasksTests : IDisposable
         Tasks().Remove(@"D:\Somewhere\Installer", BatchA);
 
         Assert.Empty(_folder.Calls);
-        Assert.False(_folder.NamesRead);
+        Assert.Equal(0, _folder.NameReads);
     }
 
     [Fact]
-    public void Remove_never_throws_where_the_task_will_not_delete_and_the_folder_is_then_not_asked_about()
+    public void Remove_never_throws_where_the_task_will_not_delete()
     {
         _folder.DeleteThrowsFor = PutBackTaskNames.For(BatchA);
 
         Tasks().Remove(Installer, BatchA);
 
         Assert.Equal([PutBackTaskNames.For(BatchA)], _folder.Calls);
-        Assert.False(_folder.NamesRead);
+        Assert.Equal(0, _folder.NameReads);
     }
 
     /// <summary>A folder in Task Scheduler holding the named tasks, recording what is deleted and in what order.</summary>
@@ -334,14 +355,15 @@ public sealed class PutBackTasksTests : IDisposable
 
         public string? DeleteThrowsFor { get; set; }
 
-        public bool NamesRead { get; private set; }
+        /// <summary>How many times the task names were read.</summary>
+        public int NameReads { get; private set; }
 
-        /// <summary>Each task's name as it is deleted, and "&lt;folder&gt;" for the folder.</summary>
+        /// <summary>Each task's name as it is deleted, in order.</summary>
         public List<string> Calls { get; } = [];
 
         public IReadOnlyList<string>? TaskNames()
         {
-            NamesRead = true;
+            NameReads++;
             if (TaskNamesThrows is { } thrown) throw thrown;
             return Absent ? null : Tasks;
         }
@@ -351,8 +373,6 @@ public sealed class PutBackTasksTests : IDisposable
             Calls.Add(name);
             if (name == DeleteThrowsFor) throw new COMException("Access is denied", unchecked((int)0x80070005));
         }
-
-        public void DeleteFolderIfEmpty() => Calls.Add("<folder>");
 
         /// <summary>Each task registered, by name, with its XML.</summary>
         public List<(string Name, string Xml)> Registered { get; } = [];

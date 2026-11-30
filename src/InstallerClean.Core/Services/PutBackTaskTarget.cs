@@ -185,7 +185,8 @@ internal static class PutBackTaskTarget
         return ownerTrusted || ownerRightsGiven;
     }
 
-    private static bool IsTrusted(SecurityIdentifier sid) =>
+    /// <summary>Whether <paramref name="sid"/> is SYSTEM, the Administrators group or TrustedInstaller.</summary>
+    internal static bool IsTrusted(SecurityIdentifier sid) =>
         sid == LocalSystem || sid == Administrators || sid == TrustedInstaller;
 
     /// <summary>

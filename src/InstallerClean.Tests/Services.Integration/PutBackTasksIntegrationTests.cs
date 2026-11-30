@@ -7,8 +7,8 @@ namespace InstallerClean.Tests.Services.Integration;
 /// <summary>
 /// The two parts of the put-back tasks that ask Windows itself: whether a batch's folder is
 /// gone (<see cref="PutBackTasks.FolderIsGone"/>) and the app's folder in Task Scheduler
-/// (<see cref="TaskSchedulerFolder"/>), the latter on a folder of the test's own name that is
-/// never made, so no task is created or removed.
+/// (<see cref="TaskSchedulerFolder"/>), the latter on folders of the tests' own names, in
+/// which the tests register tasks and which each test deletes when it ends.
 /// </summary>
 public sealed class PutBackTasksIntegrationTests : IDisposable
 {
@@ -48,12 +48,11 @@ public sealed class PutBackTasksIntegrationTests : IDisposable
     }
 
     [AdministratorFact]
-    public void Deleting_a_task_or_the_folder_of_a_task_folder_never_made_does_not_throw()
+    public void Deleting_a_task_in_a_task_folder_never_made_does_not_throw()
     {
         var folder = new TaskSchedulerFolder("InstallerClean-tests-" + Guid.NewGuid().ToString("N"));
 
         folder.DeleteTask("Put back 0123456789abcdef0123456789abcdef");
-        folder.DeleteFolderIfEmpty();
 
         Assert.Null(folder.TaskNames());
     }
@@ -103,16 +102,47 @@ public sealed class PutBackTasksIntegrationTests : IDisposable
             Assert.Equal("/putback", One("Arguments").Value);
 
             folder.DeleteTask(taskName);
-            folder.DeleteFolderIfEmpty();
 
-            Assert.Null(folder.TaskNames());
+            Assert.Empty(folder.TaskNames()!);
         }
         finally
         {
             folder.DeleteTask(taskName);
-            folder.DeleteFolderIfEmpty();
+            DeleteTestFolder(name);
         }
     }
+
+    /// <summary>Deletes the test's folder under the root of Task Scheduler's library. A folder that is not there is not an error.</summary>
+    private static void DeleteTestFolder(string name) => TaskSchedulerFolder.WithService(service =>
+    {
+        var root = TaskSchedulerFolder.Call(service, "GetFolder", @"\");
+        try
+        {
+            TaskSchedulerFolder.Call(root, "DeleteFolder", name, 0);
+        }
+        catch (Exception ex) when (ex.HResult is unchecked((int)0x80070002) or unchecked((int)0x80070003))
+        {
+        }
+        finally
+        {
+            TaskSchedulerFolder.Release(root);
+        }
+        return true;
+    });
+
+    private static void MakeFolder(string name, string sddl) => TaskSchedulerFolder.WithService(service =>
+    {
+        var root = TaskSchedulerFolder.Call(service, "GetFolder", @"\");
+        try
+        {
+            TaskSchedulerFolder.Release(TaskSchedulerFolder.Call(root, "CreateFolder", name, sddl));
+        }
+        finally
+        {
+            TaskSchedulerFolder.Release(root);
+        }
+        return true;
+    });
 
     private static string DescriptorOfFolder(string name) => TaskSchedulerFolder.WithService(service =>
     {
@@ -171,42 +201,152 @@ public sealed class PutBackTasksIntegrationTests : IDisposable
         finally
         {
             folder.DeleteTask(taskName);
-            folder.DeleteFolderIfEmpty();
+            DeleteTestFolder(name);
         }
     }
 
     [AdministratorFact]
-    public void A_task_folder_made_first_with_Authenticated_Users_allowed_full_control_makes_Register_throw_and_registers_nothing()
+    public void An_empty_task_folder_owned_by_the_Administrators_group_that_lets_Authenticated_Users_change_it_is_made_again_and_the_task_registered()
     {
         var name = "InstallerClean-tests-" + Guid.NewGuid().ToString("N");
         var taskName = PutBackTaskNames.For(Guid.NewGuid().ToString("N"));
         var folder = new TaskSchedulerFolder(name);
         try
         {
-            TaskSchedulerFolder.WithService(service =>
-            {
-                var root = TaskSchedulerFolder.Call(service, "GetFolder", @"\");
-                try
-                {
-                    TaskSchedulerFolder.Release(TaskSchedulerFolder.Call(
-                        root, "CreateFolder", name, "D:(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;AU)"));
-                }
-                finally
-                {
-                    TaskSchedulerFolder.Release(root);
-                }
-                return true;
-            });
+            MakeFolder(name, "O:BAD:(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;AU)");
 
-            Assert.Throws<UnauthorizedAccessException>(
-                () => folder.Register(taskName, PutBackTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now)));
+            folder.Register(taskName, PutBackTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now));
 
-            Assert.Empty(folder.TaskNames()!);
+            Assert.Contains(taskName, folder.TaskNames()!);
+            var folderSddl = DescriptorOfFolder(name);
+            Assert.True(
+                PutBackTaskTarget.OnlyAdministratorsCanChange(new RawSecurityDescriptor(folderSddl), PutBackTaskTarget.Role.ExeFolder),
+                "The folder's descriptor was " + folderSddl);
         }
         finally
         {
             folder.DeleteTask(taskName);
-            folder.DeleteFolderIfEmpty();
+            DeleteTestFolder(name);
+        }
+    }
+
+    private const string TaskExe = @"C:\Windows\System32\whoami.exe";
+    private const string LooseTaskSddl = "D:(A;;FA;;;SY)(A;;FA;;;BA)(A;;FA;;;AU)";
+
+    /// <summary>The SDDL that makes a folder owned by the test's own account, which is neither SYSTEM nor the Administrators group.</summary>
+    private static string OwnedByTheTestAccount()
+    {
+        // A CI runner's account is a member of the Administrators group but is not the group, so
+        // the owner set here is outside SYSTEM and Administrators.
+        var self = System.Security.Principal.WindowsIdentity.GetCurrent().User!;
+        Assert.False(
+            self.IsWellKnown(System.Security.Principal.WellKnownSidType.BuiltinAdministratorsSid)
+            || self.IsWellKnown(System.Security.Principal.WellKnownSidType.LocalSystemSid),
+            "The test's account is SYSTEM or the Administrators group, so its folder would be set, not refused.");
+        return "O:" + self.Value + "D:(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;AU)";
+    }
+
+    /// <summary>Registers a task straight through Task Scheduler, in the folder at <paramref name="folderPath"/> (the root, or a folder under it).</summary>
+    private static void RegisterPlanted(string folderPath, string taskName, string sddl) => TaskSchedulerFolder.WithService(service =>
+    {
+        var taskFolder = TaskSchedulerFolder.Call(service, "GetFolder", folderPath);
+        try
+        {
+            TaskSchedulerFolder.Release(TaskSchedulerFolder.Call(
+                taskFolder, "RegisterTask", taskName, PutBackTaskDefinition.Xml(TaskExe, DateTime.Now), 6, "SYSTEM", null, 5, sddl));
+        }
+        finally
+        {
+            TaskSchedulerFolder.Release(taskFolder);
+        }
+        return true;
+    });
+
+    [AdministratorFact]
+    public void An_empty_task_folder_owned_by_another_account_is_made_again_and_the_task_registered()
+    {
+        var name = "InstallerClean-tests-" + Guid.NewGuid().ToString("N");
+        var taskName = PutBackTaskNames.For(Guid.NewGuid().ToString("N"));
+        var folder = new TaskSchedulerFolder(name);
+        var made = OwnedByTheTestAccount();
+        try
+        {
+            MakeFolder(name, made);
+
+            folder.Register(taskName, PutBackTaskDefinition.Xml(TaskExe, DateTime.Now));
+
+            Assert.Contains(taskName, folder.TaskNames()!);
+            var folderSddl = DescriptorOfFolder(name);
+            var descriptor = new RawSecurityDescriptor(folderSddl);
+            Assert.True(
+                PutBackTaskTarget.OnlyAdministratorsCanChange(descriptor, PutBackTaskTarget.Role.ExeFolder),
+                "The folder's descriptor was " + folderSddl);
+            Assert.True(
+                descriptor.Owner!.IsWellKnown(System.Security.Principal.WellKnownSidType.BuiltinAdministratorsSid),
+                "The folder's owner was " + descriptor.Owner + ", in " + folderSddl);
+        }
+        finally
+        {
+            folder.DeleteTask(taskName);
+            DeleteTestFolder(name);
+        }
+    }
+
+    [AdministratorFact]
+    public void A_task_folder_owned_by_another_account_holding_a_task_others_can_change_makes_Register_throw_and_registers_nothing()
+    {
+        var name = "InstallerClean-tests-" + Guid.NewGuid().ToString("N");
+        var taskName = PutBackTaskNames.For(Guid.NewGuid().ToString("N"));
+        var plantedName = "Planted " + Guid.NewGuid().ToString("N");
+        var folder = new TaskSchedulerFolder(name);
+        var made = OwnedByTheTestAccount();
+        try
+        {
+            MakeFolder(name, made);
+            RegisterPlanted(@"\" + name, plantedName, LooseTaskSddl);
+
+            Assert.Throws<TaskFolderRefusedException>(
+                () => folder.Register(taskName, PutBackTaskDefinition.Xml(TaskExe, DateTime.Now)));
+
+            Assert.DoesNotContain(taskName, folder.TaskNames()!);
+        }
+        finally
+        {
+            folder.DeleteTask(taskName);
+            folder.DeleteTask(plantedName);
+            DeleteTestFolder(name);
+        }
+    }
+
+    [AdministratorFact]
+    public void A_task_folder_Task_Scheduler_made_itself_while_registering_a_task_is_given_its_owner_and_permissions_and_used()
+    {
+        var name = "InstallerClean-tests-" + Guid.NewGuid().ToString("N");
+        var taskName = PutBackTaskNames.For(Guid.NewGuid().ToString("N"));
+        var plantedName = "Planted " + Guid.NewGuid().ToString("N");
+        var folder = new TaskSchedulerFolder(name);
+        try
+        {
+            // Registering into a path whose folder is not there makes the folder, with the root's permissions.
+            RegisterPlanted(@"\", @"\" + name + @"\" + plantedName, TaskSchedulerFolder.Protected);
+            var before = DescriptorOfFolder(name);
+            var fitBefore = PutBackTaskTarget.OnlyAdministratorsCanChange(new RawSecurityDescriptor(before), PutBackTaskTarget.Role.ExeFolder);
+
+            folder.Register(taskName, PutBackTaskDefinition.Xml(TaskExe, DateTime.Now));
+
+            var names = folder.TaskNames()!;
+            Assert.Contains(taskName, names);
+            Assert.Contains(plantedName, names);
+            var after = DescriptorOfFolder(name);
+            Assert.True(
+                PutBackTaskTarget.OnlyAdministratorsCanChange(new RawSecurityDescriptor(after), PutBackTaskTarget.Role.ExeFolder),
+                "The folder's descriptor was " + after + " (before Register it " + (fitBefore ? "already fitted: " : "did not fit: ") + before + ")");
+        }
+        finally
+        {
+            folder.DeleteTask(taskName);
+            folder.DeleteTask(plantedName);
+            DeleteTestFolder(name);
         }
     }
 }

@@ -34,10 +34,10 @@ public interface IPutBackTasks
 
     /// <summary>
     /// Removes each put-back task whose batch's folder inside
-    /// <paramref name="installerFolder"/> is not there, and the tasks' own folder in Task
-    /// Scheduler where that leaves it empty. A task whose batch's folder is there stays:
-    /// that batch is running in another process, or a file in it is still to go back. It
-    /// never throws: a failure is written to the crash log.
+    /// <paramref name="installerFolder"/> is not there. A task whose batch's folder is there
+    /// stays: that batch is running in another process, or a file in it is still to go back.
+    /// The tasks' own folder in Task Scheduler stays too (<see cref="PutBackTaskNames.Folder"/>).
+    /// It never throws: a failure is written to the crash log.
     /// </summary>
     void RemoveStale(string installerFolder);
 }
@@ -74,7 +74,14 @@ public readonly record struct PutBackTaskMade(PutBackTaskOutcome Outcome, int? W
 /// <summary>The names the put-back tasks are registered under.</summary>
 internal static class PutBackTaskNames
 {
-    /// <summary>The folder in Task Scheduler's library that holds every put-back task, under the root.</summary>
+    /// <summary>
+    /// The folder in Task Scheduler's library that holds every put-back task, under the root.
+    ///
+    /// NO PUT-BACK DELETES IT. Task Scheduler makes a folder that is not there when a task is
+    /// registered into it, with the library root's permissions, so a folder deleted while
+    /// another process registers a task would come back writable by every signed-in account.
+    /// Once Windows has deleted an expired task, it refuses to delete the folder that held it.
+    /// </summary>
     internal const string Folder = "InstallerClean";
 
     private const string Prefix = "Put back ";
@@ -119,15 +126,10 @@ internal interface IPutBackTaskFolder
 
     /// <summary>
     /// Registers the task <paramref name="name"/> in the folder from <paramref name="xml"/>, to
-    /// run as SYSTEM, making the folder where it is not there. A task of that name is replaced.
+    /// run as SYSTEM, making the folder where it is not there and setting its permissions back
+    /// where they let others change it. A task of that name is replaced.
     /// </summary>
     void Register(string name, string xml);
-
-    /// <summary>
-    /// Deletes the folder where it holds no task. A folder that is not there, or that holds
-    /// a task, is not an error, and the folder then stays.
-    /// </summary>
-    void DeleteFolderIfEmpty();
 }
 
 /// <summary>The app's <see cref="IPutBackTasks"/>.</summary>
@@ -195,7 +197,6 @@ internal sealed class PutBackTasks : IPutBackTasks
         try
         {
             _folder.DeleteTask(PutBackTaskNames.For(batch));
-            if (_folder.TaskNames() is { Count: 0 }) _folder.DeleteFolderIfEmpty();
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
@@ -229,14 +230,9 @@ internal sealed class PutBackTasks : IPutBackTasks
             var names = _folder.TaskNames();
             if (names is null) return;
 
-            var staying = 0;
             foreach (var name in names)
             {
-                if (!PutBackTaskNames.TryReadBatch(name, out var batch) || !_isGone(BatchFolder(batch)))
-                {
-                    staying++;
-                    continue;
-                }
+                if (!PutBackTaskNames.TryReadBatch(name, out var batch) || !_isGone(BatchFolder(batch))) continue;
 
                 try
                 {
@@ -244,14 +240,11 @@ internal sealed class PutBackTasks : IPutBackTasks
                 }
                 catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
                 {
-                    staying++;
                     CrashLog.TryWrite(new IOException(
                         $"The scheduled task '\\{PutBackTaskNames.Folder}\\{name}' is left in Task Scheduler: its batch's folder is gone, and Task Scheduler refused to delete it.",
                         ex));
                 }
             }
-
-            if (staying == 0) _folder.DeleteFolderIfEmpty();
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
