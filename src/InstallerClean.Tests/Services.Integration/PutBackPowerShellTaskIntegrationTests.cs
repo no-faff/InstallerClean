@@ -386,9 +386,32 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
     /// </summary>
     private static void DeleteTestFolder(string name)
     {
+        // Each task's delete is tried, and the folder's after them, whichever refuses: the
+        // first refusal is raised once every delete has been tried.
         var folder = new TaskSchedulerFolder(name);
-        foreach (var task in folder.TaskNames() ?? Array.Empty<string>()) folder.DeleteTask(task);
-        DeleteEmptyTestFolder(name);
+        Exception? first = null;
+        foreach (var task in folder.TaskNames() ?? Array.Empty<string>())
+        {
+            try
+            {
+                folder.DeleteTask(task);
+            }
+            catch (Exception ex)
+            {
+                first ??= ex;
+            }
+        }
+
+        try
+        {
+            DeleteEmptyTestFolder(name);
+        }
+        catch (Exception ex)
+        {
+            first ??= ex;
+        }
+
+        if (first is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(first).Throw();
     }
 
     private static void DeleteEmptyTestFolder(string name) => TaskSchedulerFolder.WithService(service =>
