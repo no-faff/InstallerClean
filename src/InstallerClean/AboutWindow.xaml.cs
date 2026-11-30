@@ -49,8 +49,8 @@ public partial class AboutWindow : Window
         ApplyScaledBounds();
         this.OnTextScaleChangeWhileShown(ApplyScaledBounds);
         // A live text-scale change re-applies the bounds and the height-sized
-        // window grows or shrinks with the type, keeping its centre and with
-        // its Close row held inside the work area.
+        // window grows or shrinks with the type, staying centred on its owner and
+        // with its Close row held inside the work area.
         this.KeepCentreAcrossTextScaleChanges();
 
         this.EnableAltSpaceSystemMenu();

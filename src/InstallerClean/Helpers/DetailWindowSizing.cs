@@ -102,8 +102,8 @@ internal static class DetailWindowSizing
     /// <see cref="CardWidths"/> with <see cref="WorkAreaWidthLimit"/> as the limit,
     /// and the window's MaxHeight is <see cref="WorkAreaHeightLimit"/>. Both are
     /// taken again when the text size changes while the window is shown, and the
-    /// window keeps its centre where it was as its card grows or shrinks, through
-    /// <see cref="KeepCentreAcrossTextScaleChanges"/>.
+    /// window stays centred, on its owner where it has one, as its card grows or
+    /// shrinks, through <see cref="KeepCentreAcrossTextScaleChanges"/>.
     /// <paramref name="minimumWidth"/> and <paramref name="maximumWidth"/> are the
     /// card's widths at 100% text scale, and the card carries no width of its own
     /// in XAML, so these are the only ones it has.
@@ -125,14 +125,24 @@ internal static class DetailWindowSizing
     }
 
     /// <summary>
-    /// Keeps a dialog that sizes to its content centred where it was when a change of
-    /// the text size grows or shrinks it. WPF keeps a window's top-left fixed when its
-    /// size changes, which leaves such a window off-centre once it shrinks. Each size
+    /// Keeps a dialog that sizes to its content centred when a change of the text size
+    /// grows or shrinks it. WPF keeps a window's top-left fixed when its size changes,
+    /// which leaves such a window off-centre.
+    ///
+    /// A dialog with a shown owner is centred on the owner's rectangle as it stands, on
+    /// each size change that follows a text-size change and once more when the dispatcher
+    /// is idle, after every layout and size change the text size started has run, through
+    /// <see cref="CentredStart"/>. The owner may itself have moved to stay inside the work
+    /// area (<see cref="NudgeIntoWorkAreaWhenResized"/>), and the dialog follows it.
+    ///
+    /// A dialog with no owner that can be centred on keeps its own centre: each size
     /// change that follows a text-size change moves the window by half the change,
-    /// through <see cref="Recentred"/>; any other, such as Windows rescaling the window
-    /// as it is dragged onto a monitor with another display scale, leaves it where it
-    /// is. Once the window is placed, <see cref="PlaceInsideWorkArea"/> brings back
-    /// any edge its placement left outside the work area.
+    /// through <see cref="Recentred"/>. A size change of another kind, such as Windows
+    /// rescaling the window as it is dragged onto a monitor with another display scale,
+    /// leaves the window where it is. Once the window is placed,
+    /// <see cref="PlaceInsideWorkArea"/> brings back any edge its placement left outside
+    /// the work area.
+    ///
     /// The sizes a window takes before it is loaded are left alone, so the placement
     /// its <see cref="Window.WindowStartupLocation"/> asks for stands. Only a window
     /// the user cannot resize is moved: on one the user drags to a new size, moving it
@@ -143,9 +153,15 @@ internal static class DetailWindowSizing
         if (window.ResizeMode is ResizeMode.CanResize or ResizeMode.CanResizeWithGrip)
             return;
 
-        // True from a text-size change until the layout it starts has run: layout runs
-        // at Render priority, ahead of the Loaded-priority call that clears it.
+        // True from a text-size change until the dispatcher is idle: the layout it starts
+        // and every size change that layout leads to run before the idle call that clears it.
         var textScaleChanged = false;
+        // Whether the window's size changed since the text size did, and where the owner stood
+        // when it did: the idle call centres the window only where one of the two has
+        // moved on, so a window the person has dragged elsewhere is left there by a change
+        // that changes nothing about it.
+        var resized = false;
+        (double, double, double, double)? ownerAtChange = null;
         // The unrounded position this last gave the window. Windows reports a window's
         // position back in whole device pixels, so moving on from the reported position
         // would let the centre drift by up to half a pixel at each change.
@@ -154,7 +170,15 @@ internal static class DetailWindowSizing
         window.OnTextScaleChangeWhileShown(() =>
         {
             textScaleChanged = true;
-            window.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => textScaleChanged = false));
+            resized = false;
+            ownerAtChange = OwnerRectangle(window);
+            window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
+            {
+                textScaleChanged = false;
+                var moved = resized || OwnerRectangle(window) != ownerAtChange;
+                resized = false;
+                if (moved && window.IsLoaded && CentreOnOwner(window)) lastSet = null;
+            }));
         });
         window.Loaded += (_, _) =>
         {
@@ -169,6 +193,13 @@ internal static class DetailWindowSizing
                 || !TryWorkArea(window, out var work))
                 return;
 
+            resized = true;
+            if (CentreOnOwner(window))
+            {
+                lastSet = null;
+                return;
+            }
+
             var (left, top) = lastSet is { } set
                 && Math.Abs(set.Left - window.Left) < 1 && Math.Abs(set.Top - window.Top) < 1
                 ? set
@@ -179,6 +210,53 @@ internal static class DetailWindowSizing
             window.Top = top;
             lastSet = (left, top);
         };
+    }
+
+    /// <summary>
+    /// The start of a span <paramref name="length"/> long whose centre is the centre of the
+    /// span <paramref name="ownerLength"/> long that starts at <paramref name="ownerStart"/>.
+    /// </summary>
+    public static double CentredStart(double ownerStart, double ownerLength, double length)
+        => ownerStart + (ownerLength - length) / 2;
+
+    /// <summary>
+    /// Centres <paramref name="window"/> on its owner as the owner stands, and brings back
+    /// any edge that leaves outside the work area (<see cref="PlaceInsideWorkArea"/>).
+    /// Answers false, and leaves the window where it is, where there is no owner to centre
+    /// on: none, one that is not shown, minimised or maximised, or one with no position yet.
+    /// </summary>
+    private static bool CentreOnOwner(Window window)
+    {
+        if (OwnerRectangle(window) is not var (ownerLeft, ownerTop, ownerWidth, ownerHeight)
+            || window.ActualWidth <= 0 || window.ActualHeight <= 0)
+            return false;
+
+        window.Left = CentredStart(ownerLeft, ownerWidth, window.ActualWidth);
+        window.Top = CentredStart(ownerTop, ownerHeight, window.ActualHeight);
+        PlaceInsideWorkArea(window);
+        return true;
+    }
+
+    /// <summary>
+    /// The left, top, width and height of <paramref name="window"/>'s owner, which a window
+    /// can be centred on, or null where there is none: no owner, one that is not shown,
+    /// minimised or maximised, one with no position or size yet, or one on a display with
+    /// another scale than the window's, whose units are not the window's.
+    /// </summary>
+    private static (double Left, double Top, double Width, double Height)? OwnerRectangle(Window window)
+    {
+        var owner = window.Owner;
+        if (owner is null || !owner.IsVisible || owner.WindowState != WindowState.Normal
+            || double.IsNaN(owner.Left) || double.IsNaN(owner.Top)
+            || owner.ActualWidth <= 0 || owner.ActualHeight <= 0)
+            return null;
+
+        var ownerDpi = VisualTreeHelper.GetDpi(owner);
+        var dpi = VisualTreeHelper.GetDpi(window);
+        if (ownerDpi.DpiScaleX != dpi.DpiScaleX || ownerDpi.DpiScaleY != dpi.DpiScaleY)
+            return null;
+
+        return (owner.Left, owner.Top, owner.ActualWidth, owner.ActualHeight);
     }
 
     /// <summary>
@@ -259,12 +337,89 @@ internal static class DetailWindowSizing
 
     /// <summary>
     /// Sends each change of <paramref name="window"/>'s size through
-    /// <see cref="NudgeIntoWorkArea"/>. A shown window that sizes to its content
+    /// <see cref="NudgeMemory"/>. A shown window that sizes to its content
     /// grows down and right from a fixed top-left, which can carry its bottom or
-    /// right edge out of the work area.
+    /// right edge out of the work area; it is moved back inside, and moved to where
+    /// the person had it once a later size lets it be there.
     /// </summary>
     public static void NudgeIntoWorkAreaWhenResized(this Window window)
-        => window.SizeChanged += (_, _) => NudgeIntoWorkArea(window);
+    {
+        var memory = new NudgeMemory();
+        window.SizeChanged += (_, _) =>
+        {
+            if (double.IsNaN(window.Left) || double.IsNaN(window.Top) || !TryWorkArea(window, out var work))
+                return;
+
+            var (left, top) = memory.Place(
+                window.Left, window.Top, window.ActualWidth, window.ActualHeight, work.Left, work.Top, work.Right, work.Bottom);
+            if (left != window.Left) window.Left = left;
+            if (top != window.Top) window.Top = top;
+        };
+    }
+
+    /// <summary>
+    /// Where a window that is moved to keep its far edges inside the work area was before it
+    /// was moved. While the window stands where this last put it, the person has not moved
+    /// it, and each size it takes is placed from where they had it: a size that fits there
+    /// puts it back, and the memory ends. A window the person has moved is placed from where
+    /// it is.
+    /// </summary>
+    internal sealed class NudgeMemory
+    {
+        private (double Left, double Top)? _home;
+        private (double Left, double Top)? _placed;
+        private (double, double, double, double) _work;
+
+        /// <summary>
+        /// Where a window <paramref name="width"/> by <paramref name="height"/>, standing at
+        /// <paramref name="left"/>, <paramref name="top"/>, goes to be inside the work area, which
+        /// runs from <paramref name="workLeft"/> to <paramref name="workRight"/> across and from
+        /// <paramref name="workTop"/> to <paramref name="workBottom"/> down.
+        /// </summary>
+        public (double Left, double Top) Place(
+            double left, double top, double width, double height,
+            double workLeft, double workTop, double workRight, double workBottom)
+        {
+            // A window's place on another work area, or one that has changed, is not
+            // where it was.
+            if (_work != (workLeft, workTop, workRight, workBottom))
+            {
+                _home = null;
+                _placed = null;
+                _work = (workLeft, workTop, workRight, workBottom);
+            }
+
+            (double Left, double Top) wanted = _home is { } home && _placed is { } placed && Near(placed, (left, top))
+                ? home
+                : (left, top);
+            var inside = (Left: PulledBack(wanted.Left, width, workLeft, workRight),
+                          Top: PulledBack(wanted.Top, height, workTop, workBottom));
+            if (Near(inside, wanted))
+            {
+                _home = null;
+                _placed = null;
+            }
+            else
+            {
+                _home = wanted;
+                _placed = inside;
+            }
+
+            return inside;
+        }
+
+        // A device pixel at 100% display scale: the position Windows reports back is whole device pixels.
+        private static bool Near((double Left, double Top) a, (double Left, double Top) b)
+            => Math.Abs(a.Left - b.Left) < 1 && Math.Abs(a.Top - b.Top) < 1;
+    }
+
+    /// <summary>
+    /// The start of a span <paramref name="length"/> long at <paramref name="start"/>, moved
+    /// back where its far end is past <paramref name="workEnd"/>, no further than
+    /// <paramref name="workStart"/>.
+    /// </summary>
+    public static double PulledBack(double start, double length, double workStart, double workEnd)
+        => start + length > workEnd ? Math.Max(workStart, workEnd - length) : start;
 
     /// <summary>
     /// The widest a card may be in a room <paramref name="roomWidth"/> wide when it
@@ -346,26 +501,6 @@ internal static class DetailWindowSizing
 
         room.SizeChanged += OnRoomSizeChanged;
         window.Closed += (_, _) => room.SizeChanged -= OnRoomSizeChanged;
-    }
-
-    /// <summary>
-    /// Moves <paramref name="window"/> back inside its monitor's work
-    /// area if its bottom or right edge has crossed out. A shown
-    /// SizeToContent window grows down and right from a fixed top-left,
-    /// so a live OS text-scale increase can push its action rows under
-    /// the taskbar even though the window itself still fits the screen;
-    /// repositioning restores them. Best effort: a window with no
-    /// handle yet, or an unresolvable monitor, is left where it is.
-    /// </summary>
-    public static void NudgeIntoWorkArea(Window window)
-    {
-        if (double.IsNaN(window.Left) || double.IsNaN(window.Top) || !TryWorkArea(window, out var work))
-            return;
-
-        if (window.Left + window.ActualWidth > work.Right)
-            window.Left = Math.Max(work.Left, work.Right - window.ActualWidth);
-        if (window.Top + window.ActualHeight > work.Bottom)
-            window.Top = Math.Max(work.Top, work.Bottom - window.ActualHeight);
     }
 
     /// <summary>
