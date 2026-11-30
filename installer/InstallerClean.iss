@@ -667,6 +667,8 @@ end;
 // The installer files a cut-short Move or Delete left in InstallerClean's own folder
 // inside the Installer folder, one folder for each batch: every file in a batch's
 // folder but the app's own empty file a batch makes, named InstallerClean-<32 hex>.tmp.
+// -1 where the folder is there and will not list, or a batch's folder will not, so
+// that no count is ever given short.
 function FilesLeftInTheTemporaryFolder: Integer;
 var
   Root: String;
@@ -674,20 +676,31 @@ var
 begin
   Result := 0;
   Root := ExpandConstant('{win}\Installer\InstallerClean-temp');
-  if not FindFirst(Root + '\*', Batches) then Exit;
+  if not DirExists(Root) then Exit;
+  if not FindFirst(Root + '\*', Batches) then
+  begin
+    Result := -1;
+    Exit;
+  end;
   try
     repeat
       if (Batches.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0)
-        and (Batches.Name <> '.') and (Batches.Name <> '..')
-        and FindFirst(Root + '\' + Batches.Name + '\*', Files) then
-      try
-        repeat
-          if (Files.Attributes and FILE_ATTRIBUTE_DIRECTORY = 0)
-            and not ((Files.SizeLow = 0) and (Files.SizeHigh = 0) and IsProbeName(Files.Name)) then
-            Result := Result + 1;
-        until not FindNext(Files);
-      finally
-        FindClose(Files);
+        and (Batches.Name <> '.') and (Batches.Name <> '..') then
+      begin
+        if not FindFirst(Root + '\' + Batches.Name + '\*', Files) then
+        begin
+          Result := -1;
+          Exit;
+        end;
+        try
+          repeat
+            if (Files.Attributes and FILE_ATTRIBUTE_DIRECTORY = 0)
+              and not ((Files.SizeLow = 0) and (Files.SizeHigh = 0) and IsProbeName(Files.Name)) then
+              Result := Result + 1;
+          until not FindNext(Files);
+        finally
+          FindClose(Files);
+        end;
       end;
     until not FindNext(Batches);
   finally
@@ -695,19 +708,53 @@ begin
   end;
 end;
 
+// Path, a full path on a drive letter, spelt as each folder and file in it is named on
+// disk: Windows gives its own folder as the registry spells it, which can differ in case
+// from the folder itself. A part that will not read keeps the spelling given.
+function OnDiskSpelling(const Path: String): String;
+var
+  Rest, Part: String;
+  At: Integer;
+  Found: TFindRec;
+begin
+  Result := Uppercase(Copy(Path, 1, 2));
+  Rest := Copy(Path, 4, Length(Path));
+  while Rest <> '' do
+  begin
+    At := Pos('\', Rest);
+    if At = 0 then
+    begin
+      Part := Rest;
+      Rest := '';
+    end
+    else
+    begin
+      Part := Copy(Rest, 1, At - 1);
+      Rest := Copy(Rest, At + 1, Length(Rest));
+    end;
+    if FindFirst(Result + '\' + Part, Found) then
+    begin
+      Part := Found.Name;
+      FindClose(Found);
+    end;
+    Result := Result + '\' + Part;
+  end;
+end;
+
 // Before any file is removed, the command line puts back into the Installer folder
-// what a cut-short Move or Delete left in InstallerClean's own folder there, and
-// removes each start-up put-back task with nothing left to put back. The uninstall
-// goes on whatever it finds. Where a file is still in that folder afterwards, or the
-// command line says it left one, the person is told, and the uninstall log
-// (UninstallLogging) says so either way. Do not rename the switch
-// or the exe: tasks already registered run the command line by them, and
+// what a cut-short Move or Delete left in InstallerClean's own folder there. For each
+// file still there it makes the batch's start-up put-back task again to run Windows
+// PowerShell, which needs nothing the uninstall removes, and it deletes the tasks'
+// folder in Task Scheduler where none is left. Its exit code 3, and only that, says
+// files are left and each has a task that puts it back. The uninstall goes on whatever it finds. Where a file
+// is still in that folder afterwards the person is told, and the uninstall log
+// (UninstallLogging) says so either way. Do not rename the switch or the exe:
 // check-setup-held-copies holds this call to the command line's own names.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
-  CommandLine: String;
+  CommandLine, Folder, Message: String;
   ResultCode, Left: Integer;
-  Ran: Boolean;
+  Ran, Tasked: Boolean;
 begin
   if CurUninstallStep <> usUninstall then Exit;
 
@@ -715,23 +762,50 @@ begin
   Ran := False;
   if not FileExists(CommandLine) then
     Log(Format('%s is not there, so nothing was put back.', [CommandLine]))
-  else if Exec(CommandLine, '/putback', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+  else if Exec(CommandLine, '/uninstall-putback', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
   begin
     Ran := True;
-    Log(Format('%s /putback ended with exit code %d.', [CommandLine, ResultCode]));
+    Log(Format('%s /uninstall-putback ended with exit code %d.', [CommandLine, ResultCode]));
   end
   else
-    Log(Format('%s /putback did not start: %s', [CommandLine, SysErrorMessage(ResultCode)]));
+    Log(Format('%s /uninstall-putback did not start: %s', [CommandLine, SysErrorMessage(ResultCode)]));
 
-  // The command line's exit codes 1 and 2 each mean it left a file, which counts even
-  // where the folder will not list here.
+  Folder := OnDiskSpelling(ExpandConstant('{win}\Installer\InstallerClean-temp'));
   Left := FilesLeftInTheTemporaryFolder;
-  if (Left > 0) or (Ran and ((ResultCode = 1) or (ResultCode = 2))) then
+  // Exit code 3 alone says every file left has a start-up task that puts it back; any
+  // other answer, or none, means no task can be counted on.
+  Tasked := Ran and (ResultCode = 3);
+  if Left = 0 then
   begin
-    Log(Format('Files still in %s: %d.', [ExpandConstant('{win}\Installer\InstallerClean-temp'), Left]));
-    if not UninstallSilent then
-      // No line here may start with a bracket: ISCC reads one as a section tag.
-      SuppressibleMsgBox(FmtMessage(CustomMessage('UninstallFilesLeft'), [
-        ExpandConstant('{win}\Installer\InstallerClean-temp')]), mbInformation, MB_OK, IDOK);
+    if Ran and (ResultCode <> 0) then
+      Log(Format('%s lists no file, and the command line ended with exit code %d.', [Folder, ResultCode]));
+    Exit;
   end;
+
+  if Left < 0 then
+    Log(Format('%s would not list, so the files still there are not counted.', [Folder]))
+  else
+    Log(Format('Files still in %s: %d.', [Folder, Left]));
+  if Tasked then
+    Log('A start-up task puts them back.')
+  else
+    Log('No start-up task can be counted on to put them back.');
+  if UninstallSilent then Exit;
+
+  if Left < 0 then
+  begin
+    if Tasked then
+      Message := FmtMessage(CustomMessage('UninstallFilesUncountedTask'), [Folder])
+    else
+      Message := FmtMessage(CustomMessage('UninstallFilesUncountedNoTask'), [Folder]);
+  end
+  else if Tasked and (Left = 1) then
+    Message := FmtMessage(CustomMessage('UninstallFileLeftTask'), [Folder])
+  else if Tasked then
+    Message := FmtMessage(CustomMessage('UninstallFilesLeftTask'), [IntToStr(Left), Folder])
+  else if Left = 1 then
+    Message := FmtMessage(CustomMessage('UninstallFileLeftNoTask'), [Folder])
+  else
+    Message := FmtMessage(CustomMessage('UninstallFilesLeftNoTask'), [IntToStr(Left), Folder]);
+  SuppressibleMsgBox(Message, mbInformation, MB_OK, IDOK);
 end;

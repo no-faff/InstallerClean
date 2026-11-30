@@ -531,6 +531,71 @@ public class CliContractTests
         Assert.True(invocation.SkipUpdate);
     }
 
+    [Fact]
+    public void The_uninstall_put_back_switch_is_the_one_the_setup_runs()
+    {
+        Assert.Equal("/uninstall-putback", CliContract.UninstallPutBackSwitch);
+    }
+
+    [Theory]
+    [InlineData("/uninstall-putback")]
+    [InlineData("/UNINSTALL-PUTBACK")]
+    [InlineData("/Uninstall-PutBack")]
+    public void ParseArguments_the_uninstall_put_back_switch_in_any_case_is_the_uninstall_put_back_command(string arg)
+    {
+        var invocation = CliContract.ParseArguments([arg]);
+
+        Assert.Equal(CliCommand.UninstallPutBack, invocation.Command);
+        Assert.Null(invocation.OffendingArgument);
+        Assert.Null(invocation.MoveDestination);
+    }
+
+    [Fact]
+    public void ParseArguments_a_token_after_the_uninstall_put_back_switch_is_an_unknown_argument_naming_it()
+    {
+        var invocation = CliContract.ParseArguments(["/uninstall-putback", "x"]);
+
+        Assert.Equal(CliCommand.UnknownArgument, invocation.Command);
+        Assert.Equal("x", invocation.OffendingArgument);
+    }
+
+    [Fact]
+    public void The_left_with_a_task_exit_code_is_3_and_no_other_exit_code_is_the_same()
+    {
+        Assert.Equal(3, CliExitCode.LeftWithATask);
+
+        var others = typeof(CliExitCode)
+            .GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+            .Where(f => f.IsLiteral && f.FieldType == typeof(int) && f.Name != nameof(CliExitCode.LeftWithATask))
+            .Select(f => (f.Name, Value: (int)f.GetRawConstantValue()!))
+            .ToList();
+
+        Assert.NotEmpty(others);
+        Assert.DoesNotContain(others, o => o.Value == CliExitCode.LeftWithATask);
+    }
+
+    [Theory]
+    [InlineData(new string[0], 0, false, 0)]
+    [InlineData(new string[0], 0, true, 0)]
+    [InlineData(new string[0], 2, false, 2)]
+    [InlineData(new string[0], 1, false, 1)]
+    [InlineData(null, 0, false, 1)]
+    [InlineData(null, 2, false, 2)]
+    [InlineData(null, 1, false, 1)]
+    [InlineData(null, 0, true, 1)]
+    [InlineData(new[] { "B" }, 0, true, 3)]
+    [InlineData(new[] { "B" }, 1, true, 3)]
+    [InlineData(new[] { "B" }, 2, true, 3)]
+    [InlineData(new[] { "B" }, 0, false, 1)]
+    [InlineData(new[] { "B" }, 2, false, 2)]
+    [InlineData(new[] { "B" }, 1, false, 1)]
+    [InlineData(new[] { "B", "C" }, 2, true, 3)]
+    public void UninstallPutBackExitCode_is_3_only_where_a_file_is_left_and_every_batch_holding_one_has_its_task(
+        string[]? batches, int putBack, bool kept, int expected)
+    {
+        Assert.Equal(expected, CliContract.UninstallPutBackExitCode(putBack, batches, kept));
+    }
+
     [Theory]
     [InlineData(0, 0, false, CliExitCode.Ok)]
     [InlineData(2, 0, false, CliExitCode.Ok)]

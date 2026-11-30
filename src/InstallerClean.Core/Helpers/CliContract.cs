@@ -48,6 +48,12 @@ internal enum CliCommand
     PutBack,
 
     /// <summary>
+    /// <see cref="CliContract.UninstallPutBackSwitch"/>: the put-back the uninstaller runs before
+    /// it removes any file.
+    /// </summary>
+    UninstallPutBack,
+
+    /// <summary>
     /// No argument at all. Treated as a usage error (non-zero exit), not a
     /// help request, so an argless scheduled task fails visibly instead of
     /// "succeeding" while doing nothing. Explicit <c>--help</c> stays Ok.
@@ -155,6 +161,15 @@ internal static class CliExitCode
     /// on the partial case without re-running a wholesale failure.
     /// </summary>
     public const int Partial = 2;
+
+    /// <summary>
+    /// 3: the uninstaller's put-back (<see cref="CliContract.UninstallPutBackSwitch"/>) left
+    /// files in the app's own folder inside the Installer folder, and each batch's folder holding
+    /// one has its start-up put-back task, made to run Windows PowerShell. No other run answers
+    /// it, and no failure does, so the uninstaller tells the person a task will put the files
+    /// back only on this code.
+    /// </summary>
+    public const int LeftWithATask = 3;
 
     /// <summary>
     /// 75 (POSIX EX_TEMPFAIL): a temporary condition blocked the run, the
@@ -404,6 +419,19 @@ internal static class CliContract
     internal const string PutBackSwitch = "/putback";
 
     /// <summary>
+    /// The command the uninstaller runs before it removes any file: the put-back of
+    /// <see cref="PutBackSwitch"/>, then, for each batch's folder that still holds a file, the
+    /// batch's put-back task made again to run Windows PowerShell (<see cref="IPutBackTasks.KeepForUninstall"/>),
+    /// which needs nothing the uninstall removes, every other put-back task deleted, and the
+    /// tasks' folder in Task Scheduler deleted where no task is left in it. Its exit code is
+    /// <see cref="UninstallPutBackExitCode"/>.
+    /// Not in the help.
+    ///
+    /// DO NOT RENAME IT: the uninstaller runs it by this name.
+    /// </summary>
+    internal const string UninstallPutBackSwitch = "/uninstall-putback";
+
+    /// <summary>
     /// The name of the event <paramref name="id"/> stands for, in the session's own
     /// namespace, which the newer version shares, being started by this process.
     /// </summary>
@@ -505,6 +533,12 @@ internal static class CliContract
                 ? new CliInvocation(CliCommand.TooManyArguments, args[1], null)
                 : new CliInvocation(CliCommand.PutBack, null, null);
 
+        // Only the uninstaller runs it, with nothing after it.
+        if (first == UninstallPutBackSwitch)
+            return args.Length > 1
+                ? new CliInvocation(CliCommand.UnknownArgument, args[1], null)
+                : new CliInvocation(CliCommand.UninstallPutBack, null, null);
+
         if (first is not "/d" and not "/m" and not "/s")
             return new CliInvocation(CliCommand.UnknownArgument, args[0], null);
 
@@ -541,6 +575,25 @@ internal static class CliContract
         if (recovery.LeftForALaterScan.Count == 0 && !recovery.StoppedPartWay) return CliExitCode.Ok;
         return recovery.PutBack.Count > 0 ? CliExitCode.Partial : CliExitCode.Error;
     }
+
+    /// <summary>
+    /// The exit code of a <see cref="UninstallPutBackSwitch"/> run whose put-back ended with
+    /// <paramref name="putBack"/>, <see cref="PutBackExitCode"/>'s code, and whose read of the
+    /// folder afterwards found files left in <paramref name="batchesWithFilesLeft"/>' folders
+    /// (null where a folder would not list), each of whose tasks was kept where
+    /// <paramref name="kept"/>:
+    /// <list type="bullet">
+    /// <item>no batch with a file left: <paramref name="putBack"/>;</item>
+    /// <item>some, every one with its task: <see cref="CliExitCode.LeftWithATask"/>;</item>
+    /// <item>otherwise <paramref name="putBack"/>, and <see cref="CliExitCode.Error"/> where that
+    /// is <see cref="CliExitCode.Ok"/>, so a file left never answers as nothing left.</item>
+    /// </list>
+    /// </summary>
+    internal static int UninstallPutBackExitCode(int putBack, IReadOnlyCollection<string>? batchesWithFilesLeft, bool kept) =>
+        batchesWithFilesLeft is { Count: 0 } ? putBack
+        : batchesWithFilesLeft is not null && kept ? CliExitCode.LeftWithATask
+        : putBack == CliExitCode.Ok ? CliExitCode.Error
+        : putBack;
 
     /// <summary>
     /// Maps a finished move/delete batch to its exit code and Event-log

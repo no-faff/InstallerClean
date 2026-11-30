@@ -483,6 +483,7 @@ internal static class Program
                 NoteEventLogUnavailable();
                 return ExitError;
             case CliCommand.PutBack:
+            case CliCommand.UninstallPutBack:
                 // Refused without administrator rights as a scan is: the put-back reaches the
                 // Installer folder and the put-back tasks, which SYSTEM and administrators
                 // alone may change.
@@ -494,9 +495,11 @@ internal static class Program
                     return ExitError;
                 }
                 var hand = new HandleInHandFolder();
-                return RunPutBack(
-                    new InHandRecovery(hand, new PutBackTasks(), InHandRecoveryRun.PutBack),
-                    hand, InstallerCacheHelpers.InstallerFolder);
+                var tasks = new PutBackTasks();
+                var recovery = new InHandRecovery(hand, tasks, InHandRecoveryRun.PutBack);
+                return invocation.Command == CliCommand.PutBack
+                    ? RunPutBack(recovery, hand, InstallerCacheHelpers.InstallerFolder)
+                    : RunUninstallPutBack(recovery, hand, tasks, InstallerCacheHelpers.InstallerFolder);
             case CliCommand.UnknownArgument:
                 return ReportBadArguments(invocation,
                     string.Format(Strings.Cli_UnknownArgument, invocation.OffendingArgument));
@@ -1008,6 +1011,47 @@ internal static class Program
         foreach (var line in PutBackReport.PutBackRunLines(result)) Console.WriteLine(line);
         NoteEventLogUnavailable();
         return CliContract.PutBackExitCode(result);
+    }
+
+    /// <summary>
+    /// The <see cref="CliContract.UninstallPutBackSwitch"/> run: the put-back of
+    /// <see cref="RunPutBack"/>, then the tasks kept for what it left
+    /// (<see cref="IPutBackTasks.KeepForUninstall"/>), and the exit code
+    /// <see cref="CliContract.UninstallPutBackExitCode"/> gives.
+    /// </summary>
+    internal static int RunUninstallPutBack(IInHandRecovery recovery, IInHandFolder hand, IPutBackTasks tasks, string installerFolder)
+    {
+        var putBack = RunPutBack(recovery, hand, installerFolder);
+        if (putBack == ExitCancelled) return putBack;
+
+        var batches = BatchesWithFilesLeft(hand, installerFolder);
+        var kept = batches is not null && tasks.KeepForUninstall(installerFolder, batches);
+        return CliContract.UninstallPutBackExitCode(putBack, batches, kept);
+    }
+
+    /// <summary>
+    /// The batches whose folder inside the app's own folder in <paramref name="installerFolder"/>
+    /// still holds a file other than the app's own empty ones, or null where a folder will not
+    /// list or the read fails.
+    /// </summary>
+    internal static IReadOnlyCollection<string>? BatchesWithFilesLeft(IInHandFolder hand, string installerFolder)
+    {
+        try
+        {
+            using var left = hand.OpenLeft(installerFolder);
+            if (left is null)
+                return PutBackTasks.FolderIsGone(PathText.Combine(installerFolder, InHandFolders.FolderName))
+                    ? Array.Empty<string>()
+                    : null;
+            if (!left.EveryBatchListed) return null;
+            return left.Batches.SelectMany(batch => batch.Files).Where(file => !file.IsProbe)
+                .Select(file => file.Batch).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            CrashLog.TryWrite(ex);
+            return null;
+        }
     }
 
     /// <summary>

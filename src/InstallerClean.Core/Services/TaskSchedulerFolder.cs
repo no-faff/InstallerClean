@@ -169,6 +169,8 @@ internal sealed class TaskSchedulerFolder : IPutBackTaskFolder
         }
     }
 
+    public bool DeleteFolderIfEmpty() => WithService(service => TryDeleteFolder(service));
+
     /// <summary>The app's folder, made where it is not there (<see cref="OwnedAndProtected"/>).</summary>
     private object FolderOrNew(object service)
     {

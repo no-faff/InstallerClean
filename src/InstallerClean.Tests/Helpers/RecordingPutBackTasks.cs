@@ -8,7 +8,7 @@ namespace InstallerClean.Tests.Helpers;
 /// </summary>
 internal sealed class RecordingPutBackTasks(List<string>? steps = null) : IPutBackTasks
 {
-    /// <summary>Each call as "make" or "remove" with its batch, in order.</summary>
+    /// <summary>Each call as "make" or "remove" with its batch, or "remove-stale" or "keep-for-uninstall", in order.</summary>
     public List<string> Steps { get; } = steps ?? [];
 
     /// <summary>The Installer folder each call named, in order.</summary>
@@ -48,4 +48,18 @@ internal sealed class RecordingPutBackTasks(List<string>? steps = null) : IPutBa
     }
 
     public void RemoveStale(string installerFolder) => Steps.Add("remove-stale");
+
+    /// <summary>What <see cref="KeepForUninstall"/> answers.</summary>
+    public bool KeepAnswer { get; set; } = true;
+
+    /// <summary>The batches each <see cref="KeepForUninstall"/> call was given, in order.</summary>
+    public List<IReadOnlyCollection<string>> Kept { get; } = [];
+
+    public bool KeepForUninstall(string installerFolder, IReadOnlyCollection<string> batchesWithFilesLeft)
+    {
+        Steps.Add("keep-for-uninstall");
+        Folders.Add(installerFolder);
+        Kept.Add(batchesWithFilesLeft.ToList());
+        return KeepAnswer;
+    }
 }

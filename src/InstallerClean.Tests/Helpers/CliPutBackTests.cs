@@ -44,6 +44,23 @@ public class CliPutBackTests
         }
     }
 
+    private static (int Code, RecordingPutBackTasks Tasks) RunUninstall(
+        IInHandRecovery recovery, ScriptedLeftInHand? folder = null, bool keepAnswer = true)
+    {
+        var tasks = new RecordingPutBackTasks { KeepAnswer = keepAnswer };
+        var original = Console.Out;
+        using var buffer = new StringWriter();
+        try
+        {
+            Console.SetOut(buffer);
+            return (Program.RunUninstallPutBack(recovery, folder ?? new ScriptedLeftInHand(), tasks, Installer), tasks);
+        }
+        finally
+        {
+            Console.SetOut(original);
+        }
+    }
+
     private static string Lines(InHandRecoveryResult result) =>
         string.Concat(PutBackReport.PutBackRunLines(result).Select(l => l + Environment.NewLine));
 
@@ -233,6 +250,116 @@ public class CliPutBackTests
 
         Assert.True(result.StoppedPartWay);
         Assert.Equal([Installer + @"\a.msi"], result.PutBack);
+    }
+
+    private const string BatchB = "fedcba9876543210fedcba9876543210";
+
+    [Fact]
+    public void An_uninstall_put_back_with_nothing_left_exits_ok_and_asks_for_no_batch_to_be_kept()
+    {
+        var (code, tasks) = RunUninstall(new ScriptedRecovery(() => InHandRecoveryResult.None));
+
+        Assert.Equal(CliExitCode.Ok, code);
+        Assert.Equal(["keep-for-uninstall"], tasks.Steps);
+        Assert.Empty(Assert.Single(tasks.Kept));
+        Assert.Equal([Installer], tasks.Folders);
+    }
+
+    [Fact]
+    public void An_uninstall_put_back_that_left_a_file_in_one_batch_exits_3_where_its_task_is_kept()
+    {
+        var (code, tasks) = RunUninstall(
+            new ScriptedRecovery(() => InHandRecoveryResult.None),
+            new ScriptedLeftInHand().Batch(BatchB, ("b.msp", 7)));
+
+        Assert.Equal(CliExitCode.LeftWithATask, code);
+        Assert.Equal([BatchB], Assert.Single(tasks.Kept));
+    }
+
+    [Fact]
+    public void An_uninstall_put_back_that_put_one_back_and_left_another_exits_3_where_the_task_is_kept()
+    {
+        var result = new InHandRecoveryResult([Installer + @"\a.msi"], LeftNameTaken: 1, LeftForALaterScan: ["b.msp"]);
+
+        var (code, tasks) = RunUninstall(
+            new ScriptedRecovery(() => result), new ScriptedLeftInHand().Batch(BatchB, ("b.msp", 7)));
+
+        Assert.Equal(CliExitCode.LeftWithATask, code);
+        Assert.Equal([BatchB], Assert.Single(tasks.Kept));
+    }
+
+    [Fact]
+    public void An_uninstall_put_back_that_left_a_file_with_nothing_put_back_exits_error_where_the_task_is_not_kept()
+    {
+        var (code, tasks) = RunUninstall(
+            new ScriptedRecovery(() => InHandRecoveryResult.None),
+            new ScriptedLeftInHand().Batch(BatchB, ("b.msp", 7)), keepAnswer: false);
+
+        Assert.Equal(CliExitCode.Error, code);
+        Assert.Equal([BatchB], Assert.Single(tasks.Kept));
+    }
+
+    [Fact]
+    public void An_uninstall_put_back_that_put_one_back_and_left_another_exits_partial_where_the_task_is_not_kept()
+    {
+        var result = new InHandRecoveryResult([Installer + @"\a.msi"], LeftNameTaken: 1, LeftForALaterScan: ["b.msp"]);
+
+        var (code, tasks) = RunUninstall(
+            new ScriptedRecovery(() => result), new ScriptedLeftInHand().Batch(BatchB, ("b.msp", 7)), keepAnswer: false);
+
+        Assert.Equal(CliExitCode.Partial, code);
+        Assert.Equal([BatchB], Assert.Single(tasks.Kept));
+    }
+
+    [Fact]
+    public void An_uninstall_put_back_with_a_batch_folder_that_will_not_list_keeps_nothing_and_exits_what_the_put_back_did()
+    {
+        // RunPutBack counts the folder that will not list as stopped part way, so its code is error (1).
+        var (code, tasks) = RunUninstall(
+            new ScriptedRecovery(() => InHandRecoveryResult.None),
+            new ScriptedLeftInHand { EveryBatchListed = false }, keepAnswer: true);
+
+        Assert.Equal(CliExitCode.Error, code);
+        Assert.Empty(tasks.Steps);
+    }
+
+    [Fact]
+    public void An_uninstall_put_back_cancelled_exits_cancelled_and_keeps_no_task()
+    {
+        var (code, tasks) = RunUninstall(new ScriptedRecovery(() => throw new OperationCanceledException()));
+
+        Assert.Equal(CliExitCode.Cancelled, code);
+        Assert.Empty(tasks.Steps);
+    }
+
+    [Fact]
+    public void BatchesWithFilesLeft_ignores_the_apps_probe_files_and_names_each_batch_once()
+    {
+        var hand = new ScriptedLeftInHand()
+            .Batch(BatchA, ("a.msi", 5), ("b.msp", 7))
+            .Batch(BatchB, ("InstallerClean-0123456789abcdef0123456789abcdef.tmp", 0))
+            .Batch(BatchB.ToUpperInvariant(), ("c.msi", 9));
+
+        var batches = Program.BatchesWithFilesLeft(hand, Installer);
+
+        Assert.Equal([BatchA, BatchB.ToUpperInvariant()], batches);
+        Assert.Equal([Installer], hand.Opened);
+    }
+
+    [Fact]
+    public void BatchesWithFilesLeft_is_empty_where_only_probe_files_are_left()
+    {
+        var hand = new ScriptedLeftInHand()
+            .Batch(BatchA, ("InstallerClean-0123456789abcdef0123456789abcdef.tmp", 0));
+
+        Assert.Empty(Program.BatchesWithFilesLeft(hand, Installer)!);
+    }
+
+    [Fact]
+    public void BatchesWithFilesLeft_is_unknown_where_a_batch_folder_will_not_list_and_where_the_read_throws()
+    {
+        Assert.Null(Program.BatchesWithFilesLeft(new ScriptedLeftInHand { EveryBatchListed = false }, Installer));
+        Assert.Null(Program.BatchesWithFilesLeft(new ThrowingFolder(), Installer));
     }
 
     private sealed class ThrowingFolder : IInHandFolder

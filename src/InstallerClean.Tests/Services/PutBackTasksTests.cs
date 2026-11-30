@@ -524,6 +524,157 @@ public sealed class PutBackTasksTests : IDisposable
         Assert.Empty(TestCrashLog.Entries());
     }
 
+    // KeepForUninstall.
+
+    private PutBackTasks TasksForUninstall(PutBackTaskTarget.Target powerShell, DateTime? now = null) =>
+        new(_folder, Installer, _ => false, () => Refused(PutBackTaskTargetRefusal.ExeWritable), () => now ?? Now, () => powerShell);
+
+    [Fact]
+    public void KeepForUninstall_with_no_batch_deletes_the_task_folder_where_empty_registers_nothing_and_answers_true()
+    {
+        var kept = TasksForUninstall(PowerShellAllowed()).KeepForUninstall(Installer, []);
+
+        Assert.True(kept);
+        Assert.Equal(1, _folder.FolderDeletes);
+        Assert.Empty(_folder.Registered);
+        Assert.Empty(_folder.Calls);
+    }
+
+    // Builds the PowerShell task's XML, which reads resource strings and is not run under mono.
+    [Fact]
+    public void KeepForUninstall_registers_each_batchs_task_as_the_PowerShell_task_and_answers_true()
+    {
+        var kept = TasksForUninstall(PowerShellAllowed()).KeepForUninstall(Installer, [BatchA, BatchB]);
+
+        Assert.True(kept);
+        Assert.Equal(0, _folder.FolderDeletes);
+        Assert.Equal(2, _folder.Registered.Count);
+        foreach (var batch in new[] { BatchA, BatchB })
+        {
+            var (name, xml) = Assert.Single(_folder.Registered, r => r.Name == PutBackTaskNames.For(batch));
+            Assert.Contains(PowerShellPath, xml, StringComparison.Ordinal);
+            Assert.Contains("-Command", xml, StringComparison.Ordinal);
+            Assert.Equal(PutBackTaskDefinition.PowerShellXml(PowerShellPath, Installer, PutBackTaskNames.Folder, batch, Now), xml);
+        }
+        Assert.Empty(TestCrashLog.Entries());
+    }
+
+    // Builds the PowerShell task's XML, which reads resource strings and is not run under mono.
+    [Fact]
+    public void KeepForUninstall_makes_the_triggers_begin_a_day_before_the_time_it_is_given_and_end_thirty_days_after_it()
+    {
+        var madeAt = new DateTime(2027, 3, 5, 14, 30, 0, DateTimeKind.Local);
+
+        TasksForUninstall(PowerShellAllowed(), madeAt).KeepForUninstall(Installer, [BatchA]);
+
+        var xml = Assert.Single(_folder.Registered).Xml;
+        Assert.Contains("<StartBoundary>2027-03-04T14:30:00</StartBoundary>", xml, StringComparison.Ordinal);
+        Assert.Contains("<EndBoundary>2027-04-04T14:30:00</EndBoundary>", xml, StringComparison.Ordinal);
+        Assert.DoesNotContain("2026-11", xml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void KeepForUninstall_where_PowerShell_is_refused_registers_nothing_writes_one_crash_log_entry_and_answers_false()
+    {
+        var kept = TasksForUninstall(new PutBackTaskTarget.Target(null, PutBackTaskTargetRefusal.ExeWritable, PowerShellBecause))
+            .KeepForUninstall(Installer, [BatchA]);
+
+        Assert.False(kept);
+        Assert.Empty(_folder.Registered);
+        Assert.Empty(_folder.Calls);
+        var entry = TestCrashLog.OnlyEntry();
+        Assert.Contains(PowerShellBecause, entry, StringComparison.Ordinal);
+    }
+
+    // Builds the PowerShell task's XML, which reads resource strings and is not run under mono.
+    [Fact]
+    public void KeepForUninstall_where_one_register_throws_still_registers_the_other_and_answers_false()
+    {
+        _folder.RegisterThrows = new COMException("Access is denied", unchecked((int)0x80070005));
+        _folder.RegisterThrowsFor = PutBackTaskNames.For(BatchA);
+
+        var kept = TasksForUninstall(PowerShellAllowed()).KeepForUninstall(Installer, [BatchA, BatchB]);
+
+        Assert.False(kept);
+        Assert.Equal([PutBackTaskNames.For(BatchB)], _folder.Registered.Select(r => r.Name));
+        Assert.Equal(["register " + PutBackTaskNames.For(BatchA), "register " + PutBackTaskNames.For(BatchB)], _folder.Calls);
+    }
+
+    // Builds the PowerShell task's XML, which reads resource strings and is not run under mono.
+    [Fact]
+    public void KeepForUninstall_deletes_the_put_back_task_of_a_batch_not_in_the_list_and_registers_the_kept_batchs_task_afresh()
+    {
+        _folder.Tasks.Add(PutBackTaskNames.For(BatchA));
+        _folder.Tasks.Add(PutBackTaskNames.For(BatchB));
+
+        var kept = TasksForUninstall(PowerShellAllowed()).KeepForUninstall(Installer, [BatchB]);
+
+        Assert.True(kept);
+        Assert.Equal(
+            ["delete " + PutBackTaskNames.For(BatchA), "register " + PutBackTaskNames.For(BatchB)],
+            _folder.Calls.Select(c => c.StartsWith("register ", StringComparison.Ordinal) ? c : "delete " + c));
+        Assert.DoesNotContain(PutBackTaskNames.For(BatchA), _folder.Tasks);
+        Assert.Equal([PutBackTaskNames.For(BatchB)], _folder.Registered.Select(r => r.Name));
+        Assert.Equal(0, _folder.FolderDeletes);
+    }
+
+    [Fact]
+    public void KeepForUninstall_never_deletes_a_task_that_is_not_named_as_a_put_back_task()
+    {
+        _folder.Tasks.Add("Something else");
+        _folder.Tasks.Add("put back " + BatchA);
+        _folder.Tasks.Add(PutBackTaskNames.For(BatchA));
+
+        TasksForUninstall(PowerShellAllowed()).KeepForUninstall(Installer, []);
+
+        Assert.Equal([PutBackTaskNames.For(BatchA)], _folder.Calls);
+        Assert.Contains("Something else", _folder.Tasks);
+        Assert.Contains("put back " + BatchA, _folder.Tasks);
+    }
+
+    [Fact]
+    public void KeepForUninstall_with_no_batch_deletes_every_put_back_task_and_then_the_folder()
+    {
+        _folder.Tasks.Add(PutBackTaskNames.For(BatchA));
+        _folder.Tasks.Add(PutBackTaskNames.For(BatchB));
+
+        var kept = TasksForUninstall(PowerShellAllowed()).KeepForUninstall(Installer, []);
+
+        Assert.True(kept);
+        Assert.Equal([PutBackTaskNames.For(BatchA), PutBackTaskNames.For(BatchB)], _folder.Calls);
+        Assert.Empty(_folder.Tasks);
+        Assert.Equal(1, _folder.FolderDeletes);
+        Assert.Empty(_folder.Registered);
+    }
+
+    [Fact]
+    public void KeepForUninstall_where_a_stale_task_will_not_delete_writes_one_crash_log_entry_and_goes_on()
+    {
+        _folder.Tasks.Add(PutBackTaskNames.For(BatchA));
+        _folder.DeleteThrowsFor = PutBackTaskNames.For(BatchA);
+
+        var kept = TasksForUninstall(PowerShellAllowed()).KeepForUninstall(Installer, []);
+
+        Assert.True(kept);
+        Assert.Equal(1, _folder.FolderDeletes);
+        Assert.Contains(PutBackTaskNames.For(BatchA), TestCrashLog.OnlyEntry(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void KeepForUninstall_for_another_installer_folder_does_nothing_and_answers_false(int batches)
+    {
+        var kept = TasksForUninstall(PowerShellAllowed())
+            .KeepForUninstall(@"D:\Somewhere\Installer", batches == 0 ? [] : [BatchA]);
+
+        Assert.False(kept);
+        Assert.Equal(0, _folder.FolderDeletes);
+        Assert.Empty(_folder.Registered);
+        Assert.Empty(_folder.Calls);
+        Assert.Empty(TestCrashLog.Entries());
+    }
+
     /// <summary>A folder in Task Scheduler holding the named tasks, recording what is deleted and in what order.</summary>
     private sealed class ScriptedTaskFolder : IPutBackTaskFolder
     {
@@ -546,13 +697,14 @@ public sealed class PutBackTasksTests : IDisposable
         {
             NameReads++;
             if (TaskNamesThrows is { } thrown) throw thrown;
-            return Absent ? null : Tasks;
+            return Absent ? null : Tasks.ToList();
         }
 
         public void DeleteTask(string name)
         {
             Calls.Add(name);
             if (name == DeleteThrowsFor) throw new COMException("Access is denied", unchecked((int)0x80070005));
+            Tasks.Remove(name);
         }
 
         /// <summary>Each task registered, by name, with its XML.</summary>
@@ -560,10 +712,22 @@ public sealed class PutBackTasksTests : IDisposable
 
         public Exception? RegisterThrows { get; set; }
 
+        /// <summary>Where set, only the register of this task name throws <see cref="RegisterThrows"/>.</summary>
+        public string? RegisterThrowsFor { get; set; }
+
+        /// <summary>How many times <see cref="DeleteFolderIfEmpty"/> was called.</summary>
+        public int FolderDeletes { get; private set; }
+
+        public bool DeleteFolderIfEmpty()
+        {
+            FolderDeletes++;
+            return Absent || Tasks.Count == 0;
+        }
+
         public void Register(string name, string xml)
         {
             Calls.Add("register " + name);
-            if (RegisterThrows is { } thrown) throw thrown;
+            if (RegisterThrows is { } thrown && (RegisterThrowsFor is null || RegisterThrowsFor == name)) throw thrown;
             Registered.Add((name, xml));
             Tasks.Add(name);
         }

@@ -230,6 +230,55 @@ public sealed class PutBackTasksIntegrationTests : IDisposable
         }
     }
 
+    [AdministratorFact]
+    public void Deleting_a_task_folder_that_is_not_there_answers_true()
+    {
+        var folder = new TaskSchedulerFolder("InstallerClean-tests-" + Guid.NewGuid().ToString("N"));
+
+        Assert.True(folder.DeleteFolderIfEmpty());
+    }
+
+    [AdministratorFact]
+    public void Deleting_an_empty_task_folder_answers_true_and_the_folder_is_gone()
+    {
+        var name = "InstallerClean-tests-" + Guid.NewGuid().ToString("N");
+        var folder = new TaskSchedulerFolder(name);
+        try
+        {
+            MakeFolder(name, TaskSchedulerFolder.Protected);
+            Assert.NotNull(folder.TaskNames());
+
+            Assert.True(folder.DeleteFolderIfEmpty());
+
+            Assert.Null(folder.TaskNames());
+        }
+        finally
+        {
+            DeleteTestFolder(name);
+        }
+    }
+
+    [AdministratorFact]
+    public void Deleting_a_task_folder_that_holds_a_task_answers_false_and_the_task_is_still_there()
+    {
+        var name = "InstallerClean-tests-" + Guid.NewGuid().ToString("N");
+        var taskName = PutBackTaskNames.For(Guid.NewGuid().ToString("N"));
+        var folder = new TaskSchedulerFolder(name);
+        try
+        {
+            folder.Register(taskName, PutBackTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now));
+
+            Assert.False(folder.DeleteFolderIfEmpty());
+
+            Assert.Contains(taskName, folder.TaskNames()!);
+        }
+        finally
+        {
+            folder.DeleteTask(taskName);
+            DeleteTestFolder(name);
+        }
+    }
+
     private const string TaskExe = @"C:\Windows\System32\whoami.exe";
     private const string LooseTaskSddl = "D:(A;;FA;;;SY)(A;;FA;;;BA)(A;;FA;;;AU)";
 

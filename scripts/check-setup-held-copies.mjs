@@ -13,7 +13,7 @@
 //   suffix, or the setup holds no mutex of its own;
 // - the window is opened anywhere but DeinitializeSetup after its exit for a completed
 //   install, or [Code] starts any other program through an Exec or ShellExec call (but the
-//   uninstall's put-back, the command line with CliContract.PutBackSwitch from
+//   uninstall's put-back, the command line with CliContract.UninstallPutBackSwitch from
 //   CurUninstallStepChanged, by PutBackTaskTarget.CommandLineFileName) or
 //   declares any external but MoveFileW and DeleteFileW, or the switch is not
 //   HandOverContract.UpdateFailedSwitch, left out where the person cancelled and set
@@ -226,8 +226,8 @@ const opens = allOpens.filter((m) => !inUninstallStep(m));
 if (opens.length !== 1) problems.push(`${SETUP_FILE}: expected one call in [Code] that starts a program, the window's, found ${opens.length}`);
 const putBackSwitch = (() => {
   const file = 'src/InstallerClean.Core/Helpers/CliContract.cs';
-  const found = [...readCSharp(read(file)).code.matchAll(/const\s+string\s+PutBackSwitch\s*=\s*"([^"]*)"/g)].map((m) => m[1]);
-  if (found.length !== 1) problems.push(`${file}: expected one 'const string PutBackSwitch', found ${found.length}`);
+  const found = [...readCSharp(read(file)).code.matchAll(/const\s+string\s+UninstallPutBackSwitch\s*=\s*"([^"]*)"/g)].map((m) => m[1]);
+  if (found.length !== 1) problems.push(`${file}: expected one 'const string UninstallPutBackSwitch', found ${found.length}`);
   return found[0];
 })();
 const commandLineName = (() => {
@@ -254,7 +254,7 @@ else {
   } else {
     const passed = body.match(putBackCall)[1];
     if (putBackSwitch !== undefined && passed !== putBackSwitch) {
-      problems.push(`${SETUP_FILE}: the uninstall passes '${passed}', not CliContract.PutBackSwitch '${putBackSwitch}'`);
+      problems.push(`${SETUP_FILE}: the uninstall passes '${passed}', not CliContract.UninstallPutBackSwitch '${putBackSwitch}'`);
     }
   }
   const exe = body.match(/CommandLine\s*:=\s*ExpandConstant\('\{app\}\\([^']*)'\)/i);

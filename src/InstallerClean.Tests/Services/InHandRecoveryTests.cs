@@ -38,6 +38,9 @@ public sealed class InHandRecoveryTests : IDisposable
         public void Remove(string installerFolder, string batch) => throw new NotSupportedException();
 
         public void RemoveStale(string installerFolder) => throw new InvalidOperationException("the task folder would not read");
+
+        public bool KeepForUninstall(string installerFolder, IReadOnlyCollection<string> batchesWithFilesLeft) =>
+            throw new NotSupportedException();
     }
 
     private sealed class RecordingTasks(List<string> steps) : IPutBackTasks
@@ -53,6 +56,9 @@ public sealed class InHandRecoveryTests : IDisposable
             Asked.Add(installerFolder);
             steps.Add("remove-stale");
         }
+
+        public bool KeepForUninstall(string installerFolder, IReadOnlyCollection<string> batchesWithFilesLeft) =>
+            throw new NotSupportedException();
     }
 
     [Fact]
