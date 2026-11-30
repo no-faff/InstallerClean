@@ -379,8 +379,19 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
         Assert.EndsWith("powershell.exe", target.CommandLine, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>Deletes the test's folder under the root of Task Scheduler's library. A folder that is not there is not an error.</summary>
-    private static void DeleteTestFolder(string name) => TaskSchedulerFolder.WithService(service =>
+    /// <summary>
+    /// Deletes the test's folder under the root of Task Scheduler's library, with every task in
+    /// it first: Task Scheduler deletes only an empty folder, and a test whose batch keeps a file
+    /// keeps its task. A folder that is not there is not an error.
+    /// </summary>
+    private static void DeleteTestFolder(string name)
+    {
+        var folder = new TaskSchedulerFolder(name);
+        foreach (var task in folder.TaskNames() ?? Array.Empty<string>()) folder.DeleteTask(task);
+        DeleteEmptyTestFolder(name);
+    }
+
+    private static void DeleteEmptyTestFolder(string name) => TaskSchedulerFolder.WithService(service =>
     {
         var root = TaskSchedulerFolder.Call(service, "GetFolder", @"\");
         try
