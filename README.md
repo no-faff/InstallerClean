@@ -312,8 +312,15 @@ Every run writes an outcome entry to the Application log, and may add one or mor
 | `3000` | Notice: the scan couldn't account for every installed product |
 | `3001` | Notice: files Windows expects are missing from the folder |
 | `3002` | Notice: files InstallerClean couldn't be certain about were left alone |
+| `3003` | Notice: superseded files InstallerClean couldn't be certain about were left alone |
+| `3004` | Notice: the scan, or a check made before or during a Move or Delete, stopped waiting for a drive or share and left alone the files it still had to check against it |
+| `3005` | Notice: the command-line tool found a newer version and is running the command with it |
+| `3006` | Notice: the command-line tool couldn't update itself to a newer version, and why |
+| `3007` | Notice: a newer version of InstallerClean wasn't installed in place of the copy being updated |
+| `3008` | Notice: files an earlier Move or Delete had left in InstallerClean's own folder were put back into the Installer folder |
+| `3009` | Notice: files an earlier Move or Delete had left in InstallerClean's own folder couldn't be put back yet |
 
-The `3000` band is a notice rather than an outcome, and doesn't count as a run result. Entry type is Information where nothing went wrong with the run and Warning where it did. **The event log is always in English**, whatever the machine's display language, so a grep on a known phrase has a stable target. The console is the translated surface: it follows the machine's own language, and sizes and dates its region.
+The `3000` band is a notice rather than an outcome, and doesn't count as a run result, with one exception: a run cancelled after its update failed writes its `3006` as its only entry. The app's window and the scheduled task that puts files back write `3008` and `3009` too. Entry type is Information where nothing went wrong with the run and Warning where it did. **The event log is always in English**, whatever the machine's display language, so a grep on a known phrase has a stable target. The console is the translated surface: it follows the machine's own language, and sizes and dates its region.
 
 ### Recipes
 
