@@ -17,7 +17,7 @@
 #  - PM, per machine.
 #  - PO, with -SecondAccount: per user, installed and patched by msiexec started as a
 #    local administrator account the script creates, and read once that account's registry
-#    hive is no longer loaded. PO's records in HKLM are also copied under an account that
+#    hive is no longer loaded. Section 6 loads that hive on purpose and asks again. PO's records in HKLM are also copied under an account that
 #    does not exist, which has no hive, and read there.
 # Each program takes two patches of one family, the second superseding the first: R1 and R2
 # on PU and PM (one cached patch for a per-user and a per-machine program), G1 and G2 on PG,
@@ -212,7 +212,7 @@ $programs = [ordered]@{
     PU = @{ Code = '{498D5826-70DF-4F4C-8DFA-33873443CB55}'; Upgrade = '{16CF7A23-51D6-4F04-A6EE-22CD5420F715}'; Component = '{7B15281B-3674-49C0-BE5F-C822A2C48AE3}'; Scope = 'perUser'; What = 'per user, installed by the account the script runs as' }
     PG = @{ Code = '{50C91825-B2FE-4ABF-AF77-91C92C3BA954}'; Upgrade = '{567E8A93-8C60-4CBC-AB3B-383C588647C8}'; Component = '{2567896B-3842-4C5B-BD46-3812A7EBE260}'; Scope = 'perUser'; What = 'per user, advertised and then installed by the account the script runs as' }
     PM = @{ Code = '{F2B7AE1E-1056-4466-B10E-99DA09FAC0F6}'; Upgrade = '{5BBEA170-7CB6-439E-A950-617940986246}'; Component = '{23F08365-0F04-4CC5-963C-14E7EF191BB2}'; Scope = 'perMachine'; What = 'per machine' }
-    PO = @{ Code = '{23A18B4B-53EA-434A-8521-F00FBFD6AFC5}'; Upgrade = '{ECBD7F7A-AEFE-4F63-9EF7-CC7C3F60094D}'; Component = '{6615BD33-B70A-4EF5-B5F6-8BD40604C981}'; Scope = 'perUser'; What = 'per user, installed by a second account whose registry hive is not loaded' }
+    PO = @{ Code = '{23A18B4B-53EA-434A-8521-F00FBFD6AFC5}'; Upgrade = '{ECBD7F7A-AEFE-4F63-9EF7-CC7C3F60094D}'; Component = '{6615BD33-B70A-4EF5-B5F6-8BD40604C981}'; Scope = 'perUser'; What = 'per user, installed by a second account' }
 }
 # Each family's first patch is the one its second supersedes.
 $patches = [ordered]@{
@@ -609,41 +609,6 @@ function Show-HiveHolders([string]$sid) {
         catch { Say "    Handle was not run: $($_.Exception.Message)" }
     }
 }
-# Lets go of the logon sessions a second account's msiexec runs leave behind. A session
-# stays, and with it the account's loaded profile, while a process holds a token of it. On a CI
-# runner a service host other than lsass.exe holds a token of the account's sessions, and the
-# service it hosts is PcaSvc, the Program Compatibility Assistant service. Where that is the
-# only service in the holding process, the service is stopped by name, with no process ended.
-# A holder hosting any other service is named and left running, and nothing is stopped outside
-# a CI runner.
-function Stop-LogonSessionHolders {
-    $exe = Resolve-Handle
-    if (-not $exe) { Say 'The holders of the account''s logon sessions were not looked for: Handle is not there.'; return }
-    try {
-        $out = & $exe -accepteula -nobanner -a -u $otherAccountName 2>&1 | Out-String
-        $holders = @{}
-        foreach ($m in [regex]::Matches($out, '(?m)^(\S+)\s+pid:\s+(\d+)\s+type: Token')) {
-            if ($m.Groups[1].Value -ne 'lsass.exe') { $holders[[int]$m.Groups[2].Value] = $m.Groups[1].Value }
-        }
-        if (-not $holders.Count) { Say 'No process but lsass.exe holds a token of the account''s logon sessions.'; return }
-        foreach ($id in @($holders.Keys)) {
-            $services = @(Get-CimInstance -ClassName Win32_Service -Filter "ProcessId=$id" | ForEach-Object Name)
-            Say "$($holders[$id]) $id holds a token of the account's logon sessions, and hosts the services: $(if ($services) { $services -join ', ' } else { 'none' })."
-            if ($env:GITHUB_ACTIONS -ne 'true') { Say '    It is left running: a service is stopped only on a CI runner.'; continue }
-            if ($holders[$id] -ne 'svchost.exe' -or $services.Count -ne 1 -or $services[0] -ne 'PcaSvc') {
-                Say '    It is left running: only a service host whose one service is PcaSvc has that service stopped.'
-                continue
-            }
-            try {
-                Stop-Service -Name PcaSvc -Force -ErrorAction Stop
-                $now = Get-Service -Name PcaSvc
-                Say "    PcaSvc is $($now.Status)."
-            }
-            catch { Say "    PcaSvc was not stopped: $($_.Exception.Message)" }
-        }
-    }
-    catch { Say "The holders of the account's logon sessions were not let go: $($_.Exception.Message)" }
-}
 # Waits for an account's hive to leave HKU, and says what it took. A hive still loaded after
 # $seconds is waited on again once the Windows Installer service is stopped, and after that is
 # unloaded with reg.exe. Answers whether the hive is loaded at the end.
@@ -673,10 +638,6 @@ function Wait-HiveUnloaded([string]$sid, [int]$seconds) {
         $waited = & $wait
         if (-not (& $isLoaded)) { Say "The hive HKU\$sid left $waited s after those processes were stopped."; return $false }
     }
-    Show-HiveHolders $sid
-    Stop-LogonSessionHolders
-    $waited = & $wait
-    if (-not (& $isLoaded)) { Say "The hive HKU\$sid left $waited s after the logon sessions' holders were let go."; return $false }
     Show-HiveHolders $sid
     foreach ($name in "${sid}_Classes", $sid) {
         $out = & reg.exe unload "HKU\$name" 2>&1
@@ -851,6 +812,7 @@ function Get-Installations([string]$tag, [string]$expectedSid, [int]$expectedCon
 function Get-Label($installation) {
     $who = if ($installation.Context -eq 4) { 'no account' } elseif ($installation.Sid -eq $mySid) { "this account, $($installation.Sid)" } else { "the account $($installation.Sid)" }
     $note = if ($installation.PSObject.Properties['Note']) { "; $($installation.Note)" } else { '' }
+    if ($installation.Tag -eq 'PO') { $note += "; its registry hive is $(if ($hku.GetSubKeyNames() -contains $installation.Sid) { 'loaded' } else { 'not loaded' })" }
     return "$($installation.Tag) ($($programs[$installation.Tag].What); asked as $($contextNames[$installation.Context]), $who$note$(if (-not $installation.Listed) { '; Windows Installer does not list this installation' }))"
 }
 # The key Windows Installer keeps an installation's patch records under.
@@ -1339,6 +1301,47 @@ try {
         elseif ($null -ne $with) { Say "    RESULT: $(if ($with -cne $before) { 'the answers changed with the key and returned with it.' } else { 'the answers did not change.' })" }
     }
 
+    # The four edits of an installation's product key under its account's hive, each asked about
+    # in new processes and put back: a value deleted, a value deleted with its code taken out of
+    # the Patches value, a value added for the made-up code, and the made-up code added to both
+    # keys. The hive has to be loaded for the key to be there.
+    function Invoke-ProductKeyChanges($installation) {
+        $applied = ($patchesOf[$installation.Tag] | ForEach-Object { Packed $patches[$_].Code })[1]
+        $appliedTag = $patchesOf[$installation.Tag][1]
+        $recordsKey = Get-RecordsKey $installation
+        $advertisedKey = Get-AdvertisedKey $installation.Code $installation.Sid $installation.Context
+        $fake = Packed $madeUp
+        Invoke-Change "$appliedTag's value deleted from the product key's Patches key" $installation @($advertisedKey) 'tree' {
+            param($keys)
+            $key = Open-Location $keys[0] $true
+            try { $key.DeleteValue($applied) } finally { $key.Dispose() }
+        }
+        Invoke-Change "$appliedTag's value deleted from the product key's Patches key, and its code taken out of the value named Patches there" $installation @($advertisedKey) 'tree' {
+            param($keys)
+            $key = Open-Location $keys[0] $true
+            try {
+                $key.DeleteValue($applied)
+                if ($key.GetValueNames() -contains 'Patches') {
+                    $kind = $key.GetValueKind('Patches')
+                    $kept = @(@($key.GetValue('Patches')) | Where-Object { $_ -ne $applied })
+                    if ($kind -eq 'MultiString') { $key.SetValue('Patches', [string[]]$kept, $kind) } else { $key.SetValue('Patches', ($kept -join ''), $kind) }
+                }
+            }
+            finally { $key.Dispose() }
+        }
+        Invoke-Change "a value named by the made-up code added to the product key's Patches key, a copy of $appliedTag's" $installation @($advertisedKey) 'tree' {
+            param($keys)
+            $key = Open-Location $keys[0] $true
+            try { $key.SetValue($fake, "$($key.GetValue($applied))", 'String') } finally { $key.Dispose() }
+        }
+        Invoke-Change "the made-up code added to both keys: a value in the product key's Patches key and a record in the records key, copies of $appliedTag's" $installation @($advertisedKey, $recordsKey) 'tree' {
+            param($keys)
+            $key = Open-Location $keys[0] $true
+            try { $key.SetValue($fake, "$($key.GetValue($applied))", 'String') } finally { $key.Dispose() }
+            Write-Tree "$($keys[1])\$fake" (Read-Tree "$($keys[1])\$applied")
+        }
+    }
+
     foreach ($installation in $inShape) {
         $superseded, $applied = $patchesOf[$installation.Tag] | ForEach-Object { Packed $patches[$_].Code }
         $supersededTag, $appliedTag = $patchesOf[$installation.Tag]
@@ -1371,38 +1374,8 @@ try {
             param($keys)
             Write-Tree "$($keys[0])\$fake" (Read-Tree "$($keys[0])\$applied")
         }
-        if ($hasAdvertised -and (Test-Location $advertisedKey)) {
-            Invoke-Change "$appliedTag's value deleted from the product key's Patches key" $installation @($advertisedKey) 'tree' {
-                param($keys)
-                $key = Open-Location $keys[0] $true
-                try { $key.DeleteValue($applied) } finally { $key.Dispose() }
-            }
-            Invoke-Change "$appliedTag's value deleted from the product key's Patches key, and its code taken out of the value named Patches there" $installation @($advertisedKey) 'tree' {
-                param($keys)
-                $key = Open-Location $keys[0] $true
-                try {
-                    $key.DeleteValue($applied)
-                    if ($key.GetValueNames() -contains 'Patches') {
-                        $kind = $key.GetValueKind('Patches')
-                        $kept = @(@($key.GetValue('Patches')) | Where-Object { $_ -ne $applied })
-                        if ($kind -eq 'MultiString') { $key.SetValue('Patches', [string[]]$kept, $kind) } else { $key.SetValue('Patches', ($kept -join ''), $kind) }
-                    }
-                }
-                finally { $key.Dispose() }
-            }
-            Invoke-Change "a value named by the made-up code added to the product key's Patches key, a copy of $appliedTag's" $installation @($advertisedKey) 'tree' {
-                param($keys)
-                $key = Open-Location $keys[0] $true
-                try { $key.SetValue($fake, "$($key.GetValue($applied))", 'String') } finally { $key.Dispose() }
-            }
-            Invoke-Change "the made-up code added to both keys: a value in the product key's Patches key and a record in the records key, copies of $appliedTag's" $installation @($advertisedKey, $recordsKey) 'tree' {
-                param($keys)
-                $key = Open-Location $keys[0] $true
-                try { $key.SetValue($fake, "$($key.GetValue($applied))", 'String') } finally { $key.Dispose() }
-                Write-Tree "$($keys[1])\$fake" (Read-Tree "$($keys[1])\$applied")
-            }
-        }
-        else { Say ''; Say "NOT CHANGED: $(Get-Label $installation) has no product key the probe can open at $advertisedKey, so no change is made there." }
+        if ($hasAdvertised -and (Test-Location $advertisedKey)) { Invoke-ProductKeyChanges $installation }
+        else { Say ''; Say "NOT CHANGED: $(Get-Label $installation) has no product key the probe can open at $advertisedKey, so no change is made there.$(if ($installation.Tag -eq 'PO' -and $installation.Sid -eq $otherSid) { ' Section 6 makes the same four changes with that account''s hive loaded on purpose.' })" }
         if ($installation.Context -eq 4) {
             # The first key on the way to the product key under this account's classes that is
             # not there yet, so that putting it back removes everything the change made.
@@ -1436,6 +1409,45 @@ try {
         Say "Accounts whose UserData key holds a product key for X ($($xKeys.Count)): $($xKeys -join ', ')"
         foreach ($sid in $loadedHives) { Say "X's product key in the hive of ${sid}: $(Test-Location "HKU\$sid\Software\Microsoft\Installer\Products\$(Packed $scenarioX)")" }
         Say "X's product key in the machine's classes: $(Test-Location "HKLM\SOFTWARE\Classes\Installer\Products\$(Packed $scenarioX)")"
+    }
+
+    # ---- Section 6.
+    if ($SecondAccount -and $otherSid) {
+        Say ''
+        Say '==== 6. PO WITH ITS HIVE LOADED ON PURPOSE: THE EDITS OF ITS PRODUCT KEY THAT SECTION 4 CANNOT MAKE WHILE THE HIVE IS NOT LOADED'
+        Say 'Sections 1 to 5 read PO with its account''s hive not loaded, as for an account nobody is signed in to. Here the probe loads that hive with reg load, makes the four edits of PO''s product key under it that section 4 reports as NOT CHANGED, asks the same questions each time and unloads the hive again. Every answer in this section is of PO with its hive loaded.'
+        $po = @($inShape | Where-Object { $_.Tag -eq 'PO' -and $_.Sid -eq $otherSid }) | Select-Object -First 1
+        $profileKey = Open-Location "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$otherSid"
+        $profileFolder = if ($profileKey) { try { $profileKey.GetValue('ProfileImagePath') } finally { $profileKey.Dispose() } } else { $null }
+        $hiveFile = if ($profileFolder) { Join-Path ([Environment]::ExpandEnvironmentVariables($profileFolder)) 'NTUSER.DAT' } else { '' }
+        if (-not $po) { Say 'PO was not read as the second account''s installation in section 1, so nothing is asked of it here.'; $failures.Add('Section 6: PO was not read as the second account''s installation, so it was not asked with its hive loaded.') }
+        elseif (-not $hiveFile -or -not (Test-Path -LiteralPath $hiveFile)) { Say "The account's hive file is not there ($hiveFile), so the hive is not loaded and nothing is asked here."; $failures.Add('Section 6: the second account''s NTUSER.DAT was not found, so PO was not asked with its hive loaded.') }
+        elseif ($hku.GetSubKeyNames() -contains $otherSid) { Say "The hive HKU\$otherSid is already loaded, so this section is not run: it is not the hive of an account nobody is signed in to."; $failures.Add('Section 6: the second account''s hive was already loaded.') }
+        else {
+            $out = & reg.exe load "HKU\$otherSid" $hiveFile 2>&1
+            Say "reg load HKU\$otherSid $hiveFile : exit code $LASTEXITCODE ($(($out | Out-String).Trim()))"
+            if ($hku.GetSubKeyNames() -notcontains $otherSid) { $failures.Add('Section 6: the second account''s hive did not load, so PO was not asked with its hive loaded.') }
+            else {
+                try {
+                    Say "PO as it now reads, with its hive loaded: $(Get-Label $po)"
+                    Say "    $(Read-Fresh $po)"
+                    if (Test-Location (Get-AdvertisedKey $po.Code $po.Sid $po.Context)) { Invoke-ProductKeyChanges $po }
+                    else { Say "NOT CHANGED: PO has no product key at $(Get-AdvertisedKey $po.Code $po.Sid $po.Context) even with its hive loaded."; $failures.Add('Section 6: PO has no product key under its hive even with the hive loaded.') }
+                }
+                finally {
+                    $unloaded = $false
+                    $attempts = 0
+                    while ($attempts -lt 10 -and -not $unloaded) {
+                        $attempts++
+                        [GC]::Collect(); [GC]::WaitForPendingFinalizers()
+                        $out = & reg.exe unload "HKU\$otherSid" 2>&1
+                        if ($hku.GetSubKeyNames() -contains $otherSid) { Start-Sleep -Seconds 2 } else { $unloaded = $true }
+                    }
+                    if ($unloaded) { Say "CLEAN: the hive HKU\$otherSid is not loaded again, after $attempts reg unload $(if ($attempts -eq 1) { 'attempt' } else { 'attempts' })." }
+                    else { Say "NOT CLEAN: the hive HKU\$otherSid is still loaded after 10 attempts of reg unload ($(($out | Out-String).Trim()))."; $failures.Add('Section 6: the second account''s hive was left loaded.') }
+                }
+            }
+        }
     }
 }
 catch {
