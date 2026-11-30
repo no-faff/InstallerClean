@@ -497,11 +497,14 @@ function Get-OtherAccountSid {
     try { return ([Security.Principal.NTAccount]::new("$env:COMPUTERNAME\$otherAccountName")).Translate([Security.Principal.SecurityIdentifier]).Value }
     catch { return '' }
 }
-# Answers the handle64.exe to run, downloaded from Sysinternals and run only where its signature
-# is a valid one of Microsoft's; answers '' and says why where there is none.
+# Answers the handle64.exe to run, downloaded from Sysinternals and run only on a CI runner and
+# only where its signature is a valid one of Microsoft's (the first run of Handle records its
+# licence acceptance under the account's registry, which a PC's own run does not take); answers
+# '' and says why where there is none.
 function Resolve-Handle {
     if ($script:handleExe -ne $null) { return $script:handleExe }
     $script:handleExe = ''
+    if ($env:GITHUB_ACTIONS -ne 'true') { Say 'Handle is not downloaded or run outside a CI runner.'; return $script:handleExe }
     try {
         $zip = Join-Path $capture 'Handle.zip'
         Invoke-WebRequest -Uri 'https://download.sysinternals.com/files/Handle.zip' -OutFile $zip
@@ -588,15 +591,19 @@ function Stop-LogonSessionHolders {
                 continue
             }
             try { Stop-Process -Id $id -Force -ErrorAction Stop; Say "    The Task Scheduler's service host $id is ended." }
-            catch { Say "    The Task Scheduler's service host $id was not ended: $($_.Exception.Message)" }
-            # The service starts again by itself in time; later steps register tasks, so it is started now.
-            try { Start-Service -Name Schedule -ErrorAction Stop } catch { }
+            catch { Say "    The Task Scheduler's service host $id was not ended: $($_.Exception.Message)"; continue }
+            # The service starts again by itself in time; later steps register tasks, so it is
+            # started now. It is up again once it runs in a process other than the one ended, which
+            # is not read from its status alone: the status can read Running for a moment after
+            # its host has gone.
             $clock = [Diagnostics.Stopwatch]::StartNew()
-            while ((Get-Service -Name Schedule).Status -ne 'Running' -and $clock.Elapsed.TotalSeconds -lt 60) {
-                try { Start-Service -Name Schedule -ErrorAction Stop } catch { }
-                Start-Sleep -Seconds 2
-            }
-            Say "    The Task Scheduler service is $((Get-Service -Name Schedule).Status) $([int]$clock.Elapsed.TotalSeconds) s after."
+            $now = $null
+            do {
+                Start-Sleep -Seconds 1
+                $now = Get-CimInstance -ClassName Win32_Service -Filter "Name='Schedule'"
+                if ($now.State -eq 'Stopped') { try { Start-Service -Name Schedule -ErrorAction Stop } catch { } }
+            } while (-not ($now.State -eq 'Running' -and $now.ProcessId -ne 0 -and $now.ProcessId -ne $id) -and $clock.Elapsed.TotalSeconds -lt 60)
+            Say "    The Task Scheduler service is $($now.State) in process $($now.ProcessId) $([int]$clock.Elapsed.TotalSeconds) s after."
         }
     }
     catch { Say "The holders of the account's logon sessions were not let go: $($_.Exception.Message)" }
