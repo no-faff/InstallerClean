@@ -24,6 +24,13 @@ public class CliScanNoticeOrderTests
 {
     private const string OfferA = @"C:\Windows\Installer\offer-a.msi";
     private const string OfferB = @"C:\Windows\Installer\offer-b.msi";
+
+    // Where a file of a batch lies in the app's own folder, as the put-back's result names it.
+    private static string Hand(string name) =>
+        @"C:\Windows\Installer\InstallerClean-temp\0123456789abcdef0123456789abcdef\" + name;
+
+    // The paths as the line for the files left shows them: each spelt as a person reads it.
+    private static string Shown(params string[] paths) => string.Join(", ", paths.Select(InstallerCacheHelpers.AsShown));
     private static readonly SourceRootGivenUp DriveE = new("E:", SourceRootGiveUpRoute.NoAnswer, 1);
 
     [Fact]
@@ -70,23 +77,23 @@ public class CliScanNoticeOrderTests
     {
         var run = await Run(arg, EveryNotice(), recovery: new InHandRecoveryResult(
             [@"C:\Windows\Installer\a.msi"], LeftNameTaken: 1, LeftRefused: 1,
-            LeftForALaterScan: ["b.msp", "c.msi"]));
+            LeftForALaterScan: [Hand("b.msp"), Hand("c.msi")]));
 
         var lines = run.Stdout.Split(Environment.NewLine);
         Assert.Equal(Strings.Cli_ScanningInstaller, lines[0]);
         Assert.Equal(string.Format(Strings.Cli_ScanPutBack, "a.msi"), lines[1]);
-        Assert.Equal(string.Format(Strings.Cli_ScanLeftInHand, "b.msp, c.msi"), lines[2]);
-        Assert.Single(lines, l => l.StartsWith(Opening(Strings.Cli_ScanLeftInHand), StringComparison.Ordinal));
+        Assert.Equal(string.Format(Strings.Cli_ScanLeftInHand_Plural, Shown(Hand("b.msp"), Hand("c.msi"))), lines[2]);
+        Assert.Single(lines, l => l.StartsWith(Opening(Strings.Cli_ScanLeftInHand_Plural), StringComparison.Ordinal));
     }
 
     [Fact]
     public async Task Files_left_by_a_scan_that_put_nothing_back_are_named_straight_after_the_scanning_line()
     {
         var run = await Run("/s", EveryNotice(), recovery: new InHandRecoveryResult(
-            [], LeftNameTaken: 1, LeftForALaterScan: ["b.msp"]));
+            [], LeftNameTaken: 1, LeftForALaterScan: [Hand("b.msp")]));
 
         var lines = run.Stdout.Split(Environment.NewLine);
-        Assert.Equal(string.Format(Strings.Cli_ScanLeftInHand, "b.msp"), lines[1]);
+        Assert.Equal(string.Format(Strings.Cli_ScanLeftInHand_Singular, Shown(Hand("b.msp"))), lines[1]);
         Assert.DoesNotContain(Opening(Strings.Cli_ScanPutBack), run.Stdout, StringComparison.Ordinal);
     }
 

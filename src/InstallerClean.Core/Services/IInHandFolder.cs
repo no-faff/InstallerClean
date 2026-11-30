@@ -123,6 +123,19 @@ public interface ILeftInHand : IDisposable
     /// <see cref="IHeldFile.RemoveIfItsPlaceHoldsTheSameFile"/> compares the two.
     /// </summary>
     FileHold Hold(LeftFile file);
+
+    /// <summary>
+    /// Whether something holds the folder of the batch named <paramref name="batch"/> so that
+    /// it cannot be deleted: Windows refuses an open of it asking for delete access, sharing
+    /// everything, as a sharing violation. A running batch holds its folder that way for as
+    /// long as it runs (<see cref="IInHandBatch"/>), and so does a process whose working folder
+    /// it is, a command prompt among them. The open shares everything and is closed at once;
+    /// while it lasts, the one open it refuses is another sharing no delete on the same
+    /// folder, which no batch makes on a folder it is not running in, and a batch ending at
+    /// that moment leaves the temporary folder for the next put-back to remove. False where
+    /// the folder opens, is gone or will not open for any other reason.
+    /// </summary>
+    bool BatchFolderHeld(string batch);
 }
 
 /// <summary>One batch's folder as an earlier batch left it.</summary>

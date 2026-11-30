@@ -12,6 +12,12 @@ namespace InstallerClean.Tests.Helpers;
 public class CliPutBackTests
 {
     private const string Installer = @"C:\Windows\Installer";
+
+    // Where a file of a batch lies in the app's own folder, as the put-back's result names it.
+    private static string Hand(string batch, string name) => Installer + @"\InstallerClean-temp\" + batch + @"\" + name;
+
+    // The paths as the line for the files left shows them: each spelt as a person reads it.
+    private static string Shown(params string[] paths) => string.Join(", ", paths.Select(InstallerCacheHelpers.AsShown));
     private const string BatchA = "0123456789abcdef0123456789abcdef";
 
     private sealed class ScriptedRecovery(Func<InHandRecoveryResult> answer) : IInHandRecovery
@@ -90,7 +96,7 @@ public class CliPutBackTests
     public void A_run_that_left_a_file_prints_both_lines_and_exits_partial()
     {
         var result = new InHandRecoveryResult(
-            [Installer + @"\a.msi"], LeftNameTaken: 1, LeftForALaterScan: ["b.msp"]);
+            [Installer + @"\a.msi"], LeftNameTaken: 1, LeftForALaterScan: [Hand(BatchA, "b.msp")]);
 
         // The folder holds a second file the put-back did not name; the run reports both.
         var (code, output) = Run(
@@ -98,7 +104,7 @@ public class CliPutBackTests
 
         Assert.Equal(
             string.Format(Strings.Cli_PutBackPutBack, "a.msi") + Environment.NewLine
-            + string.Format(Strings.Cli_PutBackLeftInHand, "b.msp, c.msi") + Environment.NewLine,
+            + string.Format(Strings.Cli_PutBackLeftInHand_Plural, Shown(Hand(BatchA, "b.msp"), Hand(BatchA, "c.msi"))) + Environment.NewLine,
             output);
         Assert.Equal(CliExitCode.Partial, code);
     }
@@ -107,7 +113,7 @@ public class CliPutBackTests
     public void A_run_that_put_none_back_and_left_one_exits_error()
     {
         var result = new InHandRecoveryResult(
-            Array.Empty<string>(), LeftRefused: 1, LeftForALaterScan: [Installer + @"\b.msp"]);
+            Array.Empty<string>(), LeftRefused: 1, LeftForALaterScan: [Hand(BatchA, "b.msp")]);
 
         var (code, output) = Run(
             new ScriptedRecovery(() => result), new ScriptedLeftInHand().Batch(BatchA, ("b.msp", 7)));
@@ -178,7 +184,7 @@ public class CliPutBackTests
         var (code, output) = Run(
             new ScriptedRecovery(() => InHandRecoveryResult.None), new ScriptedLeftInHand().Batch(BatchA, ("b.msp", 7)));
 
-        Assert.Equal(string.Format(Strings.Cli_PutBackLeftInHand, "b.msp") + Environment.NewLine, output);
+        Assert.Equal(string.Format(Strings.Cli_PutBackLeftInHand_Singular, Shown(Hand(BatchA, "b.msp"))) + Environment.NewLine, output);
         Assert.Equal(CliExitCode.Error, code);
     }
 
@@ -196,7 +202,7 @@ public class CliPutBackTests
     [Fact]
     public void A_file_the_put_back_counted_left_but_that_is_gone_from_the_folder_is_not_reported_left()
     {
-        var result = new InHandRecoveryResult([Installer + @"\a.msi"], LeftNameTaken: 1, LeftForALaterScan: [Installer + @"\b.msp"]);
+        var result = new InHandRecoveryResult([Installer + @"\a.msi"], LeftNameTaken: 1, LeftForALaterScan: [Hand(BatchA, "b.msp")]);
 
         var (code, output) = Run(new ScriptedRecovery(() => result));
 
@@ -233,13 +239,13 @@ public class CliPutBackTests
     {
         var asked = new List<string>();
         var result = Program.AsTheFolderStands(
-            new InHandRecoveryResult(Array.Empty<string>(), LeftRefused: 1, LeftForALaterScan: ["b.msp"]),
+            new InHandRecoveryResult(Array.Empty<string>(), LeftRefused: 1, LeftForALaterScan: [Hand(BatchA, "b.msp")]),
             new ScriptedLeftInHand { HasInHandFolder = false }, Installer,
             path => { asked.Add(path); return gone; });
 
         Assert.Equal([Installer + @"\InstallerClean-temp"], asked);
         Assert.Equal(stoppedPartWay, result.StoppedPartWay);
-        Assert.Equal(gone ? Array.Empty<string>() : ["b.msp"], result.LeftForALaterScan);
+        Assert.Equal(gone ? Array.Empty<string>() : [Hand(BatchA, "b.msp")], result.LeftForALaterScan);
     }
 
     [Fact]
@@ -279,7 +285,7 @@ public class CliPutBackTests
     [Fact]
     public void An_uninstall_put_back_that_put_one_back_and_left_another_exits_3_where_the_task_is_kept()
     {
-        var result = new InHandRecoveryResult([Installer + @"\a.msi"], LeftNameTaken: 1, LeftForALaterScan: ["b.msp"]);
+        var result = new InHandRecoveryResult([Installer + @"\a.msi"], LeftNameTaken: 1, LeftForALaterScan: [Hand(BatchB, "b.msp")]);
 
         var (code, tasks) = RunUninstall(
             new ScriptedRecovery(() => result), new ScriptedLeftInHand().Batch(BatchB, ("b.msp", 7)));
@@ -302,7 +308,7 @@ public class CliPutBackTests
     [Fact]
     public void An_uninstall_put_back_that_put_one_back_and_left_another_exits_partial_where_the_task_is_not_kept()
     {
-        var result = new InHandRecoveryResult([Installer + @"\a.msi"], LeftNameTaken: 1, LeftForALaterScan: ["b.msp"]);
+        var result = new InHandRecoveryResult([Installer + @"\a.msi"], LeftNameTaken: 1, LeftForALaterScan: [Hand(BatchB, "b.msp")]);
 
         var (code, tasks) = RunUninstall(
             new ScriptedRecovery(() => result), new ScriptedLeftInHand().Batch(BatchB, ("b.msp", 7)), keepAnswer: false);

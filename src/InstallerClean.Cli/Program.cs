@@ -1057,7 +1057,7 @@ internal static class Program
     /// <summary>
     /// <paramref name="result"/> with the files it left read off the app's own folder inside
     /// <paramref name="installerFolder"/> once the put-back is over: every installer file still
-    /// in a batch's folder, by name, whatever the put-back counted. A file it found in use is
+    /// in a batch's folder, by its full path there, whatever the put-back counted. A file it found in use is
     /// among them, whatever holds it, a batch running in another process included, and the
     /// Application log gets a 3009 entry naming each file the put-back had not named itself.
     ///
@@ -1077,8 +1077,9 @@ internal static class Program
                     ? result with { LeftForALaterScan = Array.Empty<string>(), StoppedPartWay = false }
                     : result with { StoppedPartWay = true };
 
+            var inHand = PathText.Combine(installerFolder, InHandFolders.FolderName);
             var still = left.Batches.SelectMany(batch => batch.Files).Where(file => !file.IsProbe)
-                .Select(file => file.Name).ToList();
+                .Select(file => PathText.Combine(PathText.Combine(inHand, file.Batch), file.Name)).ToList();
             var unnamed = still.Except(result.LeftForALaterScan, StringComparer.OrdinalIgnoreCase).ToList();
             if (unnamed.Count > 0)
                 MachineContract.WriteEventLog(CliEventClass.ScanLeftInHandNotice,

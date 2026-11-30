@@ -425,6 +425,9 @@ internal static class DisplayHelpers
             or "Error.AccessDenied" or "Error.FileInUse" or "Error.IOFailure"
             or "Error.UnknownError"
             or "Completion.RecentChange"
+            // "This file" against "these files", where {0} is the files' paths and
+            // never a number.
+            or "Cli.PutBackLeftInHand" or "Cli.ScanLeftInHand" or "Summary.LeftInHand"
             => CountQuestion.Cardinality,
 
         _ => throw new ArgumentOutOfRangeException(nameof(keyPrefix), keyPrefix,

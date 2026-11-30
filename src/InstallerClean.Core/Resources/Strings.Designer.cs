@@ -320,7 +320,8 @@ public static class Strings
     public static string Cli_PendingRebootBlocked_PendingRenameUnresolved => Get("Cli.PendingRebootBlocked.PendingRenameUnresolved");
     public static string Cli_PendingRebootBlocked_RegistryCheckUnreadable => Get("Cli.PendingRebootBlocked.RegistryCheckUnreadable");
     public static string Cli_PutBackAdminRightsNeeded => Get("Cli.PutBackAdminRightsNeeded");
-    public static string Cli_PutBackLeftInHand => Get("Cli.PutBackLeftInHand");
+    public static string Cli_PutBackLeftInHand_Plural => Get("Cli.PutBackLeftInHand.Plural");
+    public static string Cli_PutBackLeftInHand_Singular => Get("Cli.PutBackLeftInHand.Singular");
     public static string Cli_PutBackPutBack => Get("Cli.PutBackPutBack");
     public static string Cli_PutBackStoppedPartWay => Get("Cli.PutBackStoppedPartWay");
     public static string Cli_PutBackTooManyArguments => Get("Cli.PutBackTooManyArguments");
@@ -334,7 +335,8 @@ public static class Strings
     public static string Cli_ReportPrompt => Get("Cli.ReportPrompt");
     public static string Cli_ReportSent => Get("Cli.ReportSent");
     public static string Cli_ReportWaiting => Get("Cli.ReportWaiting");
-    public static string Cli_ScanLeftInHand => Get("Cli.ScanLeftInHand");
+    public static string Cli_ScanLeftInHand_Plural => Get("Cli.ScanLeftInHand.Plural");
+    public static string Cli_ScanLeftInHand_Singular => Get("Cli.ScanLeftInHand.Singular");
     public static string Cli_ScanPutBack => Get("Cli.ScanPutBack");
     public static string Cli_ScanSignal_AccessRefused => Get("Cli.ScanSignal.AccessRefused");
     public static string Cli_ScanSignal_Busy => Get("Cli.ScanSignal.Busy");
@@ -567,7 +569,8 @@ public static class Strings
     public static string Status_WaitingForInstaller => Get("Status.WaitingForInstaller");
     public static string Status_WaitingForPath => Get("Status.WaitingForPath");
     public static string Status_WaitingForUnfinishedInstall => Get("Status.WaitingForUnfinishedInstall");
-    public static string Summary_LeftInHand => Get("Summary.LeftInHand");
+    public static string Summary_LeftInHand_Plural => Get("Summary.LeftInHand.Plural");
+    public static string Summary_LeftInHand_Singular => Get("Summary.LeftInHand.Singular");
     public static string Summary_MissingFromDisk_OtherPrograms_Plural => Get("Summary.MissingFromDisk.OtherPrograms.Plural");
     public static string Summary_MissingFromDisk_OtherPrograms_Singular => Get("Summary.MissingFromDisk.OtherPrograms.Singular");
     public static string Summary_MissingFromDisk_Plural => Get("Summary.MissingFromDisk.Plural");

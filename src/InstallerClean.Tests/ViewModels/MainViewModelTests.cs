@@ -3610,7 +3610,7 @@ public class MainViewModelTests : IDisposable
                 .Returns(new MoveResult(4, failed));
         var recovery = rescanPutsItBack
             ? new InHandRecoveryResult([path])
-            : new InHandRecoveryResult([], LeftRefused: 1, LeftForALaterScan: ["orphan1.msi"]);
+            : new InHandRecoveryResult([], LeftRefused: 1, LeftForALaterScan: [inHand + @"\orphan1.msi"]);
         _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
             .Returns(call =>
             {

@@ -209,6 +209,12 @@ internal sealed class HandleInHandFolder : IInHandFolder
 
         public bool EveryBatchListed { get; init; } = true;
 
+        public bool BatchFolderHeld(string batch)
+        {
+            using var folder = DirectoryGuard.OpenChildFolderToRemove(_inHand, batch, out var heldElsewhere, out _);
+            return heldElsewhere;
+        }
+
         public FileHold Hold(LeftFile file)
         {
             using var folder = DirectoryGuard.OpenChildFolderNoFollow(_inHand, file.Batch);

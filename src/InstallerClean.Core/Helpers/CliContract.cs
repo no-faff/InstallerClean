@@ -563,9 +563,9 @@ internal static class CliContract
     /// The exit code of a <see cref="PutBackSwitch"/> run that did what
     /// <paramref name="recovery"/> says: <see cref="CliExitCode.Ok"/> where it left no file,
     /// <see cref="CliExitCode.Partial"/> where it put a file back and left another, and
-    /// <see cref="CliExitCode.Error"/> where it left a file and put none back. A file is left
-    /// because another file has its name or Windows refused it, neither of which clears by
-    /// waiting, so never <see cref="CliExitCode.Transient"/>. The run reads the files left off
+    /// <see cref="CliExitCode.Error"/> where it left a file and put none back. A file left is
+    /// still out of its place, whatever kept it there, so the run fell short of its job and
+    /// the code is never <see cref="CliExitCode.Transient"/>, a run that did no work. The run reads the files left off
     /// the folder afterwards, so a file in use, a running batch's included, is counted; the
     /// app's own empty file a batch makes is not, and the run does not name it either. A
     /// put-back that stopped part way counts as having left a file.

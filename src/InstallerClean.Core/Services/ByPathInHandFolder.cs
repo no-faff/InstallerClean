@@ -72,6 +72,9 @@ internal sealed class ByPathInHandFolder(IFileSystem fileSystem) : IInHandFolder
 
         public bool EveryBatchListed => true;
 
+        // A substitute filesystem has no handles, so nothing holds a folder.
+        public bool BatchFolderHeld(string batch) => false;
+
         public FileHold Hold(LeftFile file)
         {
             var folder = PathText.Combine(inHand, file.Batch);

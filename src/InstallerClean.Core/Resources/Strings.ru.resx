@@ -1130,13 +1130,19 @@
        message of a scan that failed after putting them back. One sentence for one
        file or several. -->
   <data name="Summary.PutBack" xml:space="preserve"><value>A scan has put back into {InstallerFolder} files an earlier Move or Delete had left in InstallerClean's own folder there: {0}</value></data>
-  <!-- 0 = the names of the files, separated by a comma and a space. A line under the
+  <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
+       in the Installer folder, separated by a comma and a space. A line under the
        put-back line in the main window, shown with the result of the scan that left
        them: files an earlier Move or Delete had left in the app's own folder that this
-       scan did not put back, because another file has the name or Windows refused.
-       Every later scan tries again. One sentence for one file or
-       several. -->
-  <data name="Summary.LeftInHand" xml:space="preserve"><value>This scan couldn't put back into {InstallerFolder} these files an earlier Move or Delete had left in InstallerClean's own folder there: {0}. InstallerClean tries again each time it scans.</value></data>
+       scan did not put back, because another file has the name, Windows refused, or
+       something other than a running batch has the file open. Every later scan tries
+       again. Singular for one file, plural for more. -->
+  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>InstallerClean couldn't put this file back into {InstallerFolder}: {0}.
+Windows Installer may need it to repair, change or remove a program. InstallerClean tries to put it back each time it scans.
+If a restart and another scan don't put it back, you can move it back into {InstallerFolder} yourself. If Windows says a file with the same name is already there, choose Skip this file.</value></data>
+  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>InstallerClean couldn't put these files back into {InstallerFolder}: {0}.
+Windows Installer may need them to repair, change or remove a program. InstallerClean tries to put them back each time it scans.
+If a restart and another scan don't put them back, you can move them back into {InstallerFolder} yourself. If Windows says files with the same names are already there, choose Skip these files.</value></data>
   <!-- 0 = current file count, 1 = total count, 2 = pluralised noun. -->
   <data name="Summary.OperationFiles" xml:space="preserve"><value>{0}/{1} {2}</value></data>
   <!-- Orphaned-window footer summary. 0 = file count, 1 = pluralised
@@ -1760,22 +1766,24 @@ InstallerClean уже был запущен от имени администра
        Printed after the scanning line by /s, /d and /m where the scan put back
        files an earlier Move or Delete had left in the app's own folder inside
        the Installer folder. One sentence for one file or several. -->
-  <!-- 0 = the names of the files, separated by a comma and a space. Printed after the
+  <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
+       in the Installer folder, separated by a comma and a space. Printed after the
        put-back line, or after the scanning line where nothing was put back, by /s, /d
        and /m: files an earlier Move or Delete had left in the app's own folder that this
-       scan did not put back, because another file has the name or Windows refused.
-       Every later scan tries again. One sentence for one file or
-       several. -->
+       scan did not put back, because another file has the name, Windows refused, or
+       something other than a running batch has the file open. Every later scan tries
+       again. Singular for one file, plural for more. -->
   <!-- 0 = the names of the files put back, separated by a comma and a space.
        Printed by the command line's /putback run, which a scheduled task runs at
        start-up or sign-in, where it put back files an earlier Move or Delete had
        left in the app's own folder inside the Installer folder. One sentence for
        one file or several. -->
-  <!-- 0 = the names of the files, separated by a comma and a space. Printed by the
+  <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
+       in the Installer folder, separated by a comma and a space. Printed by the
        command line's /putback run (a scheduled task runs it at start-up or sign-in)
-       for files an earlier Move or Delete had left in the app's own folder that it
-       did not put back, because another file has the name or Windows refused. Every
-       later scan tries again. One sentence for one file or several. -->
+       for every file an earlier Move or Delete had left in the app's own folder that is
+       still there once it is done, whatever kept it there. Every later scan tries
+       again. Singular for one file, plural for more. -->
   <!-- Printed by the command line's /putback run (a scheduled task runs it at
        start-up or sign-in) when the put-back stopped before it reached every file,
        on an error of its own. No placeholder but the folder. The run exits 1 or 2. -->
@@ -2553,10 +2561,12 @@ InstallerClean уже был запущен от имени администра
   <data name="Cli.BatchEnded.InHandFolderUnavailable" xml:space="preserve"><value>Error: InstallerClean could not make its own folder, {0}, inside {InstallerFolder} (Windows error {1}), so it did not move or delete anything.</value></data>
   <data name="Cli.BatchEnded.AccessRefused" xml:space="preserve"><value>Error: Windows refused InstallerClean permission to check whether Windows Installer was busy, so it stopped. Files already moved or deleted stay so. The rest were not touched.</value></data>
   <data name="Cli.ScanPutBack" xml:space="preserve"><value>This scan put back into {InstallerFolder} files an earlier Move or Delete had left in InstallerClean's own folder there: {0}</value></data>
-  <data name="Cli.ScanLeftInHand" xml:space="preserve"><value>This scan couldn't put back into {InstallerFolder} these files an earlier Move or Delete had left in InstallerClean's own folder there: {0}. InstallerClean tries again each time it scans.</value></data>
   <data name="Cli.PutBackPutBack" xml:space="preserve"><value>InstallerClean put back into {InstallerFolder} files an earlier Move or Delete had left in its own folder there: {0}</value></data>
-  <data name="Cli.PutBackLeftInHand" xml:space="preserve"><value>InstallerClean couldn't put back into {InstallerFolder} these files an earlier Move or Delete had left in its own folder there: {0}. It tries again each time it scans.</value></data>
   <data name="Cli.PutBackAdminRightsNeeded" xml:space="preserve"><value>InstallerClean needs administrator rights to put files back into {InstallerFolder}, and it isn't running as administrator, so it hasn't put anything back. Nothing has been changed. Run it again from an administrator prompt.</value></data>
   <data name="Cli.PutBackTooManyArguments" xml:space="preserve"><value>Error: unexpected extra argument '{0}'. /putback takes no further arguments.</value></data>
   <data name="Cli.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean couldn't finish putting back files an earlier Move or Delete had left in its own folder in {InstallerFolder}. It tries again each time it scans.</value></data>
+  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>This scan couldn't put back into {InstallerFolder} this file an earlier Move or Delete had left in InstallerClean's own folder there: {0}. InstallerClean tries again each time it scans. If a restart and another scan don't put it back, you can move it back into {InstallerFolder} yourself. If Windows says a file with the same name is already there, choose Skip this file.</value></data>
+  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>This scan couldn't put back into {InstallerFolder} these files an earlier Move or Delete had left in InstallerClean's own folder there: {0}. InstallerClean tries again each time it scans. If a restart and another scan don't put them back, you can move them back into {InstallerFolder} yourself. If Windows says files with the same names are already there, choose Skip these files.</value></data>
+  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>InstallerClean couldn't put back into {InstallerFolder} this file an earlier Move or Delete had left in its own folder there: {0}. It tries again each time it scans. If a restart and another scan don't put it back, you can move it back into {InstallerFolder} yourself. If Windows says a file with the same name is already there, choose Skip this file.</value></data>
+  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>InstallerClean couldn't put back into {InstallerFolder} these files an earlier Move or Delete had left in its own folder there: {0}. It tries again each time it scans. If a restart and another scan don't put them back, you can move them back into {InstallerFolder} yourself. If Windows says files with the same names are already there, choose Skip these files.</value></data>
 </root>

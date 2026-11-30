@@ -22,7 +22,8 @@ internal static class LeftInHandAfterTheRescan
     /// A FILE IS TAKEN AS PUT BACK ONLY WHERE THE RESCAN PUT BACK A FILE OF ITS NAME, LEFT
     /// NONE, AND THE BATCH'S OWN FOLDER NO LONGER HOLDS IT (<paramref name="exists"/>). Two
     /// batches can each have left a file of one name, and the scan neither counts nor names
-    /// a file it finds in use, so a name alone cannot say which of them went back. Names
+    /// a file it finds in use in the folder of a running batch, so a name alone cannot say
+    /// which of them went back. Names
     /// are compared without their folders, as Windows compares them, because the batch's
     /// error carries the path as Windows Installer recorded it and the rescan the path it
     /// put the file back to.
@@ -38,7 +39,7 @@ internal static class LeftInHandAfterTheRescan
             return errors;
 
         var putBack = new HashSet<string>(rescan.PutBack.Select(PathText.GetFileName), StringComparer.OrdinalIgnoreCase);
-        putBack.ExceptWith(rescan.LeftForALaterScan);
+        putBack.ExceptWith(rescan.LeftForALaterScan.Select(PathText.GetFileName));
 
         return errors
             .Select(error => error is FileLeftInHand left && PutBack(left)

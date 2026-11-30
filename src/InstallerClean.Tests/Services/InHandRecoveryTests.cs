@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using InstallerClean.Helpers;
 using InstallerClean.Interop.Native;
 using InstallerClean.Services;
@@ -16,6 +17,32 @@ public sealed class InHandRecoveryTests : IDisposable
     private const string BatchA = "0123456789abcdef0123456789abcdef";
     private const string BatchB = "fedcba9876543210fedcba9876543210";
 
+    // The put-back's turn: had, unless a test says it is not.
+    private readonly ScriptedTurn _turn = new();
+
+    private sealed class ScriptedTurn : IPutBackTurn
+    {
+        public bool Had { get; set; } = true;
+
+        public int Taken { get; private set; }
+
+        public int LetGo { get; private set; }
+
+        public IDisposable? Take(CancellationToken cancellationToken)
+        {
+            Taken++;
+            return Had ? new LetGoOnDispose(this) : null;
+        }
+
+        private sealed class LetGoOnDispose(ScriptedTurn turn) : IDisposable
+        {
+            public void Dispose() => turn.LetGo++;
+        }
+    }
+
+    // Where a file of a batch lies in the app's own folder, as the result names it.
+    private static string Hand(string batch, string name) => Installer + @"\InstallerClean-temp\" + batch + @"\" + name;
+
     private readonly ScriptedLeftInHand _hand = new();
     private readonly IDisposable _crashLog = TestCrashLog.OwnFolder();
 
@@ -28,7 +55,7 @@ public sealed class InHandRecoveryTests : IDisposable
     }
 
     private InHandRecoveryResult Recover(CancellationToken token = default, IPutBackTasks? tasks = null) =>
-        new InHandRecovery(_hand, tasks).RecoverAsync(Installer, token).GetAwaiter().GetResult();
+        new InHandRecovery(_hand, tasks, turn: _turn).RecoverAsync(Installer, token).GetAwaiter().GetResult();
 
     /// <summary>Records each call into the hand's own steps, so the order against the hand shows.</summary>
     private sealed class ThrowingTasks : IPutBackTasks
@@ -112,16 +139,147 @@ public sealed class InHandRecoveryTests : IDisposable
     }
 
     [Fact]
-    public void A_file_in_use_is_a_running_batchs_and_is_left_without_a_count()
+    public void A_file_in_use_in_the_folder_of_a_running_batch_is_left_without_a_count_a_name_or_an_entry()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5)).HoldAnswers("a.msi", HoldOutcome.InUse).BatchRunning(BatchA);
+
+        var result = Recover();
+
+        Assert.Empty(result.PutBack);
+        Assert.Equal(0, result.LeftRefused + result.LeftNameTaken + result.LeftInUse);
+        Assert.Empty(result.LeftForALaterScan);
+        Assert.Equal(["open", "hold a.msi", "held? " + BatchA, "close"], _hand.Steps);
+        Assert.Equal(string.Empty, TestCrashLog.Text());
+        Assert.Empty(EventLogRecorder.Entries);
+    }
+
+    [Fact]
+    public void A_file_still_in_use_where_no_batch_holds_its_folder_is_counted_named_and_written_down()
     {
         _hand.Batch(BatchA, ("a.msi", 5)).HoldAnswers("a.msi", HoldOutcome.InUse);
 
         var result = Recover();
 
         Assert.Empty(result.PutBack);
+        Assert.Equal(1, result.LeftInUse);
         Assert.Equal(0, result.LeftRefused + result.LeftNameTaken);
-        Assert.Equal(["open", "hold a.msi", "close"], _hand.Steps);
-        Assert.Equal(string.Empty, TestCrashLog.Text());
+        Assert.Equal([Hand(BatchA, "a.msi")], result.LeftForALaterScan);
+        Assert.Equal(["open", "hold a.msi", "held? " + BatchA, "hold a.msi", "close"], _hand.Steps);
+        var entry = Assert.Single(EventLogRecorder.Entries);
+        Assert.Equal(CliEventClass.ScanLeftInHandNotice, entry.Class);
+        Assert.Contains("a.msi", entry.Text, StringComparison.Ordinal);
+        Assert.Contains("something other than a running batch has it open", TestCrashLog.Text(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_put_back_without_its_turn_puts_nothing_back_and_names_nothing()
+    {
+        _turn.Had = false;
+        _hand.Batch(BatchA, ("a.msi", 5), ("b.msi", 5)).HoldAnswers("a.msi", HoldOutcome.InUse);
+
+        var result = Recover();
+
+        Assert.Empty(result.PutBack);
+        Assert.Empty(result.LeftForALaterScan);
+        Assert.False(result.SaysAnything);
+        Assert.Equal(["open", "close"], _hand.Steps);
+        Assert.Empty(EventLogRecorder.Entries);
+    }
+
+    [Fact]
+    public void With_no_folder_of_its_own_a_put_back_takes_no_turn()
+    {
+        _hand.HasInHandFolder = false;
+
+        Recover();
+
+        Assert.Equal(0, _turn.Taken);
+    }
+
+    [Fact]
+    public void A_running_batchs_file_in_use_costs_no_pause()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5)).HoldAnswers("a.msi", HoldOutcome.InUse).BatchRunning(BatchA);
+        var timer = Stopwatch.StartNew();
+
+        Recover();
+
+        Assert.True(timer.Elapsed < BatchRun.PauseBeforeTheSecondTry - TimeSpan.FromMilliseconds(300),
+            $"The put-back took {timer.Elapsed.TotalMilliseconds} ms.");
+    }
+
+    [Fact]
+    public void Every_put_back_takes_its_turn_once_and_lets_it_go()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5));
+
+        Recover();
+
+        Assert.Equal((1, 1), (_turn.Taken, _turn.LetGo));
+    }
+
+    [Fact]
+    public void A_file_in_use_is_held_again_only_once_the_pause_a_batchs_second_try_waits_has_passed()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5)).HoldAnswers("a.msi", HoldOutcome.InUse);
+        var timer = Stopwatch.StartNew();
+
+        Recover();
+
+        Assert.True(timer.Elapsed >= BatchRun.PauseBeforeTheSecondTry - TimeSpan.FromMilliseconds(50),
+            $"The second hold came {timer.Elapsed.TotalMilliseconds} ms after the first.");
+    }
+
+    [Fact]
+    public void A_file_free_at_its_second_hold_is_put_back()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5)).HoldAnswersInTurn("a.msi", HoldOutcome.InUse, HoldOutcome.Held);
+
+        var result = Recover();
+
+        Assert.Equal([Installer + @"\a.msi"], result.PutBack);
+        Assert.Equal(0, result.LeftInUse);
+        Assert.Empty(result.LeftForALaterScan);
+    }
+
+    [Fact]
+    public void A_file_gone_by_its_second_hold_is_not_counted()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5)).HoldAnswersInTurn("a.msi", HoldOutcome.InUse, HoldOutcome.Gone);
+
+        var result = Recover();
+
+        Assert.Empty(result.PutBack);
+        Assert.Equal(0, result.LeftInUse + result.LeftRefused + result.LeftNameTaken);
+        Assert.False(result.SaysAnything);
+    }
+
+    [Fact]
+    public void The_files_in_use_are_held_again_after_every_other_file_and_each_batchs_folder_is_asked_about_once()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5), ("b.msi", 5)).Batch(BatchB, ("c.msi", 5))
+            .HoldAnswers("a.msi", HoldOutcome.InUse).HoldAnswers("b.msi", HoldOutcome.InUse);
+
+        var result = Recover();
+
+        Assert.Equal([Installer + @"\c.msi"], result.PutBack);
+        Assert.Equal([Hand(BatchA, "a.msi"), Hand(BatchA, "b.msi")], result.LeftForALaterScan);
+        Assert.Equal(
+            ["open", "hold a.msi", "hold b.msi", "hold c.msi", "put-back c.msi", "let-go c.msi",
+                "held? " + BatchA, "hold a.msi", "hold b.msi", "close"],
+            _hand.Steps);
+    }
+
+    [Fact]
+    public void The_apps_own_empty_file_in_use_is_counted_but_not_named()
+    {
+        var probe = InHandFolders.NewProbeName();
+        _hand.Batch(BatchA, (probe, 0)).HoldAnswers(probe, HoldOutcome.InUse);
+
+        var result = Recover();
+
+        Assert.Equal(1, result.LeftInUse);
+        Assert.Empty(result.LeftForALaterScan);
     }
 
     [Fact]
@@ -197,7 +355,7 @@ public sealed class InHandRecoveryTests : IDisposable
         Assert.Equal(0, result.RemovedAsCopies);
         Assert.Equal(1, result.LeftNameTaken);
         Assert.Equal(0, result.LeftRefused);
-        Assert.Equal(["a.msi"], result.LeftForALaterScan);
+        Assert.Equal([Hand(BatchA, "a.msi")], result.LeftForALaterScan);
         Assert.DoesNotContain("delete a.msi", _hand.Steps);
         var log = TestCrashLog.Text();
         Assert.Contains("a.msi", log, StringComparison.Ordinal);
@@ -214,7 +372,7 @@ public sealed class InHandRecoveryTests : IDisposable
         Assert.Empty(result.PutBack);
         Assert.Equal(0, result.RemovedAsCopies);
         Assert.Equal(1, result.LeftNameTaken);
-        Assert.Equal(["a.msi"], result.LeftForALaterScan);
+        Assert.Equal([Hand(BatchA, "a.msi")], result.LeftForALaterScan);
         Assert.Contains("refused to delete", TestCrashLog.Text(), StringComparison.Ordinal);
     }
 
@@ -253,7 +411,7 @@ public sealed class InHandRecoveryTests : IDisposable
 
         var result = Recover();
 
-        Assert.Equal(["a.msi"], result.LeftForALaterScan);
+        Assert.Equal([Hand(BatchA, "a.msi")], result.LeftForALaterScan);
         Assert.True(result.SaysAnything);
     }
 
@@ -266,7 +424,7 @@ public sealed class InHandRecoveryTests : IDisposable
 
         var result = Recover();
 
-        Assert.Equal(["a.msi"], result.LeftForALaterScan);
+        Assert.Equal([Hand(BatchA, "a.msi")], result.LeftForALaterScan);
     }
 
     [Fact]
@@ -283,9 +441,9 @@ public sealed class InHandRecoveryTests : IDisposable
     }
 
     [Fact]
-    public void A_file_in_use_is_neither_counted_nor_named()
+    public void A_running_batchs_file_in_use_is_neither_counted_nor_named()
     {
-        _hand.Batch(BatchA, ("a.msi", 5)).HoldAnswers("a.msi", HoldOutcome.InUse);
+        _hand.Batch(BatchA, ("a.msi", 5)).HoldAnswers("a.msi", HoldOutcome.InUse).BatchRunning(BatchA);
 
         var result = Recover();
 
@@ -543,7 +701,7 @@ public sealed class InHandRecoveryTests : IDisposable
     {
         _hand.Batch(BatchA, ("a.msi", 5)).Batch(BatchB, ("b.msp", 7)).PutBackRefused("b.msp", 5);
 
-        new InHandRecovery(_hand, run: run).RecoverAsync(Installer, default).GetAwaiter().GetResult();
+        new InHandRecovery(_hand, run: run, turn: _turn).RecoverAsync(Installer, default).GetAwaiter().GetResult();
 
         Assert.Equal(
             [CliEventClass.ScanPutBackNotice, CliEventClass.ScanLeftInHandNotice],

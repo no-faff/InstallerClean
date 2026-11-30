@@ -34,7 +34,7 @@ public class LeftInHandAfterTheRescanTests
     [Fact]
     public void A_file_the_rescan_left_for_a_later_scan_stays_named_as_in_the_apps_folder()
     {
-        var rescan = new InHandRecoveryResult([], LeftRefused: 1, LeftForALaterScan: ["a.msi"]);
+        var rescan = new InHandRecoveryResult([], LeftRefused: 1, LeftForALaterScan: [Folder + @"\a.msi"]);
 
         Assert.Same(Left, Assert.Single(LeftInHandAfterTheRescan.Errors([Left], rescan, Gone)));
     }
@@ -44,7 +44,7 @@ public class LeftInHandAfterTheRescanTests
     {
         // Two earlier batches each left an a.msi; the one put back may not be this one.
         var rescan = new InHandRecoveryResult(
-            [@"C:\Windows\Installer\a.msi"], LeftNameTaken: 1, LeftForALaterScan: ["a.msi"]);
+            [@"C:\Windows\Installer\a.msi"], LeftNameTaken: 1, LeftForALaterScan: [Folder + @"\a.msi"]);
 
         Assert.Same(Left, Assert.Single(LeftInHandAfterTheRescan.Errors([Left], rescan, Gone)));
     }

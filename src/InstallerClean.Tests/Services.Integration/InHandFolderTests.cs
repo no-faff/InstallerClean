@@ -179,6 +179,65 @@ public sealed class InHandFolderTests : IDisposable
     }
 
     [Fact]
+    public void A_running_batchs_folder_reads_as_held_and_the_batch_goes_on_unharmed()
+    {
+        var path = Cached("a.msp");
+        using var batch = OpenBatch();
+        using var running = Held(batch, path);
+        Assert.True(running.TakeOut(out _));
+
+        using (var left = _hand.OpenLeft(_installer)!)
+            Assert.True(left.BatchFolderHeld(batch.Name));
+
+        // Asked about, the running batch has lost nothing: its file goes back.
+        Assert.True(running.PutBack(out _));
+        Assert.True(File.Exists(path));
+    }
+
+    [Fact]
+    public void A_batchs_folder_nothing_holds_reads_as_not_held_and_one_that_has_gone_too()
+    {
+        var name = Guid.NewGuid().ToString("N");
+        var folder = Path.Combine(_installer, InHandFolders.FolderName, name);
+        Directory.CreateDirectory(folder);
+        File.WriteAllBytes(Path.Combine(folder, "a.msi"), [1, 2, 3]);
+
+        using (var left = _hand.OpenLeft(_installer)!)
+        {
+            Assert.False(left.BatchFolderHeld(name));
+            Assert.False(left.BatchFolderHeld(Guid.NewGuid().ToString("N")));
+        }
+        Assert.True(Directory.Exists(folder));
+    }
+
+    [Fact]
+    public async Task A_file_something_else_holds_in_a_folder_no_batch_holds_is_named_and_goes_back_once_it_is_let_go()
+    {
+        var name = Guid.NewGuid().ToString("N");
+        var folder = Path.Combine(_installer, InHandFolders.FolderName, name);
+        Directory.CreateDirectory(folder);
+        var lying = Path.Combine(folder, "a.msi");
+        File.WriteAllBytes(lying, [1, 2, 3]);
+        using var crashLog = TestCrashLog.OwnFolder();
+        var recovery = new InHandRecovery(_hand);
+
+        InHandRecoveryResult whileHeld;
+        using (new FileStream(lying, FileMode.Open, FileAccess.Read, FileShare.None))
+            whileHeld = await recovery.RecoverAsync(_installer, CancellationToken.None);
+
+        Assert.Equal([lying], whileHeld.LeftForALaterScan);
+        Assert.Equal(1, whileHeld.LeftInUse);
+        Assert.True(File.Exists(lying));
+        Assert.False(File.Exists(Path.Combine(_installer, "a.msi")));
+
+        var afterwards = await recovery.RecoverAsync(_installer, CancellationToken.None);
+
+        Assert.Equal([Path.Combine(_installer, "a.msi")], afterwards.PutBack);
+        Assert.Empty(afterwards.LeftForALaterScan);
+        Assert.False(Directory.Exists(folder));
+    }
+
+    [Fact]
     public void A_file_a_running_batch_has_out_of_its_place_answers_in_use_and_its_folders_stay()
     {
         var path = Cached("a.msp");
@@ -338,7 +397,7 @@ public sealed class InHandFolderTests : IDisposable
 
         Assert.Empty(result.PutBack);
         Assert.Equal(1, result.LeftNameTaken);
-        Assert.Equal(["a.msi"], result.LeftForALaterScan);
+        Assert.Equal([Path.Combine(folder, "a.msi")], result.LeftForALaterScan);
         Assert.Equal([1, 2, 3, 4, 6], File.ReadAllBytes(home));
         Assert.Equal([1, 2, 3, 4, 5], File.ReadAllBytes(Path.Combine(folder, "a.msi")));
         EventLogRecorder.Clear();
@@ -434,7 +493,7 @@ public sealed class InHandFolderTests : IDisposable
         Assert.Empty(result.PutBack);
         Assert.Equal(0, result.RemovedAsCopies);
         Assert.Equal(1, result.LeftNameTaken);
-        Assert.Equal(["large.msi"], result.LeftForALaterScan);
+        Assert.Equal([Path.Combine(folder, "large.msi")], result.LeftForALaterScan);
         Assert.Equal(inPlace, File.ReadAllBytes(home));
         Assert.Equal(left, File.ReadAllBytes(Path.Combine(folder, "large.msi")));
         EventLogRecorder.Clear();

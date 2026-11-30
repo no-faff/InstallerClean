@@ -609,7 +609,8 @@ public class CliContractTests
         int putBack, int left, bool stoppedPartWay, int expected)
     {
         var files = Enumerable.Range(0, putBack).Select(i => $@"C:\Windows\Installer\{i}.msi").ToList();
-        var names = Enumerable.Range(0, left).Select(i => $"{i}.msp").ToList();
+        var names = Enumerable.Range(0, left)
+            .Select(i => $@"C:\Windows\Installer\InstallerClean-temp\0123456789abcdef0123456789abcdef\{i}.msp").ToList();
         var result = new InHandRecoveryResult(files, LeftNameTaken: left, LeftForALaterScan: names)
         {
             StoppedPartWay = stoppedPartWay,

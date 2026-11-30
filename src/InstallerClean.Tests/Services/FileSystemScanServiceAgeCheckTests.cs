@@ -25,6 +25,7 @@ namespace InstallerClean.Tests.Services;
 public class FileSystemScanServiceAgeCheckTests
 {
     private const string Folder = @"C:\Windows\Installer";
+    private const string LeftPath = Folder + @"\InstallerClean-temp\0123456789abcdef0123456789abcdef\left.msi";
     private const string ProductA = "{11111111-1111-1111-1111-111111111111}";
     private const string ProductB = "{22222222-2222-2222-2222-222222222222}";
 
@@ -738,7 +739,7 @@ public class FileSystemScanServiceAgeCheckTests
         // A rename moves a file's change time and the age check keeps a file changed at or
         // after the clock, so the put-back has to be over before either reading is taken.
         var clock = new FixedClock(Now);
-        var putBack = new InHandRecoveryResult([$@"{Folder}\back.msi"], LeftNameTaken: 1, LeftForALaterScan: ["left.msi"]);
+        var putBack = new InHandRecoveryResult([$@"{Folder}\back.msi"], LeftNameTaken: 1, LeftForALaterScan: [LeftPath]);
         var recovery = new ScriptedRecovery(putBack, clock);
         var times = new ScriptedFileTimes();
         times.Reads($@"{Folder}\back.msi", Old, Old, Old);
@@ -844,7 +845,7 @@ public class FileSystemScanServiceAgeCheckTests
         {
             await Scan(new[] { $@"{Folder}\old.msi" }, times,
                 recovery: new ScriptedRecovery(
-                    new InHandRecoveryResult([], LeftNameTaken: 1, LeftForALaterScan: ["left.msi"]), new FixedClock(Now)));
+                    new InHandRecoveryResult([], LeftNameTaken: 1, LeftForALaterScan: [LeftPath]), new FixedClock(Now)));
         }
         finally
         {
@@ -860,7 +861,7 @@ public class FileSystemScanServiceAgeCheckTests
         var times = new ScriptedFileTimes();
         times.Reads($@"{Folder}\old.msi", Old, Old, Old);
         var progress = new RecordedProgress();
-        var left = new InHandRecoveryResult([], LeftRefused: 1, LeftForALaterScan: ["left.msi"]);
+        var left = new InHandRecoveryResult([], LeftRefused: 1, LeftForALaterScan: [LeftPath]);
 
         var result = await Scan(new[] { $@"{Folder}\old.msi" }, times,
             recovery: new ScriptedRecovery(left, new FixedClock(Now)), progress: progress);

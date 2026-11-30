@@ -1834,7 +1834,7 @@ public sealed record MachineInfo(
 /// </param>
 /// <param name="InHandLeftRefusedCount">
 /// Those left because Windows refused the open or the rename, the app's own empty probe file among
-/// them. A file a running batch has in hand is in none of these counts.
+/// them. A file found in use is in none of these counts.
 /// </param>
 /// <param name="StoppedProductListCount">
 /// Lists of installed programs whose walk stopped at an entry that did not read, and which the scan

@@ -668,13 +668,18 @@ end;
 // inside the Installer folder, one folder for each batch: every file in a batch's
 // folder but the app's own empty file a batch makes, named InstallerClean-<32 hex>.tmp.
 // -1 where the folder is there and will not list, or a batch's folder will not, so
-// that no count is ever given short.
-function FilesLeftInTheTemporaryFolder: Integer;
+// that no count is ever given short. OnlyBatch is the name of the batch's folder, as
+// it is on disk, where every file counted is in that one folder, and empty otherwise,
+// a count of -1 included.
+function FilesLeftInTheTemporaryFolder(var OnlyBatch: String): Integer;
 var
   Root: String;
   Batches, Files: TFindRec;
+  Several: Boolean;
 begin
   Result := 0;
+  OnlyBatch := '';
+  Several := False;
   Root := ExpandConstant('{win}\Installer\InstallerClean-temp');
   if not DirExists(Root) then Exit;
   if not FindFirst(Root + '\*', Batches) then
@@ -690,13 +695,20 @@ begin
         if not FindFirst(Root + '\' + Batches.Name + '\*', Files) then
         begin
           Result := -1;
+          OnlyBatch := '';
           Exit;
         end;
         try
           repeat
             if (Files.Attributes and FILE_ATTRIBUTE_DIRECTORY = 0)
               and not ((Files.SizeLow = 0) and (Files.SizeHigh = 0) and IsProbeName(Files.Name)) then
+            begin
               Result := Result + 1;
+              if OnlyBatch = '' then
+                OnlyBatch := Batches.Name
+              else if OnlyBatch <> Batches.Name then
+                Several := True;
+            end;
           until not FindNext(Files);
         finally
           FindClose(Files);
@@ -706,6 +718,8 @@ begin
   finally
     FindClose(Batches);
   end;
+  if Several then
+    OnlyBatch := '';
 end;
 
 // Path, a full path on a drive letter, spelt as each folder and file in it is named on
@@ -752,7 +766,7 @@ end;
 // check-setup-held-copies holds this call to the command line's own names.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
-  CommandLine, Folder, Message: String;
+  CommandLine, Folder, Installer, Batch, Where, Mode, Key, Message: String;
   ResultCode, Left: Integer;
   Ran, Tasked: Boolean;
 begin
@@ -770,8 +784,9 @@ begin
   else
     Log(Format('%s /uninstall-putback did not start: %s', [CommandLine, SysErrorMessage(ResultCode)]));
 
-  Folder := OnDiskSpelling(ExpandConstant('{win}\Installer\InstallerClean-temp'));
-  Left := FilesLeftInTheTemporaryFolder;
+  Installer := OnDiskSpelling(ExpandConstant('{win}\Installer'));
+  Folder := Installer + '\InstallerClean-temp';
+  Left := FilesLeftInTheTemporaryFolder(Batch);
   // Exit code 3 alone says every file left has a start-up task that puts it back; any
   // other answer, or none, means no task can be counted on.
   Tasked := Ran and (ResultCode = 3);
@@ -792,20 +807,24 @@ begin
     Log('No start-up task can be counted on to put them back.');
   if UninstallSilent then Exit;
 
-  if Left < 0 then
-  begin
-    if Tasked then
-      Message := FmtMessage(CustomMessage('UninstallFilesUncountedTask'), [Folder])
-    else
-      Message := FmtMessage(CustomMessage('UninstallFilesUncountedNoTask'), [Folder]);
-  end
-  else if Tasked and (Left = 1) then
-    Message := FmtMessage(CustomMessage('UninstallFileLeftTask'), [Folder])
-  else if Tasked then
-    Message := FmtMessage(CustomMessage('UninstallFilesLeftTask'), [IntToStr(Left), Folder])
-  else if Left = 1 then
-    Message := FmtMessage(CustomMessage('UninstallFileLeftNoTask'), [Folder])
+  // The box names the batch's own folder where every file left is in one, and the folder
+  // that holds them all otherwise.
+  if Tasked then
+    Mode := 'Task'
   else
-    Message := FmtMessage(CustomMessage('UninstallFilesLeftNoTask'), [IntToStr(Left), Folder]);
+    Mode := 'NoTask';
+  if Left < 0 then
+    Key := 'UninstallFilesUncounted' + Mode
+  else if Left = 1 then
+    Key := 'UninstallFileLeft' + Mode
+  else if Batch = '' then
+    Key := 'UninstallFilesLeft' + Mode + 'Folders'
+  else
+    Key := 'UninstallFilesLeft' + Mode;
+  if Batch = '' then
+    Where := Folder
+  else
+    Where := Folder + '\' + Batch;
+  Message := FmtMessage(CustomMessage(Key), [IntToStr(Left), Where, Installer]);
   SuppressibleMsgBox(Message, mbInformation, MB_OK, IDOK);
 end;

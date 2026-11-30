@@ -16,6 +16,8 @@ internal sealed class ScriptedLeftInHand : IInHandFolder
     private readonly Dictionary<string, CopyInPlace> _namesTaken = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _deleteRefusals = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Exception> _holdThrows = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Queue<HoldOutcome>> _holdsInTurn = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _heldFolders = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>False where there is no temporary folder, and <see cref="OpenLeft"/> answers null.</summary>
     public bool HasInHandFolder { get; set; } = true;
@@ -25,7 +27,7 @@ internal sealed class ScriptedLeftInHand : IInHandFolder
 
     /// <summary>
     /// Every act, in order: "open", "hold name", "put-back name", "compare name",
-    /// "delete name", "let-go name" and "close".
+    /// "delete name", "let-go name", "held? batch" and "close".
     /// </summary>
     public List<string> Steps { get; } = [];
 
@@ -46,6 +48,23 @@ internal sealed class ScriptedLeftInHand : IInHandFolder
     public ScriptedLeftInHand HoldAnswers(string file, HoldOutcome outcome)
     {
         _holds[file] = outcome;
+        return this;
+    }
+
+    /// <summary>
+    /// The holds of the file named <paramref name="file"/> answer <paramref name="outcomes"/>,
+    /// one each in turn, and then as <see cref="HoldAnswers"/> says or held.
+    /// </summary>
+    public ScriptedLeftInHand HoldAnswersInTurn(string file, params HoldOutcome[] outcomes)
+    {
+        _holdsInTurn[file] = new Queue<HoldOutcome>(outcomes);
+        return this;
+    }
+
+    /// <summary>The folder of the batch named <paramref name="batch"/> is held, as a running batch holds its own.</summary>
+    public ScriptedLeftInHand BatchRunning(string batch)
+    {
+        _heldFolders.Add(batch);
         return this;
     }
 
@@ -105,10 +124,23 @@ internal sealed class ScriptedLeftInHand : IInHandFolder
         {
             owner.Steps.Add("hold " + file.Name);
             if (owner._holdThrows.TryGetValue(file.Name, out var thrown)) throw thrown;
-            var outcome = owner._holds.TryGetValue(file.Name, out var scripted) ? scripted : HoldOutcome.Held;
+            var outcome = owner._holdsInTurn.TryGetValue(file.Name, out var inTurn) && inTurn.Count > 0
+                ? inTurn.Dequeue()
+                : owner._holds.TryGetValue(file.Name, out var scripted) ? scripted : HoldOutcome.Held;
             return outcome == HoldOutcome.Held
                 ? new FileHold(HoldOutcome.Held, new Held(owner, installerFolder + @"\" + file.Name, file.Name))
-                : new FileHold(outcome, WindowsError: outcome == HoldOutcome.Refused ? Kernel32.ERROR_ACCESS_DENIED : 0);
+                : new FileHold(outcome, WindowsError: outcome switch
+                {
+                    HoldOutcome.Refused => Kernel32.ERROR_ACCESS_DENIED,
+                    HoldOutcome.InUse => Kernel32.ERROR_SHARING_VIOLATION,
+                    _ => 0,
+                });
+        }
+
+        public bool BatchFolderHeld(string batch)
+        {
+            owner.Steps.Add("held? " + batch);
+            return owner._heldFolders.Contains(batch);
         }
 
         public void Dispose() => owner.Steps.Add("close");

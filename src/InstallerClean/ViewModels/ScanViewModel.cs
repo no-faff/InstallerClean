@@ -325,7 +325,8 @@ public partial class ScanViewModel : ObservableObject
     /// <summary>
     /// What the last scan put back and left in the app's own folder, as it reported it, or
     /// null where it reported nothing: it put back and left nothing, or ended before its
-    /// put-back. A file the scan found in use is in neither. Set to null as each scan
+    /// put-back. A file the scan found in use in the folder of a running batch, or found in
+    /// use with no turn of its own (<see cref="IPutBackTurn"/>), is in neither. Set to null as each scan
     /// begins, so it is the scan's own whatever that scan then came to.
     /// </summary>
     internal InHandRecoveryResult? RecoveryOfTheLastScan => Volatile.Read(ref _leftByThisScan);
