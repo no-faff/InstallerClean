@@ -488,7 +488,7 @@ internal sealed class PutBackTurn(
     private readonly TimeSpan _wait = wait ?? Wait;
     private readonly TimeSpan _showWaitingAfter = showWaitingAfter ?? ShowWaitingAfter;
 
-    /// <summary><see cref="Take(CancellationToken, out bool)"/>, for a caller that does not ask why.</summary>
+    /// <summary><see cref="Take(CancellationToken, out bool, Action{bool})"/>, for a caller that does not ask why.</summary>
     public IDisposable? Take(CancellationToken cancellationToken) => Take(cancellationToken, out _);
 
     public IDisposable? Take(CancellationToken cancellationToken, out bool heldElsewhere, Action<bool>? waiting = null)
