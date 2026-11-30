@@ -220,7 +220,7 @@ Having said all that, the app encourages you to move the files to a backup folde
 Three builds, choose one:
 
 - **Portable** (`InstallerClean-portable.exe`): one file. No install, no uninstaller: double-click it and it runs. Keep the file somewhere for next time, or delete it when you're done.
-- **Setup** (`InstallerClean-3.8.0-setup.exe`): a regular Windows installer. Adds a Start Menu entry and uninstalls cleanly. Tucked into Programs so it's easy to find six months from now, or to run more often than that if you install and uninstall a lot of software.
+- **Setup** (`InstallerClean-3.8.0-setup.exe`): a regular Windows installer. Adds a Start Menu entry and an uninstaller. Tucked into Programs so it's easy to find six months from now, or to run more often than that if you install and uninstall a lot of software.
 - **CLI** (`installerclean-cli.exe`): the command-line version on its own, one file. No install, no uninstaller. Drop it on a client, run a scan or a clean, delete it. Built for scripting, scheduled tasks and mass deployment, where you want the operations without a desktop app on the client. See [Command line](#command-line) for the arguments and exit codes.
 
 From 2.2.0 the setup and portable filenames carry their version number, so a downloaded copy always says what it is; the CLI keeps its plain `installerclean-cli.exe` name so scheduled tasks and scripts that point at it keep working across updates.
@@ -273,7 +273,7 @@ InstallerClean is unsigned. Here's what you can check before you run it:
 
 | Flag | What it does | Also accepts |
 |---|---|---|
-| `/s` | Scan only. Lists what it would remove, with the name, size and reason for each. Changes nothing. | |
+| `/s` | Scan only. Lists what it would remove, with the name, size and reason for each. Removes nothing, though before it scans it puts back any installer file a cut-short Move or Delete left set aside, where Windows lets it. | |
 | `/d` | Scan, then delete the unneeded files permanently. | |
 | `/m` | Scan, then move them to the folder saved in the GUI. | |
 | `/m PATH` | Scan, then move them to `PATH`. Quote it if it has a space in it. | |
@@ -301,7 +301,7 @@ These are the codes the tool itself documents in `--help`:
 
 ### The event log
 
-Every run writes an outcome entry to the Application log, and may add one or more notices beside it. The Event ID is a stable machine contract, so an RMM can filter on the number without parsing any text:
+Every scan, Delete or Move writes an outcome entry to the Application log, and may add one or more notices beside it. The Event ID is a stable machine contract, so an RMM can filter on the number without parsing any text:
 
 | ID | Means |
 |---|---|
@@ -324,7 +324,7 @@ The `3000` band is a notice rather than an outcome, and doesn't count as a run r
 
 ### Recipes
 
-Audit to a file, changing nothing:
+Audit to a file, removing nothing:
 
 ```
 installerclean-cli /s > audit.txt
@@ -355,7 +355,7 @@ switch ($LASTEXITCODE) {
 - **It needs elevation.** All of it does, `/s` included. From a prompt that isn't elevated, Windows refuses to start it and hands your shell `740`.
 - **The GUI's saved folder is per-user.** A task running as SYSTEM or a service account won't see it, so those runs have to pass `/m PATH`.
 - **SYSTEM reaches the network as the machine account**, so a `\\server\share` destination needs rights given to that account.
-- **`/s` never blocks.** It's read-only and takes no lock, so you can scan while the desktop app is open. `/d` and `/m` take a machine-wide lock and exit `75` if another InstallerClean run holds it.
+- **`/s` runs beside the desktop app.** It doesn't take the machine-wide lock, so you can scan while the app is open. If another InstallerClean run is putting files back at that moment, `/s` waits up to a minute for it, then scans either way. `/d` and `/m` take the lock and exit `75` if another InstallerClean run, or the uninstaller, holds it.
 - **Everything goes to stdout**, errors included; there is no stderr. Key off the exit code rather than parsing the text.
 - **Move refuses rather than renames.** If the destination already holds a file of that name, that file is left in the cache and named in the output, and the rest of the batch still moves. A run where every file collides processes nothing and exits `1`.
 - **Nothing empties the backup folder.** `/m` only ever adds. It wants its own clear-out.
