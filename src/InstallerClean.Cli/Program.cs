@@ -1003,7 +1003,9 @@ internal static class Program
         InHandRecoveryResult result;
         try
         {
-            result = recovery.RecoverAsync(installerFolder, cts.Token).GetAwaiter().GetResult();
+            // A put-back waiting for another's turn says so, as a scan does.
+            result = recovery.RecoverAsync(installerFolder, cts.Token,
+                waiting => { if (waiting) Console.WriteLine(Strings.Cli_WaitingForAPutBack); }).GetAwaiter().GetResult();
         }
         catch (OperationCanceledException ex)
         {

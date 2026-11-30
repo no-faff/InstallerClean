@@ -24,10 +24,19 @@ public class CliPutBackTests
     {
         public List<string> Asked { get; } = [];
 
+        /// <summary>Where set, each call tells its caller that it is waiting and then that it has stopped.</summary>
+        public bool Waits { get; init; }
+
         public Task<InHandRecoveryResult> RecoverAsync(
             string installerFolder, CancellationToken cancellationToken, Action<bool>? waiting = null)
         {
             Asked.Add(installerFolder);
+            if (Waits)
+            {
+                waiting?.Invoke(true);
+                waiting?.Invoke(false);
+            }
+
             return Task.FromResult(answer());
         }
     }
@@ -91,6 +100,15 @@ public class CliPutBackTests
 
         Assert.Equal(string.Empty, output);
         Assert.Equal(CliExitCode.Ok, code);
+    }
+
+    [Fact]
+    public void A_run_that_waited_for_another_put_backs_turn_prints_the_waiting_line_once_ahead_of_the_rest()
+    {
+        var (code, output) = Run(new ScriptedRecovery(() => InHandRecoveryResult.None with { NoTurn = true }) { Waits = true });
+
+        Assert.Equal(Strings.Cli_WaitingForAPutBack + Environment.NewLine + Strings.Cli_PutBackNoTurn + Environment.NewLine, output);
+        Assert.Equal(CliExitCode.Transient, code);
     }
 
     [Fact]
