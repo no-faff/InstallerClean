@@ -197,6 +197,7 @@ $mySid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 $otherAccountName = 'icprobe'
 $fast = 'MSIFASTINSTALL=1'
 $script:procmonExe = ''
+$script:handleExe = $null
 
 if ((Test-Path -LiteralPath $result) -and -not $TeardownOnly) {
     Rename-Item -LiteralPath $result -NewName ('patch-records.earlier-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.txt')
@@ -496,6 +497,65 @@ function Get-OtherAccountSid {
     try { return ([Security.Principal.NTAccount]::new("$env:COMPUTERNAME\$otherAccountName")).Translate([Security.Principal.SecurityIdentifier]).Value }
     catch { return '' }
 }
+# Answers the handle64.exe to run, downloaded from Sysinternals and run only where its signature
+# is a valid one of Microsoft's; answers '' and says why where there is none.
+function Resolve-Handle {
+    if ($script:handleExe -ne $null) { return $script:handleExe }
+    $script:handleExe = ''
+    try {
+        $zip = Join-Path $capture 'Handle.zip'
+        Invoke-WebRequest -Uri 'https://download.sysinternals.com/files/Handle.zip' -OutFile $zip
+        Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $capture 'handle') -Force
+        $exe = Join-Path $capture 'handle\handle64.exe'
+        $signature = Get-AuthenticodeSignature -LiteralPath $exe
+        $signer = if ($signature.SignerCertificate) { $signature.SignerCertificate.Subject } else { 'nobody' }
+        Say "Handle: $exe, version $((Get-Item -LiteralPath $exe).VersionInfo.FileVersion), SHA-256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash), signature $($signature.Status), signed by $signer"
+        if ($signature.Status -ne 'Valid' -or $signer -notmatch 'O=Microsoft Corporation') { Say 'Handle is not run: its signature is not a valid one of Microsoft''s.' }
+        else { $script:handleExe = $exe }
+    }
+    catch { Say "Handle was not got: $($_.Exception.Message)" }
+    return $script:handleExe
+}
+# Says what keeps an account's hive loaded: the profile's own reference count and state, whether
+# the profile service reads it as loaded, the account's logon sessions, and every handle any
+# process has onto the hive. Nothing here changes anything, and a step that cannot be read says
+# so and the next goes on.
+function Show-HiveHolders([string]$sid) {
+    Say "What holds HKU\${sid}:"
+    try {
+        $profileKey = Open-Location "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$sid"
+        if ($null -eq $profileKey) { Say '    The account has no key under ProfileList.' }
+        else {
+            try { Say "    ProfileList: RefCount $($profileKey.GetValue('RefCount', 'not there')), State $($profileKey.GetValue('State', 'not there')), ProfileImagePath $($profileKey.GetValue('ProfileImagePath', 'not there'))" }
+            finally { $profileKey.Dispose() }
+        }
+    }
+    catch { Say "    ProfileList was not read: $($_.Exception.Message)" }
+    try {
+        $profiles = @(Get-CimInstance -ClassName Win32_UserProfile -Filter "SID='$sid'")
+        Say "    Win32_UserProfile: $(if ($profiles.Count) { ($profiles | ForEach-Object { "Loaded $($_.Loaded), Special $($_.Special), Status $($_.Status), LocalPath $($_.LocalPath)" }) -join '; ' } else { 'none' })"
+    }
+    catch { Say "    Win32_UserProfile was not read: $($_.Exception.Message)" }
+    try {
+        $own = @(Get-CimInstance -ClassName Win32_LoggedOnUser | Where-Object { $_.Antecedent.Name -eq $otherAccountName -and $_.Antecedent.Domain -eq $env:COMPUTERNAME })
+        Say "    Logon sessions of the account: $($own.Count)"
+        foreach ($session in $own) {
+            $logonId = $session.Dependent.LogonId
+            $detail = Get-CimInstance -ClassName Win32_LogonSession -Filter "LogonId='$logonId'"
+            Say "        LogonId $logonId, LogonType $($detail.LogonType), started $($detail.StartTime), AuthenticationPackage $($detail.AuthenticationPackage)"
+        }
+    }
+    catch { Say "    The account's logon sessions were not read: $($_.Exception.Message)" }
+    $exe = Resolve-Handle
+    if ($exe) {
+        try {
+            $out = & $exe -accepteula -nobanner -a $sid 2>&1 | Out-String
+            Say "    Handles whose name holds $sid (handle64 -a), exit code ${LASTEXITCODE}:"
+            foreach ($line in ($out.Trim() -split "`r?`n")) { Say "        $line" }
+        }
+        catch { Say "    Handle was not run: $($_.Exception.Message)" }
+    }
+}
 # Waits for an account's hive to leave HKU, and says what it took. A hive still loaded after
 # $seconds is waited on again once the Windows Installer service is stopped, and after that is
 # unloaded with reg.exe. Answers whether the hive is loaded at the end.
@@ -509,6 +569,7 @@ function Wait-HiveUnloaded([string]$sid, [int]$seconds) {
     $waited = & $wait
     if (-not (& $isLoaded)) { Say "The hive HKU\$sid left by itself, $waited s after the account's last task ended."; return $false }
     Say "The hive HKU\$sid was still loaded $waited s after the account's last task ended."
+    Show-HiveHolders $sid
     $service = Get-Service -Name msiserver
     if ($service.Status -ne 'Stopped') {
         try { Stop-Service -Name msiserver -Force; Say 'The Windows Installer service was running and is stopped.' }
@@ -524,6 +585,7 @@ function Wait-HiveUnloaded([string]$sid, [int]$seconds) {
         $waited = & $wait
         if (-not (& $isLoaded)) { Say "The hive HKU\$sid left $waited s after those processes were stopped."; return $false }
     }
+    Show-HiveHolders $sid
     foreach ($name in "${sid}_Classes", $sid) {
         $out = & reg.exe unload "HKU\$name" 2>&1
         Say "reg unload HKU\${name}: exit code $LASTEXITCODE ($(($out | Out-String).Trim()))"
