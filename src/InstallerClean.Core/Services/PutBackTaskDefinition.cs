@@ -75,16 +75,16 @@ internal static class PutBackTaskDefinition
     /// not list counts as a put-back stopped part way. A run that had the turn, or went on
     /// without it, exits with <see cref="CliContract.PutBackExitCode"/>'s code on that
     /// reading. It writes the Application log's put-back entries (3008 and 3009) in the app's
-    /// words, and deletes its
-    /// own task, <paramref name="batch"/>'s in <paramref name="taskFolder"/>, where that
-    /// batch's folder is gone.
+    /// words, and deletes its own task, <paramref name="batch"/>'s in
+    /// <paramref name="taskFolder"/>, where that batch's folder is shown to be gone: a folder
+    /// that will not be read, or a listing that fails, keeps the task.
     ///
     /// IT TAKES THE PUT-BACK'S TURN FIRST (<see cref="PutBackTurn"/>), unless the app's folder
     /// is shown to be absent, so that, holding it, it runs beside no other put-back and calls
     /// no file another has in hand left. It makes the turn's mutex as the app does where none
     /// is there, waits as long, and lets it go before it deletes its own task. A run that
     /// cannot have the turn puts nothing back, reads nothing, writes no entry, deletes its own
-    /// task where its batch's folder is gone, and exits with <see cref="CliExitCode.Transient"/>:
+    /// task where its batch's folder is shown to be gone, and exits with <see cref="CliExitCode.Transient"/>:
     /// the put-back holding the turn, or the next, deals with the files.
     ///
     /// THE ENTRIES GO WHERE <see cref="EventLogWriter"/> PUTS THEM. Where the script has an
@@ -160,11 +160,16 @@ internal static class PutBackTaskDefinition
         return "$env:PSModulePath=$PSHOME+'\\Modules';"
             + "$i=" + Literal(PathText.TrimEndingDirectorySeparator(installerFolder)) + ";"
             + "$t=$i+" + Literal("\\" + InHandFolders.FolderName) + ";$p=@();$l=@();$x=0;$z=0;$h=0;$u=$null;"
+            // How many folders of the name the folder holds, throwing where it will not list: a
+            // folder is looked for in the listing of the one that holds it, so one that will
+            // not be read is still found there. The names are compared here, so that any
+            // refusal surfaces as the listing's own error.
+            + "function G($f,$n){@(Get-ChildItem -LiteralPath $f -Directory -Force -ErrorAction Stop|Where-Object{$_.Name -eq $n}).Count}"
             // The put-back's turn, unless the app's folder is shown to be absent (as
             // PutBackTasks.FolderIsGone reads a folder): opened asking only to wait on it and
             // let it go, or made where it is not there with every administrator and SYSTEM
-            // allowed both, as PutBackTurn makes it, and waited for as long as PutBackTurn
-            // waits. A mutex whose last owner ended without letting it go is taken: Windows
+            // allowed both, as the app makes it (SharedMutex), and waited for as long as
+            // PutBackTurn waits. A mutex whose last owner ended without letting it go is taken: Windows
             // hands it over and .NET throws AbandonedMutexException. E matches an exception
             // .NET threw whether PowerShell carries it as it is or as the inner exception.
             // Without the turn the script puts nothing back, reads nothing and writes no
@@ -205,8 +210,12 @@ internal static class PutBackTaskDefinition
             + "catch{try{Move-Item -LiteralPath $f.FullName -Destination $n -ErrorAction Stop;$p+=$f.Name}catch{}}}}}"
             + "if(-not @(Get-ChildItem -LiteralPath $d.FullName -Force -ErrorAction SilentlyContinue).Count){"
             + "Remove-Item -LiteralPath $d.FullName -ErrorAction SilentlyContinue}}"
-            // The folder as it stands.
-            + "if(Test-Path -LiteralPath $t){"
+            // The folder as it stands, wherever the app's folder is not shown to be absent: a
+            // folder that is there and will not list counts as a put-back stopped part way. A
+            // look at the folder itself that finds nothing is confirmed in the Installer
+            // folder's listing.
+            + "$q=1;if(-not (Test-Path -LiteralPath $t)){try{$q=G $i " + Literal(InHandFolders.FolderName) + "}catch{}}"
+            + "if($q){"
             + "try{foreach($d in @(Get-ChildItem -LiteralPath $t -Directory -Force -ErrorAction Stop)){"
             + "if($d.Attributes " + link + "){continue}"
             + "try{foreach($f in @(Get-ChildItem -LiteralPath $d.FullName -File -Force -ErrorAction Stop)){"
@@ -234,8 +243,14 @@ internal static class PutBackTaskDefinition
             + "}}}catch{}"
             + "if($l.Count -or $x){$z=" + CliExitCode.Error + ";if($p.Count){$z=" + CliExitCode.Partial + "}}"
             + "}finally{if($h){try{$u.ReleaseMutex()}catch{}}}}"
-            // The task's own deletion, once its batch's folder is gone, with or without the turn.
-            + "if(-not (Test-Path -LiteralPath ($t+" + Literal("\\" + batch) + "))){"
+            // The task's own deletion, with or without the turn, once its batch's folder is
+            // shown to be gone: a look at it that finds nothing is confirmed where the app's
+            // folder lists and holds nothing of the batch's name, or, where the app's folder
+            // will not list, where the Installer folder lists and holds no app's folder. A
+            // listing that fails keeps the task.
+            + "$k=0;if(-not (Test-Path -LiteralPath ($t+" + Literal("\\" + batch) + "))){"
+            + "try{$k=-not (G $t " + Literal(batch) + ")}catch{try{$k=-not (G $i " + Literal(InHandFolders.FolderName) + ")}catch{}}}"
+            + "if($k){"
             + "try{$s=New-Object -ComObject Schedule.Service;$s.Connect();"
             + "$s.GetFolder(" + Literal("\\" + taskFolder) + ").DeleteTask(" + Literal(PutBackTaskNames.For(batch)) + ",0)}catch{}}"
             + "exit $z";

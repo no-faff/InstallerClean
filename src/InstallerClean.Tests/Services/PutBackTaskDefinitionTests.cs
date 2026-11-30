@@ -221,6 +221,22 @@ public sealed class PutBackTaskDefinitionTests
         Assert.Contains("'\\" + TaskFolder + "'", script, StringComparison.Ordinal);
         Assert.Contains("'Put back " + Batch + "'", script, StringComparison.Ordinal);
         Assert.Contains("'\\" + Batch + "'", script, StringComparison.Ordinal);
+        Assert.Contains("-not (G $t '" + Batch + "')", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_script_finds_each_folder_in_its_holders_listing_and_keeps_its_task_where_a_listing_fails()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
+
+        Assert.Contains("function G($f,$n){@(Get-ChildItem -LiteralPath $f -Directory -Force -ErrorAction Stop|Where-Object{$_.Name -eq $n}).Count}",
+            script, StringComparison.Ordinal);
+        Assert.Contains("$q=1;if(-not (Test-Path -LiteralPath $t)){try{$q=G $i '" + InHandFolders.FolderName + "'}catch{}}if($q){",
+            script, StringComparison.Ordinal);
+        Assert.Contains("$k=0;if(-not (Test-Path -LiteralPath ($t+'\\" + Batch + "'))){"
+            + "try{$k=-not (G $t '" + Batch + "')}catch{try{$k=-not (G $i '" + InHandFolders.FolderName + "')}catch{}}}if($k){",
+            script, StringComparison.Ordinal);
+        Assert.DoesNotContain("-Filter", script, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -289,7 +305,14 @@ public sealed class PutBackTaskDefinitionTests
 
         var wait = script.IndexOf("WaitOne(", StringComparison.Ordinal);
         var body = script.IndexOf("if(-not $z){try{", StringComparison.Ordinal);
-        var firstListing = script.IndexOf("Get-ChildItem", StringComparison.Ordinal);
+        const string definition = "function G($f,$n){@(Get-ChildItem -LiteralPath $f -Directory -Force -ErrorAction Stop|Where-Object{$_.Name -eq $n}).Count}";
+        var g = script.IndexOf(definition, StringComparison.Ordinal);
+        Assert.True(g > 0 && g < body, $"G defined at {g}, body at {body}.");
+        var beforeBody = script.Substring(0, g) + script.Substring(g + definition.Length, body - g - definition.Length);
+        Assert.DoesNotContain("Get-ChildItem", beforeBody, StringComparison.Ordinal);
+        Assert.DoesNotContain("G $", beforeBody, StringComparison.Ordinal);
+        Assert.DoesNotContain("Test-Path", beforeBody, StringComparison.Ordinal);
+        var firstListing = script.IndexOf("Get-ChildItem", body, StringComparison.Ordinal);
         var lastLogCall = script.LastIndexOf("[Diagnostics.EventLog]", StringComparison.Ordinal);
         var release = script.IndexOf("}finally{if($h){try{$u.ReleaseMutex()}catch{}}}}", StringComparison.Ordinal);
         var deletion = script.IndexOf("DeleteTask(", StringComparison.Ordinal);

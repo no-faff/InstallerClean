@@ -546,6 +546,96 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
         Assert.DoesNotContain(PutBackTaskNames.For(batch), taskFolder.TaskNames() ?? []);
     }
 
+    /// <summary>
+    /// Denies everyone the rights each of <paramref name="denials"/> names on its folder while
+    /// <paramref name="run"/> runs, and takes each denial off again whatever happens.
+    /// </summary>
+    private static T Denied<T>(IEnumerable<(string Folder, System.Security.AccessControl.FileSystemRights Rights)> denials, Func<T> run)
+    {
+        var everyone = new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.WorldSid, null);
+        var made = new List<(string, System.Security.AccessControl.FileSystemAccessRule)>();
+        try
+        {
+            foreach (var (folder, rights) in denials)
+            {
+                var rule = new System.Security.AccessControl.FileSystemAccessRule(
+                    everyone, rights, System.Security.AccessControl.AccessControlType.Deny);
+                // Recorded before it is written, so a write that fails part way is still
+                // taken off; taking off a rule that is not there changes nothing.
+                made.Add((folder, rule));
+                var security = Directory.GetAccessControl(folder);
+                security.AddAccessRule(rule);
+                Directory.SetAccessControl(folder, security);
+            }
+            return run();
+        }
+        finally
+        {
+            // The innermost folder first, each on its own, so one that fails leaves none of
+            // the others denied; the first failure is thrown once all are tried.
+            Exception? failed = null;
+            for (var at = made.Count - 1; at >= 0; at--)
+            {
+                var (folder, rule) = made[at];
+                try
+                {
+                    var security = Directory.GetAccessControl(folder);
+                    security.RemoveAccessRule(rule);
+                    Directory.SetAccessControl(folder, security);
+                }
+                catch (Exception ex)
+                {
+                    failed ??= ex;
+                }
+            }
+            if (failed is not null) throw new InvalidOperationException("A denial on the test's folders was not taken off.", failed);
+        }
+    }
+
+    private const System.Security.AccessControl.FileSystemRights NoLook =
+        System.Security.AccessControl.FileSystemRights.ReadAttributes | System.Security.AccessControl.FileSystemRights.ListDirectory;
+
+    [AdministratorFact]
+    public void The_task_of_a_batch_whose_folder_and_the_apps_folder_will_not_be_read_stays_and_the_run_exits_with_1()
+    {
+        var batch = NewBatch();
+        var folder = MakeBatchFolder(batch);
+        File.WriteAllBytes(Path.Combine(folder, "unread.msi"), Bytes(34));
+        var taskFolder = new TaskSchedulerFolder(_taskFolderName);
+        taskFolder.Register(PutBackTaskNames.For(batch), PutBackTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now));
+
+        // The app's folder will not list and the batch's folder's own attributes will not
+        // read, so a look at the batch's folder by its path finds nothing, as for a folder
+        // gone, while the Installer folder lists and shows the app's folder there.
+        var exit = Denied(
+            [(TempFolder, System.Security.AccessControl.FileSystemRights.ListDirectory), (folder, NoLook)],
+            () => RunTask(batch));
+
+        AssertExit(1, exit);
+        Assert.True(File.Exists(Path.Combine(folder, "unread.msi")));
+        Assert.Contains(PutBackTaskNames.For(batch), taskFolder.TaskNames()!);
+    }
+
+    [AdministratorFact]
+    public void Where_the_installer_folder_and_the_apps_folder_will_not_be_read_the_task_stays_and_the_run_exits_with_1()
+    {
+        var batch = NewBatch();
+        var folder = MakeBatchFolder(batch);
+        File.WriteAllBytes(Path.Combine(folder, "unread.msi"), Bytes(35));
+        var taskFolder = new TaskSchedulerFolder(_taskFolderName);
+        taskFolder.Register(PutBackTaskNames.For(batch), PutBackTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now));
+
+        // Nothing on the way to the file will list or show its attributes, so a look at the
+        // app's folder by its path finds nothing, as for a folder gone.
+        var exit = Denied(
+            [(_installer, System.Security.AccessControl.FileSystemRights.ListDirectory), (TempFolder, NoLook), (folder, NoLook)],
+            () => RunTask(batch));
+
+        AssertExit(1, exit);
+        Assert.True(File.Exists(Path.Combine(folder, "unread.msi")));
+        Assert.Contains(PutBackTaskNames.For(batch), taskFolder.TaskNames()!);
+    }
+
     [AdministratorFact]
     public void The_task_of_a_batch_with_a_file_left_stays_in_its_task_folder()
     {
