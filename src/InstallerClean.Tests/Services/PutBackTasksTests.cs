@@ -429,6 +429,101 @@ public sealed class PutBackTasksTests : IDisposable
         Assert.Empty(_folder.Registered);
     }
 
+    // What the crash log says where the command line may not be named in a task.
+
+    private const string CommandLineBecause = @"'C:\Program Files\InstallerClean\helper.dll' in its folder lets someone other than SYSTEM change it";
+    private const string PowerShellBecause = @"the folder 'C:\Windows\System32' above it lets someone other than SYSTEM change it";
+
+    [Fact]
+    public void Make_where_the_command_line_and_PowerShell_are_both_refused_writes_one_crash_log_entry_naming_both_reasons_and_the_batch_and_registers_nothing()
+    {
+        var made = TasksWithPowerShell(
+            new PutBackTaskTarget.Target(null, PutBackTaskTargetRefusal.ExeWritable, CommandLineBecause),
+            new PutBackTaskTarget.Target(null, PutBackTaskTargetRefusal.ExeWritable, PowerShellBecause)).Make(Installer, BatchA);
+
+        Assert.Equal(PutBackTaskOutcome.ExeWritable, made.Outcome);
+        Assert.Empty(_folder.Registered);
+        var entry = TestCrashLog.OnlyEntry();
+        Assert.Contains(CommandLineBecause, entry, StringComparison.Ordinal);
+        Assert.Contains(PowerShellBecause, entry, StringComparison.Ordinal);
+        Assert.Contains(BatchA, entry, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Make_where_both_are_refused_without_a_reason_writes_each_refusal_by_name()
+    {
+        TasksWithPowerShell(
+            Refused(PutBackTaskTargetRefusal.NotOnWindowsVolume), Refused(PutBackTaskTargetRefusal.NoCommandLine)).Make(Installer, BatchA);
+
+        var entry = TestCrashLog.OnlyEntry();
+        Assert.Contains(nameof(PutBackTaskTargetRefusal.NotOnWindowsVolume), entry, StringComparison.Ordinal);
+        Assert.Contains(nameof(PutBackTaskTargetRefusal.NoCommandLine), entry, StringComparison.Ordinal);
+    }
+
+    // Builds the PowerShell task's XML, which reads resource strings and is not run under mono.
+    [Fact]
+    public void Make_where_the_command_line_is_refused_and_PowerShell_is_allowed_writes_one_crash_log_entry_naming_the_reason_the_task_and_Windows_PowerShell()
+    {
+        var made = TasksWithPowerShell(
+            new PutBackTaskTarget.Target(null, PutBackTaskTargetRefusal.ExeWritable, CommandLineBecause),
+            PowerShellAllowed()).Make(Installer, BatchA);
+
+        Assert.Equal(PutBackTaskOutcome.MadePowerShell, made.Outcome);
+        Assert.Single(_folder.Registered);
+        var entry = TestCrashLog.OnlyEntry();
+        Assert.Contains(CommandLineBecause, entry, StringComparison.Ordinal);
+        Assert.Contains("Windows PowerShell", entry, StringComparison.Ordinal);
+        Assert.Contains(PutBackTaskNames.For(BatchA), entry, StringComparison.Ordinal);
+        Assert.DoesNotContain(PowerShellBecause, entry, StringComparison.Ordinal);
+    }
+
+    // Builds the PowerShell task's XML, which reads resource strings and is not run under mono.
+    [Fact]
+    public void Make_where_the_command_line_is_refused_and_registering_the_PowerShell_task_throws_answers_Failed_and_writes_one_crash_log_entry_naming_the_reason()
+    {
+        _folder.RegisterThrows = new COMException("Access is denied", unchecked((int)0x80070005));
+
+        var made = TasksWithPowerShell(
+            new PutBackTaskTarget.Target(null, PutBackTaskTargetRefusal.ExeWritable, CommandLineBecause),
+            PowerShellAllowed()).Make(Installer, BatchA);
+
+        Assert.Equal(PutBackTaskOutcome.Failed, made.Outcome);
+        Assert.Equal(5, made.WindowsError);
+        Assert.Empty(_folder.Registered);
+        var entry = TestCrashLog.OnlyEntry();
+        Assert.Contains(CommandLineBecause, entry, StringComparison.Ordinal);
+        Assert.Contains(PutBackTaskNames.For(BatchA), entry, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Make_where_registering_the_command_lines_task_throws_writes_one_crash_log_entry_that_names_no_command_line_refusal()
+    {
+        _folder.RegisterThrows = new COMException("Access is denied", unchecked((int)0x80070005));
+
+        var made = Tasks().Make(Installer, BatchA);
+
+        Assert.Equal(PutBackTaskOutcome.Failed, made.Outcome);
+        Assert.DoesNotContain("may not be named in a task", TestCrashLog.OnlyEntry(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Make_where_the_command_line_is_allowed_writes_no_crash_log_entry()
+    {
+        var made = Tasks().Make(Installer, BatchA);
+
+        Assert.Equal(PutBackTaskOutcome.Made, made.Outcome);
+        Assert.Empty(TestCrashLog.Entries());
+    }
+
+    [Fact]
+    public void Make_for_another_folder_writes_no_crash_log_entry()
+    {
+        TasksWithPowerShell(Refused(PutBackTaskTargetRefusal.ExeWritable), Refused(PutBackTaskTargetRefusal.ExeWritable))
+            .Make(@"D:\Somewhere\Installer", BatchA);
+
+        Assert.Empty(TestCrashLog.Entries());
+    }
+
     /// <summary>A folder in Task Scheduler holding the named tasks, recording what is deleted and in what order.</summary>
     private sealed class ScriptedTaskFolder : IPutBackTaskFolder
     {

@@ -179,6 +179,7 @@ internal sealed class PutBackTasks : IPutBackTasks
     {
         if (!IsTheInstallerFolder(installerFolder)) return new PutBackTaskMade(PutBackTaskOutcome.NotAsked);
 
+        string? commandLineRefused = null;
         try
         {
             var target = _target();
@@ -188,14 +189,23 @@ internal sealed class PutBackTasks : IPutBackTasks
                 return new PutBackTaskMade(PutBackTaskOutcome.Made);
             }
 
-            if (_powerShell() is { Refusal: PutBackTaskTargetRefusal.None, CommandLine: { } powerShell })
+            // Where the command line may not be named, the crash log says why, whatever is made
+            // instead: a batch with no task, or one whose task runs PowerShell, is otherwise
+            // recorded nowhere that names the file or folder it fell on.
+            commandLineRefused = Why(target);
+            var powerShellTarget = _powerShell();
+            if (powerShellTarget is { Refusal: PutBackTaskTargetRefusal.None, CommandLine: { } powerShell })
             {
                 _folder.Register(
                     PutBackTaskNames.For(batch),
                     PutBackTaskDefinition.PowerShellXml(powerShell, _installerFolder, PutBackTaskNames.Folder, batch, _now()));
+                CrashLog.TryWrite(new IOException(
+                    $"The scheduled task '\\{PutBackTaskNames.Folder}\\{PutBackTaskNames.For(batch)}' runs Windows PowerShell rather than the command line, which may not be named in a task: {Why(target)}."));
                 return new PutBackTaskMade(PutBackTaskOutcome.MadePowerShell);
             }
 
+            CrashLog.TryWrite(new IOException(
+                $"No scheduled task puts back at start-up what this Move or Delete leaves in '{InHandFolders.FolderName}\\{batch}', so the next scan does. The command line may not be named in a task: {Why(target)}. Nor may Windows PowerShell: {Why(powerShellTarget)}."));
             return new PutBackTaskMade(target.Refusal switch
             {
                 PutBackTaskTargetRefusal.NotOnWindowsVolume => PutBackTaskOutcome.NotOnWindowsVolume,
@@ -206,7 +216,8 @@ internal sealed class PutBackTasks : IPutBackTasks
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
             CrashLog.TryWrite(new IOException(
-                $"The scheduled task '\\{PutBackTaskNames.Folder}\\{PutBackTaskNames.For(batch)}' was not made, so a file this Move or Delete leaves in '{InHandFolders.FolderName}\\{batch}' goes back at the next scan rather than at start-up.",
+                $"The scheduled task '\\{PutBackTaskNames.Folder}\\{PutBackTaskNames.For(batch)}' was not made, so a file this Move or Delete leaves in '{InHandFolders.FolderName}\\{batch}' goes back at the next scan rather than at start-up."
+                + (commandLineRefused is null ? string.Empty : $" The command line may not be named in a task: {commandLineRefused}."),
                 ex));
             return new PutBackTaskMade(PutBackTaskOutcome.Failed, ErrorOf(ex));
         }
@@ -227,6 +238,10 @@ internal sealed class PutBackTasks : IPutBackTasks
                 ex));
         }
     }
+
+    /// <summary>Why <paramref name="target"/> may not be named in a task, for the crash log.</summary>
+    private static string Why(PutBackTaskTarget.Target target) =>
+        string.IsNullOrEmpty(target.Because) ? target.Refusal.ToString() : target.Because!;
 
     /// <summary>
     /// The Windows error a failed call into Task Scheduler answered: the Windows error number

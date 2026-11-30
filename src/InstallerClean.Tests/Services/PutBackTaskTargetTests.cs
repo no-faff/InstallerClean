@@ -603,6 +603,303 @@ public sealed class PutBackTaskTargetTests
         Assert.Equal(PutBackTaskTargetRefusal.None, Judge(Exe, reader));
     }
 
+    // ---- Judge: the file or folder a refusal names ----
+
+    private static (PutBackTaskTargetRefusal Refusal, string Because) JudgeBecause(string exe, ISecurityReader reader)
+    {
+        var refusal = PutBackTaskTarget.Judge(exe, Windows, OwnFolders, reader, out var because);
+        return (refusal, because);
+    }
+
+    private const string UsersSid = "S-1-5-32-545";
+    private const string AuthenticatedUsersSid = "S-1-5-11";
+
+    // Judge's answer with a path in quotes, as the answer names it.
+    private static string Named(string path) => "'" + path + "'";
+
+    [Fact]
+    public void Judge_names_no_file_or_folder_where_the_answer_is_None()
+    {
+        var (refusal, because) = JudgeBecause(Exe, GoodInstall());
+        Assert.Equal(PutBackTaskTargetRefusal.None, refusal);
+        Assert.Equal(string.Empty, because);
+    }
+
+    [Fact]
+    public void Judge_names_no_file_or_folder_where_the_answer_is_None_for_a_folder_holding_good_files_and_a_subfolder()
+    {
+        var reader = GoodInstall();
+        reader.Put(ExeFolder, ExeFolder + @"\LICENSE.txt", false, Good);
+        reader.Put(ExeFolder, ExeFolder + @"\de", true, Good);
+        var (refusal, because) = JudgeBecause(Exe, reader);
+        Assert.Equal(PutBackTaskTargetRefusal.None, refusal);
+        Assert.Equal(string.Empty, because);
+    }
+
+    [Fact]
+    public void Judge_names_the_exe_as_not_there_where_it_is_not_there()
+    {
+        var reader = GoodInstall();
+        reader.Files.Clear();
+        var (refusal, because) = JudgeBecause(Exe, reader);
+        Assert.Equal(PutBackTaskTargetRefusal.NoCommandLine, refusal);
+        Assert.Contains(Named(Exe), because, StringComparison.Ordinal);
+        Assert.Contains("is not there", because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Judge_says_the_drive_letter_differs_where_the_exe_is_on_D()
+    {
+        const string exe = @"D:\Tools\installerclean-cli.exe";
+        var reader = GoodInstall();
+        reader.Files.Add(exe);
+        var (refusal, because) = JudgeBecause(exe, reader);
+        Assert.Equal(PutBackTaskTargetRefusal.NotOnWindowsVolume, refusal);
+        Assert.Contains(Named(exe), because, StringComparison.Ordinal);
+        Assert.Contains(Named(Windows), because, StringComparison.Ordinal);
+        Assert.Contains("drive letter", because, StringComparison.Ordinal);
+        Assert.DoesNotContain("would not read", because, StringComparison.Ordinal);
+        Assert.DoesNotContain("is on the volume", because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Judge_says_the_exes_volume_would_not_read_where_it_does_not_read()
+    {
+        var reader = GoodInstall();
+        reader.Volumes[Exe] = null;
+        var (refusal, because) = JudgeBecause(Exe, reader);
+        Assert.Equal(PutBackTaskTargetRefusal.NotOnWindowsVolume, refusal);
+        Assert.Contains("the volume of " + Named(Exe) + " would not read", because, StringComparison.Ordinal);
+        Assert.DoesNotContain(Named(Windows), because, StringComparison.Ordinal);
+        Assert.DoesNotContain("drive letter", because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Judge_says_the_Windows_folders_volume_would_not_read_where_it_does_not_read()
+    {
+        var reader = GoodInstall();
+        reader.Volumes[Windows] = null;
+        var (refusal, because) = JudgeBecause(Exe, reader);
+        Assert.Equal(PutBackTaskTargetRefusal.NotOnWindowsVolume, refusal);
+        Assert.Contains("the volume of " + Named(Windows) + " would not read", because, StringComparison.Ordinal);
+        Assert.DoesNotContain("the volume of " + Named(Exe), because, StringComparison.Ordinal);
+        Assert.DoesNotContain("drive letter", because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Judge_names_both_volumes_where_the_exe_is_on_another_volume_of_the_same_drive_letter()
+    {
+        var reader = GoodInstall();
+        reader.Volumes[Exe] = @"C:\Program Files\InstallerClean";
+        var (refusal, because) = JudgeBecause(Exe, reader);
+        Assert.Equal(PutBackTaskTargetRefusal.NotOnWindowsVolume, refusal);
+        Assert.Contains("is on the volume " + Named(@"C:\Program Files\InstallerClean") + ", not on " + Named("C:"), because, StringComparison.Ordinal);
+        Assert.DoesNotContain("would not read", because, StringComparison.Ordinal);
+        Assert.DoesNotContain("drive letter", because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Judge_names_the_exe_folder_and_the_grantee_where_Users_can_change_it()
+    {
+        var reader = GoodInstall();
+        reader.Sddl[ExeFolder] = BadFile;
+        var (refusal, because) = JudgeBecause(Exe, reader);
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, refusal);
+        Assert.Contains("its folder " + Named(ExeFolder) + " lets " + UsersSid + " change it", because, StringComparison.Ordinal);
+        Assert.DoesNotContain("would not", because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Judge_names_the_exe_folder_and_says_its_permissions_would_not_read_where_they_do_not_read()
+    {
+        var reader = GoodInstall();
+        reader.Sddl.Remove(ExeFolder);
+        var (refusal, because) = JudgeBecause(Exe, reader);
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, refusal);
+        Assert.Contains("its folder " + Named(ExeFolder) + " has permissions that would not read", because, StringComparison.Ordinal);
+        Assert.DoesNotContain("lets ", because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Judge_names_the_owner_where_the_exe_folders_owner_is_not_trusted()
+    {
+        var reader = GoodInstall();
+        reader.Sddl[ExeFolder] = $"O:{SomeUser}D:(A;;FA;;;SY)(A;;FA;;;BA)";
+        var (refusal, because) = JudgeBecause(Exe, reader);
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, refusal);
+        Assert.Contains("its folder " + Named(ExeFolder) + " is owned by " + SomeUser + ", who can change its permissions", because, StringComparison.Ordinal);
+        Assert.DoesNotContain("lets ", because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Judge_names_a_file_beside_the_exe_and_the_grantee_where_Users_can_change_it()
+    {
+        var reader = GoodInstall();
+        reader.Put(ExeFolder, ExeFolder + @"\helper.dll", false, BadFile);
+        var (refusal, because) = JudgeBecause(Exe, reader);
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, refusal);
+        Assert.Contains(Named(ExeFolder + @"\helper.dll") + " in its folder lets " + UsersSid + " change it", because, StringComparison.Ordinal);
+        Assert.DoesNotContain("its folder " + Named(ExeFolder), because, StringComparison.Ordinal);
+        Assert.DoesNotContain("would not list", because, StringComparison.Ordinal);
+        Assert.DoesNotContain("nested too deep", because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Judge_names_the_config_beside_the_exe_where_Users_can_change_it()
+    {
+        var reader = GoodInstall();
+        reader.Files.Add(Exe + ".config");
+        reader.Put(ExeFolder, Exe + ".config", false, BadFile);
+        var (refusal, because) = JudgeBecause(Exe, reader);
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, refusal);
+        Assert.Contains(Named(Exe + ".config") + " in its folder lets " + UsersSid, because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Judge_names_a_file_whose_owner_is_not_trusted()
+    {
+        var reader = GoodInstall();
+        reader.Put(ExeFolder, ExeFolder + @"\helper.dll", false, $"O:{SomeUser}D:(A;;FA;;;SY)(A;;FA;;;BA)");
+        var (_, because) = JudgeBecause(Exe, reader);
+        Assert.Contains(Named(ExeFolder + @"\helper.dll") + " in its folder is owned by " + SomeUser, because, StringComparison.Ordinal);
+        Assert.DoesNotContain("lets ", because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Judge_names_a_file_inside_an_administrators_only_subfolder_and_not_the_subfolder_where_Users_can_change_the_file()
+    {
+        var reader = GoodInstall();
+        const string file = ExeFolder + @"\de\InstallerClean.resources.dll";
+        reader.Put(ExeFolder, ExeFolder + @"\de", true, Good);
+        reader.Put(ExeFolder + @"\de", file, false, BadFile);
+        var (refusal, because) = JudgeBecause(Exe, reader);
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, refusal);
+        Assert.Contains(Named(file) + " in its folder lets " + UsersSid + " change it", because, StringComparison.Ordinal);
+        Assert.DoesNotContain(Named(ExeFolder + @"\de"), because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Judge_names_a_subfolder_of_the_exe_folder_and_the_grantee_where_Users_can_change_it()
+    {
+        var reader = GoodInstall();
+        reader.Put(ExeFolder, ExeFolder + @"\de", true, BadFile);
+        var (refusal, because) = JudgeBecause(Exe, reader);
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, refusal);
+        Assert.Contains(Named(ExeFolder + @"\de") + " in its folder lets " + UsersSid + " change it", because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Judge_says_a_subfolder_would_not_list_and_names_no_grantee_or_depth()
+    {
+        var reader = GoodInstall();
+        reader.Put(ExeFolder, ExeFolder + @"\de", true, Good);
+        reader.Unlistable.Add(ExeFolder + @"\de");
+        var (refusal, because) = JudgeBecause(Exe, reader);
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, refusal);
+        Assert.Contains(Named(ExeFolder + @"\de") + " in its folder would not list", because, StringComparison.Ordinal);
+        Assert.DoesNotContain("nested too deep", because, StringComparison.Ordinal);
+        Assert.DoesNotContain("lets ", because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Judge_says_the_exe_folder_would_not_list_where_it_will_not_list()
+    {
+        var reader = GoodInstall();
+        reader.Unlistable.Add(ExeFolder);
+        var (refusal, because) = JudgeBecause(Exe, reader);
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, refusal);
+        Assert.Contains("its folder " + Named(ExeFolder) + " would not list", because, StringComparison.Ordinal);
+        Assert.DoesNotContain(" in its folder", because, StringComparison.Ordinal);
+        Assert.DoesNotContain("nested too deep", because, StringComparison.Ordinal);
+        Assert.DoesNotContain("lets ", because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Judge_says_the_first_folder_nested_too_deep_is_nested_too_deep_to_read_in_a_chain_of_ten()
+    {
+        var folder = ExeFolder;
+        for (var i = 1; i <= 9; i++) folder += @"\n" + i;
+        var (refusal, because) = JudgeBecause(Exe, Nested(10));
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, refusal);
+        Assert.Contains(Named(folder) + " in its folder is nested too deep to read", because, StringComparison.Ordinal);
+        Assert.DoesNotContain("would not list", because, StringComparison.Ordinal);
+        Assert.DoesNotContain("lets ", because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Judge_names_the_first_of_two_files_Users_can_change_in_the_order_the_folder_lists_them()
+    {
+        var reader = GoodInstall();
+        reader.Put(ExeFolder, ExeFolder + @"\a.dll", false, BadFile);
+        reader.Put(ExeFolder, ExeFolder + @"\b.dll", false, BadFile);
+        var (_, because) = JudgeBecause(Exe, reader);
+        Assert.Contains(Named(ExeFolder + @"\a.dll"), because, StringComparison.Ordinal);
+        Assert.DoesNotContain(Named(ExeFolder + @"\b.dll"), because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Judge_names_an_ordinary_folder_above_the_exe_and_the_grantee_who_could_change_what_is_in_it_or_add_to_it()
+    {
+        var reader = GoodInstall();
+        reader.Sddl[ProgramFiles] = "O:BAD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1301bf;;;AU)";
+        var (refusal, because) = JudgeBecause(Exe, reader);
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, refusal);
+        Assert.Contains("the folder " + Named(ProgramFiles) + " above it lets " + AuthenticatedUsersSid + " change what is in it or add to it", because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Judge_names_an_ordinary_folder_above_the_exe_where_a_user_could_only_add_a_subfolder_to_it()
+    {
+        const string exe = @"C:\Tools\IC\installerclean-cli.exe";
+        var reader = Layout(exe);
+        reader.Sddl[Root] = RootShape;
+        var (refusal, because) = JudgeBecause(exe, reader);
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, refusal);
+        Assert.Contains("the folder " + Named(Root) + " above it lets " + AuthenticatedUsersSid + " change what is in it or add to it", because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Judge_names_the_folder_above_a_Windows_own_folder_and_the_grantee_who_could_delete_a_child_and_does_not_say_add()
+    {
+        var reader = GoodInstall();
+        reader.Sddl[Root] = $"{AdminsOnly}(A;;0x40;;;{SomeUser})";
+        var (refusal, because) = JudgeBecause(Exe, reader);
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, refusal);
+        Assert.Contains("the folder " + Named(Root) + " above it lets " + SomeUser + " change what is in it", because, StringComparison.Ordinal);
+        Assert.DoesNotContain("add to it", because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Judge_says_the_permissions_of_a_folder_above_the_exe_would_not_read_where_they_do_not_read()
+    {
+        var reader = GoodInstall();
+        reader.Sddl.Remove(ProgramFiles);
+        var (refusal, because) = JudgeBecause(Exe, reader);
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, refusal);
+        Assert.Contains("the folder " + Named(ProgramFiles) + " above it has permissions that would not read", because, StringComparison.Ordinal);
+        Assert.DoesNotContain("lets ", because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Judge_names_the_owner_where_a_folder_above_the_exe_is_owned_by_someone_not_trusted()
+    {
+        var reader = GoodInstall();
+        reader.Sddl[ProgramFiles] = $"O:{SomeUser}D:(A;;FA;;;SY)(A;;FA;;;BA)";
+        var (_, because) = JudgeBecause(Exe, reader);
+        Assert.Contains("the folder " + Named(ProgramFiles) + " above it is owned by " + SomeUser, because, StringComparison.Ordinal);
+        Assert.DoesNotContain("lets ", because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_answer_without_because_is_the_same_as_the_answer_with_it()
+    {
+        var reader = GoodInstall();
+        reader.Sddl[ExeFolder] = BadFile;
+        Assert.Equal(
+            PutBackTaskTarget.Judge(Exe, Windows, OwnFolders, reader, out _),
+            PutBackTaskTarget.Judge(Exe, Windows, OwnFolders, reader));
+    }
+
     // ---- CommandLineFor and SameLocalVolume ----
 
     [Theory]

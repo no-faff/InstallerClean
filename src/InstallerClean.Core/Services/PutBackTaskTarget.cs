@@ -49,8 +49,12 @@ internal static class PutBackTaskTarget
             ? processPath
             : PathText.Combine(PathText.GetDirectoryName(processPath) ?? string.Empty, CommandLineFileName);
 
-    /// <summary>The command line a task names, as its final path resolves, or null with why none may be named.</summary>
-    internal readonly record struct Target(string? CommandLine, PutBackTaskTargetRefusal Refusal);
+    /// <summary>
+    /// The command line a task names, as its final path resolves, or null with why none may be
+    /// named: the refusal, and in <see cref="Because"/> the file or folder it fell on and what
+    /// about it, in English, for the crash log.
+    /// </summary>
+    internal readonly record struct Target(string? CommandLine, PutBackTaskTargetRefusal Refusal, string? Because = null);
 
     /// <summary>
     /// The command line the copy whose exe is at <paramref name="processPath"/> may name in a
@@ -61,16 +65,10 @@ internal static class PutBackTaskTarget
     /// </summary>
     internal static Target OfThisCopy(string? processPath)
     {
-        if (string.IsNullOrEmpty(processPath)) return new Target(null, PutBackTaskTargetRefusal.NoCommandLine);
+        if (string.IsNullOrEmpty(processPath))
+            return new Target(null, PutBackTaskTargetRefusal.NoCommandLine, "the app's own path is not known");
 
-        var commandLine = CommandLineFor(processPath!);
-        if (!FrameworkFile.Exists(commandLine)) return new Target(null, PutBackTaskTargetRefusal.NoCommandLine);
-        if (!InstallerCacheHelpers.TryResolveFinalPath(commandLine, out var resolved)
-            || !InstallerCacheHelpers.TryResolveFinalPath(InstallerCacheHelpers.InstallerFolder, out var installer))
-            return new Target(null, PutBackTaskTargetRefusal.NotOnWindowsVolume);
-
-        var refusal = Judge(resolved, installer, WindowsOwnFolders(), FileSecurityReader.Instance);
-        return refusal == PutBackTaskTargetRefusal.None ? new Target(resolved, refusal) : new Target(null, refusal);
+        return Of(CommandLineFor(processPath!));
     }
 
     /// <summary>
@@ -82,15 +80,22 @@ internal static class PutBackTaskTarget
     /// </summary>
     internal static Target OfPowerShell()
     {
-        var powerShell = PathText.Combine(
-            KnownFolders.GetPath(Environment.SpecialFolder.Windows), "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
-        if (!FrameworkFile.Exists(powerShell)) return new Target(null, PutBackTaskTargetRefusal.NoCommandLine);
-        if (!InstallerCacheHelpers.TryResolveFinalPath(powerShell, out var resolved)
-            || !InstallerCacheHelpers.TryResolveFinalPath(InstallerCacheHelpers.InstallerFolder, out var installer))
-            return new Target(null, PutBackTaskTargetRefusal.NotOnWindowsVolume);
+        return Of(PathText.Combine(
+            KnownFolders.GetPath(Environment.SpecialFolder.Windows), "System32", "WindowsPowerShell", "v1.0", "powershell.exe"));
+    }
 
-        var refusal = Judge(resolved, installer, WindowsOwnFolders(), FileSecurityReader.Instance);
-        return refusal == PutBackTaskTargetRefusal.None ? new Target(resolved, refusal) : new Target(null, refusal);
+    /// <summary>The exe at <paramref name="exe"/> as a task may name it, resolved and judged (<see cref="Judge"/>).</summary>
+    private static Target Of(string exe)
+    {
+        if (!FrameworkFile.Exists(exe)) return new Target(null, PutBackTaskTargetRefusal.NoCommandLine, $"'{exe}' is not there");
+        if (!InstallerCacheHelpers.TryResolveFinalPath(exe, out var resolved))
+            return new Target(null, PutBackTaskTargetRefusal.NotOnWindowsVolume, $"'{exe}' does not resolve to a path on this PC");
+        if (!InstallerCacheHelpers.TryResolveFinalPath(InstallerCacheHelpers.InstallerFolder, out var installer))
+            return new Target(null, PutBackTaskTargetRefusal.NotOnWindowsVolume,
+                $"the Installer folder '{InstallerCacheHelpers.InstallerFolder}' does not resolve to a path on this PC");
+
+        var refusal = Judge(resolved, installer, WindowsOwnFolders(), FileSecurityReader.Instance, out var because);
+        return refusal == PutBackTaskTargetRefusal.None ? new Target(resolved, refusal) : new Target(null, refusal, because);
     }
 
     /// <summary>The Windows folder and the Program Files folders, as their final paths resolve, each that does.</summary>
@@ -167,9 +172,20 @@ internal static class PutBackTaskTarget
     /// kind than a plain allow or deny answers false, and so does a missing list of entries,
     /// which grants everyone everything.
     /// </summary>
-    internal static bool OnlyAdministratorsCanChange(RawSecurityDescriptor? descriptor, Role role)
+    internal static bool OnlyAdministratorsCanChange(RawSecurityDescriptor? descriptor, Role role) =>
+        FaultOf(descriptor, role) is null;
+
+    /// <summary>
+    /// What lets someone other than SYSTEM, the Administrators group and TrustedInstaller change
+    /// the object <paramref name="descriptor"/> belongs to, in the way <paramref name="role"/>
+    /// names, in English for the crash log, or null where nothing does
+    /// (<see cref="OnlyAdministratorsCanChange"/>).
+    /// </summary>
+    private static string? FaultOf(RawSecurityDescriptor? descriptor, Role role)
     {
-        if (descriptor?.Owner is not { } owner || descriptor.DiscretionaryAcl is not { } entries) return false;
+        if (descriptor is null) return "has permissions that would not read";
+        if (descriptor.Owner is not { } owner) return "names no owner";
+        if (descriptor.DiscretionaryAcl is not { } entries) return "has no list of permissions, which lets everyone change it";
 
         var ownerTrusted = IsTrusted(owner);
         var ownerRightsGiven = false;
@@ -185,7 +201,7 @@ internal static class PutBackTaskTarget
             if ((entry.AceFlags & InheritOnly) != 0) continue;
 
             if (entry is not KnownAce known || entry.AceType is not (AceType.AccessAllowed or AceType.AccessDenied))
-                return false;
+                return "has a permission entry of a kind not read here";
             if (entry.AceType == AceType.AccessDenied) continue;
 
             var who = known.SecurityIdentifier;
@@ -199,10 +215,16 @@ internal static class PutBackTaskTarget
                 continue;
             }
 
-            if ((known.AccessMask & disallowed) != 0) return false;
+            if ((known.AccessMask & disallowed) != 0)
+                return role switch
+                {
+                    Role.Ancestor => $"lets {who.Value} change what is in it or add to it",
+                    Role.AboveWindowsOwnFolder => $"lets {who.Value} change what is in it",
+                    _ => $"lets {who.Value} change it",
+                };
         }
 
-        return ownerTrusted || ownerRightsGiven;
+        return ownerTrusted || ownerRightsGiven ? null : $"is owned by {owner.Value}, who can change its permissions";
     }
 
     /// <summary>Whether <paramref name="sid"/> is SYSTEM, the Administrators group or TrustedInstaller.</summary>
@@ -223,47 +245,98 @@ internal static class PutBackTaskTarget
     /// could change one could have SYSTEM load it.
     /// </summary>
     internal static PutBackTaskTargetRefusal Judge(
-        string commandLine, string windowsFolder, IReadOnlyCollection<string> windowsOwnFolders, ISecurityReader read)
+        string commandLine, string windowsFolder, IReadOnlyCollection<string> windowsOwnFolders, ISecurityReader read) =>
+        Judge(commandLine, windowsFolder, windowsOwnFolders, read, out _);
+
+    /// <summary>
+    /// <see cref="Judge(string, string, IReadOnlyCollection{string}, ISecurityReader)"/>, with
+    /// <paramref name="because"/> naming the file or folder a refusal fell on and what about it,
+    /// in English, and empty where there is none.
+    /// </summary>
+    internal static PutBackTaskTargetRefusal Judge(
+        string commandLine, string windowsFolder, IReadOnlyCollection<string> windowsOwnFolders, ISecurityReader read,
+        out string because)
     {
-        if (!read.FileExists(commandLine)) return PutBackTaskTargetRefusal.NoCommandLine;
-        if (!SameLocalVolume(commandLine, windowsFolder)
-            || read.VolumeOf(commandLine) is not { } volume
-            || read.VolumeOf(windowsFolder) is not { } windowsVolume
-            || !string.Equals(volume, windowsVolume, StringComparison.OrdinalIgnoreCase))
+        because = string.Empty;
+
+        if (!read.FileExists(commandLine))
+        {
+            because = $"'{commandLine}' is not there";
+            return PutBackTaskTargetRefusal.NoCommandLine;
+        }
+        if (!SameLocalVolume(commandLine, windowsFolder))
+        {
+            because = $"'{commandLine}' is not on the drive letter '{windowsFolder}' is on";
             return PutBackTaskTargetRefusal.NotOnWindowsVolume;
+        }
+        if (read.VolumeOf(commandLine) is not { } volume)
+        {
+            because = $"the volume of '{commandLine}' would not read";
+            return PutBackTaskTargetRefusal.NotOnWindowsVolume;
+        }
+        if (read.VolumeOf(windowsFolder) is not { } windowsVolume)
+        {
+            because = $"the volume of '{windowsFolder}' would not read";
+            return PutBackTaskTargetRefusal.NotOnWindowsVolume;
+        }
+        if (!string.Equals(volume, windowsVolume, StringComparison.OrdinalIgnoreCase))
+        {
+            because = $"'{commandLine}' is on the volume '{volume}', not on '{windowsVolume}', which holds '{windowsFolder}'";
+            return PutBackTaskTargetRefusal.NotOnWindowsVolume;
+        }
 
         var folder = PathText.GetDirectoryName(commandLine);
-        if (folder is null || !OnlyAdministratorsCanChange(read.Of(folder), Role.ExeFolder)
-            || !NothingInsideCanChange(folder, read))
+        if (folder is null)
+        {
+            because = $"'{commandLine}' has no folder";
             return PutBackTaskTargetRefusal.ExeWritable;
+        }
+        if (FaultOf(read.Of(folder), Role.ExeFolder) is { } folderFault)
+        {
+            because = $"its folder '{folder}' {folderFault}";
+            return PutBackTaskTargetRefusal.ExeWritable;
+        }
+        if (FirstInsideThatCanChange(folder, read) is { } inside)
+        {
+            because = SamePath(inside.Path, folder)
+                ? $"its folder '{folder}' {inside.Fault}"
+                : $"'{inside.Path}' in its folder {inside.Fault}";
+            return PutBackTaskTargetRefusal.ExeWritable;
+        }
 
         var below = folder;
         for (var above = PathText.GetDirectoryName(below); above is not null; below = above, above = PathText.GetDirectoryName(above))
         {
             var role = windowsOwnFolders.Any(own => SamePath(own, below)) ? Role.AboveWindowsOwnFolder : Role.Ancestor;
-            if (!OnlyAdministratorsCanChange(read.Of(above), role)) return PutBackTaskTargetRefusal.ExeWritable;
+            if (FaultOf(read.Of(above), role) is { } aboveFault)
+            {
+                because = $"the folder '{above}' above it {aboveFault}";
+                return PutBackTaskTargetRefusal.ExeWritable;
+            }
         }
 
         return PutBackTaskTargetRefusal.None;
     }
 
     /// <summary>
-    /// Whether every file and folder inside <paramref name="folder"/>, at any depth, the exe and
-    /// its config among them, passes as a <see cref="Role.File"/> or a <see cref="Role.ExeFolder"/>.
-    /// A folder whose contents will not list answers false, and so does one nested deeper
-    /// than <see cref="MostFoldersDeep"/>.
+    /// The first file or folder inside <paramref name="folder"/>, at any depth, the exe and its
+    /// config among them, that does not pass as a <see cref="Role.File"/> or a
+    /// <see cref="Role.ExeFolder"/>, with what about it (<see cref="FaultOf"/>), or null where
+    /// every one does. A folder whose contents will not list is answered as itself, and so is
+    /// one nested deeper than <see cref="MostFoldersDeep"/>.
     /// </summary>
-    private static bool NothingInsideCanChange(string folder, ISecurityReader read, int depth = 0)
+    private static (string Path, string Fault)? FirstInsideThatCanChange(string folder, ISecurityReader read, int depth = 0)
     {
         // A folder nested deeper than any copy's own is not read on: a link inside the folder
         // can lead in a circle.
-        if (depth > MostFoldersDeep || read.Entries(folder) is not { } entries) return false;
+        if (depth > MostFoldersDeep) return (folder, "is nested too deep to read");
+        if (read.Entries(folder) is not { } entries) return (folder, "would not list");
         foreach (var (path, isFolder) in entries)
         {
-            if (!OnlyAdministratorsCanChange(read.Of(path), isFolder ? Role.ExeFolder : Role.File)) return false;
-            if (isFolder && !NothingInsideCanChange(path, read, depth + 1)) return false;
+            if (FaultOf(read.Of(path), isFolder ? Role.ExeFolder : Role.File) is { } fault) return (path, fault);
+            if (isFolder && FirstInsideThatCanChange(path, read, depth + 1) is { } inside) return inside;
         }
-        return true;
+        return null;
     }
 
     private const int MostFoldersDeep = 8;
