@@ -235,14 +235,80 @@ public sealed class PutBackTaskDefinitionTests
     }
 
     [Fact]
-    public void The_script_moves_only_msi_and_msp_files_and_ends_with_the_put_back_exit_codes()
+    public void The_script_moves_only_msi_and_msp_files_and_sets_the_put_back_exit_codes_and_exits_once_at_the_end()
     {
         var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
 
         Assert.Contains("'.msi'", script, StringComparison.Ordinal);
         Assert.Contains("'.msp'", script, StringComparison.Ordinal);
-        Assert.EndsWith("if($l.Count -or $x){if($p.Count){exit " + CliExitCode.Partial + "}exit " + CliExitCode.Error + "}exit 0",
+        Assert.Contains("if($l.Count -or $x){$z=" + CliExitCode.Error + ";if($p.Count){$z=" + CliExitCode.Partial + "}}",
             script, StringComparison.Ordinal);
+        Assert.EndsWith("exit $z", script, StringComparison.Ordinal);
+        Assert.Equal(script.IndexOf("exit", StringComparison.Ordinal), script.LastIndexOf("exit", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_script_takes_the_apps_turn_in_full_language_unless_the_apps_folder_is_shown_absent()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
+
+        Assert.Contains("if($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage'){", script, StringComparison.Ordinal);
+        Assert.Contains("$g=1;try{$null=[IO.File]::GetAttributes($t)}"
+            + "catch{if((E $_.Exception ([IO.FileNotFoundException])) -or (E $_.Exception ([IO.DirectoryNotFoundException]))){$g=0}}"
+            + "if($g){$z=" + CliExitCode.Transient + ";", script, StringComparison.Ordinal);
+        Assert.Contains("catch{if(-not (E $_.Exception ([Threading.WaitHandleCannotBeOpenedException]))){throw}}", script, StringComparison.Ordinal);
+        Assert.Contains("[Threading.Mutex]::OpenExisting('" + PutBackTurn.Name + "',[Security.AccessControl.MutexRights]'Synchronize, Modify')",
+            script, StringComparison.Ordinal);
+        Assert.Contains("[Threading.Mutex]::new($false,'" + PutBackTurn.Name + "',[ref]$n,$s)", script, StringComparison.Ordinal);
+        Assert.Contains("$h=$u.WaitOne(" + (long)PutBackTurn.Wait.TotalMilliseconds + ")", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_script_makes_the_turn_with_every_administrator_and_SYSTEM_given_full_control()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
+
+        Assert.Contains("foreach($a in 'BuiltinAdministratorsSid','LocalSystemSid'){", script, StringComparison.Ordinal);
+        Assert.Contains("[Security.AccessControl.MutexRights]'FullControl','Allow'", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_script_counts_a_turn_whose_holder_ended_without_letting_it_go_as_had()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
+
+        Assert.Contains("function E($e,$y){$e -is $y -or $e.InnerException -is $y}", script, StringComparison.Ordinal);
+        Assert.Contains("catch{if(E $_.Exception ([Threading.AbandonedMutexException])){$h=1}}", script, StringComparison.Ordinal);
+        Assert.Contains("if($h){$z=0}", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_script_puts_back_reads_and_writes_only_with_the_turn_and_lets_it_go_before_its_tasks_deletion()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
+
+        var wait = script.IndexOf("WaitOne(", StringComparison.Ordinal);
+        var body = script.IndexOf("if(-not $z){try{", StringComparison.Ordinal);
+        var firstListing = script.IndexOf("Get-ChildItem", StringComparison.Ordinal);
+        var lastLogCall = script.LastIndexOf("[Diagnostics.EventLog]", StringComparison.Ordinal);
+        var release = script.IndexOf("}finally{if($h){try{$u.ReleaseMutex()}catch{}}}}", StringComparison.Ordinal);
+        var deletion = script.IndexOf("DeleteTask(", StringComparison.Ordinal);
+
+        Assert.True(wait > 0 && body > wait && firstListing > body && lastLogCall > firstListing
+                && release > lastLogCall && deletion > release,
+            $"Wait at {wait}, body at {body}, first listing at {firstListing}, last log call at {lastLogCall}, release at {release}, deletion at {deletion}.");
+    }
+
+    [Fact]
+    public void The_script_takes_the_turn_and_waits_as_it_is_given()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch,
+            turnName: @"Global\ICTestTurn", turnWait: TimeSpan.FromSeconds(2));
+
+        Assert.Contains(@"OpenExisting('Global\ICTestTurn',", script, StringComparison.Ordinal);
+        Assert.Contains(@"[Threading.Mutex]::new($false,'Global\ICTestTurn',", script, StringComparison.Ordinal);
+        Assert.Contains("$h=$u.WaitOne(2000)", script, StringComparison.Ordinal);
+        Assert.DoesNotContain(PutBackTurn.Name, script, StringComparison.Ordinal);
     }
 
     [Fact]

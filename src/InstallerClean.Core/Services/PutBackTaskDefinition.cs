@@ -39,19 +39,20 @@ internal static class PutBackTaskDefinition
     /// PowerShell at <paramref name="powerShell"/>, a full path, with the put-back written out in
     /// the task itself (<see cref="PowerShellScript"/>): the task of a copy whose command line no
     /// task may name. <paramref name="eventSource"/> is the event source its entries are written
-    /// under.
+    /// under, and <paramref name="turnName"/> and <paramref name="turnWait"/> the put-back's turn
+    /// and how long the task waits for it (<see cref="PutBackTurn"/>'s where null).
     /// </summary>
     internal static string PowerShellXml(string powerShell, string installerFolder, string taskFolder, string batch, DateTime madeAt,
-        string eventSource = EventLogWriter.SourceName) =>
-        Task(powerShell, PowerShellArguments(installerFolder, taskFolder, batch, eventSource), madeAt);
+        string eventSource = EventLogWriter.SourceName, string turnName = PutBackTurn.Name, TimeSpan? turnWait = null) =>
+        Task(powerShell, PowerShellArguments(installerFolder, taskFolder, batch, eventSource, turnName, turnWait), madeAt);
 
     /// <summary>
     /// PowerShell's arguments: no profile, nothing asked of anyone, and the script as the
     /// command. The script holds no double quote, so the quotes round it are the only ones.
     /// </summary>
     internal static string PowerShellArguments(string installerFolder, string taskFolder, string batch,
-        string eventSource = EventLogWriter.SourceName) =>
-        "-NoProfile -NonInteractive -Command \"" + PowerShellScript(installerFolder, taskFolder, batch, eventSource) + "\"";
+        string eventSource = EventLogWriter.SourceName, string turnName = PutBackTurn.Name, TimeSpan? turnWait = null) =>
+        "-NoProfile -NonInteractive -Command \"" + PowerShellScript(installerFolder, taskFolder, batch, eventSource, turnName, turnWait) + "\"";
 
     /// <summary>
     /// The put-back as a Windows PowerShell script, for a copy whose command line no task may
@@ -70,12 +71,21 @@ internal static class PutBackTaskDefinition
     /// start-up and the next scan.
     ///
     /// It then reads the folder as it stands, as the command line's put-back does: every file
-    /// still in a batch's folder but the app's own empty ones is left, whoever's put-back ran
-    /// beside it, and a folder that will not list counts as a put-back stopped part way. Its exit
-    /// code is <see cref="CliContract.PutBackExitCode"/>'s on that reading. It writes the
-    /// Application log's put-back entries (3008 and 3009) in the app's words, and deletes its
+    /// still in a batch's folder but the app's own empty ones is left, and a folder that will
+    /// not list counts as a put-back stopped part way. A run that had the turn, or went on
+    /// without it, exits with <see cref="CliContract.PutBackExitCode"/>'s code on that
+    /// reading. It writes the Application log's put-back entries (3008 and 3009) in the app's
+    /// words, and deletes its
     /// own task, <paramref name="batch"/>'s in <paramref name="taskFolder"/>, where that
     /// batch's folder is gone.
+    ///
+    /// IT TAKES THE PUT-BACK'S TURN FIRST (<see cref="PutBackTurn"/>), unless the app's folder
+    /// is shown to be absent, so that, holding it, it runs beside no other put-back and calls
+    /// no file another has in hand left. It makes the turn's mutex as the app does where none
+    /// is there, waits as long, and lets it go before it deletes its own task. A run that
+    /// cannot have the turn puts nothing back, reads nothing, writes no entry, deletes its own
+    /// task where its batch's folder is gone, and exits with <see cref="CliExitCode.Transient"/>:
+    /// the put-back holding the turn, or the next, deals with the files.
     ///
     /// THE ENTRIES GO WHERE <see cref="EventLogWriter"/> PUTS THEM. Where the script has an
     /// entry to write and the app's event source is not registered at all, it registers the
@@ -92,9 +102,10 @@ internal static class PutBackTaskDefinition
     /// the name is taken. A folder of the name would take the file into itself under
     /// <c>Move-Item</c>, so a name anything has is left alone first. The rename is by path, and a
     /// running batch's file is still refused: the batch holds it sharing nothing, so Windows
-    /// refuses the rename. In Constrained Language Mode the source's registration, the
-    /// Application log entries and the task's own deletion are refused too; the next scan's
-    /// put-back removes the task, or Windows does when its triggers end. Every step after the
+    /// refuses the rename. In Constrained Language Mode the put-back's turn is not taken, and
+    /// the source's registration, the Application log entries and the task's own deletion are
+    /// refused: the next scan's put-back removes the task, or Windows does when its triggers
+    /// end. Every step after the
     /// moves is its own try, so none can stop the put-back, and the first refused call of the
     /// log's step comes before any try again, so a refusal never waits.
     ///
@@ -104,7 +115,7 @@ internal static class PutBackTaskDefinition
     /// to the module path.
     /// </summary>
     internal static string PowerShellScript(string installerFolder, string taskFolder, string batch,
-        string eventSource = EventLogWriter.SourceName)
+        string eventSource = EventLogWriter.SourceName, string turnName = PutBackTurn.Name, TimeSpan? turnWait = null)
     {
         // A single quote ends a PowerShell string whichever of its forms it takes, so each is
         // doubled.
@@ -140,12 +151,47 @@ internal static class PutBackTaskDefinition
         // settle bound over its interval.
         var settleTries = (int)(EventLogWriter.RegistrationSettleBound.Ticks / EventLogWriter.RegistrationSettleInterval.Ticks);
 
+        var turn = Literal(turnName);
+        const string mutexRights = "[Security.AccessControl.MutexRights]";
+
         var probe = "($f.Length -eq 0 -and $f.Name -match " + Literal(InHandFolders.ProbeNamePattern) + ")";
         const string link = "-match 'ReparsePoint'";
 
         return "$env:PSModulePath=$PSHOME+'\\Modules';"
             + "$i=" + Literal(PathText.TrimEndingDirectorySeparator(installerFolder)) + ";"
-            + "$t=$i+" + Literal("\\" + InHandFolders.FolderName) + ";$p=@();$l=@();$x=0;"
+            + "$t=$i+" + Literal("\\" + InHandFolders.FolderName) + ";$p=@();$l=@();$x=0;$z=0;$h=0;$u=$null;"
+            // The put-back's turn, unless the app's folder is shown to be absent (as
+            // PutBackTasks.FolderIsGone reads a folder): opened asking only to wait on it and
+            // let it go, or made where it is not there with every administrator and SYSTEM
+            // allowed both, as PutBackTurn makes it, and waited for as long as PutBackTurn
+            // waits. A mutex whose last owner ended without letting it go is taken: Windows
+            // hands it over and .NET throws AbandonedMutexException. E matches an exception
+            // .NET threw whether PowerShell carries it as it is or as the inner exception.
+            // Without the turn the script puts nothing back, reads nothing and writes no
+            // entry, and exits with CliExitCode.Transient. Constrained Language Mode refuses
+            // the calls the turn needs, and in that mode the put-back goes on without it.
+            + "if($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage'){"
+            + "function E($e,$y){$e -is $y -or $e.InnerException -is $y}"
+            + "$g=1;try{$null=[IO.File]::GetAttributes($t)}"
+            + "catch{if((E $_.Exception ([IO.FileNotFoundException])) -or (E $_.Exception ([IO.DirectoryNotFoundException]))){$g=0}}"
+            + "if($g){$z=" + CliExitCode.Transient + ";"
+            + "try{while(1){"
+            + "try{$u=[Threading.Mutex]::OpenExisting(" + turn + "," + mutexRights + "'Synchronize, Modify');break}"
+            + "catch{if(-not (E $_.Exception ([Threading.WaitHandleCannotBeOpenedException]))){throw}}"
+            + "$s=New-Object Security.AccessControl.MutexSecurity;"
+            + "foreach($a in 'BuiltinAdministratorsSid','LocalSystemSid'){"
+            + "$s.AddAccessRule((New-Object Security.AccessControl.MutexAccessRule("
+            + "(New-Object Security.Principal.SecurityIdentifier([Security.Principal.WellKnownSidType]$a,$null)),"
+            + mutexRights + "'FullControl','Allow')))}"
+            // Made by another process between the open and the make, and so opened here with
+            // whatever the make asked for: opened again as the first.
+            + "$n=$false;$u=[Threading.Mutex]::new($false," + turn + ",[ref]$n,$s);if($n){break}$u.Dispose();$u=$null}"
+            + "try{$h=$u.WaitOne(" + (long)(turnWait ?? PutBackTurn.Wait).TotalMilliseconds + ")}"
+            + "catch{if(E $_.Exception ([Threading.AbandonedMutexException])){$h=1}}"
+            + "}catch{}if($h){$z=0}}}"
+            // Everything up to the exit code runs holding the turn, which is let go before the
+            // task's own deletion.
+            + "if(-not $z){try{"
             // The put-back.
             + "foreach($d in @(Get-ChildItem -LiteralPath $t -Directory -Force -ErrorAction SilentlyContinue)){"
             + "if($d.Attributes " + link + "){continue}"
@@ -186,11 +232,13 @@ internal static class PutBackTaskDefinition
             + Entry("$p", putBack, CliEventClass.ScanPutBackNotice)
             + Entry("$l", left, CliEventClass.ScanLeftInHandNotice)
             + "}}}catch{}"
-            // The task's own deletion, once its batch's folder is gone.
+            + "if($l.Count -or $x){$z=" + CliExitCode.Error + ";if($p.Count){$z=" + CliExitCode.Partial + "}}"
+            + "}finally{if($h){try{$u.ReleaseMutex()}catch{}}}}"
+            // The task's own deletion, once its batch's folder is gone, with or without the turn.
             + "if(-not (Test-Path -LiteralPath ($t+" + Literal("\\" + batch) + "))){"
             + "try{$s=New-Object -ComObject Schedule.Service;$s.Connect();"
             + "$s.GetFolder(" + Literal("\\" + taskFolder) + ").DeleteTask(" + Literal(PutBackTaskNames.For(batch)) + ",0)}catch{}}"
-            + "if($l.Count -or $x){if($p.Count){exit " + CliExitCode.Partial + "}exit " + CliExitCode.Error + "}exit 0";
+            + "exit $z";
     }
 
     // Stands for the names while an entry's text is split round them; no resource holds it.

@@ -29,6 +29,10 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
     // host gets no entry and no registration in the app's name. Deleted when the test ends.
     private readonly string _source = "ICTest" + Guid.NewGuid().ToString("N").Substring(0, 12);
 
+    // The put-back's turn the scripts take: the test's own, never the app's, so a test never
+    // waits for a put-back running on the machine, nor makes one wait.
+    private readonly string _turn = @"Global\InstallerClean-test-turn-" + Guid.NewGuid().ToString("N");
+
     public PutBackPowerShellTaskIntegrationTests()
     {
         _installer = Path.Combine(_root, "Installer");
@@ -78,12 +82,14 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
     /// <summary>
     /// Runs what the task for <paramref name="batch"/> runs: the command and the arguments from the
     /// task's XML, started with no shell and no window, its entries written under
-    /// <paramref name="eventSource"/>, or the test's own source where it is null. Answers its
-    /// exit code.
+    /// <paramref name="eventSource"/>, or the test's own source where it is null, waiting
+    /// <paramref name="turnWait"/> for the test's own turn, or the app's wait where it is null.
+    /// Answers its exit code.
     /// </summary>
-    private int RunTask(string batch, string? eventSource = null)
+    private int RunTask(string batch, string? eventSource = null, TimeSpan? turnWait = null)
     {
-        var xml = PutBackTaskDefinition.PowerShellXml(PowerShellPath, _installer, _taskFolderName, batch, DateTime.Now, eventSource ?? _source);
+        var xml = PutBackTaskDefinition.PowerShellXml(
+            PowerShellPath, _installer, _taskFolderName, batch, DateTime.Now, eventSource ?? _source, _turn, turnWait);
         var exec = XDocument.Parse(xml).Descendants().Single(e => e.Name.LocalName == "Exec");
         var command = exec.Elements().Single(e => e.Name.LocalName == "Command").Value;
         var arguments = exec.Elements().Single(e => e.Name.LocalName == "Arguments").Value;
@@ -297,6 +303,118 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
     }
 
     [AdministratorFact]
+    public void Without_the_turn_the_script_puts_nothing_back_writes_nothing_and_exits_75()
+    {
+        var batch = NewBatch();
+        var folder = MakeBatchFolder(batch);
+        var msi = Bytes(30);
+        File.WriteAllBytes(Path.Combine(folder, "waits.msi"), msi);
+
+        var held = new PutBackTurn(_turn).Take(CancellationToken.None);
+        Assert.NotNull(held);
+        int exit;
+        try
+        {
+            exit = RunTask(batch, turnWait: TimeSpan.FromSeconds(1));
+        }
+        finally
+        {
+            held!.Dispose();
+        }
+
+        AssertExit(CliExitCode.Transient, exit);
+        AssertBytes(msi, Path.Combine(folder, "waits.msi"));
+        Assert.False(File.Exists(Path.Combine(_installer, "waits.msi")));
+        Assert.False(EventLog.SourceExists(_source));
+    }
+
+    [AdministratorFact]
+    public void A_turn_whose_holder_ended_without_letting_it_go_is_taken_and_the_file_goes_back()
+    {
+        var batch = NewBatch();
+        var folder = MakeBatchFolder(batch);
+        var msi = Bytes(31);
+        File.WriteAllBytes(Path.Combine(folder, "abandoned.msi"), msi);
+
+        // A handle of the test's own keeps the mutex in being once its owner's thread has ended.
+        using var kept = new Mutex(false, _turn);
+        IDisposable? owned = null;
+        var owner = new Thread(() => owned = new PutBackTurn(_turn).Take(CancellationToken.None));
+        owner.Start();
+        owner.Join();
+        Assert.NotNull(owned);
+
+        var exit = RunTask(batch, turnWait: TimeSpan.FromSeconds(5));
+
+        AssertExit(0, exit);
+        AssertBytes(msi, Path.Combine(_installer, "abandoned.msi"));
+    }
+
+    [AdministratorFact]
+    public void The_script_waits_for_the_turn_and_lets_it_go_before_it_ends()
+    {
+        var batch = NewBatch();
+        var folder = MakeBatchFolder(batch);
+        File.WriteAllBytes(Path.Combine(folder, "back.msi"), Bytes(32));
+
+        // Kept in being past the script's run by a handle of the test's own, so the wait below
+        // is on the mutex the script took.
+        using var kept = new Mutex(false, _turn);
+        using var release = new ManualResetEventSlim();
+        using var had = new ManualResetEventSlim();
+        IDisposable? held = null;
+        var holder = new Thread(() =>
+        {
+            held = new PutBackTurn(_turn).Take(CancellationToken.None);
+            had.Set();
+            release.Wait();
+            held?.Dispose();
+        });
+        holder.Start();
+        Assert.True(had.Wait(TimeSpan.FromSeconds(10)));
+        Assert.NotNull(held);
+        var letGo = new Timer(_ => release.Set(), null, TimeSpan.FromSeconds(3), Timeout.InfiniteTimeSpan);
+        var timer = Stopwatch.StartNew();
+
+        int exit;
+        using (letGo) exit = RunTask(batch, turnWait: TimeSpan.FromSeconds(30));
+        holder.Join();
+
+        AssertExit(0, exit);
+        Assert.True(timer.Elapsed >= TimeSpan.FromSeconds(3), "The script ended in " + timer.Elapsed + ", before the turn was let go.");
+        Assert.True(File.Exists(Path.Combine(_installer, "back.msi")));
+        // Free and not abandoned: a mutex its owner's process ended holding throws here.
+        Assert.True(kept.WaitOne(0), "The turn is still held.");
+        kept.ReleaseMutex();
+    }
+
+    [AdministratorFact]
+    public void Without_the_turn_the_script_still_deletes_its_own_task_where_its_batch_folder_is_gone()
+    {
+        var batch = NewBatch();
+        var other = MakeBatchFolder(NewBatch());
+        File.WriteAllBytes(Path.Combine(other, "other.msi"), Bytes(33));
+        var taskFolder = new TaskSchedulerFolder(_taskFolderName);
+        taskFolder.Register(PutBackTaskNames.For(batch), PutBackTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now));
+
+        var held = new PutBackTurn(_turn).Take(CancellationToken.None);
+        Assert.NotNull(held);
+        int exit;
+        try
+        {
+            exit = RunTask(batch, turnWait: TimeSpan.FromSeconds(1));
+        }
+        finally
+        {
+            held!.Dispose();
+        }
+
+        AssertExit(CliExitCode.Transient, exit);
+        Assert.True(File.Exists(Path.Combine(other, "other.msi")));
+        Assert.DoesNotContain(PutBackTaskNames.For(batch), taskFolder.TaskNames() ?? []);
+    }
+
+    [AdministratorFact]
     public void A_folder_of_the_files_name_in_the_installer_folder_takes_nothing_into_itself()
     {
         var batch = NewBatch();
@@ -458,7 +576,9 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
         var taskName = PutBackTaskNames.For(batch);
         var taskFolder = new TaskSchedulerFolder(_taskFolderName);
         // SYSTEM reads and writes the runner's temporary folder, which holds the test's files.
-        taskFolder.Register(taskName, PutBackTaskDefinition.PowerShellXml(PowerShellPath, _installer, _taskFolderName, batch, DateTime.Now));
+        // The task makes the test's own turn as SYSTEM, and writes under the test's own source.
+        taskFolder.Register(taskName,
+            PutBackTaskDefinition.PowerShellXml(PowerShellPath, _installer, _taskFolderName, batch, DateTime.Now, _source, _turn));
         var started = DateTime.Now.AddSeconds(-2);
 
         object? Fetch(object service)
