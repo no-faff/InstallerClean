@@ -11,9 +11,9 @@ public sealed class PutBackTurnTests
     private readonly string _name = @"Local\InstallerClean-test-turn-" + Guid.NewGuid().ToString("N");
 
     /// <summary>
-    /// Runs <paramref name="hold"/> on a thread of its own that takes the turn first, and
-    /// answers once that thread has it; the thread lets it go when <paramref name="release"/>
-    /// is set, or ends without letting it go where <paramref name="abandon"/> is true.
+    /// Starts a thread of its own that takes the turn, and answers once that thread has
+    /// it; the thread lets it go when <paramref name="release"/> is set, or ends without
+    /// letting it go where <paramref name="abandon"/> is true.
     /// </summary>
     private Thread Holder(ManualResetEventSlim release, bool abandon = false)
     {
