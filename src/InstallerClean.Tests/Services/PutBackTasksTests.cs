@@ -343,6 +343,92 @@ public sealed class PutBackTasksTests : IDisposable
         Assert.Equal(0, _folder.NameReads);
     }
 
+    // Make where the command line may not be named in a task and Windows PowerShell may.
+
+    private const string PowerShellPath = @"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe";
+
+    private PutBackTasks TasksWithPowerShell(
+        PutBackTaskTarget.Target commandLine, PutBackTaskTarget.Target powerShell, Action? onPowerShellAsked = null) =>
+        new(_folder, Installer, _ => false, () => commandLine, () => Now, () =>
+        {
+            onPowerShellAsked?.Invoke();
+            return powerShell;
+        });
+
+    private static PutBackTaskTarget.Target Refused(PutBackTaskTargetRefusal refusal) => new(null, refusal);
+
+    private static PutBackTaskTarget.Target PowerShellAllowed() => new(PowerShellPath, PutBackTaskTargetRefusal.None);
+
+    [Theory]
+    [InlineData((int)PutBackTaskTargetRefusal.ExeWritable)]
+    [InlineData((int)PutBackTaskTargetRefusal.NoCommandLine)]
+    [InlineData((int)PutBackTaskTargetRefusal.NotOnWindowsVolume)]
+    public void Make_where_the_command_line_is_refused_and_PowerShell_is_allowed_answers_MadePowerShell_and_registers_the_PowerShell_task(
+        int refusal)
+    {
+        var made = TasksWithPowerShell(Refused((PutBackTaskTargetRefusal)refusal), PowerShellAllowed()).Make(Installer, BatchA);
+
+        Assert.Equal(PutBackTaskOutcome.MadePowerShell, made.Outcome);
+        Assert.Null(made.WindowsError);
+        var (name, xml) = Assert.Single(_folder.Registered);
+        Assert.Equal(PutBackTaskNames.For(BatchA), name);
+        Assert.Contains(PowerShellPath, xml, StringComparison.Ordinal);
+        Assert.Contains("-Command", xml, StringComparison.Ordinal);
+        Assert.Equal(
+            PutBackTaskDefinition.PowerShellXml(PowerShellPath, Installer, PutBackTaskNames.Folder, BatchA, Now), xml);
+    }
+
+    [Theory]
+    [InlineData((int)PutBackTaskTargetRefusal.ExeWritable, PutBackTaskOutcome.ExeWritable)]
+    [InlineData((int)PutBackTaskTargetRefusal.NoCommandLine, PutBackTaskOutcome.NoCommandLine)]
+    [InlineData((int)PutBackTaskTargetRefusal.NotOnWindowsVolume, PutBackTaskOutcome.NotOnWindowsVolume)]
+    public void Make_where_the_command_line_and_PowerShell_are_both_refused_answers_the_command_lines_refusal_and_registers_nothing(
+        int refusal, PutBackTaskOutcome expected)
+    {
+        var made = TasksWithPowerShell(Refused((PutBackTaskTargetRefusal)refusal), Refused(PutBackTaskTargetRefusal.ExeWritable)).Make(Installer, BatchA);
+
+        Assert.Equal(expected, made.Outcome);
+        Assert.Null(made.WindowsError);
+        Assert.Empty(_folder.Registered);
+        Assert.Empty(_folder.Calls);
+    }
+
+    [Fact]
+    public void Make_where_the_command_line_is_allowed_answers_Made_and_never_asks_about_PowerShell()
+    {
+        var asked = 0;
+        var made = TasksWithPowerShell(
+            new PutBackTaskTarget.Target(ExePath, PutBackTaskTargetRefusal.None), PowerShellAllowed(), () => asked++).Make(Installer, BatchA);
+
+        Assert.Equal(PutBackTaskOutcome.Made, made.Outcome);
+        Assert.Equal(0, asked);
+        Assert.Equal(PutBackTaskDefinition.Xml(ExePath, Now), Assert.Single(_folder.Registered).Xml);
+    }
+
+    [Fact]
+    public void Make_where_Task_Scheduler_refuses_the_PowerShell_task_answers_Failed_with_its_Windows_error()
+    {
+        _folder.RegisterThrows = new COMException("Access is denied", unchecked((int)0x80070005));
+
+        var made = TasksWithPowerShell(Refused(PutBackTaskTargetRefusal.ExeWritable), PowerShellAllowed()).Make(Installer, BatchA);
+
+        Assert.Equal(PutBackTaskOutcome.Failed, made.Outcome);
+        Assert.Equal(5, made.WindowsError);
+        Assert.Empty(_folder.Registered);
+    }
+
+    [Fact]
+    public void Make_for_another_folder_does_not_ask_about_PowerShell()
+    {
+        var asked = 0;
+        var made = TasksWithPowerShell(Refused(PutBackTaskTargetRefusal.ExeWritable), PowerShellAllowed(), () => asked++)
+            .Make(@"D:\Somewhere\Installer", BatchA);
+
+        Assert.Equal(PutBackTaskOutcome.NotAsked, made.Outcome);
+        Assert.Equal(0, asked);
+        Assert.Empty(_folder.Registered);
+    }
+
     /// <summary>A folder in Task Scheduler holding the named tasks, recording what is deleted and in what order.</summary>
     private sealed class ScriptedTaskFolder : IPutBackTaskFolder
     {

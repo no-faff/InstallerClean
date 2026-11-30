@@ -83,6 +83,35 @@ public sealed class BatchPutBackTaskTests
     }
 
     [Fact]
+    public void A_PowerShell_task_made_is_removed_once_with_the_batchs_name_where_the_folder_went()
+    {
+        _tasks.Answer = new PutBackTaskMade(PutBackTaskOutcome.MadePowerShell);
+        var batch = new FakeBatch();
+        var task = new BatchPutBackTask(_tasks, Installer);
+        task.MakeFor(batch);
+
+        batch.Dispose();
+        task.Dispose();
+
+        Assert.Equal(["make " + BatchName, "remove " + BatchName], _tasks.Steps);
+        Assert.Equal([Installer, Installer], _tasks.Folders);
+    }
+
+    [Fact]
+    public void A_PowerShell_task_made_stays_where_a_file_stayed_and_the_folder_did_not_go()
+    {
+        _tasks.Answer = new PutBackTaskMade(PutBackTaskOutcome.MadePowerShell);
+        var batch = new FakeBatch { FolderGoesOnDispose = false };
+        var task = new BatchPutBackTask(_tasks, Installer);
+        task.MakeFor(batch);
+
+        batch.Dispose();
+        task.Dispose();
+
+        Assert.Equal(["make " + BatchName], _tasks.Steps);
+    }
+
+    [Fact]
     public void A_task_made_stays_where_a_file_stayed_and_the_folder_did_not_go()
     {
         var batch = new FakeBatch { FolderGoesOnDispose = false };

@@ -1,0 +1,399 @@
+using System.Diagnostics;
+using System.Xml.Linq;
+using InstallerClean.Services;
+using InstallerClean.Tests.Helpers;
+
+namespace InstallerClean.Tests.Services.Integration;
+
+/// <summary>
+/// The put-back task that runs Windows PowerShell (<see cref="PutBackTaskDefinition.PowerShellXml"/>),
+/// run as the task runs it: the command and the arguments are read out of the task's XML and
+/// started as they stand. Each test makes a temporary Installer folder whose path holds an
+/// apostrophe, puts batch folders in the app's own folder inside it, runs the script and reads
+/// the files and the exit code. The task folder in Task Scheduler is the test's own, deleted
+/// when the test ends.
+/// </summary>
+public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
+{
+    private static readonly string PowerShellPath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "InstallerClean-test-O'PS-" + Guid.NewGuid().ToString("N"));
+    private readonly string _installer;
+    private readonly string _taskFolderName = "InstallerClean-tests-" + Guid.NewGuid().ToString("N");
+    private readonly List<IDisposable> _held = [];
+
+    public PutBackPowerShellTaskIntegrationTests()
+    {
+        _installer = Path.Combine(_root, "Installer");
+        Directory.CreateDirectory(_installer);
+    }
+
+    public void Dispose()
+    {
+        foreach (var held in _held) held.Dispose();
+        try
+        {
+            if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true);
+        }
+        finally
+        {
+            DeleteTestFolder(_taskFolderName);
+        }
+    }
+
+    private string TempFolder => Path.Combine(_installer, InHandFolders.FolderName);
+
+    private static string NewBatch() => Guid.NewGuid().ToString("N");
+
+    private string BatchFolder(string batch) => Path.Combine(TempFolder, batch);
+
+    private string MakeBatchFolder(string batch)
+    {
+        var folder = BatchFolder(batch);
+        Directory.CreateDirectory(folder);
+        return folder;
+    }
+
+    private static byte[] Bytes(int seed, int length = 4096)
+    {
+        var bytes = new byte[length];
+        new Random(seed).NextBytes(bytes);
+        return bytes;
+    }
+
+    /// <summary>
+    /// Runs what the task for <paramref name="batch"/> runs: the command and the arguments from the
+    /// task's XML, started with no shell and no window. Answers its exit code.
+    /// </summary>
+    private int RunTask(string batch)
+    {
+        var xml = PutBackTaskDefinition.PowerShellXml(PowerShellPath, _installer, _taskFolderName, batch, DateTime.Now);
+        var exec = XDocument.Parse(xml).Descendants().Single(e => e.Name.LocalName == "Exec");
+        var command = exec.Elements().Single(e => e.Name.LocalName == "Command").Value;
+        var arguments = exec.Elements().Single(e => e.Name.LocalName == "Arguments").Value;
+        Assert.StartsWith("\"", command, StringComparison.Ordinal);
+        Assert.EndsWith("\"", command, StringComparison.Ordinal);
+
+        var start = new ProcessStartInfo(command.Substring(1, command.Length - 2), arguments)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        using var process = Process.Start(start)!;
+        var output = process.StandardOutput.ReadToEndAsync();
+        var errors = process.StandardError.ReadToEndAsync();
+        if (!process.WaitForExit(60_000))
+        {
+            try { process.Kill(); } catch (InvalidOperationException) { }
+            Assert.Fail("The put-back script did not end within 60 seconds.");
+        }
+        process.WaitForExit();
+        _ = output.Result;
+        _errors = errors.Result;
+        return process.ExitCode;
+    }
+
+    private string _errors = "";
+
+    /// <summary>Asserts the exit code, carrying PowerShell's standard error from the last run in the failure message.</summary>
+    private void AssertExit(int expected, int actual) =>
+        Assert.True(expected == actual, "Expected exit " + expected + " but it was " + actual + ". PowerShell's standard error: " + _errors);
+
+    private static void AssertBytes(byte[] expected, string path) =>
+        Assert.True(expected.AsSpan().SequenceEqual(File.ReadAllBytes(path)), "The bytes of " + path + " are not those written.");
+
+    [AdministratorFact]
+    public void A_msi_and_a_msp_in_one_batch_go_back_with_their_bytes_and_the_batch_folder_and_the_apps_folder_go()
+    {
+        var batch = NewBatch();
+        var folder = MakeBatchFolder(batch);
+        var msi = Bytes(1);
+        var msp = Bytes(2, 9000);
+        File.WriteAllBytes(Path.Combine(folder, "one.msi"), msi);
+        File.WriteAllBytes(Path.Combine(folder, "two.msp"), msp);
+
+        var exit = RunTask(batch);
+
+        AssertExit(0, exit);
+        AssertBytes(msi, Path.Combine(_installer, "one.msi"));
+        AssertBytes(msp, Path.Combine(_installer, "two.msp"));
+        Assert.False(Directory.Exists(folder));
+        Assert.False(Directory.Exists(TempFolder));
+    }
+
+    [AdministratorFact]
+    public void A_file_whose_name_is_taken_in_the_installer_folder_stays_in_the_batch_folder_and_nothing_is_replaced()
+    {
+        var batch = NewBatch();
+        var folder = MakeBatchFolder(batch);
+        var kept = Bytes(3);
+        var left = Bytes(4);
+        File.WriteAllBytes(Path.Combine(_installer, "taken.msi"), kept);
+        File.WriteAllBytes(Path.Combine(folder, "taken.msi"), left);
+
+        var exit = RunTask(batch);
+
+        AssertExit(1, exit);
+        AssertBytes(kept, Path.Combine(_installer, "taken.msi"));
+        AssertBytes(left, Path.Combine(folder, "taken.msi"));
+        Assert.True(Directory.Exists(folder));
+    }
+
+    [AdministratorFact]
+    public void A_folder_of_the_files_name_in_the_installer_folder_takes_nothing_into_itself()
+    {
+        var batch = NewBatch();
+        var folder = MakeBatchFolder(batch);
+        var left = Bytes(5);
+        var inTheWay = Path.Combine(_installer, "folder.msi");
+        Directory.CreateDirectory(inTheWay);
+        File.WriteAllBytes(Path.Combine(folder, "folder.msi"), left);
+
+        var exit = RunTask(batch);
+
+        AssertExit(1, exit);
+        AssertBytes(left, Path.Combine(folder, "folder.msi"));
+        Assert.Empty(Directory.GetFileSystemEntries(inTheWay));
+        Assert.True(Directory.Exists(folder));
+    }
+
+    [AdministratorFact]
+    public void One_file_back_and_one_name_taken_in_the_same_run_exits_with_2()
+    {
+        var batch = NewBatch();
+        var folder = MakeBatchFolder(batch);
+        var back = Bytes(6);
+        var left = Bytes(7);
+        var kept = Bytes(8);
+        File.WriteAllBytes(Path.Combine(folder, "back.msi"), back);
+        File.WriteAllBytes(Path.Combine(folder, "taken.msp"), left);
+        File.WriteAllBytes(Path.Combine(_installer, "taken.msp"), kept);
+
+        var exit = RunTask(batch);
+
+        AssertExit(2, exit);
+        AssertBytes(back, Path.Combine(_installer, "back.msi"));
+        Assert.False(File.Exists(Path.Combine(folder, "back.msi")));
+        AssertBytes(left, Path.Combine(folder, "taken.msp"));
+        AssertBytes(kept, Path.Combine(_installer, "taken.msp"));
+    }
+
+    [AdministratorFact]
+    public void A_hidden_msi_goes_back()
+    {
+        var batch = NewBatch();
+        var folder = MakeBatchFolder(batch);
+        var path = Path.Combine(folder, "hidden.msi");
+        var bytes = Bytes(9);
+        File.WriteAllBytes(path, bytes);
+        File.SetAttributes(path, FileAttributes.Hidden);
+
+        var exit = RunTask(batch);
+
+        AssertExit(0, exit);
+        AssertBytes(bytes, Path.Combine(_installer, "hidden.msi"));
+        Assert.False(Directory.Exists(folder));
+    }
+
+    [AdministratorFact]
+    public void An_empty_probe_file_is_deleted_and_a_non_empty_one_of_that_name_and_a_txt_file_are_left_and_the_run_exits_with_1()
+    {
+        var batch = NewBatch();
+        var folder = MakeBatchFolder(batch);
+        var emptyProbe = Path.Combine(folder, "InstallerClean-" + Guid.NewGuid().ToString("N") + ".tmp");
+        var filledProbe = Path.Combine(folder, "InstallerClean-" + Guid.NewGuid().ToString("N") + ".tmp");
+        var text = Path.Combine(folder, "notes.txt");
+        File.WriteAllBytes(emptyProbe, []);
+        File.WriteAllBytes(filledProbe, Bytes(10, 16));
+        File.WriteAllBytes(text, Bytes(11, 16));
+
+        var exit = RunTask(batch);
+
+        AssertExit(1, exit);
+        Assert.False(File.Exists(emptyProbe));
+        Assert.Equal(16, new FileInfo(filledProbe).Length);
+        Assert.Equal(16, new FileInfo(text).Length);
+        Assert.True(Directory.Exists(folder));
+    }
+
+    [AdministratorFact]
+    public void Files_of_two_batch_folders_both_go_back_because_the_sweep_is_of_every_batch_folder()
+    {
+        var first = NewBatch();
+        var second = NewBatch();
+        var firstFolder = MakeBatchFolder(first);
+        var secondFolder = MakeBatchFolder(second);
+        var a = Bytes(12);
+        var b = Bytes(13);
+        File.WriteAllBytes(Path.Combine(firstFolder, "a.msi"), a);
+        File.WriteAllBytes(Path.Combine(secondFolder, "b.msp"), b);
+
+        var exit = RunTask(first);
+
+        AssertExit(0, exit);
+        AssertBytes(a, Path.Combine(_installer, "a.msi"));
+        AssertBytes(b, Path.Combine(_installer, "b.msp"));
+        Assert.False(Directory.Exists(TempFolder));
+    }
+
+    [AdministratorFact]
+    public void A_file_held_open_sharing_nothing_stays_where_it_is_and_the_run_exits_with_1()
+    {
+        var batch = NewBatch();
+        var folder = MakeBatchFolder(batch);
+        var path = Path.Combine(folder, "held.msi");
+        File.WriteAllBytes(path, Bytes(14));
+        var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
+        _held.Add(stream);
+
+        var exit = RunTask(batch);
+        stream.Dispose();
+
+        AssertExit(1, exit);
+        Assert.True(File.Exists(path));
+        Assert.False(File.Exists(Path.Combine(_installer, "held.msi")));
+        Assert.True(Directory.Exists(folder));
+    }
+
+    [AdministratorFact]
+    public void The_task_of_a_batch_whose_files_all_went_back_is_gone_from_its_task_folder()
+    {
+        var batch = NewBatch();
+        var folder = MakeBatchFolder(batch);
+        File.WriteAllBytes(Path.Combine(folder, "gone.msi"), Bytes(15));
+        var taskFolder = new TaskSchedulerFolder(_taskFolderName);
+        taskFolder.Register(PutBackTaskNames.For(batch), PutBackTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now));
+        Assert.Contains(PutBackTaskNames.For(batch), taskFolder.TaskNames()!);
+
+        var exit = RunTask(batch);
+
+        AssertExit(0, exit);
+        Assert.DoesNotContain(PutBackTaskNames.For(batch), taskFolder.TaskNames() ?? []);
+    }
+
+    [AdministratorFact]
+    public void The_task_of_a_batch_with_a_file_left_stays_in_its_task_folder()
+    {
+        var batch = NewBatch();
+        var folder = MakeBatchFolder(batch);
+        File.WriteAllBytes(Path.Combine(_installer, "taken.msi"), Bytes(16));
+        File.WriteAllBytes(Path.Combine(folder, "taken.msi"), Bytes(17));
+        var taskFolder = new TaskSchedulerFolder(_taskFolderName);
+        taskFolder.Register(PutBackTaskNames.For(batch), PutBackTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now));
+
+        var exit = RunTask(batch);
+
+        AssertExit(1, exit);
+        Assert.Contains(PutBackTaskNames.For(batch), taskFolder.TaskNames()!);
+    }
+
+    [AdministratorFact]
+    public void The_PowerShell_task_registered_with_Task_Scheduler_runs_as_SYSTEM_and_puts_back()
+    {
+        var batch = NewBatch();
+        var folder = MakeBatchFolder(batch);
+        var back = Bytes(18);
+        var left = Bytes(19);
+        var kept = Bytes(20);
+        File.WriteAllBytes(Path.Combine(folder, "back.msi"), back);
+        File.WriteAllBytes(Path.Combine(folder, "taken.msi"), left);
+        File.WriteAllBytes(Path.Combine(_installer, "taken.msi"), kept);
+        var taskName = PutBackTaskNames.For(batch);
+        var taskFolder = new TaskSchedulerFolder(_taskFolderName);
+        // SYSTEM reads and writes the runner's temporary folder, which holds the test's files.
+        taskFolder.Register(taskName, PutBackTaskDefinition.PowerShellXml(PowerShellPath, _installer, _taskFolderName, batch, DateTime.Now));
+        var started = DateTime.Now.AddSeconds(-2);
+
+        object? Fetch(object service)
+        {
+            var f = TaskSchedulerFolder.Call(service, "GetFolder", @"\" + _taskFolderName);
+            try
+            {
+                return TaskSchedulerFolder.Call(f, "GetTask", taskName);
+            }
+            finally
+            {
+                TaskSchedulerFolder.Release(f);
+            }
+        }
+
+        TaskSchedulerFolder.WithService(service =>
+        {
+            var task = Fetch(service)!;
+            try
+            {
+                TaskSchedulerFolder.Call(task, "Run", (object?)null);
+            }
+            finally
+            {
+                TaskSchedulerFolder.Release(task);
+            }
+            return true;
+        });
+
+        var result = -1;
+        var finished = false;
+        var deadline = DateTime.UtcNow.AddSeconds(60);
+        while (DateTime.UtcNow < deadline)
+        {
+            Thread.Sleep(500);
+            (var state, var lastRun, result) = TaskSchedulerFolder.WithService(service =>
+            {
+                var task = Fetch(service)!;
+                try
+                {
+                    return ((int)TaskSchedulerFolder.Get(task, "State"), (DateTime)TaskSchedulerFolder.Get(task, "LastRunTime"),
+                        (int)TaskSchedulerFolder.Get(task, "LastTaskResult"));
+                }
+                finally
+                {
+                    TaskSchedulerFolder.Release(task);
+                }
+            });
+            // State 4 is TASK_STATE_RUNNING.
+            if (state != 4 && lastRun > started)
+            {
+                finished = true;
+                break;
+            }
+        }
+
+        Assert.True(finished, "The task did not finish within 60 seconds.");
+        Assert.True(result == 2, "LastTaskResult was " + result + ", not 2.");
+        AssertBytes(back, Path.Combine(_installer, "back.msi"));
+        AssertBytes(left, Path.Combine(folder, "taken.msi"));
+        AssertBytes(kept, Path.Combine(_installer, "taken.msi"));
+        Assert.Contains(taskName, taskFolder.TaskNames()!);
+    }
+
+    [AdministratorFact]
+    public void Windows_PowerShell_as_the_runner_finds_it_passes_the_permissions_rule_and_ends_in_powershell_exe()
+    {
+        var target = PutBackTaskTarget.OfPowerShell();
+
+        Assert.Equal(PutBackTaskTargetRefusal.None, target.Refusal);
+        Assert.NotNull(target.CommandLine);
+        Assert.EndsWith("powershell.exe", target.CommandLine, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Deletes the test's folder under the root of Task Scheduler's library. A folder that is not there is not an error.</summary>
+    private static void DeleteTestFolder(string name) => TaskSchedulerFolder.WithService(service =>
+    {
+        var root = TaskSchedulerFolder.Call(service, "GetFolder", @"\");
+        try
+        {
+            TaskSchedulerFolder.Call(root, "DeleteFolder", name, 0);
+        }
+        catch (Exception ex) when (ex.HResult is unchecked((int)0x80070002) or unchecked((int)0x80070003))
+        {
+        }
+        finally
+        {
+            TaskSchedulerFolder.Release(root);
+        }
+        return true;
+    });
+}

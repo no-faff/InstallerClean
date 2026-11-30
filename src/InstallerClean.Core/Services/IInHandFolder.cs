@@ -57,6 +57,14 @@ public static class InHandFolders
     private const string ProbeSuffix = ".tmp";
 
     /// <summary>
+    /// The names <see cref="IsProbeName"/> takes, as a regular expression matched ignoring case:
+    /// what the put-back task run by PowerShell tests a name by (<see cref="PutBackTaskDefinition"/>).
+    /// </summary>
+    internal static readonly string ProbeNamePattern =
+        "^" + System.Text.RegularExpressions.Regex.Escape(ProbePrefix) + "[0-9a-f]{32}"
+        + System.Text.RegularExpressions.Regex.Escape(ProbeSuffix) + "$";
+
+    /// <summary>
     /// A new name for the empty file a batch makes in its own folder to ask whether a
     /// rename reaches a destination (<see cref="IInHandBatch.ReachOf"/>).
     /// </summary>

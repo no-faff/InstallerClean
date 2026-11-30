@@ -127,4 +127,176 @@ public sealed class PutBackTaskDefinitionTests
         var command = XDocument.Parse(xml).Root!.Element(Ns + "Actions")!.Element(Ns + "Exec")!.Element(Ns + "Command")!.Value;
         Assert.Equal("\"" + path + "\"", command);
     }
+
+    // The task whose action runs Windows PowerShell with the put-back written out in it.
+
+    private const string PowerShell = @"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe";
+    private const string InstallerFolder = @"C:\Windows\Installer";
+    private const string TaskFolder = "InstallerClean";
+    private const string Batch = "0123456789abcdef0123456789abcdef";
+
+    private static XElement PowerShellTask(string installerFolder = InstallerFolder, DateTime? madeAt = null) =>
+        System.Xml.Linq.XDocument.Parse(
+            PutBackTaskDefinition.PowerShellXml(PowerShell, installerFolder, TaskFolder, Batch, madeAt ?? MadeAt)).Root!;
+
+    private static XElement PowerShellExec(XElement task) => task.Element(Ns + "Actions")!.Elements().Single();
+
+    [Fact]
+    public void The_PowerShell_task_xml_parses_as_a_Task_in_the_task_scheduler_namespace()
+    {
+        var document = new System.Xml.XmlDocument();
+        document.LoadXml(PutBackTaskDefinition.PowerShellXml(PowerShell, InstallerFolder, TaskFolder, Batch, MadeAt));
+
+        Assert.Equal("Task", document.DocumentElement!.LocalName);
+        Assert.Equal(Ns.NamespaceName, document.DocumentElement.NamespaceURI);
+    }
+
+    [Fact]
+    public void The_PowerShell_tasks_one_action_runs_the_quoted_PowerShell_path_with_no_working_folder()
+    {
+        var exec = PowerShellExec(PowerShellTask());
+
+        Assert.Equal(Ns + "Exec", exec.Name);
+        Assert.Equal("\"" + PowerShell + "\"", exec.Element(Ns + "Command")!.Value);
+        Assert.Null(exec.Element(Ns + "WorkingDirectory"));
+    }
+
+    [Fact]
+    public void The_PowerShell_arguments_start_with_no_profile_non_interactive_and_the_command_in_quotes_and_end_with_a_quote()
+    {
+        var arguments = PowerShellExec(PowerShellTask()).Element(Ns + "Arguments")!.Value;
+
+        Assert.StartsWith("-NoProfile -NonInteractive -Command \"", arguments, StringComparison.Ordinal);
+        Assert.EndsWith("\"", arguments, StringComparison.Ordinal);
+        Assert.Equal(PutBackTaskDefinition.PowerShellArguments(InstallerFolder, TaskFolder, Batch), arguments);
+    }
+
+    [Theory]
+    [InlineData("-ExecutionPolicy")]
+    [InlineData("-WindowStyle")]
+    [InlineData("-EncodedCommand")]
+    public void The_PowerShell_arguments_hold_no_switch_that_changes_policy_hides_a_window_or_encodes_the_command(string switchName)
+    {
+        var arguments = PutBackTaskDefinition.PowerShellArguments(InstallerFolder, TaskFolder, Batch);
+
+        Assert.DoesNotContain(switchName, arguments, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(@"C:\Windows\Installer")]
+    [InlineData(@"C:\Temp\O'Brien\Installer")]
+    [InlineData(@"D:\Tom & Jerry\a<b>\Installer")]
+    public void The_script_holds_no_double_quote_so_the_quotes_round_the_command_are_the_only_ones(string installerFolder)
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(installerFolder, TaskFolder, Batch);
+        var arguments = PutBackTaskDefinition.PowerShellArguments(installerFolder, TaskFolder, Batch);
+
+        Assert.DoesNotContain("\"", script);
+        Assert.Equal(2, arguments.Count(c => c == '"'));
+    }
+
+    [Fact]
+    public void An_installer_folder_with_an_apostrophe_is_in_the_script_with_the_apostrophe_doubled()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(@"C:\Temp\O'Brien\Installer", TaskFolder, Batch);
+
+        Assert.Contains(@"$i='C:\Temp\O''Brien\Installer';", script, StringComparison.Ordinal);
+        Assert.DoesNotContain(@"O'Brien", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_installer_folder_with_a_trailing_backslash_is_in_the_script_without_it()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(@"C:\Windows\Installer\", TaskFolder, Batch);
+
+        Assert.Contains(@"$i='C:\Windows\Installer';", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_script_names_the_apps_folder_in_the_installer_folder_the_task_folder_and_the_batchs_task()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
+
+        Assert.Contains("'\\" + InHandFolders.FolderName + "'", script, StringComparison.Ordinal);
+        Assert.Contains("'\\" + TaskFolder + "'", script, StringComparison.Ordinal);
+        Assert.Contains("'Put back " + Batch + "'", script, StringComparison.Ordinal);
+        Assert.Contains("'\\" + Batch + "'", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_script_holds_the_fixed_parts_of_the_English_put_back_entries_and_event_ids_3008_and_3009()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
+
+        Assert.Contains("Put-back: put back into the Installer folder", script, StringComparison.Ordinal);
+        Assert.Contains("Put-back: did not put back into the Installer folder", script, StringComparison.Ordinal);
+        Assert.Contains(",3008)", script, StringComparison.Ordinal);
+        Assert.Contains(",3009)", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_script_moves_only_msi_and_msp_files_and_ends_with_the_put_back_exit_codes()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
+
+        Assert.Contains("'.msi'", script, StringComparison.Ordinal);
+        Assert.Contains("'.msp'", script, StringComparison.Ordinal);
+        Assert.EndsWith("if($l.Count -or $x){if($p.Count){exit " + CliExitCode.Partial + "}exit " + CliExitCode.Error + "}exit 0",
+            script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_PowerShell_tasks_triggers_and_settings_are_those_of_the_command_line_task()
+    {
+        var powerShell = PowerShellTask();
+        var commandLine = Task();
+
+        Assert.Equal(commandLine.Element(Ns + "Triggers")!.ToString(), powerShell.Element(Ns + "Triggers")!.ToString());
+        Assert.Equal(commandLine.Element(Ns + "Settings")!.ToString(), powerShell.Element(Ns + "Settings")!.ToString());
+        Assert.Equal(commandLine.Element(Ns + "Principals")!.ToString(), powerShell.Element(Ns + "Principals")!.ToString());
+        Assert.Equal(commandLine.Element(Ns + "RegistrationInfo")!.ToString(), powerShell.Element(Ns + "RegistrationInfo")!.ToString());
+    }
+
+    [Fact]
+    public void The_PowerShell_arguments_with_an_ampersand_and_a_less_than_sign_in_the_folder_are_escaped_and_read_back_intact()
+    {
+        const string folder = @"D:\Tom & Jerry\a<b>\Installer";
+        var xml = PutBackTaskDefinition.PowerShellXml(PowerShell, folder, TaskFolder, Batch, MadeAt);
+
+        var arguments = XDocument.Parse(xml).Root!.Element(Ns + "Actions")!.Element(Ns + "Exec")!.Element(Ns + "Arguments")!.Value;
+
+        Assert.Equal(PutBackTaskDefinition.PowerShellArguments(folder, TaskFolder, Batch), arguments);
+    }
+
+    [Fact]
+    public void The_script_starts_by_fixing_the_module_path_to_PowerShells_own_modules_folder()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
+
+        Assert.StartsWith(@"$env:PSModulePath=$PSHOME+'\Modules';", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_script_writes_the_log_only_where_the_source_is_registered_against_the_Application_log()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
+
+        Assert.Contains("LogNameFromSourceName", script, StringComparison.Ordinal);
+        Assert.Contains("-eq 'Application'", script, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData('\u2018')]
+    [InlineData('\u2019')]
+    [InlineData('\u201A')]
+    [InlineData('\u201B')]
+    public void An_installer_folder_holding_a_typographic_single_quote_has_that_character_doubled(char quote)
+    {
+        var folder = @"C:\Temp\O" + quote + "Brien\\Installer";
+
+        var script = PutBackTaskDefinition.PowerShellScript(folder, TaskFolder, Batch);
+
+        Assert.Contains(@"$i='C:\Temp\O" + quote + quote + "Brien\\Installer';", script, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"", script);
+    }
 }

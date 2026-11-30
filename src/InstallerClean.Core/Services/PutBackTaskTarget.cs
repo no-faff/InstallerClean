@@ -73,6 +73,26 @@ internal static class PutBackTaskTarget
         return refusal == PutBackTaskTargetRefusal.None ? new Target(resolved, refusal) : new Target(null, refusal);
     }
 
+    /// <summary>
+    /// Windows PowerShell, which the task of a copy whose command line no task may name runs
+    /// (<see cref="PutBackTaskDefinition.PowerShellXml"/>), as its final path resolves, judged
+    /// as the command line is (<see cref="Judge"/>): the copy Windows installs in the System32 folder,
+    /// where nobody but SYSTEM, the Administrators group and TrustedInstaller can change it or
+    /// anything beside it.
+    /// </summary>
+    internal static Target OfPowerShell()
+    {
+        var powerShell = PathText.Combine(
+            KnownFolders.GetPath(Environment.SpecialFolder.Windows), "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+        if (!FrameworkFile.Exists(powerShell)) return new Target(null, PutBackTaskTargetRefusal.NoCommandLine);
+        if (!InstallerCacheHelpers.TryResolveFinalPath(powerShell, out var resolved)
+            || !InstallerCacheHelpers.TryResolveFinalPath(InstallerCacheHelpers.InstallerFolder, out var installer))
+            return new Target(null, PutBackTaskTargetRefusal.NotOnWindowsVolume);
+
+        var refusal = Judge(resolved, installer, WindowsOwnFolders(), FileSecurityReader.Instance);
+        return refusal == PutBackTaskTargetRefusal.None ? new Target(resolved, refusal) : new Target(null, refusal);
+    }
+
     /// <summary>The Windows folder and the Program Files folders, as their final paths resolve, each that does.</summary>
     private static IReadOnlyCollection<string> WindowsOwnFolders() =>
         new[] { Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 }

@@ -7,8 +7,9 @@ namespace InstallerClean.Services;
 /// <summary>
 /// The scheduled tasks that put back at start-up or sign-in what a Move or Delete left in
 /// the app's own folder inside the Installer folder (<see cref="IInHandFolder"/>), one task
-/// for each batch's folder, each running the command line's <c>/putback</c>
-/// (<see cref="CliContract.PutBackSwitch"/>) as SYSTEM.
+/// for each batch's folder, each running as SYSTEM the command line's <c>/putback</c>
+/// (<see cref="CliContract.PutBackSwitch"/>), or the same put-back written out for Windows
+/// PowerShell where the command line may not be named in a task.
 ///
 /// ONLY THE INSTALLER FOLDER ITSELF HAS TASKS. Each task runs the put-back against the
 /// Installer folder, so a batch or a recovery given any other folder makes and removes none.
@@ -17,9 +18,9 @@ public interface IPutBackTasks
 {
     /// <summary>
     /// Makes the task that puts back at the next start-up or sign-in what the batch whose
-    /// folder is <paramref name="batch"/> leaves inside <paramref name="installerFolder"/>,
-    /// where the command line may be named in it (<see cref="PutBackTaskTarget"/>), and answers
-    /// what became of it. It never throws: a failure is written to the crash log and answered
+    /// folder is <paramref name="batch"/> leaves inside <paramref name="installerFolder"/>, and
+    /// answers what became of it. The task runs the command line where it may be named in a
+    /// task (<see cref="PutBackTaskTarget"/>), and otherwise Windows PowerShell where that may. It never throws: a failure is written to the crash log and answered
     /// as <see cref="PutBackTaskOutcome.Failed"/>, and the batch goes on as it would without
     /// one.
     /// </summary>
@@ -48,8 +49,15 @@ public enum PutBackTaskOutcome
     /// <summary>No task was asked for: the batch's folder is not in the Installer folder the tasks run against.</summary>
     NotAsked,
 
-    /// <summary>The task is registered.</summary>
+    /// <summary>The task is registered, running the command line.</summary>
     Made,
+
+    /// <summary>
+    /// The task is registered, running Windows PowerShell with the put-back written out in the
+    /// task (<see cref="PutBackTaskDefinition.PowerShellXml"/>): the command line may not be
+    /// named in a task, and Windows PowerShell may.
+    /// </summary>
+    MadePowerShell,
 
     /// <summary>Task Scheduler refused the task, or could not be reached.</summary>
     Failed,
@@ -139,11 +147,12 @@ internal sealed class PutBackTasks : IPutBackTasks
     private readonly string _installerFolder;
     private readonly Func<string, bool> _isGone;
     private readonly Func<PutBackTaskTarget.Target> _target;
+    private readonly Func<PutBackTaskTarget.Target> _powerShell;
     private readonly Func<DateTime> _now;
 
     public PutBackTasks()
         : this(new TaskSchedulerFolder(), InstallerCacheHelpers.InstallerFolder, FolderIsGone,
-            () => PutBackTaskTarget.OfThisCopy(Environment.ProcessPath), () => DateTime.Now)
+            () => PutBackTaskTarget.OfThisCopy(Environment.ProcessPath), () => DateTime.Now, PutBackTaskTarget.OfPowerShell)
     {
     }
 
@@ -152,15 +161,18 @@ internal sealed class PutBackTasks : IPutBackTasks
     /// <param name="isGone">Whether the batch's folder at a full path is not there.</param>
     /// <param name="target">The command line this copy names in a task, or why it names none.</param>
     /// <param name="now">The local time, from which a task's triggers run.</param>
+    /// <param name="powerShell">Windows PowerShell, which a task runs where the command line may not be named in one, or why it may not run it either.</param>
     internal PutBackTasks(
         IPutBackTaskFolder folder, string installerFolder, Func<string, bool> isGone,
-        Func<PutBackTaskTarget.Target>? target = null, Func<DateTime>? now = null)
+        Func<PutBackTaskTarget.Target>? target = null, Func<DateTime>? now = null,
+        Func<PutBackTaskTarget.Target>? powerShell = null)
     {
         _folder = folder;
         _installerFolder = installerFolder;
         _isGone = isGone;
         _target = target ?? (() => new PutBackTaskTarget.Target(null, PutBackTaskTargetRefusal.NoCommandLine));
         _now = now ?? (() => DateTime.Now);
+        _powerShell = powerShell ?? (() => new PutBackTaskTarget.Target(null, PutBackTaskTargetRefusal.NoCommandLine));
     }
 
     public PutBackTaskMade Make(string installerFolder, string batch)
@@ -170,16 +182,26 @@ internal sealed class PutBackTasks : IPutBackTasks
         try
         {
             var target = _target();
-            if (target.Refusal != PutBackTaskTargetRefusal.None || target.CommandLine is not { } commandLine)
-                return new PutBackTaskMade(target.Refusal switch
-                {
-                    PutBackTaskTargetRefusal.NotOnWindowsVolume => PutBackTaskOutcome.NotOnWindowsVolume,
-                    PutBackTaskTargetRefusal.ExeWritable => PutBackTaskOutcome.ExeWritable,
-                    _ => PutBackTaskOutcome.NoCommandLine,
-                });
+            if (target.Refusal == PutBackTaskTargetRefusal.None && target.CommandLine is { } commandLine)
+            {
+                _folder.Register(PutBackTaskNames.For(batch), PutBackTaskDefinition.Xml(commandLine, _now()));
+                return new PutBackTaskMade(PutBackTaskOutcome.Made);
+            }
 
-            _folder.Register(PutBackTaskNames.For(batch), PutBackTaskDefinition.Xml(commandLine, _now()));
-            return new PutBackTaskMade(PutBackTaskOutcome.Made);
+            if (_powerShell() is { Refusal: PutBackTaskTargetRefusal.None, CommandLine: { } powerShell })
+            {
+                _folder.Register(
+                    PutBackTaskNames.For(batch),
+                    PutBackTaskDefinition.PowerShellXml(powerShell, _installerFolder, PutBackTaskNames.Folder, batch, _now()));
+                return new PutBackTaskMade(PutBackTaskOutcome.MadePowerShell);
+            }
+
+            return new PutBackTaskMade(target.Refusal switch
+            {
+                PutBackTaskTargetRefusal.NotOnWindowsVolume => PutBackTaskOutcome.NotOnWindowsVolume,
+                PutBackTaskTargetRefusal.ExeWritable => PutBackTaskOutcome.ExeWritable,
+                _ => PutBackTaskOutcome.NoCommandLine,
+            });
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
@@ -313,7 +335,8 @@ internal sealed class BatchPutBackTask(IPutBackTasks tasks, string installerFold
 
     public void Dispose()
     {
-        if (Made.Outcome != PutBackTaskOutcome.Made || _batch is not { FolderRemoved: true } batch) return;
+        if (Made.Outcome is not (PutBackTaskOutcome.Made or PutBackTaskOutcome.MadePowerShell)
+            || _batch is not { FolderRemoved: true } batch) return;
         try
         {
             tasks.Remove(installerFolder, batch.Name);

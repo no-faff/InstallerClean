@@ -2633,6 +2633,7 @@ public static class PutBackTaskLabels
 {
     public const string None = "none";
     public const string Made = "made";
+    public const string MadePowerShell = "madePowerShell";
     public const string Failed = "failed";
     public const string ExeWritable = "exeWritable";
     public const string NoCommandLine = "noCommandLine";
@@ -2650,6 +2651,7 @@ public static class PutBackTaskLabels
     {
         PutBackTaskOutcome.NotAsked => None,
         PutBackTaskOutcome.Made => Made,
+        PutBackTaskOutcome.MadePowerShell => MadePowerShell,
         PutBackTaskOutcome.Failed => Failed,
         PutBackTaskOutcome.ExeWritable => ExeWritable,
         PutBackTaskOutcome.NoCommandLine => NoCommandLine,
