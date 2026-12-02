@@ -743,8 +743,8 @@ const STRIPPED = new Set([
   'Cli.EventLogUpdateInUseAfterWait',
   'Cli.EventLogUpdateSetupExitCode',
   'Cli.EventLogUpdateSetupNotInPlace',
-  // The entry for a Move or Delete turned away by the single-instance mutex, whose English no
-  // longer says what coolvitto's Japanese for it says, by the header's rule.
+  // The entry for a Move or Delete turned away by the single-instance mutex, whose Japanese
+  // does not say what its English says, by the header's rule.
   'Cli.EventLogMutexBlocked',
 ]);
 let stripped = 0;
