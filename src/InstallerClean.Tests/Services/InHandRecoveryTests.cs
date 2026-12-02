@@ -224,7 +224,7 @@ public sealed class InHandRecoveryTests : IDisposable
     }
 
     [Fact]
-    public void A_put_back_without_its_turn_puts_nothing_back_and_names_nothing()
+    public void A_put_back_whose_wait_for_its_turn_ran_out_puts_nothing_back_and_names_nothing()
     {
         _turn.Had = false;
         _hand.Batch(BatchA, ("a.msi", 5), ("b.msi", 5)).HoldAnswers("a.msi", HoldOutcome.InUse);
@@ -239,14 +239,12 @@ public sealed class InHandRecoveryTests : IDisposable
     }
 
     [Fact]
-    public void A_put_back_without_its_turn_is_one_its_host_is_told_of_and_one_whose_turn_could_not_be_taken_is_not()
+    public void A_put_back_whose_wait_for_its_turn_ran_out_is_one_its_host_is_told_of()
     {
         _turn.Had = false;
         _hand.Batch(BatchA, ("a.msi", 5));
-        Assert.True(Recover().SaysAnything);
 
-        _turn.HeldElsewhere = false;
-        Assert.False(Recover().SaysAnything);
+        Assert.True(Recover().SaysAnything);
     }
 
     [Fact]
@@ -264,7 +262,7 @@ public sealed class InHandRecoveryTests : IDisposable
     }
 
     [Fact]
-    public void A_put_back_without_its_turn_says_so_and_is_not_the_empty_result()
+    public void A_put_back_whose_wait_for_its_turn_ran_out_says_so_and_is_not_the_empty_result()
     {
         _turn.Had = false;
         _hand.Batch(BatchA, ("a.msi", 5));
@@ -280,7 +278,7 @@ public sealed class InHandRecoveryTests : IDisposable
     }
 
     [Fact]
-    public void A_put_back_whose_turn_could_not_be_taken_at_all_answers_the_empty_result_not_that_another_held_it()
+    public void A_put_back_whose_turn_could_not_be_opened_goes_on_without_it_and_puts_the_file_back()
     {
         _turn.Had = false;
         _turn.HeldElsewhere = false;
@@ -288,10 +286,17 @@ public sealed class InHandRecoveryTests : IDisposable
 
         var result = Recover();
 
-        Assert.Same(InHandRecoveryResult.None, result);
         Assert.False(result.NoTurn);
-        Assert.Empty(_hand.Opened);
-        Assert.Empty(EventLogRecorder.Entries);
+        Assert.Equal([Installer + @"\a.msi"], result.PutBack);
+        Assert.Empty(result.LeftForALaterScan);
+        Assert.True(result.SaysAnything);
+        Assert.Equal(["open", "hold a.msi", "put-back a.msi", "let-go a.msi", "close"], _hand.Steps);
+        Assert.Equal((1, 0), (_turn.Taken, _turn.LetGo));
+        var notice = Assert.Single(EventLogRecorder.Entries);
+        Assert.Equal(CliEventClass.ScanPutBackNotice, notice.Class);
+        var entry = Assert.Single(TestCrashLog.Entries());
+        Assert.Contains("goes on without its turn", entry, StringComparison.Ordinal);
+        Assert.DoesNotContain("Exception", entry, StringComparison.Ordinal);
     }
 
     [Fact]

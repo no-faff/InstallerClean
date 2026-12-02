@@ -9,7 +9,9 @@ namespace InstallerClean.Helpers;
 /// Appends exceptions to a persistent log file so a failure can be
 /// diagnosed after the fact. The callers are the unhandled-exception
 /// handlers, catch blocks that recover and carry on, and paths that
-/// synthesise an exception purely to record a breadcrumb.
+/// synthesise an exception purely to record a breadcrumb. An outcome the app
+/// expects and carries on from is written as a plain line
+/// (<see cref="TryWriteLine"/>), with no exception type or stack.
 /// </summary>
 public static class CrashLog
 {
@@ -105,7 +107,21 @@ public static class CrashLog
     /// write failed (symlinked log file, read-only profile). The path is empty where it
     /// could not be worked out. Swallows every failure: a crash handler must not throw.
     /// </summary>
-    public static CrashLogEntry TryWrite(Exception ex)
+    public static CrashLogEntry TryWrite(Exception ex) => TryAppend(() => TextOf(ex));
+
+    /// <summary>
+    /// Appends <paramref name="line"/> to crash.log as an entry of its own, under the same
+    /// stamp an exception's entry has, for an outcome the app expects and carries on from,
+    /// which has no exception or stack to record. Answers and swallows as
+    /// <see cref="TryWrite(Exception)"/> does.
+    /// </summary>
+    public static CrashLogEntry TryWriteLine(string line) => TryAppend(() => line);
+
+    /// <summary>
+    /// Appends the entry <paramref name="text"/> gives under a stamp, heading a fresh log with
+    /// the privacy header, and answers where the log is and whether the entry reached it.
+    /// </summary>
+    private static CrashLogEntry TryAppend(Func<string> text)
     {
         var path = string.Empty;
         try
@@ -161,7 +177,7 @@ public static class CrashLog
             // user's culture the pattern's ':' is the culture's time separator, '.' in
             // Danish as ICU gives it, and the year is the culture's calendar's.
             var stamp = DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture);
-            var entry = $"---- {stamp} ----{Environment.NewLine}{TextOf(ex)}{Environment.NewLine}{Environment.NewLine}";
+            var entry = $"---- {stamp} ----{Environment.NewLine}{text()}{Environment.NewLine}{Environment.NewLine}";
             // The BOM goes in with the header, on a fresh file only: written
             // again on an append it would sit in the log body as a stray
             // U+FEFF.

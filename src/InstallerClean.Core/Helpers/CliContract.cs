@@ -572,7 +572,7 @@ internal static class CliContract
     /// <see cref="CliExitCode.Error"/> where it left a file and put none back. A file left is
     /// still out of its place, whatever kept it there, so the run fell short of its job and
     /// the code is never <see cref="CliExitCode.Transient"/>, a run that did no work: the run
-    /// answers that before it gets here, where its put-back did not have its turn. The run reads the files left off
+    /// answers that before it gets here, where its put-back's wait for its turn ran out. The run reads the files left off
     /// the folder afterwards, so a file in use, a running batch's included, is counted; the
     /// app's own empty file a batch makes is not, and the run does not name it either. A
     /// put-back that stopped part way counts as having left a file.
@@ -592,7 +592,7 @@ internal static class CliContract
     /// <list type="bullet">
     /// <item>no batch with a file left: <paramref name="putBack"/>;</item>
     /// <item>some, every one with its task: <see cref="CliExitCode.LeftWithATask"/>, whether or
-    /// not the put-back had its turn;</item>
+    /// not the put-back's wait for its turn ran out;</item>
     /// <item>otherwise <paramref name="putBack"/>, and <see cref="CliExitCode.Error"/> where that
     /// is <see cref="CliExitCode.Ok"/>, so a file left never answers as nothing left.</item>
     /// </list>

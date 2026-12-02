@@ -100,8 +100,8 @@ public sealed record InHandRecoveryResult(
     public IReadOnlyList<string> LeftForALaterScan { get; init; } = LeftForALaterScan ?? Array.Empty<string>();
 
     /// <summary>
-    /// Whether the scan put back or left any file, or did not have its turn, which its host is
-    /// then told (<see cref="Models.ScanProgressUpdate.PutBack"/>).
+    /// Whether the scan put back or left any file, or its wait for its turn ran out, which its
+    /// host is then told (<see cref="Models.ScanProgressUpdate.PutBack"/>).
     /// </summary>
     public bool SaysAnything => PutBack.Count > 0 || LeftForALaterScan.Count > 0 || NoTurn;
 }
@@ -145,9 +145,10 @@ public sealed class InHandRecoveryCancelledException(InHandRecoveryResult soFar)
 ///
 /// EVERY PUT-BACK TAKES ONE TURN FOR THE WHOLE OF ITS RUN (<see cref="IPutBackTurn"/>), the
 /// window's, the command line's and their scans' alike, so no put-back finds a file in use
-/// because another put-back has it in hand. A put-back that cannot have its turn puts
+/// because another put-back has it in hand. A put-back whose wait for its turn runs out puts
 /// nothing back, leaves every file to the put-back holding it or the next, and says so
-/// (<see cref="InHandRecoveryResult.NoTurn"/>).
+/// (<see cref="InHandRecoveryResult.NoTurn"/>). One whose turn will not open, be made or be
+/// waited on goes on without it.
 ///
 /// WHERE ANOTHER FILE HAS ITS NAME IN THE INSTALLER FOLDER, the two are compared byte for
 /// byte (<see cref="IHeldFile.RemoveIfItsPlaceHoldsTheSameFile"/>). The same file there is
@@ -224,24 +225,26 @@ internal sealed class InHandRecovery : IInHandRecovery
         {
             // The turn is taken before the folder is read, so the reading is of the folder as
             // the put-back before this one left it, and only where there is a folder to read.
-            // Without it, the put-back that has it, or the next, puts these files back.
+            // Where the wait runs out with the turn still held, the put-back holding it, or the
+            // next, puts these files back.
+            //
+            // Where the turn will not open, be made or be waited on, nothing shows another
+            // put-back is running, and this one goes on without it, as the start-up task's
+            // script does (PutBackTaskDefinition). A put-back holds each file so that nothing
+            // else can open it before it moves it, and never replaces a file, so a file another
+            // put-back has in hand is found in use here and left where it lies.
             if (_isGone(PathText.Combine(installerFolder, InHandFolders.FolderName))) return InHandRecoveryResult.None;
             turn = _turn.Take(cancellationToken, out var heldElsewhere, waiting);
             if (turn is null)
             {
-                // Where the turn would not open or be waited on, nothing shows another
-                // put-back is running, so the answer is the one a put-back that did nothing
-                // gives, and the command line's put-back reads the folder and names what is
-                // still there.
                 if (heldElsewhere)
                 {
                     CrashLog.TryWrite(new TimeoutException(
                         $"The put-back of what earlier batches left in '{InHandFolders.FolderName}' did not run: another put-back held its turn."));
                     return InHandRecoveryResult.None with { NoTurn = true };
                 }
-                CrashLog.TryWrite(new InvalidOperationException(
-                    $"The put-back of what earlier batches left in '{InHandFolders.FolderName}' did not run: its turn could not be taken."));
-                return InHandRecoveryResult.None;
+                CrashLog.TryWriteLine(
+                    $"The put-back of what earlier batches left in '{InHandFolders.FolderName}' goes on without its turn, which could not be opened, made or waited on.");
             }
 
             // Disposed of after each hold is closed: disposing of it removes the folders
@@ -444,8 +447,9 @@ internal interface IPutBackTurn
     /// <summary>
     /// Takes the turn, waiting for a put-back that has it, and answers what lets it go, or
     /// null where it could not be had: <paramref name="heldElsewhere"/> is then true where
-    /// the wait ran out with the turn still held, and false where the turn could not be
-    /// opened or waited on at all. Let go on the thread that took it. Throws
+    /// the wait ran out with the turn still held, or where a wait failed after an earlier one
+    /// had run out that way, and false where the turn could not be opened, made or waited on
+    /// at all. Let go on the thread that took it. Throws
     /// <see cref="OperationCanceledException"/> where <paramref name="cancellationToken"/> is
     /// cancelled first.
     ///
@@ -494,6 +498,10 @@ internal sealed class PutBackTurn(
     public IDisposable? Take(CancellationToken cancellationToken, out bool heldElsewhere, Action<bool>? waiting = null)
     {
         heldElsewhere = false;
+        // Set once a wait has run out with the mutex still held: from then on another
+        // put-back is known to hold the turn, so a later wait that fails answers that it is
+        // held elsewhere, and the caller does not go on beside it.
+        var seenHeld = false;
         Mutex? mutex = null;
         try
         {
@@ -503,6 +511,7 @@ internal sealed class PutBackTurn(
             var (index, result) = HandleWait.Any(handles, first);
             if (result == HandleWaitResult.TimedOut && first < _wait)
             {
+                seenHeld = true;
                 Tell(waiting, true);
                 try
                 {
@@ -521,6 +530,7 @@ internal sealed class PutBackTurn(
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
             CrashLog.TryWrite(ex);
+            heldElsewhere = seenHeld;
         }
         mutex?.Dispose();
         cancellationToken.ThrowIfCancellationRequested();

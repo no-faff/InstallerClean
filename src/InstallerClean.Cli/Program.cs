@@ -970,7 +970,7 @@ internal static class Program
     /// <see cref="CliContract.PutBackExitCode"/>, or <see cref="ExitCancelled"/> on Ctrl+C,
     /// with whatever was put back by then staying back and printed.
     ///
-    /// A PUT-BACK THAT DID NOT HAVE ITS TURN (<see cref="InHandRecoveryResult.NoTurn"/>) did
+    /// A PUT-BACK WHOSE WAIT FOR ITS TURN RAN OUT (<see cref="InHandRecoveryResult.NoTurn"/>) did
     /// nothing while another put-back had the files in hand: the run says so in one line,
     /// reads nothing, writes no entry and answers <see cref="ExitTransient"/>.
     ///
@@ -1035,8 +1035,8 @@ internal static class Program
     /// The <see cref="CliContract.UninstallPutBackSwitch"/> run: the put-back of
     /// <see cref="RunPutBack"/>, then the tasks kept for what it left
     /// (<see cref="IPutBackTasks.KeepForUninstall"/>), and the exit code
-    /// <see cref="CliContract.UninstallPutBackExitCode"/> gives. A put-back that did not have its
-    /// turn still has its tasks kept: every batch whose folder still holds a file when it is
+    /// <see cref="CliContract.UninstallPutBackExitCode"/> gives. A put-back whose wait for its
+    /// turn ran out still has its tasks kept: every batch whose folder still holds a file when it is
     /// read keeps a task that needs nothing the uninstall removes, whatever the put-back holding
     /// the turn then does with it.
     /// </summary>

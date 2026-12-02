@@ -39,6 +39,38 @@ public class CrashLogTests
     }
 
     [Fact]
+    public void A_line_is_an_entry_of_its_own_under_a_stamp_with_no_exception_type()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "InstallerClean.Tests", Guid.NewGuid().ToString("N"));
+        var line = "The put-back goes on without its turn " + Guid.NewGuid().ToString("N") + ".";
+        var suite = CrashLog.FolderForTests;
+        CrashLog.FolderForTests = folder;
+        try
+        {
+            var (path, written) = CrashLog.TryWriteLine(line);
+
+            Assert.True(written);
+            Assert.Equal(Path.Combine(folder, "crash.log"), path);
+            // The entry is read from the stamp before the line to the next stamp, so a write
+            // another test left running that lands here as well is not read as part of it.
+            var log = File.ReadAllText(path);
+            var at = log.IndexOf(line, StringComparison.Ordinal);
+            Assert.True(at >= 0, log);
+            var stamp = log.LastIndexOf("---- ", at, StringComparison.Ordinal);
+            Assert.True(stamp >= 0, log);
+            var next = log.IndexOf("---- ", at, StringComparison.Ordinal);
+            var entry = log[stamp..(next < 0 ? log.Length : next)];
+            Assert.Equal(line + Environment.NewLine + Environment.NewLine,
+                entry[(entry.IndexOf(Environment.NewLine, StringComparison.Ordinal) + Environment.NewLine.Length)..]);
+        }
+        finally
+        {
+            CrashLog.FolderForTests = suite;
+            TestCrashLog.TryDelete(folder);
+        }
+    }
+
+    [Fact]
     public void An_entry_leaves_out_each_stops_closing_sentence_and_keeps_the_rest_as_dotnet_writes_it()
     {
         // The closing sentence says what the stop left as it was, which the scan after a

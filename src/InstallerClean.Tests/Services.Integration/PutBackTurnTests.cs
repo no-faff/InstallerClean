@@ -137,6 +137,28 @@ public sealed class PutBackTurnTests
     }
 
     [Fact]
+    public void A_wait_that_fails_after_an_earlier_one_ran_out_is_answered_as_held_elsewhere()
+    {
+        using var crashLog = TestCrashLog.OwnFolder();
+        using var release = new ManualResetEventSlim();
+        var holder = Holder(release);
+        // Closing the cancel's handle as the caller is told of the wait makes the wait that
+        // follows throw, with the turn known to be held.
+        var cancel = new CancellationTokenSource();
+        var token = cancel.Token;
+        _ = token.WaitHandle;
+
+        var turn = new PutBackTurn(_name, TimeSpan.FromSeconds(10), TimeSpan.FromMilliseconds(150))
+            .Take(token, out var heldElsewhere, waiting => { if (waiting) cancel.Dispose(); });
+
+        Assert.Null(turn);
+        Assert.True(heldElsewhere);
+        Assert.Contains(nameof(ObjectDisposedException), TestCrashLog.Text(), StringComparison.Ordinal);
+        release.Set();
+        Assert.True(holder.Join(TimeSpan.FromSeconds(10)));
+    }
+
+    [Fact]
     public void A_turn_that_comes_before_the_wait_is_told_of_is_had_without_a_word_to_the_caller()
     {
         using var release = new ManualResetEventSlim();
