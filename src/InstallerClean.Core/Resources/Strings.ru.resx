@@ -1130,14 +1130,14 @@
        beyond the allowance. Never shown beside a Summary.ScanSignal.* line above: where a
        signal was set, no file's times are read. -->
   <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>Во время сканирования часы этого компьютера ушли назад или отстали, поэтому InstallerClean не смог определить, какие файлы были только что добавлены, и оставил без изменений все файлы, которые могли оказаться среди них. Нажмите «Повторить сканирование».</value></data>
-  <!-- 0 = the names of the files put back, separated by a comma and a space. A line
-       under the left-alone count in the main window, and the last paragraph of the
-       message of a scan that failed after putting them back. One sentence for one
-       file or several. -->
   <!-- A line under the left-alone count in the main window after a scan that waited a
        minute for another InstallerClean run to finish putting files back into the
        Installer folder and then went ahead without it. No placeholder but the folder. -->
   <data name="Summary.PutBackNoTurn" xml:space="preserve"><value>Another InstallerClean run was still putting files back into {InstallerFolder}, so this scan went ahead without waiting for it to finish.</value></data>
+  <!-- 0 = the names of the files put back, separated by a comma and a space. A line
+       under the left-alone count in the main window, and the last paragraph of the
+       message of a scan that failed after putting them back. One sentence for one
+       file or several. -->
   <data name="Summary.PutBack" xml:space="preserve"><value>A scan has put back into {InstallerFolder} files an earlier Move or Delete had left in InstallerClean's own folder there: {0}</value></data>
   <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
        in the Installer folder, separated by a comma and a space. A line under the
@@ -1796,18 +1796,18 @@ InstallerClean уже был запущен от имени администра
   <!-- Printed by the command line's /putback run (a scheduled task runs it at
        start-up or sign-in) when the put-back stopped before it reached every file,
        on an error of its own. No placeholder but the folder. The run exits 1 or 2. -->
-  <!-- Printed by the command line's /putback run (a scheduled task runs it at
-       start-up or sign-in), and by the uninstaller's put-back, when another put-back
-       was still running after the run had waited for it, so this run put nothing back.
-       No placeholder but the folder. /putback then exits 75; the uninstaller's
-       put-back goes on to keep a start-up task for each file still out of its place,
-       and exits 3 where each has one and 75 otherwise. -->
   <!-- Printed by /s, /d and /m when the scan has waited about a second for another
        InstallerClean run to finish putting files back into the Installer folder. Printed
        once; nothing is printed when the wait ends. No placeholder but the folder. -->
   <!-- Printed by /s, /d and /m after the scanning line when the scan waited a minute for
        another InstallerClean run to finish putting files back into the Installer folder
        and then went ahead without it. No placeholder but the folder. -->
+  <!-- Printed by the command line's /putback run (a scheduled task runs it at
+       start-up or sign-in), and by the uninstaller's put-back, when another put-back
+       was still running after the run had waited for it, so this run put nothing back.
+       No placeholder but the folder. /putback then exits 75; the uninstaller's
+       put-back goes on to keep a start-up task for each file still out of its place,
+       and exits 3 where each has one and 75 otherwise. -->
   <!-- 0 = file count, 1 = pluralised noun, 2 = size display. Never reached with
        a count of zero: that run prints another line instead, so this one does not
        have to read sensibly at "0 ... (0 B)". -->
