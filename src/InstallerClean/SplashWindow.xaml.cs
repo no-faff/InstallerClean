@@ -38,6 +38,19 @@ public partial class SplashWindow : Window
     // Reads the step text out each time it is written (ShowStep).
     private readonly LiveRegionRaises _liveRegions;
 
+    /// <summary>
+    /// The splash's width, least height and greatest height for the text size, held inside
+    /// the work area of the monitor <paramref name="reference"/> is on, or of the primary
+    /// monitor where it is null or has no handle yet.
+    /// </summary>
+    private void ApplyWorkAreaBounds(Window? reference)
+    {
+        var factor = AccessibilitySettings.Current.TextScaleFactor;
+        Width = Math.Min(480 * factor, DetailWindowSizing.WorkAreaWidthLimit(reference));
+        MinHeight = Math.Min(320 * factor, DetailWindowSizing.WorkAreaHeightLimit(reference));
+        MaxHeight = DetailWindowSizing.WorkAreaHeightLimit(reference);
+    }
+
     public event EventHandler? CancelRequested;
 
     // What the XAML gives Cancel to show and to be called, which a press replaces and
@@ -62,14 +75,16 @@ public partial class SplashWindow : Window
         // larger OS text scale or a longer-language hero name / step text /
         // Cancel outgrowing 320. A fixed Height clips the bottom-pinned
         // version against the card's edge. MaxHeight caps growth at the work
-        // area. The splash opens before any other window exists, so the clamp
-        // resolves against the primary monitor's work area (the helper's null
-        // fallback). Width is assigned rather than sized to content, and the
-        // step text wraps inside it, as a wait naming a long share needs.
-        var factor = AccessibilitySettings.Current.TextScaleFactor;
-        Width = Math.Min(480 * factor, DetailWindowSizing.WorkAreaWidthLimit(null));
-        MinHeight = Math.Min(320 * factor, DetailWindowSizing.WorkAreaHeightLimit(null));
-        MaxHeight = DetailWindowSizing.WorkAreaHeightLimit(null);
+        // area. Width is assigned rather than sized to content, and the step
+        // text wraps inside it, as a wait naming a long share needs. With no
+        // handle yet the clamps resolve against the primary monitor's work area
+        // (the helper's null fallback). Once WPF has placed the window, on the
+        // monitor under the pointer for CenterScreen, they are taken again on
+        // that monitor, before it is shown, and the window is centred on the
+        // size it is then shown at.
+        ApplyWorkAreaBounds(null);
+        SourceInitialized += (_, _) => ApplyWorkAreaBounds(this);
+        this.CentreInWorkAreaWhenFirstShown();
 
         // The window grows down from a fixed top-left when a live text-size change
         // enlarges its text, so each change of its size brings it back inside the

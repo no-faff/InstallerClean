@@ -124,8 +124,9 @@ public partial class MainWindow : Window
         // larger than its arranged content by the standard caption frame
         // under the custom WindowChrome, leaving unpainted black along the
         // bottom and right edges. With no handle yet this resolves against
-        // the primary work area; a live text-scale change re-resolves
-        // against the monitor the window is on.
+        // the primary work area; OnSourceInitialized takes them again on the
+        // monitor the window opens on, and a live text-scale change on the
+        // monitor it is on then.
         ApplyWorkAreaBounds();
         this.OnTextScaleChangeWhileShown(ApplyWorkAreaBounds);
 
@@ -1351,6 +1352,10 @@ public partial class MainWindow : Window
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
+        // WPF has now placed the window on its monitor. CenterScreen takes the one under the
+        // pointer, which need not be the primary the constructor's bounds came from; taken
+        // again here, before the window is shown, the bounds are that monitor's.
+        ApplyWorkAreaBounds();
         var hwnd = new WindowInteropHelper(this).Handle;
         HwndSource.FromHwnd(hwnd)?.AddHook(SuppressMaximize);
     }
