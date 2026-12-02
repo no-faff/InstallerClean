@@ -178,6 +178,10 @@ UninstallFilesLeftNoTask=InstallerClean couldn't put %1 installer files back int
 UninstallFilesLeftNoTaskFolders=InstallerClean couldn't put %1 installer files back into %3. They are in folders inside %2.%n%nWindows Installer may need them to repair, change or remove a program.%n%nYou can move them back into %3 yourself. If Windows says files with the same names are already there, choose Skip these files.
 UninstallFilesUncountedTask=InstallerClean couldn't put every installer file it had set aside back into %3. They are inside %2.%n%nWindows Installer may need them to repair, change or remove a program. A task Windows runs at each start-up will try to put them back for the next 30 days, so restarting your PC tries again.%n%nIf they are still there after a restart, you can move them back into %3 yourself. If Windows says files with the same names are already there, choose Skip these files.
 UninstallFilesUncountedNoTask=InstallerClean couldn't put every installer file it had set aside back into %3. They are inside %2.%n%nWindows Installer may need them to repair, change or remove a program.%n%nYou can move them back into %3 yourself. If Windows says files with the same names are already there, choose Skip these files.
+; The uninstall window's status line while the command line puts back what InstallerClean
+; set aside, shown only where its own folder is in the Installer folder. With no language
+; prefix, it shows for every language.
+UninstallPuttingBack=Putting back any installer files InstallerClean set aside...
 ; Shown where the PC does not have .NET Framework 4.8, and Setup stops: the sentence,
 ; then the link to Microsoft's installer on a line of its own.
 english.NeedsNetFramework48=InstallerClean needs .NET Framework 4.8, and this PC doesn't have it. Install it from Microsoft, restart the PC, then run this setup again.%n%nDownload .NET Framework 4.8 from Microsoft:%nhttps://go.microsoft.com/fwlink/?linkid=2088631

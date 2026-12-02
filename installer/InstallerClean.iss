@@ -861,32 +861,48 @@ end;
 // folder afterwards the person is told, and the uninstall log (UninstallLogging) says so
 // either way and holds what the command line printed. Do not rename the switch or the
 // exe: check-setup-held-copies holds this call to the command line's own names.
+//
+// While the command line runs, which can include a wait of up to a minute for another
+// put-back's turn, the uninstall window's status line says it is putting back any files
+// InstallerClean set aside, where InstallerClean's own folder is there. The line it
+// replaced comes back once the command line ends.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
-  CommandLine, Folder, Installer, Batch, Where, Mode, Key, Message: String;
+  CommandLine, Folder, Installer, Batch, Where, Mode, Key, Message, Status: String;
   ResultCode, Left: Integer;
-  Ran, Tasked, Held: Boolean;
+  Ran, Tasked, Held, Said: Boolean;
 begin
   if CurUninstallStep <> usUninstall then Exit;
 
   Held := TakeAppMutex;
 
-  CommandLine := ExpandConstant('{app}\installerclean-cli.exe');
-  Ran := False;
-  if not FileExists(CommandLine) then
-    Log(Format('%s is not there, so nothing was put back.', [CommandLine]))
-  else if ExecAndLogOutput(CommandLine, '/uninstall-putback', '', SW_HIDE, ewWaitUntilTerminated, ResultCode, nil) then
-  begin
-    Ran := True;
-    Log(Format('%s /uninstall-putback ended with exit code %d.', [CommandLine, ResultCode]));
-    if ResultCode = 75 then
-      Log('Its put-back did not run: another InstallerClean put-back had its turn.');
-  end
-  else
-    Log(Format('%s /uninstall-putback did not start: %s', [CommandLine, SysErrorMessage(ResultCode)]));
-
   Installer := OnDiskSpelling(ExpandConstant('{win}\Installer'));
   Folder := Installer + '\InstallerClean-temp';
+  CommandLine := ExpandConstant('{app}\installerclean-cli.exe');
+  Ran := False;
+  Said := False;
+  if not FileExists(CommandLine) then
+    Log(Format('%s is not there, so nothing was put back.', [CommandLine]))
+  else
+  begin
+    if (UninstallProgressForm <> nil) and DirExists(Folder) then
+    begin
+      Status := UninstallProgressForm.StatusLabel.Caption;
+      UninstallProgressForm.StatusLabel.Caption := CustomMessage('UninstallPuttingBack');
+      Said := True;
+    end;
+    if ExecAndLogOutput(CommandLine, '/uninstall-putback', '', SW_HIDE, ewWaitUntilTerminated, ResultCode, nil) then
+    begin
+      Ran := True;
+      Log(Format('%s /uninstall-putback ended with exit code %d.', [CommandLine, ResultCode]));
+      if ResultCode = 75 then
+        Log('Its put-back did not run: another InstallerClean put-back had its turn.');
+    end
+    else
+      Log(Format('%s /uninstall-putback did not start: %s', [CommandLine, SysErrorMessage(ResultCode)]));
+    if Said then UninstallProgressForm.StatusLabel.Caption := Status;
+  end;
+
   Left := FilesLeftInTheTemporaryFolder(Batch);
   // Exit code 3 alone says every file left has a start-up task that puts it back; any
   // other answer, or none, means no task can be counted on. Without the single-instance
