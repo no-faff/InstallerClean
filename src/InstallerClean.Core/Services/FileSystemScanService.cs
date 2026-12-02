@@ -205,12 +205,32 @@ public sealed class FileSystemScanService : IFileSystemScanService
         //
         // A put-back waiting for another's turn tells its host as the wait goes on past a
         // moment and as it ends (ScanProgressUpdate.IsPutBackWait).
-        var putBack = _recovery is null
-            ? InHandRecoveryResult.None
-            : await _recovery.RecoverAsync(
-                    _installerFolderOverride ?? InstallerCacheHelpers.InstallerFolder, cancellationToken,
-                    progress is null ? null : waiting => progress.Report(ScanProgressUpdate.WaitingForAPutBack(waiting)))
-                .ConfigureAwait(false);
+        //
+        // A put-back cancelled part way has put back what it reached, and is said to the host as
+        // a whole one is before the cancel goes on (InHandRecoveryCancelledException.SoFar).
+        InHandRecoveryResult putBack;
+        try
+        {
+            putBack = _recovery is null
+                ? InHandRecoveryResult.None
+                : await _recovery.RecoverAsync(
+                        _installerFolderOverride ?? InstallerCacheHelpers.InstallerFolder, cancellationToken,
+                        progress is null ? null : waiting => progress.Report(ScanProgressUpdate.WaitingForAPutBack(waiting)))
+                    .ConfigureAwait(false);
+        }
+        catch (InHandRecoveryCancelledException cancelled)
+        {
+            // A host that throws as it is told costs the scan nothing: the cancel goes on as it came.
+            try
+            {
+                if (cancelled.SoFar.SaysAnything) progress?.Report(ScanProgressUpdate.ForPutBack(cancelled.SoFar));
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+            {
+                CrashLog.TryWrite(ex);
+            }
+            throw;
+        }
 
         // Said to the host now and not left to the result: a scan that stops or is
         // cancelled further down returns none, and the files are back all the same. It is

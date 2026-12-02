@@ -810,7 +810,7 @@ public class FileSystemScanServiceAgeCheckTests
     }
 
     [Fact]
-    public async Task A_scan_whose_put_back_did_not_have_its_turn_says_so_to_the_host_and_goes_on()
+    public async Task A_scan_whose_put_back_s_wait_for_its_turn_ran_out_says_so_to_the_host_and_goes_on()
     {
         var noTurn = InHandRecoveryResult.None with { NoTurn = true };
         var times = new ScriptedFileTimes();
@@ -822,6 +822,80 @@ public class FileSystemScanServiceAgeCheckTests
 
         Assert.Same(noTurn, Assert.Single(progress.Updates, u => u.PutBack is not null).PutBack);
         Assert.NotNull(result);
+    }
+
+    /// <summary>
+    /// Scans with a put-back that is cancelled part way having done <paramref name="soFar"/>,
+    /// under a token already cancelled, as the real put-back is cancelled only then, and
+    /// answers the exception the scan ends in.
+    /// </summary>
+    private static async Task<Exception> ScanWithACancelledPutBack(
+        InHandRecoveryResult soFar, IProgress<ScanProgressUpdate> progress, InHandRecoveryCancelledException thrown)
+    {
+        using var cancel = new CancellationTokenSource();
+        cancel.Cancel();
+        var times = new ScriptedFileTimes();
+        times.Reads($@"{Folder}\old.msi", Old, Old, Old);
+
+        return await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Scan(new[] { $@"{Folder}\old.msi" }, times,
+            recovery: new ScriptedRecovery(InHandRecoveryResult.None, new FixedClock(Now)) { Throws = thrown },
+            progress: progress, cancellationToken: cancel.Token));
+    }
+
+    [Fact]
+    public async Task A_put_back_cancelled_part_way_reports_what_it_put_back_before_the_cancel_goes_on()
+    {
+        var soFar = new InHandRecoveryResult([$@"{Folder}\back.msi"]);
+        var thrown = new InHandRecoveryCancelledException(soFar);
+        var progress = new RecordedProgress();
+
+        var ended = await ScanWithACancelledPutBack(soFar, progress, thrown);
+
+        Assert.Same(thrown, ended);
+        Assert.Same(soFar, Assert.Single(progress.Updates).PutBack);
+    }
+
+    [Fact]
+    public async Task A_put_back_cancelled_part_way_that_only_left_files_reports_them()
+    {
+        var soFar = new InHandRecoveryResult([], LeftRefused: 1,
+            LeftForALaterScan: [$@"{Folder}\InstallerClean-temp\0123456789abcdef0123456789abcdef\a.msi"]);
+        var thrown = new InHandRecoveryCancelledException(soFar);
+        var progress = new RecordedProgress();
+
+        var ended = await ScanWithACancelledPutBack(soFar, progress, thrown);
+
+        Assert.Same(thrown, ended);
+        Assert.Same(soFar, Assert.Single(progress.Updates).PutBack);
+    }
+
+    [Fact]
+    public async Task A_put_back_cancelled_before_it_put_anything_back_reports_nothing()
+    {
+        var thrown = new InHandRecoveryCancelledException(InHandRecoveryResult.None);
+        var progress = new RecordedProgress();
+
+        var ended = await ScanWithACancelledPutBack(InHandRecoveryResult.None, progress, thrown);
+
+        Assert.Same(thrown, ended);
+        Assert.Empty(progress.Updates);
+    }
+
+    [Fact]
+    public async Task A_host_that_throws_as_it_is_told_of_a_cancelled_put_back_leaves_the_cancel_as_it_came()
+    {
+        using var crashLog = TestCrashLog.OwnFolder();
+        var soFar = new InHandRecoveryResult([$@"{Folder}\back.msi"]);
+        var thrown = new InHandRecoveryCancelledException(soFar);
+
+        var ended = await ScanWithACancelledPutBack(soFar, new ThrowingProgress(), thrown);
+
+        Assert.Same(thrown, ended);
+    }
+
+    private sealed class ThrowingProgress : IProgress<ScanProgressUpdate>
+    {
+        public void Report(ScanProgressUpdate value) => throw new IOException("The pipe is being closed.");
     }
 
     [Fact]
@@ -986,7 +1060,8 @@ public class FileSystemScanServiceAgeCheckTests
         TimeProvider? clock = null,
         IPendingRebootService? activity = null,
         IInHandRecovery? recovery = null,
-        IProgress<ScanProgressUpdate>? progress = null)
+        IProgress<ScanProgressUpdate>? progress = null,
+        CancellationToken cancellationToken = default)
     {
         var files = walked.ToArray();
         var fs = FolderHolding(files.Concat(
@@ -996,7 +1071,7 @@ public class FileSystemScanServiceAgeCheckTests
             QueryReturning(registered ?? Array.Empty<RegisteredPackage>()), fs, null,
             files, null, null, null,
             times, clock ?? new FixedClock(Now), activity, recovery)
-            .ScanAsync(progress);
+            .ScanAsync(progress, cancellationToken);
     }
 
     /// <summary>The scan's progress updates in the order it reported them, each taken as it is reported.</summary>
