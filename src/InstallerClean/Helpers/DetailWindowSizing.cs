@@ -265,6 +265,30 @@ internal static class DetailWindowSizing
         => ownerStart + (ownerLength - length) / 2;
 
     /// <summary>
+    /// Centres <paramref name="window"/> in the work area of the monitor it is on once, when
+    /// it is loaded, on the size it is loaded at, and brings back any edge that leaves outside
+    /// the work area (<see cref="PlaceInsideWorkArea"/>). The window then opens centred on the
+    /// size it is drawn at, whatever size the placement its
+    /// <see cref="Window.WindowStartupLocation"/> asked for was worked out on. It is never
+    /// moved again from here, so a window the person moves stays where they put it.
+    /// </summary>
+    public static void CentreInWorkAreaOnceLoaded(this Window window)
+    {
+        void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            window.Loaded -= OnLoaded;
+            if (window.ActualWidth <= 0 || window.ActualHeight <= 0 || !TryWorkArea(window, out var work))
+                return;
+
+            window.Left = CentredStart(work.Left, work.Width, window.ActualWidth);
+            window.Top = CentredStart(work.Top, work.Height, window.ActualHeight);
+            PlaceInsideWorkArea(window);
+        }
+
+        window.Loaded += OnLoaded;
+    }
+
+    /// <summary>
     /// Centres <paramref name="window"/> on its owner as the owner stands, and brings back
     /// any edge that leaves outside the work area (<see cref="PlaceInsideWorkArea"/>).
     /// Answers false, and leaves the window where it is, where there is no owner to centre

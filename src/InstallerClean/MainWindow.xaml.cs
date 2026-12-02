@@ -137,6 +137,10 @@ public partial class MainWindow : Window
         // only ever fires for that growth, never a user drag-resize.
         this.NudgeIntoWorkAreaWhenResized();
 
+        // Opened centred on the screen, and centred again in the work area on the size it
+        // is loaded at, which is the size it is drawn at.
+        this.CentreInWorkAreaOnceLoaded();
+
         this.EnableAltSpaceSystemMenu();
         this.SuppressFocusVisualOnDeactivation();
     }
