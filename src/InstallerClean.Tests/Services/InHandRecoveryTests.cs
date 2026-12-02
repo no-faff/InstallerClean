@@ -275,6 +275,9 @@ public sealed class InHandRecoveryTests : IDisposable
         Assert.Empty(result.LeftForALaterScan);
         Assert.Empty(_hand.Opened);
         Assert.Empty(EventLogRecorder.Entries);
+        var entry = Assert.Single(TestCrashLog.Entries());
+        Assert.Contains("did not run: another put-back still held its turn", entry, StringComparison.Ordinal);
+        Assert.DoesNotContain("Exception", entry, StringComparison.Ordinal);
     }
 
     [Fact]

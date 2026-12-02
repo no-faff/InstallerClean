@@ -239,8 +239,8 @@ internal sealed class InHandRecovery : IInHandRecovery
             {
                 if (heldElsewhere)
                 {
-                    CrashLog.TryWrite(new TimeoutException(
-                        $"The put-back of what earlier batches left in '{InHandFolders.FolderName}' did not run: another put-back held its turn."));
+                    CrashLog.TryWriteLine(
+                        $"The put-back of what earlier batches left in '{InHandFolders.FolderName}' did not run: another put-back still held its turn when the wait for it ran out.");
                     return InHandRecoveryResult.None with { NoTurn = true };
                 }
                 CrashLog.TryWriteLine(
