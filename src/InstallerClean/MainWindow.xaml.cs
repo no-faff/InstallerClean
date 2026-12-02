@@ -129,6 +129,9 @@ public partial class MainWindow : Window
         // monitor it is on then.
         ApplyWorkAreaBounds();
         this.OnTextScaleChangeWhileShown(ApplyWorkAreaBounds);
+        // A change of the window's display scale takes them again on the monitor it
+        // is then on, once WPF has finished with the change.
+        this.OnDisplayScaleChange(ApplyWorkAreaBounds);
 
         // The shown window grows down and right from its fixed top-left, as a live
         // text-scale increase re-applies the scaled bounds or its content grows, which can

@@ -30,7 +30,7 @@ internal static class DetailWindowSizing
     /// <paramref name="preferred"/>, raised to <paramref name="minimum"/>
     /// and then held to the work-area height of the monitor hosting
     /// <paramref name="reference"/> (the primary monitor when the
-    /// reference is null or not yet shown). See <see cref="Within"/>.
+    /// reference is null or has no handle yet). See <see cref="Within"/>.
     /// All values in device-independent units.
     /// </summary>
     public static double ClampHeightToWorkArea(Window? reference, double preferred, double minimum)
@@ -461,6 +461,22 @@ internal static class DetailWindowSizing
     }
 
     /// <summary>
+    /// Runs <paramref name="apply"/> after each change of <paramref name="window"/>'s display
+    /// scale, once WPF has finished with it, and never once the window has closed. After
+    /// raising DpiChanged, WPF moves the window to the rectangle Windows suggests for the new
+    /// scale and refits its layout at Loaded priority, and a size set inside the event would
+    /// be taken before either, so <paramref name="apply"/> runs at Background priority.
+    /// </summary>
+    public static void OnDisplayScaleChange(this Window window, Action apply)
+    {
+        window.DpiChanged += (_, _) => window.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+        {
+            if (new WindowInteropHelper(window).Handle != IntPtr.Zero)
+                apply();
+        }));
+    }
+
+    /// <summary>
     /// Sends each change of <paramref name="window"/>'s size, once it has been shown, through
     /// <see cref="NudgeMemory"/>. A shown window that sizes to its content grows down and right
     /// from a fixed top-left, which can carry its bottom or right edge out of the work area; it
@@ -698,6 +714,22 @@ internal static class DetailWindowSizing
         return true;
     }
 
+    /// <summary>
+    /// The size of the work area of the monitor <paramref name="reference"/> is on, in
+    /// device-independent units, through <see cref="WorkAreaInDeviceIndependentUnits"/>; the
+    /// primary monitor's where the reference is null or has no handle yet.
+    ///
+    /// THE MONITOR'S OWN SCALE AND THE ONE WPF HOLDS FOR THE WINDOW EACH CONVERT IT, AND THE
+    /// SMALLER ANSWER IS TAKEN. WPF takes a window's scale from its handle as it makes it, on
+    /// the monitor Windows first puts it on, and changes it when Windows sends WM_DPICHANGED.
+    /// The main window and the splash take their limits from here at SourceInitialized, after
+    /// WPF has moved them to the monitor under the pointer and before they are shown, and that
+    /// monitor can have another scale than the one they were made on. Width and MaxHeight keep
+    /// their device-independent values when the window's scale changes, so limits no larger
+    /// than the work area at either scale hold the window inside the monitor at whichever of
+    /// the two it is drawn. Both windows take their limits again after each change of their
+    /// scale (<see cref="OnDisplayScaleChange"/>).
+    /// </summary>
     private static (double Width, double Height) WorkArea(Window? reference)
     {
         if (reference is not null
@@ -708,15 +740,37 @@ internal static class DetailWindowSizing
             var info = new User32.MONITORINFO { cbSize = Unsafe.SizeOf<User32.MONITORINFO>() };
             if (monitor != IntPtr.Zero && User32.GetMonitorInfo(monitor, ref info))
             {
-                // rcWork is device pixels; the reference window's DPI
-                // scale converts to the units WPF sizes windows in.
-                var dpi = VisualTreeHelper.GetDpi(reference);
-                return ((info.rcWork.Right - info.rcWork.Left) / dpi.DpiScaleX,
-                        (info.rcWork.Bottom - info.rcWork.Top) / dpi.DpiScaleY);
+                var answer = Shcore.GetDpiForMonitor(monitor, Shcore.MDT_EFFECTIVE_DPI, out var dpiX, out var dpiY);
+                var windowScale = VisualTreeHelper.GetDpi(reference);
+                return WorkAreaInDeviceIndependentUnits(
+                    info.rcWork.Right - info.rcWork.Left, info.rcWork.Bottom - info.rcWork.Top,
+                    answer, dpiX, dpiY, windowScale.DpiScaleX, windowScale.DpiScaleY);
             }
         }
 
         // Primary monitor's work area, already in device-independent units.
         return (SystemParameters.WorkArea.Width, SystemParameters.WorkArea.Height);
+    }
+
+    /// <summary>
+    /// A work area <paramref name="widthInPixels"/> by <paramref name="heightInPixels"/>
+    /// device pixels in device-independent units: divided by the window's own scale,
+    /// <paramref name="windowScaleX"/> and <paramref name="windowScaleY"/>, and, where
+    /// GetDpiForMonitor answered S_OK (<paramref name="monitorAnswer"/> 0) with both above
+    /// zero, by the monitor's, its dots per inch <paramref name="monitorDpiX"/> and
+    /// <paramref name="monitorDpiY"/> over 96, the smaller of the two answers taken across
+    /// and down.
+    /// </summary>
+    internal static (double Width, double Height) WorkAreaInDeviceIndependentUnits(
+        int widthInPixels, int heightInPixels,
+        int monitorAnswer, uint monitorDpiX, uint monitorDpiY,
+        double windowScaleX, double windowScaleY)
+    {
+        var atTheWindowsScale = (Width: widthInPixels / windowScaleX, Height: heightInPixels / windowScaleY);
+        if (monitorAnswer != 0 || monitorDpiX == 0 || monitorDpiY == 0)
+            return atTheWindowsScale;
+
+        return (Math.Min(atTheWindowsScale.Width, widthInPixels / (monitorDpiX / 96.0)),
+                Math.Min(atTheWindowsScale.Height, heightInPixels / (monitorDpiY / 96.0)));
     }
 }

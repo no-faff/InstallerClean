@@ -81,9 +81,12 @@ public partial class SplashWindow : Window
         // (the helper's null fallback). Once WPF has placed the window, on the
         // monitor under the pointer for CenterScreen, they are taken again on
         // that monitor, before it is shown, and the window is centred on the
-        // size it is then shown at.
+        // size it is then shown at. A change of the window's display scale
+        // takes them again on the monitor it is then on, once WPF has finished
+        // with it.
         ApplyWorkAreaBounds(null);
         SourceInitialized += (_, _) => ApplyWorkAreaBounds(this);
+        this.OnDisplayScaleChange(() => ApplyWorkAreaBounds(this));
         this.CentreInWorkAreaWhenFirstShown();
 
         // The window grows down from a fixed top-left when a live text-size change
