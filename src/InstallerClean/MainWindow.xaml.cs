@@ -195,9 +195,13 @@ public partial class MainWindow : Window
 
             // Cancelled at the splash: there is no scan to announce, and the
             // scanning overlay this window normally re-announces the cancel from
-            // was never up inside its lifetime. Say why the window is empty.
+            // was never up inside its lifetime. Say why the window is empty, and
+            // then what the cancelled scan put back and left, where it did either.
             if (!_vm.Scan.HasScanned && _vm.Scan.LastScanWasCancelled)
+            {
                 Announce(Strings.Status_ScanCancelled);
+                if (_vm.Scan.CancelledScanSaidPutBack) AnnounceLiveRegions(PutBackText);
+            }
 
             // A failed startup scan opens the window with the tailored error in the
             // intro instead of exiting. A newly shown window speaks only its title
@@ -442,6 +446,7 @@ public partial class MainWindow : Window
     {
         if (!_vm.Scan.HasUnfinishedRefresh) return;
         Announce(_vm.Scan.UnfinishedRefreshMessage);
+        if (_vm.Scan.CancelledScanSaidPutBack) AnnounceLiveRegions(PutBackText);
     }
 
     /// <summary>
@@ -891,9 +896,13 @@ public partial class MainWindow : Window
             // card's line as the card goes, so it is read on the persistent
             // announcer instead, after the focus move above. Only on a user
             // cancel, and not when an all-clear overlay will speak its own
-            // outcome.
+            // outcome. The line naming what the cancelled scan put back and left
+            // follows it, where the cancel put one up.
             if (_vm.Scan.LastScanWasCancelled && !_vm.Completion.IsComplete)
+            {
                 Announce(Strings.Status_ScanCancelled);
+                if (_vm.Scan.CancelledScanSaidPutBack) AnnounceLiveRegions(PutBackText);
+            }
         }
 
         // THE PENDING-REBOOT WARNING AND THE WARNING FOR FILES MISSING FROM DISK ARE

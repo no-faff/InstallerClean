@@ -547,8 +547,9 @@
                      Delete had left in the app's own folder inside it, and under them the
                      files the scan of the result on screen left there.
                      A footnote in the form of the lines beside it: the files put back are
-                     shown with the first result after they went back, and the files left
-                     by each result for itself. The text goes through the converter
+                     shown with the first result after they went back, or as a cancelled
+                     scan ends, and the files left by each result, or that cancelled scan,
+                     for itself. Shown with or without a result. The text goes through the converter
                      so the folder's path cannot wrap part-way, and the screen-reader name
                      is the line as composed. The code-behind raises it after the scan's
                      headline. -->

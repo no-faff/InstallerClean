@@ -296,10 +296,11 @@ public partial class ScanViewModel : ObservableObject
     /// collapses the line.
     ///
     /// THE FILES PUT BACK ARE SHOWN WITH THE FIRST RESULT AFTER THEY WENT BACK, which is the
-    /// result of the scan that put them back unless that scan was cancelled. A scan that
-    /// fails says it in its message (<see cref="WithWhatWasPutBack"/>). Either way it is said
-    /// once. THE FILES LEFT ARE THOSE THE SCAN OF THE RESULT LEFT: every scan finds them
-    /// again, so each result says them for itself.
+    /// result of the scan that put them back. A scan that is cancelled shows them here as it
+    /// ends (<see cref="SayWhatTheCancelledScanPutBack"/>), and a scan that fails says them
+    /// in its message (<see cref="WithWhatWasPutBack"/>). Either way they are said once.
+    /// THE FILES LEFT ARE THOSE THE SCAN OF THE RESULT LEFT, or, with no result on screen,
+    /// the cancelled scan's: every scan finds them again, so each says them for itself.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPutBack))]
@@ -360,6 +361,45 @@ public partial class ScanViewModel : ObservableObject
             ? failure with { Message = failure.Message + Environment.NewLine + Environment.NewLine + lines }
             : failure;
     }
+
+    /// <summary>
+    /// Shows in <see cref="PutBackText"/> what a cancelled scan put back into the Installer
+    /// folder, with any earlier scan's files no result has named yet, as it ends: the files
+    /// are back whatever the scan then came to, and a cancelled scan has no result of its
+    /// own to name them with.
+    ///
+    /// WHERE A RESULT IS STILL ON SCREEN, a cancelled Re-scan's, its own lines stay and the
+    /// line naming the files put back is added under them: the files left and the wait for
+    /// the turn those lines name are the result's. WHERE NONE IS, the lines are the
+    /// cancelled scan's own, the files put back, the files it left in the app's own folder
+    /// and its wait for its turn running out, as a result would show them. Where there is
+    /// nothing to add, the line is left as it was.
+    /// </summary>
+    private void SayWhatTheCancelledScanPutBack()
+    {
+        var putBack = TakePutBackLine();
+        var left = Volatile.Read(ref _leftByThisScan);
+        var lines = string.Join(Environment.NewLine, (HasScanned
+            ? new[] { putBack.Length > 0 ? PutBackText : string.Empty, putBack }
+            : new[]
+            {
+                putBack,
+                left is null ? string.Empty : PutBackReport.WindowLeftLines(left),
+                left is null ? string.Empty : PutBackReport.WindowNoTurnLine(left),
+            }).Where(line => line.Length > 0));
+        _cancelSaidPutBack = lines.Length > 0;
+        if (_cancelSaidPutBack) PutBackText = lines;
+    }
+
+    private bool _cancelSaidPutBack;
+
+    /// <summary>
+    /// Whether the last scan was cancelled and its cancel put lines in <see cref="PutBackText"/>
+    /// (<see cref="SayWhatTheCancelledScanPutBack"/>), for the window to read them out after
+    /// saying the scan was cancelled. False once no scan is reported cancelled, and once the
+    /// lines have gone with a dropped result.
+    /// </summary>
+    public bool CancelledScanSaidPutBack => LastScanWasCancelled && _cancelSaidPutBack;
 
     /// <summary>
     /// Passes a scan's progress on to <paramref name="inner"/>, all but its report of
@@ -578,7 +618,7 @@ public partial class ScanViewModel : ObservableObject
     /// <summary>
     /// Tailored, safe-to-show message for the most recent scan that FAILED. Empty
     /// until the first failure and cleared by a scan that completes. A Re-scan the
-    /// user cancels leaves it where it was, along with everything else on screen,
+    /// user cancels leaves it where it was, along with the result on screen,
     /// and the scan after a Move or Delete clears it as it starts, carrying a
     /// message of its own (<see cref="UnfinishedRefreshMessage"/>). Both the
     /// user-driven Scan command and the startup scan set it
@@ -674,6 +714,7 @@ public partial class ScanViewModel : ObservableObject
         SourcesGivenUpText = string.Empty;
         ScanSignalText = string.Empty;
         PutBackText = string.Empty;
+        _cancelSaidPutBack = false;
         PendingRebootResult = null;
         HasScanned = false;
     }
@@ -787,8 +828,10 @@ public partial class ScanViewModel : ObservableObject
     {
         // The two messages stay until this scan has an outcome of its own. A
         // cancel leaves the window as it was before the click, whichever state
-        // that was.
+        // that was, but for the line naming what the cancelled scan put back
+        // (SayWhatTheCancelledScanPutBack).
         LastScanWasCancelled = false;
+        _cancelSaidPutBack = false;
         _statusWait.Forget();
         ScanProgress = Strings.Status_StartingScan;
         ScanTicker = string.Empty;
@@ -819,6 +862,7 @@ public partial class ScanViewModel : ObservableObject
         catch (OperationCanceledException)
         {
             LastScanWasCancelled = true;
+            SayWhatTheCancelledScanPutBack();
             ScanProgress = Strings.Status_ScanCancelled;
         }
         catch (Exception ex)
@@ -932,6 +976,7 @@ public partial class ScanViewModel : ObservableObject
     public async Task ScanWithProgressAsync(IProgress<ScanProgressUpdate>? progress, CancellationToken cancellationToken = default)
     {
         LastScanWasCancelled = false;
+        _cancelSaidPutBack = false;
         LastScanError = string.Empty;
         UnfinishedRefreshMessage = string.Empty;
         var sw = Stopwatch.StartNew();
@@ -947,6 +992,7 @@ public partial class ScanViewModel : ObservableObject
             // say why, rather than showing a bare "nothing scanned yet" to a user
             // who knows perfectly well they pressed Cancel.
             LastScanWasCancelled = true;
+            SayWhatTheCancelledScanPutBack();
             throw;
         }
         catch (Exception ex)
@@ -1003,6 +1049,7 @@ public partial class ScanViewModel : ObservableObject
         CancellationToken cancellationToken = default, IProgress<ScanProgressUpdate>? progress = null)
     {
         LastScanWasCancelled = false;
+        _cancelSaidPutBack = false;
         LastScanError = string.Empty;
         UnfinishedRefreshMessage = string.Empty;
         try
@@ -1020,6 +1067,7 @@ public partial class ScanViewModel : ObservableObject
             UnfinishedRefreshMessage = Strings.Body_RescanNotFinished_Why;
             LastScanWasCancelled = true;
             DropResult();
+            SayWhatTheCancelledScanPutBack();
         }
         catch (Exception ex)
         {
