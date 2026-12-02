@@ -354,15 +354,21 @@ public partial class ScanViewModel : ObservableObject
     /// message is the only thing on screen.
     /// </summary>
     private ScanFailure WithWhatWasPutBack(ScanFailure failure)
+        => failure with { Message = WithWhatWasPutBack(failure.Message) };
+
+    /// <summary>
+    /// <paramref name="message"/>, the message of a scan that failed, with the lines naming
+    /// what the scan put back, and what it left in the app's own folder, before it failed
+    /// added under it, where there are any.
+    /// </summary>
+    private string WithWhatWasPutBack(string message)
     {
         var lines = string.Join(Environment.NewLine, new[]
         {
             TakePutBackLine(),
             Volatile.Read(ref _leftByThisScan) is { } left ? PutBackReport.WindowLeftLines(left) : string.Empty,
         }.Where(line => line.Length > 0));
-        return lines.Length > 0
-            ? failure with { Message = failure.Message + Environment.NewLine + Environment.NewLine + lines }
-            : failure;
+        return lines.Length > 0 ? message + Environment.NewLine + Environment.NewLine + lines : message;
     }
 
     /// <summary>
@@ -689,7 +695,10 @@ public partial class ScanViewModel : ObservableObject
     /// a Move or Delete that has moved or deleted files. So the window says only
     /// that this scan did not finish, whatever ended it, and the account goes to
     /// the crash log, whose path the message names where the write succeeded. A
-    /// Re-scan gives the account in full if the cause is still there.
+    /// Re-scan gives the account in full if the cause is still there. Where the scan
+    /// failed after its put-back had run, the lines naming what it put back and what
+    /// it left in the app's own folder are under the message, as under a failed
+    /// Re-scan's.
     /// </summary>
     public string UnfinishedRefreshMessage
     {
@@ -1090,12 +1099,14 @@ public partial class ScanViewModel : ObservableObject
         {
             // The account goes to crash.log and the window names the file, in the
             // two forms DescribeDeliberateStop uses: a message naming a file that
-            // was never written sends somebody looking for it.
+            // was never written sends somebody looking for it. The lines naming what
+            // the scan put back and left go under it, as under a failed Re-scan's:
+            // the result whose lines named the files still left goes with DropResult.
             var crash = CrashLog.TryWrite(ex);
-            UnfinishedRefreshMessage = crash.Written
+            UnfinishedRefreshMessage = WithWhatWasPutBack(crash.Written
                 ? Strings.Body_RescanNotFinished_Why + Environment.NewLine + Environment.NewLine
                     + string.Format(Strings.Body_RescanNotFinished_Recorded, crash.Path)
-                : Strings.Body_RescanNotFinished_Why;
+                : Strings.Body_RescanNotFinished_Why);
             DropResult();
         }
     }

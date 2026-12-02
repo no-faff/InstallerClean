@@ -470,6 +470,76 @@ public class ScanViewModelPutBackTests
     }
 
     [Fact]
+    public async Task A_failed_scan_after_a_Move_or_Delete_names_the_files_it_left_under_its_message()
+    {
+        ScanPutsBack([], Result);
+        var vm = NewViewModel();
+        await RescanAsync(vm);
+        Assert.True(vm.HasScanned);
+
+        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                call.Arg<IProgress<ScanProgressUpdate>?>()!.Report(ScanProgressUpdate.ForPutBack(
+                    new InHandRecoveryResult([], LeftRefused: 1, LeftForALaterScan: [Hand(BatchOne, "c.msi")])));
+                return Task.FromException<ScanResult>(
+                    new LocalisedInvalidOperationException("The scan stopped.", "Nothing was removed."));
+            });
+        var refresh = Task.CompletedTask;
+        await _dispatcher.RunAsync(() => refresh = vm.RefreshAsync());
+        await refresh;
+
+        Assert.False(vm.HasScanned);
+        Assert.False(vm.HasPutBack);
+        Assert.StartsWith(Strings.Body_RescanNotFinished_Why, vm.UnfinishedRefreshMessage, StringComparison.Ordinal);
+        Assert.EndsWith(
+            Environment.NewLine + Environment.NewLine
+                + string.Format(Strings.Summary_LeftInHand_Singular, Shown(Hand(BatchOne, "c.msi"))),
+            vm.UnfinishedRefreshMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_failed_scan_after_a_Move_or_Delete_names_the_files_it_put_back_under_its_message_once()
+    {
+        ScanPutsBack([], Result);
+        var vm = NewViewModel();
+        await RescanAsync(vm);
+
+        ScanPutsBack([B], () => throw new LocalisedInvalidOperationException("The scan stopped.", "Nothing was removed."));
+        var refresh = Task.CompletedTask;
+        await _dispatcher.RunAsync(() => refresh = vm.RefreshAsync());
+        await refresh;
+
+        Assert.StartsWith(Strings.Body_RescanNotFinished_Why, vm.UnfinishedRefreshMessage, StringComparison.Ordinal);
+        Assert.EndsWith(string.Format(Strings.Summary_PutBack, "b.msp"), vm.UnfinishedRefreshMessage, StringComparison.Ordinal);
+
+        // The next scan puts nothing back, and has nothing left over to say.
+        ScanPutsBack([], Result);
+        await RescanAsync(vm);
+        Assert.False(vm.HasPutBack);
+    }
+
+    [Fact]
+    public async Task A_failed_scan_after_a_Move_or_Delete_whose_put_back_had_nothing_to_say_adds_no_line()
+    {
+        // The result on screen names c.msi as left; the failed scan's put-back then looks
+        // and finds nothing to say, so no line about c.msi stands under its message.
+        ScanReports(new InHandRecoveryResult([], LeftRefused: 1, LeftForALaterScan: [Hand(BatchOne, "c.msi")]));
+        var vm = NewViewModel();
+        await RescanAsync(vm);
+        Assert.Contains("c.msi", vm.PutBackText, StringComparison.Ordinal);
+
+        ScanPutsBack([], () => throw new LocalisedInvalidOperationException("The scan stopped.", "Nothing was removed."));
+        var refresh = Task.CompletedTask;
+        await _dispatcher.RunAsync(() => refresh = vm.RefreshAsync());
+        await refresh;
+
+        Assert.StartsWith(Strings.Body_RescanNotFinished_Why, vm.UnfinishedRefreshMessage, StringComparison.Ordinal);
+        Assert.DoesNotContain("c.msi", vm.UnfinishedRefreshMessage, StringComparison.Ordinal);
+        Assert.False(vm.HasPutBack);
+    }
+
+    [Fact]
     public async Task A_file_two_earlier_batches_each_left_is_said_once_for_each_place_it_lies()
     {
         ScanReports(new InHandRecoveryResult(
