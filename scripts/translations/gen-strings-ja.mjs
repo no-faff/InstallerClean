@@ -360,7 +360,6 @@ const MAP = {
   'Cli.MovedFiles': `{0} 個の不要な{1}を移動しました。`,
   'Cli.EventLogMoveSummary': `{0}モード：{2} 個中 {1} 個の{3}を {4} に移動、{5} を移動、{6} 個の{7}。`,
   'Cli.MutexBlocked': `Another InstallerClean process holds the single-instance lock (the app's window, another command-line run, or its uninstaller). Exit 75 (transient); safe to retry later.`,
-  'Cli.EventLogMutexBlocked': `{0}モードはスキップされました：GUI または別の CLI 実行が既に単一インスタンスミューテックスを保持しています。`,
   'Cli.EventLogBadArguments': `実行が中止されました：認識できない、または不正な引数'{0}'。アクションは実行されていません。`,
   'Cli.EventLogNoArguments': `実行が中止されました：引数が指定されていません。アクションは実行されていません。`,
   'Cli.EventLogValidationFailed': `{0}モードが失敗しました：{1}`,
@@ -744,6 +743,9 @@ const STRIPPED = new Set([
   'Cli.EventLogUpdateInUseAfterWait',
   'Cli.EventLogUpdateSetupExitCode',
   'Cli.EventLogUpdateSetupNotInPlace',
+  // The entry for a Move or Delete turned away by the single-instance mutex, whose English no
+  // longer says what coolvitto's Japanese for it says, by the header's rule.
+  'Cli.EventLogMutexBlocked',
 ]);
 let stripped = 0;
 text = text.replace(/[^\S\n]*<data name="(Cli\.[^"]*)"[\s\S]*?<\/data>\n?/g,
