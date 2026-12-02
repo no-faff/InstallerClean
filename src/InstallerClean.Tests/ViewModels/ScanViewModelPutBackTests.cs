@@ -299,6 +299,46 @@ public class ScanViewModelPutBackTests
     }
 
     [Fact]
+    public async Task A_second_cancelled_scan_with_no_result_on_screen_shows_its_own_lines_and_none_of_the_first_cancels()
+    {
+        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                call.Arg<IProgress<ScanProgressUpdate>?>()!.Report(ScanProgressUpdate.ForPutBack(
+                    new InHandRecoveryResult([], LeftNameTaken: 1, LeftForALaterScan: [Hand(BatchOne, "c.msi")])));
+                return Task.FromException<ScanResult>(new OperationCanceledException());
+            });
+        var vm = NewViewModel();
+        await RescanAsync(vm);
+        Assert.Equal(string.Format(Strings.Summary_LeftInHand_Singular, Shown(Hand(BatchOne, "c.msi"))), vm.PutBackText);
+
+        // The file has gone back since, put back by another run, and this scan, cancelled too,
+        // has nothing to say.
+        ScanPutsBack([], () => throw new OperationCanceledException());
+        await RescanAsync(vm);
+
+        Assert.False(vm.HasScanned);
+        Assert.True(vm.LastScanWasCancelled);
+        Assert.Empty(vm.CancelledScanLines);
+        Assert.False(vm.HasPutBack);
+    }
+
+    [Fact]
+    public async Task A_second_cancelled_scan_with_no_result_on_screen_names_only_what_it_put_back()
+    {
+        ScanPutsBack([A], () => throw new OperationCanceledException());
+        var vm = NewViewModel();
+        await RescanAsync(vm);
+        Assert.Equal(string.Format(Strings.Summary_PutBack, "a.msi"), vm.PutBackText);
+
+        ScanPutsBack([B], () => throw new OperationCanceledException());
+        await RescanAsync(vm);
+
+        Assert.Equal(string.Format(Strings.Summary_PutBack, "b.msp"), vm.CancelledScanLines);
+        Assert.Equal(string.Format(Strings.Summary_PutBack, "b.msp"), vm.PutBackText);
+    }
+
+    [Fact]
     public async Task Files_a_scan_left_are_named_under_the_files_it_put_back()
     {
         ScanReports(new InHandRecoveryResult([A], LeftNameTaken: 1, LeftRefused: 1, LeftForALaterScan: [Hand(BatchOne, "c.msi"), Hand(BatchOne, "d.msi")]));

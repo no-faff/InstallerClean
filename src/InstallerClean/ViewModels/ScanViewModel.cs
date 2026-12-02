@@ -369,11 +369,12 @@ public partial class ScanViewModel : ObservableObject
     /// own to name them with.
     ///
     /// WHERE A RESULT IS STILL ON SCREEN, a cancelled Re-scan's, its own lines stay and the
-    /// line naming the files put back is added under them: the files left and the wait for
-    /// the turn those lines name are the result's. WHERE NONE IS, the lines are the
-    /// cancelled scan's own, the files put back, the files it left in the app's own folder
-    /// and its wait for its turn running out, as a result would show them. Where there is
-    /// nothing to add, the line is left as it was.
+    /// line naming the files put back is added under them, where it put any back: the files
+    /// left and the wait for the turn those lines name are the result's. WHERE NONE IS, the
+    /// lines are the cancelled scan's own, the files put back, the files it left in the app's
+    /// own folder and its wait for its turn running out, as a result would show them, and
+    /// none where it has none: an earlier cancel's lines never stand for this one, the files
+    /// they name as left having perhaps gone back since.
     /// </summary>
     private void SayWhatTheCancelledScanPutBack()
     {
@@ -391,7 +392,7 @@ public partial class ScanViewModel : ObservableObject
             putBack,
             left is null ? string.Empty : PutBackReport.WindowLeftLines(left),
             left is null ? string.Empty : PutBackReport.WindowNoTurnLine(left));
-        if (_cancelLines.Length > 0) PutBackText = _cancelLines;
+        PutBackText = _cancelLines;
     }
 
     /// <summary>The lines among <paramref name="lines"/> that say anything, one under another.</summary>
