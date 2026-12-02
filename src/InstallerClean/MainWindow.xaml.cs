@@ -199,13 +199,14 @@ public partial class MainWindow : Window
 
             // A failed startup scan opens the window with the tailored error in the
             // intro instead of exiting. A newly shown window speaks only its title
-            // and the focused Re-scan button, so announce the diagnosis too. Two
-            // of the diagnoses name the installer cache folder and the announcer
+            // and the focused Re-scan button, so announce the failure's title, which
+            // the intro draws as its lead line, and the diagnosis under it.
+            // Two of the diagnoses name the installer cache folder and the announcer
             // takes them unbound: it is never drawn, so it has no break to protect
             // and a word joiner there would only ever reach a speech engine. The
             // same split TranslateExtension makes for an automation property.
             if (!_vm.Scan.HasScanned && _vm.Scan.HasScanError)
-                Announce(_vm.Scan.LastScanError);
+                Announce(DisplayHelpers.SpokenSentences(_vm.IntroLead, _vm.Scan.LastScanError));
         }
     }
 
@@ -439,11 +440,14 @@ public partial class MainWindow : Window
     private void AnnounceUnfinishedRefresh()
     {
         if (!_vm.Scan.HasUnfinishedRefresh) return;
-        // The window draws "Scan cancelled." under the message where the scan was cancelled.
+        // Read in the order the window draws them: the intro's lead line, which nothing else
+        // reads out, the message under it, and "Scan cancelled." under that where the scan
+        // was cancelled.
         if (_vm.Scan.LastScanWasCancelled)
-            AnnounceWithTheCancelledScansLines(_vm.Scan.UnfinishedRefreshMessage, Strings.Status_ScanCancelled);
+            AnnounceWithTheCancelledScansLines(
+                _vm.IntroLead, _vm.Scan.UnfinishedRefreshMessage, Strings.Status_ScanCancelled);
         else
-            Announce(_vm.Scan.UnfinishedRefreshMessage);
+            Announce(DisplayHelpers.SpokenSentences(_vm.IntroLead, _vm.Scan.UnfinishedRefreshMessage));
     }
 
     /// <summary>
