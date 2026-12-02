@@ -845,8 +845,8 @@ public partial class ScanViewModel : ObservableObject
     {
         // The two messages stay until this scan has an outcome of its own. A
         // cancel leaves the window as it was before the click, whichever state
-        // that was, but for the line naming what the cancelled scan put back
-        // (SayWhatTheCancelledScanPutBack).
+        // that was, but for the lines naming what the cancelled scan put back
+        // and left (SayWhatTheCancelledScanPutBack).
         LastScanWasCancelled = false;
         _cancelLines = string.Empty;
         _statusWait.Forget();

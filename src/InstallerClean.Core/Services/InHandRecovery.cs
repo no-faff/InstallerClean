@@ -100,8 +100,9 @@ public sealed record InHandRecoveryResult(
     public IReadOnlyList<string> LeftForALaterScan { get; init; } = LeftForALaterScan ?? Array.Empty<string>();
 
     /// <summary>
-    /// Whether the scan put back or left any file, or its wait for its turn ran out, which its
-    /// host is then told (<see cref="Models.ScanProgressUpdate.PutBack"/>).
+    /// Whether the scan put back or left any file, or its wait for its turn ran out. A put-back
+    /// cancelled part way is told to its host only where this is true; one that ran to its end
+    /// is told whatever it came to (<see cref="Models.ScanProgressUpdate.PutBack"/>).
     /// </summary>
     public bool SaysAnything => PutBack.Count > 0 || LeftForALaterScan.Count > 0 || NoTurn;
 }

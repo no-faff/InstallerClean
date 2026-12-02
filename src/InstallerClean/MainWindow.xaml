@@ -356,7 +356,8 @@
                     </TextBlock>
                     <!-- "Scan cancelled.", shown only in the not-yet-scanned
                          state. No LiveSetting: the code-behind reads it out
-                         through ScanResultAnnouncer as the window opens. -->
+                         through ScanResultAnnouncer as the scan's cancel shows,
+                         under the intro's lines above it. -->
                     <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Text.Body}"
                                FontSize="{DynamicResource Type.Body}" Margin="{StaticResource GapBottom.Sm}"
                                Text="{Binding IntroNotice}">
