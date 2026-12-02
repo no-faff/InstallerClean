@@ -195,10 +195,7 @@ public partial class MainWindow : Window
             // was never up inside its lifetime. Say why the window is empty, and
             // then what the cancelled scan put back and left, where it did either.
             if (!_vm.Scan.HasScanned && _vm.Scan.LastScanWasCancelled)
-            {
-                Announce(Strings.Status_ScanCancelled);
-                if (_vm.Scan.CancelledScanSaidPutBack) AnnounceLiveRegions(PutBackText);
-            }
+                AnnounceWithTheCancelledScansLines(Strings.Status_ScanCancelled);
 
             // A failed startup scan opens the window with the tailored error in the
             // intro instead of exiting. A newly shown window speaks only its title
@@ -442,9 +439,22 @@ public partial class MainWindow : Window
     private void AnnounceUnfinishedRefresh()
     {
         if (!_vm.Scan.HasUnfinishedRefresh) return;
-        Announce(_vm.Scan.UnfinishedRefreshMessage);
-        if (_vm.Scan.CancelledScanSaidPutBack) AnnounceLiveRegions(PutBackText);
+        // The window draws "Scan cancelled." under the message where the scan was cancelled.
+        if (_vm.Scan.LastScanWasCancelled)
+            AnnounceWithTheCancelledScansLines(_vm.Scan.UnfinishedRefreshMessage, Strings.Status_ScanCancelled);
+        else
+            Announce(_vm.Scan.UnfinishedRefreshMessage);
     }
+
+    /// <summary>
+    /// Reads out <paramref name="first"/> and then the lines the last scan's cancel put up or
+    /// added (<see cref="ScanViewModel.CancelledScanLines"/>), in one call on the announcer:
+    /// a second call straight after would replace the first's words before they are read.
+    /// </summary>
+    private void AnnounceWithTheCancelledScansLines(params string[] first) =>
+        Announce(DisplayHelpers.SpokenSentences(first
+            .Concat(_vm.Scan.CancelledScanLines.Split(new[] { Environment.NewLine }, StringSplitOptions.RemoveEmptyEntries))
+            .ToArray()));
 
     /// <summary>
     /// Puts <paramref name="line"/> on the invisible announcer and reads it out, in one
@@ -893,13 +903,11 @@ public partial class MainWindow : Window
             // card's line as the card goes, so it is read on the persistent
             // announcer instead, after the focus move above. Only on a user
             // cancel, and not when an all-clear overlay will speak its own
-            // outcome. The line naming what the cancelled scan put back and left
-            // follows it, where the cancel put one up.
+            // outcome. The lines the cancel put up follow it, where it put any up:
+            // over a result still on screen, only the line it added under the
+            // result's own.
             if (_vm.Scan.LastScanWasCancelled && !_vm.Completion.IsComplete)
-            {
-                Announce(Strings.Status_ScanCancelled);
-                if (_vm.Scan.CancelledScanSaidPutBack) AnnounceLiveRegions(PutBackText);
-            }
+                AnnounceWithTheCancelledScansLines(Strings.Status_ScanCancelled);
         }
 
         // THE PENDING-REBOOT WARNING AND THE WARNING FOR FILES MISSING FROM DISK ARE

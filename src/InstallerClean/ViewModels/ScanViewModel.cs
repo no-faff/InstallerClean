@@ -379,27 +379,36 @@ public partial class ScanViewModel : ObservableObject
     {
         var putBack = TakePutBackLine();
         var left = Volatile.Read(ref _leftByThisScan);
-        var lines = string.Join(Environment.NewLine, (HasScanned
-            ? new[] { putBack.Length > 0 ? PutBackText : string.Empty, putBack }
-            : new[]
-            {
-                putBack,
-                left is null ? string.Empty : PutBackReport.WindowLeftLines(left),
-                left is null ? string.Empty : PutBackReport.WindowNoTurnLine(left),
-            }).Where(line => line.Length > 0));
-        _cancelSaidPutBack = lines.Length > 0;
-        if (_cancelSaidPutBack) PutBackText = lines;
+        if (HasScanned)
+        {
+            _cancelLines = putBack;
+            if (putBack.Length > 0)
+                PutBackText = JoinLines(PutBackText, putBack);
+            return;
+        }
+
+        _cancelLines = JoinLines(
+            putBack,
+            left is null ? string.Empty : PutBackReport.WindowLeftLines(left),
+            left is null ? string.Empty : PutBackReport.WindowNoTurnLine(left));
+        if (_cancelLines.Length > 0) PutBackText = _cancelLines;
     }
 
-    private bool _cancelSaidPutBack;
+    /// <summary>The lines among <paramref name="lines"/> that say anything, one under another.</summary>
+    private static string JoinLines(params string[] lines)
+        => string.Join(Environment.NewLine, lines.Where(line => line.Length > 0));
+
+    /// <summary>What <see cref="CancelledScanLines"/> answers while the last scan is reported cancelled.</summary>
+    private string _cancelLines = string.Empty;
 
     /// <summary>
-    /// Whether the last scan was cancelled and its cancel put lines in <see cref="PutBackText"/>
-    /// (<see cref="SayWhatTheCancelledScanPutBack"/>), for the window to read them out after
-    /// saying the scan was cancelled. False once no scan is reported cancelled, and once the
+    /// The lines the last scan's cancel put in <see cref="PutBackText"/>, or added under the
+    /// lines of the result on screen (<see cref="SayWhatTheCancelledScanPutBack"/>), for the
+    /// window to read out after saying the scan was cancelled: what the cancel says, and not
+    /// the result's own lines again. Empty once no scan is reported cancelled, and once the
     /// lines have gone with a dropped result.
     /// </summary>
-    public bool CancelledScanSaidPutBack => LastScanWasCancelled && _cancelSaidPutBack;
+    public string CancelledScanLines => LastScanWasCancelled ? _cancelLines : string.Empty;
 
     /// <summary>
     /// Passes a scan's progress on to <paramref name="inner"/>, all but its report of
@@ -714,7 +723,7 @@ public partial class ScanViewModel : ObservableObject
         SourcesGivenUpText = string.Empty;
         ScanSignalText = string.Empty;
         PutBackText = string.Empty;
-        _cancelSaidPutBack = false;
+        _cancelLines = string.Empty;
         PendingRebootResult = null;
         HasScanned = false;
     }
@@ -831,7 +840,7 @@ public partial class ScanViewModel : ObservableObject
         // that was, but for the line naming what the cancelled scan put back
         // (SayWhatTheCancelledScanPutBack).
         LastScanWasCancelled = false;
-        _cancelSaidPutBack = false;
+        _cancelLines = string.Empty;
         _statusWait.Forget();
         ScanProgress = Strings.Status_StartingScan;
         ScanTicker = string.Empty;
@@ -976,7 +985,7 @@ public partial class ScanViewModel : ObservableObject
     public async Task ScanWithProgressAsync(IProgress<ScanProgressUpdate>? progress, CancellationToken cancellationToken = default)
     {
         LastScanWasCancelled = false;
-        _cancelSaidPutBack = false;
+        _cancelLines = string.Empty;
         LastScanError = string.Empty;
         UnfinishedRefreshMessage = string.Empty;
         var sw = Stopwatch.StartNew();
@@ -1049,7 +1058,7 @@ public partial class ScanViewModel : ObservableObject
         CancellationToken cancellationToken = default, IProgress<ScanProgressUpdate>? progress = null)
     {
         LastScanWasCancelled = false;
-        _cancelSaidPutBack = false;
+        _cancelLines = string.Empty;
         LastScanError = string.Empty;
         UnfinishedRefreshMessage = string.Empty;
         try

@@ -173,14 +173,14 @@ public class ScanViewModelPutBackTests
         var vm = NewViewModel();
         await RescanAsync(vm);
         Assert.True(vm.LastScanWasCancelled);
-        Assert.True(vm.CancelledScanSaidPutBack);
+        Assert.Equal(string.Format(Strings.Summary_PutBack, "a.msi"), vm.CancelledScanLines);
         Assert.Equal(string.Format(Strings.Summary_PutBack, "a.msi"), vm.PutBackText);
 
         // This scan found nothing left to put back: the first one's file was named already.
         ScanPutsBack([], Result);
         await RescanAsync(vm);
 
-        Assert.False(vm.CancelledScanSaidPutBack);
+        Assert.Empty(vm.CancelledScanLines);
         Assert.False(vm.HasPutBack);
     }
 
@@ -197,7 +197,7 @@ public class ScanViewModelPutBackTests
         await RescanAsync(vm);
 
         Assert.True(vm.LastScanWasCancelled);
-        Assert.False(vm.CancelledScanSaidPutBack);
+        Assert.Empty(vm.CancelledScanLines);
         Assert.Equal(line, vm.PutBackText);
     }
 
@@ -213,7 +213,7 @@ public class ScanViewModelPutBackTests
 
         Assert.False(vm.HasScanned);
         Assert.True(vm.LastScanWasCancelled);
-        Assert.True(vm.CancelledScanSaidPutBack);
+        Assert.Equal(string.Format(Strings.Summary_PutBack, "a.msi"), vm.CancelledScanLines);
         Assert.Equal(string.Format(Strings.Summary_PutBack, "a.msi"), vm.PutBackText);
     }
 
@@ -232,12 +232,12 @@ public class ScanViewModelPutBackTests
 
         Assert.False(vm.HasScanned);
         Assert.True(vm.LastScanWasCancelled);
-        Assert.True(vm.CancelledScanSaidPutBack);
+        Assert.Equal(string.Format(Strings.Summary_PutBack, "b.msp"), vm.CancelledScanLines);
         Assert.Equal(string.Format(Strings.Summary_PutBack, "b.msp"), vm.PutBackText);
     }
 
     [Fact]
-    public async Task A_cancelled_Re_scan_over_a_result_adds_the_files_it_put_back_under_the_results_own_lines()
+    public async Task A_cancelled_Re_scan_over_a_result_adds_the_files_it_put_back_under_the_results_own_lines_and_its_cancel_says_only_that_line()
     {
         ScanReports(new InHandRecoveryResult([], LeftNameTaken: 1, LeftForALaterScan: [Hand(BatchOne, "c.msi")]));
         var vm = NewViewModel();
@@ -249,10 +249,10 @@ public class ScanViewModelPutBackTests
         await RescanAsync(vm);
 
         Assert.True(vm.HasScanned);
-        Assert.True(vm.CancelledScanSaidPutBack);
         Assert.Equal(
             string.Join(Environment.NewLine, resultsLines, string.Format(Strings.Summary_PutBack, "b.msp")),
             vm.PutBackText);
+        Assert.Equal(string.Format(Strings.Summary_PutBack, "b.msp"), vm.CancelledScanLines);
     }
 
     [Fact]
@@ -271,8 +271,31 @@ public class ScanViewModelPutBackTests
         await _dispatcher.RunAsync(() => scan = vm.ScanWithProgressAsync(null));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => scan);
 
-        Assert.True(vm.CancelledScanSaidPutBack);
+        Assert.Equal(Strings.Summary_PutBackNoTurn, vm.CancelledScanLines);
         Assert.Equal(Strings.Summary_PutBackNoTurn, vm.PutBackText);
+    }
+
+    [Fact]
+    public async Task A_cancelled_start_up_scans_lines_are_the_files_it_put_back_and_the_files_it_left_one_under_the_other()
+    {
+        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                call.Arg<IProgress<ScanProgressUpdate>?>()!.Report(ScanProgressUpdate.ForPutBack(
+                    new InHandRecoveryResult([A], LeftNameTaken: 1, LeftForALaterScan: [Hand(BatchOne, "c.msi")])));
+                return Task.FromException<ScanResult>(new OperationCanceledException());
+            });
+        var vm = NewViewModel();
+        var scan = Task.CompletedTask;
+
+        await _dispatcher.RunAsync(() => scan = vm.ScanWithProgressAsync(null));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => scan);
+
+        var lines = string.Join(Environment.NewLine,
+            string.Format(Strings.Summary_PutBack, "a.msi"),
+            string.Format(Strings.Summary_LeftInHand_Singular, Shown(Hand(BatchOne, "c.msi"))));
+        Assert.Equal(lines, vm.CancelledScanLines);
+        Assert.Equal(lines, vm.PutBackText);
     }
 
     [Fact]
@@ -329,6 +352,7 @@ public class ScanViewModelPutBackTests
         var vm = NewViewModel();
         await RescanAsync(vm);
         Assert.Equal(string.Format(Strings.Summary_LeftInHand_Singular, Shown(Hand(BatchOne, "c.msi"))), vm.PutBackText);
+        Assert.Equal(vm.PutBackText, vm.CancelledScanLines);
 
         ScanPutsBack([], Result);
         await RescanAsync(vm);
