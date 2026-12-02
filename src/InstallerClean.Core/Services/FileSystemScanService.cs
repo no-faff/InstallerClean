@@ -234,8 +234,10 @@ public sealed class FileSystemScanService : IFileSystemScanService
 
         // Said to the host now and not left to the result: a scan that stops or is
         // cancelled further down returns none, and the files are back all the same. It is
-        // said before the wait, which a cancel ends, and also where files were only left.
-        if (putBack.SaysAnything) progress?.Report(ScanProgressUpdate.ForPutBack(putBack));
+        // said before the wait, which a cancel ends, where files were only left, and where
+        // the put-back found nothing to say, so that the host knows the files an earlier
+        // scan named as left were looked for.
+        if (_recovery is not null) progress?.Report(ScanProgressUpdate.ForPutBack(putBack));
 
         if (putBack.PutBack.Count > 0)
         {

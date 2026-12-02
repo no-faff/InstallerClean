@@ -996,7 +996,7 @@ public class FileSystemScanServiceAgeCheckTests
     }
 
     [Fact]
-    public async Task A_scan_whose_recovery_named_no_file_reports_nothing_whatever_it_counted()
+    public async Task A_scan_whose_recovery_named_no_file_tells_its_host_it_ran_with_nothing_to_say_whatever_it_counted()
     {
         // The app's own empty probe file, refused, is counted and named nowhere.
         var times = new ScriptedFileTimes();
@@ -1007,8 +1007,23 @@ public class FileSystemScanServiceAgeCheckTests
             recovery: new ScriptedRecovery(new InHandRecoveryResult([], LeftRefused: 1), new FixedClock(Now)),
             progress: progress);
 
-        Assert.DoesNotContain(progress.Updates, u => u.PutBack is not null);
+        var reported = Assert.Single(progress.Updates, u => u.PutBack is not null).PutBack!;
+        Assert.False(reported.SaysAnything);
+        Assert.Empty(InstallerClean.Helpers.PutBackReport.CommandLines(reported));
         Assert.Equal(1, result.PutBack.LeftRefused);
+    }
+
+    [Fact]
+    public async Task A_scan_whose_put_back_found_nothing_tells_its_host_so_before_anything_else()
+    {
+        var times = new ScriptedFileTimes();
+        times.Reads($@"{Folder}\old.msi", Old, Old, Old);
+        var progress = new RecordedProgress();
+
+        await Scan(new[] { $@"{Folder}\old.msi" }, times,
+            recovery: new ScriptedRecovery(InHandRecoveryResult.None, new FixedClock(Now)), progress: progress);
+
+        Assert.Same(InHandRecoveryResult.None, progress.Updates[0].PutBack);
     }
 
     [Fact]

@@ -40,16 +40,23 @@ public class ScanViewModelPutBackTests
     private static ScanResult Result() => new(
         [new OrphanedFile(A, 4096, false, false, false, "unclaimed")], [], 0);
 
-    /// <summary>The next scan reports <paramref name="putBack"/> as put back, where any is given, and then ends as <paramref name="ending"/> says.</summary>
+    /// <summary>
+    /// The next scan's put-back runs and reports <paramref name="putBack"/> as put back, and
+    /// nothing else, and the scan then ends as <paramref name="ending"/> says.
+    /// </summary>
     private void ScanPutsBack(string[] putBack, Func<ScanResult> ending) =>
         _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
             .Returns(call =>
             {
-                if (putBack.Length > 0)
-                    call.Arg<IProgress<ScanProgressUpdate>?>()!.Report(
-                        ScanProgressUpdate.ForPutBack(new InHandRecoveryResult(putBack)));
+                call.Arg<IProgress<ScanProgressUpdate>?>()!.Report(
+                    ScanProgressUpdate.ForPutBack(new InHandRecoveryResult(putBack)));
                 return Task.FromResult(ending());
             });
+
+    /// <summary>The next scan is cancelled before its put-back has reported anything.</summary>
+    private void ScanCancelledBeforeItsPutBackReports() =>
+        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<ScanResult>(new OperationCanceledException()));
 
     /// <summary>The next scan reports <paramref name="recovery"/> and then returns a result.</summary>
     private void ScanReports(InHandRecoveryResult recovery) =>
@@ -312,8 +319,8 @@ public class ScanViewModelPutBackTests
         await RescanAsync(vm);
         Assert.Equal(string.Format(Strings.Summary_LeftInHand_Singular, Shown(Hand(BatchOne, "c.msi"))), vm.PutBackText);
 
-        // The file has gone back since, put back by another run, and this scan, cancelled too,
-        // has nothing to say.
+        // The file has gone back since, put back by another run, and this scan's put-back,
+        // cancelled after it ran, found nothing to say.
         ScanPutsBack([], () => throw new OperationCanceledException());
         await RescanAsync(vm);
 
@@ -321,6 +328,30 @@ public class ScanViewModelPutBackTests
         Assert.True(vm.LastScanWasCancelled);
         Assert.Empty(vm.CancelledScanLines);
         Assert.False(vm.HasPutBack);
+    }
+
+    [Fact]
+    public async Task A_second_cancelled_scan_whose_put_back_never_reported_leaves_the_first_cancels_lines()
+    {
+        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                call.Arg<IProgress<ScanProgressUpdate>?>()!.Report(ScanProgressUpdate.ForPutBack(
+                    new InHandRecoveryResult([], LeftNameTaken: 1, LeftForALaterScan: [Hand(BatchOne, "c.msi")])));
+                return Task.FromException<ScanResult>(new OperationCanceledException());
+            });
+        var vm = NewViewModel();
+        await RescanAsync(vm);
+        var lines = vm.PutBackText;
+        Assert.Equal(string.Format(Strings.Summary_LeftInHand_Singular, Shown(Hand(BatchOne, "c.msi"))), lines);
+
+        // Cancelled before its put-back looked for c.msi: what the first cancel said of it stands.
+        ScanCancelledBeforeItsPutBackReports();
+        await RescanAsync(vm);
+
+        Assert.True(vm.LastScanWasCancelled);
+        Assert.Empty(vm.CancelledScanLines);
+        Assert.Equal(lines, vm.PutBackText);
     }
 
     [Fact]

@@ -44,12 +44,16 @@ namespace InstallerClean.Models;
 /// the pair and nothing for the second; the waits on source folders it does not print.
 ///
 /// <see cref="PutBack"/> marks the fourth kind, of which a scan reports at most one, and
-/// before any other update: the scan has put back into the Installer folder files an
-/// earlier Move or Delete had left in the app's own folder there, or left such files where
-/// they lie, or both, or waited out another put-back's turn and put nothing back
-/// (<see cref="Services.IInHandRecovery"/>). It is neither a milestone nor a line of the
-/// ticker and carries no message. A host tells the person from it and not from the scan's
-/// result, so that a scan which then fails or is cancelled has still said what it did.
+/// before any other update: what the scan's put-back came to
+/// (<see cref="Services.IInHandRecovery"/>). It has put back into the Installer folder files
+/// an earlier Move or Delete had left in the app's own folder there, or left such files where
+/// they lie, or both, or waited out another put-back's turn and put nothing back, or found
+/// nothing to say at all. A put-back cancelled part way reports what it had reached where it
+/// reached anything, and one cancelled before then reports nothing, so a host can tell a
+/// put-back that looked and found nothing from one that never got as far as looking. It is
+/// neither a milestone nor a line of the ticker and carries no message. A host tells the
+/// person from it and not from the scan's result, so that a scan which then fails or is
+/// cancelled has still said what it did.
 /// </summary>
 public sealed record ScanProgressUpdate(
     string Message,

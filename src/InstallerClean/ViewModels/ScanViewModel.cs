@@ -318,15 +318,15 @@ public partial class ScanViewModel : ObservableObject
 
     /// <summary>
     /// What the scan running now left where it lies, from its report before anything else
-    /// (<see cref="ScanProgressUpdate.PutBack"/>). Null until it reports; a scan that left
-    /// nothing, and whose wait for its turn did not run out, reports nothing about it.
+    /// (<see cref="ScanProgressUpdate.PutBack"/>). Null until it reports, which it does once
+    /// its put-back has run, with nothing in it where the put-back found nothing to say.
     /// </summary>
     private InHandRecoveryResult? _leftByThisScan;
 
     /// <summary>
     /// What the last scan put back and left in the app's own folder, as it reported it, or
-    /// null where it reported nothing: it put back and left nothing, or ended before its
-    /// put-back. A scan whose wait for its turn ran out (<see cref="IPutBackTurn"/>) reports a
+    /// null where it reported nothing: it ended before its put-back had reached anything.
+    /// A scan whose wait for its turn ran out (<see cref="IPutBackTurn"/>) reports a
     /// result saying so (<see cref="InHandRecoveryResult.NoTurn"/>) with no file in it.
     /// A file the scan found in use in the folder of a running batch is in neither. Set to null as each scan
     /// begins, so it is the scan's own whatever that scan then came to.
@@ -374,7 +374,8 @@ public partial class ScanViewModel : ObservableObject
     /// lines are the cancelled scan's own, the files put back, the files it left in the app's
     /// own folder and its wait for its turn running out, as a result would show them, and
     /// none where it has none: an earlier cancel's lines never stand for this one, the files
-    /// they name as left having perhaps gone back since.
+    /// they name as left having perhaps gone back since. A scan cancelled before its put-back
+    /// reported has not looked for those files, and the earlier lines stay.
     /// </summary>
     private void SayWhatTheCancelledScanPutBack()
     {
@@ -392,7 +393,7 @@ public partial class ScanViewModel : ObservableObject
             putBack,
             left is null ? string.Empty : PutBackReport.WindowLeftLines(left),
             left is null ? string.Empty : PutBackReport.WindowNoTurnLine(left));
-        PutBackText = _cancelLines;
+        if (left is not null || _cancelLines.Length > 0) PutBackText = _cancelLines;
     }
 
     /// <summary>The lines among <paramref name="lines"/> that say anything, one under another.</summary>
