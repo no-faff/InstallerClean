@@ -716,8 +716,10 @@ internal static class DetailWindowSizing
 
     /// <summary>
     /// The size of the work area of the monitor <paramref name="reference"/> is on, in
-    /// device-independent units, through <see cref="WorkAreaInDeviceIndependentUnits"/>; the
-    /// primary monitor's where the reference is null or has no handle yet.
+    /// device-independent units, through <see cref="WorkAreaInDeviceIndependentUnits"/>. The
+    /// primary monitor's, as SystemParameters.WorkArea gives it, where the reference is null
+    /// or has no handle yet, or where Windows names no monitor for it or gives no account of
+    /// that monitor.
     ///
     /// THE MONITOR'S OWN SCALE AND THE ONE WPF HOLDS FOR THE WINDOW EACH CONVERT IT, AND THE
     /// SMALLER ANSWER IS TAKEN. WPF takes a window's scale from its handle as it makes it, on

@@ -298,7 +298,7 @@ public partial class ScanViewModel : ObservableObject
     /// THE FILES PUT BACK ARE SHOWN WITH THE FIRST RESULT AFTER THEY WENT BACK, which is the
     /// result of the scan that put them back. A scan that is cancelled shows them here as it
     /// ends (<see cref="SayWhatTheCancelledScanPutBack"/>), and a scan that fails says them
-    /// in its message (<see cref="WithWhatWasPutBack"/>). Either way they are said once.
+    /// in its message (<see cref="WithWhatWasPutBack(string)"/>). Either way they are said once.
     /// THE FILES LEFT ARE THOSE THE SCAN OF THE RESULT LEFT, or, with no result on screen,
     /// the cancelled scan's: every scan whose put-back runs finds them again, so each says
     /// them for itself. A cancelled scan whose put-back never reported has not looked for
