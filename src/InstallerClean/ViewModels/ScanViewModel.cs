@@ -300,7 +300,9 @@ public partial class ScanViewModel : ObservableObject
     /// ends (<see cref="SayWhatTheCancelledScanPutBack"/>), and a scan that fails says them
     /// in its message (<see cref="WithWhatWasPutBack"/>). Either way they are said once.
     /// THE FILES LEFT ARE THOSE THE SCAN OF THE RESULT LEFT, or, with no result on screen,
-    /// the cancelled scan's: every scan finds them again, so each says them for itself.
+    /// the cancelled scan's: every scan whose put-back runs finds them again, so each says
+    /// them for itself. A cancelled scan whose put-back never reported has not looked for
+    /// them, and the lines before it stand.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPutBack))]
@@ -325,7 +327,8 @@ public partial class ScanViewModel : ObservableObject
 
     /// <summary>
     /// What the last scan put back and left in the app's own folder, as it reported it, or
-    /// null where it reported nothing: it ended before its put-back had reached anything.
+    /// null where it reported nothing: it ended before its put-back had reached anything, or
+    /// its scan service has no put-back.
     /// A scan whose wait for its turn ran out (<see cref="IPutBackTurn"/>) reports a
     /// result saying so (<see cref="InHandRecoveryResult.NoTurn"/>) with no file in it.
     /// A file the scan found in use in the folder of a running batch is in neither. Set to null as each scan
@@ -389,11 +392,13 @@ public partial class ScanViewModel : ObservableObject
             return;
         }
 
-        _cancelLines = JoinLines(
+        var lines = JoinLines(
             putBack,
             left is null ? string.Empty : PutBackReport.WindowLeftLines(left),
             left is null ? string.Empty : PutBackReport.WindowNoTurnLine(left));
-        if (left is not null || _cancelLines.Length > 0) PutBackText = _cancelLines;
+        if (left is not null || lines.Length > 0) PutBackText = lines;
+        // The lines on screen under "Scan cancelled.", the earlier ones where they stand.
+        _cancelLines = PutBackText;
     }
 
     /// <summary>The lines among <paramref name="lines"/> that say anything, one under another.</summary>
@@ -404,11 +409,12 @@ public partial class ScanViewModel : ObservableObject
     private string _cancelLines = string.Empty;
 
     /// <summary>
-    /// The lines the last scan's cancel put in <see cref="PutBackText"/>, or added under the
-    /// lines of the result on screen (<see cref="SayWhatTheCancelledScanPutBack"/>), for the
-    /// window to read out after saying the scan was cancelled: what the cancel says, and not
-    /// the result's own lines again. Empty once no scan is reported cancelled, and once the
-    /// lines have gone with a dropped result.
+    /// The lines in <see cref="PutBackText"/> under "Scan cancelled." as the last scan's cancel
+    /// left them (<see cref="SayWhatTheCancelledScanPutBack"/>), for the window to read out
+    /// after saying the scan was cancelled. With a result on screen, only the line the cancel
+    /// added under the result's own, which are not read again; with none, every line there,
+    /// an earlier cancel's included where they stand. Empty once no scan is reported
+    /// cancelled, and once the lines have gone with a dropped result.
     /// </summary>
     public string CancelledScanLines => LastScanWasCancelled ? _cancelLines : string.Empty;
 

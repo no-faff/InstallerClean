@@ -331,7 +331,7 @@ public class ScanViewModelPutBackTests
     }
 
     [Fact]
-    public async Task A_second_cancelled_scan_whose_put_back_never_reported_leaves_the_first_cancels_lines()
+    public async Task A_second_cancelled_scan_whose_put_back_never_reported_leaves_the_first_cancels_lines_and_reads_them()
     {
         _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
             .Returns(call =>
@@ -345,13 +345,14 @@ public class ScanViewModelPutBackTests
         var lines = vm.PutBackText;
         Assert.Equal(string.Format(Strings.Summary_LeftInHand_Singular, Shown(Hand(BatchOne, "c.msi"))), lines);
 
-        // Cancelled before its put-back looked for c.msi: what the first cancel said of it stands.
+        // Cancelled before its put-back looked for c.msi: what the first cancel said of it
+        // stands, and is read out under "Scan cancelled." as it is drawn.
         ScanCancelledBeforeItsPutBackReports();
         await RescanAsync(vm);
 
         Assert.True(vm.LastScanWasCancelled);
-        Assert.Empty(vm.CancelledScanLines);
         Assert.Equal(lines, vm.PutBackText);
+        Assert.Equal(lines, vm.CancelledScanLines);
     }
 
     [Fact]

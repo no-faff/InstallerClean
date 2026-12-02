@@ -549,7 +549,8 @@
                      A footnote in the form of the lines beside it: the files put back are
                      shown with the first result after they went back, or as a cancelled
                      scan ends, and the files left by each result, or that cancelled scan,
-                     for itself. Shown with or without a result. The text goes through the converter
+                     for itself, a cancel whose put-back never reported leaving the lines
+                     before it. Shown with or without a result. The text goes through the converter
                      so the folder's path cannot wrap part-way, and the screen-reader name
                      is the line as composed. The code-behind raises it after the scan's
                      headline. -->
