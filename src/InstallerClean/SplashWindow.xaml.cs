@@ -73,7 +73,7 @@ public partial class SplashWindow : Window
 
         // The window grows down from a fixed top-left when a live text-size change
         // enlarges its text, so each change of its size brings it back inside the
-        // work area. NoResize means SizeChanged never fires for a user drag-resize.
+        // work area. NoResize means no size change comes from a user drag-resize.
         this.NudgeIntoWorkAreaWhenResized();
 
         this.SuppressFocusVisualOnDeactivation();

@@ -5,7 +5,8 @@ namespace InstallerClean.Interop.Native;
 /// <summary>
 /// P/Invoke surface for user32.dll. Consumed by the WPF host's
 /// WindowChromeExtensions (focus-visual suppression gate, the system menu),
-/// DetailWindowSizing (work-area measurement), App's single-instance
+/// DetailWindowSizing (the work area, and windows' rectangles and the messages
+/// that change them), App's single-instance
 /// hand-off (foreground rights) and the folder picker (its owner window), and
 /// by <see cref="WindowStation"/> for the command line.
 /// </summary>
@@ -143,6 +144,38 @@ internal static class User32
         public int Right;
         public int Bottom;
     }
+
+    /// <summary>
+    /// The window's rectangle on the screen, frame included, in device pixels.
+    /// </summary>
+    [DllImport(Library, EntryPoint = "GetWindowRect", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+
+    /// <summary>
+    /// WM_SIZE: the window's size has changed. Sent after the change, so the window's
+    /// rectangle is already the new one; wParam says what kind of change it was.
+    /// </summary>
+    public const int WM_SIZE = 0x0005;
+
+    /// <summary>SIZE_RESTORED, WM_SIZE's wParam for a size that is neither minimised nor maximised.</summary>
+    public const int SIZE_RESTORED = 0;
+
+    /// <summary>
+    /// WM_ENTERSIZEMOVE: the person has started moving or sizing the window, by its caption,
+    /// its border or the system menu. WM_EXITSIZEMOVE comes when they let go.
+    /// </summary>
+    public const int WM_ENTERSIZEMOVE = 0x0231;
+
+    /// <summary>WM_EXITSIZEMOVE: the move or size WM_ENTERSIZEMOVE began has ended.</summary>
+    public const int WM_EXITSIZEMOVE = 0x0232;
+
+    /// <summary>
+    /// WM_SHOWWINDOW: the window is about to be shown (wParam not zero) or hidden. Sent
+    /// before the change. lParam is zero where a ShowWindow call sent it, and names the
+    /// cause where something else did, such as the owner being minimised or restored.
+    /// </summary>
+    public const int WM_SHOWWINDOW = 0x0018;
 
     /// <summary>The window station the process is attached to.</summary>
     [DllImport(Library, EntryPoint = "GetProcessWindowStation", ExactSpelling = true)]

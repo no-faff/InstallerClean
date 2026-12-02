@@ -124,22 +124,19 @@ public partial class MainWindow : Window
         // larger than its arranged content by the standard caption frame
         // under the custom WindowChrome, leaving unpainted black along the
         // bottom and right edges. With no handle yet this resolves against
-        // the primary work area, where CenterScreen opens the window
-        // anyway; a live text-scale change re-resolves against the actual
-        // monitor.
+        // the primary work area; a live text-scale change re-resolves
+        // against the monitor the window is on.
         ApplyWorkAreaBounds();
         this.OnTextScaleChangeWhileShown(ApplyWorkAreaBounds);
 
-        // A live text-scale increase re-applies the scaled bounds and
-        // the shown window grows down and right from its fixed
-        // top-left, which can push the action rows off the work area
-        // even though the size clamps hold. NoResize means SizeChanged
-        // only ever fires for that growth, never a user drag-resize.
+        // The shown window grows down and right from its fixed top-left, as a live
+        // text-scale increase re-applies the scaled bounds or its content grows, which can
+        // push the action rows off the work area even though the size clamps hold.
+        // NoResize means no size change comes from a user drag-resize.
         this.NudgeIntoWorkAreaWhenResized();
 
-        // Opened centred on the screen, and centred again in the work area on the size it
-        // is loaded at, which is the size it is drawn at.
-        this.CentreInWorkAreaOnceLoaded();
+        // Opened centred in the work area on the size it is shown at.
+        this.CentreInWorkAreaWhenFirstShown();
 
         this.EnableAltSpaceSystemMenu();
         this.SuppressFocusVisualOnDeactivation();

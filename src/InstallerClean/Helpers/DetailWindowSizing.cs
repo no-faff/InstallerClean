@@ -265,27 +265,83 @@ internal static class DetailWindowSizing
         => ownerStart + (ownerLength - length) / 2;
 
     /// <summary>
-    /// Centres <paramref name="window"/> in the work area of the monitor it is on once, when
-    /// it is loaded, on the size it is loaded at, and brings back any edge that leaves outside
-    /// the work area (<see cref="PlaceInsideWorkArea"/>). The window then opens centred on the
-    /// size it is drawn at, whatever size the placement its
-    /// <see cref="Window.WindowStartupLocation"/> asked for was worked out on. It is never
-    /// moved again from here, so a window the person moves stays where they put it.
+    /// Centres <paramref name="window"/> in the work area of the monitor it is on as Windows
+    /// first shows it, on the rectangle it is shown at, in device pixels. A window wider or
+    /// taller than the work area keeps its left or top edge on the work area's, so its title
+    /// bar stays reachable. Only the first show moves it, and only where a ShowWindow call
+    /// made that show and the window is neither minimised nor maximised: a later show, such as
+    /// a restore from minimised, leaves the window where it is, so a window the person moves
+    /// stays where they put it.
+    ///
+    /// THE CENTRING IS DONE ON WM_SHOWWINDOW, which ShowWindow sends before the window becomes
+    /// visible, because no earlier point has the size the window is shown at. WPF lays the
+    /// window out, places it as its <see cref="Window.WindowStartupLocation"/> asks and raises
+    /// Loaded, all before it calls ShowWindow, and under SizeToContent with a
+    /// <see cref="System.Windows.Shell.WindowChrome"/> the size it has at each of those still
+    /// includes the standard caption frame: the chrome takes the frame away at
+    /// SourceInitialized, after WPF has placed the window, and the window then shrinks to its
+    /// content.
     /// </summary>
-    public static void CentreInWorkAreaOnceLoaded(this Window window)
+    public static void CentreInWorkAreaWhenFirstShown(this Window window)
     {
-        void OnLoaded(object sender, RoutedEventArgs e)
-        {
-            window.Loaded -= OnLoaded;
-            if (window.ActualWidth <= 0 || window.ActualHeight <= 0 || !TryWorkArea(window, out var work))
-                return;
+        HwndSourceHook? hook = null;
 
-            window.Left = CentredStart(work.Left, work.Width, window.ActualWidth);
-            window.Top = CentredStart(work.Top, work.Height, window.ActualHeight);
-            PlaceInsideWorkArea(window);
+        IntPtr OnMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (msg != User32.WM_SHOWWINDOW || wParam == IntPtr.Zero)
+                return IntPtr.Zero;
+
+            HwndSource.FromHwnd(hwnd)?.RemoveHook(hook!);
+            if (lParam == IntPtr.Zero && window.WindowState == WindowState.Normal
+                && User32.GetWindowRect(hwnd, out var shown) && TryWorkAreaInPixels(hwnd, out var work))
+            {
+                MoveTo(window,
+                    CentredInWorkArea(work.Left, work.Right, shown.Right - shown.Left),
+                    CentredInWorkArea(work.Top, work.Bottom, shown.Bottom - shown.Top));
+            }
+            return IntPtr.Zero;
         }
 
-        window.Loaded += OnLoaded;
+        hook = OnMessage;
+        OnHandle(window, hwnd => HwndSource.FromHwnd(hwnd)?.AddHook(hook));
+    }
+
+    /// <summary>
+    /// The start, in whole device pixels, of a span <paramref name="length"/> long centred in
+    /// the work area's span from <paramref name="workStart"/> to <paramref name="workEnd"/>,
+    /// half a pixel nearer the end where the room left is odd, as WPF's own centring on the
+    /// screen rounds. A span longer than the work area starts at <paramref name="workStart"/>.
+    /// </summary>
+    public static int CentredInWorkArea(int workStart, int workEnd, int length)
+        => Math.Max(workStart, workStart + (workEnd - workStart - length + 1) / 2);
+
+    /// <summary>
+    /// Runs <paramref name="withHandle"/> with <paramref name="window"/>'s handle: at once
+    /// where the window has one, otherwise when it gets one, which is before it is first shown.
+    /// </summary>
+    private static void OnHandle(Window window, Action<IntPtr> withHandle)
+    {
+        var hwnd = new WindowInteropHelper(window).Handle;
+        if (hwnd != IntPtr.Zero)
+        {
+            withHandle(hwnd);
+            return;
+        }
+
+        window.SourceInitialized += (_, _) => withHandle(new WindowInteropHelper(window).Handle);
+    }
+
+    /// <summary>
+    /// Moves <paramref name="window"/> so its top-left corner is at the device pixel
+    /// <paramref name="left"/>, <paramref name="top"/>. Window.Left and Window.Top take
+    /// device-independent units and WPF rounds them back to the nearest device pixel, which is
+    /// the one given here.
+    /// </summary>
+    private static void MoveTo(Window window, int left, int top)
+    {
+        var dpi = VisualTreeHelper.GetDpi(window);
+        window.Left = left / dpi.DpiScaleX;
+        window.Top = top / dpi.DpiScaleY;
     }
 
     /// <summary>
@@ -405,25 +461,62 @@ internal static class DetailWindowSizing
     }
 
     /// <summary>
-    /// Sends each change of <paramref name="window"/>'s size through
-    /// <see cref="NudgeMemory"/>. A shown window that sizes to its content
-    /// grows down and right from a fixed top-left, which can carry its bottom or
-    /// right edge out of the work area; it is moved back inside, and moved to where
-    /// the person had it once a later size lets it be there.
+    /// Sends each change of <paramref name="window"/>'s size, once it has been shown, through
+    /// <see cref="NudgeMemory"/>. A shown window that sizes to its content grows down and right
+    /// from a fixed top-left, which can carry its bottom or right edge out of the work area; it
+    /// is moved back inside, and moved to where the person had it once a later size lets it be
+    /// there. A window minimised, maximised or coming back from minimised is left alone, and so
+    /// is the memory. As a window comes back, WPF has not yet set its WindowState back to Normal
+    /// when this hook sees the size, and a position set then would go to the window's restore
+    /// bounds rather than to the window.
+    ///
+    /// A window the person is moving is left alone too, from WM_ENTERSIZEMOVE to
+    /// WM_EXITSIZEMOVE. Dragged onto a monitor with another display scale, the window is given
+    /// a new size in device pixels while it still straddles the two monitors; pulled inside the
+    /// new monitor's work area then, it would jump away from the pointer mid-drag.
+    ///
+    /// THE WINDOW IS PLACED BY ITS RECTANGLE IN DEVICE PIXELS, read on WM_SIZE, which Windows
+    /// sends once the window has its new size. WPF raises SizeChanged before it gives a window
+    /// that sizes to its content its new size, and then gives it its layout height rounded up
+    /// to a whole device pixel, while it rounds Window.Top to the nearest one: a window placed
+    /// from its layout height in device-independent units could stand a pixel past the work
+    /// area's edge. Placed from its rectangle, its edge lands on the work area's.
+    ///
+    /// The sizes a window takes before it is shown are its opening, which its
+    /// <see cref="Window.WindowStartupLocation"/> or <see cref="CentreInWorkAreaWhenFirstShown"/>
+    /// places, so none of them moves it or is remembered.
     /// </summary>
     public static void NudgeIntoWorkAreaWhenResized(this Window window)
     {
         var memory = new NudgeMemory();
-        window.SizeChanged += (_, _) =>
-        {
-            if (double.IsNaN(window.Left) || double.IsNaN(window.Top) || !TryWorkArea(window, out var work))
-                return;
+        var shown = false;
+        var moving = false;
 
-            var (left, top) = memory.Place(
-                window.Left, window.Top, window.ActualWidth, window.ActualHeight, work.Left, work.Top, work.Right, work.Bottom);
-            if (left != window.Left) window.Left = left;
-            if (top != window.Top) window.Top = top;
-        };
+        IntPtr OnMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (msg == User32.WM_SHOWWINDOW && wParam != IntPtr.Zero)
+            {
+                shown = true;
+            }
+            else if (msg is User32.WM_ENTERSIZEMOVE or User32.WM_EXITSIZEMOVE)
+            {
+                moving = msg == User32.WM_ENTERSIZEMOVE;
+            }
+            else if (msg == User32.WM_SIZE && shown && !moving && wParam.ToInt64() == User32.SIZE_RESTORED
+                && window.WindowState == WindowState.Normal
+                && User32.GetWindowRect(hwnd, out var now) && TryWorkAreaInPixels(hwnd, out var work))
+            {
+                var (left, top) = memory.Place(
+                    now.Left, now.Top, now.Right - now.Left, now.Bottom - now.Top,
+                    work.Left, work.Top, work.Right, work.Bottom);
+                if (left != now.Left || top != now.Top)
+                    MoveTo(window, left, top);
+            }
+            return IntPtr.Zero;
+        }
+
+        HwndSourceHook hook = OnMessage;
+        OnHandle(window, hwnd => HwndSource.FromHwnd(hwnd)?.AddHook(hook));
     }
 
     /// <summary>
@@ -431,13 +524,13 @@ internal static class DetailWindowSizing
     /// was moved. While the window stands where this last put it, the person has not moved
     /// it, and each size it takes is placed from where they had it: a size that fits there
     /// puts it back, and the memory ends. A window the person has moved is placed from where
-    /// it is.
+    /// it is. Every position and size is in whole device pixels.
     /// </summary>
     internal sealed class NudgeMemory
     {
-        private (double Left, double Top)? _home;
-        private (double Left, double Top)? _placed;
-        private (double, double, double, double) _work;
+        private (int Left, int Top)? _home;
+        private (int Left, int Top)? _placed;
+        private (int, int, int, int) _work;
 
         /// <summary>
         /// Where a window <paramref name="width"/> by <paramref name="height"/>, standing at
@@ -445,9 +538,9 @@ internal static class DetailWindowSizing
         /// runs from <paramref name="workLeft"/> to <paramref name="workRight"/> across and from
         /// <paramref name="workTop"/> to <paramref name="workBottom"/> down.
         /// </summary>
-        public (double Left, double Top) Place(
-            double left, double top, double width, double height,
-            double workLeft, double workTop, double workRight, double workBottom)
+        public (int Left, int Top) Place(
+            int left, int top, int width, int height,
+            int workLeft, int workTop, int workRight, int workBottom)
         {
             // A window's place on another work area, or one that has changed, is not
             // where it was.
@@ -458,12 +551,10 @@ internal static class DetailWindowSizing
                 _work = (workLeft, workTop, workRight, workBottom);
             }
 
-            (double Left, double Top) wanted = _home is { } home && _placed is { } placed && Near(placed, (left, top))
-                ? home
-                : (left, top);
+            (int Left, int Top) wanted = _home is { } home && _placed == (left, top) ? home : (left, top);
             var inside = (Left: PulledBack(wanted.Left, width, workLeft, workRight),
                           Top: PulledBack(wanted.Top, height, workTop, workBottom));
-            if (Near(inside, wanted))
+            if (inside == wanted)
             {
                 _home = null;
                 _placed = null;
@@ -476,10 +567,6 @@ internal static class DetailWindowSizing
 
             return inside;
         }
-
-        // A device pixel at 100% display scale: the position Windows reports back is whole device pixels.
-        private static bool Near((double Left, double Top) a, (double Left, double Top) b)
-            => Math.Abs(a.Left - b.Left) < 1 && Math.Abs(a.Top - b.Top) < 1;
     }
 
     /// <summary>
@@ -487,7 +574,7 @@ internal static class DetailWindowSizing
     /// back where its far end is past <paramref name="workEnd"/>, no further than
     /// <paramref name="workStart"/>.
     /// </summary>
-    public static double PulledBack(double start, double length, double workStart, double workEnd)
+    public static int PulledBack(int start, int length, int workStart, int workEnd)
         => start + length > workEnd ? Math.Max(workStart, workEnd - length) : start;
 
     /// <summary>
@@ -580,7 +667,25 @@ internal static class DetailWindowSizing
     private static bool TryWorkArea(Window window, out Rect work)
     {
         work = Rect.Empty;
-        var hwnd = new WindowInteropHelper(window).Handle;
+        if (!TryWorkAreaInPixels(new WindowInteropHelper(window).Handle, out var pixels))
+            return false;
+
+        // The window's DPI scale converts device pixels to the units Window.Left/Top are
+        // expressed in.
+        var dpi = VisualTreeHelper.GetDpi(window);
+        work = new Rect(
+            new Point(pixels.Left / dpi.DpiScaleX, pixels.Top / dpi.DpiScaleY),
+            new Point(pixels.Right / dpi.DpiScaleX, pixels.Bottom / dpi.DpiScaleY));
+        return true;
+    }
+
+    /// <summary>
+    /// The work area of the monitor the window <paramref name="hwnd"/> is on, in device pixels.
+    /// False for no handle, or when Windows names no monitor for it.
+    /// </summary>
+    private static bool TryWorkAreaInPixels(IntPtr hwnd, out User32.RECT work)
+    {
+        work = default;
         if (hwnd == IntPtr.Zero)
             return false;
 
@@ -589,12 +694,7 @@ internal static class DetailWindowSizing
         if (monitor == IntPtr.Zero || !User32.GetMonitorInfo(monitor, ref info))
             return false;
 
-        // rcWork is device pixels; the window's DPI scale converts to
-        // the units Window.Left/Top are expressed in.
-        var dpi = VisualTreeHelper.GetDpi(window);
-        work = new Rect(
-            new Point(info.rcWork.Left / dpi.DpiScaleX, info.rcWork.Top / dpi.DpiScaleY),
-            new Point(info.rcWork.Right / dpi.DpiScaleX, info.rcWork.Bottom / dpi.DpiScaleY));
+        work = info.rcWork;
         return true;
     }
 
