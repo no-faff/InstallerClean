@@ -192,10 +192,10 @@ public partial class MainWindow : Window
 
             // Cancelled at the splash: there is no scan to announce, and the
             // scanning overlay this window normally re-announces the cancel from
-            // was never up inside its lifetime. Say why the window is empty, and
+            // was never up inside its lifetime. Say what the empty window says, and
             // then what the cancelled scan put back and left, where it did either.
             if (!_vm.Scan.HasScanned && _vm.Scan.LastScanWasCancelled)
-                AnnounceWithTheCancelledScansLines(Strings.Status_ScanCancelled);
+                AnnounceCancelWithNoResult();
 
             // A failed startup scan opens the window with the tailored error in the
             // intro instead of exiting. A newly shown window speaks only its title
@@ -441,14 +441,21 @@ public partial class MainWindow : Window
     {
         if (!_vm.Scan.HasUnfinishedRefresh) return;
         // Read in the order the window draws them: the intro's lead line, which nothing else
-        // reads out, the message under it, and "Scan cancelled." under that where the scan
-        // was cancelled.
+        // reads out, the message under it, and, where the scan was cancelled, the rest
+        // AnnounceCancelWithNoResult reads.
         if (_vm.Scan.LastScanWasCancelled)
-            AnnounceWithTheCancelledScansLines(
-                _vm.IntroLead, _vm.Scan.UnfinishedRefreshMessage, Strings.Status_ScanCancelled);
+            AnnounceCancelWithNoResult();
         else
             Announce(DisplayHelpers.SpokenSentences(_vm.IntroLead, _vm.Scan.UnfinishedRefreshMessage));
     }
+
+    /// <summary>
+    /// Reads out a cancelled scan with no result on screen as the window draws it: the
+    /// intro's lead line and the line under it, which nothing else reads out, "Scan
+    /// cancelled.", and the lines the cancel put up.
+    /// </summary>
+    private void AnnounceCancelWithNoResult() =>
+        AnnounceWithTheCancelledScansLines(_vm.IntroLead, _vm.IntroDetail, Strings.Status_ScanCancelled);
 
     /// <summary>
     /// Reads out <paramref name="first"/> and then the lines the last scan's cancel put up or
@@ -909,9 +916,15 @@ public partial class MainWindow : Window
             // cancel, and not when an all-clear overlay will speak its own
             // outcome. The lines the cancel put up follow it, where it put any up:
             // over a result still on screen, only the line it added under the
-            // result's own.
+            // result's own. With no result on screen the intro above it is read
+            // first, as the window draws it.
             if (_vm.Scan.LastScanWasCancelled && !_vm.Completion.IsComplete)
-                AnnounceWithTheCancelledScansLines(Strings.Status_ScanCancelled);
+            {
+                if (_vm.Scan.HasScanned)
+                    AnnounceWithTheCancelledScansLines(Strings.Status_ScanCancelled);
+                else
+                    AnnounceCancelWithNoResult();
+            }
         }
 
         // THE PENDING-REBOOT WARNING AND THE WARNING FOR FILES MISSING FROM DISK ARE
