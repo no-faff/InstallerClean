@@ -509,7 +509,7 @@ function Get-Procmon([string]$folder) {
 # (Invoke-Replace's 'command'), which is judged as a run of its own.
 function Get-StartedReplaceLabel([string]$label) { "$label, the replace it started" }
 
-# The folders Windows' own libraries are loaded from: the ones a file of the same name planted
+# The folders the Windows system libraries are loaded from: the ones a file of the same name planted
 # beside an exe has to lose to.
 function Get-WindowsLibraryFolders {
   $root = $env:SystemRoot.TrimEnd('\')
@@ -547,7 +547,7 @@ function Get-KnownLook($run, [string]$relative) {
 # The genuine files a first-pass run's looks and loads call for in its second-pass run. A
 # file is planted where the run looked for one beside its exe, or in the working folder it was
 # started in, whatever its name; those plants say Why 'looked', and the second pass has to
-# find each in place. A copy of every library the run loaded from Windows' own folders
+# find each in place. A copy of every library the run loaded from the Windows system folders
 # (Get-WindowsLibraryFolders) is planted beside the exe too, and in the working folder where
 # there is one, under the name it was loaded by; those say Why 'loaded'. A run whose library
 # search is System32 alone never looks for them there, so the second pass asks only that none
@@ -932,7 +932,7 @@ function Test-SetupControls {
 # for, and for each data name $dataExtensions holds, the exe itself, the names a replace
 # leaves beside it, and a folder it creates, none of which may be. It loads a library from
 # System32 that it never looks for beside itself, which must be planted too, one native image
-# of a managed assembly and one library from outside Windows' own folders, which may not be.
+# of a managed assembly and one library from outside the Windows system folders, which may not be.
 # The second pass must fail where it loads the planted .drv, the planted System32 name or a
 # file from beside itself that the first pass did not look for, and pass the load of its own
 # exe. A second pass that loads the System32 library from System32 and nothing planted must
@@ -1767,7 +1767,7 @@ function Test-ReplaceControls {
   else { Write-Host "  answered the replace leftovers at row 3, and nothing for a neighbour's name, as it must" }
 }
 
-# Runs Test-ImageFolders over a read made up for the purpose: loads from Windows' own folder,
+# Runs Test-ImageFolders over a read made up for the purpose: loads from the Windows folder,
 # from Program Files and from Windows Defender's folder under %ProgramData% must pass, and a
 # load from a user's profile and one from a temp folder must each fail.
 function Test-ImageFolderControls {

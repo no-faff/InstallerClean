@@ -1169,7 +1169,7 @@ jobs:
   # after checking for updates, which reaches its network code.
   #
   # The first pass runs each exe from an empty folder of its own and notes every .dll it
-  # looked for there and every library it loaded from Windows' own folders, System32,
+  # looked for there and every library it loaded from the Windows system folders, System32,
   # WinSxS and the .NET Framework's. The second pass runs each exe again with a file of
   # each of those names planted beside it: for a look, the file the exe loaded under
   # that name in the first pass, else System32's, else, where no file on the runner
@@ -1180,7 +1180,7 @@ jobs:
   # for a look, and where one had changed by the time the exe ended.
   #
   # In either pass the job also fails where an exe loaded a library from its own folder or
-  # its working folder, or from anywhere outside Windows' own folders, Program Files and the
+  # its working folder, or from anywhere outside the Windows system folders, Program Files and the
   # folder Windows Defender keeps under %ProgramData%. A look the exe makes is printed with
   # its full path, its place among the process's rows, and whether it came after the first
   # act of the exe's own code that Process Monitor can see. Each exe names that act: in the
@@ -1341,7 +1341,7 @@ jobs:
 
       # First the plants are worked out over records made up for the purpose, and the job
       # fails unless each look for a file to load beside an exe or in a working folder of
-      # its own is planted for, each for data is not, each library loaded from Windows' own
+      # its own is planted for, each for data is not, each library loaded from the Windows system
       # folders is planted for under its name, a library from anywhere else is not, a load of a
       # planted file fails, a run that loads each library from System32 passes, and a look
       # recorded under a short name is read in full or fails (Test-ImageNameControls,
@@ -1432,7 +1432,7 @@ jobs:
             # would prove nothing about it.
             if (-not $run.Build.Replace) {
               foreach ($name in @($run.Build.MustLoad)) {
-                if (-not @($plants | Where-Object { $_.Why -eq 'loaded' -and $_.Place -eq 'beside' -and $_.Path -eq $name })) { Fail "$($run.Label) loaded $name, which is not among the libraries planted for it as loaded from Windows' own folders." }
+                if (-not @($plants | Where-Object { $_.Why -eq 'loaded' -and $_.Place -eq 'beside' -and $_.Path -eq $name })) { Fail "$($run.Label) loaded $name, which is not among the libraries planted for it as loaded from the Windows system folders." }
               }
             }
             # The replace a run starts is started again by that run in the second pass, so

@@ -126,9 +126,9 @@ internal static class PutBackTaskTarget
         Ancestor,
 
         /// <summary>
-        /// A folder above one of Windows' own folders (the Windows folder, Program Files): as
+        /// A folder above one of the Windows system folders (the Windows folder, Program Files): as
         /// <see cref="Ancestor"/>, but anyone may add to it, as everyone may to the root of the
-        /// system drive. Windows' own folders are never removed, so nothing can be made in their
+        /// system drive. The Windows system folders are never removed, so nothing can be made in their
         /// place.
         /// </summary>
         AboveWindowsOwnFolder,

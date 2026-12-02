@@ -484,7 +484,7 @@ public sealed class PutBackTaskTargetTests
         Assert.Equal([@"C:\Tools\a\b", deep, @"C:\Tools\a", @"C:\Tools", Root], reader.Asked);
     }
 
-    // The setup puts the command line under Program Files, which is one of Windows' own folders.
+    // The setup puts the command line under Program Files, which is one of the Windows system folders.
     [Fact]
     public void Judge_answers_None_for_the_setups_path_where_the_root_of_C_lets_Authenticated_Users_add_a_subfolder()
     {
@@ -505,7 +505,7 @@ public sealed class PutBackTaskTargetTests
     [Fact]
     public void Judge_answers_ExeWritable_for_a_copy_in_C_Tools_where_the_root_of_C_lets_Authenticated_Users_add_a_subfolder()
     {
-        // C:\Tools is not one of Windows' own folders: it could go and be made again by a user.
+        // C:\Tools is not one of the Windows system folders: it could go and be made again by a user.
         const string exe = @"C:\Tools\IC\installerclean-cli.exe";
         var reader = Layout(exe);
         reader.Sddl[Root] = RootShape;
