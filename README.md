@@ -414,7 +414,7 @@ The filter that went in with it looks for the word "Acrobat" in a file's metadat
 >
 > HeatherBunny1111, [r/techsupport](https://www.reddit.com/r/techsupport/comments/1qc4tcf/how_to_delete_msp_files_safely/)
 
-The difference between the two tools here is what each asks Windows for, not a difference of opinion about Adobe. Windows' list of a product's *applied* patches leaves out the ones a newer patch has replaced, so a tool reading that list meets a superseded patch's file as a file nothing claims, the same as any other. The exclusion filter is what catches the Adobe ones by name. InstallerClean asks Windows about patch state instead, so a superseded patch arrives labelled as one, and what happens to it is decided on what Windows records about it rather than on what its name says. Here's how the two compare:
+The difference between the two tools here is what each asks Windows for, not a difference of opinion about Adobe. Windows Installer's list of a product's *applied* patches leaves out the ones a newer patch has replaced, so a tool reading that list meets a superseded patch's file as a file nothing claims, the same as any other. The exclusion filter is what catches the Adobe ones by name. InstallerClean asks Windows about patch state instead, so a superseded patch arrives labelled as one, and what happens to it is decided on what Windows records about it rather than on what its name says. Here's how the two compare:
 
 | | **InstallerClean** | **PatchCleaner** |
 |---|---|---|
@@ -422,7 +422,7 @@ The difference between the two tools here is what each asks Windows for, not a d
 | Source code | Open source (Apache 2.0) | Closed source |
 | Runtime | .NET Framework 4.8 | .NET Framework 4.5.2 + VBScript |
 | API | Windows Installer API in `msi.dll` (in-process) | Windows Installer COM (out-of-process via VBScript) |
-| Superseded patches | Identified from Windows' patch records | Not told apart from unclaimed files |
+| Superseded patches | Identified from Windows Installer's patch records | Not told apart from unclaimed files |
 | Adobe files | Superseded patches detected and labelled | Excluded by a name filter, on by default |
 
 > **A note on `Win32_Product`:** The common-but-broken approach for listing installed products is `Win32_Product` (WMI), which [triggers MSI repair operations](https://gregramsey.net/2012/02/20/win32_product-is-evil/) on every product during enumeration. Both InstallerClean and PatchCleaner avoid it. InstallerClean calls the Windows Installer API in `msi.dll`; PatchCleaner runs a helper script that uses the Windows Installer COM object. That script is called `WMIProducts.vbs`, which makes it look otherwise, but the file is Microsoft's own sample script with an edit, and it asks Windows Installer rather than WMI. The name is the only misleading thing about it.
