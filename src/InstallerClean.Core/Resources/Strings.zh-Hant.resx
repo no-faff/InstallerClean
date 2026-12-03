@@ -1139,10 +1139,10 @@
        again. Singular for one file, plural for more. -->
   <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>InstallerClean 無法把這個安裝程式檔案放回 {InstallerFolder}：{0}
 在移動或刪除檔案之前，InstallerClean 會先把它移到一旁，放進自己在那裡的資料夾，做最後一次檢查。先前的一次移動或刪除把這個檔案留在了那裡，而 Windows Installer 可能仍需要它來修復、變更或解除安裝程式。
-您可以自行把它移回 {InstallerFolder}。如果 Windows 表示那裡已有同名的檔案，請選擇「跳過此檔案」。InstallerClean 每次掃描時也會嘗試把它放回去。</value></data>
+您可以自行把它移回 {InstallerFolder}。如果 Windows 表示那裡已有同名的檔案，請選擇「跳過這個檔案」。InstallerClean 每次掃描時也會嘗試把它放回去。</value></data>
   <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>InstallerClean 無法把這些安裝程式檔案放回 {InstallerFolder}：{0}
 在移動或刪除檔案之前，InstallerClean 會先把它移到一旁，放進自己在那裡的資料夾，做最後一次檢查。先前的一次移動或刪除把這些檔案留在了那裡，而 Windows Installer 可能仍需要它們來修復、變更或解除安裝程式。
-您可以自行把它們移回 {InstallerFolder}。如果 Windows 表示那裡已有同名的檔案，請選擇「跳過這些檔案」。InstallerClean 每次掃描時也會嘗試把它們放回去。</value></data>
+您可以自行把它們移回 {InstallerFolder}。如果 Windows 表示那裡已有同名的檔案，請選擇「略過這些檔案」。InstallerClean 每次掃描時也會嘗試把它們放回去。</value></data>
   <!-- 0 = current file count, 1 = total count, 2 = pluralised noun. -->
   <data name="Summary.OperationFiles" xml:space="preserve"><value>{1} 個{2}中的 {0} 個</value></data>
   <!-- Orphaned-window footer summary. 0 = file count, 1 = pluralised
@@ -1784,8 +1784,8 @@ InstallerClean 本來就是以系統管理員身分執行，所以再用這種�
        scan did not put back, because another file has the name, Windows refused, or
        something other than a running batch has the file open. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>這次掃描無法把這個安裝程式檔案放回 {InstallerFolder}：{0}。在移動或刪除檔案之前，InstallerClean 會先把它移到一旁，放進自己在那裡的資料夾，做最後一次檢查；先前的一次移動或刪除把這個檔案留在了那裡，而 Windows Installer 可能仍需要它。您可以自行把它移回 {InstallerFolder}；如果 Windows 表示那裡已有同名的檔案，請選擇「跳過此檔案」。InstallerClean 每次掃描時也會再試一次。</value></data>
-  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>這次掃描無法把這些安裝程式檔案放回 {InstallerFolder}：{0}。在移動或刪除檔案之前，InstallerClean 會先把它移到一旁，放進自己在那裡的資料夾，做最後一次檢查；先前的一次移動或刪除把這些檔案留在了那裡，而 Windows Installer 可能仍需要它們。您可以自行把它們移回 {InstallerFolder}；如果 Windows 表示那裡已有同名的檔案，請選擇「跳過這些檔案」。InstallerClean 每次掃描時也會再試一次。</value></data>
+  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>這次掃描無法把這個安裝程式檔案放回 {InstallerFolder}：{0}。在移動或刪除檔案之前，InstallerClean 會先把它移到一旁，放進自己在那裡的資料夾，做最後一次檢查；先前的一次移動或刪除把這個檔案留在了那裡，而 Windows Installer 可能仍需要它。您可以自行把它移回 {InstallerFolder}；如果 Windows 表示那裡已有同名的檔案，請選擇「跳過這個檔案」。InstallerClean 每次掃描時也會再試一次。</value></data>
+  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>這次掃描無法把這些安裝程式檔案放回 {InstallerFolder}：{0}。在移動或刪除檔案之前，InstallerClean 會先把它移到一旁，放進自己在那裡的資料夾，做最後一次檢查；先前的一次移動或刪除把這些檔案留在了那裡，而 Windows Installer 可能仍需要它們。您可以自行把它們移回 {InstallerFolder}；如果 Windows 表示那裡已有同名的檔案，請選擇「略過這些檔案」。InstallerClean 每次掃描時也會再試一次。</value></data>
   <!-- 0 = the names of the files put back, separated by a comma and a space.
        Printed by the command line's /putback run, which a scheduled task runs at
        start-up or sign-in, where it put back files an earlier Move or Delete had
@@ -1798,8 +1798,8 @@ InstallerClean 本來就是以系統管理員身分執行，所以再用這種�
        for every file an earlier Move or Delete had left in the app's own folder that is
        still there once it is done, whatever kept it there. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>InstallerClean 無法把這個安裝程式檔案放回 {InstallerFolder}：{0}。在移動或刪除檔案之前，InstallerClean 會先把它移到一旁，放進自己在那裡的資料夾，做最後一次檢查；先前的一次移動或刪除把這個檔案留在了那裡，而 Windows Installer 可能仍需要它。您可以自行把它移回 {InstallerFolder}；如果 Windows 表示那裡已有同名的檔案，請選擇「跳過此檔案」。InstallerClean 每次掃描時也會再試一次。</value></data>
-  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>InstallerClean 無法把這些安裝程式檔案放回 {InstallerFolder}：{0}。在移動或刪除檔案之前，InstallerClean 會先把它移到一旁，放進自己在那裡的資料夾，做最後一次檢查；先前的一次移動或刪除把這些檔案留在了那裡，而 Windows Installer 可能仍需要它們。您可以自行把它們移回 {InstallerFolder}；如果 Windows 表示那裡已有同名的檔案，請選擇「跳過這些檔案」。InstallerClean 每次掃描時也會再試一次。</value></data>
+  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>InstallerClean 無法把這個安裝程式檔案放回 {InstallerFolder}：{0}。在移動或刪除檔案之前，InstallerClean 會先把它移到一旁，放進自己在那裡的資料夾，做最後一次檢查；先前的一次移動或刪除把這個檔案留在了那裡，而 Windows Installer 可能仍需要它。您可以自行把它移回 {InstallerFolder}；如果 Windows 表示那裡已有同名的檔案，請選擇「跳過這個檔案」。InstallerClean 每次掃描時也會再試一次。</value></data>
+  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>InstallerClean 無法把這些安裝程式檔案放回 {InstallerFolder}：{0}。在移動或刪除檔案之前，InstallerClean 會先把它移到一旁，放進自己在那裡的資料夾，做最後一次檢查；先前的一次移動或刪除把這些檔案留在了那裡，而 Windows Installer 可能仍需要它們。您可以自行把它們移回 {InstallerFolder}；如果 Windows 表示那裡已有同名的檔案，請選擇「略過這些檔案」。InstallerClean 每次掃描時也會再試一次。</value></data>
   <!-- Printed by the command line's /putback run (a scheduled task runs it at
        start-up or sign-in) when the put-back stopped before it reached every file,
        on an error of its own. No placeholder but the folder. The run exits 1 or 2. -->
