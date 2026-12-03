@@ -275,8 +275,8 @@ public partial class MainWindow : Window
     /// cards over the page among them, would still be visible and counted.
     ///
     /// Both are held to the work area of the monitor under the pointer
-    /// (<see cref="DetailWindowSizing.WorkAreaLimitUnderPointer"/>), where WPF's
-    /// <see cref="WindowStartupLocation.CenterScreen"/> centres the window; where the height
+    /// (<see cref="DetailWindowSizing.WorkAreaLimitUnderPointer"/>), the monitor WPF's
+    /// <see cref="WindowStartupLocation.CenterScreen"/> opens the window on; where the height
     /// is held, the results page scrolls. <see cref="EndFirstOpenFit"/> lifts the height
     /// limit once the window has its first size.
     /// </summary>
@@ -291,7 +291,7 @@ public partial class MainWindow : Window
     /// Makes the window, now that WPF has sized it to its content, one the person sizes:
     /// its height stops following the content and the most height it opened at is lifted,
     /// so it can be made taller or maximised. Called as the window gets its handle, after
-    /// WPF has sized and centred it and before it is shown.
+    /// WPF has sized it and before it is shown.
     ///
     /// The least width is the widest of the rows that do not wrap, the bottom row and the
     /// Move and Delete buttons, measured from their own words. The least height is
@@ -1192,15 +1192,25 @@ public partial class MainWindow : Window
     /// SetWindowPlacement call, held inside the work area of the monitor it lands on
     /// (<see cref="RememberedPlacement"/>), then maximised over it where it was closed
     /// maximised. The startup location is then Manual, so nothing else places it. Where the
-    /// placement is not given, the window opens fitted to its content where WPF has centred
-    /// it.
+    /// placement is not given, the window opens fitted to its content and centred in the work
+    /// area on the rectangle it is shown at
+    /// (<see cref="DetailWindowSizing.CentreInWorkAreaWhenFirstShown"/>).
+    ///
+    /// WPF's <see cref="WindowStartupLocation.CenterScreen"/> alone opens it high. WPF centres
+    /// the window before it raises SourceInitialized, on a height that still includes the
+    /// standard caption frame, and the custom window chrome takes that frame away at
+    /// SourceInitialized, so the window is shown shorter than the height it was centred on, by
+    /// the frame, with its top half the frame too high.
     /// </summary>
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
         EndFirstOpenFit();
         if (_rememberedPlace is not { } place || !RememberedPlacement.Apply(this, place))
+        {
+            this.CentreInWorkAreaWhenFirstShown();
             return;
+        }
 
         WindowStartupLocation = WindowStartupLocation.Manual;
         if (_rememberedMaximised)
