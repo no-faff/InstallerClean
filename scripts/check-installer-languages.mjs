@@ -20,6 +20,10 @@
 //      keys in [Messages] and [CustomMessages]. A language added to [Languages]
 //      but left without its finished/app-running/uninstall/launch strings
 //      would otherwise fall back to Inno's English mid-wizard.
+//   4. No language's line holds the English line itself. A text is added with the
+//      English in every language until it is translated, and nothing else in the
+//      build sees an installer line still waiting for its translation. A line that
+//      is rightly the same as the English goes in SAME_AS_ENGLISH, named.
 //
 // Run from the repo root: node scripts/check-installer-languages.mjs
 import { readFileSync } from 'node:fs';
@@ -65,6 +69,10 @@ const REQUIRED_CUSTOM_KEYS = [
   'UninstallFilesUncountedTask', 'UninstallFilesUncountedNoTask', 'UninstallPuttingBack',
 ];
 
+// Lines a language rightly writes exactly as the English does. Empty: every
+// line is translated today.
+const SAME_AS_ENGLISH = new Set([]);
+
 const errors = [];
 
 // --- SupportedLanguages.CultureNames (the neutral const plus the array) ---
@@ -103,6 +111,9 @@ const overrideText = `${section('Messages')}\n${section('CustomMessages')}`;
 const overrideKeys = new Set(
   [...overrideText.matchAll(/^([A-Za-z]+)\.([A-Za-z0-9]+)\s*=/gm)].map((m) => `${m[1]}.${m[2]}`),
 );
+const overrideValues = new Map(
+  [...overrideText.matchAll(/^([A-Za-z]+)\.([A-Za-z0-9]+)\s*=(.*?)\r?$/gm)].map((m) => [`${m[1]}.${m[2]}`, m[3].trim()]),
+);
 
 // --- 1 + 2: the two sets line up, and every installer name is mapped ---
 const installerCultures = new Set();
@@ -131,9 +142,20 @@ for (const name of langNames) {
       errors.push(`installer language "${name}" is missing [CustomMessages] entry ${name}.${key}`);
 }
 
+// --- 4: no language's line is still the English ---
+const keysOf = (name) => [...overrideValues.keys()].filter((k) => k.startsWith(`${name}.`)).map((k) => k.slice(name.length + 1));
+for (const name of langNames) {
+  if (name === 'english') continue;
+  for (const key of keysOf(name)) {
+    const english = overrideValues.get(`english.${key}`);
+    if (english !== undefined && overrideValues.get(`${name}.${key}`) === english && !SAME_AS_ENGLISH.has(`${name}.${key}`))
+      errors.push(`installer language "${name}" still holds the English for ${name}.${key}; translate it, or name it in SAME_AS_ENGLISH if the language rightly writes it so`);
+  }
+}
+
 if (errors.length) {
   console.error(`Installer language guard FAILED (${errors.length}):`);
   for (const e of errors) console.error(`  ${e}`);
   process.exit(1);
 }
-console.log(`Installer languages OK: ${langNames.length} installer languages in step with ${cultures.size} supported cultures, each with its full override set.`);
+console.log(`Installer languages OK: ${langNames.length} installer languages in step with ${cultures.size} supported cultures, each with its full override set, none of it still the English.`);

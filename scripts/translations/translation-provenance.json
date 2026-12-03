@@ -5165,7 +5165,7 @@
       "de": "6307b482f0cc968a",
       "es": "6307b482f0cc968a",
       "fr": "6307b482f0cc968a",
-      "id": "unverified",
+      "id": "6307b482f0cc968a",
       "it": "6307b482f0cc968a",
       "ja": "6307b482f0cc968a",
       "ko": "6307b482f0cc968a",
@@ -5175,9 +5175,9 @@
       "ru": "6307b482f0cc968a",
       "tr": "6307b482f0cc968a",
       "uk": "6307b482f0cc968a",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "6307b482f0cc968a",
+      "zh-Hans": "6307b482f0cc968a",
+      "zh-Hant": "6307b482f0cc968a"
     },
     "Cli.EventLogUnavailable": {
       "de": "f43a0df9ba8346fb",
@@ -8826,7 +8826,7 @@
       "de": "69e2ef0d6c128b67",
       "es": "69e2ef0d6c128b67",
       "fr": "69e2ef0d6c128b67",
-      "id": "unverified",
+      "id": "69e2ef0d6c128b67",
       "it": "69e2ef0d6c128b67",
       "ja": "69e2ef0d6c128b67",
       "ko": "69e2ef0d6c128b67",
@@ -8836,15 +8836,15 @@
       "ru": "69e2ef0d6c128b67",
       "tr": "69e2ef0d6c128b67",
       "uk": "69e2ef0d6c128b67",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "69e2ef0d6c128b67",
+      "zh-Hans": "69e2ef0d6c128b67",
+      "zh-Hant": "69e2ef0d6c128b67"
     },
     "Cli.PendingRebootBlocked.InstallerServiceRunning": {
       "de": "25054f8be41c9e6c",
       "es": "25054f8be41c9e6c",
       "fr": "25054f8be41c9e6c",
-      "id": "unverified",
+      "id": "25054f8be41c9e6c",
       "it": "25054f8be41c9e6c",
       "ja": "25054f8be41c9e6c",
       "ko": "25054f8be41c9e6c",
@@ -8854,15 +8854,15 @@
       "ru": "25054f8be41c9e6c",
       "tr": "25054f8be41c9e6c",
       "uk": "25054f8be41c9e6c",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "25054f8be41c9e6c",
+      "zh-Hans": "25054f8be41c9e6c",
+      "zh-Hant": "25054f8be41c9e6c"
     },
     "Error.FileLeftInHand": {
       "de": "5c54d7a5b897ede6",
       "es": "5c54d7a5b897ede6",
       "fr": "5c54d7a5b897ede6",
-      "id": "unverified",
+      "id": "5c54d7a5b897ede6",
       "it": "5c54d7a5b897ede6",
       "ja": "5c54d7a5b897ede6",
       "ko": "5c54d7a5b897ede6",
@@ -8872,15 +8872,15 @@
       "ru": "5c54d7a5b897ede6",
       "tr": "5c54d7a5b897ede6",
       "uk": "5c54d7a5b897ede6",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "5c54d7a5b897ede6",
+      "zh-Hans": "5c54d7a5b897ede6",
+      "zh-Hant": "5c54d7a5b897ede6"
     },
     "Status.WaitingForInstaller": {
       "de": "f176e0f2dd5896f8",
       "es": "f176e0f2dd5896f8",
       "fr": "f176e0f2dd5896f8",
-      "id": "unverified",
+      "id": "f176e0f2dd5896f8",
       "it": "f176e0f2dd5896f8",
       "ja": "f176e0f2dd5896f8",
       "ko": "f176e0f2dd5896f8",
@@ -8890,15 +8890,15 @@
       "ru": "f176e0f2dd5896f8",
       "tr": "f176e0f2dd5896f8",
       "uk": "f176e0f2dd5896f8",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "f176e0f2dd5896f8",
+      "zh-Hans": "f176e0f2dd5896f8",
+      "zh-Hant": "f176e0f2dd5896f8"
     },
     "Status.CheckingAgain": {
       "de": "bba1c04f6003cdfb",
       "es": "bba1c04f6003cdfb",
       "fr": "bba1c04f6003cdfb",
-      "id": "unverified",
+      "id": "bba1c04f6003cdfb",
       "it": "bba1c04f6003cdfb",
       "ja": "bba1c04f6003cdfb",
       "ko": "bba1c04f6003cdfb",
@@ -8908,15 +8908,15 @@
       "ru": "bba1c04f6003cdfb",
       "tr": "bba1c04f6003cdfb",
       "uk": "bba1c04f6003cdfb",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "bba1c04f6003cdfb",
+      "zh-Hans": "bba1c04f6003cdfb",
+      "zh-Hant": "bba1c04f6003cdfb"
     },
     "Error.DeleteStoppedTitle": {
       "de": "f1115aa18545aec1",
       "es": "f1115aa18545aec1",
       "fr": "f1115aa18545aec1",
-      "id": "unverified",
+      "id": "f1115aa18545aec1",
       "it": "f1115aa18545aec1",
       "ja": "f1115aa18545aec1",
       "ko": "f1115aa18545aec1",
@@ -8926,15 +8926,15 @@
       "ru": "f1115aa18545aec1",
       "tr": "f1115aa18545aec1",
       "uk": "f1115aa18545aec1",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "f1115aa18545aec1",
+      "zh-Hans": "f1115aa18545aec1",
+      "zh-Hant": "f1115aa18545aec1"
     },
     "Error.BatchEnded.RecordsKeptChanging": {
       "de": "c1b9257ed547bef8",
       "es": "c1b9257ed547bef8",
       "fr": "c1b9257ed547bef8",
-      "id": "unverified",
+      "id": "c1b9257ed547bef8",
       "it": "c1b9257ed547bef8",
       "ja": "c1b9257ed547bef8",
       "ko": "c1b9257ed547bef8",
@@ -8944,15 +8944,15 @@
       "ru": "c1b9257ed547bef8",
       "tr": "c1b9257ed547bef8",
       "uk": "c1b9257ed547bef8",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "c1b9257ed547bef8",
+      "zh-Hans": "c1b9257ed547bef8",
+      "zh-Hant": "c1b9257ed547bef8"
     },
     "Error.BatchEnded.WatchUnavailable": {
       "de": "7f6505e6d92a834b",
       "es": "7f6505e6d92a834b",
       "fr": "7f6505e6d92a834b",
-      "id": "unverified",
+      "id": "7f6505e6d92a834b",
       "it": "7f6505e6d92a834b",
       "ja": "7f6505e6d92a834b",
       "ko": "7f6505e6d92a834b",
@@ -8962,15 +8962,15 @@
       "ru": "7f6505e6d92a834b",
       "tr": "7f6505e6d92a834b",
       "uk": "7f6505e6d92a834b",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "7f6505e6d92a834b",
+      "zh-Hans": "7f6505e6d92a834b",
+      "zh-Hant": "7f6505e6d92a834b"
     },
     "Error.BatchEnded.InHandFolderUnavailable": {
       "de": "b59896ff5b780ae3",
       "es": "b59896ff5b780ae3",
       "fr": "b59896ff5b780ae3",
-      "id": "unverified",
+      "id": "b59896ff5b780ae3",
       "it": "b59896ff5b780ae3",
       "ja": "b59896ff5b780ae3",
       "ko": "b59896ff5b780ae3",
@@ -8980,15 +8980,15 @@
       "ru": "b59896ff5b780ae3",
       "tr": "b59896ff5b780ae3",
       "uk": "b59896ff5b780ae3",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "b59896ff5b780ae3",
+      "zh-Hans": "b59896ff5b780ae3",
+      "zh-Hant": "b59896ff5b780ae3"
     },
     "Cli.WaitingForInstaller": {
       "de": "ddfaa1b1508ccfe7",
       "es": "ddfaa1b1508ccfe7",
       "fr": "ddfaa1b1508ccfe7",
-      "id": "unverified",
+      "id": "ddfaa1b1508ccfe7",
       "it": "ddfaa1b1508ccfe7",
       "ja": "ddfaa1b1508ccfe7",
       "ko": "ddfaa1b1508ccfe7",
@@ -8998,15 +8998,15 @@
       "ru": "ddfaa1b1508ccfe7",
       "tr": "ddfaa1b1508ccfe7",
       "uk": "ddfaa1b1508ccfe7",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "ddfaa1b1508ccfe7",
+      "zh-Hans": "ddfaa1b1508ccfe7",
+      "zh-Hant": "ddfaa1b1508ccfe7"
     },
     "Cli.CheckingAgain": {
       "de": "458d90fd2aac7b0f",
       "es": "458d90fd2aac7b0f",
       "fr": "458d90fd2aac7b0f",
-      "id": "unverified",
+      "id": "458d90fd2aac7b0f",
       "it": "458d90fd2aac7b0f",
       "ja": "458d90fd2aac7b0f",
       "ko": "458d90fd2aac7b0f",
@@ -9016,15 +9016,15 @@
       "ru": "458d90fd2aac7b0f",
       "tr": "458d90fd2aac7b0f",
       "uk": "458d90fd2aac7b0f",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "458d90fd2aac7b0f",
+      "zh-Hans": "458d90fd2aac7b0f",
+      "zh-Hant": "458d90fd2aac7b0f"
     },
     "Cli.BatchEnded.WaitBoundReached": {
       "de": "b6aa89e7265e9c74",
       "es": "b6aa89e7265e9c74",
       "fr": "b6aa89e7265e9c74",
-      "id": "unverified",
+      "id": "b6aa89e7265e9c74",
       "it": "b6aa89e7265e9c74",
       "ja": "b6aa89e7265e9c74",
       "ko": "b6aa89e7265e9c74",
@@ -9034,15 +9034,15 @@
       "ru": "b6aa89e7265e9c74",
       "tr": "b6aa89e7265e9c74",
       "uk": "b6aa89e7265e9c74",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "b6aa89e7265e9c74",
+      "zh-Hans": "b6aa89e7265e9c74",
+      "zh-Hant": "b6aa89e7265e9c74"
     },
     "Cli.BatchEnded.RecordsKeptChanging": {
       "de": "2906569e12581549",
       "es": "2906569e12581549",
       "fr": "2906569e12581549",
-      "id": "unverified",
+      "id": "2906569e12581549",
       "it": "2906569e12581549",
       "ja": "2906569e12581549",
       "ko": "2906569e12581549",
@@ -9052,15 +9052,15 @@
       "ru": "2906569e12581549",
       "tr": "2906569e12581549",
       "uk": "2906569e12581549",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "2906569e12581549",
+      "zh-Hans": "2906569e12581549",
+      "zh-Hant": "2906569e12581549"
     },
     "Cli.BatchEnded.WatchUnavailable": {
       "de": "1e0249e1ab73795e",
       "es": "1e0249e1ab73795e",
       "fr": "1e0249e1ab73795e",
-      "id": "unverified",
+      "id": "1e0249e1ab73795e",
       "it": "1e0249e1ab73795e",
       "ja": "1e0249e1ab73795e",
       "ko": "1e0249e1ab73795e",
@@ -9070,15 +9070,15 @@
       "ru": "1e0249e1ab73795e",
       "tr": "1e0249e1ab73795e",
       "uk": "1e0249e1ab73795e",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "1e0249e1ab73795e",
+      "zh-Hans": "1e0249e1ab73795e",
+      "zh-Hant": "1e0249e1ab73795e"
     },
     "Cli.BatchEnded.InHandFolderUnavailable": {
       "de": "87b45222ab276f90",
       "es": "87b45222ab276f90",
       "fr": "87b45222ab276f90",
-      "id": "unverified",
+      "id": "87b45222ab276f90",
       "it": "87b45222ab276f90",
       "ja": "87b45222ab276f90",
       "ko": "87b45222ab276f90",
@@ -9088,15 +9088,15 @@
       "ru": "87b45222ab276f90",
       "tr": "87b45222ab276f90",
       "uk": "87b45222ab276f90",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "87b45222ab276f90",
+      "zh-Hans": "87b45222ab276f90",
+      "zh-Hant": "87b45222ab276f90"
     },
     "Cli.BatchEnded.AccessRefused": {
       "de": "c16bf60c27e570e3",
       "es": "c16bf60c27e570e3",
       "fr": "c16bf60c27e570e3",
-      "id": "unverified",
+      "id": "c16bf60c27e570e3",
       "it": "c16bf60c27e570e3",
       "ja": "c16bf60c27e570e3",
       "ko": "c16bf60c27e570e3",
@@ -9106,15 +9106,15 @@
       "ru": "c16bf60c27e570e3",
       "tr": "c16bf60c27e570e3",
       "uk": "c16bf60c27e570e3",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "c16bf60c27e570e3",
+      "zh-Hans": "c16bf60c27e570e3",
+      "zh-Hant": "c16bf60c27e570e3"
     },
     "Status.WaitingForUnfinishedInstall": {
       "de": "0c0e8c8979644ce1",
       "es": "0c0e8c8979644ce1",
       "fr": "0c0e8c8979644ce1",
-      "id": "unverified",
+      "id": "0c0e8c8979644ce1",
       "it": "0c0e8c8979644ce1",
       "ja": "0c0e8c8979644ce1",
       "ko": "0c0e8c8979644ce1",
@@ -9124,15 +9124,15 @@
       "ru": "0c0e8c8979644ce1",
       "tr": "0c0e8c8979644ce1",
       "uk": "0c0e8c8979644ce1",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "0c0e8c8979644ce1",
+      "zh-Hans": "0c0e8c8979644ce1",
+      "zh-Hant": "0c0e8c8979644ce1"
     },
     "Cli.ScanPutBack": {
       "de": "2ba4d45c1311e884",
       "es": "2ba4d45c1311e884",
       "fr": "2ba4d45c1311e884",
-      "id": "unverified",
+      "id": "2ba4d45c1311e884",
       "it": "2ba4d45c1311e884",
       "ja": "2ba4d45c1311e884",
       "ko": "2ba4d45c1311e884",
@@ -9142,15 +9142,15 @@
       "ru": "2ba4d45c1311e884",
       "tr": "2ba4d45c1311e884",
       "uk": "2ba4d45c1311e884",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "2ba4d45c1311e884",
+      "zh-Hans": "2ba4d45c1311e884",
+      "zh-Hant": "2ba4d45c1311e884"
     },
     "Cli.PutBackPutBack": {
       "de": "0230590ec002ad7e",
       "es": "0230590ec002ad7e",
       "fr": "0230590ec002ad7e",
-      "id": "unverified",
+      "id": "0230590ec002ad7e",
       "it": "0230590ec002ad7e",
       "ja": "0230590ec002ad7e",
       "ko": "0230590ec002ad7e",
@@ -9160,15 +9160,15 @@
       "ru": "0230590ec002ad7e",
       "tr": "0230590ec002ad7e",
       "uk": "0230590ec002ad7e",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "0230590ec002ad7e",
+      "zh-Hans": "0230590ec002ad7e",
+      "zh-Hant": "0230590ec002ad7e"
     },
     "Cli.PutBackAdminRightsNeeded": {
       "de": "434006d831b63236",
       "es": "434006d831b63236",
       "fr": "434006d831b63236",
-      "id": "unverified",
+      "id": "434006d831b63236",
       "it": "434006d831b63236",
       "ja": "434006d831b63236",
       "ko": "434006d831b63236",
@@ -9178,15 +9178,15 @@
       "ru": "434006d831b63236",
       "tr": "434006d831b63236",
       "uk": "434006d831b63236",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "434006d831b63236",
+      "zh-Hans": "434006d831b63236",
+      "zh-Hant": "434006d831b63236"
     },
     "Cli.PutBackTooManyArguments": {
       "de": "8b7198f492f36799",
       "es": "8b7198f492f36799",
       "fr": "8b7198f492f36799",
-      "id": "unverified",
+      "id": "8b7198f492f36799",
       "it": "8b7198f492f36799",
       "ja": "8b7198f492f36799",
       "ko": "8b7198f492f36799",
@@ -9196,15 +9196,15 @@
       "ru": "8b7198f492f36799",
       "tr": "8b7198f492f36799",
       "uk": "8b7198f492f36799",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "8b7198f492f36799",
+      "zh-Hans": "8b7198f492f36799",
+      "zh-Hant": "8b7198f492f36799"
     },
     "Cli.PutBackStoppedPartWay": {
       "de": "9d21a600706b547f",
       "es": "9d21a600706b547f",
       "fr": "9d21a600706b547f",
-      "id": "unverified",
+      "id": "9d21a600706b547f",
       "it": "9d21a600706b547f",
       "ja": "9d21a600706b547f",
       "ko": "9d21a600706b547f",
@@ -9214,15 +9214,15 @@
       "ru": "9d21a600706b547f",
       "tr": "9d21a600706b547f",
       "uk": "9d21a600706b547f",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "9d21a600706b547f",
+      "zh-Hans": "9d21a600706b547f",
+      "zh-Hant": "9d21a600706b547f"
     },
     "Summary.LeftInHand.Singular": {
       "de": "43267c0d767296f5",
       "es": "43267c0d767296f5",
       "fr": "43267c0d767296f5",
-      "id": "unverified",
+      "id": "43267c0d767296f5",
       "it": "43267c0d767296f5",
       "ja": "43267c0d767296f5",
       "ko": "43267c0d767296f5",
@@ -9232,15 +9232,15 @@
       "ru": "43267c0d767296f5",
       "tr": "43267c0d767296f5",
       "uk": "43267c0d767296f5",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "43267c0d767296f5",
+      "zh-Hans": "43267c0d767296f5",
+      "zh-Hant": "43267c0d767296f5"
     },
     "Summary.LeftInHand.Plural": {
       "de": "9dafbc00958a7c7e",
       "es": "9dafbc00958a7c7e",
       "fr": "9dafbc00958a7c7e",
-      "id": "unverified",
+      "id": "9dafbc00958a7c7e",
       "it": "9dafbc00958a7c7e",
       "ja": "9dafbc00958a7c7e",
       "ko": "9dafbc00958a7c7e",
@@ -9250,15 +9250,15 @@
       "ru": "9dafbc00958a7c7e",
       "tr": "9dafbc00958a7c7e",
       "uk": "9dafbc00958a7c7e",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "9dafbc00958a7c7e",
+      "zh-Hans": "9dafbc00958a7c7e",
+      "zh-Hant": "9dafbc00958a7c7e"
     },
     "Cli.ScanLeftInHand.Singular": {
       "de": "a0121fd9aecc081a",
       "es": "a0121fd9aecc081a",
       "fr": "a0121fd9aecc081a",
-      "id": "unverified",
+      "id": "a0121fd9aecc081a",
       "it": "a0121fd9aecc081a",
       "ja": "a0121fd9aecc081a",
       "ko": "a0121fd9aecc081a",
@@ -9268,15 +9268,15 @@
       "ru": "a0121fd9aecc081a",
       "tr": "a0121fd9aecc081a",
       "uk": "a0121fd9aecc081a",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "a0121fd9aecc081a",
+      "zh-Hans": "a0121fd9aecc081a",
+      "zh-Hant": "a0121fd9aecc081a"
     },
     "Cli.ScanLeftInHand.Plural": {
       "de": "0519f41ed5e6ddad",
       "es": "0519f41ed5e6ddad",
       "fr": "0519f41ed5e6ddad",
-      "id": "unverified",
+      "id": "0519f41ed5e6ddad",
       "it": "0519f41ed5e6ddad",
       "ja": "0519f41ed5e6ddad",
       "ko": "0519f41ed5e6ddad",
@@ -9286,15 +9286,15 @@
       "ru": "0519f41ed5e6ddad",
       "tr": "0519f41ed5e6ddad",
       "uk": "0519f41ed5e6ddad",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "0519f41ed5e6ddad",
+      "zh-Hans": "0519f41ed5e6ddad",
+      "zh-Hant": "0519f41ed5e6ddad"
     },
     "Cli.PutBackLeftInHand.Singular": {
       "de": "9918cd04e214f4a3",
       "es": "9918cd04e214f4a3",
       "fr": "9918cd04e214f4a3",
-      "id": "unverified",
+      "id": "9918cd04e214f4a3",
       "it": "9918cd04e214f4a3",
       "ja": "9918cd04e214f4a3",
       "ko": "9918cd04e214f4a3",
@@ -9304,15 +9304,15 @@
       "ru": "9918cd04e214f4a3",
       "tr": "9918cd04e214f4a3",
       "uk": "9918cd04e214f4a3",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "9918cd04e214f4a3",
+      "zh-Hans": "9918cd04e214f4a3",
+      "zh-Hant": "9918cd04e214f4a3"
     },
     "Cli.PutBackLeftInHand.Plural": {
       "de": "06e9f2deea9d6790",
       "es": "06e9f2deea9d6790",
       "fr": "06e9f2deea9d6790",
-      "id": "unverified",
+      "id": "06e9f2deea9d6790",
       "it": "06e9f2deea9d6790",
       "ja": "06e9f2deea9d6790",
       "ko": "06e9f2deea9d6790",
@@ -9322,15 +9322,15 @@
       "ru": "06e9f2deea9d6790",
       "tr": "06e9f2deea9d6790",
       "uk": "06e9f2deea9d6790",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "06e9f2deea9d6790",
+      "zh-Hans": "06e9f2deea9d6790",
+      "zh-Hant": "06e9f2deea9d6790"
     },
     "Cli.PutBackNoTurn": {
       "de": "6ea498e1970329e4",
       "es": "6ea498e1970329e4",
       "fr": "6ea498e1970329e4",
-      "id": "unverified",
+      "id": "6ea498e1970329e4",
       "it": "6ea498e1970329e4",
       "ja": "6ea498e1970329e4",
       "ko": "6ea498e1970329e4",
@@ -9340,15 +9340,15 @@
       "ru": "6ea498e1970329e4",
       "tr": "6ea498e1970329e4",
       "uk": "6ea498e1970329e4",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "6ea498e1970329e4",
+      "zh-Hans": "6ea498e1970329e4",
+      "zh-Hant": "6ea498e1970329e4"
     },
     "Status.WaitingForAPutBack": {
       "de": "6863f9a9edc8a583",
       "es": "6863f9a9edc8a583",
       "fr": "6863f9a9edc8a583",
-      "id": "unverified",
+      "id": "6863f9a9edc8a583",
       "it": "6863f9a9edc8a583",
       "ja": "6863f9a9edc8a583",
       "ko": "6863f9a9edc8a583",
@@ -9358,15 +9358,15 @@
       "ru": "6863f9a9edc8a583",
       "tr": "6863f9a9edc8a583",
       "uk": "6863f9a9edc8a583",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "6863f9a9edc8a583",
+      "zh-Hans": "6863f9a9edc8a583",
+      "zh-Hant": "6863f9a9edc8a583"
     },
     "Cli.WaitingForAPutBack": {
       "de": "2995e6177369a735",
       "es": "2995e6177369a735",
       "fr": "2995e6177369a735",
-      "id": "unverified",
+      "id": "2995e6177369a735",
       "it": "2995e6177369a735",
       "ja": "2995e6177369a735",
       "ko": "2995e6177369a735",
@@ -9376,15 +9376,15 @@
       "ru": "2995e6177369a735",
       "tr": "2995e6177369a735",
       "uk": "2995e6177369a735",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "2995e6177369a735",
+      "zh-Hans": "2995e6177369a735",
+      "zh-Hant": "2995e6177369a735"
     },
     "Cli.ScanPutBackNoTurn": {
       "de": "70617d911768092c",
       "es": "70617d911768092c",
       "fr": "70617d911768092c",
-      "id": "unverified",
+      "id": "70617d911768092c",
       "it": "70617d911768092c",
       "ja": "70617d911768092c",
       "ko": "70617d911768092c",
@@ -9394,9 +9394,9 @@
       "ru": "70617d911768092c",
       "tr": "70617d911768092c",
       "uk": "70617d911768092c",
-      "vi": "unverified",
-      "zh-Hans": "unverified",
-      "zh-Hant": "unverified"
+      "vi": "70617d911768092c",
+      "zh-Hans": "70617d911768092c",
+      "zh-Hant": "70617d911768092c"
     }
   }
 }

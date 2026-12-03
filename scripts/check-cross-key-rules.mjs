@@ -201,6 +201,12 @@ const QUOTES_A_LABEL = [
   { sentence: 'Summary.SourceGivenUp.Drive', label: 'Action.Rescan' },
   { sentence: 'Summary.SourceGivenUp.Path', label: 'Action.Rescan' },
   { sentence: 'Summary.SourcesGivenUp', label: 'Action.Rescan' },
+  // The banner for a Windows Installer service still running ends by saying which
+  // button to press once it has stopped.
+  { sentence: 'Body.PendingReboot.InstallerServiceRunning', label: 'Action.Rescan' },
+  // The box for a Move or Delete that could not make the app's own folder names the
+  // About window's link to report it with.
+  { sentence: 'Error.BatchEnded.InHandFolderUnavailable', label: 'About.Link.ReportProblem' },
 ];
 
 // ---------------------------------------------------------------------------
@@ -267,14 +273,7 @@ const secondLastSentence = (value) => {
 // Either leg holds a slot out; a slot neither holds is checked. Every slot held
 // out is printed with the leg that held it, and an entry no language holds out any
 // more fails the run as something to move up into rule 3.
-const QUOTES_A_LABEL_ONCE_TRANSLATED = [
-  // The banner for a Windows Installer service still running ends by saying which
-  // button to press once it has stopped.
-  { sentence: 'Body.PendingReboot.InstallerServiceRunning', label: 'Action.Rescan' },
-  // The box for a Move or Delete that could not make the app's own folder names the
-  // About window's link to report it with.
-  { sentence: 'Error.BatchEnded.InHandFolderUnavailable', label: 'About.Link.ReportProblem' },
-];
+const QUOTES_A_LABEL_ONCE_TRANSLATED = [];
 
 // ---------------------------------------------------------------------------
 // Rule 4. A string must not repeat a word the control it hangs on already says.
