@@ -153,6 +153,13 @@ internal static class User32
     public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
 
     /// <summary>
+    /// Whether the window is minimised, as Windows has it at the moment of the call.
+    /// </summary>
+    [DllImport(Library, EntryPoint = "IsIconic", ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool IsIconic(IntPtr hWnd);
+
+    /// <summary>
     /// WM_SIZE: the window's size has changed. Sent after the change, so the window's
     /// rectangle is already the new one; wParam says what kind of change it was.
     /// </summary>

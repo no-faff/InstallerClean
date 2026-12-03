@@ -481,22 +481,35 @@ internal static class DetailWindowSizing
     /// <see cref="NudgeMemory"/>. A shown window that sizes to its content grows down and right
     /// from a fixed top-left, which can carry its bottom or right edge out of the work area; it
     /// is moved back inside, and moved to where the person had it once a later size lets it be
-    /// there. A window minimised, maximised or coming back from minimised is left alone, and so
-    /// is the memory. As a window comes back, WPF has not yet set its WindowState back to Normal
-    /// when this hook sees the size, and a position set then would go to the window's restore
-    /// bounds rather than to the window.
+    /// there. A window minimised or maximised is left alone, and so is the memory, and so is a
+    /// window the person brings back from minimised: as it comes back, WPF has not yet set its
+    /// WindowState back to Normal when this hook sees the size. A window the app itself brings
+    /// back has its WindowState set to Normal first, and is placed once it is back.
     ///
     /// A window the person is moving is left alone too, from WM_ENTERSIZEMOVE to
     /// WM_EXITSIZEMOVE. Dragged onto a monitor with another display scale, the window is given
     /// a new size in device pixels while it still straddles the two monitors; pulled inside the
     /// new monitor's work area then, it would jump away from the pointer mid-drag.
     ///
-    /// THE WINDOW IS PLACED BY ITS RECTANGLE IN DEVICE PIXELS, read on WM_SIZE, which Windows
-    /// sends once the window has its new size. WPF raises SizeChanged before it gives a window
-    /// that sizes to its content its new size, and then gives it its layout height rounded up
-    /// to a whole device pixel, while it rounds Window.Top to the nearest one: a window placed
-    /// from its layout height in device-independent units could stand a pixel past the work
-    /// area's edge. Placed from its rectangle, its edge lands on the work area's.
+    /// THE WINDOW IS PLACED BY ITS RECTANGLE IN DEVICE PIXELS, read once Windows has given it
+    /// its new size. WPF raises SizeChanged before it gives a window that sizes to its content
+    /// its new size, and then gives it its layout height rounded up to a whole device pixel,
+    /// while it rounds Window.Top to the nearest one: a window placed from its layout height in
+    /// device-independent units could stand a pixel past the work area's edge. Placed from its
+    /// rectangle, its edge lands on the work area's.
+    ///
+    /// WM_SIZE decides whether a size is one to act on, and the move comes after WPF has
+    /// finished with that size, in an operation queued at Normal priority, which runs before
+    /// the window is next drawn. HwndSource's own WM_SIZE handling, which lays the window out
+    /// at its new size and fits it to its content, runs after this hook, and while a window
+    /// that sizes to its content is moved, HwndSource's WM_WINDOWPOSCHANGING handling gives it
+    /// the size of its last layout wherever that differs from the size it has. A move made
+    /// inside WM_SIZE would put back a size WPF has not yet laid out, such as a wider Width
+    /// just set. Only one move waits at a time: a size that comes while one is waiting queues
+    /// nothing, as the waiting move reads the window's rectangle and the work area when it
+    /// runs, and a window it finds where <see cref="NudgeMemory"/> would place it is not moved
+    /// (<see cref="MoveWhenItRuns"/>). A window minimised in the meantime, or one the person
+    /// has started to move, is left where it is.
     ///
     /// The sizes a window takes before it is shown are its opening, which its
     /// <see cref="Window.WindowStartupLocation"/> or <see cref="CentreInWorkAreaWhenFirstShown"/>
@@ -507,6 +520,23 @@ internal static class DetailWindowSizing
         var memory = new NudgeMemory();
         var shown = false;
         var moving = false;
+        var waiting = false;
+
+        void MoveIfStillOutside()
+        {
+            waiting = false;
+            var hwnd = new WindowInteropHelper(window).Handle;
+            var to = MoveWhenItRuns(
+                memory,
+                hasHandle: hwnd != IntPtr.Zero,
+                normal: window.WindowState == WindowState.Normal,
+                minimised: hwnd != IntPtr.Zero && User32.IsIconic(hwnd),
+                moving: moving,
+                now: hwnd != IntPtr.Zero && User32.GetWindowRect(hwnd, out var rectangle) ? rectangle : null,
+                work: TryWorkAreaInPixels(hwnd, out var work) ? work : null);
+            if (to is var (left, top))
+                MoveTo(window, left, top);
+        }
 
         IntPtr OnMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
@@ -518,21 +548,39 @@ internal static class DetailWindowSizing
             {
                 moving = msg == User32.WM_ENTERSIZEMOVE;
             }
-            else if (msg == User32.WM_SIZE && shown && !moving && wParam.ToInt64() == User32.SIZE_RESTORED
-                && window.WindowState == WindowState.Normal
-                && User32.GetWindowRect(hwnd, out var now) && TryWorkAreaInPixels(hwnd, out var work))
+            else if (msg == User32.WM_SIZE && shown && !moving && !waiting
+                && wParam.ToInt64() == User32.SIZE_RESTORED && window.WindowState == WindowState.Normal)
             {
-                var (left, top) = memory.Place(
-                    now.Left, now.Top, now.Right - now.Left, now.Bottom - now.Top,
-                    work.Left, work.Top, work.Right, work.Bottom);
-                if (left != now.Left || top != now.Top)
-                    MoveTo(window, left, top);
+                waiting = true;
+                window.Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(MoveIfStillOutside));
             }
             return IntPtr.Zero;
         }
 
         HwndSourceHook hook = OnMessage;
         OnHandle(window, hwnd => HwndSource.FromHwnd(hwnd)?.AddHook(hook));
+    }
+
+    /// <summary>
+    /// Where a move queued by <see cref="NudgeIntoWorkAreaWhenResized"/> puts the window when
+    /// it runs, or null to leave it where it is: for a window with no handle, one not Normal or
+    /// minimised (where a position would go to its restore bounds), one the person is moving,
+    /// one whose rectangle or work area Windows does not give, and one already where
+    /// <paramref name="memory"/> places it. <paramref name="now"/> is the window's rectangle
+    /// and <paramref name="work"/> the work area, in device pixels, both read as it runs. The
+    /// memory is consulted only for a window it may move.
+    /// </summary>
+    internal static (int Left, int Top)? MoveWhenItRuns(
+        NudgeMemory memory, bool hasHandle, bool normal, bool minimised, bool moving,
+        User32.RECT? now, User32.RECT? work)
+    {
+        if (!hasHandle || !normal || minimised || moving || now is not { } window || work is not { } area)
+            return null;
+
+        var placed = memory.Place(
+            window.Left, window.Top, window.Right - window.Left, window.Bottom - window.Top,
+            area.Left, area.Top, area.Right, area.Bottom);
+        return placed == (window.Left, window.Top) ? null : placed;
     }
 
     /// <summary>

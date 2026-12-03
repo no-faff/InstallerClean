@@ -1,4 +1,5 @@
 using InstallerClean.Helpers;
+using InstallerClean.Interop.Native;
 
 namespace InstallerClean.Tests.Helpers;
 
@@ -155,5 +156,65 @@ public class DetailWindowSizingNudgeTests
         Assert.Equal(250.0, DetailWindowSizing.CentredStart(100, 600, 300));
         // Longer than the owner, it starts before it.
         Assert.Equal(50.0, DetailWindowSizing.CentredStart(100, 600, 700));
+    }
+
+    // The work area as Windows gives it, 0 to 1000 across and 0 to 800 down, and a window 600
+    // by 300 that a grow has carried 100 pixels past its bottom edge.
+    private static readonly User32.RECT Work = new() { Left = 0, Top = 0, Right = 1000, Bottom = 800 };
+    private static readonly User32.RECT PastTheBottom = new() { Left = 200, Top = 600, Right = 800, Bottom = 900 };
+
+    private static (int Left, int Top)? WhenItRuns(
+        DetailWindowSizing.NudgeMemory memory, bool hasHandle = true, bool normal = true,
+        bool minimised = false, bool moving = false, User32.RECT? now = null, User32.RECT? work = null) =>
+        DetailWindowSizing.MoveWhenItRuns(memory, hasHandle, normal, minimised, moving, now ?? PastTheBottom, work ?? Work);
+
+    [Fact]
+    public void A_waiting_move_puts_a_window_past_the_work_area_back_inside_it_when_it_runs()
+    {
+        Assert.Equal((200, 500), WhenItRuns(new DetailWindowSizing.NudgeMemory()));
+    }
+
+    [Fact]
+    public void A_waiting_move_leaves_a_window_inside_the_work_area_that_it_never_moved_where_it_is()
+    {
+        var inside = new User32.RECT { Left = 200, Top = 100, Right = 800, Bottom = 400 };
+
+        Assert.Null(WhenItRuns(new DetailWindowSizing.NudgeMemory(), now: inside));
+    }
+
+    [Theory]
+    [InlineData(false, true, false, false)]
+    [InlineData(true, false, false, false)]
+    [InlineData(true, true, true, false)]
+    [InlineData(true, true, false, true)]
+    public void A_waiting_move_leaves_a_window_with_no_handle_not_normal_minimised_or_being_moved_where_it_is(
+        bool hasHandle, bool normal, bool minimised, bool moving)
+    {
+        var memory = new DetailWindowSizing.NudgeMemory();
+
+        Assert.Null(WhenItRuns(memory, hasHandle, normal, minimised, moving));
+
+        // Nothing was remembered: a window standing where a remembered move would have put it,
+        // its size now fitting where it stood before, stays where it is.
+        Assert.Null(WhenItRuns(memory, now: new User32.RECT { Left = 200, Top = 500, Right = 800, Bottom = 700 }));
+    }
+
+    [Fact]
+    public void A_waiting_move_leaves_the_window_where_it_is_when_Windows_gives_no_rectangle_or_work_area()
+    {
+        var memory = new DetailWindowSizing.NudgeMemory();
+
+        Assert.Null(DetailWindowSizing.MoveWhenItRuns(memory, true, true, false, false, null, Work));
+        Assert.Null(DetailWindowSizing.MoveWhenItRuns(memory, true, true, false, false, PastTheBottom, null));
+    }
+
+    [Fact]
+    public void A_waiting_move_puts_the_window_back_where_it_was_once_its_size_fits_there()
+    {
+        var memory = new DetailWindowSizing.NudgeMemory();
+
+        Assert.Equal((200, 500), WhenItRuns(memory));
+        var shrunk = new User32.RECT { Left = 200, Top = 500, Right = 800, Bottom = 700 };
+        Assert.Equal((200, 600), WhenItRuns(memory, now: shrunk));
     }
 }
