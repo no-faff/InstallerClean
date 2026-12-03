@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media;
 using InstallerClean.Interop.Native;
 using InstallerClean.Models;
 
@@ -61,6 +62,13 @@ internal static class RememberedPlacement
     /// <paramref name="place"/> held inside the work area of the monitor it lands on
     /// (<see cref="InsideWorkArea"/>), leaving it hidden. False where Windows gives no
     /// account of that monitor or refuses the placement, and the window is left as it was.
+    ///
+    /// The window's MinWidth and MinHeight are lowered first where the place is smaller:
+    /// they were taken against the monitor under the pointer, and Windows holds a window at
+    /// its least size as SetWindowPlacement sizes it, so a least size larger than a smaller
+    /// monitor's work area would carry the window past it. The place is converted at the
+    /// larger of the window's scale and that monitor's, so the least size is no larger than
+    /// the place at whichever of the two the window is drawn.
     /// </summary>
     public static bool Apply(Window window, User32.RECT place)
     {
@@ -71,6 +79,18 @@ internal static class RememberedPlacement
             return false;
 
         var inside = InsideWorkArea(place, info.rcWork);
+        var windowScale = VisualTreeHelper.GetDpi(window);
+        var scaleX = windowScale.DpiScaleX;
+        var scaleY = windowScale.DpiScaleY;
+        if (Shcore.GetDpiForMonitor(monitor, Shcore.MDT_EFFECTIVE_DPI, out var dpiX, out var dpiY) == 0
+            && dpiX > 0 && dpiY > 0)
+        {
+            scaleX = Math.Max(scaleX, dpiX / 96.0);
+            scaleY = Math.Max(scaleY, dpiY / 96.0);
+        }
+        window.MinWidth = Math.Min(window.MinWidth, (inside.Right - inside.Left) / scaleX);
+        window.MinHeight = Math.Min(window.MinHeight, (inside.Bottom - inside.Top) / scaleY);
+
         var placement = new User32.WINDOWPLACEMENT
         {
             length = Marshal.SizeOf(typeof(User32.WINDOWPLACEMENT)),
@@ -94,7 +114,8 @@ internal static class RememberedPlacement
         var width = (long)stored.Right - stored.Left;
         var height = (long)stored.Bottom - stored.Top;
         if (width <= 0 || height <= 0 || width > Largest || height > Largest
-            || Math.Abs(stored.Left) > Largest || Math.Abs(stored.Top) > Largest)
+            || stored.Left < -Largest || stored.Left > Largest
+            || stored.Top < -Largest || stored.Top > Largest)
             return null;
 
         return new User32.RECT { Left = stored.Left, Top = stored.Top, Right = stored.Right, Bottom = stored.Bottom };

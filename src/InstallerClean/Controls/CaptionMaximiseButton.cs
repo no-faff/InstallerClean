@@ -12,7 +12,9 @@ namespace InstallerClean.Controls;
 /// <see cref="IsPointerOver"/> and <see cref="IsHeld"/> instead, and the style draws
 /// the hover and pressed looks from them. A click arriving that way goes through
 /// <see cref="ClickFromFrame"/>, the same OnClick a click inside the client area takes.
-/// Keyboard and UI Automation reach the button as they reach any other.
+/// UI Automation invokes the button as it does any other. The keyboard does not reach it,
+/// as it reaches no caption button (the CaptionMaximiseButton style); Win+Up, the title
+/// bar's double-click and Alt+Space's Maximize maximise the window from the keyboard.
 /// </summary>
 internal sealed class CaptionMaximiseButton : Button
 {

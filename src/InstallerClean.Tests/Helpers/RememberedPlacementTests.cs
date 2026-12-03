@@ -38,6 +38,8 @@ public class RememberedPlacementTests
     [InlineData(0, 0, 200_000, 600)]          // wider than any screen
     [InlineData(-150_000, 0, -149_000, 600)]  // further from the origin than any screen
     [InlineData(int.MinValue, 0, int.MaxValue, 600)]
+    [InlineData(int.MinValue, 0, int.MinValue + 800, 600)]  // further left than any screen, at a width that passes
+    [InlineData(0, int.MinValue, 800, int.MinValue + 600)]  // further up than any screen
     public void A_place_no_window_could_have_is_refused(int left, int top, int right, int bottom)
     {
         Assert.Null(RememberedPlacement.Accepted(
