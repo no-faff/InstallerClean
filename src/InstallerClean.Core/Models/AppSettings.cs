@@ -79,4 +79,26 @@ public sealed class AppSettings
     /// loads; changing it in the bottom-bar language menu takes effect on the next launch.
     /// </summary>
     public string? Language { get; set; }
+
+    /// <summary>
+    /// Where the main window stood, and how big it was, when it last closed, so it opens
+    /// there again. <c>null</c> or absent until the window has closed once, and the window
+    /// then opens at its first-open size. Written as the window closes, read as it opens,
+    /// where a value that could not be a window's place is refused and the first-open size
+    /// is used.
+    /// </summary>
+    public WindowPlacement? MainWindowPlacement { get; set; }
+}
+
+/// <summary>
+/// A window's place on the screen when it is neither minimised nor maximised, in screen
+/// coordinates and device pixels, and whether it was maximised over that place.
+/// </summary>
+public sealed class WindowPlacement
+{
+    public int Left { get; set; }
+    public int Top { get; set; }
+    public int Right { get; set; }
+    public int Bottom { get; set; }
+    public bool Maximised { get; set; }
 }

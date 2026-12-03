@@ -176,6 +176,47 @@ internal static class User32
     [DllImport(Library, EntryPoint = "MonitorFromPoint", ExactSpelling = true)]
     public static extern IntPtr MonitorFromPoint(POINT pt, uint dwFlags);
 
+    /// <summary>The monitor with the largest part of the rectangle, or with the flag below the nearest one.</summary>
+    [DllImport(Library, EntryPoint = "MonitorFromRect", ExactSpelling = true)]
+    public static extern IntPtr MonitorFromRect(ref RECT lprc, uint dwFlags);
+
+    /// <summary>
+    /// The window's show state and its place when neither minimised nor maximised. For a
+    /// top-level window without WS_EX_TOOLWINDOW the place is in workspace coordinates,
+    /// which Microsoft's WINDOWPLACEMENT page says take the taskbar's place and size into
+    /// account.
+    /// </summary>
+    [DllImport(Library, EntryPoint = "GetWindowPlacement", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool GetWindowPlacement(IntPtr hWnd, ref WINDOWPLACEMENT lpwndpl);
+
+    /// <summary>
+    /// Sets the window's show state and its place when neither minimised nor maximised, in
+    /// the coordinates <see cref="GetWindowPlacement"/> gives. Windows moves a window this
+    /// would leave completely off the screen to where it can be seen.
+    /// </summary>
+    [DllImport(Library, EntryPoint = "SetWindowPlacement", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool SetWindowPlacement(IntPtr hWnd, ref WINDOWPLACEMENT lpwndpl);
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct WINDOWPLACEMENT
+    {
+        public int length;
+        public uint flags;
+        public int showCmd;
+        public POINT ptMinPosition;
+        public POINT ptMaxPosition;
+        public RECT rcNormalPosition;
+        public RECT rcDevice;
+    }
+
+    /// <summary>SW_HIDE: a show state leaving the window hidden.</summary>
+    public const int SW_HIDE = 0;
+
+    /// <summary>SW_SHOWMAXIMIZED: the show state of a maximised window.</summary>
+    public const int SW_SHOWMAXIMIZED = 3;
+
     /// <summary>The default handling Windows gives a message the window has not handled.</summary>
     [DllImport(Library, EntryPoint = "DefWindowProcW", CharSet = CharSet.Unicode, ExactSpelling = true)]
     public static extern IntPtr DefWindowProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);

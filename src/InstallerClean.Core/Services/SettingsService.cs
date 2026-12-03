@@ -6,7 +6,7 @@ namespace InstallerClean.Services;
 
 public sealed class SettingsService : ISettingsService
 {
-    // 64KB read cap. The schema is a flat object and the file is
+    // 64KB read cap. The schema is a shallow object and the file is
     // normally a few hundred bytes. An oversize settings.json would
     // otherwise be loaded into a single managed string at startup
     // and could OOM the elevated WPF process before MainWindow opens;

@@ -630,7 +630,7 @@ public partial class App : Application
                     string.Equals(a, SaidUpdatedArgument, StringComparison.OrdinalIgnoreCase))))
                 viewModel.Chrome.ShowUpdatedAtStart(versionReading.Running.ToString(3));
 
-            var window = new MainWindow(viewModel);
+            var window = new MainWindow(viewModel, _services.GetRequiredService<ISettingsService>());
             Application.Current.MainWindow = window;
             window.Show();
             ShutdownMode = ShutdownMode.OnLastWindowClose;

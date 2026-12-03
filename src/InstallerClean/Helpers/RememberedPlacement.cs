@@ -1,0 +1,139 @@
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
+using InstallerClean.Interop.Native;
+using InstallerClean.Models;
+
+namespace InstallerClean.Helpers;
+
+/// <summary>
+/// The main window's size and place between launches: read with GetWindowPlacement as it
+/// closes, and given back with one SetWindowPlacement call before it is next shown.
+///
+/// WINDOWPLACEMENT holds a window's place in workspace coordinates, which Microsoft's
+/// WINDOWPLACEMENT page says take the taskbar's place and size into account. WPF converts
+/// them to screen coordinates by where the work area of the window's monitor starts inside
+/// that monitor (Window.TransformWorkAreaScreenArea), and so does this. The place is stored
+/// in screen coordinates, so it does not depend on where the taskbar is at the next launch.
+///
+/// Microsoft's SetWindowPlacement page says Windows moves a window that a placement would
+/// leave completely off the screen to where it can be seen. A place partly off the screen,
+/// or larger than the work area it now opens on, as a smaller monitor or one unplugged
+/// since can leave it, is held inside the work area of the monitor it lands on here: made
+/// no larger than the work area, then moved inside it. That is done before the window is
+/// shown, so the window opens there.
+/// </summary>
+internal static class RememberedPlacement
+{
+    /// <summary>
+    /// The largest width, height or distance from the screen's origin a stored place may
+    /// have, in device pixels. Anything beyond it is not a place a window was ever in.
+    /// </summary>
+    private const int Largest = 100_000;
+
+    /// <summary>
+    /// <paramref name="window"/>'s place when neither minimised nor maximised, in screen
+    /// coordinates, and whether it is maximised. A window closed minimised is stored as not
+    /// maximised, so it opens as an ordinary window. Null where Windows does not give the
+    /// placement.
+    /// </summary>
+    public static WindowPlacement? Read(Window window)
+    {
+        var hwnd = new WindowInteropHelper(window).Handle;
+        var placement = new User32.WINDOWPLACEMENT { length = Marshal.SizeOf(typeof(User32.WINDOWPLACEMENT)) };
+        if (hwnd == IntPtr.Zero || !User32.GetWindowPlacement(hwnd, ref placement))
+            return null;
+
+        var (dx, dy) = WorkspaceOffset(User32.MonitorFromWindow(hwnd, User32.MONITOR_DEFAULTTONEAREST));
+        var screen = Shifted(placement.rcNormalPosition, dx, dy);
+        return new WindowPlacement
+        {
+            Left = screen.Left,
+            Top = screen.Top,
+            Right = screen.Right,
+            Bottom = screen.Bottom,
+            Maximised = placement.showCmd == User32.SW_SHOWMAXIMIZED,
+        };
+    }
+
+    /// <summary>
+    /// Gives <paramref name="window"/>, which has its handle and is not yet shown,
+    /// <paramref name="place"/> held inside the work area of the monitor it lands on
+    /// (<see cref="InsideWorkArea"/>), leaving it hidden. False where Windows gives no
+    /// account of that monitor or refuses the placement, and the window is left as it was.
+    /// </summary>
+    public static bool Apply(Window window, User32.RECT place)
+    {
+        var hwnd = new WindowInteropHelper(window).Handle;
+        var monitor = User32.MonitorFromRect(ref place, User32.MONITOR_DEFAULTTONEAREST);
+        var info = new User32.MONITORINFO { cbSize = Marshal.SizeOf(typeof(User32.MONITORINFO)) };
+        if (hwnd == IntPtr.Zero || monitor == IntPtr.Zero || !User32.GetMonitorInfo(monitor, ref info))
+            return false;
+
+        var inside = InsideWorkArea(place, info.rcWork);
+        var placement = new User32.WINDOWPLACEMENT
+        {
+            length = Marshal.SizeOf(typeof(User32.WINDOWPLACEMENT)),
+            showCmd = User32.SW_HIDE,
+            rcNormalPosition = Shifted(inside,
+                -(info.rcWork.Left - info.rcMonitor.Left), -(info.rcWork.Top - info.rcMonitor.Top)),
+        };
+        return User32.SetWindowPlacement(hwnd, ref placement);
+    }
+
+    /// <summary>
+    /// The place <paramref name="stored"/> holds, or null where there is none or it could not
+    /// be a window's: an edge not past the one opposite it, or a width, a height or a
+    /// distance from the screen's origin beyond <see cref="Largest"/>.
+    /// </summary>
+    internal static User32.RECT? Accepted(WindowPlacement? stored)
+    {
+        if (stored is null)
+            return null;
+
+        var width = (long)stored.Right - stored.Left;
+        var height = (long)stored.Bottom - stored.Top;
+        if (width <= 0 || height <= 0 || width > Largest || height > Largest
+            || Math.Abs(stored.Left) > Largest || Math.Abs(stored.Top) > Largest)
+            return null;
+
+        return new User32.RECT { Left = stored.Left, Top = stored.Top, Right = stored.Right, Bottom = stored.Bottom };
+    }
+
+    /// <summary>
+    /// <paramref name="place"/> made no wider or taller than <paramref name="work"/>, keeping
+    /// its top-left corner, then moved so every edge is inside it, the left and top edges
+    /// winning, so the title bar is on the screen. A place already inside is unchanged.
+    /// </summary>
+    internal static User32.RECT InsideWorkArea(User32.RECT place, User32.RECT work)
+    {
+        var width = Math.Min(place.Right - place.Left, work.Right - work.Left);
+        var height = Math.Min(place.Bottom - place.Top, work.Bottom - work.Top);
+        var left = Math.Max(work.Left, Math.Min(place.Left, work.Right - width));
+        var top = Math.Max(work.Top, Math.Min(place.Top, work.Bottom - height));
+        return new User32.RECT { Left = left, Top = top, Right = left + width, Bottom = top + height };
+    }
+
+    /// <summary><paramref name="rectangle"/> moved by <paramref name="dx"/> across and <paramref name="dy"/> down.</summary>
+    internal static User32.RECT Shifted(User32.RECT rectangle, int dx, int dy)
+        => new()
+        {
+            Left = rectangle.Left + dx,
+            Top = rectangle.Top + dy,
+            Right = rectangle.Right + dx,
+            Bottom = rectangle.Bottom + dy,
+        };
+
+    /// <summary>
+    /// How far workspace coordinates on <paramref name="monitor"/> are from screen
+    /// coordinates: where its work area starts inside it. Zero where Windows gives no
+    /// account of the monitor.
+    /// </summary>
+    private static (int X, int Y) WorkspaceOffset(IntPtr monitor)
+    {
+        var info = new User32.MONITORINFO { cbSize = Marshal.SizeOf(typeof(User32.MONITORINFO)) };
+        if (monitor == IntPtr.Zero || !User32.GetMonitorInfo(monitor, ref info))
+            return (0, 0);
+        return (info.rcWork.Left - info.rcMonitor.Left, info.rcWork.Top - info.rcMonitor.Top);
+    }
+}

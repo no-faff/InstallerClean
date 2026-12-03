@@ -24,6 +24,15 @@ namespace InstallerClean;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _vm;
+    private readonly ISettingsService _settings;
+
+    /// <summary>
+    /// The size and place the window had when it last closed, and whether it was maximised,
+    /// given back before it is shown (<see cref="OnSourceInitialized"/>). Null where none is
+    /// stored or the stored one is refused, and the window opens at its first-open size.
+    /// </summary>
+    private readonly User32.RECT? _rememberedPlace;
+    private readonly bool _rememberedMaximised;
     private readonly LiveRegionRaises _liveRegions;
 
     /// <summary>
@@ -46,10 +55,11 @@ public partial class MainWindow : Window
     /// </summary>
     private bool _updateNoticeToAnnounce;
 
-    public MainWindow(MainViewModel viewModel)
+    public MainWindow(MainViewModel viewModel, ISettingsService settings)
     {
         InitializeComponent();
         DataContext = _vm = viewModel;
+        _settings = settings;
         _liveRegions = new LiveRegionRaises(Dispatcher);
         // Each child VM raises its own PropertyChanged stream. Listen
         // on all three so the window can move keyboard focus to the
@@ -112,6 +122,9 @@ public partial class MainWindow : Window
         this.KeepMinWidthInsideRoom(OperatingCard, RootLayout);
 
         SizeForFirstOpen();
+        var remembered = settings.Load().MainWindowPlacement;
+        _rememberedPlace = RememberedPlacement.Accepted(remembered);
+        _rememberedMaximised = _rememberedPlace is not null && remembered!.Maximised;
 
         // The small tip button's tooltip is one sentence and is given the window's width
         // rather than the accent tooltip's wrap width. The large one's is a paragraph and
@@ -319,7 +332,11 @@ public partial class MainWindow : Window
         // released by OnCleanupPropertyChanged watching this same property go
         // false, so a hold taken on another flag would never be released: nothing
         // raises a change notification the close is waiting on.
-        if (!_vm.Cleanup.IsMoveOrDeleteRunning) return;
+        if (!_vm.Cleanup.IsMoveOrDeleteRunning)
+        {
+            RememberPlacement();
+            return;
+        }
 
         // A Move or a Delete is running. Letting this close through kills the
         // worker where it stands: OnExit disposes the container, which cancels
@@ -1158,6 +1175,35 @@ public partial class MainWindow : Window
     }
 
     private void MinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    /// <summary>
+    /// Gives the window the size and place it had when it last closed, before it is shown,
+    /// where one is remembered: one SetWindowPlacement call, held inside the work area of the
+    /// monitor it lands on (<see cref="RememberedPlacement"/>), then maximised over it where
+    /// it was closed maximised. The startup location is then Manual, so nothing else places
+    /// it. Where the placement is not given, the window opens at its first-open size where
+    /// WPF has centred it.
+    /// </summary>
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        if (_rememberedPlace is not { } place || !RememberedPlacement.Apply(this, place))
+            return;
+
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        if (_rememberedMaximised)
+            WindowState = WindowState.Maximized;
+    }
+
+    /// <summary>
+    /// Stores the window's size and place as it closes, for the next launch. Where Windows
+    /// gives no placement, or the save does not go through, the one stored before stays.
+    /// </summary>
+    private void RememberPlacement()
+    {
+        if (RememberedPlacement.Read(this) is { } placement)
+            _settings.Update(s => s.MainWindowPlacement = placement);
+    }
 
     private void MaximiseClick(object sender, RoutedEventArgs e)
     {
