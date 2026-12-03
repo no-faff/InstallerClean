@@ -1130,17 +1130,10 @@ Pour le remettre, il vous faut l'installateur de la version que vous avez déjà
        beyond the allowance. Never shown beside a Summary.ScanSignal.* line above: where a
        signal was set, no file's times are read. -->
   <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>L'horloge de ce PC a reculé ou pris du retard pendant l'analyse, donc InstallerClean ne pouvait pas savoir quels fichiers venaient d'être ajoutés, et a laissé de côté tous ceux qui pourraient en faire partie. Cliquez sur Réanalyser.</value></data>
-  <!-- A line under the left-alone count in the main window after a scan that waited a
-       minute for another InstallerClean run to finish putting files back into the
-       Installer folder and then went ahead without it. No placeholder but the folder. -->
-  <!-- 0 = the names of the files put back, separated by a comma and a space. A line
-       under the left-alone count in the main window, and the last paragraph of the
-       message of a scan that failed after putting them back. One sentence for one
-       file or several. -->
   <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
-       in the Installer folder, separated by a comma and a space. A line under the
-       put-back line in the main window, shown with the result of the scan that left
-       them: files an earlier Move or Delete had left in the app's own folder that this
+       in the Installer folder, separated by a comma and a space. Three lines under the
+       left-alone count in the main window, shown with the result of the scan that left
+       them, and under the message of a scan that failed: files an earlier Move or Delete had left in the app's own folder that this
        scan did not put back, because another file has the name, Windows refused, or
        something other than a running batch has the file open. Every later scan tries
        again. Singular for one file, plural for more. -->

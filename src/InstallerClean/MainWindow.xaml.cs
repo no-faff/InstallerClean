@@ -918,9 +918,9 @@ public partial class MainWindow : Window
             // card's line as the card goes, so it is read on the persistent
             // announcer instead, after the focus move above. Only on a user
             // cancel, and not when an all-clear overlay will speak its own
-            // outcome. The lines the cancel put up follow it, where it put any up,
-            // which it does only with no result on screen; the intro above them is
-            // then read first, as the window draws it.
+            // outcome. The lines the cancel put up follow it, where it put any up.
+            // With no result on screen the intro above them is read first, as the
+            // window draws it.
             if (_vm.Scan.LastScanWasCancelled && !_vm.Completion.IsComplete)
             {
                 if (_vm.Scan.HasScanned)
