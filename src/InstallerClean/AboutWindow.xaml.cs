@@ -47,11 +47,10 @@ public partial class AboutWindow : Window
             DonateToolTip, this, ToolTipAnchor.Left, ToolTipEdgeMargin);
 
         ApplyScaledBounds();
+        // A live text-scale change re-applies the bounds, and the height-sized
+        // window grows or shrinks with the type.
         this.OnTextScaleChangeWhileShown(ApplyScaledBounds);
-        // A live text-scale change re-applies the bounds and the height-sized
-        // window grows or shrinks with the type, staying centred on its owner and
-        // with its Close row held inside the work area.
-        this.KeepCentreAcrossTextScaleChanges();
+        this.OpenInsideWorkArea();
 
         this.EnableAltSpaceSystemMenu();
         this.SuppressFocusVisualOnDeactivation();
@@ -81,8 +80,7 @@ public partial class AboutWindow : Window
     /// Height-only is deliberate. SizeToContent="WidthAndHeight" with this
     /// custom WindowChrome opens the window larger than its arranged
     /// content by the caption frame, leaving unpainted black along the
-    /// bottom and right edges; MainWindow sizes its height the same way and
-    /// for the same reason.
+    /// bottom and right edges.
     ///
     /// The constructor resolves the work area against the owner-to-be (the
     /// main window); a live text-scale change re-resolves against the

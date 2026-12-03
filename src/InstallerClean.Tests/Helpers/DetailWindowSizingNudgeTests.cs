@@ -149,15 +149,6 @@ public class DetailWindowSizingNudgeTests
         Assert.Equal(100, DetailWindowSizing.PulledBack(500, 900, 100, 1000));
     }
 
-    [Fact]
-    public void A_span_centred_on_another_has_the_same_centre()
-    {
-        // The owner runs 100 to 700 (centre 400); 300 long, centred, starts at 250.
-        Assert.Equal(250.0, DetailWindowSizing.CentredStart(100, 600, 300));
-        // Longer than the owner, it starts before it.
-        Assert.Equal(50.0, DetailWindowSizing.CentredStart(100, 600, 700));
-    }
-
     // The work area as Windows gives it, 0 to 1000 across and 0 to 800 down, and a window 600
     // by 300 that a grow has carried 100 pixels past its bottom edge.
     private static readonly User32.RECT Work = new() { Left = 0, Top = 0, Right = 1000, Bottom = 800 };
