@@ -265,17 +265,34 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// The window's size as it first opens, set before it has a handle, so WPF's
-    /// <see cref="WindowStartupLocation.CenterScreen"/> centres it at this size on the monitor
-    /// under the pointer (<see cref="DetailWindowSizing.WorkAreaLimitUnderPointer"/>). After
-    /// that the window is the person's to size and Windows' to place.
+    /// The window's width as it first opens, and the most height it may open at, set before
+    /// it has a handle. The width is the designed 828, the content column's 780 MaxWidth plus
+    /// the content margins, multiplied by the text-scale factor. The height is left to WPF,
+    /// which sizes the window to its content (SizeToContent="Height") as it is shown: by then
+    /// the window's bindings are attached, so the content measured is what the window shows.
+    /// Do not measure the height here: a binding made while the window has no DataContext
+    /// attaches on a later dispatcher pass, so every element bound to the view model, the
+    /// cards over the page among them, would still be visible and counted.
     ///
-    /// The width is the designed 828, the content column's 780 MaxWidth plus the content
-    /// margins, multiplied by the text-scale factor. The height is what the content needs at
-    /// that width: the startup scan's result is on the window as it is built, so the window
-    /// opens showing all of it. Both are held to that monitor's work area; where the height
+    /// Both are held to the work area of the monitor under the pointer
+    /// (<see cref="DetailWindowSizing.WorkAreaLimitUnderPointer"/>), where WPF's
+    /// <see cref="WindowStartupLocation.CenterScreen"/> centres the window; where the height
     /// is held, the explanation at the top of the page scrolls and the result stays whole
-    /// (<see cref="Controls.LastChildWholePanel"/>).
+    /// (<see cref="Controls.LastChildWholePanel"/>). <see cref="EndFirstOpenFit"/> lifts the
+    /// height limit once the window has its first size.
+    /// </summary>
+    private void SizeForFirstOpen()
+    {
+        var limit = DetailWindowSizing.WorkAreaLimitUnderPointer(this);
+        Width = DetailWindowSizing.Within(828 * AccessibilitySettings.Current.TextScaleFactor, 0, limit.Width);
+        MaxHeight = Math.Max(0, limit.Height);
+    }
+
+    /// <summary>
+    /// Makes the window, now that WPF has sized it to its content, one the person sizes:
+    /// its height stops following the content and the most height it opened at is lifted,
+    /// so it can be made taller or maximised. Called as the window gets its handle, after
+    /// WPF has sized and centred it and before it is shown.
     ///
     /// The least width is the widest of the rows that do not wrap, the bottom row and the
     /// Move and Delete buttons, measured from their own words. The least height is
@@ -283,29 +300,22 @@ public partial class MainWindow : Window
     /// and never raised while the window is shown: WPF grows a window whose MinWidth or
     /// MinHeight rises past its size.
     /// </summary>
-    private void SizeForFirstOpen()
+    private void EndFirstOpenFit()
     {
-        var factor = AccessibilitySettings.Current.TextScaleFactor;
-        var limit = DetailWindowSizing.WorkAreaLimitUnderPointer(this);
-        var width = DetailWindowSizing.Within(828 * factor, 0, limit.Width);
-
         var unbounded = new Size(double.PositiveInfinity, double.PositiveInfinity);
         BottomBar.Measure(unbounded);
         ActionButtons.Measure(unbounded);
         var bottomBar = BottomBar.DesiredSize.Width;
         var actionButtons = ActionButtons.DesiredSize.Width + MainContent.Margin.Left + MainContent.Margin.Right;
-        RootLayout.Measure(new Size(width, double.PositiveInfinity));
-        var height = DetailWindowSizing.Within(RootLayout.DesiredSize.Height, 0, limit.Height);
-        // Measured here only to size the window; the window lays itself out again at the
-        // size it opens at.
+        // Measured unbounded only for the least width; they are laid out again at the
+        // window's size.
         BottomBar.InvalidateMeasure();
         ActionButtons.InvalidateMeasure();
-        RootLayout.InvalidateMeasure();
 
-        MinWidth = Math.Min(Math.Max(bottomBar, actionButtons), width);
-        MinHeight = Math.Min(LeastHeight * factor, height);
-        Width = width;
-        Height = height;
+        SizeToContent = SizeToContent.Manual;
+        ClearValue(MaxHeightProperty);
+        MinWidth = Math.Min(Math.Max(bottomBar, actionButtons), ActualWidth);
+        MinHeight = Math.Min(LeastHeight * AccessibilitySettings.Current.TextScaleFactor, ActualHeight);
     }
 
     /// <summary>
@@ -1178,16 +1188,18 @@ public partial class MainWindow : Window
     private void MinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 
     /// <summary>
-    /// Gives the window the size and place it had when it last closed, before it is shown,
-    /// where one is remembered: one SetWindowPlacement call, held inside the work area of the
-    /// monitor it lands on (<see cref="RememberedPlacement"/>), then maximised over it where
-    /// it was closed maximised. The startup location is then Manual, so nothing else places
-    /// it. Where the placement is not given, the window opens at its first-open size where
-    /// WPF has centred it.
+    /// Ends the first-open fit (<see cref="EndFirstOpenFit"/>), then gives the window the size
+    /// and place it had when it last closed, before it is shown, where one is remembered: one
+    /// SetWindowPlacement call, held inside the work area of the monitor it lands on
+    /// (<see cref="RememberedPlacement"/>), then maximised over it where it was closed
+    /// maximised. The startup location is then Manual, so nothing else places it. Where the
+    /// placement is not given, the window opens fitted to its content where WPF has centred
+    /// it.
     /// </summary>
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
+        EndFirstOpenFit();
         if (_rememberedPlace is not { } place || !RememberedPlacement.Apply(this, place))
             return;
 

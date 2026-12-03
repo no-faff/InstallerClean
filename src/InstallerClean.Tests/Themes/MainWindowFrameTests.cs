@@ -3,7 +3,7 @@ using System.Xml.Linq;
 namespace InstallerClean.Tests.Themes;
 
 // The main window as MainWindow.xaml writes it: a window a person can resize and
-// maximise, whose size is never taken from its content, with a Maximise caption button
+// maximise, which opens fitted to its content's height, with a Maximise caption button
 // whose glyph, spoken name and tooltip follow the window's state.
 public class MainWindowFrameTests
 {
@@ -13,12 +13,14 @@ public class MainWindowFrameTests
     private static readonly XDocument MainWindow = ThemeXaml.Load("ThemeXaml.MainWindow.xaml");
 
     [Fact]
-    public void The_window_can_be_resized_and_is_never_sized_to_its_content()
+    public void The_window_can_be_resized_and_is_written_to_take_its_content_height_as_it_opens()
     {
         var window = MainWindow.Root!;
 
+        // WPF sizes the window to its content as it is shown; the code-behind then makes
+        // the height the person's (MainWindow.EndFirstOpenFit).
         Assert.Equal("CanResize", (string?)window.Attribute("ResizeMode"));
-        Assert.Null(window.Attribute("SizeToContent"));
+        Assert.Equal("Height", (string?)window.Attribute("SizeToContent"));
     }
 
     [Fact]

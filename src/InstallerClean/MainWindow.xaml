@@ -6,6 +6,7 @@
         xmlns:a11y="clr-namespace:InstallerClean.Helpers"
         Title="{loc:Translate Window.Main.Title}"
         ResizeMode="CanResize"
+        SizeToContent="Height"
         WindowStartupLocation="CenterScreen"
         FontFamily="{DynamicResource Type.FontFamily}"
         Background="{StaticResource Surface.Sidebar}">
