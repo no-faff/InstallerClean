@@ -277,9 +277,8 @@ public partial class MainWindow : Window
     /// Both are held to the work area of the monitor under the pointer
     /// (<see cref="DetailWindowSizing.WorkAreaLimitUnderPointer"/>), where WPF's
     /// <see cref="WindowStartupLocation.CenterScreen"/> centres the window; where the height
-    /// is held, the explanation at the top of the page scrolls and the result stays whole
-    /// (<see cref="Controls.LastChildWholePanel"/>). <see cref="EndFirstOpenFit"/> lifts the
-    /// height limit once the window has its first size.
+    /// is held, the results page scrolls. <see cref="EndFirstOpenFit"/> lifts the height
+    /// limit once the window has its first size.
     /// </summary>
     private void SizeForFirstOpen()
     {
