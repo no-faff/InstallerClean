@@ -113,11 +113,13 @@ public static class Strings
     public static string Automation_LeaveATip_About => Get("Automation.LeaveATip.About");
     public static string Automation_LeaveStarOnGitHub_About => Get("Automation.LeaveStarOnGitHub.About");
     public static string Automation_Licence_HelpText => Get("Automation.Licence.HelpText");
+    public static string Automation_Maximise => Get("Automation.Maximise");
     public static string Automation_Minimise => Get("Automation.Minimise");
     public static string Automation_OperationProgress => Get("Automation.OperationProgress");
     public static string Automation_RegisteredMissingSeeAlso => Get("Automation.RegisteredMissingSeeAlso");
     public static string Automation_ReportInfo => Get("Automation.ReportInfo");
     public static string Automation_RescanInstaller => Get("Automation.RescanInstaller");
+    public static string Automation_Restore => Get("Automation.Restore");
     public static string Automation_SayThanks => Get("Automation.SayThanks");
     public static string Automation_ScanResultAnnouncement => Get("Automation.ScanResultAnnouncement");
     public static string Automation_ScanningProgress => Get("Automation.ScanningProgress");
@@ -611,10 +613,12 @@ public static class Strings
     public static string Tooltip_Donate => Get("Tooltip.Donate");
     public static string Tooltip_LeaveATip_About => Get("Tooltip.LeaveATip.About");
     public static string Tooltip_LeaveStarOnGitHub_About => Get("Tooltip.LeaveStarOnGitHub.About");
+    public static string Tooltip_Maximise => Get("Tooltip.Maximise");
     public static string Tooltip_Minimise => Get("Tooltip.Minimise");
     public static string Tooltip_Move => Get("Tooltip.Move");
     public static string Tooltip_MoveNeedsDestination => Get("Tooltip.MoveNeedsDestination");
     public static string Tooltip_MoveSameDrive => Get("Tooltip.MoveSameDrive");
+    public static string Tooltip_Restore => Get("Tooltip.Restore");
     public static string Tooltip_SigningCertificate => Get("Tooltip.SigningCertificate");
     public static string UpdateCheck_Failed_NetworkUnavailable => Get("UpdateCheck.Failed.NetworkUnavailable");
     public static string UpdateCheck_Failed_ResponseParseError => Get("UpdateCheck.Failed.ResponseParseError");

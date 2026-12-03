@@ -393,6 +393,8 @@ Where Brazilian Portuguese needs a different form of a line for some counts, the
 | I really should charge for InstallerClean - because it's been a huge amount of work - but I want to keep it free so it helps as many people as possible. Your donation makes it worthwhile and is very much appreciated. | Eu realmente deveria cobrar pelo InstallerClean, porque deu um trabalho enorme, mas quero mantê-lo gratuito para que ajude o maior número possível de pessoas. Sua doação faz o esforço valer a pena, e eu agradeço muito. |
 | A star helps other people find it | Uma estrela ajuda outras pessoas a encontrar o InstallerClean |
 | Minimise | Minimizar |
+| Maximise | Maximizar |
+| Restore Down | Restaurar Tamanho Original |
 | Move the unneeded files to the backup folder | Move os arquivos desnecessários para a pasta de backup |
 | Move the unneeded files to a backup folder. You'll choose it next. | Move os arquivos desnecessários para uma pasta de backup. Você a escolhe em seguida. |
 | Move the unneeded files to the backup folder. It's on the same drive, so you won't reclaim the space until you delete that folder. | Move os arquivos desnecessários para a pasta de backup. Ela está na mesma unidade, então você só recupera o espaço depois de excluir essa pasta. |
@@ -417,6 +419,8 @@ Where Brazilian Portuguese needs a different form of a line for some counts, the
 | Close result and return to main window | Fechar o resultado e voltar para a janela principal |
 | Leave a star on github | Deixe uma estrela no github |
 | Minimise | Minimizar |
+| Maximise | Maximizar |
+| Restore Down | Restaurar Tamanho Original |
 | Delete permanently removes the unneeded files. Cancel closes without deleting. | Excluir permanentemente remove os arquivos desnecessários. Cancelar fecha sem excluir nada. |
 | Move puts the unneeded files in the chosen destination folder. Cancel leaves them where they are. | Mover coloca os arquivos desnecessários na pasta de destino escolhida. Cancelar os deixa onde estão. |
 | Say thanks | Agradeça |

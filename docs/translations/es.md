@@ -393,6 +393,8 @@ Where Spanish needs a different form of a line for some counts, the form is in a
 | I really should charge for InstallerClean - because it's been a huge amount of work - but I want to keep it free so it helps as many people as possible. Your donation makes it worthwhile and is very much appreciated. | La verdad es que debería cobrar por InstallerClean, porque me ha llevado muchísimo trabajo, pero quiero que siga siendo gratis para que ayude a cuanta más gente mejor. Tu donativo hace que valga la pena y lo agradezco muchísimo. |
 | A star helps other people find it | Una estrella ayuda a otras personas a encontrar InstallerClean |
 | Minimise | Minimizar |
+| Maximise | Maximizar |
+| Restore Down | Restaurar |
 | Move the unneeded files to the backup folder | Mueve los archivos innecesarios a la carpeta de copia de seguridad |
 | Move the unneeded files to a backup folder. You'll choose it next. | Mueve los archivos innecesarios a una carpeta de copia de seguridad. La elegirás a continuación. |
 | Move the unneeded files to the backup folder. It's on the same drive, so you won't reclaim the space until you delete that folder. | Mueve los archivos innecesarios a la carpeta de copia de seguridad. Está en la misma unidad, así que no recuperarás el espacio hasta que elimines esa carpeta. |
@@ -417,6 +419,8 @@ Where Spanish needs a different form of a line for some counts, the form is in a
 | Close result and return to main window | Cerrar el resultado y volver a la ventana principal |
 | Leave a star on github | Deja una estrella en github |
 | Minimise | Minimizar |
+| Maximise | Maximizar |
+| Restore Down | Restaurar |
 | Delete permanently removes the unneeded files. Cancel closes without deleting. | Eliminar definitivamente quita los archivos innecesarios. Cancelar cierra sin eliminar nada. |
 | Move puts the unneeded files in the chosen destination folder. Cancel leaves them where they are. | Mover coloca los archivos innecesarios en la carpeta de destino elegida. Cancelar los deja donde están. |
 | Say thanks | Dar las gracias |

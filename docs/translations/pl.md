@@ -400,6 +400,8 @@ Where Polish needs a different form of a line for some counts, the form is in a 
 | I really should charge for InstallerClean - because it's been a huge amount of work - but I want to keep it free so it helps as many people as possible. Your donation makes it worthwhile and is very much appreciated. | Naprawdę powinienem pobierać opłatę za InstallerClean, bo kosztował mnie ogrom pracy, ale chcę, żeby pozostał darmowy i pomagał jak największej liczbie osób. Twoje wsparcie sprawia, że było warto, i jest bardzo doceniane. |
 | A star helps other people find it | Gwiazdka pomaga innym znaleźć InstallerClean |
 | Minimise | Minimalizuj |
+| Maximise | Maksymalizuj |
+| Restore Down | Przywróć w dół |
 | Move the unneeded files to the backup folder | Przenosi niepotrzebne pliki do folderu kopii zapasowej |
 | Move the unneeded files to a backup folder. You'll choose it next. | Przenosi niepotrzebne pliki do folderu kopii zapasowej. Wybierzesz go za chwilę. |
 | Move the unneeded files to the backup folder. It's on the same drive, so you won't reclaim the space until you delete that folder. | Przenosi niepotrzebne pliki do folderu kopii zapasowej. Jest on na tym samym dysku, więc miejsce odzyskasz dopiero po skasowaniu tego folderu. |
@@ -424,6 +426,8 @@ Where Polish needs a different form of a line for some counts, the form is in a 
 | Close result and return to main window | Zamknij wynik i wróć do okna głównego |
 | Leave a star on github | Zostaw gwiazdkę na githubie |
 | Minimise | Minimalizuj |
+| Maximise | Maksymalizuj |
+| Restore Down | Przywróć w dół |
 | Delete permanently removes the unneeded files. Cancel closes without deleting. | Usuń trwale usuwa niepotrzebne pliki. Anuluj zamyka okno bez usuwania. |
 | Move puts the unneeded files in the chosen destination folder. Cancel leaves them where they are. | Przenieś umieszcza niepotrzebne pliki w wybranym folderze docelowym. Anuluj zostawia je na miejscu. |
 | Say thanks | Podziękuj |

@@ -391,6 +391,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | I really should charge for InstallerClean - because it's been a huge amount of work - but I want to keep it free so it helps as many people as possible. Your donation makes it worthwhile and is very much appreciated. | Sebenarnya saya seharusnya memungut biaya untuk InstallerClean, karena pembuatannya memakan banyak sekali tenaga, tetapi saya ingin tetap menggratiskannya agar bisa membantu sebanyak mungkin orang. Donasi Anda membuat semua itu sepadan dan sangat saya hargai. |
 | A star helps other people find it | Bintang membantu orang lain menemukan InstallerClean |
 | Minimise | Kecilkan |
+| Maximise | Maksimalkan |
+| Restore Down | Pulihkan ke Bawah |
 | Move the unneeded files to the backup folder | Memindahkan file yang tidak diperlukan ke folder cadangan |
 | Move the unneeded files to a backup folder. You'll choose it next. | Memindahkan file yang tidak diperlukan ke sebuah folder cadangan. Anda akan memilihnya sebentar lagi. |
 | Move the unneeded files to the backup folder. It's on the same drive, so you won't reclaim the space until you delete that folder. | Memindahkan file yang tidak diperlukan ke folder cadangan. Folder itu ada di drive yang sama, jadi ruang kosongnya baru kembali setelah Anda menghapus folder itu. |
@@ -415,6 +417,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Close result and return to main window | Tutup hasil dan kembali ke jendela utama |
 | Leave a star on github | Beri bintang di github |
 | Minimise | Kecilkan |
+| Maximise | Maksimalkan |
+| Restore Down | Pulihkan ke Bawah |
 | Delete permanently removes the unneeded files. Cancel closes without deleting. | Hapus permanen menyingkirkan file yang tidak diperlukan. Batal menutup jendela tanpa menghapus apa pun. |
 | Move puts the unneeded files in the chosen destination folder. Cancel leaves them where they are. | Pindahkan menaruh file yang tidak diperlukan di folder tujuan yang dipilih. Batal membiarkannya di tempatnya. |
 | Say thanks | Ucapkan terima kasih |

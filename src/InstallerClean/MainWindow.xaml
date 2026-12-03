@@ -5,8 +5,7 @@
         xmlns:chrome="clr-namespace:InstallerClean.Controls"
         xmlns:a11y="clr-namespace:InstallerClean.Helpers"
         Title="{loc:Translate Window.Main.Title}"
-        SizeToContent="Height"
-        ResizeMode="NoResize"
+        ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
         FontFamily="{DynamicResource Type.FontFamily}"
         Background="{StaticResource Surface.Sidebar}">
@@ -68,15 +67,9 @@
     <Grid x:Name="RootLayout">
         <Grid.RowDefinitions>
             <RowDefinition Height="32"/>
-            <!-- Star, not Auto: under SizeToContent the star row measures
-                 to its content like Auto would, but once this grid's
-                 work-area MaxHeight (set in code-behind) binds at large
-                 OS text scales the star row is what shrinks, engaging
-                 the scan panel's internal ScrollViewer, so the bottom
-                 nav below never clips. The cap sits on the grid rather
-                 than the window so it constrains the measure pass and
-                 the ScrollViewer learns its real budget; a window-level
-                 MaxHeight only clamps the arrange. -->
+            <!-- Star: the scan results take the height the window has left after
+                 the title bar and the bottom row, and their ScrollViewer scrolls
+                 within it. -->
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
@@ -97,6 +90,25 @@
             <Button Style="{StaticResource CaptionButton}" Content="&#xE921;"
                     Click="MinimizeClick" AutomationProperties.Name="{loc:Translate Automation.Minimise}"
                     ToolTip="{loc:Translate Tooltip.Minimise}"/>
+            <!-- Maximise while the window is not maximised, Restore Down while it is:
+                 the glyph, the spoken name and the tooltip follow the window's state. -->
+            <chrome:CaptionMaximiseButton x:Name="MaximiseButton" Click="MaximiseClick">
+                <chrome:CaptionMaximiseButton.Style>
+                    <Style TargetType="chrome:CaptionMaximiseButton" BasedOn="{StaticResource CaptionMaximiseButton}">
+                        <Setter Property="Content" Value="&#xE922;"/>
+                        <Setter Property="AutomationProperties.Name" Value="{loc:Translate Automation.Maximise}"/>
+                        <Setter Property="ToolTip" Value="{loc:Translate Tooltip.Maximise}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}"
+                                         Value="Maximized">
+                                <Setter Property="Content" Value="&#xE923;"/>
+                                <Setter Property="AutomationProperties.Name" Value="{loc:Translate Automation.Restore}"/>
+                                <Setter Property="ToolTip" Value="{loc:Translate Tooltip.Restore}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </chrome:CaptionMaximiseButton.Style>
+            </chrome:CaptionMaximiseButton>
             <Button Style="{StaticResource CaptionCloseButton}" Content="&#xE8BB;"
                     Click="CloseClick" AutomationProperties.Name="{loc:Translate Automation.Close}"
                     ToolTip="{loc:Translate Tooltip.Close}"/>
@@ -117,15 +129,10 @@
                    Opacity="0" IsHitTestVisible="False"
                    AutomationProperties.LiveSetting="Polite"/>
 
-        <!-- Row 1: the scan-result panel. The window is NoResize +
-             SizeToContent="Height", so it grows to fit this content
-             exactly and normally never needs a scrollbar; a tall warning
-             banner makes the window taller rather than clipping the
-             action buttons. The MaxWidth is the content width an 828
-             window gives at 100% text scale and grows with the OS
-             text-size factor in step with the explicit scaled window
-             width set in code-behind, so the window widens with its
-             text instead of starving the counts row.
+        <!-- Row 1: the scan-result panel. The MaxWidth is the content width
+             the window's designed 828 gives at 100% text scale, growing with
+             the OS text-size factor, so in a wider or maximised window the
+             column keeps that width, centred.
 
              Stretch, never Center: a centred column sizes to its
              content, and in the states that collapse the wide elements
@@ -138,10 +145,9 @@
              wide-window intent is unchanged. -->
         <!-- Hidden, not collapsed, while the card saying a newer version is available
              is up: the dim over it is half-transparent, so the scan would read through
-             it, and the window keeps the size the scan gives it rather than changing
-             size as the card goes. A hidden element is out of the tab order and out of
-             what a screen reader can reach. -->
-        <Grid Grid.Row="1" Margin="{StaticResource Margin.MainContent}"
+             it. A hidden element is out of the tab order and out of what a screen reader
+             can reach. -->
+        <Grid x:Name="MainContent" Grid.Row="1" Margin="{StaticResource Margin.MainContent}"
               MaxWidth="{a11y:TextScaled 780}" HorizontalAlignment="Stretch"
               IsEnabled="{Binding IsMainContentInteractive}">
             <Grid.Style>
@@ -290,10 +296,9 @@
             <!-- Context: scan results. The explanation and counts sit in
                  a star row inside a ScrollViewer (NOT a StackPanel row: a
                  vertical StackPanel measures children at infinite height,
-                 so an inner ScrollViewer never engages). When the window's
-                 work-area MaxHeight binds at large text scales, this is
-                 the block that scrolls; the separator, the action zone and
-                 the bottom nav keep their full height below it. -->
+                 so an inner ScrollViewer never engages). In a window too short
+                 for them this is the block that scrolls; the separator, the
+                 action zone and the bottom nav keep their full height below it. -->
             <!-- Negative right margin extends this region's viewport 4px past
                  the content's right edge; the inner StackPanel's matching
                  positive right margin holds the content back at that edge, and
@@ -442,7 +447,7 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <!-- Wraps for the same width-clamp reason as the
+                    <!-- Wraps for the same reason as the
                          left-alone line below. -->
                     <TextBlock Grid.Column="0" VerticalAlignment="Center"
                                Foreground="{StaticResource Text.Heading}" FontSize="{DynamicResource Type.Heading.Sm}"
@@ -474,9 +479,9 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <!-- Left alone. Wraps so a work-area width clamp at
-                         large text scales shortens the line instead of
-                         clipping it against the size column. -->
+                    <!-- Left alone. Wraps so a narrow window or a large
+                         text size shortens the line instead of clipping it
+                         against the size column. -->
                     <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center"
                                Foreground="{StaticResource Text.Muted}" FontSize="{DynamicResource Type.Heading.Sm}"
                                TextWrapping="Wrap"
@@ -601,10 +606,6 @@
                                AutomationProperties.Name="{Binding Scan.MissingFromDiskSummaryText}"
                                AutomationProperties.LiveSetting="Polite"/>
                 </DockPanel>
-
-
-
-
             </StackPanel>
             </ScrollViewer>
 
@@ -701,7 +702,7 @@
                      property because its tooltip has three states, and the
                      state a screen reader needs most is the one that warns a
                      folder browser opens first. -->
-                <DockPanel Grid.Row="4" KeyboardNavigation.TabNavigation="Local">
+                <DockPanel x:Name="ActionButtons" Grid.Row="4" KeyboardNavigation.TabNavigation="Local">
                     <Button DockPanel.Dock="Right" Style="{StaticResource AccentPill}"
                             KeyboardNavigation.TabIndex="0"
                             Content="{loc:Translate Action.Move}" Command="{Binding Cleanup.MoveAllCommand}"
@@ -735,7 +736,7 @@
              24 right for clearance between the right-anchored chrome
              icons and the window-close hit area above. One-off;
              a literal Thickness rather than a Gap token. -->
-        <DockPanel Grid.Row="2" LastChildFill="False" Margin="4,8,24,8"
+        <DockPanel x:Name="BottomBar" Grid.Row="2" LastChildFill="False" Margin="4,8,24,8"
                    KeyboardNavigation.TabNavigation="Local"
                    IsEnabled="{Binding IsMainContentInteractive}">
             <Button x:Name="RescanButton" DockPanel.Dock="Left" Style="{StaticResource GhostPill}"
@@ -1653,6 +1654,10 @@
                     BorderBrush="{StaticResource Action.Standard.Background}" BorderThickness="{StaticResource BorderThickness.Hairline}"
                     Padding="28,22" MaxWidth="{a11y:TextScaled 480}" Margin="{StaticResource GapX.Xl}"
                     HorizontalAlignment="Stretch" VerticalAlignment="Center">
+                <!-- The card's body scrolls in a window too short for it. -->
+                <ScrollViewer Style="{StaticResource BodyScrollRegion}"
+                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                              AutomationProperties.Name="{loc:Translate Automation.Scroll.DialogBody}">
                 <StackPanel>
                     <Path Data="{StaticResource Icon.Update}"
                           Stroke="{StaticResource Link.Rest}" StrokeThickness="2" Fill="{x:Null}"
@@ -1724,6 +1729,7 @@
                                 HorizontalAlignment="Center"/>
                     </StackPanel>
                 </StackPanel>
+                </ScrollViewer>
             </Border>
         </Grid>
 
@@ -1742,6 +1748,10 @@
                     BorderBrush="{StaticResource Action.Standard.Background}" BorderThickness="{StaticResource BorderThickness.Hairline}"
                     Padding="28,22" MaxWidth="{a11y:TextScaled 480}" Margin="{StaticResource GapX.Xl}"
                     HorizontalAlignment="Stretch" VerticalAlignment="Center">
+                <!-- The card's body scrolls in a window too short for it. -->
+                <ScrollViewer Style="{StaticResource BodyScrollRegion}"
+                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                              AutomationProperties.Name="{loc:Translate Automation.Scroll.DialogBody}">
                 <StackPanel>
                     <ProgressBar MaxWidth="240" Height="8" Margin="{StaticResource GapBottom.Md}"
                                  Minimum="0" Maximum="100"
@@ -1769,6 +1779,7 @@
                             HorizontalAlignment="Center"
                             FocusVisualStyle="{StaticResource SmallPillFocusVisual}"/>
                 </StackPanel>
+                </ScrollViewer>
             </Border>
         </Grid>
     </Grid>

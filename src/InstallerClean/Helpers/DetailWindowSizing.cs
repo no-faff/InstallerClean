@@ -747,7 +747,7 @@ internal static class DetailWindowSizing
     /// The work area of the monitor the window <paramref name="hwnd"/> is on, in device pixels.
     /// False for no handle, or when Windows names no monitor for it.
     /// </summary>
-    private static bool TryWorkAreaInPixels(IntPtr hwnd, out User32.RECT work)
+    internal static bool TryWorkAreaInPixels(IntPtr hwnd, out User32.RECT work)
     {
         work = default;
         if (hwnd == IntPtr.Zero)
@@ -771,35 +771,62 @@ internal static class DetailWindowSizing
     ///
     /// THE MONITOR'S OWN SCALE AND THE ONE WPF HOLDS FOR THE WINDOW EACH CONVERT IT, AND THE
     /// SMALLER ANSWER IS TAKEN. WPF takes a window's scale from its handle as it makes it, on
-    /// the monitor Windows first puts it on, and changes it when Windows sends WM_DPICHANGED.
-    /// The main window and the splash take their limits from here at SourceInitialized, after
-    /// WPF has moved them to the monitor under the pointer and before they are shown, and that
-    /// monitor can have another scale than the one they were made on. Width and MaxHeight keep
-    /// their device-independent values when the window's scale changes, so limits no larger
-    /// than the work area at either scale hold the window inside the monitor at whichever of
-    /// the two it is drawn. Both windows take their limits again after each change of their
-    /// scale (<see cref="OnDisplayScaleChange"/>).
+    /// the monitor Windows first puts it on, and changes it when Windows sends WM_DPICHANGED,
+    /// so a window sized against one monitor can be drawn at another monitor's scale. Width
+    /// and MaxHeight keep their device-independent values when the window's scale changes, so
+    /// limits no larger than the work area at either scale hold the window inside the monitor
+    /// at whichever of the two it is drawn.
     /// </summary>
     private static (double Width, double Height) WorkArea(Window? reference)
     {
         if (reference is not null
             && new WindowInteropHelper(reference).Handle is var hwnd
-            && hwnd != IntPtr.Zero)
-        {
-            var monitor = User32.MonitorFromWindow(hwnd, User32.MONITOR_DEFAULTTONEAREST);
-            var info = new User32.MONITORINFO { cbSize = Unsafe.SizeOf<User32.MONITORINFO>() };
-            if (monitor != IntPtr.Zero && User32.GetMonitorInfo(monitor, ref info))
-            {
-                var answer = Shcore.GetDpiForMonitor(monitor, Shcore.MDT_EFFECTIVE_DPI, out var dpiX, out var dpiY);
-                var windowScale = VisualTreeHelper.GetDpi(reference);
-                return WorkAreaInDeviceIndependentUnits(
-                    info.rcWork.Right - info.rcWork.Left, info.rcWork.Bottom - info.rcWork.Top,
-                    answer, dpiX, dpiY, windowScale.DpiScaleX, windowScale.DpiScaleY);
-            }
-        }
+            && hwnd != IntPtr.Zero
+            && TryWorkAreaOfMonitor(User32.MonitorFromWindow(hwnd, User32.MONITOR_DEFAULTTONEAREST), reference, out var work))
+            return work;
 
         // Primary monitor's work area, already in device-independent units.
         return (SystemParameters.WorkArea.Width, SystemParameters.WorkArea.Height);
+    }
+
+    /// <summary>
+    /// The widest and tallest a window may sensibly open on the monitor under the pointer:
+    /// that monitor's work area less the edge margin, in device-independent units, through
+    /// <see cref="WorkAreaInDeviceIndependentUnits"/> with <paramref name="window"/>'s scale.
+    /// A window placed by <see cref="WindowStartupLocation.CenterScreen"/> with no owner is
+    /// centred on that monitor, which WPF does before the window's SourceInitialized, so a
+    /// size it is to be centred at is set before it has a handle, against this. The primary
+    /// monitor's work area where Windows gives no pointer position or no account of the
+    /// monitor.
+    /// </summary>
+    public static (double Width, double Height) WorkAreaLimitUnderPointer(Window window)
+    {
+        var work = User32.GetCursorPos(out var pointer)
+            && TryWorkAreaOfMonitor(User32.MonitorFromPoint(pointer, User32.MONITOR_DEFAULTTONEAREST), window, out var underPointer)
+            ? underPointer
+            : (SystemParameters.WorkArea.Width, SystemParameters.WorkArea.Height);
+        return (work.Width - EdgeMargin, work.Height - EdgeMargin);
+    }
+
+    /// <summary>
+    /// The work area of <paramref name="monitor"/> in device-independent units, through
+    /// <see cref="WorkAreaInDeviceIndependentUnits"/> with the scale WPF holds for
+    /// <paramref name="scaleOf"/>. False where the monitor is zero or Windows gives no
+    /// account of it.
+    /// </summary>
+    private static bool TryWorkAreaOfMonitor(IntPtr monitor, Visual scaleOf, out (double Width, double Height) work)
+    {
+        work = default;
+        var info = new User32.MONITORINFO { cbSize = Unsafe.SizeOf<User32.MONITORINFO>() };
+        if (monitor == IntPtr.Zero || !User32.GetMonitorInfo(monitor, ref info))
+            return false;
+
+        var answer = Shcore.GetDpiForMonitor(monitor, Shcore.MDT_EFFECTIVE_DPI, out var dpiX, out var dpiY);
+        var windowScale = VisualTreeHelper.GetDpi(scaleOf);
+        work = WorkAreaInDeviceIndependentUnits(
+            info.rcWork.Right - info.rcWork.Left, info.rcWork.Bottom - info.rcWork.Top,
+            answer, dpiX, dpiY, windowScale.DpiScaleX, windowScale.DpiScaleY);
+        return true;
     }
 
     /// <summary>

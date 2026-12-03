@@ -111,37 +111,16 @@ public partial class MainWindow : Window
         this.KeepCardInsideRoom(CompletionCard, RootLayout, minimumWidth: 340, maximumWidth: 520);
         this.KeepMinWidthInsideRoom(OperatingCard, RootLayout);
 
-        // Width is explicit, the designed 828 (the content column's 780
-        // MaxWidth plus the content margins) multiplied by the
-        // text-scale factor; height sizes to content with the root
-        // grid's work-area MaxHeight as its ceiling, so at large OS
-        // text scales the bottom nav stays above the taskbar. Both are
-        // first assigned here, before the window handle exists, the
-        // shape every band-free window in the app uses, and no
-        // constraint sits on the window itself. Sized to content in both
-        // axes instead (SizeToContent="WidthAndHeight" with work-area
-        // limits re-applied from OnSourceInitialized), the window opens
-        // larger than its arranged content by the standard caption frame
-        // under the custom WindowChrome, leaving unpainted black along the
-        // bottom and right edges. With no handle yet this resolves against
-        // the primary work area; OnSourceInitialized takes them again on the
-        // monitor the window opens on, and a live text-scale change on the
-        // monitor it is on then.
-        ApplyWorkAreaBounds();
-        this.OnTextScaleChangeWhileShown(ApplyWorkAreaBounds);
-        // A change of the window's display scale takes them again on the monitor it
-        // is then on, once WPF has finished with the change.
-        this.OnDisplayScaleChange(ApplyWorkAreaBounds);
+        SizeForFirstOpen();
 
-        // The shown window grows down and right from its fixed top-left, as a live
-        // text-scale increase re-applies the scaled bounds or its content grows, which can
-        // push the action rows off the work area even though the size clamps hold.
-        // NoResize means no size change comes from a user drag-resize.
-        this.NudgeIntoWorkAreaWhenResized();
+        // The small tip button's tooltip is one sentence and is given the window's width
+        // rather than the accent tooltip's wrap width. The large one's is a paragraph and
+        // keeps the wrap width.
+        TooltipPlacement.WidenToWindow(CompletionDonateToolTip, Width, ToolTipEdgeMargin);
+        SizeChanged += OnSizeChangedWidenTipToolTip;
 
-        // Opened centred in the work area on the size it is shown at.
-        this.CentreInWorkAreaWhenFirstShown();
-
+        this.ServeMaximiseButton(MaximiseButton);
+        this.KeepContentInWorkAreaWhenMaximised(RootLayout);
         this.EnableAltSpaceSystemMenu();
         this.SuppressFocusVisualOnDeactivation();
     }
@@ -272,23 +251,60 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ApplyWorkAreaBounds()
+    /// <summary>
+    /// The window's size as it first opens, set before it has a handle, so WPF's
+    /// <see cref="WindowStartupLocation.CenterScreen"/> centres it at this size on the monitor
+    /// under the pointer (<see cref="DetailWindowSizing.WorkAreaLimitUnderPointer"/>). After
+    /// that the window is the person's to size and Windows' to place.
+    ///
+    /// The width is the designed 828, the content column's 780 MaxWidth plus the content
+    /// margins, multiplied by the text-scale factor. The height is what the content needs at
+    /// that width: the startup scan's result is on the window as it is built, so the window
+    /// opens showing all of it. Both are held to that monitor's work area, and where the
+    /// height is held the results page scrolls.
+    ///
+    /// The least width is the widest of the rows that do not wrap, the bottom row and the
+    /// Move and Delete buttons, measured from their own words. The least height is
+    /// <see cref="LeastHeight"/>, or the opening height where that is less. Both are set here
+    /// and never raised while the window is shown: WPF grows a window whose MinWidth or
+    /// MinHeight rises past its size.
+    /// </summary>
+    private void SizeForFirstOpen()
     {
-        // Width is assigned directly; SizeToContent is not toggled here. Toggling it
-        // to Manual around the Width assignment opens a fresh launch at a large text
-        // size narrow, the enlarged text wrapping cramped: the toggle runs in this
-        // constructor-time call and disturbs the first content fit. The plain
-        // assignment keeps the XAML SizeToContent="Height" and the explicit width
-        // intact, which sizes correctly. A text size lowered with the app open is
-        // fitted to at the next start.
-        RootLayout.MaxHeight = DetailWindowSizing.WorkAreaHeightLimit(this);
-        Width = DetailWindowSizing.ClampWidthToWorkArea(
-            this, 828 * AccessibilitySettings.Current.TextScaleFactor, 0);
+        var factor = AccessibilitySettings.Current.TextScaleFactor;
+        var limit = DetailWindowSizing.WorkAreaLimitUnderPointer(this);
+        var width = DetailWindowSizing.Within(828 * factor, 0, limit.Width);
 
-        // The small tip button's tooltip is one sentence and is given the window's width
-        // rather than the accent tooltip's wrap width. The large one's is a
-        // paragraph and keeps the wrap width.
-        TooltipPlacement.WidenToWindow(CompletionDonateToolTip, Width, ToolTipEdgeMargin);
+        var unbounded = new Size(double.PositiveInfinity, double.PositiveInfinity);
+        BottomBar.Measure(unbounded);
+        ActionButtons.Measure(unbounded);
+        var bottomBar = BottomBar.DesiredSize.Width;
+        var actionButtons = ActionButtons.DesiredSize.Width + MainContent.Margin.Left + MainContent.Margin.Right;
+        RootLayout.Measure(new Size(width, double.PositiveInfinity));
+        var height = DetailWindowSizing.Within(RootLayout.DesiredSize.Height, 0, limit.Height);
+        // Measured here only to size the window; the window lays itself out again at the
+        // size it opens at.
+        BottomBar.InvalidateMeasure();
+        ActionButtons.InvalidateMeasure();
+        RootLayout.InvalidateMeasure();
+
+        MinWidth = Math.Min(Math.Max(bottomBar, actionButtons), width);
+        MinHeight = Math.Min(LeastHeight * factor, height);
+        Width = width;
+        Height = height;
+    }
+
+    /// <summary>
+    /// The least height the window keeps when the person makes it shorter, at 100% text
+    /// size: the title bar, the backup folder with Move and Delete, the bottom row and about
+    /// three lines of the results page above them.
+    /// </summary>
+    private const double LeastHeight = 400;
+
+    private void OnSizeChangedWidenTipToolTip(object sender, SizeChangedEventArgs e)
+    {
+        if (e.WidthChanged)
+            TooltipPlacement.WidenToWindow(CompletionDonateToolTip, ActualWidth, ToolTipEdgeMargin);
     }
 
     private void OnClosing(object? sender, CancelEventArgs e)
@@ -344,6 +360,7 @@ public partial class MainWindow : Window
         CompletionCard.SizeChanged -= OnReportPanelSurroundsSizeChanged;
         Deactivated -= OnDeactivatedDuringUpdateCheck;
         Activated -= OnActivatedDuringUpdateCheck;
+        SizeChanged -= OnSizeChangedWidenTipToolTip;
         Closing -= OnClosing;
         Closed -= OnClosed;
     }
@@ -1142,6 +1159,14 @@ public partial class MainWindow : Window
 
     private void MinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 
+    private void MaximiseClick(object sender, RoutedEventArgs e)
+    {
+        if (WindowState == WindowState.Maximized)
+            SystemCommands.RestoreWindow(this);
+        else
+            SystemCommands.MaximizeWindow(this);
+    }
+
     private void CloseClick(object sender, RoutedEventArgs e) => Close();
 
     // The bottom-bar globe opens this language menu. Endonyms are literal
@@ -1351,35 +1376,6 @@ public partial class MainWindow : Window
         menu.IsOpen = true;
     }
 
-    protected override void OnSourceInitialized(EventArgs e)
-    {
-        base.OnSourceInitialized(e);
-        // WPF has now placed the window on its monitor. CenterScreen takes the one under the
-        // pointer, which need not be the primary the constructor's bounds came from; taken
-        // again here, before the window is shown, the bounds are that monitor's.
-        ApplyWorkAreaBounds();
-        var hwnd = new WindowInteropHelper(this).Handle;
-        HwndSource.FromHwnd(hwnd)?.AddHook(SuppressMaximize);
-    }
-
-    // The main window's centred-column layout caps its width (780
-    // content units, text-scaled) and does not fill a maximised
-    // viewport: the content stays in the middle
-    // with the dark sidebar surface around it. The custom chrome
-    // therefore offers Minimise and Close only, but title-bar
-    // double-click, Win+Up and the system menu's Maximize item still
-    // dispatch SC_MAXIMIZE through WM_SYSCOMMAND. Silencing the
-    // command at the message pump removes those paths to the
-    // misshapen state. The low four bits of wParam are reserved for
-    // menu state (WM_SYSCOMMAND documentation), so the mask 0xFFF0
-    // is required before comparing the command code.
-    private static IntPtr SuppressMaximize(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
-    {
-        const int SC_MAXIMIZE = 0xF030;
-        if (msg == User32.WM_SYSCOMMAND && (wParam.ToInt32() & 0xFFF0) == SC_MAXIMIZE)
-            handled = true;
-        return IntPtr.Zero;
-    }
 
     // The panel's distance from the window's edges, and from the top of the report
     // line it sits above.

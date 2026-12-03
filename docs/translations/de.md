@@ -393,6 +393,8 @@ Where German needs a different form of a line for some counts, the form is in a 
 | I really should charge for InstallerClean - because it's been a huge amount of work - but I want to keep it free so it helps as many people as possible. Your donation makes it worthwhile and is very much appreciated. | Eigentlich sollte ich für InstallerClean Geld verlangen, denn es hat enorm viel Arbeit gekostet, aber ich möchte es kostenlos halten, damit es so vielen Menschen wie möglich hilft. Deine Spende macht die Mühe lohnenswert und wird sehr geschätzt. |
 | A star helps other people find it | Ein Stern hilft anderen, InstallerClean zu finden |
 | Minimise | Minimieren |
+| Maximise | Maximieren |
+| Restore Down | Verkleinern |
 | Move the unneeded files to the backup folder | Verschiebt die nicht benötigten Dateien in den Sicherungsordner |
 | Move the unneeded files to a backup folder. You'll choose it next. | Verschiebt die nicht benötigten Dateien in einen Sicherungsordner. Den wählst du gleich aus. |
 | Move the unneeded files to the backup folder. It's on the same drive, so you won't reclaim the space until you delete that folder. | Verschiebt die nicht benötigten Dateien in den Sicherungsordner. Er liegt auf demselben Laufwerk, der Speicherplatz wird also erst frei, wenn du diesen Ordner löschst. |
@@ -417,6 +419,8 @@ Where German needs a different form of a line for some counts, the form is in a 
 | Close result and return to main window | Ergebnis schließen und zum Hauptfenster zurückkehren |
 | Leave a star on github | Einen Stern auf github hinterlassen |
 | Minimise | Minimieren |
+| Maximise | Maximieren |
+| Restore Down | Verkleinern |
 | Delete permanently removes the unneeded files. Cancel closes without deleting. | Endgültig löschen entfernt die nicht benötigten Dateien. Abbrechen schließt das Fenster, ohne zu löschen. |
 | Move puts the unneeded files in the chosen destination folder. Cancel leaves them where they are. | Verschieben legt die nicht benötigten Dateien in den gewählten Zielordner. Abbrechen lässt sie, wo sie sind. |
 | Say thanks | Danke sagen |

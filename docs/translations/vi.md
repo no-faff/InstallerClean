@@ -391,6 +391,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | I really should charge for InstallerClean - because it's been a huge amount of work - but I want to keep it free so it helps as many people as possible. Your donation makes it worthwhile and is very much appreciated. | Lẽ ra tôi nên thu phí InstallerClean, vì nó đã tốn rất nhiều công sức, nhưng tôi muốn giữ nó miễn phí để giúp được càng nhiều người càng tốt. Sự ủng hộ của bạn khiến mọi công sức trở nên xứng đáng và tôi rất trân trọng điều đó. |
 | A star helps other people find it | Một ngôi sao giúp người khác tìm thấy InstallerClean |
 | Minimise | Thu nhỏ |
+| Maximise | Phóng to tối đa |
+| Restore Down | Khôi phục lại |
 | Move the unneeded files to the backup folder | Chuyển các tệp không cần thiết vào thư mục sao lưu |
 | Move the unneeded files to a backup folder. You'll choose it next. | Chuyển các tệp không cần thiết vào một thư mục sao lưu. Bạn sẽ chọn thư mục ngay sau đây. |
 | Move the unneeded files to the backup folder. It's on the same drive, so you won't reclaim the space until you delete that folder. | Chuyển các tệp không cần thiết vào thư mục sao lưu. Thư mục đó nằm trên cùng ổ đĩa, nên dung lượng chỉ được giải phóng sau khi bạn xóa thư mục đó. |
@@ -415,6 +417,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Close result and return to main window | Đóng kết quả và quay lại cửa sổ chính |
 | Leave a star on github | Gắn sao trên github |
 | Minimise | Thu nhỏ |
+| Maximise | Phóng to tối đa |
+| Restore Down | Khôi phục lại |
 | Delete permanently removes the unneeded files. Cancel closes without deleting. | Xóa vĩnh viễn sẽ bỏ đi các tệp không cần thiết. Hủy sẽ đóng lại mà không xóa gì. |
 | Move puts the unneeded files in the chosen destination folder. Cancel leaves them where they are. | Chuyển sẽ đặt các tệp không cần thiết vào thư mục đích đã chọn. Hủy sẽ để chúng nguyên chỗ cũ. |
 | Say thanks | Lời cảm ơn |

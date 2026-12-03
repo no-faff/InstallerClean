@@ -391,6 +391,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | I really should charge for InstallerClean - because it's been a huge amount of work - but I want to keep it free so it helps as many people as possible. Your donation makes it worthwhile and is very much appreciated. | 정말 많은 노력이 들어갔기 때문에 InstallerClean을 유료로 해야 마땅하지만, 최대한 많은 사람에게 도움이 되도록 무료로 유지하고 싶습니다. 후원해 주시면 큰 보람이 되고 정말 감사하겠습니다. |
 | A star helps other people find it | 별 하나가 다른 사람들이 InstallerClean을 찾는 데 도움이 됩니다 |
 | Minimise | 최소화 |
+| Maximise | 최대화 |
+| Restore Down | 이전 크기로 복원 |
 | Move the unneeded files to the backup folder | 불필요한 파일을 백업 폴더로 옮깁니다 |
 | Move the unneeded files to a backup folder. You'll choose it next. | 불필요한 파일을 백업 폴더로 옮깁니다. 폴더는 곧이어 선택하게 됩니다. |
 | Move the unneeded files to the backup folder. It's on the same drive, so you won't reclaim the space until you delete that folder. | 불필요한 파일을 백업 폴더로 옮깁니다. 같은 드라이브에 있으므로 그 폴더를 삭제하기 전에는 공간이 확보되지 않습니다. |
@@ -415,6 +417,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Close result and return to main window | 결과를 닫고 메인 창으로 돌아가기 |
 | Leave a star on github | github에 별 남기기 |
 | Minimise | 최소화 |
+| Maximise | 최대화 |
+| Restore Down | 이전 크기로 복원 |
 | Delete permanently removes the unneeded files. Cancel closes without deleting. | 영구 삭제하면 불필요한 파일이 제거됩니다. 취소하면 아무것도 삭제하지 않고 닫습니다. |
 | Move puts the unneeded files in the chosen destination folder. Cancel leaves them where they are. | 이동하면 불필요한 파일이 선택한 대상 폴더에 들어갑니다. 취소하면 파일은 있던 자리에 그대로 남습니다. |
 | Say thanks | 감사 인사 |

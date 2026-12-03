@@ -391,6 +391,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | I really should charge for InstallerClean - because it's been a huge amount of work - but I want to keep it free so it helps as many people as possible. Your donation makes it worthwhile and is very much appreciated. | Aslında InstallerClean için ücret almam gerekirdi, çünkü çok büyük bir emek harcandı; ama olabildiğince çok kişiye yardımcı olsun diye ücretsiz kalmasını istiyorum. Bağışınız tüm bu emeğe değmesini sağlıyor ve çok makbule geçiyor. |
 | A star helps other people find it | Bir yıldız, başkalarının InstallerClean'i bulmasına yardımcı olur |
 | Minimise | Simge durumuna küçült |
+| Maximise | Ekranı Kapla |
+| Restore Down | Eski Durumuna Getir |
 | Move the unneeded files to the backup folder | Gereksiz dosyaları yedek klasörüne taşır |
 | Move the unneeded files to a backup folder. You'll choose it next. | Gereksiz dosyaları bir yedek klasörüne taşır. Klasörü hemen ardından seçeceksiniz. |
 | Move the unneeded files to the backup folder. It's on the same drive, so you won't reclaim the space until you delete that folder. | Gereksiz dosyaları yedek klasörüne taşır. Klasör aynı sürücüde olduğu için, o klasörü silene kadar yeri geri kazanamazsınız. |
@@ -415,6 +417,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Close result and return to main window | Sonucu kapat ve ana pencereye dön |
 | Leave a star on github | github'da yıldız bırak |
 | Minimise | Simge durumuna küçült |
+| Maximise | Ekranı Kapla |
+| Restore Down | Eski Durumuna Getir |
 | Delete permanently removes the unneeded files. Cancel closes without deleting. | Kalıcı olarak sil, gereksiz dosyaları kaldırır. İptal, hiçbir şey silmeden kapatır. |
 | Move puts the unneeded files in the chosen destination folder. Cancel leaves them where they are. | Taşı, gereksiz dosyaları seçilen hedef klasöre koyar. İptal, onları olduğu yerde bırakır. |
 | Say thanks | Teşekkür etmek için |
