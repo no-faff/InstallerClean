@@ -982,6 +982,12 @@ jobs:
       # exit code does not follow them. What it does follow is the parse control,
       # which stops the generator before it writes anything, so the loop below
       # keeps every generator's status rather than only the last one's.
+      #
+      # Whether a generator said GENERATION HAS ISSUES is the next step's
+      # question. A generator says it for every key awaiting a translation, so
+      # that step is red between a string's English landing and its translation
+      # round, and a diff or a template failure here stays red on its own while
+      # it is. Folded back into this step, it would hide them.
       - name: Check every satellite reproduces from its generator
         if: '!cancelled()'
         shell: bash
@@ -1000,6 +1006,7 @@ jobs:
             log="$log$out"$'\n'
           done
           echo "$log"
+          printf '%s' "$log" > "$RUNNER_TEMP/satellite-generators.log"
           if [ -n "$stopped" ]; then
             echo "Generators that did not finish:$stopped" >&2
             exit 1
@@ -1016,11 +1023,25 @@ jobs:
               exit 1
               ;;
           esac
-          # Each language's generator checks what it wrote and says GENERATION HAS ISSUES
-          # where it finds a fault, such as a key in neither its translations nor its
-          # stripped set, while still finishing.
+
+      # Each language's generator checks what it wrote and says GENERATION HAS
+      # ISSUES where it finds a fault, such as a key in neither its translations
+      # nor its stripped set, while still finishing. This reads the generators'
+      # output that the step above keeps, and fails where there is none, so it
+      # cannot pass on a run in which the generators never ran.
+      - name: Check no generator reported an issue
+        if: '!cancelled()'
+        shell: bash
+        run: |
+          log_file="$RUNNER_TEMP/satellite-generators.log"
+          if [ ! -s "$log_file" ]; then
+            echo "The generators' output is missing: the step that runs them did not get as far as keeping it." >&2
+            exit 1
+          fi
+          log=$(cat "$log_file")
           case "$log" in
             *"GENERATION HAS ISSUES"*)
+              echo "$log"
               echo "A generator reported GENERATION HAS ISSUES; its output is above." >&2
               exit 1
               ;;
@@ -2459,11 +2480,11 @@ jobs:
       # installs test programs of its own, asks Windows Installer about their patches beside
       # the registry values the answers could come from, and removes them
       # (scripts/scan-comparison/probe-patch-records.ps1). The step fails only where the probe
-      # could not set itself up, read a source or leave the runner as it found it, and a
-      # failure there fails nothing else in the job.
+      # could not set itself up, read a source or leave the runner as it found it, and such a
+      # failure fails the job. It runs after both comparisons and the uploads below run
+      # whatever it does, so its failure hides nothing.
       - name: Read where Windows Installer keeps a patch's records
         if: success() || failure()
-        continue-on-error: true
         timeout-minutes: 20
         env:
           DOTNET_ROLL_FORWARD: Major
