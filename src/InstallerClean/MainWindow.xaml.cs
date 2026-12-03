@@ -273,8 +273,9 @@ public partial class MainWindow : Window
     /// The width is the designed 828, the content column's 780 MaxWidth plus the content
     /// margins, multiplied by the text-scale factor. The height is what the content needs at
     /// that width: the startup scan's result is on the window as it is built, so the window
-    /// opens showing all of it. Both are held to that monitor's work area, and where the
-    /// height is held the results page scrolls.
+    /// opens showing all of it. Both are held to that monitor's work area; where the height
+    /// is held, the explanation at the top of the page scrolls and the result stays whole
+    /// (<see cref="Controls.LastChildWholePanel"/>).
     ///
     /// The least width is the widest of the rows that do not wrap, the bottom row and the
     /// Move and Delete buttons, measured from their own words. The least height is
