@@ -188,20 +188,21 @@ public class ScanViewModelPutBackTests
     }
 
     [Fact]
-    public async Task A_cancelled_scan_with_nothing_put_back_or_left_leaves_the_lines_of_the_result_on_screen()
+    public async Task A_cancelled_Re_scan_whose_put_back_looked_and_found_nothing_takes_away_the_results_lines()
     {
         ScanReports(LeftC());
         var vm = NewViewModel();
         await RescanAsync(vm);
-        var lines = vm.PutBackText;
-        Assert.Equal(LeftCLine(), lines);
+        Assert.Equal(LeftCLine(), vm.PutBackText);
 
+        // The put-back ran and reported, with nothing put back and nothing left: the file the
+        // result named is no longer in the app's own folder.
         ScanPutsBack([], () => throw new OperationCanceledException());
         await RescanAsync(vm);
 
         Assert.True(vm.LastScanWasCancelled);
         Assert.Empty(vm.CancelledScanLines);
-        Assert.Equal(lines, vm.PutBackText);
+        Assert.Equal(string.Empty, vm.PutBackText);
     }
 
     [Fact]
