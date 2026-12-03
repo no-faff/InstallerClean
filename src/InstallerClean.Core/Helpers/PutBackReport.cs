@@ -7,9 +7,10 @@ namespace InstallerClean.Helpers;
 /// The sentences saying what a scan, or the command line's put-back run, did with the files
 /// an earlier Move or Delete had left in the app's own folder inside the Installer folder
 /// (<see cref="IInHandRecovery"/>): those it put back and those it left for a later scan to
-/// try again. One line for each of the two that has a file, each naming its files, on the
-/// command line and in the window. Empty where a list is empty. A scan whose wait for its
-/// turn ran out (<see cref="InHandRecoveryResult.NoTurn"/>) has one line saying so, and no file is named.
+/// try again. On the command line, one line for each of the two that has a file, each naming
+/// its files, and a line for a scan whose wait for its turn ran out
+/// (<see cref="InHandRecoveryResult.NoTurn"/>), which names no file. In the window, only the
+/// files left: the files put back are back where they belong. Empty where a list is empty.
 ///
 /// THE LINE FOR THE FILES LEFT NAMES NO CAUSE: a later scan tries again with every file
 /// left, whether its name was taken, Windows refused the open or the rename, or something
@@ -53,10 +54,6 @@ internal static class PutBackReport
         if (putBack.StoppedPartWay) yield return Strings.Cli_PutBackStoppedPartWay;
     }
 
-    /// <summary>The window's line for the files at <paramref name="paths"/>.</summary>
-    internal static string WindowLine(IReadOnlyCollection<string> paths) =>
-        paths.Count == 0 ? string.Empty : string.Format(Strings.Summary_PutBack, Names(paths));
-
     /// <summary>
     /// The window's line for the files <paramref name="left"/> left where they lie for a
     /// later scan. Empty where it left none.
@@ -68,13 +65,6 @@ internal static class PutBackReport
         return string.Format(DisplayHelpers.Pluralise(shown.Count, Strings.Summary_LeftInHand_Singular,
             Strings.Summary_LeftInHand_Plural, "Summary.LeftInHand"), string.Join(", ", shown));
     }
-
-    /// <summary>
-    /// The window's line for a scan whose wait for its turn ran out (<see cref="InHandRecoveryResult.NoTurn"/>)
-    /// and which went ahead without its put-back. Empty for any other result.
-    /// </summary>
-    internal static string WindowNoTurnLine(InHandRecoveryResult left) =>
-        left.NoTurn ? Strings.Summary_PutBackNoTurn : string.Empty;
 
     /// <summary>
     /// The files at <paramref name="paths"/>, each where it lies, spelt as a person reads it

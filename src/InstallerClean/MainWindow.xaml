@@ -544,14 +544,12 @@
                                AutomationProperties.LiveSetting="Polite"/>
                 </DockPanel>
 
-                <!-- The files a scan put back into the folder, which an earlier Move or
-                     Delete had left in the app's own folder inside it, and under them the
-                     files the scan of the result on screen left there.
-                     A footnote in the form of the lines beside it: the files put back are
-                     shown with the first result after they went back, or as a cancelled
-                     scan ends, and the files left by each result, or that cancelled scan,
-                     for itself, a cancel whose put-back never reported leaving the lines
-                     before it. Shown with or without a result. The text goes through the converter
+                <!-- The files an earlier Move or Delete had set aside in the app's own
+                     folder inside the Installer folder that the scan of the result on
+                     screen could not put back. A footnote in the form of the lines beside
+                     it: the files left by each result, or with no result on screen by a
+                     cancelled scan, for itself, a cancel whose put-back never reported
+                     leaving the lines before it. Shown with or without a result. The text goes through the converter
                      so the folder's path cannot wrap part-way, and the screen-reader name
                      is the line as composed. The code-behind raises it after the scan's
                      headline. -->

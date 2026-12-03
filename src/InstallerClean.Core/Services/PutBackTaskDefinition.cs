@@ -24,7 +24,7 @@ internal static class PutBackTaskDefinition
     /// PC, as the Application log's entries are.
     /// </summary>
     internal const string Description =
-        "Puts back an installer file that InstallerClean had set aside when a Move or Delete was cut short. It removes itself once there is nothing to put back.";
+        "Puts back installer files that a Move or Delete by InstallerClean set aside and did not put back. It removes itself once there is nothing left to put back.";
 
     /// <summary>
     /// The task XML for a task made at <paramref name="madeAt"/>, local time, that runs the

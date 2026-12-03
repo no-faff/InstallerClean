@@ -585,8 +585,6 @@ public static class Strings
     public static string Summary_OrphanedToCleanUp_Plural => Get("Summary.OrphanedToCleanUp.Plural");
     public static string Summary_OrphanedToCleanUp_Singular => Get("Summary.OrphanedToCleanUp.Singular");
     public static string Summary_OrphanedWindow => Get("Summary.OrphanedWindow");
-    public static string Summary_PutBack => Get("Summary.PutBack");
-    public static string Summary_PutBackNoTurn => Get("Summary.PutBackNoTurn");
     public static string Summary_RegisteredStillUsed_Plural => Get("Summary.RegisteredStillUsed.Plural");
     public static string Summary_RegisteredStillUsed_Singular => Get("Summary.RegisteredStillUsed.Singular");
     public static string Summary_RegisteredWindow_Missing_Plural => Get("Summary.RegisteredWindow.Missing.Plural");

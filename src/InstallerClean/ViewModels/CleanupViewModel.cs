@@ -2427,7 +2427,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         BatchEndReason.RecordsKeptChanging => Strings.Error_BatchEnded_RecordsKeptChanging,
         BatchEndReason.WatchUnavailable => Strings.Error_BatchEnded_WatchUnavailable,
         BatchEndReason.InHandFolderUnavailable => string.Format(
-            Strings.Error_BatchEnded_InHandFolderUnavailable, InHandFolders.FolderName, ended.WindowsError),
+            Strings.Error_BatchEnded_InHandFolderUnavailable, ended.WindowsError),
         _ => throw new ArgumentOutOfRangeException(nameof(ended), ended.Reason,
             "A reason a batch ended for with no sentence. Add it to EndedLine in the same edit as the enum member."),
     };

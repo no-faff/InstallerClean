@@ -462,8 +462,8 @@ public partial class MainWindow : Window
         AnnounceWithTheCancelledScansLines(_vm.IntroLead, _vm.IntroDetail, Strings.Status_ScanCancelled);
 
     /// <summary>
-    /// Reads out <paramref name="first"/> and then the lines the last scan's cancel put up or
-    /// added (<see cref="ScanViewModel.CancelledScanLines"/>), in one call on the announcer:
+    /// Reads out <paramref name="first"/> and then the lines the last scan's cancel put up
+    /// (<see cref="ScanViewModel.CancelledScanLines"/>), in one call on the announcer:
     /// a second call straight after would replace the first's words before they are read.
     /// </summary>
     private void AnnounceWithTheCancelledScansLines(params string[] first) =>
@@ -918,10 +918,9 @@ public partial class MainWindow : Window
             // card's line as the card goes, so it is read on the persistent
             // announcer instead, after the focus move above. Only on a user
             // cancel, and not when an all-clear overlay will speak its own
-            // outcome. The lines the cancel put up follow it, where it put any up:
-            // over a result still on screen, only the line it added under the
-            // result's own. With no result on screen the intro above it is read
-            // first, as the window draws it.
+            // outcome. The lines the cancel put up follow it, where it put any up,
+            // which it does only with no result on screen; the intro above them is
+            // then read first, as the window draws it.
             if (_vm.Scan.LastScanWasCancelled && !_vm.Completion.IsComplete)
             {
                 if (_vm.Scan.HasScanned)

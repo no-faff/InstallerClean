@@ -58,7 +58,12 @@ const REQUIRED_MESSAGE_KEYS = [
   'FinishedHeadingLabel', 'FinishedLabel', 'ClickFinish',
   'SetupAppRunningError', 'UninstallAppRunningError',
 ];
-const REQUIRED_CUSTOM_KEYS = ['UninstallApp', 'LaunchApp', 'NeedsNetFramework48'];
+const REQUIRED_CUSTOM_KEYS = [
+  'UninstallApp', 'LaunchApp', 'NeedsNetFramework48',
+  'UninstallFileLeftTask', 'UninstallFilesLeftTask', 'UninstallFilesLeftTaskFolders',
+  'UninstallFileLeftNoTask', 'UninstallFilesLeftNoTask', 'UninstallFilesLeftNoTaskFolders',
+  'UninstallFilesUncountedTask', 'UninstallFilesUncountedNoTask', 'UninstallPuttingBack',
+];
 
 const errors = [];
 

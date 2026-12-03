@@ -3765,7 +3765,7 @@ public class MainViewModelTests : IDisposable
         await RunBatch(vm, deleting);
 
         _dialogService.Received(1).ShowWarning(
-            string.Format(Strings.Error_BatchEnded_InHandFolderUnavailable, InHandFolders.FolderName, 5),
+            string.Format(Strings.Error_BatchEnded_InHandFolderUnavailable, 5),
             StoppedTitle(deleting));
         Assert.False(vm.Completion.IsComplete);
         await _resultLogService.DidNotReceive().WriteAsync(
