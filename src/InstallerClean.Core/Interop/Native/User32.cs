@@ -128,7 +128,7 @@ internal static class User32
 
     /// <summary>
     /// WM_NCMOUSELEAVE: the pointer left the part of the window outside the client area.
-    /// Sent once for each <see cref="TrackMouseEvent"/> request that asks for it.
+    /// Sent once for each <see cref="TrackMouseEvent(ref TRACKMOUSEEVENT)"/> request that asks for it.
     /// </summary>
     public const int WM_NCMOUSELEAVE = 0x02A2;
 
@@ -199,6 +199,11 @@ internal static class User32
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool SetWindowPlacement(IntPtr hWnd, ref WINDOWPLACEMENT lpwndpl);
 
+    /// <summary>
+    /// The placement GetWindowPlacement and SetWindowPlacement pass. winuser.h declares a
+    /// further rcDevice member for the Macintosh build only, so on Windows the structure
+    /// ends at rcNormalPosition, and <c>length</c> is that size.
+    /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct WINDOWPLACEMENT
     {
@@ -208,7 +213,6 @@ internal static class User32
         public POINT ptMinPosition;
         public POINT ptMaxPosition;
         public RECT rcNormalPosition;
-        public RECT rcDevice;
     }
 
     /// <summary>SW_HIDE: a show state leaving the window hidden.</summary>
