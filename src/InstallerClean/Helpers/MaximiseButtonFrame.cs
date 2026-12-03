@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using InstallerClean.Controls;
@@ -17,9 +19,11 @@ namespace InstallerClean.Helpers;
 /// not the client area's, so WPF raises no mouse events for the button and Windows'
 /// default handling of a press there would act on the maximise box itself. This handles
 /// those messages for the button: the pointer moving over it and leaving it set its hover
-/// look, a press sets its pressed look, and a release over it clicks it. The window is
-/// maximised or restored by the button's own Click, as a click inside the client area
-/// would do. Nothing here sizes or moves the window.
+/// look, a press sets its pressed look, and a release over it clicks it. Its tooltip, which
+/// WPF opens from mouse events and so never would here, opens after the button's initial
+/// show delay while the pointer rests on it, as Minimise's and Close's do, and closes as
+/// the pointer leaves or presses. The window is maximised or restored by the button's own
+/// Click, as a click inside the client area would do. Nothing here sizes or moves the window.
 /// </summary>
 internal static class MaximiseButtonFrame
 {
@@ -36,12 +40,36 @@ internal static class MaximiseButtonFrame
     public static void ServeMaximiseButton(this Window window, CaptionMaximiseButton button)
     {
         var tracking = false;
+        var tip = new ToolTip { PlacementTarget = button, Placement = PlacementMode.Bottom };
+        var tipDelay = new DispatcherTimer(DispatcherPriority.Normal, window.Dispatcher);
+        tipDelay.Tick += (_, _) =>
+        {
+            tipDelay.Stop();
+            tip.Content = button.ToolTip;
+            tip.IsOpen = button.IsPointerOver && !button.IsHeld && button.ToolTip is not null;
+        };
 
-        void Leave()
+        void Over()
+        {
+            if (button.IsPointerOver)
+                return;
+            button.IsPointerOver = true;
+            tipDelay.Interval = Durations.FromMilliseconds(ToolTipService.GetInitialShowDelay(button));
+            tipDelay.Start();
+        }
+
+        void Away()
         {
             tracking = false;
             button.IsPointerOver = false;
             button.IsHeld = false;
+            CloseTip();
+        }
+
+        void CloseTip()
+        {
+            tipDelay.Stop();
+            tip.IsOpen = false;
         }
 
         IntPtr OnMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -59,30 +87,23 @@ internal static class MaximiseButtonFrame
                 case User32.WM_NCMOUSEMOVE:
                     if (wParam.ToInt64() == User32.HTMAXBUTTON)
                     {
-                        button.IsPointerOver = true;
+                        Over();
                         // Windows sends WM_NCMOUSELEAVE only to a window that asked for it,
                         // and once per request.
                         if (!tracking)
                             tracking = User32.TrackMouseEvent(User32.TRACKMOUSEEVENT.LeaveNonClient(hwnd));
                         handled = true;
                     }
-                    else
+                    else if (button.IsPointerOver || button.IsHeld)
                     {
-                        button.IsPointerOver = false;
-                        button.IsHeld = false;
+                        Away();
                     }
                     break;
 
                 case User32.WM_NCMOUSELEAVE:
-                    Leave();
-                    break;
-
                 case User32.WM_MOUSEMOVE:
                     if (button.IsPointerOver || button.IsHeld)
-                    {
-                        button.IsPointerOver = false;
-                        button.IsHeld = false;
-                    }
+                        Away();
                     break;
 
                 case User32.WM_NCLBUTTONDOWN:
@@ -90,6 +111,7 @@ internal static class MaximiseButtonFrame
                     if (wParam.ToInt64() == User32.HTMAXBUTTON)
                     {
                         button.IsHeld = true;
+                        CloseTip();
                         handled = true;
                     }
                     break;
@@ -111,6 +133,8 @@ internal static class MaximiseButtonFrame
             }
             return IntPtr.Zero;
         }
+
+        window.Closed += (_, _) => CloseTip();
 
         HwndSourceHook hook = OnMessage;
         void AddAfterTheChrome() => window.Dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(() =>
