@@ -218,8 +218,18 @@ internal static class User32
     /// <summary>SW_HIDE: a show state leaving the window hidden.</summary>
     public const int SW_HIDE = 0;
 
+    /// <summary>SW_SHOWMINIMIZED: the show state of a minimised window.</summary>
+    public const int SW_SHOWMINIMIZED = 2;
+
     /// <summary>SW_SHOWMAXIMIZED: the show state of a maximised window.</summary>
     public const int SW_SHOWMAXIMIZED = 3;
+
+    /// <summary>
+    /// WPF_RESTORETOMAXIMIZED: a WINDOWPLACEMENT flag saying a minimised window comes back
+    /// maximised, as one minimised from maximised does. Meaningful only with
+    /// <see cref="SW_SHOWMINIMIZED"/>.
+    /// </summary>
+    public const uint WPF_RESTORETOMAXIMIZED = 0x0002;
 
     /// <summary>The default handling Windows gives a message the window has not handled.</summary>
     [DllImport(Library, EntryPoint = "DefWindowProcW", CharSet = CharSet.Unicode, ExactSpelling = true)]

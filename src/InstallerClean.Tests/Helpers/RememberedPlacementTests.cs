@@ -46,6 +46,18 @@ public class RememberedPlacementTests
             new WindowPlacement { Left = left, Top = top, Right = right, Bottom = bottom }));
     }
 
+    [Theory]
+    [InlineData(User32.SW_SHOWMAXIMIZED, 0u, true)]                                  // maximised
+    [InlineData(User32.SW_SHOWMINIMIZED, User32.WPF_RESTORETOMAXIMIZED, true)]      // minimised from maximised
+    [InlineData(User32.SW_SHOWMINIMIZED, 0u, false)]                                 // minimised from its ordinary size
+    [InlineData(1, 0u, false)]                                                       // SW_SHOWNORMAL
+    [InlineData(1, User32.WPF_RESTORETOMAXIMIZED, false)]                            // the flag means nothing unless minimised
+    public void A_window_opens_maximised_where_it_was_maximised_or_minimised_from_maximised(
+        int showCmd, uint flags, bool maximised)
+    {
+        Assert.Equal(maximised, RememberedPlacement.OpensMaximised(showCmd, flags));
+    }
+
     [Fact]
     public void A_place_inside_the_work_area_is_unchanged()
     {

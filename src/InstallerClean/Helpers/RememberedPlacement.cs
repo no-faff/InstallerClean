@@ -34,9 +34,8 @@ internal static class RememberedPlacement
 
     /// <summary>
     /// <paramref name="window"/>'s place when neither minimised nor maximised, in screen
-    /// coordinates, and whether it is maximised. A window closed minimised is stored as not
-    /// maximised, so it opens as an ordinary window. Null where Windows does not give the
-    /// placement.
+    /// coordinates, and whether it opens maximised (<see cref="OpensMaximised"/>). Null where
+    /// Windows does not give the placement.
     /// </summary>
     public static WindowPlacement? Read(Window window)
     {
@@ -53,9 +52,19 @@ internal static class RememberedPlacement
             Top = screen.Top,
             Right = screen.Right,
             Bottom = screen.Bottom,
-            Maximised = placement.showCmd == User32.SW_SHOWMAXIMIZED,
+            Maximised = OpensMaximised(placement.showCmd, placement.flags),
         };
     }
+
+    /// <summary>
+    /// Whether a window whose placement has the show state <paramref name="showCmd"/> and the
+    /// flags <paramref name="flags"/> opens maximised next time: where it is maximised, and
+    /// where it is minimised and would come back maximised, as Windows restores it. A window
+    /// minimised from its ordinary size opens at that size.
+    /// </summary>
+    internal static bool OpensMaximised(int showCmd, uint flags)
+        => showCmd == User32.SW_SHOWMAXIMIZED
+            || (showCmd == User32.SW_SHOWMINIMIZED && (flags & User32.WPF_RESTORETOMAXIMIZED) != 0);
 
     /// <summary>
     /// Gives <paramref name="window"/>, which has its handle and is not yet shown,
