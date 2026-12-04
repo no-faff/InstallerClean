@@ -913,21 +913,24 @@
         <Setter Property="HorizontalContentAlignment" Value="Right"/>
     </Style>
 
-    <!-- Body scroll regions. A bare ScrollViewer is focusable and a tab
-         stop by default, an unnamed stop in the tab order even with
-         nothing to scroll. The trigger keeps it out of the tab order
-         until its content actually overflows; once it can scroll, it
-         takes focus (arrow and page keys are the only keyboard route
-         for text-only content) and announces by the
-         AutomationProperties.Name each consuming site sets.
-         FocusRing.KeepsInView scrolls a focused link or control into
-         view with its focus ring. ScrollRegionFocus.PassesFocusOn moves
-         the focus to the next stop when a region that has it stops
-         overflowing and the trigger takes its stop away. -->
+    <!-- Body scroll regions. A bare ScrollViewer is focusable but not a
+         tab stop: WPF gives the type IsTabStop false, so a region holding
+         only text could not be reached by Tab, and arrow and page keys,
+         the only keyboard route through text-only content, would never
+         get to it. The setter makes it a stop and the trigger takes the
+         stop away again while its content fits, so a region with nothing
+         to scroll is never an unnamed stop. Once it can scroll it takes
+         focus and announces by the AutomationProperties.Name each
+         consuming site sets. FocusRing.KeepsInView scrolls a focused
+         link or control into view with its focus ring.
+         ScrollRegionFocus.PassesFocusOn moves the focus to the next stop
+         when a region that has it stops overflowing and the trigger
+         takes its stop away. -->
     <Style x:Key="BodyScrollRegion" TargetType="ScrollViewer">
         <!-- The app's flat ring, named here: neither the theme's ScrollViewer
              style nor the stock default draws it. -->
         <Setter Property="FocusVisualStyle" Value="{StaticResource FlatTextBoxFocusVisual}"/>
+        <Setter Property="IsTabStop" Value="True"/>
         <Setter Property="a11y:FocusRing.KeepsInView" Value="True"/>
         <Setter Property="a11y:ScrollRegionFocus.PassesFocusOn" Value="True"/>
         <Style.Triggers>

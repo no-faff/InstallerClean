@@ -1,7 +1,10 @@
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Markup;
 using System.Windows.Threading;
+using System.Xml.Linq;
 using InstallerClean.Helpers;
 
 namespace InstallerClean.Tests.Themes;
@@ -27,6 +30,74 @@ public class ScrollRegionFocusTests
         Assert.Contains(style.Elements(ThemeXaml.Presentation + "Setter"), setter =>
             (string?)setter.Attribute("Property") == "a11y:ScrollRegionFocus.PassesFocusOn"
             && (string?)setter.Attribute("Value") == "True");
+    }
+
+    // WPF gives ScrollViewer IsTabStop false, so a region is a Tab stop only where the
+    // style makes it one. The style is the app's own, read from Components.xaml; the
+    // region that fits is the control, Tab passing over it to the stop after.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Tab_reaches_a_region_only_while_it_scrolls(bool overflows)
+    {
+        var components = ThemeXaml.Load("ThemeXaml.Components.xaml");
+        var element = new XElement(components.Root!.Elements(ThemeXaml.Presentation + "Style")
+            .Single(s => (string?)s.Attribute(ThemeXaml.Xaml + "Key") == "BodyScrollRegion"));
+
+        // The focus visual is a StaticResource from elsewhere in the dictionary, which a
+        // style read on its own cannot resolve, and it has no part in the focus order.
+        element.Elements(ThemeXaml.Presentation + "Setter")
+            .Single(setter => (string?)setter.Attribute("Property") == "FocusVisualStyle")
+            .Remove();
+
+        // Its setters name attached properties by prefix inside attribute values, which
+        // serialising the element alone does not declare, so it takes the dictionary's.
+        foreach (var declaration in components.Root.Attributes().Where(a => a.IsNamespaceDeclaration))
+            element.SetAttributeValue(declaration.Name, declaration.Value);
+        var xaml = LooseXaml.Prepared(element.ToString(SaveOptions.DisableFormatting), 1);
+
+        LooseXaml.OnStaThread(() =>
+        {
+            var style = (Style)XamlReader.Parse(xaml);
+            var before = new Button { Content = "before" };
+            var viewer = new ScrollViewer
+            {
+                Style = style,
+                Height = 100,
+                Content = new TextBlock { Text = "text", Height = overflows ? 300 : 20 },
+            };
+            var after = new Button { Content = "after" };
+            var panel = new StackPanel();
+            panel.Children.Add(before);
+            panel.Children.Add(viewer);
+            panel.Children.Add(after);
+
+            HwndSource? host = null;
+            try
+            {
+                host = new HwndSource(new HwndSourceParameters(nameof(ScrollRegionFocusTests), 300, 300))
+                {
+                    RootVisual = panel,
+                };
+                Settle();
+                Assert.Equal(overflows, viewer.ScrollableHeight > 0);
+
+                Keyboard.Focus(before);
+                Assert.True(before.IsKeyboardFocused,
+                    "This machine did not give the test window the keyboard focus, so nothing "
+                    + "about the region could be checked.");
+
+                before.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
+                Settle();
+
+                Assert.Same(overflows ? viewer : after, Keyboard.FocusedElement);
+            }
+            finally
+            {
+                host?.Dispose();
+                Dispatcher.CurrentDispatcher.InvokeShutdown();
+            }
+        });
     }
 
     [Theory]
