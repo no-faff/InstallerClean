@@ -1138,7 +1138,7 @@ Geri koymak için, halihazırda sahip olduğunuz sürümün kurulum programına 
        "them" are the files left alone, never all. "Went back or lost time" covers a clock
        set back and one slowed beyond the allowance. Never shown beside a
        Summary.ScanSignal.* line above: where a signal was set, no file's times are read. -->
-  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>Tarama sürerken bu bilgisayarın saati geri gitti ya da geri kaldı, bu yüzden InstallerClean, az önce eklenip eklenmediğini ya da değiştirilip değiştirilmediğini anlayamadığı dosyaları olduğu gibi bıraktı. Yeniden tara'ya basın.</value></data>
+  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>Tarama sürerken bu bilgisayarın saati geri gitti ya da geri kaldı, bu yüzden InstallerClean, az önce eklenmiş ya da değiştirilmiş olup olmadığını anlayamadığı dosyaları olduğu gibi bıraktı. Yeniden tara'ya basın.</value></data>
   <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
        in the Installer folder, separated by a comma and a space. Three lines under the
        left-alone count in the main window, shown with the result of the scan that left
@@ -2151,7 +2151,7 @@ InstallerClean'i yönetici olarak yeniden çalıştırın.</value></data>
   <data name="Cli.ScanSignal.Other" xml:space="preserve"><value>Tarama başladığında Windows Installer'ın bitmemiş bir işi vardı, bu yüzden InstallerClean, o iş bitene kadar denetleyemediği dosyaları olduğu gibi bıraktı. O bittiğinde komutu yeniden çalıştırın.</value></data>
   <!-- The command line's form of Summary.ScanSignal.ClockSetBack, printed where a
        Cli.ScanSignal.* line would be, ending with running it again. -->
-  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>Tarama sürerken bu bilgisayarın saati geri gitti ya da geri kaldı, bu yüzden InstallerClean, az önce eklenip eklenmediğini ya da değiştirilip değiştirilmediğini anlayamadığı dosyaları olduğu gibi bıraktı. Komutu yeniden çalıştırın.</value></data>
+  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>Tarama sürerken bu bilgisayarın saati geri gitti ya da geri kaldı, bu yüzden InstallerClean, az önce eklenmiş ya da değiştirilmiş olup olmadığını anlayamadığı dosyaları olduğu gibi bıraktı. Komutu yeniden çalıştırın.</value></data>
   <!-- The console pair for a refused lock, /d then /m. Opens
        "Error: " like the rest of this family, and says nothing about
        trying again. Printed for a refused lock met before anything has been
