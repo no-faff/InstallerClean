@@ -864,21 +864,21 @@ public class InstallerQueryServiceShortProgramTests
     /// <summary>
     /// Windows Installer lists <see cref="OtherPatch"/> and gives no Uninstallable for it:
     /// the read fails, answers empty, or answers that the program holds no record of the
-    /// patch. Where the read fails, the registry's zero covers the patch where the program's
-    /// own listing names it, and the program holds the superseded patch back where that
-    /// listing leaves the patch out or the program's key has no <c>Patches</c> key. An empty
-    /// answer and an answer that there is no record disagree with the registry's zero, and
-    /// hold the superseded patch back whatever the listing names.
+    /// patch. Where the read fails or answers empty, the registry's reading of the patch as
+    /// one that cannot be uninstalled covers it where the program's own listing names it,
+    /// and the program holds the superseded patch back where that listing leaves the patch
+    /// out or the program's key has no <c>Patches</c> key. An answer that there is no record
+    /// holds the superseded patch back whatever the listing names.
     /// </summary>
     [Theory]
     [InlineData(BadConfiguration, new[] { Superseded, OtherPatch }, false)]
-    [InlineData(null, new[] { Superseded, OtherPatch }, true)]
+    [InlineData(null, new[] { Superseded, OtherPatch }, false)]
     [InlineData(UnknownPatch, new[] { Superseded, OtherPatch }, true)]
     [InlineData(BadConfiguration, new[] { Superseded }, true)]
     [InlineData(null, new[] { Superseded }, true)]
     [InlineData(BadConfiguration, null, true)]
     [InlineData(null, null, true)]
-    public async Task A_recovered_programs_patch_whose_uninstallable_Windows_will_not_give_holds_the_superseded_one_unless_the_read_failed_and_its_own_listing_names_that_patch(
+    public async Task A_recovered_programs_patch_whose_uninstallable_Windows_will_not_give_holds_the_superseded_one_unless_its_own_listing_reads_it_as_one_that_cannot_be_uninstalled(
         uint? error, string[]? listing, bool withheld)
     {
         var msi = RecoveredHolder(otherPatchUninstallable: error is null ? "" : "1");
@@ -984,22 +984,22 @@ public class InstallerQueryServiceShortProgramTests
     /// <see cref="Listed"/>, which holds <see cref="Superseded"/>, also holds
     /// <see cref="OtherPatch"/> applied, and Windows Installer gives no Uninstallable for
     /// it: the read fails, answers empty, or answers that the program holds no record of
-    /// the patch. Where the read fails, the registry's zero covers the patch where the
-    /// program's own listing under the local system's account names it, and the program
-    /// holds the superseded patch back where that listing leaves the patch out or the
-    /// program's key has no <c>Patches</c> key. An empty answer and an answer that there is
-    /// no record disagree with the registry's zero, and hold the superseded patch back
-    /// whatever the listing names.
+    /// the patch. Where the read fails or answers empty, the registry's reading of the patch
+    /// as one that cannot be uninstalled covers it where the program's own listing under the
+    /// local system's account names it, and the program holds the superseded patch back where
+    /// that listing leaves the patch out or the program's key has no <c>Patches</c> key. An
+    /// answer that there is no record holds the superseded patch back whatever the listing
+    /// names.
     /// </summary>
     [Theory]
     [InlineData(BadConfiguration, new[] { Superseded, OtherPatch }, false)]
-    [InlineData(null, new[] { Superseded, OtherPatch }, true)]
+    [InlineData(null, new[] { Superseded, OtherPatch }, false)]
     [InlineData(UnknownPatch, new[] { Superseded, OtherPatch }, true)]
     [InlineData(BadConfiguration, new[] { Superseded }, true)]
     [InlineData(null, new[] { Superseded }, true)]
     [InlineData(BadConfiguration, null, true)]
     [InlineData(null, null, true)]
-    public async Task A_listed_programs_patch_whose_uninstallable_Windows_will_not_give_holds_the_superseded_one_unless_the_read_failed_and_its_own_listing_names_that_patch(
+    public async Task A_listed_programs_patch_whose_uninstallable_Windows_will_not_give_holds_the_superseded_one_unless_its_own_listing_reads_it_as_one_that_cannot_be_uninstalled(
         uint? error, string[]? listing, bool withheld)
     {
         var msi = Machine();
