@@ -1239,7 +1239,8 @@ public sealed class FileSystemScanService : IFileSystemScanService
             putBack,
             withheldBy.Journal,
             withheldBy.ByTheJournalCount,
-            withheldBy.ByTheJournalWithNoEarlierRecordCount);
+            withheldBy.ByTheJournalWithNoEarlierRecordCount,
+            withheldBy.ReleasedAfterClockStepCount);
     }
 
     /// <summary>
@@ -1378,6 +1379,15 @@ public sealed class FileSystemScanService : IFileSystemScanService
         internal void ScanSignal(int count) => _scanSignal += count;
 
         internal void ClockSetBack(int count) => _clockSetBack += count;
+
+        /// <summary>
+        /// The files the age check let through after the clock went back, on the change journal
+        /// alone (<see cref="CachedFileAge.ReleaseAfterClockStep"/>). Not an arm of the split: these
+        /// files are listed, not held.
+        /// </summary>
+        internal int ReleasedAfterClockStepCount { get; private set; }
+
+        internal void ReleasedAfterClockStep(int count) => ReleasedAfterClockStepCount += count;
 
         internal void AgeUnestablished() => _ageUnestablished++;
 
@@ -1819,6 +1829,7 @@ public sealed class FileSystemScanService : IFileSystemScanService
             }
 
             withheldBy.ClockSetBack(heldForTheClock);
+            withheldBy.ReleasedAfterClockStep(survivors.Count);
         }
 
         candidates.Clear();

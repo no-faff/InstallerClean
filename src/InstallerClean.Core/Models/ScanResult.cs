@@ -462,6 +462,12 @@ namespace InstallerClean.Models;
 /// (<see cref="Services.AgeCheckJudgements.WithNoEarlierRecord"/>). A part of that count, never
 /// added to it.
 /// </param>
+/// <param name="ReleasedAfterClockStepCount">
+/// The files the age check let through, and the scan lists, where the system clock went back or
+/// lost time while it read their times, the change journal alone showing their contents and name
+/// unchanged since the scan began (<see cref="Services.CachedFileAge.ReleaseAfterClockStep"/>). Not
+/// held, so in no count of the held-back split; 0 on every scan where the clock did not go back.
+/// </param>
 public record ScanResult(
     IReadOnlyList<OrphanedFile> RemovableFiles,
     IReadOnlyList<RegisteredPackage> RegisteredPackages,
@@ -500,7 +506,8 @@ public record ScanResult(
     Services.InHandRecoveryResult? PutBack = null,
     Services.AgeCheckJournal AgeCheckJournal = Services.AgeCheckJournal.NotRead,
     int WithheldByTheJournalCount = 0,
-    int WithheldByTheJournalWithNoEarlierRecordCount = 0)
+    int WithheldByTheJournalWithNoEarlierRecordCount = 0,
+    int ReleasedAfterClockStepCount = 0)
 {
     /// <summary>Never null: a result built without one reads as a scan that found nothing left in the app's own folder.</summary>
     public Services.InHandRecoveryResult PutBack { get; init; }

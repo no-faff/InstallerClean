@@ -233,6 +233,7 @@ public class FileSystemScanServiceAgeCheckTests
         Assert.Equal(new[] { $@"{Folder}\a.msi", $@"{Folder}\c.msi", $@"{Folder}\d.msi" },
             times.CloseRecordsAsked.Select(asked => asked.Path));
         Assert.Equal(AgeCheckJournal.Read, result.AgeCheckJournal);
+        Assert.Equal(1, result.ReleasedAfterClockStepCount);
     }
 
     [Fact]
@@ -257,6 +258,7 @@ public class FileSystemScanServiceAgeCheckTests
         Assert.Equal(2, result.WithheldBy.ClockSetBackCount);
         Assert.Equal(2, times.RecordsAsked.Count);
         Assert.Equal(AgeCheckJournal.RecordsNotRead, result.AgeCheckJournal);
+        Assert.Equal(0, result.ReleasedAfterClockStepCount);
     }
 
     [Fact]

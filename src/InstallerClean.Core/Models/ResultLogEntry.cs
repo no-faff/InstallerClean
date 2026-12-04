@@ -203,8 +203,9 @@ public sealed record ResultLogEntry(
     /// walk stopped at an entry that is not a program code
     /// (<see cref="ScanInfo.SupersededKeptWouldApplyCount"/> to
     /// <see cref="ScanInfo.PublishedCodeAskedCount"/>); then what the age check had of the change
-    /// journal and the files the journal kept (<see cref="ScanInfo.AgeCheckJournal"/> to
-    /// <see cref="ScanInfo.WithheldJournalNoEarlierRecordCount"/>). Under <c>operation</c>, last: the sixth
+    /// journal, the files the journal kept and the files it let through after the clock went back
+    /// (<see cref="ScanInfo.AgeCheckJournal"/> to <see cref="ScanInfo.ReleasedAfterClockStepCount"/>).
+    /// Under <c>operation</c>, last: the sixth
     /// cause of a file held back, the full checks and waits of the whole batch, the batch's
     /// settles by what each look found, its put-backs, its files in use and not finished with,
     /// a Move's copies, why the batch ended, and what became of its start-up put-back task with
@@ -212,6 +213,10 @@ public sealed record ResultLogEntry(
     /// (<see cref="OperationInfo.HeldBackLackingProgram"/> to <see cref="OperationInfo.PutBackTaskError"/>).
     /// A BATCH THAT ENDED BEFORE ITS LAST FILE, OR WAS CANCELLED, REPORTS FROM 14: its outcome is
     /// <c>endedEarly</c> or <c>cancelled</c>, which no earlier schema sends.
+    /// <c>scan.withheldClockSetBackCount</c> NARROWS AT 14: from 14 it leaves out the files the change
+    /// journal let through after the clock went back, which
+    /// <see cref="ScanInfo.ReleasedAfterClockStepCount"/> counts, so the two together are what the
+    /// first counted before.
     ///
     /// A receiver that does not recognise a version stores the report under a
     /// lenient v&lt;n&gt;-unknown/ prefix rather than rejecting it, so a bump
@@ -1872,6 +1877,13 @@ public sealed record MachineInfo(
 /// (<see cref="ScanResult.WithheldByTheJournalWithNoEarlierRecordCount"/>). A part of
 /// <see cref="WithheldJournalCount"/>, never added to it.
 /// </param>
+/// <param name="ReleasedAfterClockStepCount">
+/// Candidates the age check let through where the system clock went back or lost time while the
+/// scan read their times, the change journal alone showing their contents and name unchanged since
+/// the scan began (<see cref="ScanResult.ReleasedAfterClockStepCount"/>). They are listed, so they
+/// are in no held-back count; beside <see cref="WithheldClockSetBackCount"/>, the files the clock
+/// kept, the two are every file the times passed on such a scan. 0 where the clock did not go back.
+/// </param>
 public sealed record ScanInfo(
     long DurationMs,
     int RegisteredCount,
@@ -2000,7 +2012,8 @@ public sealed record ScanInfo(
     int PublishedCodeAskedCount,
     string AgeCheckJournal,
     int WithheldJournalCount,
-    int WithheldJournalNoEarlierRecordCount)
+    int WithheldJournalNoEarlierRecordCount,
+    int ReleasedAfterClockStepCount)
 {
     public static ScanInfo From(ScanResult scan, long durationMs)
     {
@@ -2188,10 +2201,12 @@ public sealed record ScanInfo(
             scan.Census.UnnamedProductListEntries,
             scan.Census.StoppedListInstallations,
             scan.Census.PublishedCodesAsked,
-            // What the age check had of the change journal, and the files it kept.
+            // What the age check had of the change journal, the files it kept, and the files it
+            // let through after the clock went back.
             AgeCheckJournalLabels.Of(scan.AgeCheckJournal),
             scan.WithheldByTheJournalCount,
-            scan.WithheldByTheJournalWithNoEarlierRecordCount);
+            scan.WithheldByTheJournalWithNoEarlierRecordCount,
+            scan.ReleasedAfterClockStepCount);
     }
 }
 

@@ -209,7 +209,8 @@ public class ResultLogEntryTests
         PublishedCodeAskedCount: 0,
         AgeCheckJournal: AgeCheckJournalLabels.Read,
         WithheldJournalCount: 0,
-        WithheldJournalNoEarlierRecordCount: 0);
+        WithheldJournalNoEarlierRecordCount: 0,
+        ReleasedAfterClockStepCount: 0);
 
     private static MachineInfo SampleMachine() => new(
         ShortNameCreation: ShortNameCreationLabels.NoVolumes,
@@ -530,8 +531,10 @@ public class ResultLogEntryTests
                 "inHandLeftRefusedCount",
                 "stoppedProductListCount", "unnamedProductListEntryCount", "stoppedListInstallationCount",
                 "publishedCodeAskedCount",
-                // What the age check had of the change journal, and the files the journal kept.
+                // What the age check had of the change journal, the files the journal kept, and the
+                // files it let through after the clock went back.
                 "ageCheckJournal", "withheldJournalCount", "withheldJournalNoEarlierRecordCount",
+                "releasedAfterClockStepCount",
             ],
             root.GetProperty("scan").EnumerateObject().Select(p => p.Name));
 
@@ -1805,13 +1808,15 @@ public class ResultLogEntryTests
     {
         var scan = new ScanResult(Array.Empty<OrphanedFile>(), Array.Empty<RegisteredPackage>(), 0,
             WithheldBy: new WithholdingSplit(NotBeforeTheClockCount: 5),
-            AgeCheckJournal: journal, WithheldByTheJournalCount: 3, WithheldByTheJournalWithNoEarlierRecordCount: 2);
+            AgeCheckJournal: journal, WithheldByTheJournalCount: 3, WithheldByTheJournalWithNoEarlierRecordCount: 2,
+            ReleasedAfterClockStepCount: 7);
 
         var s = ScanInfo.From(scan, 0);
 
         Assert.Equal(label, s.AgeCheckJournal);
         Assert.Equal(3, s.WithheldJournalCount);
         Assert.Equal(2, s.WithheldJournalNoEarlierRecordCount);
+        Assert.Equal(7, s.ReleasedAfterClockStepCount);
         Assert.Equal(5, s.WithheldNotBeforeTheClockCount);
     }
 
