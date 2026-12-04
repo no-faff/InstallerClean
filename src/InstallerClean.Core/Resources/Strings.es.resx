@@ -1138,7 +1138,7 @@ Para reponerlo, necesitas el instalador de la versión que ya tienes. Consíguel
        "them" are the files left alone, never all. "Went back or lost time" covers a clock
        set back and one slowed beyond the allowance. Never shown beside a
        Summary.ScanSignal.* line above: where a signal was set, no file's times are read. -->
-  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>El reloj de este equipo retrocedió o se atrasó mientras se ejecutaba el análisis, así que InstallerClean no pudo saber qué archivos se acababan de añadir y dejó en paz todos los archivos que podrían ser de ellos. Pulsa Volver a analizar.</value></data>
+  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>El reloj de este equipo retrocedió o se atrasó mientras se ejecutaba el análisis, así que InstallerClean dejó en paz los archivos de los que no pudo saber si se acababan de añadir o modificar. Pulsa Volver a analizar.</value></data>
   <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
        in the Installer folder, separated by a comma and a space. Three lines under the
        left-alone count in the main window, shown with the result of the scan that left
@@ -2151,7 +2151,7 @@ Vuelve a ejecutar InstallerClean como administrador.</value></data>
   <data name="Cli.ScanSignal.Other" xml:space="preserve"><value>Windows Installer tenía algo sin terminar cuando empezó el análisis, así que InstallerClean dejó en paz los archivos que no puede comprobar hasta que eso termine. Vuelve a ejecutar el comando cuando haya terminado.</value></data>
   <!-- The command line's form of Summary.ScanSignal.ClockSetBack, printed where a
        Cli.ScanSignal.* line would be, ending with running it again. -->
-  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>El reloj de este equipo retrocedió o se atrasó mientras se ejecutaba el análisis, así que InstallerClean no pudo saber qué archivos se acababan de añadir y dejó en paz todos los archivos que podrían ser de ellos. Vuelve a ejecutar el comando.</value></data>
+  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>El reloj de este equipo retrocedió o se atrasó mientras se ejecutaba el análisis, así que InstallerClean dejó en paz los archivos de los que no pudo saber si se acababan de añadir o modificar. Vuelve a ejecutar el comando.</value></data>
   <!-- The console pair for a refused lock, /d then /m. Opens
        "Error: " like the rest of this family, and says nothing about
        trying again. Printed for a refused lock met before anything has been

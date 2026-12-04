@@ -1138,7 +1138,7 @@ Untuk mengembalikannya, Anda butuh pemasang versi yang sudah Anda miliki. Dapatk
        "them" are the files left alone, never all. "Went back or lost time" covers a clock
        set back and one slowed beyond the allowance. Never shown beside a
        Summary.ScanSignal.* line above: where a signal was set, no file's times are read. -->
-  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>Jam PC ini mundur atau tertinggal selama pemindaian berjalan, jadi InstallerClean tidak bisa mengetahui file mana yang baru saja ditambahkan, dan membiarkan apa adanya setiap file yang mungkin baru saja ditambahkan. Tekan Pindai ulang.</value></data>
+  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>Jam PC ini mundur atau tertinggal selama pemindaian berjalan, jadi InstallerClean membiarkan apa adanya file yang tidak bisa dipastikannya apakah baru saja ditambahkan atau diubah. Tekan Pindai ulang.</value></data>
   <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
        in the Installer folder, separated by a comma and a space. Three lines under the
        left-alone count in the main window, shown with the result of the scan that left
@@ -2151,7 +2151,7 @@ Jalankan InstallerClean lagi sebagai administrator.</value></data>
   <data name="Cli.ScanSignal.Other" xml:space="preserve"><value>Windows Installer memiliki sesuatu yang belum selesai saat pemindaian dimulai, jadi InstallerClean membiarkan apa adanya file yang tidak bisa diperiksanya sampai hal itu selesai. Jalankan perintahnya lagi setelah hal itu selesai.</value></data>
   <!-- The command line's form of Summary.ScanSignal.ClockSetBack, printed where a
        Cli.ScanSignal.* line would be, ending with running it again. -->
-  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>Jam PC ini mundur atau tertinggal selama pemindaian berjalan, jadi InstallerClean tidak bisa mengetahui file mana yang baru saja ditambahkan, dan membiarkan apa adanya setiap file yang mungkin baru saja ditambahkan. Jalankan perintahnya lagi.</value></data>
+  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>Jam PC ini mundur atau tertinggal selama pemindaian berjalan, jadi InstallerClean membiarkan apa adanya file yang tidak bisa dipastikannya apakah baru saja ditambahkan atau diubah. Jalankan perintahnya lagi.</value></data>
   <!-- The console pair for a refused lock, /d then /m. Opens
        "Error: " like the rest of this family, and says nothing about
        trying again. Printed for a refused lock met before anything has been

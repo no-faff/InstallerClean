@@ -1138,7 +1138,7 @@ Um sie zurückzuholen, brauchst du das Installationsprogramm genau der Version, 
        "them" are the files left alone, never all. "Went back or lost time" covers a clock
        set back and one slowed beyond the allowance. Never shown beside a
        Summary.ScanSignal.* line above: where a signal was set, no file's times are read. -->
-  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>Die Uhr dieses PCs ist während des Scans zurückgesprungen oder nachgegangen. Deshalb konnte InstallerClean nicht erkennen, welche Dateien gerade erst hinzugefügt worden waren, und hat jede Datei unangetastet gelassen, die gerade erst hinzugefügt worden sein könnte. Klicke auf „Neu scannen“.</value></data>
+  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>Die Uhr dieses PCs ist während des Scans zurückgesprungen oder nachgegangen. Deshalb hat InstallerClean die Dateien unangetastet gelassen, bei denen es nicht erkennen konnte, ob sie gerade erst hinzugefügt oder geändert worden waren. Klicke auf „Neu scannen“.</value></data>
   <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
        in the Installer folder, separated by a comma and a space. Three lines under the
        left-alone count in the main window, shown with the result of the scan that left
@@ -2151,7 +2151,7 @@ Führe InstallerClean erneut als Administrator aus.</value></data>
   <data name="Cli.ScanSignal.Other" xml:space="preserve"><value>Als der Scan begann, hatte Windows Installer noch etwas Unerledigtes, deshalb hat InstallerClean die Dateien unangetastet gelassen, die es erst prüfen kann, wenn das erledigt ist. Führe den Befehl erneut aus, sobald das erledigt ist.</value></data>
   <!-- The command line's form of Summary.ScanSignal.ClockSetBack, printed where a
        Cli.ScanSignal.* line would be, ending with running it again. -->
-  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>Die Uhr dieses PCs ist während des Scans zurückgesprungen oder nachgegangen. Deshalb konnte InstallerClean nicht erkennen, welche Dateien gerade erst hinzugefügt worden waren, und hat jede Datei unangetastet gelassen, die gerade erst hinzugefügt worden sein könnte. Führe den Befehl erneut aus.</value></data>
+  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>Die Uhr dieses PCs ist während des Scans zurückgesprungen oder nachgegangen. Deshalb hat InstallerClean die Dateien unangetastet gelassen, bei denen es nicht erkennen konnte, ob sie gerade erst hinzugefügt oder geändert worden waren. Führe den Befehl erneut aus.</value></data>
   <!-- The console pair for a refused lock, /d then /m. Opens
        "Error: " like the rest of this family, and says nothing about
        trying again. Printed for a refused lock met before anything has been

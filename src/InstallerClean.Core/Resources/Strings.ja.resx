@@ -1138,7 +1138,7 @@
        "them" are the files left alone, never all. "Went back or lost time" covers a clock
        set back and one slowed beyond the allowance. Never shown beside a
        Summary.ScanSignal.* line above: where a signal was set, no file's times are read. -->
-  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>スキャン中にこの PC の時計が戻ったか遅れたため、InstallerClean はどのファイルが追加されたばかりなのか判断できず、追加されたばかりの可能性があるファイルをすべてそのままにしました。「再スキャン」を押してください。</value></data>
+  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>スキャン中にこの PC の時計が戻ったか遅れたため、InstallerClean は追加または変更されたばかりかどうか判断できなかったファイルをそのままにしました。「再スキャン」を押してください。</value></data>
   <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
        in the Installer folder, separated by a comma and a space. Three lines under the
        left-alone count in the main window, shown with the result of the scan that left
@@ -2156,7 +2156,7 @@ InstallerClean を管理者としてもう一度実行してください。</val
   <data name="Cli.ScanSignal.Other" xml:space="preserve"><value>スキャン開始時に、Windows Installer に完了していない処理があったため、InstallerClean はその処理が終わるまで確認できないファイルをそのままにしました。それが終わったら、コマンドをもう一度実行してください。</value></data>
   <!-- The command line's form of Summary.ScanSignal.ClockSetBack, printed where a
        Cli.ScanSignal.* line would be, ending with running it again. -->
-  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>スキャン中にこの PC の時計が戻ったか遅れたため、InstallerClean はどのファイルが追加されたばかりなのか判断できず、追加されたばかりの可能性があるファイルをすべてそのままにしました。コマンドをもう一度実行してください。</value></data>
+  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>スキャン中にこの PC の時計が戻ったか遅れたため、InstallerClean は追加または変更されたばかりかどうか判断できなかったファイルをそのままにしました。コマンドをもう一度実行してください。</value></data>
   <!-- The console pair for a refused lock, /d then /m. Opens
        "Error: " like the rest of this family, and says nothing about
        trying again. Printed for a refused lock met before anything has been

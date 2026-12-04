@@ -1138,7 +1138,7 @@ Om het terug te zetten heb je het installatieprogramma nodig van de versie die j
        "them" are the files left alone, never all. "Went back or lost time" covers a clock
        set back and one slowed beyond the allowance. Never shown beside a
        Summary.ScanSignal.* line above: where a signal was set, no file's times are read. -->
-  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>De klok van deze pc is tijdens de scan teruggesprongen of achter gaan lopen, dus kon InstallerClean niet zien welke bestanden net waren toegevoegd, en heeft het elk bestand dat net toegevoegd zou kunnen zijn, ongemoeid gelaten. Klik op Opnieuw scannen.</value></data>
+  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>De klok van deze pc is tijdens de scan teruggesprongen of achter gaan lopen, dus heeft InstallerClean de bestanden waarvan het niet kon zien of ze net waren toegevoegd of gewijzigd, ongemoeid gelaten. Klik op Opnieuw scannen.</value></data>
   <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
        in the Installer folder, separated by a comma and a space. Three lines under the
        left-alone count in the main window, shown with the result of the scan that left
@@ -2151,7 +2151,7 @@ Voer InstallerClean opnieuw uit als administrator.</value></data>
   <data name="Cli.ScanSignal.Other" xml:space="preserve"><value>Windows Installer had iets onafgerond staan toen de scan begon, dus heeft InstallerClean de bestanden die het niet kan controleren totdat dat is afgerond, ongemoeid gelaten. Voer de opdracht opnieuw uit zodra dat is afgerond.</value></data>
   <!-- The command line's form of Summary.ScanSignal.ClockSetBack, printed where a
        Cli.ScanSignal.* line would be, ending with running it again. -->
-  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>De klok van deze pc is tijdens de scan teruggesprongen of achter gaan lopen, dus kon InstallerClean niet zien welke bestanden net waren toegevoegd, en heeft het elk bestand dat net toegevoegd zou kunnen zijn, ongemoeid gelaten. Voer de opdracht opnieuw uit.</value></data>
+  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>De klok van deze pc is tijdens de scan teruggesprongen of achter gaan lopen, dus heeft InstallerClean de bestanden waarvan het niet kon zien of ze net waren toegevoegd of gewijzigd, ongemoeid gelaten. Voer de opdracht opnieuw uit.</value></data>
   <!-- The console pair for a refused lock, /d then /m. Opens
        "Error: " like the rest of this family, and says nothing about
        trying again. Printed for a refused lock met before anything has been

@@ -1138,7 +1138,7 @@
        "them" are the files left alone, never all. "Went back or lost time" covers a clock
        set back and one slowed beyond the allowance. Never shown beside a
        Summary.ScanSignal.* line above: where a signal was set, no file's times are read. -->
-  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>掃描期間，這台電腦的時鐘倒退或變慢了，因此 InstallerClean 無法判斷哪些檔案是剛新增的，於是把所有可能是剛新增的檔案都原樣保留了下來。請按「重新掃描」。</value></data>
+  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>掃描期間，這台電腦的時鐘倒退或變慢了，因此 InstallerClean 把無法判斷是否剛被新增或變更的檔案原樣保留了下來。請按「重新掃描」。</value></data>
   <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
        in the Installer folder, separated by a comma and a space. Three lines under the
        left-alone count in the main window, shown with the result of the scan that left
@@ -2151,7 +2151,7 @@ InstallerClean 本來就是以系統管理員身分執行，所以再用這種�
   <data name="Cli.ScanSignal.Other" xml:space="preserve"><value>掃描開始時，Windows Installer 有未完成的作業，因此 InstallerClean 把在該作業完成之前無法核對的檔案原樣保留了下來。等它結束後，請再執行一次命令。</value></data>
   <!-- The command line's form of Summary.ScanSignal.ClockSetBack, printed where a
        Cli.ScanSignal.* line would be, ending with running it again. -->
-  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>掃描期間，這台電腦的時鐘倒退或變慢了，因此 InstallerClean 無法判斷哪些檔案是剛新增的，於是把所有可能是剛新增的檔案都原樣保留了下來。請再執行一次命令。</value></data>
+  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>掃描期間，這台電腦的時鐘倒退或變慢了，因此 InstallerClean 把無法判斷是否剛被新增或變更的檔案原樣保留了下來。請再執行一次命令。</value></data>
   <!-- The console pair for a refused lock, /d then /m. Opens
        "Error: " like the rest of this family, and says nothing about
        trying again. Printed for a refused lock met before anything has been

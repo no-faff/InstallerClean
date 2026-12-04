@@ -1138,7 +1138,7 @@
        "them" are the files left alone, never all. "Went back or lost time" covers a clock
        set back and one slowed beyond the allowance. Never shown beside a
        Summary.ScanSignal.* line above: where a signal was set, no file's times are read. -->
-  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>Во время сканирования часы этого компьютера ушли назад или отстали, поэтому InstallerClean не смог определить, какие файлы были только что добавлены, и оставил без изменений все файлы, которые могли оказаться среди них. Нажмите «Повторить сканирование».</value></data>
+  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>Во время сканирования часы этого компьютера ушли назад или отстали, поэтому InstallerClean оставил без изменений файлы, о которых не смог определить, были ли они только что добавлены или изменены. Нажмите «Повторить сканирование».</value></data>
   <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
        in the Installer folder, separated by a comma and a space. Three lines under the
        left-alone count in the main window, shown with the result of the scan that left
@@ -2527,7 +2527,7 @@ InstallerClean уже был запущен от имени администра
   <data name="Cli.ScanSignal.LockUnreadable" xml:space="preserve"><value>InstallerClean не смог проверить, был ли занят Windows Installer, когда началось сканирование, поэтому оставил без изменений файлы, которые он не может проверить, пока Windows Installer занят. Перезагрузите Windows, а затем запустите команду снова.</value></data>
   <data name="Cli.ScanSignal.LockUnreadableWindowsError" xml:space="preserve"><value>InstallerClean не смог проверить, был ли занят Windows Installer, когда началось сканирование. Windows выдал ошибку: {0} (ошибка {1}). InstallerClean оставил без изменений файлы, которые он не может проверить, пока Windows Installer занят. Перезагрузите Windows, а затем запустите команду снова.</value></data>
   <data name="Cli.ScanSignal.Other" xml:space="preserve"><value>Когда началось сканирование, у Windows Installer было что-то незавершённое, поэтому InstallerClean оставил без изменений файлы, которые он не может проверить, пока это не завершится. Когда это закончится, запустите команду снова.</value></data>
-  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>Во время сканирования часы этого компьютера ушли назад или отстали, поэтому InstallerClean не смог определить, какие файлы были только что добавлены, и оставил без изменений все файлы, которые могли оказаться среди них. Запустите команду снова.</value></data>
+  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>Во время сканирования часы этого компьютера ушли назад или отстали, поэтому InstallerClean оставил без изменений файлы, о которых не смог определить, были ли они только что добавлены или изменены. Запустите команду снова.</value></data>
   <data name="Cli.FoundNoOrphans" xml:space="preserve"><value>Ненужных файлов не выявлено.</value></data>
   <data name="Cli.DestinationChangedMidBatch" xml:space="preserve"><value>InstallerClean больше не смог подтвердить папку резервных копий и остановился. Проверьте {0}, затем запустите команду снова.</value></data>
   <data name="Cli.Help.Summary" xml:space="preserve"><value>Убирает .msi и .msp из кэша, не нужные ни одной установленной программе.</value></data>

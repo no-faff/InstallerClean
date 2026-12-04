@@ -1138,7 +1138,7 @@ Pour le remettre, il vous faut l'installateur de la version que vous avez déjà
        "them" are the files left alone, never all. "Went back or lost time" covers a clock
        set back and one slowed beyond the allowance. Never shown beside a
        Summary.ScanSignal.* line above: where a signal was set, no file's times are read. -->
-  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>L'horloge de ce PC a reculé ou pris du retard pendant l'analyse, donc InstallerClean ne pouvait pas savoir quels fichiers venaient d'être ajoutés, et a laissé de côté tous ceux qui pourraient en faire partie. Cliquez sur Réanalyser.</value></data>
+  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>L'horloge de ce PC a reculé ou pris du retard pendant l'analyse, donc InstallerClean a laissé de côté les fichiers dont il ne pouvait pas savoir s'ils venaient d'être ajoutés ou modifiés. Cliquez sur Réanalyser.</value></data>
   <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
        in the Installer folder, separated by a comma and a space. Three lines under the
        left-alone count in the main window, shown with the result of the scan that left
@@ -2151,7 +2151,7 @@ Relancez InstallerClean en tant qu'administrateur.</value></data>
   <data name="Cli.ScanSignal.Other" xml:space="preserve"><value>Windows Installer avait quelque chose d'inachevé au début de l'analyse, donc InstallerClean a laissé de côté les fichiers qu'il ne peut pas vérifier tant que ce n'est pas terminé. Relancez la commande une fois que c'est terminé.</value></data>
   <!-- The command line's form of Summary.ScanSignal.ClockSetBack, printed where a
        Cli.ScanSignal.* line would be, ending with running it again. -->
-  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>L'horloge de ce PC a reculé ou pris du retard pendant l'analyse, donc InstallerClean ne pouvait pas savoir quels fichiers venaient d'être ajoutés, et a laissé de côté tous ceux qui pourraient en faire partie. Relancez la commande.</value></data>
+  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>L'horloge de ce PC a reculé ou pris du retard pendant l'analyse, donc InstallerClean a laissé de côté les fichiers dont il ne pouvait pas savoir s'ils venaient d'être ajoutés ou modifiés. Relancez la commande.</value></data>
   <!-- The console pair for a refused lock, /d then /m. Opens
        "Error: " like the rest of this family, and says nothing about
        trying again. Printed for a refused lock met before anything has been
