@@ -99,18 +99,18 @@ public class RegistryFallbackCachedPackageTests
 
             var product = InstallerQueryService.UnpackRegistryProductCode(PackedProduct)!;
             Assert.NotNull(read.PatchListings);
-            Assert.NotNull(read.PatchesReadAsZero);
+            Assert.NotNull(read.PatchesReadAsNotRemovable);
             if (patchesKey)
             {
                 Assert.Equal(new[] { PatchCode },
                     read.PatchListings[new InstallerQueryService.AccountCode(Sid, product)]);
                 Assert.Equal(new[] { PatchCode },
-                    read.PatchesReadAsZero[new InstallerQueryService.AccountCode(Sid, product)]);
+                    read.PatchesReadAsNotRemovable[new InstallerQueryService.AccountCode(Sid, product)]);
             }
             else
             {
                 Assert.Empty(read.PatchListings);
-                Assert.Empty(read.PatchesReadAsZero);
+                Assert.Empty(read.PatchesReadAsNotRemovable);
             }
             // The product's package record carries the account it was read under.
             Assert.Equal(Sid, Assert.Single(read.PackageRecords!, r => !r.IsPatch).Account);

@@ -67,6 +67,21 @@ internal static class RegistryData
     }
 
     /// <summary>
+    /// Whether <paramref name="key"/> holds no value named <paramref name="name"/>: true only
+    /// where Windows answers ERROR_FILE_NOT_FOUND for it, so a value that is there and will
+    /// not read answers false.
+    /// </summary>
+    public static bool ValueIsAbsent(RegistryKey key, string name)
+    {
+        var handle = RegistryNames.SubkeyHandle(key);
+        var length = 0;
+        return Advapi32.RegQueryValueEx(handle, name, IntPtr.Zero, out _, Array.Empty<byte>(), ref length)
+            == ERROR_FILE_NOT_FOUND;
+    }
+
+    private const int ERROR_FILE_NOT_FOUND = 2;
+
+    /// <summary>
     /// What one RegQueryValueEx call answers: its result, the value's type and the length
     /// written or needed. A type of its own rather than a tuple: the copy's .NET Framework
     /// 4.8 check reads the registry through here (<see cref="Services.NetFrameworkCheck"/>).

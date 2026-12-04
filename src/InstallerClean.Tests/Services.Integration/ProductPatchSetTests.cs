@@ -111,17 +111,44 @@ public class ProductPatchSetTests
         });
     }
 
+    /// <summary>
+    /// One patch's record carries no Uninstallable value at all, which Windows Installer
+    /// reads as a patch it will not uninstall, and the other's is a DWORD zero. Both are read
+    /// as patches that cannot be uninstalled.
+    /// </summary>
     [Fact]
-    public void A_patch_carrying_no_Uninstallable_leaves_the_set_unestablished()
+    public void A_patch_carrying_no_Uninstallable_is_read_as_one_that_cannot_be_uninstalled()
     {
         WithProductsKey(products =>
         {
-            using var patch = products.CreateSubKey($@"{Product}\Patches\p1", writable: true)!;
-            patch.SetValue("State", 2, RegistryValueKind.DWord);
+            using (var one = products.CreateSubKey($@"{Product}\Patches\{PackedPatchOne}", writable: true)!)
+                one.SetValue("State", 1, RegistryValueKind.DWord);
+            Patch(products, PackedPatchTwo, uninstallable: 0);
 
-            var (set, _, _, _) = Read(products);
+            var (set, codes, notRemovable) = ReadZeros(products);
 
-            Assert.Equal(ProductPatchSet.Unestablished, set);
+            Assert.Equal(ProductPatchSet.AllNonRemovable, set);
+            Assert.Equal(new[] { PatchOne, PatchTwo }.OrderBy(c => c), codes!.OrderBy(c => c));
+            Assert.Equal(new[] { PatchOne, PatchTwo }.OrderBy(c => c), notRemovable.OrderBy(c => c));
+        });
+    }
+
+    /// <summary>
+    /// A patch whose record holds no Uninstallable value, beside one whose value is a
+    /// DWORD one: the product holds a patch that can be uninstalled.
+    /// </summary>
+    [Fact]
+    public void A_patch_carrying_no_Uninstallable_does_not_hide_one_that_can_be_uninstalled()
+    {
+        WithProductsKey(products =>
+        {
+            using (var one = products.CreateSubKey($@"{Product}\Patches\{PackedPatchOne}", writable: true)!)
+                one.SetValue("State", 1, RegistryValueKind.DWord);
+            Patch(products, PackedPatchTwo, uninstallable: 1);
+
+            var (set, _, _) = ReadZeros(products);
+
+            Assert.Equal(ProductPatchSet.RemovablePatchPresent, set);
         });
     }
 

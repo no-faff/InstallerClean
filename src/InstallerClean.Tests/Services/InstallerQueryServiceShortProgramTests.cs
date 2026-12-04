@@ -566,6 +566,163 @@ public class InstallerQueryServiceShortProgramTests
         Assert.Equal(0, result.UnaccountedProductCount);
     }
 
+    // ---- An applied patch whose Uninstallable answers empty ----
+
+    /// <summary>
+    /// <see cref="Listed"/> holds <see cref="Superseded"/> and <see cref="OtherPatch"/>,
+    /// applied, whose Uninstallable Windows Installer answers with an empty value. The
+    /// registry reads <see cref="OtherPatch"/>'s record with no Uninstallable value, which
+    /// Windows Installer will not uninstall, so the superseded patch is offered. Where the
+    /// registry did not read it as a patch that cannot be uninstalled, it is withheld.
+    /// </summary>
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task An_applied_patch_answering_an_empty_uninstallable_is_answered_by_its_record(
+        bool recordReadAsNotRemovable, bool withheld)
+    {
+        var msi = Machine();
+        msi.AddPatch(Listed, OtherPatch, OtherPatchFile, state: "1", uninstallable: "");
+        var own = new AccountCode(MachineAccount, Listed);
+
+        var result = await Scan(msi, Fallback(
+            listings: new() { [own] = [Superseded, OtherPatch] },
+            readAsNotRemovable: new()
+            {
+                [own] = recordReadAsNotRemovable ? [Superseded, OtherPatch] : [Superseded],
+            }));
+
+        AssertOfferedOrWithheld(Row(result), withheld);
+    }
+
+    /// <summary>
+    /// <see cref="OtherPatch"/>'s record is gone from <see cref="Listed"/>'s listing while
+    /// the machine's advertised key still names it, and Windows Installer answers its State
+    /// as applied and its Uninstallable with an empty value. Windows Installer will not
+    /// uninstall such a patch, so the superseded patch is offered. It is withheld where the
+    /// advertised key does not name the patch, where that key was not read, and where the
+    /// patch's State does not answer applied.
+    /// </summary>
+    [Theory]
+    [InlineData("1", true, true, false)]
+    [InlineData("1", false, true, true)]
+    [InlineData("1", true, false, true)]
+    [InlineData("2", true, true, true)]
+    [InlineData("", true, true, true)]
+    public async Task An_applied_patch_whose_record_is_gone_while_its_advertised_key_names_it_cannot_be_uninstalled(
+        string state, bool advertisedNamesIt, bool advertisedRead, bool withheld)
+    {
+        var msi = Machine();
+        msi.AddPatch(Listed, OtherPatch, OtherPatchFile, state: state, uninstallable: "");
+        var own = new AccountCode(MachineAccount, Listed);
+
+        var result = await Scan(msi, Fallback(
+            listings: new() { [own] = [Superseded] },
+            advertised: new()
+            {
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Listed)] =
+                    !advertisedRead ? null : advertisedNamesIt ? [OtherPatch] : [],
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Short)] = [],
+            }));
+
+        AssertOfferedOrWithheld(Row(result), withheld);
+    }
+
+    /// <summary>
+    /// <see cref="OtherPatch"/>'s record is gone while the machine's advertised key names it,
+    /// and its Uninstallable read fails rather than answering an empty value. A record that is
+    /// not there answers for an empty value alone, so the superseded patch is withheld.
+    /// </summary>
+    [Fact]
+    public async Task An_applied_patch_whose_uninstallable_read_fails_is_not_answered_by_its_record_being_gone()
+    {
+        var msi = Machine();
+        msi.AddPatch(Listed, OtherPatch, OtherPatchFile, state: "1", uninstallable: "0");
+        msi.PatchPropertyResult[(OtherPatch, Listed, "Uninstallable")] = BadConfiguration;
+        var own = new AccountCode(MachineAccount, Listed);
+
+        var result = await Scan(msi, Fallback(
+            listings: new() { [own] = [Superseded] },
+            advertised: new()
+            {
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Listed)] = [OtherPatch],
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Short)] = [],
+            }));
+
+        AssertOfferedOrWithheld(Row(result), withheld: true);
+    }
+
+    /// <summary>
+    /// A recovered program's applied patch answers its Uninstallable with an empty value.
+    /// Its record holds no Uninstallable value, or its record is gone while the machine's
+    /// advertised key names it: either way the superseded patch is offered.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_recovered_programs_applied_patch_answering_an_empty_uninstallable_is_answered_by_its_record(
+        bool recordThere)
+    {
+        var msi = RecoveredHolder(otherPatchUninstallable: "");
+        var own = new AccountCode(MachineAccount, Recovered);
+        string[] listing = recordThere ? [Superseded, OtherPatch] : [Superseded];
+
+        var result = await Scan(msi, Fallback(
+            registryCodes: [Listed, Short, Recovered],
+            listings: new() { [own] = listing },
+            productEntries: [new(MachineAccount, Recovered, listing)],
+            heldCodes: new() { [Recovered] = listing },
+            advertised: new()
+            {
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Listed)] = [],
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Short)] = [],
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Recovered)] =
+                    recordThere ? [] : [OtherPatch],
+            }));
+
+        Assert.Equal(0, result.Census.RecoveredPatchSetUnestablishedCount);
+        AssertOffered(Row(result));
+    }
+
+    /// <summary>
+    /// Which installations' advertised keys can show a patch's record gone: the machine's
+    /// for a per-machine pairing, the running account's own hive for its own per-user
+    /// program, and the machine's <c>Managed</c> key for a managed one. Another account's
+    /// unmanaged program, whose patch list Windows Installer reads from <c>UserData</c>
+    /// alone, and a pairing in another context than its installation, answer false.
+    /// </summary>
+    [Theory]
+    [InlineData(MsiInstallContext.Machine, null, MsiInstallContext.Machine, (int)AdvertisedPatchesSource.Machine, MachineAccount, true)]
+    [InlineData(MsiInstallContext.UserUnmanaged, OwnerAccount, MsiInstallContext.UserUnmanaged, (int)AdvertisedPatchesSource.RunningAccountHive, OwnerAccount, true)]
+    [InlineData(MsiInstallContext.UserUnmanaged, OwnerAccount, MsiInstallContext.UserUnmanaged, (int)AdvertisedPatchesSource.RunningAccountHive, OtherAccount, false)]
+    [InlineData(MsiInstallContext.UserManaged, OwnerAccount, MsiInstallContext.UserManaged, (int)AdvertisedPatchesSource.Managed, OtherAccount, true)]
+    [InlineData(MsiInstallContext.UserUnmanaged, MachineAccount, MsiInstallContext.UserUnmanaged, (int)AdvertisedPatchesSource.RunningAccountHive, MachineAccount, false)]
+    [InlineData(MsiInstallContext.Machine, null, MsiInstallContext.UserUnmanaged, (int)AdvertisedPatchesSource.Machine, MachineAccount, false)]
+    public void Only_the_advertised_key_Windows_Installer_reads_shows_a_patchs_record_gone(
+        MsiInstallContext installationContext, string? patchSid, MsiInstallContext patchContext,
+        int sourceValue, string runningAs, bool gone)
+    {
+        var source = (AdvertisedPatchesSource)sourceValue;
+        var account = patchSid ?? MachineAccount;
+        var fallback = new InstallerQueryService.FallbackRead(0, 0,
+            PatchListings: new Dictionary<AccountCode, IReadOnlyCollection<string>>
+            {
+                [new AccountCode(account, Listed)] = [Superseded],
+            },
+            AdvertisedPatches: new Dictionary<AdvertisedListKey, IReadOnlyCollection<string>?>
+            {
+                [new AdvertisedListKey(source, account, Listed)] = [OtherPatch.ToLowerInvariant()],
+            },
+            RunningAccount: runningAs);
+
+        Assert.Equal(gone, InstallerQueryService.RecordGoneWhileAdvertised(
+            fallback, Listed, installationContext, OtherPatch, patchSid, patchContext));
+        Assert.False(InstallerQueryService.RecordGoneWhileAdvertised(
+            fallback, Listed, installationContext, Superseded, patchSid, patchContext));
+        Assert.False(InstallerQueryService.RecordGoneWhileAdvertised(
+            fallback with { PatchListings = null }, Listed, installationContext, OtherPatch, patchSid, patchContext));
+    }
+
     // ---- A recovered program's patches, as Windows Installer lists them ----
 
     [Fact]
@@ -870,7 +1027,7 @@ public class InstallerQueryServiceShortProgramTests
 
         var result = await Scan(msi, Fallback(
             listings: new() { [new AccountCode(MachineAccount, Listed)] = [Superseded, OtherPatch] },
-            readAsZero: new() { [new AccountCode(MachineAccount, Listed)] = [Superseded] }));
+            readAsNotRemovable: new() { [new AccountCode(MachineAccount, Listed)] = [Superseded] }));
 
         AssertOfferedOrWithheld(Row(result), withheld: true);
     }
@@ -1073,9 +1230,11 @@ public class InstallerQueryServiceShortProgramTests
     [InlineData("", true, false, false, true)]
     [InlineData("", true, true, false, false)]
     [InlineData("", true, true, true, false)]
-    [InlineData("", false, false, false, false)]
+    [InlineData("", false, false, false, true)]
+    [InlineData("", false, true, false, false)]
     [InlineData("0", false, false, false, false)]
-    public void Only_a_failed_uninstallable_read_may_be_stood_in_for_by_the_registry(
+    [InlineData("1", false, false, false, false)]
+    public void A_failed_or_empty_uninstallable_read_may_be_answered_by_the_registry(
         string value, bool unreadable, bool notRegistered, bool patchNotHeld, bool mayStandIn)
     {
         Assert.Equal(mayStandIn, InstallerQueryService.RegistryMayStandIn(
@@ -1258,7 +1417,7 @@ public class InstallerQueryServiceShortProgramTests
     /// product keys the reader read, and <paramref name="heldCodes"/> replaces the patch codes
     /// the reach holds for each code it names. The patches read as zero are every listed
     /// patch of a product read as holding nothing removable, as the reader takes them, or
-    /// <paramref name="readAsZero"/> where a test gives it. Every product's advertised key
+    /// <paramref name="readAsNotRemovable"/> where a test gives it. Every product's advertised key
     /// under the local system's account lists no patch, or the advertised lists are what
     /// <paramref name="advertised"/> gives. The scan runs as
     /// <paramref name="runningAccount"/>, or as an account that was not read.
@@ -1271,7 +1430,7 @@ public class InstallerQueryServiceShortProgramTests
         string?[]? unclaimedProductFiles = null,
         RegistryProductEntry[]? productEntries = null,
         Dictionary<string, IReadOnlyCollection<string>>? heldCodes = null,
-        Dictionary<AccountCode, IReadOnlyCollection<string>>? readAsZero = null,
+        Dictionary<AccountCode, IReadOnlyCollection<string>>? readAsNotRemovable = null,
         Dictionary<AdvertisedListKey, IReadOnlyCollection<string>?>? advertised = null,
         string? runningAccount = null)
     {
@@ -1301,7 +1460,7 @@ public class InstallerQueryServiceShortProgramTests
             PackageRecords: records,
             PatchListings: listings,
             ProductEntries: productEntries,
-            PatchesReadAsZero: readAsZero ?? listings?
+            PatchesReadAsNotRemovable: readAsNotRemovable ?? listings?
                 .Where(entry => !string.Equals(entry.Key.Code, removablePatchOn, StringComparison.OrdinalIgnoreCase))
                 .ToDictionary(entry => entry.Key, entry => entry.Value),
             AdvertisedPatches: advertised ?? registryCodes.ToDictionary(

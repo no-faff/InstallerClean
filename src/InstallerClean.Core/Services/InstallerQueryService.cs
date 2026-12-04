@@ -217,10 +217,10 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// the failures that withhold the files no record names
     /// (<see cref="EnumerationCensus.RegistryRecordsUnread"/>).
     /// </param>
-    /// <param name="PatchesReadAsZero">
+    /// <param name="PatchesReadAsNotRemovable">
     /// The patch codes under each product key's own <c>Patches</c> key whose
-    /// <c>Uninstallable</c> the read took as a <c>REG_DWORD</c> zero, keyed as
-    /// <see cref="PatchListings"/> is. A listed patch whose key had gone by the time it was
+    /// <c>Uninstallable</c> the read took as a <c>REG_DWORD</c> zero or found absent
+    /// (<see cref="ReadProductPatchSet"/>), keyed as <see cref="PatchListings"/> is. A listed patch whose key had gone by the time it was
     /// opened is in the listing and not here, as are a patch whose key would not open and
     /// every patch after the first that can be uninstalled. Null where the caller supplied
     /// no reader.
@@ -279,7 +279,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
         IReadOnlyDictionary<AccountCode, IReadOnlyCollection<string>>? PatchListings = null,
         IReadOnlyList<RegistryProductEntry>? ProductEntries = null,
         int PatchListFailures = 0,
-        IReadOnlyDictionary<AccountCode, IReadOnlyCollection<string>>? PatchesReadAsZero = null,
+        IReadOnlyDictionary<AccountCode, IReadOnlyCollection<string>>? PatchesReadAsNotRemovable = null,
         IReadOnlyDictionary<AdvertisedListKey, IReadOnlyCollection<string>?>? AdvertisedPatches = null,
         string? RunningAccount = null,
         IReadOnlyDictionary<string, IReadOnlyCollection<string>>? PatchKeys = null,
@@ -954,8 +954,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
         // why two of them withhold for different reasons.
         var apiPatchSets = new Dictionary<string, ProductPatchSet>(StringComparer.OrdinalIgnoreCase);
 
-        // The pairings whose Uninstallable read in the loop below failed
-        // (RegistryMayStandIn). Each is folded into apiPatchSets once the registry
+        // The pairings whose Uninstallable read in the loop below failed or answered an
+        // empty value (RegistryMayStandIn). Each is folded into apiPatchSets once the registry
         // fallback has read the values that can answer for it.
         var unansweredPatchSets = new List<UnansweredPairing>();
 
@@ -1158,7 +1158,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
                         var verdict = PatchSetAnswer(uninstallable);
                         if (verdict is null && RegistryMayStandIn(uninstallable))
                             unansweredPatchSets.Add(new UnansweredPairing(
-                                productCode, context, patchCode, patchUserSid, patchContext));
+                                productCode, context, patchCode, patchUserSid, patchContext, Applied: false));
                         else
                             FoldVerdict(apiPatchSets, productCode, verdict ?? ProductPatchSet.Unestablished);
                     }
@@ -1211,16 +1211,16 @@ public sealed class InstallerQueryService : IInstallerQueryService
                     // superseded file does not depend on its State. A State that did
                     // not read keeps this row through verdictUnreadable above.
                     //
-                    // AN UNINSTALLABLE READ THAT FAILED IS DECIDED AFTER THE REGISTRY
-                    // FALLBACK HAS READ, because what decides it is the value the
-                    // registry read for that pairing (RegistryAnswersFor). An empty
-                    // answer and an answer that the record is not there are answers
-                    // that disagree with any value the registry holds, and mark the
-                    // product Unestablished here (RegistryMayStandIn).
+                    // AN UNINSTALLABLE READ THAT FAILED OR ANSWERED AN EMPTY VALUE IS
+                    // DECIDED AFTER THE REGISTRY FALLBACK HAS READ, because what decides
+                    // it is what the registry read of that pairing's record
+                    // (RegistryShowsNotRemovable). An answer that the record is not there
+                    // marks the product Unestablished here (RegistryMayStandIn).
                     var apiVerdict = PatchSetAnswer(uninstallableRead);
                     if (apiVerdict is null && RegistryMayStandIn(uninstallableRead))
                         unansweredPatchSets.Add(new UnansweredPairing(
-                            productCode, context, patchCode, patchUserSid, patchContext));
+                            productCode, context, patchCode, patchUserSid, patchContext,
+                            Applied: AnsweredEmpty(uninstallableRead) && AnsweredApplied(stateRead)));
                     else
                         FoldVerdict(apiPatchSets, productCode, apiVerdict ?? ProductPatchSet.Unestablished);
 
@@ -1292,13 +1292,14 @@ public sealed class InstallerQueryService : IInstallerQueryService
         if (claimed.Count == 0)
             throw new LocalisedInvalidOperationException(Strings.Error_InstallerDbEmpty, Strings.Error_NothingRemoved);
 
-        // A pairing whose Uninstallable read failed in the product loop adds nothing where
-        // the registry read a zero for it (RegistryAnswersFor), and marks the product
-        // Unestablished everywhere else. No property is read here.
+        // A pairing whose Uninstallable read gave no answer in the product loop adds nothing
+        // where the registry shows a patch Windows Installer will not uninstall
+        // (RegistryShowsNotRemovable), and marks the product Unestablished everywhere else.
+        // No property is read here.
         foreach (var pairing in unansweredPatchSets)
         {
-            if (RegistryAnswersFor(fallback.PatchesReadAsZero, pairing.ProductCode, pairing.Context,
-                    pairing.PatchCode, pairing.PatchSid, pairing.PatchContext))
+            if (RegistryShowsNotRemovable(fallback, pairing.ProductCode, pairing.Context,
+                    pairing.PatchCode, pairing.PatchSid, pairing.PatchContext, pairing.Applied))
                 continue;
 
             FoldVerdict(apiPatchSets, pairing.ProductCode, ProductPatchSet.Unestablished);
@@ -4095,7 +4096,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
         var unclaimedPatchFileCodes = new List<string?>();
         var packageRecords = new List<RegistryPackageRecord>();
         var patchListings = new Dictionary<AccountCode, IReadOnlyCollection<string>>();
-        var patchesReadAsZero = new Dictionary<AccountCode, IReadOnlyCollection<string>>();
+        var patchesReadAsNotRemovable = new Dictionary<AccountCode, IReadOnlyCollection<string>>();
         var advertisedPatches = new Dictionary<AdvertisedListKey, IReadOnlyCollection<string>?>();
         var productEntries = new List<RegistryProductEntry>();
         var patchKeys = new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.OrdinalIgnoreCase);
@@ -4151,9 +4152,9 @@ public sealed class InstallerQueryService : IInstallerQueryService
                     if (sidRead.PatchListings is not null)
                         foreach (var (key, listed) in sidRead.PatchListings)
                             patchListings[key] = listed;
-                    if (sidRead.PatchesReadAsZero is not null)
-                        foreach (var (key, zeros) in sidRead.PatchesReadAsZero)
-                            patchesReadAsZero[key] = zeros;
+                    if (sidRead.PatchesReadAsNotRemovable is not null)
+                        foreach (var (key, notRemovable) in sidRead.PatchesReadAsNotRemovable)
+                            patchesReadAsNotRemovable[key] = notRemovable;
                     if (sidRead.ProductEntries is not null)
                         productEntries.AddRange(sidRead.ProductEntries);
                     if (sidRead.PatchKeys is not null)
@@ -4233,7 +4234,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
             patchListings,
             productEntries,
             patchListFailures,
-            patchesReadAsZero,
+            patchesReadAsNotRemovable,
             advertisedPatches,
             runningAccount,
             patchKeys,
@@ -4288,7 +4289,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
         var unclaimedPatchFileCodes = new List<string?>();
         var packageRecords = new List<RegistryPackageRecord>();
         var patchListings = new Dictionary<AccountCode, IReadOnlyCollection<string>>();
-        var patchesReadAsZero = new Dictionary<AccountCode, IReadOnlyCollection<string>>();
+        var patchesReadAsNotRemovable = new Dictionary<AccountCode, IReadOnlyCollection<string>>();
         var productEntries = new List<RegistryProductEntry>();
         var nonStringValues = 0;
         var unparseableKeyNames = 0;
@@ -4356,7 +4357,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
                         {
                             var set = ReadProductPatchSet(productsKey, prodGuid,
                                 ref productPatchKeys, ref productPatchRegistrations,
-                                out var heldCodes, out var patchesKeyPresent, out var zeros, ct);
+                                out var heldCodes, out var patchesKeyPresent, out var notRemovable, ct);
                             entryCodes = heldCodes;
                             patchSets[unpacked] = patchSets.TryGetValue(unpacked, out var existing)
                                 ? Worse(existing, set)
@@ -4368,7 +4369,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
                             if (patchesKeyPresent && heldCodes is not null)
                                 patchListings[new AccountCode(sidName, unpacked)] = heldCodes;
                             if (patchesKeyPresent)
-                                patchesReadAsZero[new AccountCode(sidName, unpacked)] = zeros;
+                                patchesReadAsNotRemovable[new AccountCode(sidName, unpacked)] = notRemovable;
                         }
                         catch (Exception ex) when (ex is not OperationCanceledException)
                         {
@@ -4578,7 +4579,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
             PatchListings: patchListings,
             ProductEntries: productEntries,
             PatchListFailures: patchListFailures,
-            PatchesReadAsZero: patchesReadAsZero,
+            PatchesReadAsNotRemovable: patchesReadAsNotRemovable,
             PatchKeys: patchKeys);
     }
 
@@ -4677,9 +4678,17 @@ public sealed class InstallerQueryService : IInstallerQueryService
                 reads, PropertyRead.StandsWhereListedAsHeld);
             if (PatchSetAnswer(uninstallable) is { } answer)
                 Fold(answer);
+            // The record's value answers first; State is read only where it does not, and
+            // only for an empty answer, the reads sharing one pause budget.
             else if (!RegistryMayStandIn(uninstallable)
-                     || !RegistryAnswersFor(fallback.PatchesReadAsZero, productCode, context,
-                         patchCode, patchSid, patchContext))
+                     || !(RegistryAnswersFor(fallback.PatchesReadAsNotRemovable, productCode, context,
+                              patchCode, patchSid, patchContext)
+                          || (AnsweredEmpty(uninstallable)
+                              && AnsweredApplied(GetPatchProperty(_msi, patchCode, productCode, patchSid,
+                                  patchContext, MsiInstallProperty.State, reads,
+                                  PropertyRead.StandsWhereListedAsHeld))
+                              && RecordGoneWhileAdvertised(fallback, productCode, context,
+                                  patchCode, patchSid, patchContext))))
                 Fold(ProductPatchSet.Unestablished);
         }
 
@@ -5003,15 +5012,28 @@ public sealed class InstallerQueryService : IInstallerQueryService
         : ProductPatchSet.RemovablePatchPresent;
 
     /// <summary>
-    /// Whether a registry value may stand in for <paramref name="uninstallable"/>, an
-    /// Uninstallable read that gave no answer (<see cref="PatchSetAnswer"/>): only where the
-    /// read failed. An empty value, and an answer that the record or its product is not
-    /// there (<see cref="PropertyRead.NotRegistered"/>), are Windows Installer's own answers
-    /// about the record it reads, and a zero in the registry disagrees with each of them, so
-    /// neither is answered for.
+    /// Whether a patch's State read answered "1", applied.
+    /// </summary>
+    internal static bool AnsweredApplied(PropertyRead state) => !state.Unreadable && state.Value == "1";
+
+    /// <summary>
+    /// Whether a property read answered, with an empty value. A read that failed carries an
+    /// empty value too, and answers false.
+    /// </summary>
+    internal static bool AnsweredEmpty(PropertyRead read) => !read.Unreadable && read.Value.Length == 0;
+
+    /// <summary>
+    /// Whether the registry may answer for <paramref name="uninstallable"/>, an Uninstallable
+    /// read that gave no answer (<see cref="PatchSetAnswer"/>): where the read failed, and
+    /// where it gave an empty value. Windows Installer answers an empty value where the
+    /// patch's record holds no <c>Uninstallable</c> value, and where the record is gone
+    /// while the advertised key still names the patch, and it refuses to uninstall the patch
+    /// in both, so the registry's reading of the record says which it is
+    /// (<see cref="RegistryShowsNotRemovable"/>). An answer that the record or its product is
+    /// not there (<see cref="PropertyRead.NotRegistered"/>) is not answered for.
     /// </summary>
     internal static bool RegistryMayStandIn(PropertyRead uninstallable) =>
-        uninstallable.Unreadable && !uninstallable.NotRegistered;
+        !uninstallable.NotRegistered && (uninstallable.Unreadable || uninstallable.Value.Length == 0);
 
     /// <summary>
     /// Whether the registry's reading of <paramref name="productCode"/>'s patch set
@@ -5019,15 +5041,15 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// (<see cref="RegistryMayStandIn"/>). True only where the installation and the pairing
     /// are in one context, the pairing is one whose value the registry holds
     /// (<see cref="RegistryValueIsTheSource"/>), and the registry's read of the
-    /// installation's own product key took that patch's <c>Uninstallable</c> as a zero
-    /// (<see cref="FallbackRead.PatchesReadAsZero"/>).
+    /// installation's own product key took that patch's <c>Uninstallable</c> as a zero or
+    /// found it absent (<see cref="FallbackRead.PatchesReadAsNotRemovable"/>).
     ///
     /// FOR A PER-MACHINE PAIRING AND FOR A PER-USER ONE, MANAGED OR NOT, WINDOWS INSTALLER
     /// ANSWERS UNINSTALLABLE FROM THE REGISTRY VALUE <see cref="ReadProductPatchSet"/> READS:
     /// <c>UserData\{account}\Products\{product}\Patches\{patch}\Uninstallable</c>, read
     /// in the calling process, the account being the local system's for a per-machine
-    /// pairing and the user's own for a per-user one. A zero read there is the answer
-    /// Windows Installer did not give. A patch the listing names whose value was not read
+    /// pairing and the user's own for a per-user one. A zero or an absent value read there
+    /// is a patch Windows Installer will not uninstall. A patch the listing names whose value was not read
     /// is not answered for: a key gone by the time it was opened, and every patch after the
     /// first that can be uninstalled, where the registry's verdict for the product holds its
     /// superseded patches already.
@@ -5038,7 +5060,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// never read.
     /// </summary>
     internal static bool RegistryAnswersFor(
-        IReadOnlyDictionary<AccountCode, IReadOnlyCollection<string>>? patchesReadAsZero,
+        IReadOnlyDictionary<AccountCode, IReadOnlyCollection<string>>? patchesReadAsNotRemovable,
         string productCode,
         MsiInstallContext installationContext,
         string patchCode,
@@ -5046,8 +5068,71 @@ public sealed class InstallerQueryService : IInstallerQueryService
         MsiInstallContext patchContext) =>
         installationContext == patchContext
         && RegistryValueIsTheSource(patchSid, patchContext)
-        && OwnListing(patchesReadAsZero, UserDataAccount(patchSid, patchContext), productCode)
+        && OwnListing(patchesReadAsNotRemovable, UserDataAccount(patchSid, patchContext), productCode)
             ?.Contains(patchCode, StringComparer.OrdinalIgnoreCase) == true;
+
+    /// <summary>
+    /// Whether the registry shows that Windows Installer will not uninstall
+    /// <paramref name="patchCode"/> on <paramref name="productCode"/>, a patch whose
+    /// Uninstallable read gave no answer (<see cref="RegistryMayStandIn"/>): its record's
+    /// value reads as a zero or is absent (<see cref="RegistryAnswersFor"/>), or, for a patch
+    /// Windows Installer answers is applied (<paramref name="applied"/>), its record is gone
+    /// while the advertised key Windows Installer lists the program's applied patches from
+    /// still names it (<see cref="RecordGoneWhileAdvertised"/>).
+    /// </summary>
+    internal static bool RegistryShowsNotRemovable(
+        FallbackRead fallback,
+        string productCode,
+        MsiInstallContext installationContext,
+        string patchCode,
+        string? patchSid,
+        MsiInstallContext patchContext,
+        bool applied) =>
+        RegistryAnswersFor(fallback.PatchesReadAsNotRemovable, productCode, installationContext,
+            patchCode, patchSid, patchContext)
+        || (applied && RecordGoneWhileAdvertised(fallback, productCode, installationContext,
+            patchCode, patchSid, patchContext));
+
+    /// <summary>
+    /// Whether the registry read the installation's own listing of its patches under the
+    /// pairing's account, the listing leaves <paramref name="patchCode"/> out, and the
+    /// advertised key <see cref="AdvertisedPatchesSourceFor"/> names for the installation
+    /// was read and lists it. True only where the installation and the pairing are in one
+    /// context and the registry holds the pairing's record (<see cref="RegistryValueIsTheSource"/>).
+    ///
+    /// WINDOWS INSTALLER REFUSES TO UNINSTALL AN APPLIED PATCH WHOSE RECORD IS GONE: it says
+    /// the patch was not applied with Windows Installer 3.0, and a repair of the program
+    /// treats the program's superseded patches as it does where the applied patch's
+    /// <c>Uninstallable</c> is zero. Its answer to State still reads applied, from the
+    /// advertised key. A listing that was not read, an advertised list that was not read, or
+    /// a source that is not established answers false.
+    /// </summary>
+    internal static bool RecordGoneWhileAdvertised(
+        FallbackRead fallback,
+        string productCode,
+        MsiInstallContext installationContext,
+        string patchCode,
+        string? patchSid,
+        MsiInstallContext patchContext)
+    {
+        if (installationContext != patchContext || !RegistryValueIsTheSource(patchSid, patchContext))
+            return false;
+
+        var account = UserDataAccount(patchSid, patchContext);
+        if (account is null
+            || OwnListing(fallback.PatchListings, account, productCode) is not { } listed
+            || listed.Contains(patchCode, StringComparer.OrdinalIgnoreCase))
+            return false;
+
+        var source = AdvertisedPatchesSourceFor(account, patchContext, fallback.RunningAccount);
+        return source is AdvertisedPatchesSource.Machine or AdvertisedPatchesSource.RunningAccountHive
+                   or AdvertisedPatchesSource.Managed
+               && fallback.AdvertisedPatches is not null
+               && fallback.AdvertisedPatches.TryGetValue(
+                   new AdvertisedListKey(source, account, productCode), out var advertised)
+               && advertised is not null
+               && advertised.Contains(patchCode, StringComparer.OrdinalIgnoreCase);
+    }
 
     /// <summary>
     /// Whether a pairing of a patch in <paramref name="patchContext"/> under
@@ -5072,16 +5157,19 @@ public sealed class InstallerQueryService : IInstallerQueryService
         RegistryData.ValueOf(patchKey, "Uninstallable") is int uninstallable ? uninstallable : null;
 
     /// <summary>
-    /// One pairing of an enumerated product and a patch whose Uninstallable read failed in
-    /// the product loop, kept until the registry fallback has read the value that
-    /// can answer for it (<see cref="RegistryAnswersFor"/>).
+    /// One pairing of an enumerated product and a patch whose Uninstallable read gave no
+    /// answer in the product loop, kept until the registry fallback has read the record
+    /// that can answer for it (<see cref="RegistryShowsNotRemovable"/>).
+    /// <paramref name="Applied"/> is whether Windows Installer answered the pairing's State
+    /// as applied.
     /// </summary>
     private readonly record struct UnansweredPairing(
         string ProductCode,
         MsiInstallContext Context,
         string PatchCode,
         string? PatchSid,
-        MsiInstallContext PatchContext);
+        MsiInstallContext PatchContext,
+        bool Applied);
 
     /// <summary>
     /// The patch codes the product key under <paramref name="account"/>, a
@@ -5473,8 +5561,9 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// says nobody established what it holds. The caller reads the second as "this
     /// product may hold any patch on the machine".
     /// </param>
-    /// <param name="readAsZero">
-    /// The codes of the patches whose <c>Uninstallable</c> this read took as a zero, empty
+    /// <param name="readAsNotRemovable">
+    /// The codes of the patches whose <c>Uninstallable</c> this read took as a zero or found
+    /// absent, both of which Windows Installer reads as a patch it will not uninstall, empty
     /// where there is no <c>Patches</c> key. A patch whose key had gone by the time it was
     /// opened, or that comes after the first patch that can be uninstalled, is not in it.
     /// </param>
@@ -5492,7 +5581,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
         ref int patchRegistrations,
         out IReadOnlyCollection<string>? patchCodes,
         out bool patchesKeyPresent,
-        out IReadOnlyCollection<string> readAsZero,
+        out IReadOnlyCollection<string> readAsNotRemovable,
         CancellationToken cancellationToken)
     {
         // NOT ESTABLISHED UNTIL IT IS, and this line rather than a failure path is
@@ -5501,7 +5590,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
         // which offers.
         patchCodes = null;
         patchesKeyPresent = false;
-        readAsZero = Array.Empty<string>();
+        readAsNotRemovable = Array.Empty<string>();
 
         using var patchesKey = productsKey.OpenSubKeyEarned($@"{packedProductCode}\Patches");
 
@@ -5583,13 +5672,13 @@ public sealed class InstallerQueryService : IInstallerQueryService
         if (everyNameUnpacked) patchCodes = codes;
 
         var unestablished = false;
-        var zeros = new List<string>(patchNames.Length);
-        readAsZero = zeros;
+        var notRemovable = new List<string>(patchNames.Length);
+        readAsNotRemovable = notRemovable;
         foreach (var patchName in patchNames)
         {
             // A key that will not open leaves the product unestablished and the code list
             // built from the listing standing. A key no longer there is a patch no longer
-            // registered, which holds nothing, and is left out of readAsZero: its
+            // registered, which holds nothing, and is left out of readAsNotRemovable: its
             // Uninstallable was never read.
             Microsoft.Win32.RegistryKey? patchKey;
             try
@@ -5605,17 +5694,23 @@ public sealed class InstallerQueryService : IInstallerQueryService
             using var opened = patchKey;
             if (patchKey is null) continue;
 
-            // A positive zero is the only clean answer. Absent, wrong-typed and
-            // anything non-zero all fail the product, and only the last of the three
-            // is a finding rather than an inability.
-            if (UninstallableOf(patchKey) is not { } uninstallable)
+            // A ZERO AND AN ABSENT VALUE ARE THE TWO CLEAN ANSWERS. Windows Installer
+            // refuses to uninstall a patch whose record holds no Uninstallable value, as it
+            // refuses one whose value is zero, and in the same words: the patch is marked as
+            // not uninstallable. A value of another type, or one that is there and will not
+            // read, fails the product as an inability, and anything non-zero fails it as a
+            // finding.
+            int uninstallable;
+            if (UninstallableOf(patchKey) is { } read) uninstallable = read;
+            else if (RegistryData.ValueIsAbsent(patchKey, "Uninstallable")) uninstallable = 0;
+            else
             {
                 unestablished = true;
                 continue;
             }
 
             if (uninstallable != 0) return ProductPatchSet.RemovablePatchPresent;
-            if (UnpackRegistryProductCode(patchName) is { } zeroCode) zeros.Add(zeroCode);
+            if (UnpackRegistryProductCode(patchName) is { } notRemovableCode) notRemovable.Add(notRemovableCode);
         }
 
         return unestablished ? ProductPatchSet.Unestablished : ProductPatchSet.AllNonRemovable;
@@ -6978,8 +7073,9 @@ public sealed class InstallerQueryService : IInstallerQueryService
     ///
     /// WHAT TURNS ON THIS IS WHICH COUNT A KEPT FILE IS IN, NEVER WHETHER IT IS KEPT.
     /// Neither shape can pass <see cref="IsRemovablePatch"/>, so a pairing answering
-    /// either is kept whatever this says. A product's patch set reads an empty Uninstallable as unestablished whatever
-    /// the State beside it (<see cref="RegistryMayStandIn"/>), and does not come through here.
+    /// either is kept whatever this says. A product's patch set reads an empty Uninstallable,
+    /// whatever the State beside it, by what the registry shows of the patch's record
+    /// (<see cref="RegistryShowsNotRemovable"/>), and does not come through here.
     /// </summary>
     internal static bool LeavesVerdictUnestablished(string stateValue, string uninstallableValue) =>
         stateValue.Length == 0
