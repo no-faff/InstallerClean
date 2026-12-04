@@ -1132,10 +1132,12 @@
   <data name="Summary.ScanSignal.Other" xml:space="preserve"><value>スキャン開始時に、Windows Installer に完了していない処理があったため、InstallerClean はその処理が終わるまで確認できないファイルをそのままにしました。それが終わったら「再スキャン」を押してください。</value></data>
   <!-- The window's line in the same place, where the system clock went back while the
        scan read the files' times (the wall clock advanced less than a monotonic timer by
-       more than a small allowance), so the scan held back every file in the folder no
-       record names. "Went back or lost time" covers a clock set back and one slowed
-       beyond the allowance. Never shown beside a Summary.ScanSignal.* line above: where a
-       signal was set, no file's times are read. -->
+       more than a small allowance), and the scan held back the files whose times it read
+       that the drive's change journal did not show unchanged since the scan began.
+       Files the journal shows unchanged are listed beside it, so "some files" and
+       "them" are the files left alone, never all. "Went back or lost time" covers a clock
+       set back and one slowed beyond the allowance. Never shown beside a
+       Summary.ScanSignal.* line above: where a signal was set, no file's times are read. -->
   <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>スキャン中にこの PC の時計が戻ったか遅れたため、InstallerClean はどのファイルが追加されたばかりなのか判断できず、追加されたばかりの可能性があるファイルをすべてそのままにしました。「再スキャン」を押してください。</value></data>
   <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
        in the Installer folder, separated by a comma and a space. Three lines under the

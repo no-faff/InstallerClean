@@ -1132,11 +1132,13 @@ To put it back, you need the installer for the version you already have. Get it 
   <data name="Summary.ScanSignal.Other" xml:space="preserve"><value>Windows Installer had something unfinished when the scan started, so InstallerClean left alone the files it can't check until it has finished. Re-scan once it has finished.</value></data>
   <!-- The window's line in the same place, where the system clock went back while the
        scan read the files' times (the wall clock advanced less than a monotonic timer by
-       more than a small allowance), so the scan held back every file in the folder no
-       record names. "Went back or lost time" covers a clock set back and one slowed
-       beyond the allowance. Never shown beside a Summary.ScanSignal.* line above: where a
-       signal was set, no file's times are read. -->
-  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>This PC's clock went back or lost time while the scan was running, so InstallerClean couldn't tell which files had just been added, and left alone every file that could have been. Re-scan.</value></data>
+       more than a small allowance), and the scan held back the files whose times it read
+       that the drive's change journal did not show unchanged since the scan began.
+       Files the journal shows unchanged are listed beside it, so "some files" and
+       "them" are the files left alone, never all. "Went back or lost time" covers a clock
+       set back and one slowed beyond the allowance. Never shown beside a
+       Summary.ScanSignal.* line above: where a signal was set, no file's times are read. -->
+  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>This PC's clock went back or lost time while the scan was running, so InstallerClean couldn't tell whether some files had just been added or changed, and left them alone. Re-scan.</value></data>
   <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
        in the Installer folder, separated by a comma and a space. Three lines under the
        left-alone count in the main window, shown with the result of the scan that left
@@ -2179,7 +2181,7 @@ Run InstallerClean again as administrator.</value></data>
   <data name="Cli.ScanSignal.Other" xml:space="preserve"><value>Windows Installer had something unfinished when the scan started, so InstallerClean left alone the files it can't check until it has finished. Run the command again once it has finished.</value></data>
   <!-- The command line's form of Summary.ScanSignal.ClockSetBack, printed where a
        Cli.ScanSignal.* line would be, ending with running it again. -->
-  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>This PC's clock went back or lost time while the scan was running, so InstallerClean couldn't tell which files had just been added, and left alone every file that could have been. Run the command again.</value></data>
+  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>This PC's clock went back or lost time while the scan was running, so InstallerClean couldn't tell whether some files had just been added or changed, and left them alone. Run the command again.</value></data>
   <!-- The console pair for a refused lock, /d then /m. Opens
        "Error: " like the rest of this family, and says nothing about
        trying again. Printed for a refused lock met before anything has been

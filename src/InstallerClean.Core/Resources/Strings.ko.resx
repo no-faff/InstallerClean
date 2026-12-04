@@ -1132,10 +1132,12 @@
   <data name="Summary.ScanSignal.Other" xml:space="preserve"><value>검사가 시작될 때 Windows Installer에 끝나지 않은 작업이 있었기 때문에, InstallerClean은 그 작업이 끝날 때까지 확인할 수 없는 파일을 그대로 두었습니다. 그 작업이 끝나면 다시 검사를 누르세요.</value></data>
   <!-- The window's line in the same place, where the system clock went back while the
        scan read the files' times (the wall clock advanced less than a monotonic timer by
-       more than a small allowance), so the scan held back every file in the folder no
-       record names. "Went back or lost time" covers a clock set back and one slowed
-       beyond the allowance. Never shown beside a Summary.ScanSignal.* line above: where a
-       signal was set, no file's times are read. -->
+       more than a small allowance), and the scan held back the files whose times it read
+       that the drive's change journal did not show unchanged since the scan began.
+       Files the journal shows unchanged are listed beside it, so "some files" and
+       "them" are the files left alone, never all. "Went back or lost time" covers a clock
+       set back and one slowed beyond the allowance. Never shown beside a
+       Summary.ScanSignal.* line above: where a signal was set, no file's times are read. -->
   <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>검사하는 동안 이 PC의 시계가 뒤로 돌아가거나 느려져서, InstallerClean은 어떤 파일이 방금 추가되었는지 알 수 없었고, 방금 추가되었을 수 있는 파일을 모두 그대로 두었습니다. 다시 검사를 누르세요.</value></data>
   <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
        in the Installer folder, separated by a comma and a space. Three lines under the
