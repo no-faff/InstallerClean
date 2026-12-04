@@ -332,7 +332,7 @@ const MAP = {
   'Error.ScanFailedTitle': `Збій сканування`,
   'Error.NothingRemoved': `Нічого не було видалено.`,
   'Error.NothingOfferedNothingRemoved': `Жоден файл не включено до списку тих, які можна безпечно видалити, і нічого не прибрано.`,
-  'Error.InstallerDbEmpty': `Записи Windows Installer повернулися цілком порожніми: жодна встановлена програма й жодне оновлення не заявляє прав на кешований файл інсталятора. На робочому комп'ютері такого не буває (навіть у щойно встановленої Windows такі файли є), тож записи або пошкоджено, або їх не вдалося прочитати, і сканування, яке повірило б такій відповіді, помилково визнало б осиротілим кожен файл у {InstallerFolder}. Замість цього InstallerClean зупинився.`,
+  'Error.InstallerDbEmpty': `Some of Windows Installer's records on this PC couldn't be read, so InstallerClean can't tell which files in {InstallerFolder} are still needed, and has stopped.`,
   'Error.MsiAccessDenied': `Windows Installer не дозволив InstallerClean перелічити встановлене. InstallerClean уже працював від імені адміністратора, тож запуск від імені адміністратора ще раз нічого не змінить. Без цього списку немає безпечного способу визначити, які кешовані файли ще потрібні, тож InstallerClean зупинився.`,
   'Error.MsiNonSuccess': `Windows Installer не зміг надати InstallerClean читабельний список встановлених програм: він прочитав {1} {2}, а потім один запис повернувся нечитабельним (код помилки {0}). Замість того щоб працювати зі списком, прочитаним лише частково, InstallerClean зупинився.`,
   'Error.InvalidDestinationTitle': `Недійсне призначення`,

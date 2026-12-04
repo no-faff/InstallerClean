@@ -316,7 +316,7 @@ const MAP = {
   'Error.ScanFailedTitle': `Falha na análise`,
   'Error.NothingRemoved': `Nada foi removido.`,
   'Error.NothingOfferedNothingRemoved': `Nenhum arquivo foi incluído na lista dos que podem ser excluídos com segurança e nada foi removido.`,
-  'Error.InstallerDbEmpty': `Os registros do Windows Installer voltaram completamente vazios: nenhum programa instalado e nenhuma atualização reivindica um arquivo de instalação em cache. Isso não acontece em uma máquina que funciona (até uma instalação nova do Windows tem alguns), então ou os registros estão danificados ou não puderam ser lidos, e uma análise que acreditasse nessa resposta chamaria erroneamente de órfão cada arquivo em {InstallerFolder}. Em vez disso, o InstallerClean parou.`,
+  'Error.InstallerDbEmpty': `Some of Windows Installer's records on this PC couldn't be read, so InstallerClean can't tell which files in {InstallerFolder} are still needed, and has stopped.`,
   'Error.MsiAccessDenied': `O Windows Installer não deixou o InstallerClean listar o que está instalado. O InstallerClean já estava em execução como administrador, então executá-lo de novo como administrador não muda nada. Sem essa lista não há como saber com segurança quais arquivos em cache ainda são necessários, então o InstallerClean parou.`,
   'Error.MsiNonSuccess': `O Windows Installer não conseguiu dar ao InstallerClean uma lista legível dos programas instalados: ele leu {1} {2} e depois uma entrada voltou ilegível (código de erro {0}). Em vez de trabalhar com uma lista lida pela metade, o InstallerClean parou.`,
   'Error.InvalidDestinationTitle': `Destino inválido`,

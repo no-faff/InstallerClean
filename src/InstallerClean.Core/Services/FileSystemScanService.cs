@@ -1078,9 +1078,10 @@ public sealed class FileSystemScanService : IFileSystemScanService
         //
         // A registered set that is empty is not an answer to it, so it is not
         // treated as one. Nothing can be asked of no rows, and the empty case has
-        // its own gate upstream (InstallerQueryService's Error.InstallerDbEmpty),
-        // which is where it belongs: this one would be reporting a mismatch it
-        // never measured.
+        // its own gate upstream (InstallerQueryService's NoRecordsAnywhere, which
+        // stops the scan with Error.InstallerDbEmpty unless Windows Installer
+        // holds no record at all), which is where it belongs: this one would be
+        // reporting a mismatch it never measured.
         //
         // Ordered before the numeric gate deliberately, and it is not a
         // precedence chain covering a false sentence: where both conditions hold,

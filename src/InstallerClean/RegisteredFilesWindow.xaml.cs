@@ -106,11 +106,10 @@ public partial class RegisteredFilesWindow : Window
             // and gives a screen reader nothing but the window title. The
             // command behind the button gates on having a scan result rather
             // than on having rows, unlike the Orphaned window's, so this is
-            // reachable in a way its sibling is not. A scan that claimed no
-            // package at all throws before it can produce a result
-            // (InstallerQueryService, Error.InstallerDbEmpty), so the state
-            // looks unreachable through a successful scan, and focus goes to
-            // Close all the same.
+            // reachable in a way its sibling is not. A scan claims no package
+            // at all only on a PC where Windows Installer holds no record
+            // (InstallerQueryService, NoRecordsAnywhere), and focus goes to
+            // Close.
             CloseButton.Focus();
         }
 

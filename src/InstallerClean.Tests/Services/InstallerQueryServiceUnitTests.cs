@@ -1096,14 +1096,124 @@ public class InstallerQueryServiceUnitTests
     [Fact]
     public async Task A_product_set_that_claims_nothing_refuses_the_scan()
     {
-        // The single catastrophic-failure backstop, and the one refusal in this
-        // file that had no test: even a fresh Windows install has OS-level MSI
-        // products, so no claim at all means the records are damaged or
-        // unreadable, and a scan that believed the answer would call every file
-        // in C:\Windows\Installer orphaned.
+        // No claim at all, on a scan with no reader of the lists of programs Windows walks:
+        // whether the records are there and unread cannot be told, so the scan stops.
         var msi = new FakeMsiApi();
 
         var ex = await Assert.ThrowsAsync<LocalisedInvalidOperationException>(() => Run(msi));
+
+        Assert.Equal(StopMessages.NothingRemoved(Strings.Error_InstallerDbEmpty), ex.Message);
+    }
+
+    /// <summary>
+    /// A PC on which Windows Installer holds no record at all: no program walked, no list of
+    /// programs holding a name, no program key under <c>UserData</c>, no patch walked. The scan
+    /// claims nothing and goes on.
+    /// </summary>
+    private static (FakeMsiApi Msi, FakeProductLists Lists) NoRecordsAnywhere()
+    {
+        var msi = new FakeMsiApi { ProductLists = [] };
+        var lists = new FakeProductLists(msi);
+        lists.AccountsInstead[MsiInstallContext.UserManaged] = [];
+        lists.AccountsInstead[MsiInstallContext.UserUnmanaged] = ["S-1-5-21-1-2-3-1001"];
+        return (msi, lists);
+    }
+
+    private static Task<InstallerQueryResult> RunWithLists(
+        FakeMsiApi msi, FakeProductLists lists, InstallerQueryService.FallbackRead? fallback = null) =>
+        new InstallerQueryService(msi, (_, _) => fallback ?? new InstallerQueryService.FallbackRead(0, 0),
+            productLists: lists).GetRegisteredPackagesAsync();
+
+    [Fact]
+    public async Task A_PC_with_no_Windows_Installer_record_at_all_is_scanned()
+    {
+        var (msi, lists) = NoRecordsAnywhere();
+
+        var result = await RunWithLists(msi, lists);
+
+        Assert.Empty(result.Packages);
+        Assert.Contains((MsiInstallContext.Machine, (string?)null), lists.NamesAsked.Select(a => (a.Context, a.Sid)));
+        Assert.Contains((MsiInstallContext.UserUnmanaged, (string?)"S-1-5-21-1-2-3-1001"),
+            lists.NamesAsked.Select(a => (a.Context, a.Sid)));
+    }
+
+    public enum EmptyClaimDisagreement
+    {
+        MachineListWillNotRead,
+        MachineListNamesAProgram,
+        AccountsWillNotRead,
+        AnAccountsListNamesAProgram,
+        PatchWalkAnswersAnError,
+        PatchWalkNamesAPatch,
+        FallbackFailed,
+        ProgramKeyUnderUserData,
+        PatchListFailed,
+        UnmanagedAccountsWillNotRead,
+        AManagedAccountsListNamesAProgram,
+    }
+
+    /// <summary>
+    /// The same PC, with one source disagreeing that nothing is there: the scan claims nothing
+    /// and stops.
+    /// </summary>
+    [Theory]
+    [InlineData(EmptyClaimDisagreement.MachineListWillNotRead)]
+    [InlineData(EmptyClaimDisagreement.MachineListNamesAProgram)]
+    [InlineData(EmptyClaimDisagreement.AccountsWillNotRead)]
+    [InlineData(EmptyClaimDisagreement.AnAccountsListNamesAProgram)]
+    [InlineData(EmptyClaimDisagreement.PatchWalkAnswersAnError)]
+    [InlineData(EmptyClaimDisagreement.PatchWalkNamesAPatch)]
+    [InlineData(EmptyClaimDisagreement.FallbackFailed)]
+    [InlineData(EmptyClaimDisagreement.ProgramKeyUnderUserData)]
+    [InlineData(EmptyClaimDisagreement.PatchListFailed)]
+    [InlineData(EmptyClaimDisagreement.UnmanagedAccountsWillNotRead)]
+    [InlineData(EmptyClaimDisagreement.AManagedAccountsListNamesAProgram)]
+    public async Task A_scan_that_claims_nothing_stops_where_any_source_disagrees_that_no_record_is_there(
+        EmptyClaimDisagreement disagreement)
+    {
+        var (msi, lists) = NoRecordsAnywhere();
+        var fallback = new InstallerQueryService.FallbackRead(0, 0);
+        switch (disagreement)
+        {
+            case EmptyClaimDisagreement.MachineListWillNotRead:
+                lists.NamesInstead[(MsiInstallContext.Machine, null)] = null;
+                break;
+            case EmptyClaimDisagreement.MachineListNamesAProgram:
+                lists.NamesInstead[(MsiInstallContext.Machine, null)] = ["AAAAAAAA00000000000000000000000A"];
+                break;
+            case EmptyClaimDisagreement.AccountsWillNotRead:
+                lists.AccountsInstead[MsiInstallContext.UserManaged] = null;
+                break;
+            case EmptyClaimDisagreement.AnAccountsListNamesAProgram:
+                lists.NamesInstead[(MsiInstallContext.UserUnmanaged, "S-1-5-21-1-2-3-1001")] =
+                    ["AAAAAAAA00000000000000000000000A"];
+                break;
+            case EmptyClaimDisagreement.PatchWalkAnswersAnError:
+                msi.RouteAResult = 1610;
+                break;
+            case EmptyClaimDisagreement.PatchWalkNamesAPatch:
+                msi.RouteAHolders.Add(("{DDDDDDDD-0000-0000-0000-00000000000D}", "{AAAAAAAA-0000-0000-0000-00000000000A}"));
+                break;
+            case EmptyClaimDisagreement.FallbackFailed:
+                fallback = new InstallerQueryService.FallbackRead(1, 0);
+                break;
+            case EmptyClaimDisagreement.ProgramKeyUnderUserData:
+                fallback = new InstallerQueryService.FallbackRead(0, 1);
+                break;
+            case EmptyClaimDisagreement.PatchListFailed:
+                fallback = new InstallerQueryService.FallbackRead(0, 0, PatchListFailures: 1);
+                break;
+            case EmptyClaimDisagreement.UnmanagedAccountsWillNotRead:
+                lists.AccountsInstead[MsiInstallContext.UserUnmanaged] = null;
+                break;
+            case EmptyClaimDisagreement.AManagedAccountsListNamesAProgram:
+                lists.AccountsInstead[MsiInstallContext.UserManaged] = ["S-1-5-21-1-2-3-1002"];
+                lists.NamesInstead[(MsiInstallContext.UserManaged, "S-1-5-21-1-2-3-1002")] =
+                    ["AAAAAAAA00000000000000000000000A"];
+                break;
+        }
+
+        var ex = await Assert.ThrowsAsync<LocalisedInvalidOperationException>(() => RunWithLists(msi, lists, fallback));
 
         Assert.Equal(StopMessages.NothingRemoved(Strings.Error_InstallerDbEmpty), ex.Message);
     }

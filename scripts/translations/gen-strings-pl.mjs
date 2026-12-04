@@ -348,7 +348,7 @@ const MAP = {
   'Error.ScanFailedTitle': `Skanowanie nie powiodło się`,
   'Error.NothingRemoved': `Nic nie zostało usunięte.`,
   'Error.NothingOfferedNothingRemoved': `Żadnego pliku nie umieszczono na liście plików, które można bezpiecznie usunąć, i niczego nie usunięto.`,
-  'Error.InstallerDbEmpty': `Rekordy Instalatora Windows wróciły całkowicie puste: ani jeden zainstalowany program ani jedna aktualizacja nie rości sobie prawa do żadnego pliku instalacyjnego w pamięci podręcznej. Na działającym komputerze to się nie zdarza (nawet świeża instalacja Windows ma takie pliki), więc albo rekordy są uszkodzone, albo nie dało się ich odczytać, a skanowanie, które uwierzyłoby w tę odpowiedź, błędnie uznałoby każdy plik w {InstallerFolder} za osierocony. InstallerClean zamiast tego się zatrzymał.`,
+  'Error.InstallerDbEmpty': `Some of Windows Installer's records on this PC couldn't be read, so InstallerClean can't tell which files in {InstallerFolder} are still needed, and has stopped.`,
   'Error.MsiAccessDenied': `Instalator Windows nie pozwolił InstallerClean wypisać tego, co jest zainstalowane. InstallerClean działał już jako administrator, więc uruchomienie go ponownie jako administrator niczego nie zmieni. Bez tej listy nie da się bezpiecznie stwierdzić, które pliki w pamięci podręcznej są nadal potrzebne, więc InstallerClean się zatrzymał.`,
   'Error.MsiNonSuccess': `Instalator Windows nie zdołał przekazać InstallerClean czytelnej listy zainstalowanych programów: odczytał {1} {2}, a potem jeden wpis wrócił nieczytelny (kod błędu {0}). Zamiast pracować na liście odczytanej tylko częściowo, InstallerClean się zatrzymał.`,
   'Error.InvalidDestinationTitle': `Nieprawidłowy folder docelowy`,

@@ -822,7 +822,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// entry that did not read (<see cref="WalkEachList"/>), and the published lists read
     /// where a key under <c>UserData</c> has a name that is not a code
     /// (<see cref="ReadPublishedCodes"/>). Null reads none: such a walk refuses the scan, no
-    /// list is walked again on its own, and every such key withholds the walk-derived offer.
+    /// list is walked again on its own, every such key withholds the walk-derived offer, and a
+    /// scan that claims no package stops (<see cref="NoRecordsAnywhere"/>).
     /// </param>
     /// <param name="runningAccount">
     /// The account this process runs as, for the product walk to read each stopped per-user
@@ -1286,10 +1287,11 @@ public sealed class InstallerQueryService : IInstallerQueryService
         var unreadableProducts = unreadableRows
             + shortInstallations.Count(installation => !LostNoRecord(installation, fallback));
 
-        // Even a fresh Windows install has OS-level MSI products. Zero
-        // here means the database is corrupt or inaccessible; silently
-        // reporting "all clear" would be worse than failing.
-        if (claimed.Count == 0)
+        // A SCAN THAT CLAIMS NOTHING GOES ON ONLY WHERE WINDOWS INSTALLER HOLDS NO RECORD AT
+        // ALL (NoRecordsAnywhere), and every file in the folder is then one no record names, as
+        // a program's cached file is once its records have gone. Anywhere else a record may be
+        // there and unread, and the scan stops.
+        if (claimed.Count == 0 && !NoRecordsAnywhere(enumerated, fallback, ct))
             throw new LocalisedInvalidOperationException(Strings.Error_InstallerDbEmpty, Strings.Error_NothingRemoved);
 
         // A pairing whose Uninstallable read gave no answer in the product loop adds nothing
@@ -6076,6 +6078,63 @@ public sealed class InstallerQueryService : IInstallerQueryService
         // walk ended.
         return WalkEachList(walk.Products, lists, restarts, ct, out var otherRefusal)
             ?? throw (otherRefusal ?? walk.Refusal)();
+    }
+
+    /// <summary>
+    /// Whether Windows Installer holds no record of any program, and its walk of every patch
+    /// lists none, asked two ways: the
+    /// registry, where every list of programs Windows walks reads and is empty, and the
+    /// registry fallback read every key it reached and found no program key under
+    /// <c>UserData</c>; and Windows Installer itself, whose walk of every program listed none
+    /// and stopped at no list, and whose walk of every patch answers ERROR_NO_MORE_ITEMS at its
+    /// first row. Either source disagreeing answers false, and so does a scan with no reader of
+    /// the lists.
+    ///
+    /// THE WALK'S EMPTY ANSWER CANNOT STAND ALONE. Windows Installer answers
+    /// ERROR_NO_MORE_ITEMS at the first row of its walk of every program with a program
+    /// installed where <c>HKLM\SOFTWARE\Classes\Installer\Products</c> will not read or is
+    /// not there, so the lists are read for themselves, and a list that is there and will not
+    /// read answers false.
+    ///
+    /// COMPONENTS ARE NOT ASKED. Windows Installer lists a component on a PC with no program
+    /// installed, whose only client is the null product code, so a walk of the components
+    /// says nothing about programs.
+    /// </summary>
+    private bool NoRecordsAnywhere(ProductWalk enumerated, FallbackRead fallback, CancellationToken ct)
+    {
+        if (enumerated.Products.Count != 0 || enumerated.NamedByStoppedLists is { Count: > 0 }
+            || enumerated.StoppedLists != 0)
+            return false;
+
+        if (fallback.Failures != 0 || fallback.PatchListFailures != 0 || fallback.ProductKeys != 0)
+            return false;
+
+        if (_productLists is not { } lists
+            || lists.Names(MsiInstallContext.Machine, null, fallback.RunningAccount, ct) is not { Count: 0 })
+            return false;
+
+        foreach (var context in new[] { MsiInstallContext.UserManaged, MsiInstallContext.UserUnmanaged })
+        {
+            if (lists.Accounts(context, ct) is not { } accounts) return false;
+            foreach (var account in accounts)
+                if (lists.Names(context, account, fallback.RunningAccount, ct) is not { Count: 0 })
+                    return false;
+        }
+
+        var sidBuffer = new char[SidBufferLength];
+        uint sidLength = SidBufferLength;
+        return _msi.EnumPatches(
+                productCode: null,
+                userSid: AllUsersSid,
+                context: MsiInstallContext.All,
+                filter: MsiPatchFilter.All,
+                index: 0,
+                patchCode: new char[Msi.GuidBufferLength],
+                targetProductCode: new char[Msi.GuidBufferLength],
+                targetProductContext: out _,
+                targetUserSid: sidBuffer,
+                targetUserSidLength: ref sidLength)
+            == MsiError.NoMoreItems;
     }
 
     /// <summary>
