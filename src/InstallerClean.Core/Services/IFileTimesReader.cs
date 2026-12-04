@@ -261,14 +261,15 @@ public interface IFileTimesReader
 /// clock does, so a file whose last record is numbered at or above the journal's next number as
 /// read then was changed after the reading, whatever its times say: written while the clock
 /// stood back, or copied over an older file, which takes times from before the clock. Such a
-/// file has its records read (<see cref="JudgeEach"/>), and is kept where a record after the
-/// reading brings in a change to its contents or its name
-/// (<see cref="ChangesContentsOrNameAfter"/>). A record that brings in nothing but a change to
-/// its attributes, times, security, extended attributes or named streams, or the record of its
-/// last handle closing, leaves the file to its times: its contents and name are those it had
-/// before the reading. A record below that number lets nothing through on its own: the times
-/// decide, and the clock after them (<see cref="ClockWentBack(TimeProvider, WallClockReading)"/>),
-/// because a file kept open from before the reading can be changed again without a new record.
+/// file has its records read (<see cref="JudgeEach"/>), and is kept where its records after the
+/// reading show a change to its contents or its name (<see cref="ChangeAfter"/>), those written
+/// after its times were read included. A record written before its times were read that brings
+/// in nothing but a change to its attributes, times, security, extended attributes or named
+/// streams, or the record of its last handle closing, leaves the file to its times: its contents
+/// and name are those it had before the reading. A record below that number lets nothing
+/// through on its own: the times decide, and the clock after them
+/// (<see cref="ClockWentBack(TimeProvider, WallClockReading)"/>), because a file kept open from
+/// before the reading can be changed again without a new record.
 /// Where the clock went back, a file the times passed is let through only on the journal alone
 /// (<see cref="ReleaseAfterClockStep"/>).
 ///
@@ -476,10 +477,10 @@ public static class CachedFileAge
     /// judges them, and a file they do not show before the clock has that verdict.
     ///
     /// THEN, FOR A FILE THAT NEEDS ITS RECORDS (<see cref="NeedsItsRecords"/>): where the records
-    /// did not read, or a record after the reading brings in a change to its contents or name
-    /// (<see cref="ChangesContentsOrNameAfter"/>), it is
-    /// <see cref="CachedFileAgeVerdict.NotBeforeTheClock"/>. A file whose records after the
-    /// reading bring in nothing of the kind keeps its times' verdict.
+    /// did not read, or its records after the reading show a change to its contents or name
+    /// (<see cref="ChangesContentsOrNameAfter"/>), those written after its times were read
+    /// included, it is <see cref="CachedFileAgeVerdict.NotBeforeTheClock"/>. A file whose records
+    /// after the reading show nothing of the kind keeps its times' verdict.
     /// </summary>
     public static CachedFileAgeVerdict Judge(
         FileTimesRead outcome,
@@ -502,9 +503,9 @@ public static class CachedFileAge
     /// <summary>
     /// Whether <paramref name="records"/>, one file's records in the order NTFS wrote them
     /// (<see cref="IFileTimesReader.ReadRecords"/>), show a change to its contents or name
-    /// after the journal reading whose next number was <paramref name="nextUsnAtReading"/>, up
-    /// to the record numbered <paramref name="usn"/>, the file's last record when its times were
-    /// read: <see cref="ChangeAfter"/> answering anything but
+    /// after the journal reading whose next number was <paramref name="nextUsnAtReading"/>, where
+    /// <paramref name="usn"/> numbers the file's last record when its times were read:
+    /// <see cref="ChangeAfter"/> answering anything but
     /// <see cref="JournalChangeAfterTheReading.None"/>.
     /// </summary>
     public static bool ChangesContentsOrNameAfter(
@@ -516,9 +517,8 @@ public static class CachedFileAge
     /// <summary>
     /// What <paramref name="records"/>, one file's records in the order NTFS wrote them
     /// (<see cref="IFileTimesReader.ReadRecords"/>), show of a change to its contents or name
-    /// after the journal reading whose next number was <paramref name="nextUsnAtReading"/>, up
-    /// to the record numbered <paramref name="usn"/>, the file's last record when its times were
-    /// read.
+    /// after the journal reading whose next number was <paramref name="nextUsnAtReading"/>, where
+    /// <paramref name="usn"/> numbers the file's last record when its times were read.
     ///
     /// EACH RECORD FROM THE READING TO <paramref name="usn"/> IS ASKED WHAT IT BRINGS IN: its
     /// reasons less those of the record before it, where that one is of the same open
@@ -526,7 +526,22 @@ public static class CachedFileAge
     /// was written since Windows last started. A record with none before it in the list brings
     /// in every reason it carries: the record before it, if any was written, is no longer in the
     /// journal. Only the record just before is subtracted, never the reasons of the whole open,
-    /// so a reason NTFS dropped and then recorded again counts as brought in.
+    /// so a reason NTFS dropped and then recorded again counts as brought in. Up to
+    /// <paramref name="usn"/>, a reason an open repeats, which writes no record of its own, is
+    /// left to the file's times, read after it.
+    ///
+    /// EACH RECORD AFTER <paramref name="usn"/>, WRITTEN AFTER THE FILE'S TIMES WERE READ AND READ
+    /// WITH THE REST, IS ASKED WHAT IT CARRIES, less only a USN_REASON_RENAME_NEW_NAME or
+    /// USN_REASON_FILE_CREATE the record before it of the same open carries too. The times were
+    /// read before a repeat there: an open that wrote before they were read and writes the same
+    /// kind again after writes no record for it, and its next record carries the write over. So
+    /// a carried-over write, extension, cut, link change or reparse point change holds the file,
+    /// as does any reason a record brings in. A creation does not repeat, and a second rename in
+    /// one open brings USN_REASON_RENAME_OLD_NAME back as a reason of its own, so neither of those
+    /// carried over holds it: a file renamed into place with its handle closed after its times
+    /// were read is judged as one closed before. The verdict on a file is made where its times
+    /// were read, and the check made just before a Move or Delete judges every file again from a
+    /// journal reading of its own.
     ///
     /// <see cref="JournalChangeAfterTheReading.WithNoEarlierRecord"/> where the only record
     /// bringing in one of <see cref="ContentsOrNameReasons"/> is the first in the list, with none
@@ -546,13 +561,16 @@ public static class CachedFileAge
         {
             var record = records[i];
             if (i > 0 && records[i - 1].Usn >= record.Usn) return JournalChangeAfterTheReading.ContentsOrName;
-            if (record.Usn < nextUsnAtReading || record.Usn > usn) continue;
+            if (record.Usn < nextUsnAtReading) continue;
             if (record.Usn == usn) sawLast = true;
 
             var sameOpen = i > 0
                 && (records[i - 1].Reason & Interop.Native.Kernel32.USN_REASON_CLOSE) == 0
                 && records[i - 1].WrittenSinceStart;
-            var broughtIn = sameOpen ? record.Reason & ~records[i - 1].Reason : record.Reason;
+            var subtracted = !sameOpen ? 0u
+                : record.Usn > usn ? records[i - 1].Reason & NotRepeatedReasons
+                : records[i - 1].Reason;
+            var broughtIn = record.Reason & ~subtracted;
             if ((broughtIn & ContentsOrNameReasons) == 0) continue;
 
             if (i == 0 && (record.Reason & FileCreateReason) == 0)
@@ -567,6 +585,15 @@ public static class CachedFileAge
 
     /// <summary>USN_REASON_FILE_CREATE.</summary>
     private const uint FileCreateReason = 0x00000100;
+
+    /// <summary>
+    /// USN_REASON_FILE_CREATE and USN_REASON_RENAME_NEW_NAME: the two reasons of
+    /// <see cref="ContentsOrNameReasons"/> that an open never repeats without a record of its own,
+    /// so carried over to a record after the file's times were read they are not a change made
+    /// since (<see cref="ChangeAfter"/>). Adding another lets through a file whose open repeated
+    /// that change after its times were read.
+    /// </summary>
+    private const uint NotRepeatedReasons = FileCreateReason | 0x00002000;
 
     /// <summary>
     /// The records of the file <paramref name="fileReference"/> names in <paramref name="records"/>,
@@ -769,8 +796,9 @@ public static class CachedFileAge
 /// </summary>
 /// <param name="Verdicts">The verdict on each file.</param>
 /// <param name="ByTheJournal">
-/// For each file, whether its times are before the clock and the journal kept it: a record after
-/// the journal reading brought in a change to its contents or name, or its records did not read.
+/// For each file, whether its times are before the clock and the journal kept it: its records after
+/// the journal reading showed a change to its contents or name
+/// (<see cref="CachedFileAge.ChangeAfter"/>), or its records did not read.
 /// Each such file's verdict is <see cref="CachedFileAgeVerdict.NotBeforeTheClock"/>.
 /// </param>
 /// <param name="WithNoEarlierRecord">
@@ -809,12 +837,12 @@ public sealed record ClockStepRelease(IReadOnlyList<bool> Released, bool Records
 /// </summary>
 public enum JournalChangeAfterTheReading
 {
-    /// <summary>No record after the reading brings in a change to the contents or name.</summary>
+    /// <summary>No record after the reading shows a change to the contents or name.</summary>
     None,
 
     /// <summary>
-    /// A record after the reading brings in a change to the contents or name, or the records are
-    /// not those the file's handle reported.
+    /// A record after the reading shows a change to the contents or name, or the records are not
+    /// those the file's handle reported.
     /// </summary>
     ContentsOrName,
 
@@ -873,8 +901,8 @@ public enum CachedFileAgeVerdict
     /// <summary>
     /// The latest of the file's times is at the scan's clock, or after it by no more than
     /// <see cref="CachedFileAge.AheadLimit"/>, or the change journal holds a record for the
-    /// file written after the journal was read just before the clock that brings in a change
-    /// to its contents or name, or whose records did not read.
+    /// file written after the journal was read just before the clock that shows a change to its
+    /// contents or name (<see cref="CachedFileAge.ChangeAfter"/>), or whose records did not read.
     /// </summary>
     NotBeforeTheClock,
 }

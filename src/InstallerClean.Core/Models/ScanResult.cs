@@ -451,8 +451,8 @@ namespace InstallerClean.Models;
 /// </param>
 /// <param name="WithheldByTheJournalCount">
 /// The files <see cref="WithholdingSplit.NotBeforeTheClockCount"/> counts whose times are
-/// before the scan's clock and which the change journal kept: a record after the journal
-/// reading brought in a change to their contents or name, or their records did not read
+/// before the scan's clock and which the change journal kept: their records after the journal
+/// reading showed a change to their contents or name, or their records did not read
 /// (<see cref="Services.AgeCheckJudgements.ByTheJournal"/>). A part of that count, never added
 /// to it.
 /// </param>

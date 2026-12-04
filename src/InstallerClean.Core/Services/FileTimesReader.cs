@@ -279,7 +279,8 @@ internal sealed class FileTimesReader : IFileTimesReader
     /// written after the reading could be gone unread. Each call must return a whole number of
     /// whole version 2 records in increasing order and move the read on. A record past the
     /// next number reported as the read starts is ignored: it was written after every file's
-    /// times were read.
+    /// times were read. A scan's files are judged again by the check made just before a Move or
+    /// Delete, which reads the journal again.
     ///
     /// THE MOMENT WINDOWS LAST STARTED is the system time less the time since it started, read
     /// once, and each record is marked as written after it or not

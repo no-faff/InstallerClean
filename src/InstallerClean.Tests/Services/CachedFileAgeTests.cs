@@ -593,6 +593,19 @@ public class CachedFileAgeTests
     }
 
     [Fact]
+    public void Only_the_first_record_is_told_apart_with_records_past_the_file_s_last_number()
+    {
+        // The open the first record belongs to, still open when the times were read, closes after:
+        // a carried-over write there is a change of its own, a carried-over rename or a time is not.
+        Assert.Equal(JournalChangeAfterTheReading.ContentsOrName,
+            ChangeAfter(5_100, (5_100, DataOverwrite), (5_300, DataOverwrite | Close)));
+        Assert.Equal(JournalChangeAfterTheReading.WithNoEarlierRecord,
+            ChangeAfter(5_100, (5_100, RenameNewName), (5_300, RenameNewName | Close)));
+        Assert.Equal(JournalChangeAfterTheReading.WithNoEarlierRecord,
+            ChangeAfter(5_100, (5_100, DataOverwrite | Close), (5_300, BasicInfoChange | Close)));
+    }
+
+    [Fact]
     public void Records_bringing_in_no_change_to_the_contents_or_name_answer_none()
     {
         Assert.Equal(JournalChangeAfterTheReading.None,
@@ -607,10 +620,57 @@ public class CachedFileAgeTests
     }
 
     [Fact]
-    public void A_record_after_the_file_s_last_number_is_not_asked()
+    public void A_change_brought_in_after_the_file_s_last_number_changes()
     {
-        // Written after the file's times were read, so outside what the verdict is about.
-        Assert.False(Changes(5_100, (4_900, RenameNewName), (5_100, RenameNewName | Close), (5_300, FileCreate)));
+        // Written after the file's times were read and read with the rest: an open after the close,
+        // a write later in the open the last number belongs to, and a rename by a later open.
+        Assert.True(Changes(5_100, (4_900, RenameNewName), (5_100, RenameNewName | Close), (5_300, DataOverwrite | Close)));
+        Assert.True(Changes(5_100, (5_100, BasicInfoChange), (5_300, BasicInfoChange | DataExtend)));
+        Assert.True(Changes(5_100, (5_100, BasicInfoChange | Close), (5_300, RenameOldName), (5_400, RenameNewName | Close)));
+    }
+
+    [Fact]
+    public void A_write_carried_over_past_the_file_s_last_number_changes()
+    {
+        // The open wrote before the reading and is still open when the times are read; a write of
+        // the same kind after that writes no record, and its close carries it.
+        Assert.True(Changes(5_100,
+            (4_900, DataOverwrite), (5_100, DataOverwrite | BasicInfoChange), (5_300, DataOverwrite | BasicInfoChange | Close)));
+        Assert.True(Changes(5_100, (4_900, HardLinkChange), (5_100, HardLinkChange | BasicInfoChange), (5_300, HardLinkChange | BasicInfoChange | Close)));
+
+        // The control: the same records with the times read after the close, which they then cover.
+        Assert.False(Changes(5_300,
+            (4_900, DataOverwrite), (5_100, DataOverwrite | BasicInfoChange), (5_300, DataOverwrite | BasicInfoChange | Close)));
+    }
+
+    [Fact]
+    public void A_rename_or_creation_carried_over_past_the_file_s_last_number_does_not_change()
+    {
+        // A file renamed into place, or made, by an open whose last handle closes after the times
+        // were read: neither reason repeats without a record of its own.
+        Assert.False(Changes(5_100,
+            (4_900, RenameNewName), (5_100, RenameNewName | BasicInfoChange), (5_300, RenameNewName | BasicInfoChange | Close)));
+        Assert.False(Changes(5_100,
+            (4_900, FileCreate), (5_100, FileCreate | BasicInfoChange), (5_300, FileCreate | BasicInfoChange | Close)));
+        Assert.False(Changes(5_100, (4_900, RenameNewName), (5_100, RenameNewName | Close), (5_300, BasicInfoChange | Close)));
+
+        // Carried by a record of another open, or one with none of its open before it, the same
+        // reasons are brought in.
+        Assert.True(Changes(5_100, (4_900, RenameNewName), (5_100, BasicInfoChange | Close), (5_300, RenameNewName | Close)));
+        var records = new List<ChangeJournalRecord>
+        {
+            new(4_900, RenameNewName, WrittenSinceStart: true),
+            new(5_100, RenameNewName | BasicInfoChange, WrittenSinceStart: false),
+            new(5_300, RenameNewName | BasicInfoChange | Close, WrittenSinceStart: true),
+        };
+        Assert.True(CachedFileAge.ChangesContentsOrNameAfter(records, ReadingAtTheClock.NextUsn, 5_100));
+    }
+
+    [Fact]
+    public void Records_past_the_file_s_last_number_out_of_order_change()
+    {
+        Assert.True(Changes(5_100,
+            (4_900, RenameNewName), (5_100, RenameNewName | Close), (5_300, BasicInfoChange | Close), (5_200, BasicInfoChange | Close)));
     }
 
     [Fact]

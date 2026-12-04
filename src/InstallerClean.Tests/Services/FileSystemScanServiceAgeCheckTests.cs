@@ -97,6 +97,31 @@ public class FileSystemScanServiceAgeCheckTests
     }
 
     [Fact]
+    public async Task A_file_whose_records_after_its_times_were_read_show_a_change_is_kept()
+    {
+        // Both files' last record when their times were read is 5,100. written.msi's open, which
+        // wrote before the reading, closes after its times were read carrying the write; put.msi was
+        // renamed into place by an open whose last handle closes after its times were read.
+        var times = new ScriptedFileTimes();
+        times.JournalReads(AtTheClock);
+        times.ReadsWithRecord($@"{Folder}\written.msi", Old, Old, Old, Journal, 5_100);
+        times.ReadsWithRecord($@"{Folder}\put.msi", Old, Old, Old, Journal, 5_100);
+        times.RecordsOf($@"{Folder}\written.msi",
+            (4_900, DataOverwrite), (5_100, DataOverwrite | BasicInfoChange), (5_300, DataOverwrite | BasicInfoChange | Close));
+        times.RecordsOf($@"{Folder}\put.msi",
+            (4_900, RenameNewName), (5_100, RenameNewName | BasicInfoChange), (5_300, RenameNewName | BasicInfoChange | Close));
+
+        var result = await Scan(new[] { $@"{Folder}\written.msi", $@"{Folder}\put.msi" }, times,
+            activity: new ScriptedInstallerActivity(PendingRebootResult.Clean));
+
+        Assert.Equal($@"{Folder}\put.msi", Assert.Single(result.RemovableFiles).FullPath);
+        Assert.Equal($@"{Folder}\written.msi", Assert.Single(result.WithheldFiles!).FullPath);
+        Assert.Equal(1, result.WithheldByTheJournalCount);
+        Assert.Equal(0, result.WithheldByTheJournalWithNoEarlierRecordCount);
+        Assert.Equal(AgeCheckJournal.Read, result.AgeCheckJournal);
+    }
+
+    [Fact]
     public async Task A_file_kept_on_its_first_record_in_the_journal_alone_is_counted_apart()
     {
         // gone.msi's records before the reading are no longer in the journal, and its first record
