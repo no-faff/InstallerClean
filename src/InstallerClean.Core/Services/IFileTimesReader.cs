@@ -655,7 +655,7 @@ public static class CachedFileAge
     /// the reading is either of a kind its open had not gathered, which wrote a record of its own, or
     /// carried by that close record. Then the journal's records are read once for all of them
     /// (<see cref="IFileTimesReader.ReadRecords"/>). Then each is released where none of its records from
-    /// the reading to its close record carries a change to its contents or name
+    /// the reading on, those after its close record included, carries a change to its contents or name
     /// (<see cref="UnchangedSinceTheReading"/>).
     ///
     /// THE CLOSE RECORDS ARE WRITES TO THE VOLUME'S CHANGE JOURNAL, one for each file the times passed.
@@ -710,11 +710,12 @@ public static class CachedFileAge
 
     /// <summary>
     /// Whether <paramref name="records"/>, one file's records in the order NTFS wrote them
-    /// (<see cref="IFileTimesReader.ReadRecords"/>), show its contents and name unchanged from the
-    /// journal reading whose next number was <paramref name="nextUsnAtReading"/> to the close record
-    /// written for it, numbered <paramref name="closeUsn"/>: the records are in increasing order, one
-    /// is numbered <paramref name="closeUsn"/>, at or after the reading, and carries USN_REASON_CLOSE,
-    /// and no record from the reading to it carries any flag of <see cref="ContentsOrNameReasons"/>.
+    /// (<see cref="IFileTimesReader.ReadRecords"/>), show its contents and name unchanged since the
+    /// journal reading whose next number was <paramref name="nextUsnAtReading"/>: the records are in
+    /// increasing order, one is the close record written for it, numbered <paramref name="closeUsn"/>
+    /// at or after the reading and carrying USN_REASON_CLOSE, and no record from the reading on
+    /// carries any flag of <see cref="ContentsOrNameReasons"/>, those written after the close record
+    /// and read with it included.
     ///
     /// CARRIES, NOT BRINGS IN. Every reason a record carries counts, those it shares with the record
     /// before it included, so a change gathered by an open that began before the reading holds the
@@ -731,7 +732,7 @@ public static class CachedFileAge
         {
             var record = records[i];
             if (i > 0 && records[i - 1].Usn >= record.Usn) return false;
-            if (record.Usn < nextUsnAtReading || record.Usn > closeUsn) continue;
+            if (record.Usn < nextUsnAtReading) continue;
             if ((record.Reason & ContentsOrNameReasons) != 0) return false;
             if (record.Usn == closeUsn) sawClose = (record.Reason & Interop.Native.Kernel32.USN_REASON_CLOSE) != 0;
         }

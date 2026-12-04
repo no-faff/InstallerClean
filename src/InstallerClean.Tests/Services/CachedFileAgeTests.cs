@@ -680,9 +680,11 @@ public class CachedFileAgeTests
     }
 
     [Fact]
-    public void A_record_after_the_last_is_not_asked()
+    public void A_contents_change_recorded_after_the_close_record_and_read_with_it_holds_the_file()
     {
-        Assert.True(Unchanged(5_100, (5_100, Close), (5_200, DataExtend)));
+        // Written while the close records for other files were being written: the read has it.
+        Assert.False(Unchanged(5_100, (5_100, Close), (5_200, DataExtend)));
+        Assert.True(Unchanged(5_100, (5_100, Close), (5_200, BasicInfoChange)));
     }
 
     [Fact]

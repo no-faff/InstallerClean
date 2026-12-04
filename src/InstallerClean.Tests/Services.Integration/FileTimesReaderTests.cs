@@ -472,6 +472,37 @@ public class FileTimesReaderTests
         }
     }
 
+    [AdministratorFact]
+    public void A_close_record_carries_a_write_made_through_a_mapped_view_that_was_never_flushed()
+    {
+        // A write through a mapped view moves no time of the file and reaches the journal only when
+        // Windows writes the page out. The close record writes it out first, so it carries the write.
+        var path = NewFile();
+        try
+        {
+            var reader = new FileTimesReader();
+            var before = SettledTimes(reader, path);
+            var place = Assert.NotNull(before.Journal);
+            var reading = Assert.NotNull(reader.ReadJournal(path));
+            using (var mapped = System.IO.MemoryMappedFiles.MemoryMappedFile.CreateFromFile(
+                       path, FileMode.Open, null, 0, System.IO.MemoryMappedFiles.MemoryMappedFileAccess.ReadWrite))
+            using (var view = mapped.CreateViewAccessor(0, 16))
+            {
+                view.Write(3, (byte)0x5A);
+
+                var usn = Assert.NotNull(reader.WriteCloseRecord(path, place));
+
+                var records = RecordsOf(reader, path, reading, before)[place.FileReference];
+                Assert.Contains(records, r => r.Usn >= reading.NextUsn && r.Usn <= usn && (r.Reason & DataOverwrite) != 0);
+                Assert.False(CachedFileAge.UnchangedSinceTheReading(records, reading.NextUsn, usn));
+            }
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     [Fact]
     public void A_close_record_is_not_written_for_a_path_with_nothing_at_it()
     {
@@ -480,6 +511,7 @@ public class FileTimesReaderTests
         Assert.Null(new FileTimesReader().WriteCloseRecord(path, new FileJournalPosition(1, 1, 1)));
     }
 
+    private const uint DataOverwrite = 0x1;
     private const uint DataExtend = 0x2;
     private const uint FileCreate = 0x100;
     private const uint RenameNewName = 0x2000;
