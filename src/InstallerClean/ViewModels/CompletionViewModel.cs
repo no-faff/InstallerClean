@@ -112,7 +112,8 @@ public partial class CompletionViewModel : ObservableObject
     /// shown under <see cref="Skipped"/>: how many files changed after it began
     /// (<see cref="RecentChangeReport.Line(ScanResult)"/>), and, after a Move or Delete, that
     /// it held back every file from the folder because Windows Installer was busy as it
-    /// began or the clock went back while it ran (<see cref="ScanSignalReport.WindowLine(ScanResult)"/>).
+    /// began, or held back files because the clock went back while it ran
+    /// (<see cref="ScanSignalReport.WindowLine(ScanResult)"/>).
     /// Each reason that applies has its own line. A scan that held files for a signal read
     /// no file's times, so the signal's line never meets the first; the clock's line can, and
     /// then both are shown. Empty on every card whose scan held no file back for any of them,

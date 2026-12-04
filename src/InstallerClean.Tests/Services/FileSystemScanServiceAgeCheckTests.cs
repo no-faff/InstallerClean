@@ -197,29 +197,84 @@ public class FileSystemScanServiceAgeCheckTests
     }
 
     [Fact]
-    public async Task A_clock_set_back_during_the_scan_keeps_every_walked_file_whatever_the_journal_shows()
+    public async Task A_clock_set_back_during_the_scan_lets_through_only_the_files_the_journal_alone_shows_unchanged()
     {
-        // A file kept open from before the journal reading can be changed again with no new
-        // record, so neither a record below the reading nor records after it showing no change
-        // to the contents or name stand in for the clock.
+        // a.msi: last recorded before the reading, its close record written now carries the close
+        // alone: let through. d.msi: held open across the reading by a writer that had written, so
+        // its close record carries the write: kept. c.msi: put back with a handle open across the
+        // reading, its rename carried by the close after it: kept, though a steady clock lets it
+        // through. b.msi: changed after the reading, kept on the journal as on a steady clock.
         var times = new ScriptedFileTimes();
         times.JournalReads(AtTheClock);
         times.ReadsWithRecord($@"{Folder}\a.msi", Old, Old, Old, Journal, 10);
         times.ReadsWithRecord($@"{Folder}\b.msi", Old, Old, Old, Journal, 5_000);
         times.ReadsWithRecord($@"{Folder}\c.msi", Old, Old, Old, Journal, 5_100);
+        times.ReadsWithRecord($@"{Folder}\d.msi", Old, Old, Old, Journal, 4_800);
+        times.RecordsOf($@"{Folder}\a.msi", (10, Close), (5_200, Close));
         times.RecordsOf($@"{Folder}\b.msi", (5_000, DataOverwrite | Close));
-        times.RecordsOf($@"{Folder}\c.msi", (4_900, RenameNewName), (5_100, RenameNewName | Close));
+        times.RecordsOf($@"{Folder}\c.msi", (4_900, RenameNewName), (5_100, RenameNewName | Close), (5_220, Close));
+        times.RecordsOf($@"{Folder}\d.msi", (4_800, DataExtend), (5_210, DataExtend | Close));
+        times.ClosesWith($@"{Folder}\a.msi", 5_200);
+        times.ClosesWith($@"{Folder}\c.msi", 5_220);
+        times.ClosesWith($@"{Folder}\d.msi", 5_210);
         var clock = new SteppingClock(Now, TimeSpan.FromSeconds(-8), TimeSpan.FromSeconds(2));
 
-        var result = await Scan(new[] { $@"{Folder}\a.msi", $@"{Folder}\b.msi", $@"{Folder}\c.msi" }, times, clock: clock,
+        var result = await Scan(
+            new[] { $@"{Folder}\a.msi", $@"{Folder}\b.msi", $@"{Folder}\c.msi", $@"{Folder}\d.msi" }, times, clock: clock,
             activity: new ScriptedInstallerActivity(PendingRebootResult.Clean));
 
-        Assert.Empty(result.RemovableFiles);
-        Assert.Equal(new[] { $@"{Folder}\a.msi", $@"{Folder}\b.msi", $@"{Folder}\c.msi" },
+        Assert.Equal($@"{Folder}\a.msi", Assert.Single(result.RemovableFiles).FullPath);
+        Assert.Equal(new[] { $@"{Folder}\b.msi", $@"{Folder}\c.msi", $@"{Folder}\d.msi" },
             result.WithheldFiles!.Select(f => f.FullPath));
         Assert.Equal(2, result.WithheldBy.ClockSetBackCount);
         Assert.Equal(1, result.WithheldBy.NotBeforeTheClockCount);
         Assert.Equal(1, result.WithheldByTheJournalCount);
+        Assert.Equal(result.WithheldFiles!.Count, result.WithheldBy.Total);
+        Assert.Equal(new[] { $@"{Folder}\a.msi", $@"{Folder}\c.msi", $@"{Folder}\d.msi" },
+            times.CloseRecordsAsked.Select(asked => asked.Path));
+        Assert.Equal(AgeCheckJournal.Read, result.AgeCheckJournal);
+    }
+
+    [Fact]
+    public async Task A_clock_set_back_during_the_scan_keeps_every_walked_file_where_the_records_do_not_read_again()
+    {
+        // The first read of the records answers; the second, after the close records, does not.
+        var times = new ScriptedFileTimes();
+        times.JournalReads(AtTheClock);
+        times.ReadsWithRecord($@"{Folder}\a.msi", Old, Old, Old, Journal, 10);
+        times.ReadsWithRecord($@"{Folder}\b.msi", Old, Old, Old, Journal, 5_100);
+        times.RecordsOf($@"{Folder}\a.msi", (10, Close), (5_200, Close));
+        times.RecordsOf($@"{Folder}\b.msi", (4_900, Close), (5_100, BasicInfoChange | Close), (5_210, Close));
+        times.ClosesWith($@"{Folder}\a.msi", 5_200);
+        times.ClosesWith($@"{Folder}\b.msi", 5_210);
+        times.RecordsDoNotReadFrom(2);
+        var clock = new SteppingClock(Now, TimeSpan.FromSeconds(-8), TimeSpan.FromSeconds(2));
+
+        var result = await Scan(new[] { $@"{Folder}\a.msi", $@"{Folder}\b.msi" }, times, clock: clock,
+            activity: new ScriptedInstallerActivity(PendingRebootResult.Clean));
+
+        Assert.Empty(result.RemovableFiles);
+        Assert.Equal(2, result.WithheldBy.ClockSetBackCount);
+        Assert.Equal(2, times.RecordsAsked.Count);
+        Assert.Equal(AgeCheckJournal.RecordsNotRead, result.AgeCheckJournal);
+    }
+
+    [Fact]
+    public async Task A_clock_set_back_during_the_scan_keeps_a_file_whose_close_record_was_not_written()
+    {
+        var times = new ScriptedFileTimes();
+        times.JournalReads(AtTheClock);
+        times.ReadsWithRecord($@"{Folder}\a.msi", Old, Old, Old, Journal, 10);
+        times.RecordsOf($@"{Folder}\a.msi", (10, Close));
+        times.ClosesWith($@"{Folder}\a.msi", null);
+        var clock = new SteppingClock(Now, TimeSpan.FromSeconds(-8), TimeSpan.FromSeconds(2));
+
+        var result = await Scan(new[] { $@"{Folder}\a.msi" }, times, clock: clock,
+            activity: new ScriptedInstallerActivity(PendingRebootResult.Clean));
+
+        Assert.Empty(result.RemovableFiles);
+        Assert.Equal(1, result.WithheldBy.ClockSetBackCount);
+        Assert.Empty(times.RecordsAsked);
     }
 
     [Fact]
@@ -1197,6 +1252,14 @@ internal sealed class ScriptedFileTimes(FixedClock? clock = null) : IFileTimesRe
             records.Select(r => new ChangeJournalRecord(r.Usn, r.Reason, WrittenSinceStart: true)).ToList();
     }
 
+    /// <summary>
+    /// Every read of the journal's records from the <paramref name="call"/>th on, counting from 1,
+    /// answers that they did not read; the reads before it answer as scripted.
+    /// </summary>
+    public void RecordsDoNotReadFrom(int call) => _recordsFailFrom = call;
+
+    private int _recordsFailFrom = int.MaxValue;
+
     public IReadOnlyDictionary<ulong, IReadOnlyList<ChangeJournalRecord>>? ReadRecords(
         string path, ChangeJournalReading reading, IReadOnlyCollection<ulong> fileReferences,
         CancellationToken cancellationToken)
@@ -1204,8 +1267,28 @@ internal sealed class ScriptedFileTimes(FixedClock? clock = null) : IFileTimesRe
         RecordsAsked.Add((path, reading, fileReferences.ToList()));
         if (!_recordsScripted)
             throw new InvalidOperationException("the fake times reader's journal records were read, which no test scripted");
-        if (_records is null) return null;
+        if (_records is null || RecordsAsked.Count >= _recordsFailFrom) return null;
         return fileReferences.Where(_records.ContainsKey).ToDictionary(reference => reference, reference => _records[reference]);
+    }
+
+    private readonly Dictionary<string, long?> _closeRecordByPath = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Each close record asked for: the path and the place it was asked against.</summary>
+    public List<(string Path, FileJournalPosition Expected)> CloseRecordsAsked { get; } = new();
+
+    /// <summary>
+    /// A close record asked for the file at <paramref name="path"/> answers <paramref name="usn"/>,
+    /// null for a call that failed. A close record asked for a path no test scripted throws, for
+    /// the reason an unscripted read of the records does.
+    /// </summary>
+    public void ClosesWith(string path, long? usn) => _closeRecordByPath[path] = usn;
+
+    public long? WriteCloseRecord(string path, FileJournalPosition expected)
+    {
+        CloseRecordsAsked.Add((path, expected));
+        if (!_closeRecordByPath.TryGetValue(path, out var usn))
+            throw new InvalidOperationException("the fake times reader wrote a close record for " + path + ", which no test scripted");
+        return usn;
     }
 
     /// <summary>

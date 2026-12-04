@@ -2619,8 +2619,9 @@ internal static class Program
         }
 
         // WHY EVERY FILE THE FOLDER WALK FOUND WAS HELD BACK, WHERE THE SCAN FOUND ONE OF
-        // WINDOWS INSTALLER'S IN-PROGRESS SIGNALS SET JUST AFTER ITS CLOCK, OR THE SYSTEM
-        // CLOCK WENT BACK WHILE IT READ THE FILES' TIMES. On every mode and on stdout alone:
+        // WINDOWS INSTALLER'S IN-PROGRESS SIGNALS SET JUST AFTER ITS CLOCK, OR WHY SOME WERE
+        // HELD BACK, WHERE THE SYSTEM CLOCK WENT BACK WHILE IT READ THEIR TIMES AND THE CHANGE
+        // JOURNAL DID NOT SHOW THEM UNCHANGED. On every mode and on stdout alone:
         // the left-alone line above already counts those files, and the held-back entry is
         // the Application log's record of them. This says which signal, in the terms the
         // gate's own sentences use, or that the clock went back, and refuses nothing: where

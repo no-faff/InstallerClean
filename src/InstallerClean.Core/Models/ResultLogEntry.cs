@@ -1703,7 +1703,8 @@ public sealed record MachineInfo(
 /// </param>
 /// <param name="WithheldClockSetBackCount">
 /// Candidates the age check kept back because the system clock went back or lost time while
-/// the scan read their times, their own times having passed:
+/// the scan read their times, their own times having passed and the change journal not showing
+/// their contents and name unchanged since it was read:
 /// <c>ScanResult.WithheldBy.ClockSetBackCount</c>, an arm of the split of
 /// <see cref="WithheldCandidateCount"/>. The count that keeps the window's all-clear off
 /// (<c>ScanResult.UnsettledHeldBackCount</c>) and the command line's held-back Application log
@@ -1860,7 +1861,10 @@ public sealed record MachineInfo(
 /// Candidates the age check kept back whose times are before the scan's clock and which the change
 /// journal kept: a record after the journal reading brought in a change to their contents or name,
 /// or their records did not read (<see cref="ScanResult.WithheldByTheJournalCount"/>). A part of
-/// <see cref="WithheldNotBeforeTheClockCount"/>, never added to it.
+/// <see cref="WithheldNotBeforeTheClockCount"/>, never added to it. Where the clock went back and the
+/// records read after the close records did not read, the files kept for that are counted in
+/// <see cref="WithheldClockSetBackCount"/>, not here, and the journal's value is still
+/// <c>recordsNotRead</c>.
 /// </param>
 /// <param name="WithheldJournalNoEarlierRecordCount">
 /// Of <see cref="WithheldJournalCount"/>, the candidates kept on their first record in the journal

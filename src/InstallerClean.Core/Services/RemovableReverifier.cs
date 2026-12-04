@@ -331,8 +331,12 @@ public sealed class RemovableReverifier : IRemovableReverifier
         // The age check, as the scan runs it: every file held, and no file's times read, where
         // an in-progress signal was set just after the clock, and otherwise every file whose
         // times or records in the change journal do not show it before the clock
-        // (CachedFileAge.JudgeEach), and then every file left where the clock went back while
-        // the times were read (CachedFileAge.ClockWentBack).
+        // (CachedFileAge.JudgeEach), and then, where the clock went back while the times were
+        // read (CachedFileAge.ClockWentBack), every file left but those the journal alone shows
+        // unchanged in their contents and name since it was read
+        // (CachedFileAge.ReleaseAfterClockStep), which writes a close record into the volume's
+        // change journal for each file its times passed and changes no file's contents, times or
+        // attributes.
         if (_fileTimes is not null && standing.Count > 0)
         {
             if (installerActivity?.IsBlocked == true)
@@ -342,16 +346,28 @@ public sealed class RemovableReverifier : IRemovableReverifier
             }
             else
             {
-                var verdicts = CachedFileAge.JudgeEach(
-                    _fileTimes, InstallerFolderForTheJournal, standing, clock, journalAtClock, cancellationToken).Verdicts;
+                var judged = CachedFileAge.JudgeEach(
+                    _fileTimes, InstallerFolderForTheJournal, standing, clock, journalAtClock, cancellationToken);
+                var judgedPaths = standing;
                 var index = 0;
                 standing = Keep(standing, held, _ =>
-                    verdicts[index++] == CachedFileAgeVerdict.BeforeTheClock
+                    judged.Verdicts[index++] == CachedFileAgeVerdict.BeforeTheClock
                         ? null
                         : HeldBackReason.FileNotConfirmed);
 
                 if (standing.Count > 0 && CachedFileAge.ClockWentBack(_clock, wallAtStart))
-                    _ = Keep(standing, held, _ => HeldBackReason.FileNotConfirmed);
+                {
+                    var released = CachedFileAge.ReleaseAfterClockStep(
+                        _fileTimes, InstallerFolderForTheJournal, judgedPaths, judged, journalAtClock, cancellationToken).Released;
+                    // standing holds the files found before the clock, in the order judged lists
+                    // them, so the answers for those files alone line up with it.
+                    var releasedInOrder = released
+                        .Where((_, i) => judged.Verdicts[i] == CachedFileAgeVerdict.BeforeTheClock)
+                        .ToList();
+                    var at = 0;
+                    _ = Keep(standing, held, _ =>
+                        releasedInOrder[at++] ? null : HeldBackReason.FileNotConfirmed);
+                }
             }
         }
 

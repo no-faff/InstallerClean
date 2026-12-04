@@ -267,8 +267,9 @@ public partial class ScanViewModel : ObservableObject
     /// <summary>
     /// The line saying the scan held back every file in the folder no record names,
     /// because one of Windows Installer's in-progress signals was set when it read them
-    /// just after its clock, or because the system clock went back while it read the files'
-    /// times (<see cref="ScanSignalReport.WindowLine(ScanResult)"/>), shown under the
+    /// just after its clock, or held back files because the system clock went back while it
+    /// read the files' times and the change journal did not show them unchanged
+    /// (<see cref="ScanSignalReport.WindowLine(ScanResult)"/>), shown under the
     /// left-alone line, whose count takes those files in. Empty where neither held a file,
     /// which collapses the line.
     ///

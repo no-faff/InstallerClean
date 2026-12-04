@@ -490,13 +490,43 @@ public class RemovableReverifierWalkDerivedTests
     }
 
     [Fact]
-    public async Task A_clock_set_back_during_the_check_holds_a_file_whose_record_is_before_the_journal_reading()
+    public async Task A_clock_set_back_during_the_check_lets_through_only_a_file_the_journal_alone_shows_unchanged()
+    {
+        // Both last recorded before the journal reading. spare.msi's close record, written now,
+        // carries the close alone; held.msi's carries a write an open from before the reading made.
+        const string spare = Folder + @"\spare.msi";
+        const string busy = Folder + @"\held.msi";
+        const ulong journal = 0x01d8a67509cb6ac2;
+        var times = new ScriptedFileTimes();
+        times.JournalReads(new ChangeJournalReading(journal, 5_000));
+        times.ReadsWithRecord(spare, Old, Old, Old, journal, 10);
+        times.ReadsWithRecord(busy, Old, Old, Old, journal, 20);
+        times.ClosesWith(spare, 5_100);
+        times.ClosesWith(busy, 5_110);
+        times.RecordsOf(spare, (10, 0x80000000), (5_100, 0x80000000));
+        times.RecordsOf(busy, (20, 0x2), (5_110, 0x80000002));
+        var clock = new SteppingClock(Now, TimeSpan.FromSeconds(-8), TimeSpan.FromSeconds(2));
+
+        var result = await Reverifier(Query(), IdentitiesFor(spare, busy), Screen(), times,
+            new ScriptedInstallerActivity(PendingRebootResult.Clean), clock)
+            .ReverifyAsync(new[] { spare, busy });
+
+        Assert.Equal(new[] { spare }, result.Surviving);
+        Assert.Equal(new[] { busy }, result.Dropped);
+        Assert.Equal(new HeldBackReasons(FileNotConfirmed: 1), result.Reasons);
+        Assert.Equal(new[] { spare, busy }, times.CloseRecordsAsked.Select(asked => asked.Path));
+    }
+
+    [Fact]
+    public async Task A_clock_set_back_during_the_check_holds_a_file_whose_close_record_was_not_written()
     {
         const string spare = Folder + @"\spare.msi";
         const ulong journal = 0x01d8a67509cb6ac2;
         var times = new ScriptedFileTimes();
         times.JournalReads(new ChangeJournalReading(journal, 5_000));
         times.ReadsWithRecord(spare, Old, Old, Old, journal, 10);
+        times.ClosesWith(spare, null);
+        times.RecordsOf(spare, (10, 0x80000000));
         var clock = new SteppingClock(Now, TimeSpan.FromSeconds(-8), TimeSpan.FromSeconds(2));
 
         var result = await Reverifier(Query(), IdentitiesFor(spare), Screen(), times,
@@ -505,6 +535,7 @@ public class RemovableReverifierWalkDerivedTests
 
         Assert.Empty(result.Surviving);
         Assert.Equal(new HeldBackReasons(FileNotConfirmed: 1), result.Reasons);
+        Assert.Empty(times.RecordsAsked);
     }
 
     [Fact]

@@ -1212,10 +1212,11 @@ public static class ShortNameCreationLabels
 /// the scan read their times
 /// (<see cref="Services.CachedFileAge.ClockWentBack(TimeProvider, Services.WallClockReading)"/>),
 /// their own times having been before the scan's clock and every other decision having let
-/// them through.
-/// Where it did, every candidate reaching the age check is kept: the ones
-/// whose times kept them are counted in <see cref="NotBeforeTheClockCount"/> and
-/// <see cref="AgeUnestablishedCount"/>, and the rest here.
+/// them through, and the change journal not showing their contents and name unchanged since it
+/// was read (<see cref="Services.CachedFileAge.ReleaseAfterClockStep"/>).
+/// Where it did, every candidate reaching the age check is kept but those the journal shows
+/// unchanged: the ones whose times kept them are counted in <see cref="NotBeforeTheClockCount"/>
+/// and <see cref="AgeUnestablishedCount"/>, and the rest here.
 ///
 /// NOT TO BE ADDED TO <see cref="ScanSignalCount"/>. That one is a finding about Windows
 /// Installer; this is a finding about the system clock, and a total over the pair would

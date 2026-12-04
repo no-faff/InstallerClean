@@ -222,6 +222,48 @@ internal sealed class FileTimesReader : IFileTimesReader
         }
     }
 
+    /// <inheritdoc />
+    public long? WriteCloseRecord(string path, FileJournalPosition expected)
+    {
+        if (string.IsNullOrEmpty(path)) return null;
+
+        try
+        {
+            // Opened as ReadOutcome opens the file, for the reasons given there: the open does not
+            // fail on a file Windows Installer holds, and a link is opened as itself.
+            using var handle = Kernel32.CreateFile(
+                FullPaths.ForWindowsCall(path),
+                Kernel32.FILE_READ_ATTRIBUTES,
+                Kernel32.FILE_SHARE_ALL,
+                IntPtr.Zero,
+                Kernel32.OPEN_EXISTING,
+                Kernel32.FILE_FLAG_OPEN_REPARSE_POINT | Kernel32.FILE_FLAG_BACKUP_SEMANTICS,
+                IntPtr.Zero);
+            if (handle.IsInvalid) return null;
+
+            // The file at the path now must be the one whose times were read: another file put
+            // there under the name since carries another reference, and a record written for it
+            // says nothing about the first.
+            if (JournalPositionOf(handle) is not { } place
+                || place.JournalId != expected.JournalId
+                || place.FileReference != expected.FileReference)
+                return null;
+
+            if (!Kernel32.WriteUsnCloseRecord(
+                    handle, Kernel32.FSCTL_WRITE_USN_CLOSE_RECORD, IntPtr.Zero, 0, out var usn,
+                    sizeof(long), out var returned, IntPtr.Zero)
+                || returned < sizeof(long)
+                || usn <= place.Usn)
+                return null;
+
+            return usn;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     /// <summary>
     /// How many bytes each FSCTL_READ_USN_JOURNAL call is given for the records it returns.
     /// </summary>

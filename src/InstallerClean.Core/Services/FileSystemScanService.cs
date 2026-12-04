@@ -1685,8 +1685,9 @@ public sealed class FileSystemScanService : IFileSystemScanService
     /// Moves out of <paramref name="candidates"/> and into
     /// <paramref name="withheld"/> every file not shown to have been last created,
     /// written and changed before a moment at which Windows Installer had nothing in
-    /// progress, and every file where the system clock went back while the scan read
-    /// their times. Both lists keep walk order.
+    /// progress, and, where the system clock went back while the scan read their times,
+    /// every file the change journal alone does not show unchanged since the scan began.
+    /// Both lists keep walk order.
     ///
     /// WHAT IT IS FOR. Windows Installer writes a package's new copy into this folder
     /// before any record names it, and until a record does, no comparison with the
@@ -1716,8 +1717,11 @@ public sealed class FileSystemScanService : IFileSystemScanService
     /// WHERE THE CLOCK WENT BACK, EVERY CANDIDATE IS KEPT TOO
     /// (<see cref="CachedFileAge.ClockWentBack(TimeProvider, WallClockReading)"/>,
     /// <paramref name="wallAtStart"/> being the wall-clock reading taken just before
-    /// <paramref name="scanClock"/>), the ones its times passed counted in an arm of their
-    /// own (<see cref="WithholdingSplit.ClockSetBackCount"/>).
+    /// <paramref name="scanClock"/>), but for the ones its times passed that the change journal
+    /// alone shows unchanged in their contents and name since it was read
+    /// (<see cref="CachedFileAge.ReleaseAfterClockStep"/>). The ones its times passed and the
+    /// journal did not are counted in an arm of their own
+    /// (<see cref="WithholdingSplit.ClockSetBackCount"/>).
     ///
     /// EVERY CANDIDATE, INSTALLATION PACKAGE AND PATCH ALIKE. A patch's cached copy
     /// arrives the same way, before any registration names it, and no comparison with
@@ -1754,9 +1758,9 @@ public sealed class FileSystemScanService : IFileSystemScanService
         // gives: both sides keep walk order without either being reversed.
         var survivors = new List<OrphanedFile>(candidates.Count);
         var firstHeldHere = withheld.Count;
+        var paths = candidates.Select(candidate => candidate.FullPath).ToList();
         var judged = CachedFileAge.JudgeEach(
-            _fileTimes, InstallerFolderForTheJournal, candidates.Select(candidate => candidate.FullPath).ToList(),
-            scanClock, journalAtClock, cancellationToken);
+            _fileTimes, InstallerFolderForTheJournal, paths, scanClock, journalAtClock, cancellationToken);
         withheldBy.Journal = judged.Journal;
         for (var i = 0; i < candidates.Count; i++)
         {
@@ -1782,18 +1786,39 @@ public sealed class FileSystemScanService : IFileSystemScanService
         }
 
         // THE CLOCK, ASKED ONCE THE LAST FILE'S TIMES ARE READ. Where it went back after it
-        // was read, a time before it no longer shows a file was written before it, so every
-        // file that passed on its times is kept, counted in an arm of its own
-        // (WithholdingSplit.ClockSetBackCount). A file that passed the journal as well is kept
-        // too: a file kept open from before the journal was read can be changed again with no
-        // new record (FileJournalPosition). The files already kept for their times keep their
-        // own arms, and the list is rebuilt from the candidates so it keeps walk order.
+        // was read, a time before it no longer shows a file was written before it, so a file
+        // that passed on its times is let through only where the change journal alone shows its
+        // contents and name unchanged since the journal was read
+        // (CachedFileAge.ReleaseAfterClockStep), and every other is kept, counted in an arm of
+        // its own (WithholdingSplit.ClockSetBackCount). The step writes a close record into the
+        // volume's change journal for each file its times passed, and changes no file's contents,
+        // times or attributes. Records
+        // that did not read keep every one of them, and the report says so
+        // (AgeCheckJournal.RecordsNotRead). The files already
+        // kept for their times keep their own arms, and the list is rebuilt from the candidates
+        // so it keeps walk order.
         if (survivors.Count > 0 && CachedFileAge.ClockWentBack(_clock, wallAtStart))
         {
+            var step = CachedFileAge.ReleaseAfterClockStep(
+                _fileTimes, InstallerFolderForTheJournal, paths, judged, journalAtClock, cancellationToken);
+            if (!step.RecordsRead) withheldBy.Journal = AgeCheckJournal.RecordsNotRead;
+
             withheld.RemoveRange(firstHeldHere, withheld.Count - firstHeldHere);
-            withheld.AddRange(candidates);
-            withheldBy.ClockSetBack(survivors.Count);
             survivors.Clear();
+            var heldForTheClock = 0;
+            for (var i = 0; i < candidates.Count; i++)
+            {
+                if (step.Released[i])
+                {
+                    survivors.Add(candidates[i]);
+                    continue;
+                }
+
+                withheld.Add(candidates[i]);
+                if (judged.Verdicts[i] == CachedFileAgeVerdict.BeforeTheClock) heldForTheClock++;
+            }
+
+            withheldBy.ClockSetBack(heldForTheClock);
         }
 
         candidates.Clear();

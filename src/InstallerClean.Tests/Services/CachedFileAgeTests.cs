@@ -627,6 +627,274 @@ public class CachedFileAgeTests
         Assert.True(Changes(5_100, (4_900, RenameNewName), (4_900, RenameNewName), (5_100, RenameNewName | Close)));
     }
 
+    // ---- After the clock went back: the journal alone ----
+
+    /// <summary>Every record written since Windows last started; the reading's next number is 5,000.</summary>
+    private static bool Unchanged(long closeUsn, params (long Usn, uint Reason)[] records) =>
+        CachedFileAge.UnchangedSinceTheReading(
+            records.Select(r => new ChangeJournalRecord(r.Usn, r.Reason, WrittenSinceStart: true)).ToList(),
+            ReadingAtTheClock.NextUsn, closeUsn);
+
+    [Fact]
+    public void A_close_record_alone_after_the_reading_shows_the_file_unchanged()
+    {
+        Assert.True(Unchanged(5_100, (4_900, BasicInfoChange | Close), (5_100, Close)));
+        Assert.True(Unchanged(5_100, (5_100, Close)));
+    }
+
+    [Fact]
+    public void Records_after_the_reading_carrying_only_attribute_and_time_changes_show_the_file_unchanged()
+    {
+        Assert.True(Unchanged(5_200, (4_900, Close), (5_100, BasicInfoChange), (5_200, BasicInfoChange | Close)));
+    }
+
+    [Fact]
+    public void A_change_gathered_before_the_reading_and_carried_after_it_holds_the_file()
+    {
+        // A writer held the file open across the reading: the write it made before is carried by
+        // the close record written after, though it brings nothing new.
+        Assert.False(Unchanged(5_100, (4_900, DataExtend), (5_100, DataExtend | Close)));
+        Assert.False(Unchanged(5_200, (4_900, DataOverwrite), (5_200, DataOverwrite | BasicInfoChange | Close)));
+    }
+
+    [Fact]
+    public void A_file_put_back_with_a_handle_open_across_the_reading_is_held()
+    {
+        // The rename recorded before the reading is carried by the close after it. The steady-clock
+        // check lets this one through on its times; after the clock went back the journal alone
+        // cannot tell the rename from one made after the reading.
+        Assert.False(Unchanged(5_100, (4_900, RenameNewName), (5_100, RenameNewName | Close)));
+    }
+
+    [Fact]
+    public void Every_contents_or_name_reason_after_the_reading_holds_the_file()
+    {
+        foreach (var reason in new uint[] { 0x1, 0x2, 0x4, 0x100, 0x200, 0x1000, 0x2000, 0x10000, 0x100000 })
+            Assert.False(Unchanged(5_100, (5_100, reason | Close)), $"reason 0x{reason:x}");
+    }
+
+    [Fact]
+    public void A_contents_reason_before_the_reading_alone_does_not_hold_the_file()
+    {
+        Assert.True(Unchanged(5_100, (4_900, DataExtend | Close), (5_100, Close)));
+    }
+
+    [Fact]
+    public void A_record_after_the_last_is_not_asked()
+    {
+        Assert.True(Unchanged(5_100, (5_100, Close), (5_200, DataExtend)));
+    }
+
+    [Fact]
+    public void A_last_record_not_in_the_list_holds_the_file()
+    {
+        Assert.False(Unchanged(5_200, (5_100, Close)));
+        Assert.False(Unchanged(5_100));
+    }
+
+    [Fact]
+    public void A_record_at_the_close_record_s_number_without_the_close_holds_the_file()
+    {
+        Assert.False(Unchanged(5_100, (5_100, BasicInfoChange)));
+        Assert.True(Unchanged(5_100, (5_100, BasicInfoChange | Close)));
+    }
+
+    [Fact]
+    public void A_last_record_below_the_reading_holds_the_file()
+    {
+        Assert.False(Unchanged(4_900, (4_900, Close)));
+    }
+
+    [Fact]
+    public void Records_out_of_order_hold_the_file()
+    {
+        Assert.False(Unchanged(5_100, (5_100, Close), (4_900, Close)));
+        Assert.False(Unchanged(5_100, (5_100, Close), (5_100, Close)));
+    }
+
+    [Fact]
+    public void A_record_written_before_Windows_last_started_changes_nothing_after_the_clock_went_back()
+    {
+        // The check reads no time, so where a record falls against Windows' start does not move it.
+        var records = new List<ChangeJournalRecord>
+        {
+            new(4_900, DataOverwrite, WrittenSinceStart: false),
+            new(5_100, Close, WrittenSinceStart: false),
+        };
+        Assert.True(CachedFileAge.UnchangedSinceTheReading(records, ReadingAtTheClock.NextUsn, 5_100));
+        records[1] = records[1] with { Reason = DataOverwrite | Close };
+        Assert.False(CachedFileAge.UnchangedSinceTheReading(records, ReadingAtTheClock.NextUsn, 5_100));
+    }
+
+    private const string Old = @"C:\Windows\Installer\old.msi";
+    private const string Busy = @"C:\Windows\Installer\busy.msi";
+    private const string Late = @"C:\Windows\Installer\late.msi";
+    private const string Folder = @"C:\Windows\Installer";
+
+    /// <summary>
+    /// A reader for <see cref="CachedFileAge.ReleaseAfterClockStep"/> alone: each file's close record and
+    /// the journal's records are scripted, and nothing else is answered.
+    /// </summary>
+    private sealed class StepReader : IFileTimesReader
+    {
+        public Dictionary<string, long?> CloseRecords { get; } = new();
+        public Dictionary<ulong, IReadOnlyList<ChangeJournalRecord>>? Records { get; set; } = new();
+        public List<string> ClosedAsked { get; } = new();
+        public List<IReadOnlyList<ulong>> RecordsAsked { get; } = new();
+
+        public FileTimesRead ReadOutcome(string path, out FileTimes times) => throw new NotSupportedException();
+        public ChangeJournalReading? ReadJournal(string path) => throw new NotSupportedException();
+
+        public IReadOnlyDictionary<ulong, IReadOnlyList<ChangeJournalRecord>>? ReadRecords(
+            string path, ChangeJournalReading reading, IReadOnlyCollection<ulong> fileReferences,
+            CancellationToken cancellationToken)
+        {
+            RecordsAsked.Add(fileReferences.ToList());
+            return Records;
+        }
+
+        public long? WriteCloseRecord(string path, FileJournalPosition expected)
+        {
+            ClosedAsked.Add(path);
+            return CloseRecords[path];
+        }
+
+        public void Script(ulong file, params (long Usn, uint Reason)[] records) =>
+            Records![file] = records.Select(r => new ChangeJournalRecord(r.Usn, r.Reason, WrittenSinceStart: true)).ToList();
+    }
+
+    private static FileTimes WithPlace(ulong file, long usn, ulong journal = JournalAtTheClock) =>
+        new(TwoDaysBefore, TwoDaysBefore, TwoDaysBefore, new FileJournalPosition(journal, usn, file));
+
+    private static AgeCheckJudgements Judged(params (CachedFileAgeVerdict Verdict, FileTimes Times)[] files) =>
+        new(files.Select(f => f.Verdict).ToList(),
+            files.Select(_ => false).ToList(),
+            files.Select(_ => false).ToList(),
+            AgeCheckJournal.Read,
+            files.Select(f => f.Times).ToList());
+
+    private static ClockStepRelease Step(StepReader reader, string[] paths, AgeCheckJudgements judged,
+        ChangeJournalReading? reading = null) =>
+        CachedFileAge.ReleaseAfterClockStep(reader, Folder, paths, judged, reading ?? ReadingAtTheClock, CancellationToken.None);
+
+    [Fact]
+    public void After_the_clock_went_back_an_idle_file_is_released_on_its_close_record_and_a_busy_one_is_held()
+    {
+        var reader = new StepReader();
+        reader.CloseRecords[Old] = 5_100;
+        reader.CloseRecords[Busy] = 5_110;
+        reader.Script(1, (4_000, Close), (5_100, Close));
+        reader.Script(2, (4_500, DataExtend), (5_110, DataExtend | Close));
+
+        var step = Step(reader, new[] { Old, Busy }, Judged(
+            (CachedFileAgeVerdict.BeforeTheClock, WithPlace(1, 4_000)),
+            (CachedFileAgeVerdict.BeforeTheClock, WithPlace(2, 4_500))));
+
+        Assert.Equal(new[] { true, false }, step.Released);
+        Assert.True(step.RecordsRead);
+        Assert.Equal(new[] { Old, Busy }, reader.ClosedAsked);
+        Assert.Equal(new[] { 1UL, 2UL }, Assert.Single(reader.RecordsAsked));
+    }
+
+    [Fact]
+    public void After_the_clock_went_back_a_file_with_a_record_after_the_reading_is_given_a_close_record_too()
+    {
+        // Each is judged as the file at its path now, up to the close record written for it.
+        var reader = new StepReader();
+        reader.CloseRecords[Old] = 5_150;
+        reader.CloseRecords[Late] = 5_160;
+        reader.Script(1, (4_000, Close), (5_100, BasicInfoChange | Close), (5_150, Close));
+        reader.Script(2, (4_000, Close), (5_100, BasicInfoChange | Close), (5_120, DataOverwrite), (5_160, DataOverwrite | Close));
+
+        var step = Step(reader, new[] { Old, Late }, Judged(
+            (CachedFileAgeVerdict.BeforeTheClock, WithPlace(1, 5_100)),
+            (CachedFileAgeVerdict.BeforeTheClock, WithPlace(2, 5_100))));
+
+        Assert.Equal(new[] { true, false }, step.Released);
+        Assert.Equal(new[] { Old, Late }, reader.ClosedAsked);
+    }
+
+    [Fact]
+    public void After_the_clock_went_back_a_file_its_times_kept_is_never_released_and_given_no_close_record()
+    {
+        var reader = new StepReader();
+
+        var step = Step(reader, new[] { Late }, Judged((CachedFileAgeVerdict.NotBeforeTheClock, WithPlace(1, 4_000))));
+
+        Assert.Equal(new[] { false }, step.Released);
+        Assert.Empty(reader.ClosedAsked);
+        Assert.Empty(reader.RecordsAsked);
+    }
+
+    [Fact]
+    public void After_the_clock_went_back_a_file_with_no_place_or_a_place_in_another_journal_is_held()
+    {
+        var reader = new StepReader();
+        reader.Script(1, (5_100, Close));
+
+        var step = Step(reader, new[] { Old, Busy }, Judged(
+            (CachedFileAgeVerdict.BeforeTheClock, AllAt(TwoDaysBefore)),
+            (CachedFileAgeVerdict.BeforeTheClock, WithPlace(1, 4_000, journal: JournalAtTheClock + 1))));
+
+        Assert.Equal(new[] { false, false }, step.Released);
+        Assert.Empty(reader.ClosedAsked);
+    }
+
+    [Fact]
+    public void After_the_clock_went_back_a_file_whose_close_record_was_not_written_is_held()
+    {
+        var reader = new StepReader();
+        reader.CloseRecords[Old] = null;
+        reader.CloseRecords[Busy] = 5_100;
+        reader.Script(2, (5_100, Close));
+
+        var step = Step(reader, new[] { Old, Busy }, Judged(
+            (CachedFileAgeVerdict.BeforeTheClock, WithPlace(1, 4_000)),
+            (CachedFileAgeVerdict.BeforeTheClock, WithPlace(2, 4_000))));
+
+        Assert.Equal(new[] { false, true }, step.Released);
+        Assert.Equal(new[] { 2UL }, Assert.Single(reader.RecordsAsked));
+    }
+
+    [Fact]
+    public void After_the_clock_went_back_records_that_do_not_read_hold_every_file()
+    {
+        var reader = new StepReader { Records = null };
+        reader.CloseRecords[Old] = 5_100;
+
+        var step = Step(reader, new[] { Old }, Judged((CachedFileAgeVerdict.BeforeTheClock, WithPlace(1, 4_000))));
+
+        Assert.Equal(new[] { false }, step.Released);
+        Assert.False(step.RecordsRead);
+    }
+
+    [Fact]
+    public void After_the_clock_went_back_with_no_journal_read_every_file_is_held_and_nothing_written()
+    {
+        var reader = new StepReader();
+
+        var step = CachedFileAge.ReleaseAfterClockStep(
+            reader, Folder, new[] { Old }, Judged((CachedFileAgeVerdict.BeforeTheClock, WithPlace(1, 4_000))), null, CancellationToken.None);
+
+        Assert.Equal(new[] { false }, step.Released);
+        Assert.Empty(reader.ClosedAsked);
+        Assert.Empty(reader.RecordsAsked);
+    }
+
+    [Fact]
+    public void After_the_clock_went_back_a_close_record_missing_from_the_records_holds_the_file()
+    {
+        // The close record was written under another reference: the file at the path is not the one
+        // whose times were read.
+        var reader = new StepReader();
+        reader.CloseRecords[Old] = 5_100;
+        reader.Script(1, (4_000, Close));
+
+        var step = Step(reader, new[] { Old }, Judged((CachedFileAgeVerdict.BeforeTheClock, WithPlace(1, 4_000))));
+
+        Assert.Equal(new[] { false }, step.Released);
+    }
+
     // ---- The records the reader reads ----
 
     private static byte[] RecordV2(

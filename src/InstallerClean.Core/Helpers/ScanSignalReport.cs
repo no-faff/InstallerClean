@@ -12,8 +12,9 @@ namespace InstallerClean.Helpers;
 /// what to do there: Re-scan or running the command again, or restarting Windows where a
 /// restart clears the signal. And the line in
 /// the same place where the system clock went back while the scan read the files' times
-/// (<see cref="WithholdingSplit.ClockSetBackCount"/>), which never meets a signal's line:
-/// where a signal was set, no file's times are read.
+/// and the scan held back files from the walk for it, those the change journal did not
+/// show unchanged (<see cref="WithholdingSplit.ClockSetBackCount"/>), which never meets a
+/// signal's line: where a signal was set, no file's times are read.
 ///
 /// It lives in Core for the reason <see cref="HeldBackReport"/> does, and both forms come
 /// from one grouping so the two hosts cannot come to say different things about one scan.

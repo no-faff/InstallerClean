@@ -757,6 +757,29 @@ internal static class Kernel32
         out uint lpBytesReturned,
         IntPtr lpOverlapped);
 
+    /// <summary>
+    /// FSCTL_WRITE_USN_CLOSE_RECORD: writes a close record for the file behind the handle into its
+    /// volume's change journal now, and writes back the record's number, a long. Microsoft's page
+    /// for the call: "The close record will contain any current USN reasons for this file as
+    /// well." It answers on a handle opened with <see cref="FILE_READ_ATTRIBUTES"/> alone, writes out
+    /// first any of the file's changes still held in memory, and changes none of the file's times or
+    /// attributes.
+    /// </summary>
+    public const uint FSCTL_WRITE_USN_CLOSE_RECORD = 0x000900EF;
+
+    /// <summary>The form of DeviceIoControl for <see cref="FSCTL_WRITE_USN_CLOSE_RECORD"/>.</summary>
+    [DllImport(Library, EntryPoint = "DeviceIoControl", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool WriteUsnCloseRecord(
+        SafeFileHandle hDevice,
+        uint dwIoControlCode,
+        IntPtr lpInBuffer,
+        uint nInBufferSize,
+        out long lpOutBuffer,
+        uint nOutBufferSize,
+        out uint lpBytesReturned,
+        IntPtr lpOverlapped);
+
     /// <summary>The form of DeviceIoControl for <see cref="FSCTL_READ_FILE_USN_DATA"/>.</summary>
     [DllImport(Library, EntryPoint = "DeviceIoControl", ExactSpelling = true, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

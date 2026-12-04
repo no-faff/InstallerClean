@@ -158,7 +158,9 @@ public enum AgeCheckJournal
 
     /// <summary>
     /// The journal was read before the clock, and the records of the files whose last record
-    /// came after that reading did not read. Every such file was kept.
+    /// came after that reading did not read, or, where the clock went back, the records read
+    /// after the close records were written for the files the times passed did not read
+    /// (<see cref="CachedFileAge.ReleaseAfterClockStep"/>). Every such file was kept.
     /// </summary>
     RecordsNotRead,
 }
@@ -212,6 +214,21 @@ public interface IFileTimesReader
     IReadOnlyDictionary<ulong, IReadOnlyList<ChangeJournalRecord>>? ReadRecords(
         string path, ChangeJournalReading reading, IReadOnlyCollection<ulong> fileReferences,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Writes a close record into the change journal for the file <paramref name="path"/> names,
+    /// opened as <see cref="ReadOutcome"/> opens it, and returns the record's number, or null where
+    /// the file does not open, its handle reports another journal or another file reference than
+    /// <paramref name="expected"/>, or the call fails or writes back a number not above the file's
+    /// last record.
+    ///
+    /// THE RECORD CARRIES EVERY REASON NTFS HAS GATHERED FOR THE FILE since its first open, whichever
+    /// handle made the change, and NTFS starts gathering again from none after it, as at a last
+    /// close (<see cref="ChangeJournalRecord"/>). Windows first writes out any of the file's changes
+    /// still held in memory, a write through a mapped view among them, which records them in the
+    /// journal before the close record. The file's contents, times and attributes are not changed.
+    /// </summary>
+    long? WriteCloseRecord(string path, FileJournalPosition expected);
 }
 
 /// <summary>
@@ -252,6 +269,8 @@ public interface IFileTimesReader
 /// before the reading. A record below that number lets nothing through on its own: the times
 /// decide, and the clock after them (<see cref="ClockWentBack(TimeProvider, WallClockReading)"/>),
 /// because a file kept open from before the reading can be changed again without a new record.
+/// Where the clock went back, a file the times passed is let through only on the journal alone
+/// (<see cref="ReleaseAfterClockStep"/>).
 ///
 /// EVERYTHING BUT A POSITIVE ANSWER KEEPS THE FILE, written as the one case that
 /// lets it through: a time that could not be read, a volume that is not local NTFS,
@@ -364,7 +383,8 @@ public static class CachedFileAge
     /// <see cref="Judge(FileTimesRead, FileTimes, DateTimeOffset)"/> reads it as before the
     /// clock. So the scan and the check made just before a Move or Delete take
     /// <paramref name="atStart"/> before their clock, ask this once they have read the last
-    /// file's times, and hold every file that passed where it answers true.
+    /// file's times, and where it answers true hold every file that passed but those the change
+    /// journal alone shows unchanged since it was read (<see cref="ReleaseAfterClockStep"/>).
     /// </summary>
     public static bool ClockWentBack(TimeProvider clock, WallClockReading atStart) =>
         ClockWentBack(clock, atStart, ReadWallClock(clock));
@@ -615,7 +635,108 @@ public static class CachedFileAge
                     times.Journal!.Value.Usn) == JournalChangeAfterTheReading.WithNoEarlierRecord;
         }
 
-        return new AgeCheckJudgements(verdicts, byTheJournal, withNoEarlierRecord, journal);
+        return new AgeCheckJudgements(
+            verdicts, byTheJournal, withNoEarlierRecord, journal, reads.Select(read => read.Times).ToList());
+    }
+
+    /// <summary>
+    /// Which of the files <see cref="JudgeEach"/> found before the clock the change journal alone shows
+    /// unchanged in their contents and name since <paramref name="journalAtClock"/> was read, for the
+    /// scan and the check made just before a Move or Delete to ask once
+    /// <see cref="ClockWentBack(TimeProvider, WallClockReading)"/> has answered true, when the times no
+    /// longer show it. <paramref name="paths"/> and <paramref name="judged"/> are those
+    /// <see cref="JudgeEach"/> was given and returned.
+    ///
+    /// IN THREE STEPS, AND NO STEP READS A CLOCK OR A FILE'S TIME. Each file before the clock whose
+    /// times carried its place in the journal read has a close record written for it now, by the file
+    /// at its path being the one whose times were read (<see cref="IFileTimesReader.WriteCloseRecord"/>).
+    /// The record carries every reason NTFS has gathered for the file since its first open, a change
+    /// made by a writer that has held it open since before the reading included, so a change made since
+    /// the reading is either of a kind its open had not gathered, which wrote a record of its own, or
+    /// carried by that close record. Then the journal's records are read once for all of them
+    /// (<see cref="IFileTimesReader.ReadRecords"/>). Then each is released where none of its records from
+    /// the reading to its close record carries a change to its contents or name
+    /// (<see cref="UnchangedSinceTheReading"/>).
+    ///
+    /// THE CLOSE RECORDS ARE WRITES TO THE VOLUME'S CHANGE JOURNAL, one for each file the times passed.
+    /// Before writing one, Windows writes out any of the file's changes still held in memory, which
+    /// records them in the journal too. No file's contents, times or attributes change.
+    ///
+    /// EVERY OTHER FILE STAYS HELD: one whose times carried no place in the journal read, or a place in
+    /// another journal; one whose close record was not written; and every file where the records did
+    /// not read, which <see cref="ClockStepRelease.RecordsRead"/> answers false for.
+    /// </summary>
+    public static ClockStepRelease ReleaseAfterClockStep(
+        IFileTimesReader reader,
+        string folder,
+        IReadOnlyList<string> paths,
+        AgeCheckJudgements judged,
+        ChangeJournalReading? journalAtClock,
+        CancellationToken cancellationToken)
+    {
+        var released = new bool[paths.Count];
+        if (journalAtClock is not { } journal) return new ClockStepRelease(released, RecordsRead: true);
+
+        var closedAt = new (ulong FileReference, long Usn)?[paths.Count];
+        var references = new List<ulong>();
+        for (var i = 0; i < paths.Count; i++)
+        {
+            if (judged.Verdicts[i] != CachedFileAgeVerdict.BeforeTheClock
+                || judged.Times[i].Journal is not { } place
+                || place.JournalId != journal.JournalId)
+                continue;
+
+            cancellationToken.ThrowIfCancellationRequested();
+            if (reader.WriteCloseRecord(paths[i], place) is not { } usn) continue;
+            closedAt[i] = (place.FileReference, usn);
+            references.Add(place.FileReference);
+        }
+
+        if (references.Count == 0) return new ClockStepRelease(released, RecordsRead: true);
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var records = reader.ReadRecords(folder, journal, references, cancellationToken);
+        if (records is null) return new ClockStepRelease(released, RecordsRead: false);
+
+        for (var i = 0; i < paths.Count; i++)
+        {
+            if (closedAt[i] is not { } close) continue;
+            released[i] = UnchangedSinceTheReading(
+                RecordsOfTheFile(records, close.FileReference), journal.NextUsn, close.Usn);
+        }
+
+        return new ClockStepRelease(released, RecordsRead: true);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="records"/>, one file's records in the order NTFS wrote them
+    /// (<see cref="IFileTimesReader.ReadRecords"/>), show its contents and name unchanged from the
+    /// journal reading whose next number was <paramref name="nextUsnAtReading"/> to the close record
+    /// written for it, numbered <paramref name="closeUsn"/>: the records are in increasing order, one
+    /// is numbered <paramref name="closeUsn"/>, at or after the reading, and carries USN_REASON_CLOSE,
+    /// and no record from the reading to it carries any flag of <see cref="ContentsOrNameReasons"/>.
+    ///
+    /// CARRIES, NOT BRINGS IN. Every reason a record carries counts, those it shares with the record
+    /// before it included, so a change gathered by an open that began before the reading holds the
+    /// file. Nothing here reads <see cref="ChangeJournalRecord.WrittenSinceStart"/>, which is worked out
+    /// from the system clock.
+    /// </summary>
+    public static bool UnchangedSinceTheReading(
+        IReadOnlyList<ChangeJournalRecord> records,
+        long nextUsnAtReading,
+        long closeUsn)
+    {
+        var sawClose = false;
+        for (var i = 0; i < records.Count; i++)
+        {
+            var record = records[i];
+            if (i > 0 && records[i - 1].Usn >= record.Usn) return false;
+            if (record.Usn < nextUsnAtReading || record.Usn > closeUsn) continue;
+            if ((record.Reason & ContentsOrNameReasons) != 0) return false;
+            if (record.Usn == closeUsn) sawClose = (record.Reason & Interop.Native.Kernel32.USN_REASON_CLOSE) != 0;
+        }
+
+        return sawClose;
     }
 
     /// <summary>
@@ -657,11 +778,29 @@ public static class CachedFileAge
 /// no creation of it (<see cref="JournalChangeAfterTheReading.WithNoEarlierRecord"/>).
 /// </param>
 /// <param name="Journal">What the age check had of the change journal.</param>
+/// <param name="Times">
+/// What the reader answered for each file's times and place in the journal, read where its outcome was
+/// <see cref="FileTimesRead.Read"/>, for <see cref="CachedFileAge.ReleaseAfterClockStep"/>.
+/// </param>
 public sealed record AgeCheckJudgements(
     IReadOnlyList<CachedFileAgeVerdict> Verdicts,
     IReadOnlyList<bool> ByTheJournal,
     IReadOnlyList<bool> WithNoEarlierRecord,
-    AgeCheckJournal Journal);
+    AgeCheckJournal Journal,
+    IReadOnlyList<FileTimes> Times);
+
+/// <summary>
+/// What <see cref="CachedFileAge.ReleaseAfterClockStep"/> established, in the order of the files it was
+/// given.
+/// </summary>
+/// <param name="Released">
+/// For each file, whether the change journal alone shows its contents and name unchanged since the
+/// journal was read. Only a file the times found before the clock can be released.
+/// </param>
+/// <param name="RecordsRead">
+/// False where the journal's records were asked for and did not read, every file then staying held.
+/// </param>
+public sealed record ClockStepRelease(IReadOnlyList<bool> Released, bool RecordsRead);
 
 /// <summary>
 /// What a file's records show of a change to its contents or name after the journal reading

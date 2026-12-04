@@ -502,8 +502,9 @@
 
                 <!-- Why the scan held back every file in the folder no record names, where
                      one of Windows Installer's in-progress signals was set when it read them
-                     just after its clock, or the system clock went back while it read the
-                     files' times. A footnote under the left-alone count, which counts
+                     just after its clock, or why it held back files, where the system clock went
+                     back while it read the files' times and the change journal did not show
+                     them unchanged. A footnote under the left-alone count, which counts
                      those files, in the form of the line below. Move and Delete do not follow
                      it: they follow the read after the scan, which the warning banner speaks
                      for. The text goes through the converter so the folder's path cannot wrap
