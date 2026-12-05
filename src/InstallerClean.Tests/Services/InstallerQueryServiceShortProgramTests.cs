@@ -629,6 +629,97 @@ public class InstallerQueryServiceShortProgramTests
     }
 
     /// <summary>
+    /// <see cref="OtherPatch"/>'s record is gone from <see cref="Listed"/>'s listing and its
+    /// registration is gone too: Windows Installer answers that it holds no record of the
+    /// patch's cached file, and the registry's listing of the local system's patch keys leaves
+    /// it out. The machine's advertised key still names it, and Windows Installer answers its
+    /// State as applied and its Uninstallable with an empty value. Windows Installer will not
+    /// uninstall such a patch, so the superseded patch is offered. It is withheld where the
+    /// advertised key does not name the patch or was not read, where the patch's State does
+    /// not answer applied, and where the registry still lists a key for the patch or its
+    /// listing of the patch keys was not read.
+    /// </summary>
+    [Theory]
+    [InlineData("1", true, true, "gone", false)]
+    [InlineData("1", false, true, "gone", true)]
+    [InlineData("1", true, false, "gone", true)]
+    [InlineData("2", true, true, "gone", true)]
+    [InlineData("", true, true, "gone", true)]
+    [InlineData("1", true, true, "still listed", true)]
+    [InlineData("1", true, true, "not read", true)]
+    public async Task An_applied_patch_whose_record_and_registration_are_gone_while_its_advertised_key_names_it_cannot_be_uninstalled(
+        string state, bool advertisedNamesIt, bool advertisedRead, string registration, bool withheld)
+    {
+        var msi = Machine();
+        msi.AddPatch(Listed, OtherPatch, localPackage: "", state: state, uninstallable: "");
+        msi.PatchPropertyResult[(OtherPatch, Listed, "LocalPackage")] = UnknownPatch;
+        var own = new AccountCode(MachineAccount, Listed);
+
+        var result = await Scan(msi, Fallback(
+            listings: new() { [own] = [Superseded] },
+            advertised: new()
+            {
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Listed)] =
+                    !advertisedRead ? null : advertisedNamesIt ? [OtherPatch] : [],
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Short)] = [],
+            }) with
+            {
+                PatchKeys = registration == "not read"
+                    ? null
+                    : new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        [MachineAccount] = registration == "gone" ? [Superseded] : [Superseded, OtherPatch],
+                    },
+            });
+
+        AssertOfferedOrWithheld(Row(result), withheld);
+    }
+
+    /// <summary>
+    /// The same shape for a per-user program of the account running the scan, whose own
+    /// advertised key names <see cref="OtherPatch"/>. Where only the patch's record is gone
+    /// (its cached file still recorded), the superseded patch is offered. Where its
+    /// registration is gone too, the superseded patch is withheld: that Windows Installer
+    /// refuses to uninstall such a patch is established for a program installed for the whole
+    /// PC only.
+    /// </summary>
+    [Theory]
+    [InlineData(MsiInstallContext.UserUnmanaged, false, false)]
+    [InlineData(MsiInstallContext.UserUnmanaged, true, true)]
+    [InlineData(MsiInstallContext.UserManaged, false, false)]
+    [InlineData(MsiInstallContext.UserManaged, true, true)]
+    public async Task A_per_user_applied_patch_whose_registration_is_gone_too_is_not_answered_by_its_advertised_key(
+        MsiInstallContext context, bool registrationGone, bool withheld)
+    {
+        var msi = Machine();
+        msi.WalkInstances[Listed] = (OwnerAccount, context);
+        msi.KeyedInstances[Listed] = [(OwnerAccount, context)];
+        msi.AddPatch(Listed, OtherPatch, registrationGone ? "" : OtherPatchFile, state: "1", uninstallable: "");
+        if (registrationGone) msi.PatchPropertyResult[(OtherPatch, Listed, "LocalPackage")] = UnknownPatch;
+        var own = new AccountCode(OwnerAccount, Listed);
+        var source = context == MsiInstallContext.UserManaged
+            ? AdvertisedPatchesSource.Managed
+            : AdvertisedPatchesSource.RunningAccountHive;
+
+        var result = await Scan(msi, Fallback(
+            listings: new() { [own] = [Superseded] },
+            advertised: new()
+            {
+                [new AdvertisedListKey(source, OwnerAccount, Listed)] = [OtherPatch],
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Short)] = [],
+            },
+            runningAccount: OwnerAccount) with
+            {
+                PatchKeys = new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.OrdinalIgnoreCase)
+                {
+                    [OwnerAccount] = registrationGone ? [Superseded] : [Superseded, OtherPatch],
+                },
+            });
+
+        AssertOfferedOrWithheld(Row(result), withheld);
+    }
+
+    /// <summary>
     /// <see cref="OtherPatch"/>'s record is gone while the machine's advertised key names it,
     /// and its Uninstallable read fails rather than answering an empty value. A record that is
     /// not there answers for an empty value alone, so the superseded patch is withheld.

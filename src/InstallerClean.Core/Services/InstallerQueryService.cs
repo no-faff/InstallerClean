@@ -1165,8 +1165,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
                         && (pathReads > 1
                             || GetPatchPropertyOnce(_msi, patchCode, productCode, patchUserSid, patchContext,
                                 MsiInstallProperty.LocalPackage).PatchNotHeld);
-                    (lostPatchRecords ??= []).Add(
-                        new LostPatchRecord(patchCode, patchUserSid, patchContext, saidNoRecordEveryTime));
+                    var lostRecord = new LostPatchRecord(patchCode, patchUserSid, patchContext, saidNoRecordEveryTime);
+                    (lostPatchRecords ??= []).Add(lostRecord);
 
                     if (saidNoRecordEveryTime)
                     {
@@ -1174,9 +1174,27 @@ public sealed class InstallerQueryService : IInstallerQueryService
                             patchContext, MsiInstallProperty.Uninstallable, restarts,
                             PropertyRead.StandsWhereListedAsHeld);
                         var verdict = PatchSetAnswer(uninstallable);
+
+                        // WHERE THE PATCH'S RECORD AND ITS REGISTRATION ARE BOTH GONE, for a program
+                        // installed for the whole PC, Windows Installer still answers the patch's
+                        // State as applied, from the advertised key it lists the program's applied
+                        // patches from, and refuses to uninstall it, as it does where only the
+                        // record is gone (RecordGoneWhileAdvertised). So the State of a per-machine
+                        // pairing is read here as in the arm below, and an empty Uninstallable
+                        // beside an applied State is taken to that answer only once the registry
+                        // shows the registration gone (RegistrationHasGone, after the fallback).
+                        // A per-user pairing is not taken to it.
                         if (verdict is null && RegistryMayStandIn(uninstallable))
+                        {
+                            var applied = patchContext == MsiInstallContext.Machine && patchUserSid is null
+                                && AnsweredEmpty(uninstallable)
+                                && AnsweredApplied(GetPatchProperty(_msi, patchCode, productCode, patchUserSid,
+                                    patchContext, MsiInstallProperty.State, restarts,
+                                    PropertyRead.StandsWhereListedAsHeld));
                             unansweredPatchSets.Add(new UnansweredPairing(
-                                productCode, context, patchCode, patchUserSid, patchContext, Applied: false));
+                                productCode, context, patchCode, patchUserSid, patchContext,
+                                Applied: applied, Lost: applied ? lostRecord : null));
+                        }
                         else
                             FoldVerdict(apiPatchSets, productCode, verdict ?? ProductPatchSet.Unestablished);
                     }
@@ -1326,8 +1344,10 @@ public sealed class InstallerQueryService : IInstallerQueryService
         // No property is read here.
         foreach (var pairing in unansweredPatchSets)
         {
+            var applied = pairing.Applied
+                && (pairing.Lost is not { } lost || RegistrationHasGone(lost, fallback));
             if (RegistryShowsNotRemovable(fallback, pairing.ProductCode, pairing.Context,
-                    pairing.PatchCode, pairing.PatchSid, pairing.PatchContext, pairing.Applied))
+                    pairing.PatchCode, pairing.PatchSid, pairing.PatchContext, applied))
                 continue;
 
             FoldVerdict(apiPatchSets, pairing.ProductCode, ProductPatchSet.Unestablished);
@@ -5137,7 +5157,9 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// the patch was not applied with Windows Installer 3.0, and a repair of the program
     /// treats the program's superseded patches as it does where the applied patch's
     /// <c>Uninstallable</c> is zero. Its answer to State still reads applied, from the
-    /// advertised key. A listing that was not read, an advertised list that was not read, or
+    /// advertised key. For a program installed for the whole PC the same holds where the
+    /// patch's registration, which records its cached file, is gone too: Windows Installer
+    /// then answers that it holds no record of that file and still answers State as applied. A listing that was not read, an advertised list that was not read, or
     /// a source that is not established answers false.
     /// </summary>
     internal static bool RecordGoneWhileAdvertised(
@@ -5194,7 +5216,9 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// answer in the product loop, kept until the registry fallback has read the record
     /// that can answer for it (<see cref="RegistryShowsNotRemovable"/>).
     /// <paramref name="Applied"/> is whether Windows Installer answered the pairing's State
-    /// as applied.
+    /// as applied. <paramref name="Lost"/> is the patch's lost cached-file record where
+    /// Windows Installer answered no record of it, and the answer stands only where the
+    /// registry shows that registration gone (<see cref="RegistrationHasGone"/>).
     /// </summary>
     private readonly record struct UnansweredPairing(
         string ProductCode,
@@ -5202,7 +5226,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
         string PatchCode,
         string? PatchSid,
         MsiInstallContext PatchContext,
-        bool Applied);
+        bool Applied,
+        LostPatchRecord? Lost = null);
 
     /// <summary>
     /// The patch codes the product key under <paramref name="account"/>, a
