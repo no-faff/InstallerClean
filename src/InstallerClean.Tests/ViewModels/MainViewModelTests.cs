@@ -2221,6 +2221,7 @@ public class MainViewModelTests : IDisposable
 
         await RunBatch(vm, deleting);
         vm.Dispose();
+        await ReportWorkSettled(vm);
 
         // The card goes up and the window takes it away unseen, so it carries no box,
         // and nothing is written, sent or left waiting to go.
@@ -3955,6 +3956,17 @@ public class MainViewModelTests : IDisposable
         return settings;
     }
 
+    /// <summary>
+    /// The report's send and saves once they have finished. Closing the window waits for
+    /// them no longer than <see cref="CompletionViewModel.ExitWaitBound"/> and lets them
+    /// run on, so they can still be running when <see cref="MainViewModel.Dispose"/>
+    /// returns. A test reading what was sent or saved waits here first, so that a slow
+    /// thread pool neither fails a check that something was sent nor passes a check that
+    /// nothing was before the send had its turn.
+    /// </summary>
+    private static Task ReportWorkSettled(MainViewModel vm) =>
+        vm.Completion.ReportWork.WaitAsync(TimeSpan.FromSeconds(30));
+
     /// <summary>The scan finds nothing, the report is written, and the region is <paramref name="region"/>.</summary>
     private MainViewModel FirstRunAllClear(string? region = "GB", IAppUpdater? appUpdater = null)
     {
@@ -4126,6 +4138,7 @@ public class MainViewModelTests : IDisposable
             case "Window": break;
         }
         vm.Dispose();
+        await ReportWorkSettled(vm);
 
         await _resultLogService.Received(1).SendAsync("{\"schemaVersion\":5}", Arg.Any<CancellationToken>());
         Assert.False(vm.Completion.OffersReport);
@@ -4144,6 +4157,7 @@ public class MainViewModelTests : IDisposable
         vm.Completion.SendsReport = false;
         vm.Completion.DismissCommand.Execute(null);
         vm.Dispose();
+        await ReportWorkSettled(vm);
 
         await _resultLogService.DidNotReceive().SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
         // The mark is set all the same: this was the PC's first run.
@@ -4190,6 +4204,7 @@ public class MainViewModelTests : IDisposable
         vm.Completion.SendsReport = endsTicked;
         vm.Completion.DismissCommand.Execute(null);
         vm.Dispose();
+        await ReportWorkSettled(vm);
 
         await _resultLogService.Received(sends).SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
@@ -4205,6 +4220,7 @@ public class MainViewModelTests : IDisposable
 
         vm.Completion.DismissCommand.Execute(null);
         vm.Dispose();
+        await ReportWorkSettled(vm);
 
         await _resultLogService.Received(1).SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
         var settings = AppliedInOrder(saves);
@@ -4240,6 +4256,7 @@ public class MainViewModelTests : IDisposable
 
         vm.Completion.DismissCommand.Execute(null);
         vm.Dispose();
+        await ReportWorkSettled(vm);
         await _resultLogService.DidNotReceive().SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
@@ -4268,6 +4285,7 @@ public class MainViewModelTests : IDisposable
         write.SetResult(true);
         await scan;
         vm.Dispose();
+        await ReportWorkSettled(vm);
 
         await _resultLogService.Received(1).SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
@@ -4308,6 +4326,7 @@ public class MainViewModelTests : IDisposable
         Assert.True(vm.HandleEscape());
         Assert.False(vm.Completion.IsComplete);
         vm.Dispose();
+        await ReportWorkSettled(vm);
         await _resultLogService.Received(1).SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
