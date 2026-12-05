@@ -555,40 +555,23 @@ public class RegistryFallbackCachedPackageTests
     }
 
     /// <summary>
-    /// Builds a throwaway stand-in for <c>UserData</c> under HKCU holding one account's
-    /// subtree, and a throwaway folder for the cached files, runs the body, and removes
-    /// both whatever happens. The shared parent key is removed only when it is left
-    /// empty, so a concurrent run cannot delete another one's key out from under it.
+    /// Builds a throwaway stand-in for <c>UserData</c> under HKCU, a
+    /// <see cref="ScratchRegistryKey"/> holding one account's subtree, and a throwaway
+    /// folder for the cached files, runs the body, and removes both whatever happens.
     /// </summary>
     private static void WithSubtree(Action<Fixture> body)
     {
-        var keyPath = $@"Software\InstallerCleanTests\{Guid.NewGuid():N}";
         var folder = TestTemp.NewFolder("ictest-");
         try
         {
-            using var userData = Registry.CurrentUser.CreateSubKey(keyPath, writable: true);
-            Assert.NotNull(userData);
-            using var account = userData.CreateSubKey(Sid, writable: true);
+            using var scratch = new ScratchRegistryKey();
+            using var account = scratch.Key.CreateSubKey(Sid, writable: true);
             Assert.NotNull(account);
-            body(new Fixture(userData, account, new TempFiles(folder)));
+            body(new Fixture(scratch.Key, account, new TempFiles(folder)));
         }
         catch (Exception) when (TestTemp.KeepOnFailure(folder)) { }
         finally
         {
-            try { Registry.CurrentUser.DeleteSubKeyTree(keyPath, throwOnMissingSubKey: false); }
-            catch (Exception) { /* the test's verdict must not turn on the tidy-up */ }
-
-            try
-            {
-                using var parent = Registry.CurrentUser.OpenSubKey(@"Software\InstallerCleanTests");
-                if (parent is not null && parent.SubKeyCount == 0 && parent.ValueCount == 0)
-                {
-                    parent.Dispose();
-                    Registry.CurrentUser.DeleteSubKey(@"Software\InstallerCleanTests", throwOnMissingSubKey: false);
-                }
-            }
-            catch (Exception) { /* as above */ }
-
             TestTemp.Delete(folder);
         }
     }

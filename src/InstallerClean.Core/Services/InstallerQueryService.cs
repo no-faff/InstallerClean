@@ -4556,6 +4556,26 @@ public sealed class InstallerQueryService : IInstallerQueryService
     private static FallbackRead ReadRegistryFallback(
         Dictionary<string, RegisteredPackage> claimed,
         string? runningAccount,
+        CancellationToken ct) =>
+        ReadRegistryFallback(claimed, runningAccount,
+            () => Microsoft.Win32.RegistryKey.OpenBaseKey(
+                Microsoft.Win32.RegistryHive.LocalMachine, Microsoft.Win32.RegistryView.Registry64),
+            () => Microsoft.Win32.RegistryKey.OpenBaseKey(
+                Microsoft.Win32.RegistryHive.Users, Microsoft.Win32.RegistryView.Registry64),
+            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData", ct);
+
+    /// <summary>
+    /// The registry fallback, reading from the roots <paramref name="openMachine"/> and
+    /// <paramref name="openUsers"/> open, in place of the machine's and the users' 64-bit
+    /// views, and from the key at <paramref name="userDataPath"/> under the first in place of
+    /// <c>UserData</c>. Every key under that one is read, whatever its name.
+    /// </summary>
+    internal static FallbackRead ReadRegistryFallback(
+        Dictionary<string, RegisteredPackage> claimed,
+        string? runningAccount,
+        Func<Microsoft.Win32.RegistryKey> openMachine,
+        Func<Microsoft.Win32.RegistryKey> openUsers,
+        string userDataPath,
         CancellationToken ct)
     {
         var failures = 0;
@@ -4596,11 +4616,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
 
         try
         {
-            using var hklm = Microsoft.Win32.RegistryKey.OpenBaseKey(
-                Microsoft.Win32.RegistryHive.LocalMachine,
-                Microsoft.Win32.RegistryView.Registry64);
-            using var udKey = hklm.OpenSubKeyEarned(
-                @"SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData");
+            using var hklm = openMachine();
+            using var udKey = hklm.OpenSubKeyEarned(userDataPath);
             if (udKey is not null)
             {
                 foreach (var sidName in RegistryNames.SubKeysOf(udKey, ct))
@@ -4664,9 +4681,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
                                     : paths;
                 }
 
-                using var users = Microsoft.Win32.RegistryKey.OpenBaseKey(
-                    Microsoft.Win32.RegistryHive.Users,
-                    Microsoft.Win32.RegistryView.Registry64);
+                using var users = openUsers();
                 ReadEveryAdvertisedPatchList(hklm, users, runningAccount, productEntries, advertisedPatches,
                     failureLog, ct);
             }

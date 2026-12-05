@@ -567,34 +567,12 @@ public class ProductPatchSetTests
     }
 
     /// <summary>
-    /// Creates a throwaway HKCU key to stand in for a SID subtree's Products key,
-    /// runs the body against it, and removes it whatever happens. Same shape and same
-    /// reasoning as <see cref="LocalPackageValueTypeTests"/>'s own helper.
+    /// Runs the body against a throwaway HKCU key, a <see cref="ScratchRegistryKey"/>
+    /// standing in for a SID subtree's Products key, removed whatever happens.
     /// </summary>
     private static void WithProductsKey(Action<RegistryKey> body)
     {
-        var path = $@"Software\InstallerCleanTests\{Guid.NewGuid():N}";
-        try
-        {
-            using var key = Registry.CurrentUser.CreateSubKey(path, writable: true);
-            Assert.NotNull(key);
-            body(key);
-        }
-        finally
-        {
-            try { Registry.CurrentUser.DeleteSubKeyTree(path, throwOnMissingSubKey: false); }
-            catch (Exception) { /* the test's verdict must not turn on the tidy-up */ }
-
-            try
-            {
-                using var parent = Registry.CurrentUser.OpenSubKey(@"Software\InstallerCleanTests");
-                if (parent is not null && parent.SubKeyCount == 0 && parent.ValueCount == 0)
-                {
-                    parent.Dispose();
-                    Registry.CurrentUser.DeleteSubKey(@"Software\InstallerCleanTests", throwOnMissingSubKey: false);
-                }
-            }
-            catch (Exception) { /* as above */ }
-        }
+        using var scratch = new ScratchRegistryKey();
+        body(scratch.Key);
     }
 }

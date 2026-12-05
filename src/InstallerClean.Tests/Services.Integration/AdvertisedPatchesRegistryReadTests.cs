@@ -2,6 +2,7 @@ using InstallerClean.Interop;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using InstallerClean.Services;
+using InstallerClean.Tests.Helpers;
 using Microsoft.Win32;
 
 namespace InstallerClean.Tests.Services.Integration;
@@ -319,28 +320,7 @@ public class AdvertisedPatchesRegistryReadTests
 
     private static void WithProducts(Action<RegistryKey> body)
     {
-        var keyPath = $@"Software\InstallerCleanTests\{Guid.NewGuid():N}";
-        try
-        {
-            using var products = Registry.CurrentUser.CreateSubKey(keyPath, writable: true);
-            Assert.NotNull(products);
-            body(products);
-        }
-        finally
-        {
-            try { Registry.CurrentUser.DeleteSubKeyTree(keyPath, throwOnMissingSubKey: false); }
-            catch (Exception) { /* the test's verdict must not turn on the tidy-up */ }
-
-            try
-            {
-                using var parent = Registry.CurrentUser.OpenSubKey(@"Software\InstallerCleanTests");
-                if (parent is not null && parent.SubKeyCount == 0 && parent.ValueCount == 0)
-                {
-                    parent.Dispose();
-                    Registry.CurrentUser.DeleteSubKey(@"Software\InstallerCleanTests", throwOnMissingSubKey: false);
-                }
-            }
-            catch (Exception) { /* as above */ }
-        }
+        using var scratch = new ScratchRegistryKey();
+        body(scratch.Key);
     }
 }

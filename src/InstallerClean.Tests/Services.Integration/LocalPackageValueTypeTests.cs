@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using InstallerClean.Helpers;
 using InstallerClean.Services;
+using InstallerClean.Tests.Helpers;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 
@@ -34,8 +35,6 @@ namespace InstallerClean.Tests.Services.Integration;
 /// </summary>
 public class LocalPackageValueTypeTests
 {
-    private static string TestKeyPath => $@"Software\InstallerCleanTests\{Guid.NewGuid():N}";
-
     /// <summary>Every name the fallback reads, one row each.</summary>
     public static TheoryData<string> ValueNames() =>
         new(InstallerQueryService.CachedPackageValueNames);
@@ -185,35 +184,12 @@ public class LocalPackageValueTypeTests
     }
 
     /// <summary>
-    /// Creates a throwaway HKCU key, runs the body against it, and deletes the key
-    /// and its parent whatever happens. The parent is removed only when this test
-    /// run created it and left it empty, so a concurrent run cannot delete another
-    /// one's key out from under it.
+    /// Runs the body against a throwaway HKCU key, a <see cref="ScratchRegistryKey"/>,
+    /// removed whatever happens.
     /// </summary>
     private static void WithTestKey(Action<RegistryKey> body)
     {
-        var path = TestKeyPath;
-        try
-        {
-            using var key = Registry.CurrentUser.CreateSubKey(path, writable: true);
-            Assert.NotNull(key);
-            body(key);
-        }
-        finally
-        {
-            try { Registry.CurrentUser.DeleteSubKeyTree(path, throwOnMissingSubKey: false); }
-            catch (Exception) { /* the test's verdict must not turn on the tidy-up */ }
-
-            try
-            {
-                using var parent = Registry.CurrentUser.OpenSubKey(@"Software\InstallerCleanTests");
-                if (parent is not null && parent.SubKeyCount == 0 && parent.ValueCount == 0)
-                {
-                    parent.Dispose();
-                    Registry.CurrentUser.DeleteSubKey(@"Software\InstallerCleanTests", throwOnMissingSubKey: false);
-                }
-            }
-            catch (Exception) { /* as above */ }
-        }
+        using var scratch = new ScratchRegistryKey();
+        body(scratch.Key);
     }
 }

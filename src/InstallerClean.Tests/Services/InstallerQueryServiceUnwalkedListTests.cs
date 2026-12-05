@@ -30,7 +30,14 @@ namespace InstallerClean.Tests.Services;
 /// patch's file as the file of a patch it holds applied; where it lists no installation of
 /// it, the program's key
 /// under UserData is one no listed installation accounts for, and the scan holds the file
-/// back on that key alone.
+/// back on that key alone, as it does where Windows will not answer about the program by code.
+///
+/// THE SAME MACHINE IS BUILT A SECOND WAY, with the unwalked list under a key of
+/// <c>UserData</c> whose name is not an account. The scan walks one at a time only the
+/// accounts <see cref="RegistryProductLists.AccountsOf"/> gives, which leaves such a key out.
+/// The walk across every account is built to meet that list where it meets an account's, and
+/// once more to meet it nowhere, so that every walk ends cleanly and only the registry names
+/// the program. In each the program under that key is kept the same way.
 /// </summary>
 public class InstallerQueryServiceUnwalkedListTests
 {
@@ -42,6 +49,10 @@ public class InstallerQueryServiceUnwalkedListTests
     private const string MachineAccount = "S-1-5-18";
     private const string WalkedAccount = "S-1-5-21-1-2-3-1001";
     private const string UnwalkedAccount = "S-1-5-21-1-2-3-1002";
+
+    // A key under UserData whose name is not an account (InstallerQueryService.IsAccount), so
+    // the scan's walk one account at a time leaves it out by the rule it uses on a real PC.
+    private const string NotAnAccount = "S-1-5-21-1-2-3-1003.bak";
 
     private const string BeforeFile = @"C:\Windows\Installer\unwalked-list-before.msi";
     private const string WalkedFile = @"C:\Windows\Installer\unwalked-list-walked.msi";
@@ -107,12 +118,114 @@ public class InstallerQueryServiceUnwalkedListTests
     }
 
     [Fact]
-    public async Task The_same_machine_with_no_such_program_offers_the_patch_file()
+    public async Task A_program_Windows_will_not_answer_about_by_code_holds_its_patch_file_back_on_its_key()
+    {
+        var msi = Machine();
+        msi.KeyedRowResult[(Missed, 0)] = MsiError.BadConfiguration;
+
+        var result = await Scan(msi, Fallback());
+
+        Assert.Equal(1, result.Census.StoppedProductLists);
+        Assert.Equal(1, result.Census.UnansweredProductCount);
+        Assert.Equal(0, result.Census.RecoveredProductCount);
+        Assert.DoesNotContain(result.Installations!, i => string.Equals(i.ProductCode, Missed, StringComparison.OrdinalIgnoreCase));
+        var row = PatchRow(result);
+        Assert.False(row.IsRemovable);
+        Assert.True(row.RemovableWithheld);
+        Assert.True(row.WithheldOnUnlistedKey);
+        Assert.False(row.WithheldScanWide);
+    }
+
+    // ---- The same, with the unwalked list under a key whose name is not an account ----
+
+    [Fact]
+    public void A_key_whose_name_is_not_an_account_is_left_out_of_the_walk_one_account_at_a_time()
+    {
+        // The fixture only means what it says if the scan's own rule leaves the key out.
+        Assert.Equal([WalkedAccount],
+            RegistryProductLists.AccountsOf([MachineAccount, NotAnAccount, WalkedAccount], []));
+        Assert.DoesNotContain(Missed, Walk(Machine(unwalked: NotAnAccount), "S-1-1-0", MsiInstallContext.All),
+            StringComparer.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task A_program_under_a_key_whose_name_is_not_an_account_holds_its_patch_file_back_on_its_key()
+    {
+        var msi = Machine(unwalked: NotAnAccount);
+        msi.KeyedRowResult[(Missed, 0)] = MsiError.NoMoreItems;
+
+        var result = await Scan(msi, Fallback(unwalked: NotAnAccount), NotAnAccount);
+
+        Assert.Equal(1, result.Census.StoppedProductLists);
+        Assert.Equal(0, result.Census.RecoveredProductCount);
+        Assert.DoesNotContain(result.Installations!, i => string.Equals(i.ProductCode, Missed, StringComparison.OrdinalIgnoreCase));
+        var row = PatchRow(result);
+        Assert.False(row.IsRemovable);
+        Assert.True(row.RemovableWithheld);
+        Assert.True(row.WithheldOnUnlistedKey);
+        Assert.False(row.WithheldScanWide);
+    }
+
+    [Fact]
+    public async Task A_program_under_a_key_whose_name_is_not_an_account_that_Windows_will_not_answer_about_holds_its_patch_file_back_on_its_key()
+    {
+        var msi = Machine(unwalked: NotAnAccount);
+        msi.KeyedRowResult[(Missed, 0)] = MsiError.BadConfiguration;
+
+        var result = await Scan(msi, Fallback(unwalked: NotAnAccount), NotAnAccount);
+
+        Assert.Equal(1, result.Census.StoppedProductLists);
+        Assert.Equal(1, result.Census.UnansweredProductCount);
+        Assert.Equal(0, result.Census.RecoveredProductCount);
+        Assert.DoesNotContain(result.Installations!, i => string.Equals(i.ProductCode, Missed, StringComparison.OrdinalIgnoreCase));
+        var row = PatchRow(result);
+        Assert.False(row.IsRemovable);
+        Assert.True(row.RemovableWithheld);
+        Assert.True(row.WithheldOnUnlistedKey);
+        Assert.False(row.WithheldScanWide);
+    }
+
+    [Fact]
+    public async Task A_program_under_a_key_whose_name_is_not_an_account_that_no_walk_meets_holds_its_patch_file_back_on_its_key()
+    {
+        // Every walk ends cleanly, and only the registry names the program.
+        var msi = Machine(unwalked: NotAnAccount, walkMeetsIt: false);
+        msi.KeyedRowResult[(Missed, 0)] = MsiError.NoMoreItems;
+
+        var result = await Scan(msi, Fallback(unwalked: NotAnAccount), NotAnAccount);
+
+        Assert.Equal(0, result.Census.StoppedProductLists);
+        Assert.Equal(0, result.Census.RecoveredProductCount);
+        Assert.DoesNotContain(result.Installations!, i => string.Equals(i.ProductCode, Missed, StringComparison.OrdinalIgnoreCase));
+        var row = PatchRow(result);
+        Assert.False(row.IsRemovable);
+        Assert.True(row.RemovableWithheld);
+        Assert.True(row.WithheldOnUnlistedKey);
+        Assert.False(row.WithheldScanWide);
+    }
+
+    [Fact]
+    public async Task The_same_machine_where_no_walk_meets_the_key_and_no_such_program_offers_the_patch_file()
+    {
+        // Control for the test above.
+        var msi = Machine(withMissed: false, NotAnAccount, walkMeetsIt: false);
+
+        var result = await Scan(msi, Fallback(withMissed: false, NotAnAccount), NotAnAccount);
+
+        var row = PatchRow(result);
+        Assert.True(row.IsRemovable);
+        Assert.False(row.RemovableWithheld);
+    }
+
+    [Theory]
+    [InlineData(UnwalkedAccount)]
+    [InlineData(NotAnAccount)]
+    public async Task The_same_machine_with_no_such_program_offers_the_patch_file(string unwalked)
     {
         // Control: nothing names the program anywhere, and the listed program's patch is offered.
-        var msi = Machine(withMissed: false);
+        var msi = Machine(withMissed: false, unwalked);
 
-        var result = await Scan(msi, Fallback(withMissed: false));
+        var result = await Scan(msi, Fallback(withMissed: false, unwalked), unwalked);
 
         var row = PatchRow(result);
         Assert.True(row.IsRemovable);
@@ -121,19 +234,32 @@ public class InstallerQueryServiceUnwalkedListTests
 
     // ---- The machine and the fallback ----
 
-    private static FakeMsiApi Machine(bool withMissed = true)
+    /// <summary>
+    /// The machine as Windows walks it. Where <paramref name="walkMeetsIt"/> is false, the
+    /// walks never meet the unwalked list and the walked account's list holds only its
+    /// program, so every walk ends cleanly; the program under the unwalked key is then named
+    /// only by the registry fallback.
+    /// </summary>
+    private static FakeMsiApi Machine(bool withMissed = true, string unwalked = UnwalkedAccount,
+        bool walkMeetsIt = true)
     {
-        var unwalked = withMissed
+        var unwalkedNames = withMissed
             ? new List<string> { TooLong, Packed(Missed) }
             : new List<string> { TooLong };
         var msi = new FakeMsiApi
         {
-            ProductLists =
-            [
-                new FakeProductList(MsiInstallContext.Machine, null, [Packed(Before)]),
-                new FakeProductList(MsiInstallContext.UserUnmanaged, UnwalkedAccount, unwalked),
-                new FakeProductList(MsiInstallContext.UserUnmanaged, WalkedAccount, [Packed(Walked), TooLong]),
-            ],
+            ProductLists = walkMeetsIt
+                ?
+                [
+                    new FakeProductList(MsiInstallContext.Machine, null, [Packed(Before)]),
+                    new FakeProductList(MsiInstallContext.UserUnmanaged, unwalked, unwalkedNames),
+                    new FakeProductList(MsiInstallContext.UserUnmanaged, WalkedAccount, [Packed(Walked), TooLong]),
+                ]
+                :
+                [
+                    new FakeProductList(MsiInstallContext.Machine, null, [Packed(Before)]),
+                    new FakeProductList(MsiInstallContext.UserUnmanaged, WalkedAccount, [Packed(Walked)]),
+                ],
         };
         msi.SetProductProperty(Before, "LocalPackage", BeforeFile);
         msi.SetProductProperty(Walked, "LocalPackage", WalkedFile);
@@ -147,10 +273,27 @@ public class InstallerQueryServiceUnwalkedListTests
         return msi;
     }
 
-    private static FakeProductLists Lists(FakeMsiApi msi)
+    /// <summary>
+    /// The lists, with the accounts walked one at a time given in place of those the lists
+    /// hold. Where the unwalked list is under <see cref="UnwalkedAccount"/>, they are given by
+    /// hand. Where it is under a key whose name is not an account, the keys under
+    /// <c>UserData</c> are given as the registry holds them, the accounts by the scan's own rule
+    /// over those keys, and that key's list by name as <see cref="RegistryProductLists"/> reads
+    /// a name that is not an account: as a list that will not read.
+    /// </summary>
+    private static FakeProductLists Lists(FakeMsiApi msi, string unwalked = UnwalkedAccount)
     {
         var lists = new FakeProductLists(msi);
-        lists.AccountsInstead[MsiInstallContext.UserUnmanaged] = [WalkedAccount];
+        if (unwalked == UnwalkedAccount)
+        {
+            lists.AccountsInstead[MsiInstallContext.UserUnmanaged] = [WalkedAccount];
+            return lists;
+        }
+
+        List<string> keys = [MachineAccount, unwalked, WalkedAccount];
+        lists.OwnersInstead[MsiInstallContext.UserUnmanaged] = keys;
+        lists.AccountsInstead[MsiInstallContext.UserUnmanaged] = [.. RegistryProductLists.AccountsOf(keys, [])];
+        lists.NamesInstead[(MsiInstallContext.UserUnmanaged, unwalked)] = null;
         return lists;
     }
 
@@ -178,7 +321,7 @@ public class InstallerQueryServiceUnwalkedListTests
     /// of the patch, and its code among the registry's.
     /// </summary>
     private static Func<Dictionary<string, RegisteredPackage>, CancellationToken, InstallerQueryService.FallbackRead>
-        Fallback(bool withMissed = true) => (_, _) =>
+        Fallback(bool withMissed = true, string unwalked = UnwalkedAccount) => (_, _) =>
     {
         var codes = new List<string> { Before, Walked };
         var entries = new List<RegistryProductEntry>
@@ -200,9 +343,9 @@ public class InstallerQueryServiceUnwalkedListTests
         if (withMissed)
         {
             codes.Add(Missed);
-            entries.Add(new RegistryProductEntry(UnwalkedAccount, Missed, [Patch]));
-            records.Add(new RegistryPackageRecord(Path.GetFullPath(MissedFile), IsPatch: false, Missed, UnwalkedAccount));
-            records.Add(new RegistryPackageRecord(Path.GetFullPath(PatchFile), IsPatch: true, Patch, UnwalkedAccount));
+            entries.Add(new RegistryProductEntry(unwalked, Missed, [Patch]));
+            records.Add(new RegistryPackageRecord(Path.GetFullPath(MissedFile), IsPatch: false, Missed, unwalked));
+            records.Add(new RegistryPackageRecord(Path.GetFullPath(PatchFile), IsPatch: true, Patch, unwalked));
             held[Missed] = [Patch];
         }
 
@@ -222,8 +365,9 @@ public class InstallerQueryServiceUnwalkedListTests
 
     private static async Task<InstallerQueryResult> Scan(
         FakeMsiApi msi,
-        Func<Dictionary<string, RegisteredPackage>, CancellationToken, InstallerQueryService.FallbackRead> fallback) =>
-        await new InstallerQueryService(msi, (claimed, ct) => fallback(claimed, ct), productLists: Lists(msi))
+        Func<Dictionary<string, RegisteredPackage>, CancellationToken, InstallerQueryService.FallbackRead> fallback,
+        string unwalked = UnwalkedAccount) =>
+        await new InstallerQueryService(msi, (claimed, ct) => fallback(claimed, ct), productLists: Lists(msi, unwalked))
             .GetRegisteredPackagesAsync();
 
     private static bool Is(RegisteredPackage package, string file) =>
