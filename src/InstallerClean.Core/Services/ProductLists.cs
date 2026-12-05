@@ -75,7 +75,8 @@ internal interface IProductLists
 /// its records under <c>Installer\UserData\&lt;account&gt;\Products</c> for a process running
 /// as any other account or while the hive is not loaded. An account's own list in its hive is
 /// read as its published list only where that hive is the one in the account's own profile folder
-/// (<see cref="HiveIsTheProfiles(bool, string?, string?, Func{string, string?})"/>).
+/// and not a temporary profile's
+/// (<see cref="HiveIsTheProfiles(bool?, bool, string?, string?, Func{string, string?})"/>).
 /// </summary>
 internal sealed class RegistryProductLists : IProductLists
 {
@@ -197,14 +198,16 @@ internal sealed class RegistryProductLists : IProductLists
         if (context != MsiInstallContext.UserUnmanaged) return null;
 
         // Read through the hive's own key, so a hive that unloads after the check reads as
-        // a list that would not read rather than as an empty one.
+        // a list that would not read rather than as an empty one. The profile is checked before
+        // and after the read, so a temporary profile marked while the list is read is caught.
         try
         {
             using var users = RegistryKey.OpenBaseKey(RegistryHive.Users, RegistryView.Registry64);
             using var hive = users.OpenSubKeyEarned(sid!);
             if (hive is null || !HiveIsTheProfiles(sid!)) return null;
             using var key = hive.OpenSubKeyEarned(UserList);
-            return key is null ? Array.Empty<string>() : RegistryNames.SubKeysOf(key, ct);
+            var names = key is null ? Array.Empty<string>() : RegistryNames.SubKeysOf(key, ct);
+            return HiveIsTheProfiles(sid!) ? names : null;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -232,7 +235,8 @@ internal sealed class RegistryProductLists : IProductLists
             using var hive = users.OpenSubKeyEarned(sid!);
             if (hive is null || !HiveIsTheProfiles(sid!)) return null;
             using var key = hive.OpenSubKeyEarned(UserList);
-            return key is null ? null : InstallerQueryService.ReadAdvertisedPatches(key, productCode, ct);
+            var advertised = key is null ? null : InstallerQueryService.ReadAdvertisedPatches(key, productCode, ct);
+            return HiveIsTheProfiles(sid!) ? advertised : null;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -258,9 +262,12 @@ internal sealed class RegistryProductLists : IProductLists
 
     /// <summary>
     /// Whether the hive loaded under <paramref name="sid"/> is the one in the account's own
-    /// profile folder (<see cref="HiveIsTheProfiles(bool, string?, string?, Func{string, string?})"/>),
+    /// profile folder (<see cref="HiveIsTheProfiles(bool?, bool, string?, string?, Func{string, string?})"/>),
     /// read from the account's <c>ProfileList</c> entries and the file <c>hivelist</c> names
-    /// for <c>\REGISTRY\USER\&lt;sid&gt;</c>. False where any of them will not read.
+    /// for <c>\REGISTRY\USER\&lt;sid&gt;</c>, and where the account has no <c>.bak</c> entry,
+    /// the <c>State</c> value of its live <c>ProfileList\&lt;sid&gt;</c> entry
+    /// (<see cref="IsTemporaryProfile"/>). False where any of them will not read or is not
+    /// there.
     /// </summary>
     private static bool HiveIsTheProfiles(string sid)
     {
@@ -268,10 +275,16 @@ internal sealed class RegistryProductLists : IProductLists
         {
             using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
             using var backup = machine.OpenSubKeyEarned(ProfileList + @"\" + sid + ".bak");
-            if (backup is null) return true;
+            if (backup is null)
+            {
+                using var live = machine.OpenSubKeyEarned(ProfileList + @"\" + sid);
+                var temporary = live is null ? null : IsTemporaryProfile(RegistryData.ValueOf(live, "State"));
+                return HiveIsTheProfiles(temporary, backupThere: false, null, null, _ => null);
+            }
 
             using var hives = machine.OpenSubKeyEarned(HiveList);
             return HiveIsTheProfiles(
+                temporary: null,
                 backupThere: true,
                 RegistryData.ValueOf(backup, "ProfileImagePath") as string,
                 hives is null ? null : RegistryData.ValueOf(hives, @"\REGISTRY\USER\" + sid) as string,
@@ -286,10 +299,18 @@ internal sealed class RegistryProductLists : IProductLists
     /// <summary>
     /// Whether a hive loaded from <paramref name="hiveFile"/>, the file <c>hivelist</c> names
     /// for an account in its device form (<c>\Device\HarddiskVolume3\Users\name\NTUSER.DAT</c>),
-    /// is the account's own: true where the account has no <c>ProfileList\&lt;sid&gt;.bak</c>
-    /// entry (<paramref name="backupThere"/>), and otherwise only where the file is in the
-    /// folder that entry's <paramref name="backupProfile"/> names, its drive turned into its
-    /// device by <paramref name="deviceOf"/>.
+    /// is the account's own. Where the account has no <c>ProfileList\&lt;sid&gt;.bak</c> entry
+    /// (<paramref name="backupThere"/>), true only where <paramref name="temporary"/>, whether
+    /// the live entry's <c>State</c> marks a temporary profile, is false: a <c>State</c> with
+    /// the bit set, or one that will not read, answers false. Where it has one, true only where
+    /// the file is in the folder that entry's <paramref name="backupProfile"/> names, its drive
+    /// turned into its device by <paramref name="deviceOf"/>, whatever <c>State</c> holds.
+    ///
+    /// THE FOLDER DECIDES WHERE THERE IS A <c>.bak</c> ENTRY. A hive loaded from the folder the
+    /// <c>.bak</c> entry names is the account's own profile's, which is the question asked here,
+    /// so a <c>State</c> bit cannot outweigh it; one loaded from anywhere else is not, whatever
+    /// the bit says. With no <c>.bak</c> entry there is no folder to compare, and the bit is the
+    /// only sign of a temporary profile.
     ///
     /// A PROFILE THAT WILL NOT LOAD LEAVES ITS ENTRY UNDER <c>&lt;sid&gt;.bak</c>. Windows then
     /// signs the account in to a temporary profile, loads that profile's hive under the same
@@ -300,10 +321,10 @@ internal sealed class RegistryProductLists : IProductLists
     /// Anything that does not read or does not resolve answers false, and the account's own
     /// list then reads as a list that would not read.
     /// </summary>
-    internal static bool HiveIsTheProfiles(bool backupThere, string? backupProfile, string? hiveFile,
-        Func<string, string?> deviceOf)
+    internal static bool HiveIsTheProfiles(bool? temporary, bool backupThere, string? backupProfile,
+        string? hiveFile, Func<string, string?> deviceOf)
     {
-        if (!backupThere) return true;
+        if (!backupThere) return temporary == false;
         if (backupProfile is null || hiveFile is null) return false;
 
         var profile = backupProfile.TrimEnd('\0').TrimEnd('\\');
@@ -317,6 +338,27 @@ internal sealed class RegistryProductLists : IProductLists
 
         return string.Equals(device.TrimEnd('\\') + profile.Substring(2), hiveFolder, StringComparison.OrdinalIgnoreCase);
     }
+
+    /// <summary>
+    /// The bit of a <c>ProfileList\&lt;sid&gt;</c> entry's <c>State</c> value that Windows sets on
+    /// the entry of a temporary profile, the profile for which <c>GetProfileType</c> answers
+    /// <c>PT_TEMPORARY</c>.
+    /// </summary>
+    internal const int TemporaryProfileState = 0x800;
+
+    /// <summary>
+    /// Whether <paramref name="state"/>, a <c>ProfileList\&lt;sid&gt;</c> entry's <c>State</c>
+    /// value as <see cref="RegistryData.ValueOf"/> reads it, has <see cref="TemporaryProfileState"/>
+    /// set; null where it is not a number, a value that is not there or would not read among
+    /// them. An account signed in to a hive under its name has a live entry with a
+    /// <c>State</c>, so a missing one leaves the profile not established.
+    /// </summary>
+    internal static bool? IsTemporaryProfile(object? state) => state switch
+    {
+        int value => (value & TemporaryProfileState) != 0,
+        long value => (value & TemporaryProfileState) != 0,
+        _ => null,
+    };
 
     // How many listings of HKEY_USERS are made before one whose readings keep disagreeing
     // is taken as a list that would not read, and the pause before each after the second.
