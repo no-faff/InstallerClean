@@ -12,9 +12,8 @@ namespace InstallerClean.Tests.Services;
 /// account for the key: every list read, no name in them that is not a code, and every code
 /// in them settled in its list's own account and context. The superseded class is withheld
 /// on every such key but one whose account's lists account for it, name at least one program,
-/// and name only per-machine programs, under the system account; only programs the account
-/// installed per user and managed, under any other; or only programs the account itself
-/// installed per user, managed or not, under the account the scan runs as. A code the
+/// and name only per-machine programs, under the system account, or only programs the account
+/// installed per user, managed or not, under any other, whichever account the scan runs as. A code the
 /// account's managed list names is that managed installation alone, wherever else it is
 /// published.
 ///
@@ -164,15 +163,18 @@ public class InstallerQueryServicePublishedListTests
     [InlineData(true, true, false)]
     [InlineData(false, true, true)]
     [InlineData(true, true, true)]
+    [InlineData(false, false, true)]
+    [InlineData(true, false, true)]
     public async Task Beside_a_key_its_accounts_own_lists_account_for_a_patch_is_offered_unless_the_per_user_program_holds_it_applied(
         bool walked, bool managed, bool scanRunsAsAnotherAccount)
     {
-        // The key of the account the scan runs as, or with the scan running as another account
-        // of an account whose program is managed (Windows answers a managed program's patches
-        // the same to every account, from its key under Installer\Managed), accounted for by
-        // the account's own lists
-        // naming a program it installed per user, unmanaged or managed, which the walk returns
-        // or which is found only by asking its code. A managed program is published in the
+        // The key of the account the scan runs as, or of another account with the scan running
+        // as a different one, accounted for by the account's own lists naming a program it
+        // installed per user, unmanaged or managed, which the walk returns or which is found
+        // only by asking its code. Windows answers a managed program's patches the same to
+        // every account, from its key under Installer\Managed, and another account's unmanaged
+        // program's from its key under UserData, which is named by its code wherever Windows
+        // answered for it. A managed program is published in the
         // account's managed list and in its own hive's list both, as Windows publishes one. The
         // per-machine program the walk returned holds patch P superseded. Where the per-user
         // program holds P applied, it is asked about P in its own account and context and keeps
@@ -249,6 +251,8 @@ public class InstallerQueryServicePublishedListTests
         AManagedProgramOfAnAccountWhoseHiveIsNotLoaded,
         ScanRunsAsTheSystemAccount, RunningAccountUnread,
         Unreachable, SystemAndUnreachable, SystemAndRunningAccountsListsAccountFor,
+        AnotherAccountsProgramNotInstalled, AnotherAccountsProgramUnanswered,
+        AnotherAccountsListsHoldANameThatIsNoCode, ScanAsTheSystemAccountListsHoldANameThatIsNoCode,
     }
 
     [Theory]
@@ -270,12 +274,16 @@ public class InstallerQueryServicePublishedListTests
     [InlineData(KeyCase.RunningAccountsBothListsNameAProgramAnsweredUnmanaged, 1, 0)]
     [InlineData(KeyCase.AnotherAccountsManagedProgramIsInBothLists, 0, 1)]
     [InlineData(KeyCase.ScanAsTheSystemAccountManagedProgramIsInBothLists, 0, 1)]
-    [InlineData(KeyCase.AnotherAccountsListsNameAManagedAndAPerUserProgram, 1, 0)]
+    [InlineData(KeyCase.AnotherAccountsListsNameAManagedAndAPerUserProgram, 0, 1)]
     [InlineData(KeyCase.RunningAccountUnreadManagedProgram, 0, 1)]
     [InlineData(KeyCase.AManagedProgramOfAnAccountWhoseHiveIsNotLoaded, 1, 0)]
-    [InlineData(KeyCase.AnotherAccountTheScanDoesNotRunAs, 1, 0)]
-    [InlineData(KeyCase.ScanRunsAsTheSystemAccount, 1, 0)]
-    [InlineData(KeyCase.RunningAccountUnread, 1, 0)]
+    [InlineData(KeyCase.AnotherAccountTheScanDoesNotRunAs, 0, 1)]
+    [InlineData(KeyCase.ScanRunsAsTheSystemAccount, 0, 1)]
+    [InlineData(KeyCase.RunningAccountUnread, 0, 1)]
+    [InlineData(KeyCase.AnotherAccountsProgramNotInstalled, 1, 0)]
+    [InlineData(KeyCase.AnotherAccountsProgramUnanswered, 2, 0)]
+    [InlineData(KeyCase.AnotherAccountsListsHoldANameThatIsNoCode, 1, 0)]
+    [InlineData(KeyCase.ScanAsTheSystemAccountListsHoldANameThatIsNoCode, 1, 0)]
     [InlineData(KeyCase.Unreachable, 2, 0)]
     [InlineData(KeyCase.SystemAndUnreachable, 1, 1)]
     [InlineData(KeyCase.SystemAndRunningAccountsListsAccountFor, 0, 2)]
@@ -300,7 +308,13 @@ public class InstallerQueryServicePublishedListTests
         // running as an account it did not read; and a managed program of an account whose hive
         // is not loaded, so its own list does not read. Two keys under an account whose
         // hive is not loaded; the first and that one together, one key each; and the first with
-        // the running account's first, one key each.
+        // the running account's first, one key each. With the scan running as another account,
+        // the account's own per-user program that Windows lists no installation of, or will not
+        // answer about, so it is not settled; and its lists holding a name that is not a code
+        // beside its program's, with the scan running as another account or as the system
+        // account. Another account's per-user program settles only where Windows answered for
+        // it by its code, which it does through the program's key under UserData, so the key
+        // with no code is not that program's.
         var msi = Machine();
         var lists = new FakeProductLists(msi);
         var keys = new Dictionary<string, int>();
@@ -335,13 +349,20 @@ public class InstallerQueryServicePublishedListTests
         }
         if (plant is KeyCase.RunningAccountsListsAccountFor or KeyCase.RunningAccountsListsHoldANameThatIsNoCode
             or KeyCase.SystemAndRunningAccountsListsAccountFor or KeyCase.AnotherAccountTheScanDoesNotRunAs
-            or KeyCase.ScanRunsAsTheSystemAccount or KeyCase.RunningAccountUnread)
+            or KeyCase.ScanRunsAsTheSystemAccount or KeyCase.RunningAccountUnread
+            or KeyCase.AnotherAccountsProgramNotInstalled or KeyCase.AnotherAccountsProgramUnanswered
+            or KeyCase.AnotherAccountsListsHoldANameThatIsNoCode or KeyCase.ScanAsTheSystemAccountListsHoldANameThatIsNoCode)
         {
             msi.KeyedInstances[Theirs] = [(Account, MsiInstallContext.UserUnmanaged)];
             lists.PublishedInstead[(MsiInstallContext.UserUnmanaged, Account)] =
-                plant == KeyCase.RunningAccountsListsHoldANameThatIsNoCode ? [Packed(Theirs), TooLong] : [Packed(Theirs)];
+                plant is KeyCase.RunningAccountsListsHoldANameThatIsNoCode or KeyCase.AnotherAccountsListsHoldANameThatIsNoCode
+                    or KeyCase.ScanAsTheSystemAccountListsHoldANameThatIsNoCode
+                    ? [Packed(Theirs), TooLong]
+                    : [Packed(Theirs)];
             keys[Account] = 1;
         }
+        if (plant == KeyCase.AnotherAccountsProgramNotInstalled) msi.NotInstalled.Add(Theirs);
+        if (plant == KeyCase.AnotherAccountsProgramUnanswered) msi.KeyedRowResult[(Theirs, 0)] = 1610;
         if (plant is KeyCase.RunningAccountsListsNameAManagedProgram or KeyCase.AManagedProgramOfAnAccountTheScanDoesNotRunAs
             or KeyCase.RunningAccountUnreadManagedProgram or KeyCase.AManagedProgramOfAnAccountWhoseHiveIsNotLoaded)
         {
@@ -384,8 +405,11 @@ public class InstallerQueryServicePublishedListTests
         {
             KeyCase.AnotherAccountTheScanDoesNotRunAs or KeyCase.AManagedProgramOfAnAccountTheScanDoesNotRunAs
                 or KeyCase.AnotherAccountsManagedProgramIsInBothLists
-                or KeyCase.AnotherAccountsListsNameAManagedAndAPerUserProgram => "S-1-5-21-100-200-300-1002",
-            KeyCase.ScanRunsAsTheSystemAccount or KeyCase.ScanAsTheSystemAccountManagedProgramIsInBothLists => LocalSystem,
+                or KeyCase.AnotherAccountsListsNameAManagedAndAPerUserProgram
+                or KeyCase.AnotherAccountsProgramNotInstalled or KeyCase.AnotherAccountsProgramUnanswered
+                or KeyCase.AnotherAccountsListsHoldANameThatIsNoCode => "S-1-5-21-100-200-300-1002",
+            KeyCase.ScanRunsAsTheSystemAccount or KeyCase.ScanAsTheSystemAccountManagedProgramIsInBothLists
+                or KeyCase.ScanAsTheSystemAccountListsHoldANameThatIsNoCode => LocalSystem,
             KeyCase.RunningAccountUnread or KeyCase.RunningAccountUnreadManagedProgram => null,
             _ => Account,
         };
@@ -401,7 +425,10 @@ public class InstallerQueryServicePublishedListTests
                 or KeyCase.SystemCodeUnanswered or KeyCase.SystemListUnread or KeyCase.SystemListsHoldANameThatIsNoCode
                 or KeyCase.SystemOwnListHoldsANameThatIsNoCode or KeyCase.RunningAccountsListsHoldANameThatIsNoCode
                 or KeyCase.RunningAccountsBothListsNameAProgramAnsweredUnmanaged
-                or KeyCase.AManagedProgramOfAnAccountWhoseHiveIsNotLoaded,
+                or KeyCase.AManagedProgramOfAnAccountWhoseHiveIsNotLoaded
+                or KeyCase.AnotherAccountsProgramNotInstalled or KeyCase.AnotherAccountsProgramUnanswered
+                or KeyCase.AnotherAccountsListsHoldANameThatIsNoCode
+                or KeyCase.ScanAsTheSystemAccountListsHoldANameThatIsNoCode,
             result.Census.RegistryProductUnaskable);
     }
 

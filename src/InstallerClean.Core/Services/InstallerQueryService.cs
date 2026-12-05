@@ -1590,24 +1590,25 @@ public sealed class InstallerQueryService : IInstallerQueryService
         // walk-derived offer, through EnumerationCensus.RegistryProductUnaskable. The second
         // withholds the walk-derived offer where its account's published lists do not account
         // for it (UnreachableKeys), and the superseded class but where they account for it in
-        // one of the three shapes below.
+        // one of the two shapes below.
         //
         // A KEY THAT ITS ACCOUNT'S LISTS ACCOUNT FOR WITHHOLDS NO SUPERSEDED PATCH WHERE EVERY
-        // NAME IN THEM IS THE CODE OF A PER-MACHINE PROGRAM, UNDER THE SYSTEM ACCOUNT; OF A
-        // PROGRAM THE ACCOUNT INSTALLED PER USER AND MANAGED, UNDER ANY OTHER ACCOUNT; OR OF A
-        // PROGRAM THE ACCOUNT INSTALLED PER USER, MANAGED OR NOT, UNDER THE ACCOUNT THIS
-        // PROCESS RUNS AS. Every program those lists publish was walked or found by code, so the
-        // program whose records the key holds, where one does, is among them and has been
-        // asked. A per-machine program, any user account's managed program, or the running account's
-        // own unmanaged program, whose key under UserData alone has a name that is not its code is still listed by Windows
-        // Installer in its own account and context, which lists its patches and answers each
-        // one's State there, a managed program's from its key under Installer\Managed as well.
-        // A patch it holds applied then keeps its cached file through its
-        // own claim (MergeClaim) where the walk returned it, and through the pass that asks
-        // every installation about each superseded patch (ConfirmRemovableAgainstEveryProduct)
-        // where it was found by code. Every other such key withholds the class: one whose lists
-        // name nothing, a program SYSTEM installed per user, or an unmanaged program of an
-        // account the process does not run as (UnreachableKeys).
+        // NAME IN THEM IS THE CODE OF A PER-MACHINE PROGRAM, UNDER THE SYSTEM ACCOUNT, OR OF A
+        // PROGRAM THE ACCOUNT INSTALLED PER USER, MANAGED OR NOT, UNDER ANY OTHER ACCOUNT.
+        // Every program those lists publish was walked or found by code in its own account and
+        // context, so each has been asked about its patches. Where the key holds a published
+        // program's records, that program is still listed by Windows Installer in its own
+        // account and context: a per-machine program, any user account's managed program (from
+        // its key under Installer\Managed), or the running account's own unmanaged program. An
+        // unmanaged program of an account the process does not run as is found only through its
+        // key under UserData by its code, so where that key is the one with no code the program
+        // never settles and the key is not accounted for. A patch an asked program holds applied
+        // keeps its cached file through its own claim (MergeClaim) where the walk returned it,
+        // and through the pass that asks every installation about each superseded patch
+        // (ConfirmRemovableAgainstEveryProduct) where it was found by code. Every other such key
+        // withholds the class: one whose lists name nothing, did not all read, or hold a name
+        // that is not a code, or name a program SYSTEM installed per user or a program that did
+        // not settle (UnreachableKeys).
         keysAccountedFor = Math.Min(keysAccountedFor, fallback.UnparseableProductKeyNames);
         var unresolvedProducts = missed.Unresolved + fallback.UnparseableProductKeyNames - keysAccountedFor;
 
@@ -6672,12 +6673,10 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// for nothing.
     ///
     /// <c>AccountedFor</c> is how many of the other keys their account's lists account for
-    /// in one of three shapes: under the system account, every code they name a per-machine
+    /// in one of two shapes: under the system account, every code they name a per-machine
     /// program's; under any other account, every code they name a program that account
-    /// installed per user and managed; under the account this process runs as
-    /// (<see cref="FallbackRead.RunningAccount"/>), every code they name a program that
-    /// account installed per user, managed or not. These are the keys that withhold no
-    /// superseded patch.
+    /// installed per user, managed or not. These are the keys that withhold no superseded
+    /// patch.
     ///
     /// LISTS THAT NAME NOTHING ACCOUNT FOR NO KEY IN ANY SHAPE. They name no program to
     /// ask, so no program was asked about its patches that could be the one whose records the
@@ -6685,21 +6684,24 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// cached-file value under the key is claimed by path whatever its name, and with every
     /// list read whole there is no published program left for the key to belong to.
     ///
-    /// ANOTHER ACCOUNT'S UNMANAGED PROGRAMS ACCOUNT FOR NO KEY HERE. Windows Installer lists
-    /// another account's per-user unmanaged program's patches from its key under
-    /// <c>UserData</c> alone (<see cref="ListingCoversTheWalk"/>), and answers that it knows no
-    /// such program where that key has a name that is not its code, so the key withholds every
-    /// superseded patch. The running account's own unmanaged program's patches are listed from
-    /// its hive's published key as well. A process running as the local system is another
-    /// account to every user's program.
-    ///
-    /// ANY USER ACCOUNT'S MANAGED PROGRAMS DO. Windows Installer lists a managed program's
-    /// patches, and answers each one's State, from its key under <c>Installer\Managed</c>, which
-    /// it reads the same whichever account asks, the local system included, so a misnamed key
-    /// under <c>UserData</c> leaves the answer as it is. The account's own list in its hive must
-    /// still read, so a key of an account whose hive is not loaded stays unaccounted for
-    /// (<see cref="ReadPublishedCodes"/>). An account's lists naming a managed program and an
-    /// unmanaged one account for the key only where the process runs as that account.
+    /// EVERY PROGRAM THE LISTS NAME WAS ASKED ABOUT ITS PATCHES, THE KEY'S OWN PROGRAM WHERE IT
+    /// HAS ONE. A user account's program settles only where Windows Installer answered for it
+    /// by its code in that account and context, through the walk or by code. A managed
+    /// program's patches, and each one's State, it answers from its key under
+    /// <c>Installer\Managed</c>, the same whichever account asks, and to a process running as
+    /// the account it lists an unmanaged program from its published key and answers for its
+    /// patches there, so either can be the key's program and is asked whatever its key under
+    /// <c>UserData</c> is named. To any other process, the local system included, it finds
+    /// another account's unmanaged program only through that program's key under
+    /// <c>UserData</c> by its code (<see cref="ListingCoversTheWalk"/>), and answers that it
+    /// knows no such program where that key has a name that is not its code, so such a program
+    /// settles only where it is not the key's, and where it is the key's it keeps the key
+    /// unaccounted for. With every list read whole and every program in them settled, every
+    /// published program the key could belong to has been asked. The account's own list in its
+    /// hive must still read, so a key of an account whose hive is not loaded stays unaccounted
+    /// for (<see cref="ReadPublishedCodes"/>). Which account the process runs as decides only
+    /// which of these is so, not whether the key is accounted for, so a process that could not
+    /// read its own account is treated the same.
     /// </summary>
     private static (int Unreachable, int AccountedFor) UnreachableKeys(PublishedCodes published,
         FallbackRead fallback,
@@ -6723,11 +6725,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
                 unreachable += keys;
             else if (rows.Count > 0 && (string.Equals(account, LocalSystemAccount, StringComparison.OrdinalIgnoreCase)
                          ? rows.All(row => row.Context == MsiInstallContext.Machine)
-                         : rows.All(row => row.Context == MsiInstallContext.UserManaged
-                               && string.Equals(row.UserSid, account, StringComparison.OrdinalIgnoreCase))
-                           || (string.Equals(account, fallback.RunningAccount, StringComparison.OrdinalIgnoreCase)
-                               && rows.All(row => (row.Context is MsiInstallContext.UserUnmanaged or MsiInstallContext.UserManaged)
-                                   && string.Equals(row.UserSid, account, StringComparison.OrdinalIgnoreCase)))))
+                         : rows.All(row => (row.Context is MsiInstallContext.UserUnmanaged or MsiInstallContext.UserManaged)
+                               && string.Equals(row.UserSid, account, StringComparison.OrdinalIgnoreCase))))
                 accountedFor += keys;
         }
         return (unreachable, accountedFor);

@@ -782,10 +782,8 @@ public sealed record AppInfo(
 /// <param name="UnparseableKeyAccountedForCount">
 /// The part of <see cref="UnparseableProductKeyCount"/> whose account's published lists all read
 /// and name at least one program and, every one settled, only programs installed for the whole
-/// machine, under the system account; only programs that account installed per user and
-/// managed, under any other; or only programs that account installed for itself, managed or not, under the account
-/// the scan runs as
-/// (<see cref="EnumerationCensus.UnparseableKeysAccountedFor"/>). These hold nothing back. It
+/// machine, under the system account, or only programs that account installed for itself,
+/// managed or not, under any other (<see cref="EnumerationCensus.UnparseableKeysAccountedFor"/>). These hold nothing back. It
 /// is at most <see cref="UnparseableProductKeyCount"/> less
 /// <see cref="UnparseableProductKeyUnreachableCount"/>.
 /// </param>
