@@ -61,7 +61,7 @@ namespace InstallerClean.Services;
 /// IT COMPOSES THINGS THAT ALREADY EXIST. The reading of each file, package or
 /// patch, is the reader's. The asking is
 /// <see cref="InstallerQueryService.ResolveProductInstances"/>,
-/// <see cref="InstallerQueryService.EnumeratePatchHoldersAcrossAllProducts"/>,
+/// <see cref="InstallerQueryService.EnumeratePatchHoldersAcrossAllProducts(IMsiApi, WalkRestarts, CancellationToken, InstallerQueryService.PatchListsOneAtATime?)"/>,
 /// <see cref="InstallerQueryService.ReadProductProperty"/>,
 /// <see cref="InstallerQueryService.GetPatchProperty"/> and
 /// <see cref="InstallerQueryService.ReadSourceListProperty"/>, shared rather than copied

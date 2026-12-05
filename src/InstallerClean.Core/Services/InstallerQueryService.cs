@@ -3139,7 +3139,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
     }
 
     /// <summary>
-    /// How many more walks <see cref="EnumeratePatchHoldersAcrossAllProducts"/> makes to
+    /// How many more walks <see cref="EnumeratePatchHoldersAcrossAllProducts(IMsiApi, WalkRestarts, CancellationToken, PatchListsOneAtATime?)"/> makes to
     /// confirm the patches a walk listed with no program.
     /// </summary>
     private const int UnnamedRowWalks = 3;
@@ -7687,11 +7687,11 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// what it leaves out is read from the registry (<see cref="UnlistedEntries"/>).
     ///
     /// <see cref="EnumerateProducts"/> and
-    /// <see cref="EnumeratePatchHoldersAcrossAllProducts"/> both pass a null
-    /// product code, so there is no product for the code to be reporting absent
-    /// and it cannot carry this meaning. The first reads it as a row that did not
-    /// read and refuses the scan on it; the second reads it as a set short by an
-    /// unknown amount.
+    /// <see cref="EnumeratePatchHoldersAcrossAllProducts(IMsiApi, WalkRestarts, CancellationToken, PatchListsOneAtATime?)"/> both pass a null
+    /// product code to their walks of a list, so there is no product for the code to be
+    /// reporting absent and it cannot carry this meaning. The first reads it as a row that did
+    /// not read and refuses the scan on it; the second reads it as a set short by an unknown
+    /// amount, and so does its walk of one installation's patches, which gives up the map.
     ///
     /// <see cref="EnumeratePatches"/> NAMES A PRODUCT AND IS STILL RIGHT TO TREAT
     /// IT AS A FAILURE. That product came out of the product enumeration moments
