@@ -843,7 +843,8 @@ public sealed class FileSystemScanService : IFileSystemScanService
             // A SUPERSEDED PATCH THAT SURVIVED EVERY WITHHOLDING IS OFFERED, and this
             // is the branch that offers it. What it rests on is not this line: by the
             // time a row arrives here carrying IsRemovable it has passed a positively
-            // read Superseded state, its own positively read Uninstallable, and the
+            // read Superseded state, its own Uninstallable read as zero or its own record
+            // read as holding none (InstallerQueryService.OwnRecordHoldsNoUninstallable), and the
             // per-product condition that asks whether anything on any product sharing
             // the patch could be uninstalled and roll back onto its file. Four later
             // passes can still take the verdict away and none can grant one.
@@ -1059,7 +1060,8 @@ public sealed class FileSystemScanService : IFileSystemScanService
         // Its rows can sit in any of the three counts above: a live claim in the
         // claimed, a verdict taken away in the withheld, and a State that read 2 or 4
         // whose Uninstallable read then failed, or a 2 whose Uninstallable came back
-        // empty, in the unjudged. So it is added to none of them.
+        // empty and whose own record was not read as holding none, in the unjudged. So
+        // it is added to none of them.
         var registeredSuperseded = stillUsed
             .Count(p => p.IsSupersededOrObsoleted && p.FileExists);
         var registeredSupersededBytes = stillUsed

@@ -226,7 +226,8 @@ namespace InstallerClean.Models;
 /// a superseded row whose removable verdict the scan took away, because it could not
 /// establish something the offer needs, is in <see cref="RegisteredWithheldCount"/>;
 /// and a patch whose State read gave 2 or 4 and whose Uninstallable read then failed,
-/// or gave 2 and whose Uninstallable came back empty, is in
+/// or gave 2 and whose Uninstallable came back empty unless its own record was read
+/// as holding no Uninstallable value, is in
 /// <see cref="RegisteredUnjudgedCount"/>. So it is added to none of them.
 /// A superseded or obsoleted row whose file has already gone is in one of the two
 /// missing counts instead, decided by <c>MissingFilesReport.Affected</c> rather than

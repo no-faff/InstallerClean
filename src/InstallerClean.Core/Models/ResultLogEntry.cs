@@ -465,7 +465,8 @@ public sealed record AppInfo(
 /// </param>
 /// <param name="UnreadablePatchStateCount">
 /// Patches whose State or Uninstallable read failed during the scan, or came back
-/// empty where the pairing's verdict turns on it, one per product-to-patch pairing.
+/// empty where the pairing's verdict turns on it and the patch's own record was not read
+/// as holding no Uninstallable value, one per product-to-patch pairing.
 /// Each such pairing keeps its file, so the count says how often a machine cannot
 /// answer the question, and never counts a file lost.
 /// </param>

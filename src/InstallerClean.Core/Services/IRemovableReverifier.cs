@@ -80,8 +80,9 @@ public enum HeldBackReason
     /// where the scan's own reading left it removable.
     ///
     /// BOTH LIMBS OF THAT SENTENCE ARE LOAD-BEARING. A patch row whose State or
-    /// Uninstallable read failed, or came back empty where the verdict turns on it, is
-    /// non-removable too, and it names no claim at all:
+    /// Uninstallable read failed, or came back empty where the verdict turns on it and
+    /// the patch's own record does not answer for it, is non-removable too, and it names
+    /// no claim at all:
     /// it is the row being there and nothing more. Such a row carries
     /// <see cref="Models.RegisteredPackage.VerdictUnreadable"/> and counts under
     /// <see cref="RecordsUnreadable"/>, so nothing reaches this cause on a read

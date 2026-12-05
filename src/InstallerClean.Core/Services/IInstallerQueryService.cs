@@ -28,7 +28,9 @@ public interface IInstallerQueryService
     /// with patch entries decorated with their state (applied,
     /// superseded, obsoleted) and an <c>IsRemovable</c> flag set only where
     /// Windows reports the patch superseded, its own <c>Uninstallable</c> reads
-    /// zero and nothing on any product sharing it could roll back onto its file
+    /// zero or its own record holds no <c>Uninstallable</c> value
+    /// (<see cref="InstallerQueryService.OwnRecordHoldsNoUninstallable"/>), and nothing on
+    /// any product sharing it could roll back onto its file
     /// (<see cref="RegisteredPackage.ProductPatchSetVerdict"/>).
     /// </summary>
     /// <remarks>

@@ -157,7 +157,8 @@ public sealed class RemovableReverifier : IRemovableReverifier
         //
         // NOT EVERY ROW HERE CARRIES A CLAIM, and telling them apart is the whole
         // of what this map is for. A patch whose State or Uninstallable read failed,
-        // or came back empty where the verdict turns on it
+        // or came back empty where the verdict turns on it and its own record was not
+        // read as holding no Uninstallable value
         // (InstallerQueryService.LeavesVerdictUnestablished), lands here having
         // established nothing either way: non-removable for want
         // of a verdict rather than on one, so its file is held as records that could

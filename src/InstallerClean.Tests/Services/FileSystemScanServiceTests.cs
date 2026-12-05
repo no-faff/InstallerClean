@@ -21,7 +21,8 @@ public class FileSystemScanServiceTests
     ///
     /// IT IS ONE OF THE TWO SUPERSEDED SHAPES. The query service also emits a
     /// superseded row carrying IsRemovable: a positively read Superseded state with a
-    /// positively read Uninstallable of zero grants the verdict, and the per-product
+    /// positively read Uninstallable of zero, or with its own record holding no
+    /// Uninstallable value, grants the verdict, and the per-product
     /// pass leaves it standing where every product sharing the patch was shown to hold
     /// nothing that could be uninstalled. See <see cref="SupersededAndOffered"/> and
     /// <see cref="SupersededAndCleared"/>.

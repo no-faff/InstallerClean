@@ -48,6 +48,13 @@ public sealed class InstallerQueryService : IInstallerQueryService
     private readonly Func<string?> _runningAccount;
 
     /// <summary>
+    /// Reads a superseded patch's own record where Windows Installer answers its
+    /// Uninstallable with an empty value (<see cref="OwnRecordHoldsNoUninstallable"/>). Null
+    /// reads nothing, and such a patch is then not removable.
+    /// </summary>
+    private readonly IRegistryReader? _registry;
+
+    /// <summary>
     /// The wait before a Windows Installer list is walked again
     /// (<see cref="WalkRestarts"/>). Null waits on the scan's own token, so a cancel ends
     /// the wait; a test hands in one that records the wait.
@@ -763,7 +770,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// <c>IMutexProbe</c>.
     /// </summary>
     public InstallerQueryService(IMsiApi msi)
-        : this(msi, ReadRegistryFallback, productLists: RegistryProductLists.Instance) { }
+        : this(msi, ReadRegistryFallback, productLists: RegistryProductLists.Instance,
+            registry: new RegistryReader()) { }
 
     /// <summary>
     /// A constructor for a graph that does not say which account the process runs as. The
@@ -771,17 +779,18 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// installation's listing stands in for its patch list (<see cref="ListingCoversTheWalk"/>).
     /// </summary>
     public InstallerQueryService(IMsiApi msi, IPackageIdentityReader identityReader)
-        : this(msi, ReadRegistryFallback, null, identityReader, RegistryProductLists.Instance) { }
+        : this(msi, ReadRegistryFallback, null, identityReader, RegistryProductLists.Instance,
+            registry: new RegistryReader()) { }
 
     /// <summary>
-    /// Production constructor for the composed graph: DI supplies the three seams. The
+    /// Production constructor for the composed graph: DI supplies the four seams. The
     /// account is read when a scan settles a stopped per-user walk and when it reads the
     /// registry fallback, and a read that throws leaves the scan naming no running account.
     /// </summary>
     public InstallerQueryService(IMsiApi msi, IPackageIdentityReader identityReader,
-        IRunningAccount runningAccount)
+        IRunningAccount runningAccount, IRegistryReader registry)
         : this(msi, (claimed, ct) => ReadRegistryFallback(claimed, SidOrNull(runningAccount), ct),
-            null, identityReader, RegistryProductLists.Instance, () => SidOrNull(runningAccount)) { }
+            null, identityReader, RegistryProductLists.Instance, () => SidOrNull(runningAccount), registry) { }
 
     /// <summary>
     /// The account <paramref name="runningAccount"/> names, or null where reading it throws.
@@ -830,10 +839,17 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// list as Windows Installer walks it for this process (<see cref="IProductLists.Names"/>).
     /// Null, or a read that answers null, is a process whose account is not known.
     /// </param>
+    /// <param name="registry">
+    /// Where a superseded patch's own record is read when Windows Installer answers its
+    /// Uninstallable with an empty value (<see cref="OwnRecordHoldsNoUninstallable"/>). Null
+    /// reads nothing, and such a patch is then not removable.
+    /// </param>
     internal InstallerQueryService(IMsiApi msi, FallbackReader readFallback,
         Action<Exception>? crashLogSink = null, IPackageIdentityReader? identityReader = null,
-        IProductLists? productLists = null, Func<string?>? runningAccount = null)
+        IProductLists? productLists = null, Func<string?>? runningAccount = null,
+        IRegistryReader? registry = null)
     {
+        _registry = registry;
         _runningAccount = runningAccount ?? (() => null);
         _msi = msi;
         _readFallback = readFallback;
@@ -909,7 +925,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
         var shortInstallations = new List<ShortInstallation>();
 
         // Patches whose State or Uninstallable read failed, or came back empty where
-        // the pairing's verdict turns on it. Decides nothing; see
+        // the pairing's verdict turns on it and the patch's own record does not answer
+        // for it (OwnRecordHoldsNoUninstallable). Decides nothing; see
         // the increment site for what it measures and why it is worth measuring.
         var unreadablePatchStates = 0;
 
@@ -1185,16 +1202,25 @@ public sealed class InstallerQueryService : IInstallerQueryService
                         MsiInstallProperty.Uninstallable, restarts, PropertyRead.StandsWhereListedAsHeld);
                     var stateStr = stateRead.Value;
 
+                    // A SUPERSEDED PATCH WHOSE UNINSTALLABLE ANSWERS EMPTY IS ANSWERED BY ITS OWN
+                    // RECORD, read here before any verdict is given
+                    // (OwnRecordHoldsNoUninstallable): a record holding no Uninstallable value
+                    // is a patch Windows Installer will not uninstall.
+                    var ownRecordHoldsNone = OwnRecordHoldsNoUninstallable(_registry, stateRead,
+                        uninstallableRead, productCode, context, patchCode, patchUserSid, patchContext, ct);
+
                     // A read that failed leaves nothing established about the
                     // registration, which no surface may describe as a claim, and nor
                     // does an empty answer where the verdict turns on it
-                    // (LeavesVerdictUnestablished). The count travels beside the flag
+                    // (LeavesVerdictUnestablished) and the patch's own record does not
+                    // answer for it. The count travels beside the flag
                     // because how often a machine cannot answer either question is a
                     // fact only the reports can establish. Neither can pass the
                     // removable verdict below, both halves of that rule needing a
                     // positive answer.
                     var verdictUnreadable = stateRead.Unreadable || uninstallableRead.Unreadable
-                        || LeavesVerdictUnestablished(stateRead.Value, uninstallableRead.Value);
+                        || (LeavesVerdictUnestablished(stateRead.Value, uninstallableRead.Value)
+                            && !ownRecordHoldsNone);
                     if (verdictUnreadable) unreadablePatchStates++;
 
                     // An unparseable State leaves patchState at 0 (not-a-patch),
@@ -1239,7 +1265,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
                     // passes and can never be made removable again by any of them.
                     MergeClaim(claimed,
                         new RegisteredPackage(claimedPath, productName, productCode, patchState,
-                            IsRemovable: IsRemovablePatch(stateStr, uninstallableRead.Value),
+                            IsRemovable: IsRemovablePatch(stateStr, uninstallableRead.Value) || ownRecordHoldsNone,
                             VerdictUnreadable: verdictUnreadable),
                         ClaimSource.InstallerApi);
                     // Recorded whatever the verdict was: the passes that follow ask
@@ -2573,15 +2599,20 @@ public sealed class InstallerQueryService : IInstallerQueryService
 
                 // An empty answer the verdict turns on did not answer either, and counts
                 // with the reads that failed rather than as a claim
-                // (LeavesVerdictUnestablished). An installation where the patch is
+                // (LeavesVerdictUnestablished), unless the patch's own record holds no
+                // Uninstallable value (OwnRecordHoldsNoUninstallable), which is a patch
+                // Windows Installer will not uninstall. An installation where the patch is
                 // applied or obsoleted claims it below, whatever its Uninstallable says.
-                if (uninstallable.Unreadable || LeavesVerdictUnestablished(state.Value, uninstallable.Value))
+                var ownRecordHoldsNone = OwnRecordHoldsNoUninstallable(_registry, state, uninstallable,
+                    productCode, context, patchCode, userSid, context, ct);
+                if (uninstallable.Unreadable
+                    || (LeavesVerdictUnestablished(state.Value, uninstallable.Value) && !ownRecordHoldsNone))
                     return (true, holds);
 
                 // This product holds the patch and has not shown it removable, which is
                 // the claim the truncated enumeration would have contributed. Same
                 // verdict, reached by asking.
-                if (!IsRemovablePatch(state.Value, uninstallable.Value))
+                if (!IsRemovablePatch(state.Value, uninstallable.Value) && !ownRecordHoldsNone)
                 {
                     int.TryParse(state.Value, out var heldState);
                     (holds ??= []).Add(new HeldByAsking(heldState, patchCode, productCode, userSid, context));
@@ -7109,7 +7140,9 @@ public sealed class InstallerQueryService : IInstallerQueryService
     ///
     /// Both directions fail safe. An unparseable State leaves the parsed value at 0
     /// (not a patch), and only a positively read "0" for Uninstallable clears the
-    /// second test, so an absent or unreadable value refuses.
+    /// second test, so an empty or unreadable answer refuses here. A superseded patch
+    /// whose Uninstallable answers empty is answered by its own record instead
+    /// (<see cref="OwnRecordHoldsNoUninstallable"/>).
     /// </summary>
     internal static bool IsRemovablePatch(string stateValue, string uninstallableValue)
     {
@@ -7131,14 +7164,79 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// it can be uninstalled, so its State alone keeps the file.
     ///
     /// WHAT TURNS ON THIS IS WHICH COUNT A KEPT FILE IS IN, NEVER WHETHER IT IS KEPT.
-    /// Neither shape can pass <see cref="IsRemovablePatch"/>, so a pairing answering
-    /// either is kept whatever this says. A product's patch set reads an empty Uninstallable,
+    /// Neither shape can pass <see cref="IsRemovablePatch"/>. Where a superseded pairing's
+    /// own record holds no Uninstallable value, that record answers for it
+    /// (<see cref="OwnRecordHoldsNoUninstallable"/>), every caller asks it beside this, and
+    /// the pairing is then neither counted here nor kept. A product's patch set reads an empty Uninstallable,
     /// whatever the State beside it, by what the registry shows of the patch's record
     /// (<see cref="RegistryShowsNotRemovable"/>), and does not come through here.
     /// </summary>
     internal static bool LeavesVerdictUnestablished(string stateValue, string uninstallableValue) =>
         stateValue.Length == 0
         || (int.TryParse(stateValue, out var patchState) && patchState == 2 && uninstallableValue.Length == 0);
+
+    /// <summary>
+    /// Whether a pairing of a patch and a product that Windows Installer answers as
+    /// superseded, with an empty Uninstallable, is one Windows Installer will not uninstall
+    /// because the pairing's own record holds no <c>Uninstallable</c> value.
+    ///
+    /// WINDOWS INSTALLER REFUSES TO UNINSTALL A PATCH WHOSE RECORD HOLDS NO UNINSTALLABLE
+    /// VALUE, in the words it uses for a zero, and answers an empty value for it. The record
+    /// is <c>UserData\{account}\Products\{product}\Patches\{patch}</c> in HKLM, the account
+    /// being the local system's for a per-machine pairing and the user's own for a per-user
+    /// one (<see cref="RegistryValueIsTheSource"/>), and it is the record Windows Installer
+    /// answers the pairing's State and Uninstallable from.
+    ///
+    /// TRUE ONLY WHERE BOTH SOURCES ANSWER, AND ABOUT ONE RECORD: Windows Installer's State
+    /// reads 2 and its Uninstallable read gave a present, empty answer, the installation and
+    /// the pairing are in one context, the record's <c>State</c> is a <c>REG_DWORD</c> of 2,
+    /// and the record's key then lists its values with that <c>State</c> among them and none
+    /// named <c>Uninstallable</c>. A record that does not show the patch superseded is not the
+    /// one Windows Installer answered from, or is being rewritten, and answers nothing. An
+    /// Uninstallable value of any type or content, a key that is not there or will not read,
+    /// and a null <paramref name="registry"/> answer false, and the pairing is then not
+    /// removable.
+    ///
+    /// Read before the verdict is given, so no verdict is granted and later taken away. The
+    /// registry fallback reads the same record later in the scan, and a listing that reads it
+    /// otherwise marks the product as holding a patch that can be uninstalled, which holds
+    /// the superseded patch.
+    /// </summary>
+    internal static bool OwnRecordHoldsNoUninstallable(
+        IRegistryReader? registry,
+        PropertyRead state,
+        PropertyRead uninstallable,
+        string productCode,
+        MsiInstallContext installationContext,
+        string patchCode,
+        string? patchSid,
+        MsiInstallContext patchContext,
+        CancellationToken ct)
+    {
+        if (registry is null
+            || state.Unreadable || !int.TryParse(state.Value, out var patchState) || patchState != 2
+            || !AnsweredEmpty(uninstallable) || uninstallable.NotRegistered
+            || installationContext != patchContext
+            || !RegistryValueIsTheSource(patchSid, patchContext)
+            || UserDataAccount(patchSid, patchContext) is not { } account
+            || PackRegistryCode(productCode) is not { } packedProduct
+            || PackRegistryCode(patchCode) is not { } packedPatch)
+            return false;
+
+        var recordPath =
+            $@"SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\{account}\Products\{packedProduct}\Patches\{packedPatch}";
+
+        if (registry.LocalMachineDwordValue(recordPath, "State") is not { State: RegistryDwordState.Read, Value: 2 })
+            return false;
+
+        var record = registry.LocalMachineValues(recordPath, ct);
+
+        return record.Presence == RegistryKeyPresence.Present
+            && record.Values is { } values
+            && values.Any(value => value.Kind == Microsoft.Win32.RegistryValueKind.DWord
+                && string.Equals(value.Name, "State", StringComparison.OrdinalIgnoreCase))
+            && !values.Any(value => string.Equals(value.Name, "Uninstallable", StringComparison.OrdinalIgnoreCase));
+    }
 
     /// <summary>
     /// The benign returns of a property read, through <c>MsiGetProductInfoEx</c>,

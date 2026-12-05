@@ -6,7 +6,8 @@ namespace InstallerClean.Models;
 ///
 /// NEARLY EVERY ROW IS KEPT, AND ONE NARROW SHAPE LEAVES FOR THE OFFER. A row is
 /// offered only where Windows positively reported the patch SUPERSEDED, its own
-/// <c>Uninstallable</c> positively read zero, <see cref="ProductPatchSetVerdict"/>
+/// <c>Uninstallable</c> positively read zero or its own record holds no
+/// <c>Uninstallable</c> value, <see cref="ProductPatchSetVerdict"/>
 /// came back clean across every product sharing the patch, no program the patch is for
 /// that does not hold it keeps the file (<see cref="KeptForLackingProgram"/>), the file
 /// is on disk and the containment guard passed it. Everything else on this record is kept, and
@@ -31,7 +32,8 @@ namespace InstallerClean.Models;
 /// RemovableWithheld and VerdictUnreadable are both live and neither is machinery
 /// kept against a class coming back. VerdictUnreadable means a patch's State or
 /// Uninstallable read failed, or came back empty where the pairing's verdict turns on
-/// it, so nothing was established about that registration either way.
+/// it and the patch's own record does not answer for it, so nothing was established
+/// about that registration either way.
 /// RemovableWithheld means a removable verdict was taken away, which is a thing that
 /// happens on any scan that withholds one. Nothing may put a row carrying either flag
 /// under a sentence that names a claim, because there is no claim to name.
@@ -43,8 +45,8 @@ namespace InstallerClean.Models;
 ///
 /// SEPARATE FROM <paramref name="IsRemovable"/> BECAUSE THAT FLAG CONFLATES THREE
 /// FACTS AND THIS IS ONLY ONE OF THEM. A row is removable where the state read
-/// SUPERSEDED, its own <c>Uninstallable</c> positively read zero, AND this verdict is
-/// clean. So a clean verdict cannot be recovered from the flag: an OBSOLETED row on
+/// SUPERSEDED, its own <c>Uninstallable</c> positively read zero or its own record
+/// holds no <c>Uninstallable</c> value, AND this verdict is clean. So a clean verdict cannot be recovered from the flag: an OBSOLETED row on
 /// entirely clean products is not removable, because the rule gates on superseded, and
 /// is then indistinguishable from a superseded row that failed this very condition.
 /// Those two need opposite treatment where a missing file is being judged, which is

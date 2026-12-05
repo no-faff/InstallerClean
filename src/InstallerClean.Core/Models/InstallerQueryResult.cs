@@ -178,7 +178,8 @@ public record InstallerQueryResult(
 /// <param name="UnreadablePatchStates">
 /// Patch claims whose <c>State</c> or <c>Uninstallable</c> read failed, or came back
 /// empty where the pairing's verdict turns on it (an empty State, or an empty
-/// Uninstallable beside a superseded State), one per (patch, product) pairing asked.
+/// Uninstallable beside a superseded State whose own record was not read as holding no
+/// Uninstallable value), one per (patch, product) pairing asked.
 /// No file turns on it, a registration whose read did not answer being kept; the
 /// number says how often a machine cannot answer a plain question about its own
 /// installer records at all.
