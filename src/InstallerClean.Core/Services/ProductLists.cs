@@ -21,6 +21,14 @@ internal interface IProductLists
     IReadOnlyList<string>? Accounts(MsiInstallContext context, CancellationToken ct);
 
     /// <summary>
+    /// The names of the keys under <c>Installer\Managed</c> for per user managed, or under
+    /// <c>Installer\UserData</c> for per user unmanaged, every name whether or not it is an
+    /// account, in the order Windows gives them: empty where the key is not there, null where it
+    /// would not read.
+    /// </summary>
+    IReadOnlyList<string>? Owners(MsiInstallContext context, CancellationToken ct);
+
+    /// <summary>
     /// The key names in the list the walk of <paramref name="context"/> for
     /// <paramref name="sid"/> reads in a process running as <paramref name="runningAccount"/>,
     /// in the order Windows gives them: empty where the list is not there, null where it would
@@ -94,6 +102,13 @@ internal sealed class RegistryProductLists : IProductLists
         var loaded = LoadedHives(RecordsWatchFactory.LoadedHiveNames, RegistryNames.Pause(ct));
         return loaded is null ? null : AccountsOf(names, loaded);
     }
+
+    public IReadOnlyList<string>? Owners(MsiInstallContext context, CancellationToken ct) => context switch
+    {
+        MsiInstallContext.UserManaged => Read(RegistryHive.LocalMachine, InstallerKey + @"\Managed", ct),
+        MsiInstallContext.UserUnmanaged => Read(RegistryHive.LocalMachine, InstallerKey + @"\UserData", ct),
+        _ => null,
+    };
 
     /// <summary>
     /// The accounts of <paramref name="listed"/>, the subkeys of the <c>Managed</c> or

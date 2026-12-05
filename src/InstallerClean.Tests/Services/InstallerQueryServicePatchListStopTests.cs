@@ -7,12 +7,15 @@ namespace InstallerClean.Tests.Services;
 
 /// <summary>
 /// The machine-wide patch walk where the walk of every list at once stops at a row that did not
-/// read. The patch lists are then walked one at a time: the per-machine list, then each
-/// managed and unmanaged account's. A list that stops under an account whose keys with no code
+/// read. The patch lists are then walked one at a time: the per-machine list, then the unmanaged
+/// list of each account under UserData, then each other unmanaged account's and each managed
+/// account's. A list that stops under an account whose keys with no code
 /// are all accounted for is read one installation at a time, a patch an installation's
 /// advertised key names that its own walk did not return counting as a patch with no program.
-/// Anything else gives up the map, and every row the walk of every list at once returned must be
-/// among the rows found one list at a time.
+/// Anything else gives up the map. Every key under UserData and Managed must be an account
+/// walked here, the system account's under UserData aside; a list whose place in the walk of
+/// every list at once is not known must be empty; and the rows the walk of every list at once
+/// returned must be the rows of the lists walked alone, in order, up to the first that stopped.
 /// </summary>
 public class InstallerQueryServicePatchListStopTests
 {
@@ -300,5 +303,180 @@ public class InstallerQueryServicePatchListStopTests
 
         Assert.NotNull(map);
         Assert.Equal(2, stopped);
+    }
+
+    private const string SecondMachineProgram = "{22222222-2222-2222-2222-222222222222}";
+    private const string SecondMachinePatch = "{55555555-5555-5555-5555-555555555555}";
+
+    // The per-machine list holds two programs, the first with two patches; the walk of every
+    // list stops after the per-machine rows, Account's list at its first row.
+    private static FakeMsiApi TwoMachinePrograms()
+    {
+        var msi = Machine();
+        msi.RouteAHolders.Insert(1, (SecondMachinePatch, MachineProgram));
+        msi.RouteAHolders.Insert(2, (MachinePatch, SecondMachineProgram));
+        msi.PatchCodes[MachineProgram] = [MachinePatch, SecondMachinePatch];
+        msi.PatchCodes[SecondMachineProgram] = [MachinePatch];
+        msi.RouteAListFailFrom[(AllUsers, MsiInstallContext.All)] = (3, MoreData);
+        return msi;
+    }
+
+    [Fact]
+    public void The_system_accounts_key_under_UserData_is_not_a_list_left_out()
+    {
+        var msi = Machine();
+        var lists = Lists(msi, Account);
+        lists.OwnersInstead[MsiInstallContext.UserUnmanaged] = [LocalSystem, Account];
+
+        Assert.NotNull(Walk(msi, OneAtATime(lists, Account), out _));
+    }
+
+    [Theory]
+    [InlineData(MsiInstallContext.UserUnmanaged, "Classes")]
+    [InlineData(MsiInstallContext.UserUnmanaged, Other)]
+    [InlineData(MsiInstallContext.UserManaged, LocalSystem)]
+    [InlineData(MsiInstallContext.UserManaged, Other)]
+    public void A_key_under_UserData_or_Managed_that_is_not_an_account_walked_here_gives_up_the_map(
+        MsiInstallContext context, string name)
+    {
+        var msi = Machine();
+        var lists = Lists(msi, Account);
+        lists.OwnersInstead[context] = context == MsiInstallContext.UserUnmanaged ? [Account, name] : [name];
+
+        Assert.Null(Walk(msi, OneAtATime(lists, Account), out _));
+        Assert.Empty(lists.AdvertisedAsked);
+    }
+
+    [Theory]
+    [InlineData(MsiInstallContext.UserUnmanaged)]
+    [InlineData(MsiInstallContext.UserManaged)]
+    public void Keys_under_UserData_or_Managed_that_will_not_read_give_up_the_map(MsiInstallContext context)
+    {
+        var msi = Machine();
+        var lists = Lists(msi, Account);
+        lists.OwnersInstead[context] = null;
+
+        Assert.Null(Walk(msi, OneAtATime(lists, Account), out _));
+    }
+
+    [Theory]
+    [InlineData(MsiInstallContext.UserManaged)]
+    [InlineData(MsiInstallContext.UserUnmanaged)]
+    public void An_empty_list_whose_place_is_not_known_keeps_the_map(MsiInstallContext context)
+    {
+        // Other's list is a managed one, or an unmanaged one with no key under UserData.
+        var msi = Machine();
+        var lists = Lists(msi, Account);
+        if (context == MsiInstallContext.UserManaged) lists.AccountsInstead[context] = [Other];
+        else
+        {
+            lists.AccountsInstead[context] = [Account, Other];
+            lists.OwnersInstead[context] = [Account];
+        }
+
+        Assert.NotNull(Walk(msi, OneAtATime(lists, Account), out var stopped));
+        Assert.Equal(1, stopped);
+    }
+
+    [Theory]
+    [InlineData(MsiInstallContext.UserManaged, false)]
+    [InlineData(MsiInstallContext.UserManaged, true)]
+    [InlineData(MsiInstallContext.UserUnmanaged, false)]
+    [InlineData(MsiInstallContext.UserUnmanaged, true)]
+    public void A_list_whose_place_is_not_known_with_a_row_or_a_stop_gives_up_the_map(MsiInstallContext context,
+        bool stops)
+    {
+        var msi = Machine();
+        msi.RouteAHolders.Add((AdvertisedOnly, UserProgram));
+        msi.RouteAContexts[(AdvertisedOnly, UserProgram)] = (Other, context);
+        if (stops) msi.RouteAListFailFrom[(Other, context)] = (0, MoreData);
+        var lists = Lists(msi, Account);
+        if (context == MsiInstallContext.UserManaged) lists.AccountsInstead[context] = [Other];
+        else
+        {
+            lists.AccountsInstead[context] = [Account, Other];
+            lists.OwnersInstead[context] = [Account];
+        }
+
+        Assert.Null(Walk(msi, OneAtATime(lists, Account, Other), out _));
+    }
+
+    [Fact]
+    public void A_row_fewer_in_the_walk_of_every_list_gives_up_the_map()
+    {
+        // The walk of every list stops at its first row, before the per-machine row.
+        var msi = Machine();
+        msi.RouteAListFailFrom[(AllUsers, MsiInstallContext.All)] = (0, MoreData);
+        var lists = Lists(msi, Account);
+
+        Assert.Null(Walk(msi, OneAtATime(lists, Account), out var stopped));
+        Assert.Equal(1, stopped);
+    }
+
+    [Fact]
+    public void A_row_more_in_the_walk_of_every_list_gives_up_the_map()
+    {
+        // The walk of every list returns a row past the per-machine one before it stops: a row
+        // of a list not walked here, or of a list it reached in another order.
+        var msi = Machine();
+        msi.RouteAAllListsInstead = [(MachinePatch, MachineProgram), (UserPatch, UserProgram), (UserPatch, UserProgram)];
+        msi.RouteAListFailFrom[(AllUsers, MsiInstallContext.All)] = (2, MoreData);
+        var lists = Lists(msi, Account);
+
+        Assert.Null(Walk(msi, OneAtATime(lists, Account), out _));
+    }
+
+    [Fact]
+    public void The_rows_of_lists_after_the_first_that_stops_are_not_in_the_walk_of_every_list()
+    {
+        // Account's list stops; Other's, after it, holds a row and ends. The walk of every list
+        // stops in Account's list, so Other's row is in the map and not compared.
+        var msi = Machine();
+        msi.RouteAHolders.Add((AdvertisedOnly, UserProgram));
+        msi.RouteAContexts[(AdvertisedOnly, UserProgram)] = (Other, MsiInstallContext.UserUnmanaged);
+        var lists = Lists(msi, Account, Other);
+
+        var map = Walk(msi, OneAtATime(lists, Account), out var stopped);
+
+        Assert.NotNull(map);
+        Assert.Equal(1, stopped);
+        Assert.True(Holds(map!, AdvertisedOnly, UserProgram, Other, MsiInstallContext.UserUnmanaged));
+    }
+
+    [Fact]
+    public void One_programs_patches_in_another_order_keep_the_map()
+    {
+        var msi = TwoMachinePrograms();
+        msi.RouteAAllListsInstead =
+            [(SecondMachinePatch, MachineProgram), (MachinePatch, MachineProgram), (MachinePatch, SecondMachineProgram)];
+        var lists = Lists(msi, Account);
+
+        Assert.NotNull(Walk(msi, OneAtATime(lists, Account), out _));
+    }
+
+    [Fact]
+    public void Programs_in_another_order_give_up_the_map()
+    {
+        var msi = TwoMachinePrograms();
+        msi.RouteAAllListsInstead =
+            [(MachinePatch, SecondMachineProgram), (MachinePatch, MachineProgram), (SecondMachinePatch, MachineProgram)];
+        var lists = Lists(msi, Account);
+
+        Assert.Null(Walk(msi, OneAtATime(lists, Account), out _));
+    }
+
+    [Fact]
+    public void A_row_naming_no_program_in_another_place_gives_up_the_map()
+    {
+        // The per-machine list holds a row naming no program after its program's rows; the walk
+        // of every list returns it first.
+        var msi = Machine();
+        msi.RouteAHolders.Insert(1, (AdvertisedOnly, ""));
+        msi.RouteAListFailFrom[(AllUsers, MsiInstallContext.All)] = (2, MoreData);
+        var lists = Lists(msi, Account);
+        Assert.NotNull(Walk(msi, OneAtATime(lists, Account), out _));
+
+        msi.RouteAAllListsInstead = [(AdvertisedOnly, ""), (MachinePatch, MachineProgram), (UserPatch, UserProgram)];
+        Assert.Null(Walk(msi, OneAtATime(lists, Account), out _));
     }
 }

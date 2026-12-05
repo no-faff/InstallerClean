@@ -83,6 +83,13 @@ internal sealed class FakeMsiApi : IMsiApi
     public List<(string PatchCode, string TargetProductCode)> RouteAHolders { get; } = new();
 
     /// <summary>
+    /// The rows route A's walk of every list at once returns in place of
+    /// <see cref="RouteAHolders"/>, in their order; each list walked alone still returns its
+    /// rows of <see cref="RouteAHolders"/>.
+    /// </summary>
+    public List<(string PatchCode, string TargetProductCode)>? RouteAAllListsInstead { get; set; }
+
+    /// <summary>
     /// The account and context route A reports for a (patch, target product) pair, where
     /// it is not the machine context.
     /// </summary>
@@ -446,7 +453,8 @@ internal sealed class FakeMsiApi : IMsiApi
             if (RouteAResult is { } forcedRouteA) return forcedRouteA;
             if (RouteAListFailFrom.TryGetValue((userSid, context), out var listFails) && index >= listFails.Index)
                 return listFails.Error;
-            var rows = RouteAHolders.Where(row => InRouteAList(row, userSid, context)).ToList();
+            var rows = (context == MsiInstallContext.All && RouteAAllListsInstead is { } instead ? instead : RouteAHolders)
+                .Where(row => InRouteAList(row, userSid, context)).ToList();
             if (index >= rows.Count) return NoMoreItems;
             var (heldCode, heldTarget) = rows[(int)index];
             WriteCode(patchCode, heldCode);
@@ -673,6 +681,21 @@ internal sealed class FakeProductLists(FakeMsiApi msi) : IProductLists
             ? instead
             : msi.ProductLists!.Where(l => l.Context == context && l.Sid is not null)
                 .Select(l => l.Sid!).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    /// <summary>
+    /// The key names under <c>Managed</c> or <c>UserData</c> given in place of the accounts, per
+    /// context; null for keys that will not read. With no entry, the names are the accounts,
+    /// and under <c>UserData</c> the local system's key first, as on every machine with a
+    /// per-machine program.
+    /// </summary>
+    public Dictionary<MsiInstallContext, List<string>?> OwnersInstead { get; } = new();
+
+    public IReadOnlyList<string>? Owners(MsiInstallContext context, CancellationToken ct)
+    {
+        if (OwnersInstead.TryGetValue(context, out var instead)) return instead;
+        if (Accounts(context, ct) is not { } accounts) return null;
+        return context == MsiInstallContext.UserUnmanaged ? ["S-1-5-18", .. accounts] : accounts;
+    }
 
     /// <summary>Every list read by name, with the running account it was read for, in order.</summary>
     public List<(MsiInstallContext Context, string? Sid, string? RunningAccount)> NamesAsked { get; } = new();
