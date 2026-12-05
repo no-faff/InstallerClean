@@ -11,9 +11,9 @@ namespace InstallerClean.Tests.Services;
 /// asked as any recovered program is. The walk-derived offer is withheld unless those lists
 /// account for the key: every list read, no name in them that is not a code, and every code
 /// in them settled in its list's own account and context. The superseded class is withheld
-/// on every such key but one whose account's lists account for it, name at least one program,
-/// and name only per-machine programs, under the system account, or only programs the account
-/// installed per user, managed or not, under any other, whichever account the scan runs as. A code the
+/// on every such key but one whose account's lists account for it and name nothing, or only
+/// per-machine programs, under the system account, or only programs the account installed per
+/// user, managed or not, under any other, whichever account the scan runs as. A code the
 /// account's managed list names is that managed installation alone, wherever else it is
 /// published.
 ///
@@ -504,6 +504,57 @@ public class InstallerQueryServicePublishedListTests
         Assert.Equal(1, result.Census.UnparseableKeysAccountedFor);
         Assert.Equal(0, result.UnaccountedProductCount);
         Assert.Contains(result.Packages, p => p.LocalPackagePath == Path.GetFullPath(PatchFile) && p.IsRemovable);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Beside_a_key_its_accounts_lists_account_for_a_patch_walk_that_stops_there_is_read_one_list_at_a_time(
+        bool listHoldsANameThatIsNoCode)
+    {
+        // The scan runs as another account. Windows Installer's walk of every patch list returns the
+        // per-machine program's superseded patch P, then stops at the key with no code under
+        // Account, whose own unmanaged patch list stops at its first row. Account's lists name
+        // its one program, found by code, which holds no patch. Read one installation at a time,
+        // the list gives nothing more, and P is offered. In the second case Account's list also
+        // holds a name that is not a code, so the key is not accounted for, the map is given up,
+        // and P keeps its cached file.
+        const string Patch = "{77777777-7777-7777-7777-777777777777}";
+        const string PatchFile = @"C:\Windows\Installer\published-list-stopped-patch.msp";
+        var msi = Machine();
+        msi.AddPatch(Before, Patch, PatchFile, state: "2", uninstallable: "0");
+        msi.RouteAHolders.Add((Patch, Before));
+        msi.RouteAListFailFrom[("S-1-1-0", MsiInstallContext.All)] = (1, 234);
+        msi.RouteAListFailFrom[(Account, MsiInstallContext.UserUnmanaged)] = (0, 234);
+        msi.KeyedInstances[Theirs] = [(Account, MsiInstallContext.UserUnmanaged)];
+        msi.SetProductProperty(Theirs, "LocalPackage", @"C:\Windows\Installer\published-list-theirs.msi");
+        msi.PatchSequenceFor = (_, _) => FakeMsiApi.CannotApply;
+        var lists = new FakeProductLists(msi);
+        lists.AccountsInstead[MsiInstallContext.UserManaged] = [];
+        lists.AccountsInstead[MsiInstallContext.UserUnmanaged] = [Account];
+        lists.PublishedInstead[(MsiInstallContext.UserUnmanaged, Account)] =
+            listHoldsANameThatIsNoCode ? [Packed(Theirs), TooLong] : [Packed(Theirs)];
+        lists.RecordNamesInstead[Account] = [Packed(Theirs), TooLong];
+        var sets = new Dictionary<string, ProductPatchSet>(StringComparer.OrdinalIgnoreCase)
+        {
+            [Before] = ProductPatchSet.AllNonRemovable,
+            [Theirs] = ProductPatchSet.AllNonRemovable,
+        };
+
+        var result = await new InstallerQueryService(msi,
+                (_, _) => new InstallerQueryService.FallbackRead(0, 2,
+                    RegistryProductCodes: [Before], UnparseableProductKeyNames: 1,
+                    UnparseableProductKeysByAccount: new Dictionary<string, int> { [Account] = 1 },
+                    ProductPatchSets: sets, RunningAccount: "S-1-5-21-100-200-300-1002"),
+                identityReader: new DeclaresBefore(), productLists: lists)
+            .GetRegisteredPackagesAsync();
+
+        Assert.Equal(1, result.Census.StoppedPatchLists);
+        Assert.Equal(listHoldsANameThatIsNoCode ? 0 : 1, result.Census.UnparseableKeysAccountedFor);
+        Assert.Equal(listHoldsANameThatIsNoCode ? Array.Empty<string>() : new[] { Account },
+            result.PatchListsReadByInstallation.Keys);
+        Assert.Contains(result.Packages, p => p.LocalPackagePath == Path.GetFullPath(PatchFile)
+            && p.IsRemovable == !listHoldsANameThatIsNoCode);
     }
 
     [Fact]

@@ -210,7 +210,8 @@ public class ResultLogEntryTests
         AgeCheckJournal: AgeCheckJournalLabels.Read,
         WithheldJournalCount: 0,
         WithheldJournalNoEarlierRecordCount: 0,
-        ReleasedAfterClockStepCount: 0);
+        ReleasedAfterClockStepCount: 0,
+        StoppedPatchListCount: 0);
 
     private static MachineInfo SampleMachine() => new(
         ShortNameCreation: ShortNameCreationLabels.NoVolumes,
@@ -535,6 +536,8 @@ public class ResultLogEntryTests
                 // files it let through after the clock went back.
                 "ageCheckJournal", "withheldJournalCount", "withheldJournalNoEarlierRecordCount",
                 "releasedAfterClockStepCount",
+                // The patch lists whose walk stopped at a row that did not read.
+                "stoppedPatchListCount",
             ],
             root.GetProperty("scan").EnumerateObject().Select(p => p.Name));
 
@@ -1780,7 +1783,8 @@ public class ResultLogEntryTests
              Kept("c.msp", LackingProgramKeep.SupersededThere, 300), Kept("d.msp", LackingProgramKeep.AnswerNotHad, 4000)],
             0,
             Census: new EnumerationCensus(
-                StoppedProductLists: 5, UnnamedProductListEntries: 6, StoppedListInstallations: 7, PublishedCodesAsked: 8),
+                StoppedProductLists: 5, UnnamedProductListEntries: 6, StoppedListInstallations: 7, PublishedCodesAsked: 8,
+                StoppedPatchLists: 9),
             PutBack: new InHandRecoveryResult(
                 [@"C:\Windows\Installer\x.msi", @"C:\Windows\Installer\y.msi"], LeftNameTaken: 12, LeftRefused: 15,
                 RemovedAsCopies: 1));
@@ -1797,6 +1801,7 @@ public class ResultLogEntryTests
             (5, 6, 7, 8),
             (s.StoppedProductListCount, s.UnnamedProductListEntryCount, s.StoppedListInstallationCount,
              s.PublishedCodeAskedCount));
+        Assert.Equal(9, s.StoppedPatchListCount);
     }
 
     [Theory]

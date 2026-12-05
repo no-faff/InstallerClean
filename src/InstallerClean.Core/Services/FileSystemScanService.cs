@@ -769,7 +769,7 @@ public sealed class FileSystemScanService : IFileSystemScanService
 
         (sourceRootsGivenUp, sourceWaitCount, cachedPackageCensus, ownPerUserSourceLists, unlistedKeyHolds) = WithholdCandidatesByWhatTheyDeclare(
             unclaimedByPath, withheld, withheldBy, cacheRoot, query.Installations, query.UnlistedProductKeys, cancellationToken,
-            (ex, cause) => refusalLog.Record(ex, cause), progress);
+            (ex, cause) => refusalLog.Record(ex, cause), progress, query.PatchListsReadByInstallation);
 
         // The screen reads no product key on a scan whose files were all held before its last
         // step or that had none to screen, and can stop before the last key, so this is asked of
@@ -1610,7 +1610,8 @@ public sealed class FileSystemScanService : IFileSystemScanService
         IReadOnlyList<UnlistedProductKey> unlisted,
         CancellationToken cancellationToken,
         Action<Exception, string>? recordRefusal = null,
-        IProgress<ScanProgressUpdate>? progress = null)
+        IProgress<ScanProgressUpdate>? progress = null,
+        IReadOnlyDictionary<string, int>? patchListsReadByInstallation = null)
     {
         if (_declaredProducts is null || candidates.Count == 0)
             return ([], 0, CachedPackageCensus.None, OwnPerUserSourceLists.None, UnlistedKeyHolds.None);
@@ -1640,7 +1641,8 @@ public sealed class FileSystemScanService : IFileSystemScanService
             Reached,
             wait => progress?.Report(ScanProgressUpdate.Waiting(wait)),
             cacheRoot.Proven ? cacheRoot.Resolved : null,
-            folder => InstallerCacheHelpers.IsTheInstallerFolder(folder, cacheRoot));
+            folder => InstallerCacheHelpers.IsTheInstallerFolder(folder, cacheRoot),
+            patchListsReadByInstallation);
         var outcomes = screening.Outcomes;
 
         // Read beside the verdicts only where there is one cause for each, so no cause is read

@@ -77,13 +77,23 @@ namespace InstallerClean.Models;
 /// accounts for. The declared-product screen is handed it beside that list, and holds a
 /// file such a key could need.
 /// </param>
+/// <param name="PatchListsReadByInstallation">
+/// The accounts whose program keys under <c>UserData</c> with a name that is not a program code
+/// are all accounted for, each with how many such keys it holds, at least one. A patch list of
+/// one of these that stops at a row that did not read is read one installation at a time, by
+/// this enumeration and by the declared-product screen it is handed to, where the account's
+/// keys under <c>UserData</c> still hold that many such keys and every other key is an
+/// installation in <see cref="Installations"/>. Empty on a result built by anything that does
+/// not enumerate.
+/// </param>
 public record InstallerQueryResult(
     IReadOnlyList<RegisteredPackage> Packages,
     int UnaccountedProductCount = 0,
     IReadOnlyList<PatchClaim>? PatchClaims = null,
     EnumerationCensus Census = default,
     IReadOnlyList<ListedInstallation>? Installations = null,
-    IReadOnlyList<UnlistedProductKey>? UnlistedProductKeys = null)
+    IReadOnlyList<UnlistedProductKey>? UnlistedProductKeys = null,
+    IReadOnlyDictionary<string, int>? PatchListsReadByInstallation = null)
 {
     /// <summary>Never null: an absent list reads as no claims rather than as a fault.</summary>
     public IReadOnlyList<PatchClaim> PatchClaims { get; init; } = PatchClaims ?? Array.Empty<PatchClaim>();
@@ -95,6 +105,10 @@ public record InstallerQueryResult(
     /// <summary>Never null: an absent list reads as no key left out of the enumeration.</summary>
     public IReadOnlyList<UnlistedProductKey> UnlistedProductKeys { get; init; } =
         UnlistedProductKeys ?? Array.Empty<UnlistedProductKey>();
+
+    /// <summary>Never null: an absent map reads as no account whose patch list is read one installation at a time.</summary>
+    public IReadOnlyDictionary<string, int> PatchListsReadByInstallation { get; init; } =
+        PatchListsReadByInstallation ?? new Dictionary<string, int>();
 }
 
 /// <summary>
@@ -598,7 +612,14 @@ public readonly record struct EnumerationCensus(
     // account installed per user, managed or not. These keys withhold neither the superseded class nor the
     // walk-derived offer, and are the part of UnparseableProductKeyNames that
     // InstallerQueryResult.UnaccountedProductCount does not add.
-    int UnparseableKeysAccountedFor = 0)
+    int UnparseableKeysAccountedFor = 0,
+    // StoppedPatchLists: the patch lists whose walk stopped at a row that did not read, in the
+    // walk of the patch lists whose answer the scan took: the lists walked one at a time that
+    // had stopped when that walk ended, and 1 where the walk of every list at once stopped and
+    // no list walked alone was seen to stop. Zero where the walk of every list at once did not
+    // stop at such a row, a walk refused access included. It does not say whether the map of
+    // holders stood.
+    int StoppedPatchLists = 0)
 {
     /// <summary>
     /// Every recorded value this scan could not turn into a path, whatever refused

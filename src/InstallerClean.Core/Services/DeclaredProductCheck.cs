@@ -147,7 +147,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         Action<int>? candidateReached = null,
         Action<SourceFolderWait?>? waitingOn = null,
         string? installerFolder = null,
-        Func<string, bool?>? isTheInstallerFolder = null)
+        Func<string, bool?>? isTheInstallerFolder = null,
+        IReadOnlyDictionary<string, int>? patchListsReadByInstallation = null)
     {
         var outcomes = new DeclaredProductOutcome[candidates.Count];
         var causes = new DeclaredProductInstalledCause[candidates.Count];
@@ -169,6 +170,11 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         // product is held against.
         var pass = new PassAnswers(_msi, installations, cancellationToken, waitingOn, WalkPause)
         {
+            PatchListsOneAtATime = patchListsReadByInstallation is { Count: > 0 } accounts
+                ? new InstallerQueryService.PatchListsOneAtATime(ProductLists,
+                    installations.Select(i => (i.ProductCode, i.UserSid, (MsiInstallContext)i.Context)).ToList(),
+                    accounts)
+                : null,
             InstallerFolderVolume = new Lazy<VolumeName?>(
                 () => installerFolder is null || _fileIdentities is null
                     ? null
@@ -3464,6 +3470,13 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     internal Action<TimeSpan>? WalkPause { get; init; }
 
     /// <summary>
+    /// The lists a pass walks the patch lists one at a time with
+    /// (<see cref="InstallerQueryService.PatchListsOneAtATime"/>): the registry's, unless a test
+    /// gives its own.
+    /// </summary>
+    internal IProductLists ProductLists { get; init; } = RegistryProductLists.Instance;
+
+    /// <summary>
     /// The entries on one installation's source list, network or URL as
     /// <paramref name="sourceType"/> says, in the order Windows lists them, or null where
     /// the list did not read to its end.
@@ -4979,7 +4992,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// a registration.
     ///
     /// AND ANY OF THEM FAILING KEEPS THE FILE. An enumeration that did not run to its
-    /// end or listed this patch with no program, a named product whose installations would not list or were listed without
+    /// end, where walking the lists one at a time did not account for every list, or that
+    /// listed this patch with no program, a named product whose installations would not list or were listed without
     /// one the caller's enumeration listed, and an installation that would not answer
     /// the keyed read each leave registrations unfound, and the answer is
     /// <see cref="DeclaredProductOutcome.DeclaredPatchUnestablished"/>. The enumeration
@@ -5504,6 +5518,13 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         internal CancellationToken CancellationToken { get; }
 
         /// <summary>
+        /// What <see cref="PatchHolders"/> walks the patch lists one at a time with, where the
+        /// walk of every list at once stops at a row that did not read: null where the caller
+        /// handed in no account whose keys with no code are all accounted for.
+        /// </summary>
+        internal InstallerQueryService.PatchListsOneAtATime? PatchListsOneAtATime { get; init; }
+
+        /// <summary>
         /// The restarts the pass shares among the Windows Installer lists it walks and the
         /// properties it reads (<see cref="WalkRestarts.KeyedRead"/>).
         /// </summary>
@@ -5853,7 +5874,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         /// <summary>
         /// Every patch registration the machine-wide enumeration lists, keyed by patch
         /// code, with the codes it listed with no program, or null where the enumeration did
-        /// not run to its end. Walked the first time a patch asks, and not at all on a pass
+        /// not run to its end and walking the lists one at a time
+        /// (<see cref="PatchListsOneAtATime"/>) did not account for every list. Walked the first time a patch asks, and not at all on a pass
         /// holding none.
         /// </summary>
         internal InstallerQueryService.PatchHolderMap? PatchHolders
@@ -5862,7 +5884,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             {
                 if (!_holdersRead)
                 {
-                    _holders = InstallerQueryService.EnumeratePatchHoldersAcrossAllProducts(_msi, Restarts, CancellationToken);
+                    _holders = InstallerQueryService.EnumeratePatchHoldersAcrossAllProducts(_msi, Restarts,
+                        CancellationToken, PatchListsOneAtATime);
                     _holdersRead = true;
                 }
 

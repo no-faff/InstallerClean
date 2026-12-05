@@ -5252,6 +5252,42 @@ public class DeclaredProductCheckTests
         Assert.Equal(DeclaredProductOutcome.DeclaredPatchUnestablished, ScreenThePatchCopy(f));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_patch_walk_that_stops_at_a_key_with_no_code_is_read_one_list_at_a_time_for_an_account_accounted_for(
+        bool accountedFor)
+    {
+        // The walk of every patch list returns patch Q's registration against product A, then
+        // stops at a key with no code under an account whose own unmanaged list stops at its
+        // first row. With that account's keys accounted for, the lists are walked one at a
+        // time, the account's list is read through its installations (it has none here), and
+        // the copy is let through as the walk of every list would let it through. Without, the
+        // copy is kept.
+        const string Account = "S-1-5-21-100-200-300-1001";
+        var f = APatchCopyBesideTheRecordedCopy();
+        f.Msi.PatchEnumerationAnswersAt(1, 234);
+        f.Msi.PatchListsWalkAlone((Account, MsiInstallContext.UserUnmanaged, 0, 234));
+        var lists = new FakeProductLists(new FakeMsiApi());
+        lists.AccountsInstead[MsiInstallContext.UserManaged] = [];
+        lists.AccountsInstead[MsiInstallContext.UserUnmanaged] = [Account];
+        lists.RecordNamesInstead[Account] = ["ICTRIPZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ"];
+        var check = new DeclaredProductCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry)
+        {
+            DriveKindOf = FixedDrive,
+            NamesInFolderOf = NameOnly,
+            ProductLists = lists,
+        };
+
+        var outcome = check.Screen(new[] { Patch(PatchCopy) }, [], [], default, null, InInstallerFolder,
+            patchListsReadByInstallation: accountedFor ? new Dictionary<string, int> { [Account] = 1 } : []).Outcomes[0];
+
+        Assert.Equal(accountedFor
+                ? DeclaredProductOutcome.DeclaredPatchCachedAsAnotherFile
+                : DeclaredProductOutcome.DeclaredPatchUnestablished,
+            outcome);
+    }
+
     [Fact]
     public void A_patch_copy_is_kept_when_the_patch_enumeration_does_not_end()
     {
@@ -11439,6 +11475,48 @@ internal sealed class ScriptedMsiProducts : IMsiApi
         _patchRowAnswers[index] = error;
     }
 
+    private readonly Dictionary<(string? Sid, MsiInstallContext Context, uint Index), uint> _patchListAnswers = new();
+    private bool _patchListsScripted;
+
+    /// <summary>
+    /// The patch lists may be walked one at a time: each gives the rows of
+    /// <see cref="HoldsPatch"/> in its account and context, the per-machine list those with no
+    /// account, and <paramref name="stops"/> names an index of one list that answers with an
+    /// error instead of a row.
+    /// </summary>
+    public void PatchListsWalkAlone(params (string? Sid, MsiInstallContext Context, uint Index, uint Error)[] stops)
+    {
+        _patchListsScripted = true;
+        foreach (var (sid, context, index, error) in stops) _patchListAnswers[(sid, context, index)] = error;
+    }
+
+    private uint PatchListRowAt(string? userSid, MsiInstallContext context, uint index, char[]? patchCode,
+        char[]? targetProductCode, out MsiInstallContext targetProductContext, char[]? targetUserSid,
+        ref uint targetUserSidLength)
+    {
+        targetProductContext = context;
+        if (_patchListAnswers.TryGetValue((userSid, context, index), out var error)) return error;
+        var rows = _patchRows.Where(row => row.Context == context
+            && (context == MsiInstallContext.Machine || string.Equals(row.Sid, userSid, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+        if (index >= rows.Count) return MsiError.NoMoreItems;
+
+        var (rowPatch, rowProduct, rowSid, _) = rows[(int)index];
+        if (patchCode is not null)
+            for (var i = 0; i < rowPatch.Length && i < patchCode.Length - 1; i++) patchCode[i] = rowPatch[i];
+        if (targetProductCode is not null)
+            for (var i = 0; i < rowProduct.Length && i < targetProductCode.Length - 1; i++)
+                targetProductCode[i] = rowProduct[i];
+        if (rowSid is not null && targetUserSid is not null)
+        {
+            for (var i = 0; i < rowSid.Length && i < targetUserSid.Length; i++) targetUserSid[i] = rowSid[i];
+            targetUserSidLength = (uint)rowSid.Length;
+        }
+        else targetUserSidLength = 0;
+
+        return MsiError.Success;
+    }
+
     /// <summary>A machine-wide patch enumeration whose every index answers with one row, and which never ends.</summary>
     public void PatchEnumerationNeverEnds(string patchCode, string productCode)
     {
@@ -11465,6 +11543,12 @@ internal sealed class ScriptedMsiProducts : IMsiApi
         targetProductContext = MsiInstallContext.Machine;
 
         if (productCode is not null) return InstallationsPatchesAt(productCode, userSid, context, filter, index);
+
+        var oneList = context != MsiInstallContext.All;
+        if (oneList && _patchListsScripted && filter == MsiPatchFilter.All
+            && (context == MsiInstallContext.Machine ? userSid is null : userSid is not null))
+            return PatchListRowAt(userSid, context, index, patchCode, targetProductCode, out targetProductContext,
+                targetUserSid, ref targetUserSidLength);
 
         if (userSid != "S-1-1-0"
             || context != MsiInstallContext.All || filter != MsiPatchFilter.All)

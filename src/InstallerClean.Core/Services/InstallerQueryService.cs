@@ -1369,7 +1369,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
         var missed = LocateProductsTheEnumerationMissed(
             products, fallback.RegistryProductCodes, enumerated.NamedByStoppedLists,
             published.Codes, restarts, ct);
-        var (unreachableKeys, keysAccountedFor) = UnreachableKeys(published, fallback, products,
+        var (unreachableKeys, keysAccountedFor, accountsAccountedFor) = UnreachableKeys(published, fallback, products,
             missed.Recovered, missed.UnsettledEnumerated);
 
         // THE SAME QUESTION, PUT TO THE PRODUCTS THE ENUMERATION LOST. A product it
@@ -1419,9 +1419,21 @@ public sealed class InstallerQueryService : IInstallerQueryService
 
         WithholdOnRegistryPackageRecords(claimed, patchClaims, fallback.PackageRecords);
 
+        // A patch list that stops at a key with no code under an account whose keys are all
+        // accounted for is read one installation at a time (WalkEachPatchList).
+        var patchListsReadByInstallation = accountsAccountedFor.ToDictionary(account => account,
+            account => fallback.UnparseableProductKeysByAccount![account], StringComparer.OrdinalIgnoreCase);
+        var patchListsOneAtATime = _productLists is { } productLists && patchListsReadByInstallation.Count > 0
+            ? new PatchListsOneAtATime(productLists,
+                products.Select(row => (row.ProductCode, row.UserSid, row.Context))
+                    .Concat(missed.Recovered.Select(row => (row.ProductCode, row.Sid, row.Context))).ToList(),
+                patchListsReadByInstallation)
+            : null;
+        var stoppedPatchLists = 0;
         ConfirmRemovableAgainstEveryProduct(claimed, patchClaims, products, missed.Recovered,
             fallback.Reach, fallback.ProductPatchSets, apiPatchSets, ct, unreadPatchFileLog, restarts,
-            (patch, product, sid, context) => judgedPairings.Contains(new Pairing(patch, product, sid, context)));
+            (patch, product, sid, context) => judgedPairings.Contains(new Pairing(patch, product, sid, context)),
+            patchListsOneAtATime, stopped => stoppedPatchLists = stopped);
 
         // After the confirmation pass, so a row an installation it asked holds stays that
         // installation's claim, and a key's listing takes the verdict only from rows still removable.
@@ -1688,7 +1700,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
             enumerated.FoundByCode,
             unreachableKeys,
             missed.PublishedCodesAsked,
-            keysAccountedFor);
+            keysAccountedFor,
+            stoppedPatchLists);
 
         // LIVE, AND ON NO ACCOUNT TO BE DELETED AS DEAD MACHINERY. A superseded row
         // on a machine whose patch sets read clean arrives here still carrying
@@ -1810,7 +1823,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
                     };
 
         return new InstallerQueryResult(packages.AsReadOnly(), withheldProducts, patchClaims.AsReadOnly(),
-            census, listed, UnlistedProductKeysOf(unlistedEntries, fallback.PackageRecords));
+            census, listed, UnlistedProductKeysOf(unlistedEntries, fallback.PackageRecords),
+            patchListsReadByInstallation);
         }
         finally
         {
@@ -2457,7 +2471,9 @@ public sealed class InstallerQueryService : IInstallerQueryService
         CancellationToken ct,
         PerItemFailureLog? unreadPatchFileLog = null,
         WalkRestarts? restarts = null,
-        Func<string, string, string?, MsiInstallContext, bool>? judgedByTheProductLoop = null)
+        Func<string, string, string?, MsiInstallContext, bool>? judgedByTheProductLoop = null,
+        PatchListsOneAtATime? patchListsOneAtATime = null,
+        Action<int>? stoppedPatchLists = null)
     {
         // Null from a test that calls this pass directly; the scan hands in its own.
         restarts ??= WalkRestarts.For(ct, WalkPause);
@@ -2504,12 +2520,15 @@ public sealed class InstallerQueryService : IInstallerQueryService
 
         // ROUTE A. Every (patch, product) pairing the API will name when asked
         // about no product in particular, which is the only way to hear about a
-        // product the product enumeration never returned. Null where it did not
-        // run to a clean end, or where a patch it listed with no program is not answered
+        // product the product enumeration never returned. Null where it did not run to a clean
+        // end and walking the lists one at a time does not account for every list
+        // (WalkEachPatchList), or where a patch it listed with no program is not answered
         // for by every installation (below), and that withholds rather than reading as nothing
         // to report: the API returns no rows both where it refuses and where it
         // finds nothing, and the null is what tells the two apart.
-        var holders = EnumeratePatchHoldersAcrossAllProducts(_msi, restarts, ct);
+        var holders = EnumeratePatchHoldersAcrossAllProducts(_msi, restarts, ct, patchListsOneAtATime,
+            out var stoppedLists);
+        stoppedPatchLists?.Invoke(stoppedLists);
 
         // ONE STATE READ PER PAIRING, SHARED BY BOTH PASSES BELOW. The judging pass asks
         // every listed installation about the codes naming each still-removable path, and
@@ -3120,6 +3139,12 @@ public sealed class InstallerQueryService : IInstallerQueryService
     }
 
     /// <summary>
+    /// How many more walks <see cref="EnumeratePatchHoldersAcrossAllProducts"/> makes to
+    /// confirm the patches a walk listed with no program.
+    /// </summary>
+    private const int UnnamedRowWalks = 3;
+
+    /// <summary>
     /// ROUTE A. Every patch the machine holds, mapped to the products holding it,
     /// by asking the API about no product in particular.
     ///
@@ -3157,7 +3182,9 @@ public sealed class InstallerQueryService : IInstallerQueryService
     ///
     /// A WALK THAT STOPS AT A ROW IT CANNOT READ IS MADE AGAIN FROM THE FIRST INDEX
     /// (<see cref="WalkRestarts"/>), and the first that reaches the end of the list is
-    /// the answer. Null is the answer only where none of them does.
+    /// the answer. Where none does, the lists are walked one at a time
+    /// (<see cref="WalkEachPatchList"/>), and null is the answer where that does not account
+    /// for every list.
     ///
     /// STATIC AND SHARED RATHER THAN COPIED, for the reason
     /// <see cref="ResolveProductInstances"/> is: <see cref="DeclaredProductCheck"/>
@@ -3178,34 +3205,196 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// for that patch (<see cref="ConfirmRemovableAgainstEveryProduct"/>). A row that names no
     /// patch is still a row the walk could not use.
     /// </summary>
-    /// <summary>
-    /// How many more walks <see cref="EnumeratePatchHoldersAcrossAllProducts"/> makes to
-    /// confirm the patches a walk listed with no program.
-    /// </summary>
-    private const int UnnamedRowWalks = 3;
+    internal static PatchHolderMap? EnumeratePatchHoldersAcrossAllProducts(IMsiApi msi, WalkRestarts restarts,
+        CancellationToken ct, PatchListsOneAtATime? oneAtATime = null) =>
+        EnumeratePatchHoldersAcrossAllProducts(msi, restarts, ct, oneAtATime, out _);
 
-    internal static PatchHolderMap?
-        EnumeratePatchHoldersAcrossAllProducts(IMsiApi msi, WalkRestarts restarts, CancellationToken ct)
+    /// <summary>
+    /// <see cref="EnumeratePatchHoldersAcrossAllProducts(IMsiApi, WalkRestarts, CancellationToken, PatchListsOneAtATime?)"/>,
+    /// with <paramref name="stoppedLists"/> the patch lists the walk that gave the answer
+    /// found stopped at a row that did not read (<see cref="EnumerationCensus.StoppedPatchLists"/>).
+    /// </summary>
+    internal static PatchHolderMap? EnumeratePatchHoldersAcrossAllProducts(IMsiApi msi, WalkRestarts restarts,
+        CancellationToken ct, PatchListsOneAtATime? oneAtATime, out int stoppedLists)
     {
-        PatchHolderMap? Walk() => restarts.Walk(() => WalkPatchHolders(msi, ct), walked => !walked.StoppedAtARow).Holders;
+        (PatchHolderMap? Holders, int Stopped) Walk()
+        {
+            var atOnce = restarts.Walk(
+                () => WalkPatchHolders(msi, null, AllUsersSid, MsiInstallContext.All, ct),
+                walked => !walked.StoppedAtARow);
+            return atOnce.Holders is not null || !atOnce.RowUnread
+                ? (atOnce.Holders, 0)
+                : WalkEachPatchList(msi, restarts, oneAtATime, atOnce.Read, ct);
+        }
 
         // A row with no program can be a program being changed as the list is read, so the
         // list is walked again from the start. A walk with no such row is the answer; one
         // naming the same patches with no program as the walk before it confirms them; a
-        // walk that does not end, or walks that keep disagreeing, give up the map.
+        // walk that does not end, or walks that keep disagreeing, give up the map. The count
+        // is the answering walk's.
         var previous = Walk();
-        for (var walk = 0; previous is { Unnamed.Count: > 0 } && walk < UnnamedRowWalks; walk++)
+        for (var walk = 0; previous.Holders is { Unnamed.Count: > 0 } && walk < UnnamedRowWalks; walk++)
         {
             var next = Walk();
-            if (next is null || next.Unnamed.Count == 0 || next.Unnamed.SetEquals(previous.Unnamed)) return next;
+            if (next.Holders is null || next.Holders.Unnamed.Count == 0
+                || next.Holders.Unnamed.SetEquals(previous.Holders.Unnamed))
+            {
+                stoppedLists = next.Stopped;
+                return next.Holders;
+            }
             previous = next;
         }
 
-        return previous is { Unnamed.Count: > 0 } ? null : previous;
+        stoppedLists = previous.Stopped;
+        return previous.Holders is { Unnamed.Count: > 0 } ? null : previous.Holders;
     }
 
     /// <summary>
-    /// The machine-wide patch list read into a map (<see cref="EnumeratePatchHoldersAcrossAllProducts"/>).
+    /// What a patch walk needs to walk the patch lists one at a time where the walk of every
+    /// list at once stops at a row that did not read
+    /// (<see cref="EnumeratePatchHoldersAcrossAllProducts(IMsiApi, WalkRestarts, CancellationToken, PatchListsOneAtATime?)"/>):
+    /// the lists' accounts, every installation the scan established, and the accounts whose
+    /// keys under <c>UserData</c> with a name that is not a code are all accounted for
+    /// (<see cref="UnreachableKeys"/>), each with how many such keys it holds, at least one.
+    /// </summary>
+    internal sealed record PatchListsOneAtATime(
+        IProductLists Lists,
+        IReadOnlyList<(string ProductCode, string? Sid, MsiInstallContext Context)> Installations,
+        IReadOnlyDictionary<string, int> KeysWithNoCode);
+
+    /// <summary>
+    /// The patch lists walked one at a time, after the walk of every list at once stopped at a
+    /// row that did not read: the per-machine list, then each managed and each unmanaged
+    /// account's (<see cref="IProductLists.Accounts"/>). A list that reaches its end gives its
+    /// rows. The map, with how many lists stopped at a row that did not read, at least 1; the
+    /// map is null where any list is not accounted for below.
+    ///
+    /// A LIST THAT STOPS AT A KEY WITH NO CODE IS READ ONE INSTALLATION AT A TIME. Windows
+    /// Installer's walk of an account's patches stops at a key under that account's
+    /// <c>UserData</c> whose name is not a program code. Where every such key of the account is
+    /// accounted for (<see cref="PatchListsOneAtATime.KeysWithNoCode"/>), every program the
+    /// key's records could be is one of the account's published programs, each walked or found
+    /// by code in this list's account and context. The account's keys under <c>UserData</c> are
+    /// read again as the list is: every key named by a code must be an installation the scan
+    /// established under the account, and the keys with no code as many as the scan counted.
+    /// Each program the list could hold is then one the scan established, wherever in the list
+    /// the walk stopped, so the list gives the rows it returned before the stop, and the rows of
+    /// the patch walk of each installation the scan established under the account, each in its
+    /// own account and context. A
+    /// list that stops under any other account, or whose account's keys do not read or differ,
+    /// gives up the map.
+    ///
+    /// A PATCH AN INSTALLATION'S ADVERTISED KEY NAMES AND ITS OWN WALK DOES NOT RETURN IS A
+    /// PATCH WITH NO PROGRAM (<see cref="PatchHolderMap.Unnamed"/>). The walk of every list
+    /// returns such a row for an applied patch whose registration has gone; the walk of one
+    /// installation does not. A key that will not read gives up the map.
+    ///
+    /// EVERY ROW THE WALK OF EVERY LIST AT ONCE RETURNED BEFORE IT STOPPED MUST BE AMONG THE
+    /// ROWS FOUND HERE. A row found once and not again is in a list not walked here, and the
+    /// map is given up, as it is where no list walked here stops: the row the walk of every
+    /// list stopped at is then in a list no account read here holds.
+    /// </summary>
+    private static (PatchHolderMap? Holders, int Stopped) WalkEachPatchList(IMsiApi msi, WalkRestarts restarts,
+        PatchListsOneAtATime? oneAtATime, PatchHolderMap readAtOnce, CancellationToken ct)
+    {
+        if (oneAtATime is null) return (null, 1);
+
+        var lists = new List<(string? Sid, MsiInstallContext Context)> { (null, MsiInstallContext.Machine) };
+        foreach (var context in new[] { MsiInstallContext.UserManaged, MsiInstallContext.UserUnmanaged })
+        {
+            if (oneAtATime.Lists.Accounts(context, ct) is not { } accounts) return (null, 1);
+            foreach (var account in accounts) lists.Add((account, context));
+        }
+
+        var named = new Dictionary<string, List<(string ProductCode, string? Sid, MsiInstallContext Context)>>(
+            StringComparer.OrdinalIgnoreCase);
+        var unnamed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var stopped = 0;
+        foreach (var (sid, context) in lists)
+        {
+            ct.ThrowIfCancellationRequested();
+            var walk = restarts.Walk(() => WalkPatchHolders(msi, null, sid, context, ct),
+                walked => !walked.StoppedAtARow);
+            AddRows(named, unnamed, walk.Holders ?? walk.Read);
+            if (walk.Holders is not null) continue;
+            if (!walk.RowUnread) return (null, Math.Max(1, stopped));
+
+            stopped++;
+            var account = sid ?? LocalSystemAccount;
+            if (!oneAtATime.KeysWithNoCode.TryGetValue(account, out var keysWithNoCode) || keysWithNoCode == 0
+                || oneAtATime.Lists.RecordNames(account, ct) is not { } records)
+                return (null, stopped);
+
+            var established = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (code, installationSid, installationContext) in oneAtATime.Installations)
+                if (string.Equals(UserDataAccount(installationSid, installationContext), account,
+                        StringComparison.OrdinalIgnoreCase))
+                    established.Add(code);
+            var noCode = 0;
+            foreach (var name in records)
+                if (UnpackRegistryProductCode(name) is not { } recorded) noCode++;
+                else if (!established.Contains(recorded)) return (null, stopped);
+            if (noCode != keysWithNoCode) return (null, stopped);
+
+            // Every installation of the account, in its own account and context, whichever of
+            // the account's lists stopped: a key under UserData does not say which list names it.
+            var asked = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var (code, installationSid, installationContext) in oneAtATime.Installations)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (!string.Equals(UserDataAccount(installationSid, installationContext), account,
+                        StringComparison.OrdinalIgnoreCase)) continue;
+                var ownSid = installationContext == MsiInstallContext.Machine ? null : installationSid;
+                if (!asked.Add(RowKey((code, ownSid, installationContext)))) continue;
+
+                var own = restarts.KeyedWalk(() => WalkPatchHolders(msi, code, ownSid, installationContext, ct),
+                    walked => !walked.StoppedAtARow);
+                if (own.Holders is null) return (null, stopped);
+                AddRows(named, unnamed, own.Holders);
+
+                if (oneAtATime.Lists.AdvertisedPatches(installationContext, ownSid, code, ct) is not { } advertised)
+                    return (null, stopped);
+                foreach (var patch in advertised)
+                    if (!own.Holders.Named.ContainsKey(patch)) unnamed.Add(patch);
+            }
+        }
+
+        if (stopped == 0) return (null, 1);
+
+        var map = new PatchHolderMap(named, unnamed);
+        return (EveryPatchRowAmong(readAtOnce, map) ? map : null, stopped);
+    }
+
+    /// <summary>
+    /// Adds every row of <paramref name="rows"/> to <paramref name="named"/> and
+    /// <paramref name="unnamed"/>, each holder of a patch once.
+    /// </summary>
+    private static void AddRows(
+        Dictionary<string, List<(string ProductCode, string? Sid, MsiInstallContext Context)>> named,
+        HashSet<string> unnamed, PatchHolderMap rows)
+    {
+        unnamed.UnionWith(rows.Unnamed);
+        foreach (var (patch, holders) in rows.Named)
+        {
+            if (!named.TryGetValue(patch, out var list)) named[patch] = list = [];
+            foreach (var holder in holders)
+                if (!IsListedHolder(list, holder.ProductCode, holder.Sid, holder.Context))
+                    list.Add(holder);
+        }
+    }
+
+    /// <summary>
+    /// Whether every row of <paramref name="rows"/> is in <paramref name="map"/>: each patch
+    /// with no program among its patches with no program, and each holder of a patch among
+    /// that patch's holders.
+    /// </summary>
+    private static bool EveryPatchRowAmong(PatchHolderMap rows, PatchHolderMap map) =>
+        rows.Unnamed.IsSubsetOf(map.Unnamed)
+        && rows.Named.All(entry => map.Named.TryGetValue(entry.Key, out var holders)
+            && entry.Value.All(holder => IsListedHolder(holders, holder.ProductCode, holder.Sid, holder.Context)));
+
+    /// <summary>
+    /// The machine-wide patch list read into a map (<see cref="EnumeratePatchHoldersAcrossAllProducts(IMsiApi, WalkRestarts, CancellationToken, PatchListsOneAtATime?)"/>).
     /// </summary>
     /// <param name="Named">Every program the list names for each patch code.</param>
     /// <param name="Unnamed">
@@ -3223,16 +3412,25 @@ public sealed class InstallerQueryService : IInstallerQueryService
     }
 
     /// <summary>
-    /// One walk of the machine-wide patch list from index 0, for
-    /// <see cref="EnumeratePatchHoldersAcrossAllProducts"/>: the map, or null where the
-    /// walk did not run to the end of the list. <c>StoppedAtARow</c> is true where a row
-    /// that did not read ended it, and false where it spent the index budget.
+    /// One walk of a patch list from index 0: of <paramref name="productCode"/>'s patches in
+    /// <paramref name="userSid"/> and <paramref name="context"/>, or with no product code, of
+    /// every program's in them. <c>Holders</c> is the map, or null where the walk did not run
+    /// to the end of the list, and <c>Read</c> the rows read before it ended either way.
+    /// <c>StoppedAtARow</c> is true where a row ended it, refused access included, and false
+    /// where it reached the end or spent the index budget. <c>RowUnread</c> is true where a row
+    /// that did not read ended it: any return but success, the end of the list and refused
+    /// access, and a success that named no patch.
+    ///
+    /// EVERY ROW OF ONE INSTALLATION'S WALK IS THAT INSTALLATION'S, in the account and context
+    /// it was asked in, whatever program the row names.
     /// </summary>
-    private static (PatchHolderMap? Holders, bool StoppedAtARow) WalkPatchHolders(IMsiApi msi, CancellationToken ct)
+    private static PatchWalk WalkPatchHolders(IMsiApi msi, string? productCode, string? userSid,
+        MsiInstallContext context, CancellationToken ct)
     {
         var holders = new Dictionary<string, List<(string, string?, MsiInstallContext)>>(
             StringComparer.OrdinalIgnoreCase);
         var unnamed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var read = new PatchHolderMap(holders, unnamed);
         var patchCode = new char[Msi.GuidBufferLength];
         var targetProductCode = new char[Msi.GuidBufferLength];
 
@@ -3251,9 +3449,9 @@ public sealed class InstallerQueryService : IInstallerQueryService
             uint sidLength = SidBufferLength;
 
             var error = msi.EnumPatches(
-                productCode: null,
-                userSid: AllUsersSid,
-                context: MsiInstallContext.All,
+                productCode: productCode,
+                userSid: userSid,
+                context: context,
                 filter: MsiPatchFilter.All,
                 index: index,
                 patchCode: patchCode,
@@ -3269,9 +3467,9 @@ public sealed class InstallerQueryService : IInstallerQueryService
                 sidLength++;
                 sidBuffer = new char[sidLength];
                 error = msi.EnumPatches(
-                    productCode: null,
-                    userSid: AllUsersSid,
-                    context: MsiInstallContext.All,
+                    productCode: productCode,
+                    userSid: userSid,
+                    context: context,
                     filter: MsiPatchFilter.All,
                     index: index,
                     patchCode: patchCode,
@@ -3281,13 +3479,14 @@ public sealed class InstallerQueryService : IInstallerQueryService
                     targetUserSidLength: ref sidLength);
             }
 
-            if (error == MsiError.NoMoreItems) return (new PatchHolderMap(holders, unnamed), false);
+            if (error == MsiError.NoMoreItems) return new PatchWalk(read, read, false, false);
 
             // Every documented failure return lands here: access denied, corrupt
             // configuration, an invalid parameter, an unknown product. None of
             // them is an answer, and a set short by an unknown amount is a veto
             // that does not fire.
-            if (error != MsiError.Success) return (null, true);
+            if (error != MsiError.Success)
+                return new PatchWalk(null, read, true, error != MsiError.AccessDenied);
 
             var code = BufferToString(patchCode);
             var target = BufferToString(targetProductCode);
@@ -3296,7 +3495,15 @@ public sealed class InstallerQueryService : IInstallerQueryService
                 // A success that named no patch. It cannot be used and it cannot
                 // be shown to be harmless, so it is treated as the row that was
                 // missed rather than skipped.
-                return (null, true);
+                return new PatchWalk(null, read, true, true);
+            }
+
+            if (productCode is not null)
+            {
+                if (!holders.TryGetValue(code, out var own))
+                    holders[code] = own = new List<(string, string?, MsiInstallContext)>();
+                own.Add((productCode, context == MsiInstallContext.Machine ? null : userSid, context));
+                continue;
             }
 
             // A patch with no program: its holders are unknown, and no other patch's.
@@ -3318,8 +3525,12 @@ public sealed class InstallerQueryService : IInstallerQueryService
 
         // Ran out of budget rather than reaching the end, so the map is short for
         // the same reason a refusal makes it short.
-        return (null, false);
+        return new PatchWalk(null, read, false, false);
     }
+
+    /// <summary>One walk of a patch list (<see cref="WalkPatchHolders"/>).</summary>
+    private readonly record struct PatchWalk(PatchHolderMap? Holders, PatchHolderMap Read, bool StoppedAtARow,
+        bool RowUnread);
 
     /// <summary>
     /// One patch file's route B reading, resolved against the machine, in the form
@@ -6677,7 +6888,9 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// in one of two shapes: under the system account, every code they name a per-machine
     /// program's; under any other account, every code they name a program that account
     /// installed per user, managed or not. These are the keys that withhold no superseded
-    /// patch.
+    /// patch. <c>AccountsAccountedFor</c> is the accounts whose keys are all among them, empty
+    /// where a key belongs to no account read here; a stopped patch list of one of these is
+    /// read one installation at a time (<see cref="WalkEachPatchList"/>).
     ///
     /// LISTS THAT READ WHOLE AND NAME NOTHING ACCOUNT FOR THE KEY IN BOTH SHAPES. They are
     /// the account's own published lists (a user account's own list is read only from the
@@ -6706,13 +6919,15 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// which of these is so, not whether the key is accounted for, so a process that could not
     /// read its own account is treated the same.
     /// </summary>
-    private static (int Unreachable, int AccountedFor) UnreachableKeys(PublishedCodes published,
+    private static (int Unreachable, int AccountedFor, HashSet<string> AccountsAccountedFor) UnreachableKeys(
+        PublishedCodes published,
         FallbackRead fallback,
         List<(string ProductCode, string? UserSid, MsiInstallContext Context)> products,
         List<(string ProductCode, string? Sid, MsiInstallContext Context)> recovered,
         HashSet<string> unsettled)
     {
-        if (published.ByAccount is null) return (published.Unreachable, 0);
+        var accountsAccountedFor = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (published.ByAccount is null) return (published.Unreachable, 0, accountsAccountedFor);
 
         var settled = new HashSet<string>(StringComparer.Ordinal);
         foreach (var row in products.Concat(recovered))
@@ -6730,9 +6945,17 @@ public sealed class InstallerQueryService : IInstallerQueryService
                          ? rows.All(row => row.Context == MsiInstallContext.Machine)
                          : rows.All(row => (row.Context is MsiInstallContext.UserUnmanaged or MsiInstallContext.UserManaged)
                                && string.Equals(row.UserSid, account, StringComparison.OrdinalIgnoreCase)))
+            {
                 accountedFor += keys;
+                accountsAccountedFor.Add(account);
+            }
         }
-        return (unreachable, accountedFor);
+
+        // A key the total holds and no account does belongs to no account read here, so no
+        // account's keys are all accounted for.
+        if (fallback.UnparseableProductKeyNames > fallback.UnparseableProductKeysByAccount!.Values.Sum())
+            accountsAccountedFor.Clear();
+        return (unreachable, accountedFor, accountsAccountedFor);
     }
 
     /// <summary>

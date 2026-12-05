@@ -60,7 +60,7 @@ public class RemovableReverifierWalkDerivedTests
         screen.Screen(Arg.Any<IReadOnlyList<OrphanedFile>>(), Arg.Any<IReadOnlyList<ListedInstallation>>(), Arg.Any<IReadOnlyList<UnlistedProductKey>>(),
                 Arg.Any<CancellationToken>(), Arg.Any<Action<Exception, string>?>(), Arg.Any<Func<string, bool?>?>(),
                 Arg.Any<Action<int>?>(), Arg.Any<Action<SourceFolderWait?>?>(), Arg.Any<string?>(),
-                Arg.Any<Func<string, bool?>?>())
+                Arg.Any<Func<string, bool?>?>(), Arg.Any<IReadOnlyDictionary<string, int>?>())
             .Returns(call => new DeclaredProductScreening(
                 call.ArgAt<IReadOnlyList<OrphanedFile>>(0)
                     .Select(f => kept.Contains(f.FullPath, StringComparer.OrdinalIgnoreCase)
@@ -153,7 +153,7 @@ public class RemovableReverifierWalkDerivedTests
         screen.Screen(Arg.Any<IReadOnlyList<OrphanedFile>>(), Arg.Any<IReadOnlyList<ListedInstallation>>(), Arg.Any<IReadOnlyList<UnlistedProductKey>>(),
                 Arg.Any<CancellationToken>(), Arg.Any<Action<Exception, string>?>(), Arg.Any<Func<string, bool?>?>(),
                 Arg.Any<Action<int>?>(), Arg.Any<Action<SourceFolderWait?>?>(), Arg.Any<string?>(),
-                Arg.Any<Func<string, bool?>?>())
+                Arg.Any<Func<string, bool?>?>(), Arg.Any<IReadOnlyDictionary<string, int>?>())
             .Returns(call =>
             {
                 var waitingOn = call.ArgAt<Action<SourceFolderWait?>?>(7);
@@ -222,7 +222,7 @@ public class RemovableReverifierWalkDerivedTests
         screen.Screen(Arg.Any<IReadOnlyList<OrphanedFile>>(), Arg.Any<IReadOnlyList<ListedInstallation>>(), Arg.Any<IReadOnlyList<UnlistedProductKey>>(),
                 Arg.Any<CancellationToken>(), Arg.Any<Action<Exception, string>?>(), Arg.Any<Func<string, bool?>?>(),
                 Arg.Any<Action<int>?>(), Arg.Any<Action<SourceFolderWait?>?>(), Arg.Any<string?>(),
-                Arg.Any<Func<string, bool?>?>())
+                Arg.Any<Func<string, bool?>?>(), Arg.Any<IReadOnlyDictionary<string, int>?>())
             .Returns(call => new DeclaredProductScreening(
                 call.ArgAt<IReadOnlyList<OrphanedFile>>(0)
                     .Select(f => f.FullPath switch
@@ -259,7 +259,7 @@ public class RemovableReverifierWalkDerivedTests
         screen.Screen(Arg.Any<IReadOnlyList<OrphanedFile>>(), Arg.Any<IReadOnlyList<ListedInstallation>>(), Arg.Any<IReadOnlyList<UnlistedProductKey>>(),
                 Arg.Any<CancellationToken>(), Arg.Any<Action<Exception, string>?>(), Arg.Any<Func<string, bool?>?>(),
                 Arg.Any<Action<int>?>(), Arg.Any<Action<SourceFolderWait?>?>(), Arg.Any<string?>(),
-                Arg.Any<Func<string, bool?>?>())
+                Arg.Any<Func<string, bool?>?>(), Arg.Any<IReadOnlyDictionary<string, int>?>())
             .Returns(new DeclaredProductScreening(
                 [DeclaredProductOutcome.DeclaredProductInstalled], [givenUp, keptNothing], WaitCount: 2));
 
@@ -323,7 +323,7 @@ public class RemovableReverifierWalkDerivedTests
         screen.Screen(Arg.Any<IReadOnlyList<OrphanedFile>>(), Arg.Any<IReadOnlyList<ListedInstallation>>(), Arg.Any<IReadOnlyList<UnlistedProductKey>>(),
                 Arg.Any<CancellationToken>(), Arg.Any<Action<Exception, string>?>(), Arg.Any<Func<string, bool?>?>(),
                 Arg.Any<Action<int>?>(), Arg.Any<Action<SourceFolderWait?>?>(), Arg.Any<string?>(),
-                Arg.Any<Func<string, bool?>?>())
+                Arg.Any<Func<string, bool?>?>(), Arg.Any<IReadOnlyDictionary<string, int>?>())
             .Returns(new DeclaredProductScreening([DeclaredProductOutcome.DeclaredProductNotInstalled], [], WaitCount: 0));
 
         var result = await Reverifier(Query(Live(registered)), ids, screen, OldTimes(a, b))

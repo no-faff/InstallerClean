@@ -50,6 +50,28 @@ internal sealed class FakeMsiApi : IMsiApi
     public uint? RouteAResult { get; set; }
 
     /// <summary>
+    /// Fails one route A list from the given index on, with the given return, keyed by the
+    /// account and context the walk asks for: <c>("S-1-1-0", All)</c> for the walk of every
+    /// list at once, <c>(null, Machine)</c> for the per-machine list, and an account with
+    /// <c>UserManaged</c> or <c>UserUnmanaged</c> for that account's list. Rows before it come
+    /// back as usual.
+    /// </summary>
+    public Dictionary<(string? Sid, MsiInstallContext Context), (uint Index, uint Error)> RouteAListFailFrom { get; } = new();
+
+    /// <summary>
+    /// Whether a route A row is in the list a walk asks for: every row for the walk of every
+    /// list at once, and otherwise the rows <see cref="RouteAContexts"/> puts in that account
+    /// and context, a row it says nothing of being per machine.
+    /// </summary>
+    private bool InRouteAList((string PatchCode, string TargetProductCode) row, string? userSid, MsiInstallContext context)
+    {
+        if (context == MsiInstallContext.All) return true;
+        if (!RouteAContexts.TryGetValue(row, out var account)) return context == MsiInstallContext.Machine;
+        return account.Context == context
+            && (context == MsiInstallContext.Machine || string.Equals(account.Sid, userSid, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
     /// The (patch, target product) pairs route A names, in enumeration order. Route A is
     /// the only call that can name a product the PRODUCT enumeration never returned, so
     /// this is the only way a fixture can build the product the rest of the machine is
@@ -422,8 +444,11 @@ internal sealed class FakeMsiApi : IMsiApi
         {
             if (PassingErrorAt(MsiWalk.RouteA, null, index, out var passingHolder)) return passingHolder;
             if (RouteAResult is { } forcedRouteA) return forcedRouteA;
-            if (index >= RouteAHolders.Count) return NoMoreItems;
-            var (heldCode, heldTarget) = RouteAHolders[(int)index];
+            if (RouteAListFailFrom.TryGetValue((userSid, context), out var listFails) && index >= listFails.Index)
+                return listFails.Error;
+            var rows = RouteAHolders.Where(row => InRouteAList(row, userSid, context)).ToList();
+            if (index >= rows.Count) return NoMoreItems;
+            var (heldCode, heldTarget) = rows[(int)index];
             WriteCode(patchCode, heldCode);
             WriteCode(targetProductCode, heldTarget);
             if (RouteAContexts.TryGetValue((heldCode, heldTarget), out var account))
@@ -669,6 +694,29 @@ internal sealed class FakeProductLists(FakeMsiApi msi) : IProductLists
 
     /// <summary>Every published list asked for, in order.</summary>
     public List<(MsiInstallContext Context, string? Sid)> PublishedAsked { get; } = new();
+
+    /// <summary>
+    /// The patches each published key names as applied, null for one that will not read; a key
+    /// with no entry names none.
+    /// </summary>
+    public Dictionary<(MsiInstallContext Context, string? Sid, string ProductCode), List<string>?> AdvertisedInstead { get; } = new();
+
+    /// <summary>The product key names under each account's records, null for one that will not read.</summary>
+    public Dictionary<string, List<string>?> RecordNamesInstead { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>An account's records with no entry here do not read.</summary>
+    public IReadOnlyList<string>? RecordNames(string account, CancellationToken ct) =>
+        RecordNamesInstead.TryGetValue(account, out var names) ? names : null;
+
+    /// <summary>Every advertised patch list asked for, in order.</summary>
+    public List<(MsiInstallContext Context, string? Sid, string ProductCode)> AdvertisedAsked { get; } = new();
+
+    public IReadOnlyCollection<string>? AdvertisedPatches(MsiInstallContext context, string? sid, string productCode,
+        CancellationToken ct)
+    {
+        AdvertisedAsked.Add((context, sid, productCode));
+        return AdvertisedInstead.TryGetValue((context, sid, productCode), out var instead) ? instead : [];
+    }
 
     public IReadOnlyList<string>? PublishedNames(MsiInstallContext context, string? sid, CancellationToken ct)
     {

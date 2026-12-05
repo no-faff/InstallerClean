@@ -204,8 +204,9 @@ public sealed record ResultLogEntry(
     /// (<see cref="ScanInfo.SupersededKeptWouldApplyCount"/> to
     /// <see cref="ScanInfo.PublishedCodeAskedCount"/>); then what the age check had of the change
     /// journal, the files the journal kept and the files it let through after the clock went back
-    /// (<see cref="ScanInfo.AgeCheckJournal"/> to <see cref="ScanInfo.ReleasedAfterClockStepCount"/>).
-    /// Under <c>operation</c>, last: the sixth
+    /// (<see cref="ScanInfo.AgeCheckJournal"/> to <see cref="ScanInfo.ReleasedAfterClockStepCount"/>);
+    /// then the patch lists whose walk stopped at a row that did not read
+    /// (<see cref="ScanInfo.StoppedPatchListCount"/>). Under <c>operation</c>, last: the sixth
     /// cause of a file held back, the full checks and waits of the whole batch, the batch's
     /// settles by what each look found, its put-backs, its files in use and not finished with,
     /// a Move's copies, why the batch ended, and what became of its start-up put-back task with
@@ -1883,6 +1884,13 @@ public sealed record MachineInfo(
 /// are in no held-back count; beside <see cref="WithheldClockSetBackCount"/>, the files the clock
 /// kept, the two are every file the times passed on such a scan. 0 where the clock did not go back.
 /// </param>
+/// <param name="StoppedPatchListCount">
+/// Patch lists whose walk stopped at a row that did not read (<see cref="EnumerationCensus.StoppedPatchLists"/>):
+/// the lists walked one at a time that had stopped when that walk ended, and 1 where the walk of
+/// every list at once stopped and no list walked alone was seen to stop. 0 where the walk of every
+/// list at once did not stop at such a row, a walk refused access included. It does not say
+/// whether the map of holders stood.
+/// </param>
 public sealed record ScanInfo(
     long DurationMs,
     int RegisteredCount,
@@ -2012,7 +2020,8 @@ public sealed record ScanInfo(
     string AgeCheckJournal,
     int WithheldJournalCount,
     int WithheldJournalNoEarlierRecordCount,
-    int ReleasedAfterClockStepCount)
+    int ReleasedAfterClockStepCount,
+    int StoppedPatchListCount)
 {
     public static ScanInfo From(ScanResult scan, long durationMs)
     {
@@ -2205,7 +2214,8 @@ public sealed record ScanInfo(
             AgeCheckJournalLabels.Of(scan.AgeCheckJournal),
             scan.WithheldByTheJournalCount,
             scan.WithheldByTheJournalWithNoEarlierRecordCount,
-            scan.ReleasedAfterClockStepCount);
+            scan.ReleasedAfterClockStepCount,
+            scan.Census.StoppedPatchLists);
     }
 }
 

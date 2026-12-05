@@ -39,6 +39,24 @@ internal interface IProductLists
     /// loaded hive is not the one in its own profile folder (a temporary profile).
     /// </summary>
     IReadOnlyList<string>? PublishedNames(MsiInstallContext context, string? sid, CancellationToken ct);
+
+    /// <summary>
+    /// The patches the published key of <paramref name="productCode"/> in the list
+    /// <see cref="PublishedNames"/> reads for <paramref name="context"/> and
+    /// <paramref name="sid"/> names as applied, the value names of its <c>Patches</c> key
+    /// (<see cref="InstallerQueryService.ReadAdvertisedPatches"/>). Empty where it has no
+    /// <c>Patches</c> key; null where the product key is not there or would not read, and
+    /// where <see cref="PublishedNames"/> would answer null for the list.
+    /// </summary>
+    IReadOnlyCollection<string>? AdvertisedPatches(MsiInstallContext context, string? sid, string productCode,
+        CancellationToken ct);
+
+    /// <summary>
+    /// The names of the product keys under <c>Installer\UserData\&lt;account&gt;\Products</c>,
+    /// the records of <paramref name="account"/>'s programs (the system account's holding the
+    /// per-machine programs'): empty where the key is not there, null where it would not read.
+    /// </summary>
+    IReadOnlyList<string>? RecordNames(string account, CancellationToken ct);
 }
 
 /// <summary>
@@ -177,6 +195,47 @@ internal sealed class RegistryProductLists : IProductLists
         {
             return null;
         }
+    }
+
+    public IReadOnlyCollection<string>? AdvertisedPatches(MsiInstallContext context, string? sid,
+        string productCode, CancellationToken ct)
+    {
+        try
+        {
+            if (context == MsiInstallContext.Machine)
+                return sid is null ? ReadAdvertised(RegistryHive.LocalMachine, MachineList, productCode, ct) : null;
+
+            if (!InstallerQueryService.IsAccount(sid)) return null;
+
+            if (context == MsiInstallContext.UserManaged)
+                return ReadAdvertised(RegistryHive.LocalMachine,
+                    InstallerKey + @"\Managed\" + sid + @"\Installer\Products", productCode, ct);
+
+            if (context != MsiInstallContext.UserUnmanaged) return null;
+
+            using var users = RegistryKey.OpenBaseKey(RegistryHive.Users, RegistryView.Registry64);
+            using var hive = users.OpenSubKeyEarned(sid!);
+            if (hive is null || !HiveIsTheProfiles(sid!)) return null;
+            using var key = hive.OpenSubKeyEarned(UserList);
+            return key is null ? null : InstallerQueryService.ReadAdvertisedPatches(key, productCode, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
+    public IReadOnlyList<string>? RecordNames(string account, CancellationToken ct) =>
+        InstallerQueryService.IsAccount(account)
+            ? Read(RegistryHive.LocalMachine, InstallerKey + @"\UserData\" + account + @"\Products", ct)
+            : null;
+
+    private static IReadOnlyCollection<string>? ReadAdvertised(RegistryHive root, string path, string productCode,
+        CancellationToken ct)
+    {
+        using var hive = RegistryKey.OpenBaseKey(root, RegistryView.Registry64);
+        using var key = hive.OpenSubKeyEarned(path);
+        return key is null ? null : InstallerQueryService.ReadAdvertisedPatches(key, productCode, ct);
     }
 
     private const string ProfileList = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList";

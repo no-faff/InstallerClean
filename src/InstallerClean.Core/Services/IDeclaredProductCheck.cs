@@ -264,6 +264,13 @@ public interface IDeclaredProductCheck
     /// package with no source list keeps every candidate on any answer but false, so without the
     /// test it keeps them.
     /// </param>
+    /// <param name="patchListsReadByInstallation">
+    /// The enumeration's <see cref="Models.InstallerQueryResult.PatchListsReadByInstallation"/>,
+    /// handed in by the scan and by the check before a Move or Delete beside
+    /// <paramref name="installations"/>. Where the machine-wide patch walk stops at a row that
+    /// did not read, a patch list of one of these accounts is read one installation at a time,
+    /// as the enumeration reads it. Without it, such a stop keeps every candidate patch.
+    /// </param>
     DeclaredProductScreening Screen(
         IReadOnlyList<OrphanedFile> candidates,
         IReadOnlyList<ListedInstallation> installations,
@@ -274,7 +281,8 @@ public interface IDeclaredProductCheck
         Action<int>? candidateReached = null,
         Action<SourceFolderWait?>? waitingOn = null,
         string? installerFolder = null,
-        Func<string, bool?>? isTheInstallerFolder = null);
+        Func<string, bool?>? isTheInstallerFolder = null,
+        IReadOnlyDictionary<string, int>? patchListsReadByInstallation = null);
 
     /// <summary>
     /// How many of <paramref name="unlisted"/> have no <c>InstallProperties</c> key and a
