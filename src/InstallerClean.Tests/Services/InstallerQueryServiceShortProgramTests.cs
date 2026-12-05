@@ -743,8 +743,8 @@ public class InstallerQueryServiceShortProgramTests
     /// such patch on the program and repairs it with the superseded patch's file gone, so the
     /// superseded patch is offered. Where Windows Installer instead answers a State for
     /// <see cref="OtherPatch"/> on the program, which the program's own patch list did not
-    /// return, the program may hold it beyond what its patch set was read from, and the
-    /// superseded patch is withheld.
+    /// return, the program may hold it beyond what its patch set was read from, so the map of
+    /// patch holders is given up and the superseded patch is withheld on the whole machine.
     /// </summary>
     [Theory]
     [InlineData(false, false)]
@@ -776,20 +776,22 @@ public class InstallerQueryServiceShortProgramTests
                 },
             });
 
-        AssertOfferedOrWithheld(Row(result), withheld);
+        AssertOfferedOrWithheldScanWide(Row(result), withheld);
     }
 
     /// <summary>
     /// The machine-wide patch list returns a row with no program. Where that row is
     /// <see cref="Superseded"/>'s own, a holder of it is unknown and it is withheld; where it
     /// is another patch's, <see cref="Superseded"/>'s holders are all named and it is offered.
-    /// A row that names no patch leaves every patch's holders unknown.
+    /// A row that names no patch leaves every patch's holders unknown, and the superseded
+    /// patch is withheld on the whole machine.
     /// </summary>
     [Theory]
-    [InlineData(OtherPatch, false)]
-    [InlineData(Superseded, true)]
-    [InlineData("", true)]
-    public async Task A_patch_listed_with_no_program_leaves_only_its_own_holders_unknown(string unnamedRow, bool withheld)
+    [InlineData(OtherPatch, false, false)]
+    [InlineData(Superseded, true, false)]
+    [InlineData("", true, true)]
+    public async Task A_patch_listed_with_no_program_leaves_only_its_own_holders_unknown(
+        string unnamedRow, bool withheld, bool scanWide)
     {
         var msi = Machine();
         msi.RouteAHolders.Add((Superseded, Listed));
@@ -797,7 +799,8 @@ public class InstallerQueryServiceShortProgramTests
 
         var result = await Scan(msi, Fallback(listings: new() { [new AccountCode(MachineAccount, Listed)] = [Superseded] }));
 
-        AssertOfferedOrWithheld(Row(result), withheld);
+        if (scanWide) AssertOfferedOrWithheldScanWide(Row(result), withheld);
+        else AssertOfferedOrWithheld(Row(result), withheld);
     }
 
     /// <summary>
@@ -1704,6 +1707,23 @@ public class InstallerQueryServiceShortProgramTests
         Assert.False(row.IsRemovable);
         Assert.True(row.RemovableWithheld);
         Assert.False(row.WithheldScanWide);
+    }
+
+    /// <summary>
+    /// The row is offered, or withheld on the whole machine: the map of which programs hold
+    /// each patch was given up, which holds back every superseded patch at once.
+    /// </summary>
+    private static void AssertOfferedOrWithheldScanWide(RegisteredPackage row, bool withheld)
+    {
+        if (!withheld)
+        {
+            AssertOffered(row);
+            return;
+        }
+
+        Assert.False(row.IsRemovable);
+        Assert.True(row.RemovableWithheld);
+        Assert.True(row.WithheldScanWide);
     }
 
     private static void AssertKeptOnAClaim(RegisteredPackage row)
