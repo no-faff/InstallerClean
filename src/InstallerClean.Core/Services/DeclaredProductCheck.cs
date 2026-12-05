@@ -4979,7 +4979,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// a registration.
     ///
     /// AND ANY OF THEM FAILING KEEPS THE FILE. An enumeration that did not run to its
-    /// end, a named product whose installations would not list or were listed without
+    /// end or listed this patch with no program, a named product whose installations would not list or were listed without
     /// one the caller's enumeration listed, and an installation that would not answer
     /// the keyed read each leave registrations unfound, and the answer is
     /// <see cref="DeclaredProductOutcome.DeclaredPatchUnestablished"/>. The enumeration
@@ -4989,11 +4989,13 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     private DeclarationAnswer AskAboutPatch(string code, IReadOnlyList<string> targets, PassAnswers pass)
     {
         var holders = pass.PatchHolders;
-        if (holders is null)
+        // A patch the list returned with no program has a holder nobody can name
+        // (InstallerQueryService.PatchHolderMap.Unnamed), which no read below can find.
+        if (holders is null || holders.Unnamed.Contains(code))
             return new DeclarationAnswer(DeclaredProductOutcome.DeclaredPatchUnestablished, null);
 
         var registrations = new List<(string ProductCode, string? Sid, MsiInstallContext Context)>();
-        if (holders.TryGetValue(code, out var listed)) registrations.AddRange(listed);
+        if (holders.Named.TryGetValue(code, out var listed)) registrations.AddRange(listed);
 
         // False where the installation gave no answer that can be used.
         bool AskInstallation(string productCode, string? sid, MsiInstallContext context)
@@ -5479,7 +5481,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
 
         private readonly Dictionary<string, List<(string? Sid, MsiInstallContext Context)>> _listed;
 
-        private Dictionary<string, List<(string ProductCode, string? Sid, MsiInstallContext Context)>>? _holders;
+        private InstallerQueryService.PatchHolderMap? _holders;
         private bool _holdersRead;
 
 
@@ -5850,10 +5852,11 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
 
         /// <summary>
         /// Every patch registration the machine-wide enumeration lists, keyed by patch
-        /// code, or null where the enumeration did not run to its end. Walked the first
-        /// time a patch asks, and not at all on a pass holding none.
+        /// code, with the codes it listed with no program, or null where the enumeration did
+        /// not run to its end. Walked the first time a patch asks, and not at all on a pass
+        /// holding none.
         /// </summary>
-        internal Dictionary<string, List<(string ProductCode, string? Sid, MsiInstallContext Context)>>? PatchHolders
+        internal InstallerQueryService.PatchHolderMap? PatchHolders
         {
             get
             {

@@ -214,6 +214,32 @@ public class DeclaredProductCheckTests
 
     // ---- A patch and a package in one pass ----
 
+    /// <summary>
+    /// The machine-wide patch enumeration names <c>PatchR</c> with no program. A copy of
+    /// <c>PatchR</c> has a holder nobody can name and is kept; a copy of <c>PatchQ</c>, which
+    /// no program holds, is answered on its own registrations and let through.
+    /// </summary>
+    [Fact]
+    public void A_patch_the_enumeration_lists_with_no_program_keeps_only_its_own_copies()
+    {
+        var identities = new ScriptedPackageIdentities();
+        identities.DeclaresPatch(@"C:\Windows\Installer\q.msp", PatchQ, ProductB);
+        identities.DeclaresPatch(@"C:\Windows\Installer\r.msp", PatchR, ProductB);
+
+        var msi = new ScriptedMsiProducts();
+        msi.NotInstalled(ProductB, MsiError.UnknownProduct);
+        msi.HoldsPatch(PatchR, "", null, MsiInstallContext.Machine);
+
+        var outcomes = ScriptedCheck(msi, identities).Screen(new[]
+        {
+            Patch(@"C:\Windows\Installer\q.msp"),
+            Patch(@"C:\Windows\Installer\r.msp"),
+        }, [], []).Outcomes;
+
+        Assert.Equal(DeclaredProductOutcome.DeclaredPatchNotRegistered, outcomes[0]);
+        Assert.Equal(DeclaredProductOutcome.DeclaredPatchUnestablished, outcomes[1]);
+    }
+
     [Fact]
     public void A_patch_and_a_package_in_one_pass_are_each_screened_on_their_own_terms()
     {

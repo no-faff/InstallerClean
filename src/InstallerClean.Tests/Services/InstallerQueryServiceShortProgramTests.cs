@@ -638,6 +638,10 @@ public class InstallerQueryServiceShortProgramTests
     /// advertised key does not name the patch or was not read, where the patch's State does
     /// not answer applied, and where the registry still lists a key for the patch or its
     /// listing of the patch keys was not read.
+    ///
+    /// The machine-wide patch list is as Windows Installer returns it in this shape: each
+    /// patch on the program, and, where the registration is gone, the applied patch once more
+    /// with no program.
     /// </summary>
     [Theory]
     [InlineData("1", true, true, "gone", false)]
@@ -653,6 +657,9 @@ public class InstallerQueryServiceShortProgramTests
         var msi = Machine();
         msi.AddPatch(Listed, OtherPatch, localPackage: "", state: state, uninstallable: "");
         msi.PatchPropertyResult[(OtherPatch, Listed, "LocalPackage")] = UnknownPatch;
+        msi.RouteAHolders.Add((OtherPatch, Listed));
+        msi.RouteAHolders.Add((Superseded, Listed));
+        if (registration != "still listed") msi.RouteAHolders.Add((OtherPatch, ""));
         var own = new AccountCode(MachineAccount, Listed);
 
         var result = await Scan(msi, Fallback(
@@ -695,7 +702,15 @@ public class InstallerQueryServiceShortProgramTests
         msi.WalkInstances[Listed] = (OwnerAccount, context);
         msi.KeyedInstances[Listed] = [(OwnerAccount, context)];
         msi.AddPatch(Listed, OtherPatch, registrationGone ? "" : OtherPatchFile, state: "1", uninstallable: "");
-        if (registrationGone) msi.PatchPropertyResult[(OtherPatch, Listed, "LocalPackage")] = UnknownPatch;
+        msi.RouteAHolders.Add((Superseded, Listed));
+        msi.RouteAHolders.Add((OtherPatch, Listed));
+        msi.RouteAContexts[(Superseded, Listed)] = (OwnerAccount, context);
+        msi.RouteAContexts[(OtherPatch, Listed)] = (OwnerAccount, context);
+        if (registrationGone)
+        {
+            msi.PatchPropertyResult[(OtherPatch, Listed, "LocalPackage")] = UnknownPatch;
+            msi.RouteAHolders.Add((OtherPatch, ""));
+        }
         var own = new AccountCode(OwnerAccount, Listed);
         var source = context == MsiInstallContext.UserManaged
             ? AdvertisedPatchesSource.Managed
@@ -715,6 +730,72 @@ public class InstallerQueryServiceShortProgramTests
                     [OwnerAccount] = registrationGone ? [Superseded] : [Superseded, OtherPatch],
                 },
             });
+
+        AssertOfferedOrWithheld(Row(result), withheld);
+    }
+
+    /// <summary>
+    /// A per-user program of the account running the scan whose applied patch
+    /// <see cref="OtherPatch"/> has neither a record nor a registration, as Windows Installer
+    /// shows it: the program's own patch list names only
+    /// <see cref="Superseded"/>, and the machine-wide list names <see cref="Superseded"/> on
+    /// the program and <see cref="OtherPatch"/> with no program. Windows Installer knows no
+    /// such patch on the program and repairs it with the superseded patch's file gone, so the
+    /// superseded patch is offered. Where Windows Installer instead answers a State for
+    /// <see cref="OtherPatch"/> on the program, which the program's own patch list did not
+    /// return, the program may hold it beyond what its patch set was read from, and the
+    /// superseded patch is withheld.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task A_per_user_applied_patch_windows_lists_with_no_program_does_not_hold_the_superseded_patch(
+        bool windowsAnswersAState, bool withheld)
+    {
+        var msi = Machine();
+        msi.WalkInstances[Listed] = (OwnerAccount, MsiInstallContext.UserUnmanaged);
+        msi.KeyedInstances[Listed] = [(OwnerAccount, MsiInstallContext.UserUnmanaged)];
+        msi.RouteAHolders.Add((Superseded, Listed));
+        msi.RouteAHolders.Add((OtherPatch, ""));
+        msi.RouteAContexts[(Superseded, Listed)] = (OwnerAccount, MsiInstallContext.UserUnmanaged);
+        if (windowsAnswersAState) msi.SetPatchProperty(OtherPatch, Listed, "State", "1");
+        var own = new AccountCode(OwnerAccount, Listed);
+
+        var result = await Scan(msi, Fallback(
+            listings: new() { [own] = [Superseded] },
+            advertised: new()
+            {
+                [new AdvertisedListKey(AdvertisedPatchesSource.RunningAccountHive, OwnerAccount, Listed)] = [OtherPatch],
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Short)] = [],
+            },
+            runningAccount: OwnerAccount) with
+            {
+                PatchKeys = new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.OrdinalIgnoreCase)
+                {
+                    [OwnerAccount] = [Superseded],
+                },
+            });
+
+        AssertOfferedOrWithheld(Row(result), withheld);
+    }
+
+    /// <summary>
+    /// The machine-wide patch list returns a row with no program. Where that row is
+    /// <see cref="Superseded"/>'s own, a holder of it is unknown and it is withheld; where it
+    /// is another patch's, <see cref="Superseded"/>'s holders are all named and it is offered.
+    /// A row that names no patch leaves every patch's holders unknown.
+    /// </summary>
+    [Theory]
+    [InlineData(OtherPatch, false)]
+    [InlineData(Superseded, true)]
+    [InlineData("", true)]
+    public async Task A_patch_listed_with_no_program_leaves_only_its_own_holders_unknown(string unnamedRow, bool withheld)
+    {
+        var msi = Machine();
+        msi.RouteAHolders.Add((Superseded, Listed));
+        msi.RouteAHolders.Add((unnamedRow, ""));
+
+        var result = await Scan(msi, Fallback(listings: new() { [new AccountCode(MachineAccount, Listed)] = [Superseded] }));
 
         AssertOfferedOrWithheld(Row(result), withheld);
     }

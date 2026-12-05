@@ -113,9 +113,10 @@ namespace InstallerClean.Models;
 /// A condition on the whole machine took this row's removable verdict away. The scan-wide
 /// withholding sets it on a program entry the scan could not check, a cached patch file it
 /// could not match to a program it asks about, and a recorded path it could not settle. The
-/// two passes that judge a patch against its products set it on a machine-wide list of patch
-/// registrations that did not run to its end, wherever they withhold the row while that list
-/// is short. The pass over the product keys no installation accounts for sets it on every
+/// two passes that judge a patch against its products set it where the machine-wide list of patch
+/// registrations cannot be used: it did not run to its end, or it listed a patch with no program
+/// that walks of it did not agree on or that an installation answered for outside its own patch
+/// set. They set it wherever they withhold the row for that. The pass over the product keys no installation accounts for sets it on every
 /// row it withholds where such a key's patch listing was not established, or where a read of
 /// the registry's product and patch records failed.
 ///

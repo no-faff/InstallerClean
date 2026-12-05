@@ -53,10 +53,18 @@ internal sealed class FakeMsiApi : IMsiApi
     /// The (patch, target product) pairs route A names, in enumeration order. Route A is
     /// the only call that can name a product the PRODUCT enumeration never returned, so
     /// this is the only way a fixture can build the product the rest of the machine is
-    /// blind to. Both GUID buffers are written, because the production code refuses a row
-    /// that names one and not the other.
+    /// blind to. Both GUID buffers are written. An empty target is a row naming its patch
+    /// and no program, which the production code keeps as a patch whose holders are
+    /// unknown; an empty patch code is a row it cannot use. Each row is in the machine
+    /// context unless <see cref="RouteAContexts"/> gives the pair an account and context.
     /// </summary>
     public List<(string PatchCode, string TargetProductCode)> RouteAHolders { get; } = new();
+
+    /// <summary>
+    /// The account and context route A reports for a (patch, target product) pair, where
+    /// it is not the machine context.
+    /// </summary>
+    public Dictionary<(string PatchCode, string TargetProductCode), (string Sid, MsiInstallContext Context)> RouteAContexts { get; } = new();
 
     /// <summary>
     /// Product codes a KEYED product query answers ERROR_UNKNOWN_PRODUCT for. Without it
@@ -418,6 +426,15 @@ internal sealed class FakeMsiApi : IMsiApi
             var (heldCode, heldTarget) = RouteAHolders[(int)index];
             WriteCode(patchCode, heldCode);
             WriteCode(targetProductCode, heldTarget);
+            if (RouteAContexts.TryGetValue((heldCode, heldTarget), out var account))
+            {
+                targetProductContext = account.Context;
+                if (targetUserSid is not null)
+                {
+                    for (var i = 0; i < account.Sid.Length && i < targetUserSid.Length; i++) targetUserSid[i] = account.Sid[i];
+                    targetUserSidLength = (uint)account.Sid.Length;
+                }
+            }
             return Success;
         }
         // A patch of a product asked about in one context is that product's, in that

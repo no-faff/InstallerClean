@@ -130,7 +130,8 @@ namespace InstallerClean.Models;
 /// withhold every such row at once (<see cref="RegisteredPackage.WithheldScanWide"/>): a
 /// program entry the scan could not check, a cached patch file it could not match to a
 /// program it asks about, a recorded path it could not settle, a machine-wide list of
-/// patch registrations that did not run to its end, a product key no installation
+/// patch registrations that did not run to its end or listed a patch with no program it
+/// could not account for, a product key no installation
 /// accounts for whose patch listing was not established, or a failed read of Windows
 /// Installer's records in the registry.
 /// <see cref="SupersededScanWideWithheldCount"/> counts the rows those withheld, and

@@ -972,6 +972,12 @@ public sealed class InstallerQueryService : IInstallerQueryService
         // why two of them withhold for different reasons.
         var apiPatchSets = new Dictionary<string, ProductPatchSet>(StringComparer.OrdinalIgnoreCase);
 
+        // Every pairing whose Uninstallable answer the loops below put into its program's
+        // patch set, or into the pairings answered after the registry read. What a program's
+        // patch set says about a patch the machine-wide list names with no program is read
+        // from here (ConfirmRemovableAgainstEveryProduct).
+        var judgedPairings = new HashSet<Pairing>();
+
         // The pairings whose Uninstallable read in the loop below failed or answered an
         // empty value (RegistryMayStandIn). Each is folded into apiPatchSets once the registry
         // fallback has read the values that can answer for it.
@@ -1170,6 +1176,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
 
                     if (saidNoRecordEveryTime)
                     {
+                        judgedPairings.Add(new Pairing(patchCode, productCode, patchUserSid, patchContext));
                         var uninstallable = GetPatchProperty(_msi, patchCode, productCode, patchUserSid,
                             patchContext, MsiInstallProperty.Uninstallable, restarts,
                             PropertyRead.StandsWhereListedAsHeld);
@@ -1214,6 +1221,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
                 // three and takes the worst answer rather than the first.
                 else if (patchPath.Value.Length > 0)
                 {
+                    judgedPairings.Add(new Pairing(patchCode, productCode, patchUserSid, patchContext));
                     var stateRead = GetPatchProperty(_msi, patchCode, productCode, patchUserSid, patchContext,
                         MsiInstallProperty.State, restarts, PropertyRead.StandsWhereListedAsHeld);
                     var uninstallableRead = GetPatchProperty(_msi, patchCode, productCode, patchUserSid, patchContext,
@@ -1405,14 +1413,15 @@ public sealed class InstallerQueryService : IInstallerQueryService
                 SecondCopyNotRuledOut: instanceReading != InstanceReading.Ordinary));
 
             if (FoldRecoveredPatchSet(recoveredCode, recoveredSid, recoveredContext, apiPatchSets,
-                    fallback, recoveredReads, ct, abandonedLog))
+                    fallback, recoveredReads, ct, abandonedLog, judgedPairings))
                 recoveredPatchSetUnestablished++;
         }
 
         WithholdOnRegistryPackageRecords(claimed, patchClaims, fallback.PackageRecords);
 
         ConfirmRemovableAgainstEveryProduct(claimed, patchClaims, products, missed.Recovered,
-            fallback.Reach, fallback.ProductPatchSets, apiPatchSets, ct, unreadPatchFileLog, restarts);
+            fallback.Reach, fallback.ProductPatchSets, apiPatchSets, ct, unreadPatchFileLog, restarts,
+            (patch, product, sid, context) => judgedPairings.Contains(new Pairing(patch, product, sid, context)));
 
         // After the confirmation pass, so a row an installation it asked holds stays that
         // installation's claim, and a key's listing takes the verdict only from rows still removable.
@@ -2445,7 +2454,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
         IReadOnlyDictionary<string, ProductPatchSet> apiPatchSets,
         CancellationToken ct,
         PerItemFailureLog? unreadPatchFileLog = null,
-        WalkRestarts? restarts = null)
+        WalkRestarts? restarts = null,
+        Func<string, string, string?, MsiInstallContext, bool>? judgedByTheProductLoop = null)
     {
         // Null from a test that calls this pass directly; the scan hands in its own.
         restarts ??= WalkRestarts.For(ct, WalkPause);
@@ -2493,7 +2503,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
         // ROUTE A. Every (patch, product) pairing the API will name when asked
         // about no product in particular, which is the only way to hear about a
         // product the product enumeration never returned. Null where it did not
-        // run to a clean end, and that withholds rather than reading as nothing
+        // run to a clean end, or where a patch it listed with no program is not answered
+        // for by every installation (below), and that withholds rather than reading as nothing
         // to report: the API returns no rows both where it refuses and where it
         // finds nothing, and the null is what tells the two apart.
         var holders = EnumeratePatchHoldersAcrossAllProducts(_msi, restarts, ct);
@@ -2512,12 +2523,40 @@ public sealed class InstallerQueryService : IInstallerQueryService
             // answering that it holds no record of it contradicts that list, so for a listed
             // holder that answer is read again (PropertyRead.StandsWhereListedAsHeld).
             List<(string ProductCode, string? Sid, MsiInstallContext Context)>? named = null;
-            holders?.TryGetValue(patchCode, out named);
+            holders?.Named.TryGetValue(patchCode, out named);
             return stateReads[key] = GetPatchProperty(_msi, patchCode, productCode, sid, context,
                 MsiInstallProperty.State, restarts,
                 IsListedHolder(named, productCode, sid, context)
                     ? PropertyRead.StandsWhereListedAsHeld
                     : PropertyRead.StandsInTheScan);
+        }
+
+        // A PATCH THE MACHINE-WIDE LIST NAMES WITH NO PROGRAM IS HELD BY SOME PROGRAM NOBODY
+        // NAMED, and that program's patch set may lack it, which would let the set call a
+        // superseded patch it also holds not removable. So the map stands only where every
+        // installation listed, by a walk or as a holder of another patch, either holds no
+        // record of that patch or had the pairing judged into its patch set when its own
+        // patches were read. Anything else gives up the map, as a list
+        // that did not run to its end does.
+        if (holders is { Unnamed.Count: > 0 })
+        {
+            var settled = true;
+            foreach (var code in holders.Unnamed)
+            {
+                foreach (var (productCode, sid, context) in products.Concat(recovered)
+                             .Concat(holders.Named.Values.SelectMany(named => named)).Distinct())
+                {
+                    ct.ThrowIfCancellationRequested();
+                    if (judgedByTheProductLoop?.Invoke(code, productCode, sid, context) == true) continue;
+                    if (StateOf(code, productCode, sid, context).PatchNotHeld) continue;
+                    settled = false;
+                    break;
+                }
+
+                if (!settled) break;
+            }
+
+            if (!settled) holders = null;
         }
 
         // THE PROGRAMS EACH FILE'S TEMPLATE NAMES THAT DO NOT HOLD ITS PATCH, noted as the
@@ -2553,7 +2592,10 @@ public sealed class InstallerQueryService : IInstallerQueryService
         {
             var toAsk = new List<(string ProductCode, string? Sid, MsiInstallContext Context)>(products);
             toAsk.AddRange(recovered);
-            holders!.TryGetValue(patchCode, out var named);
+            // A patch the machine-wide list returned with no program has a holder nobody can
+            // name, so no asking settles it (PatchHolderMap.Unnamed).
+            if (holders!.Unnamed.Contains(patchCode)) return (true, null);
+            holders.Named.TryGetValue(patchCode, out var named);
             if (named is not null) toAsk.AddRange(named);
             toAsk.AddRange(alsoAsk);
 
@@ -2918,6 +2960,10 @@ public sealed class InstallerQueryService : IInstallerQueryService
             {
                 ct.ThrowIfCancellationRequested();
 
+                // A row of a patch whose holders are not all named is left as a missing map
+                // leaves every row: with no other hold to rule out.
+                if (!holders.NamesEveryHolderOf(codes)) continue;
+
                 List<HeldByAsking>? holds = null;
                 var unanswered = false;
                 foreach (var code in codes.OrderBy(c => c, StringComparer.OrdinalIgnoreCase))
@@ -2957,9 +3003,9 @@ public sealed class InstallerQueryService : IInstallerQueryService
             // verdict is gone and cannot come back, downgrades being one-way.
             if (!claimed.TryGetValue(path, out var current) || !current.IsRemovable) continue;
 
-            if (holders is null)
+            if (holders is null || !holders.NamesEveryHolderOf(codesByPath[path]))
             {
-                Downgrade(claimed, path, withheld: true, scanWide: true);
+                Downgrade(claimed, path, withheld: true, scanWide: holders is null);
                 continue;
             }
 
@@ -3118,10 +3164,61 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// it short. A second copy of that is a second place for a return to be read as
     /// the end of the list, and a list taken as ended short of its end is missing the
     /// registrations past that point.
+    ///
+    /// A ROW THAT NAMES A PATCH AND NO PROGRAM LEAVES THAT PATCH'S HOLDERS UNKNOWN, AND
+    /// ONLY THAT PATCH'S. Windows Installer returns such a row for an applied patch the
+    /// program's advertised key still names after the patch's registration has gone, beside
+    /// or in place of the patch's row on the program. The row names its patch, so the holder
+    /// it leaves unnamed is a holder of that patch: the walk goes on, the code is kept in
+    /// <see cref="PatchHolderMap.Unnamed"/>. A superseded file carrying that code is withheld
+    /// as one whose own holders are unknown, its verdict Unestablished, and no other file's;
+    /// the comparison with every program keeps the map only where each installation answers
+    /// for that patch (<see cref="ConfirmRemovableAgainstEveryProduct"/>). A row that names no
+    /// patch is still a row the walk could not use.
     /// </summary>
-    internal static Dictionary<string, List<(string ProductCode, string? Sid, MsiInstallContext Context)>>?
-        EnumeratePatchHoldersAcrossAllProducts(IMsiApi msi, WalkRestarts restarts, CancellationToken ct) =>
-        restarts.Walk(() => WalkPatchHolders(msi, ct), walked => !walked.StoppedAtARow).Holders;
+    /// <summary>
+    /// How many more walks <see cref="EnumeratePatchHoldersAcrossAllProducts"/> makes to
+    /// confirm the patches a walk listed with no program.
+    /// </summary>
+    private const int UnnamedRowWalks = 3;
+
+    internal static PatchHolderMap?
+        EnumeratePatchHoldersAcrossAllProducts(IMsiApi msi, WalkRestarts restarts, CancellationToken ct)
+    {
+        PatchHolderMap? Walk() => restarts.Walk(() => WalkPatchHolders(msi, ct), walked => !walked.StoppedAtARow).Holders;
+
+        // A row with no program can be a program being changed as the list is read, so the
+        // list is walked again from the start. A walk with no such row is the answer; one
+        // naming the same patches with no program as the walk before it confirms them; a
+        // walk that does not end, or walks that keep disagreeing, give up the map.
+        var previous = Walk();
+        for (var walk = 0; previous is { Unnamed.Count: > 0 } && walk < UnnamedRowWalks; walk++)
+        {
+            var next = Walk();
+            if (next is null || next.Unnamed.Count == 0 || next.Unnamed.SetEquals(previous.Unnamed)) return next;
+            previous = next;
+        }
+
+        return previous is { Unnamed.Count: > 0 } ? null : previous;
+    }
+
+    /// <summary>
+    /// The machine-wide patch list read into a map (<see cref="EnumeratePatchHoldersAcrossAllProducts"/>).
+    /// </summary>
+    /// <param name="Named">Every program the list names for each patch code.</param>
+    /// <param name="Unnamed">
+    /// The codes of patches the list returned a row for with no program: no reader may take
+    /// <paramref name="Named"/> as all the holders of one of these.
+    /// </param>
+    internal sealed record PatchHolderMap(
+        Dictionary<string, List<(string ProductCode, string? Sid, MsiInstallContext Context)>> Named,
+        HashSet<string> Unnamed)
+    {
+        /// <summary>
+        /// Whether the holders of every code in <paramref name="codes"/> are all named.
+        /// </summary>
+        internal bool NamesEveryHolderOf(IEnumerable<string> codes) => !codes.Any(Unnamed.Contains);
+    }
 
     /// <summary>
     /// One walk of the machine-wide patch list from index 0, for
@@ -3129,11 +3226,11 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// walk did not run to the end of the list. <c>StoppedAtARow</c> is true where a row
     /// that did not read ended it, and false where it spent the index budget.
     /// </summary>
-    private static (Dictionary<string, List<(string ProductCode, string? Sid, MsiInstallContext Context)>>? Holders,
-        bool StoppedAtARow) WalkPatchHolders(IMsiApi msi, CancellationToken ct)
+    private static (PatchHolderMap? Holders, bool StoppedAtARow) WalkPatchHolders(IMsiApi msi, CancellationToken ct)
     {
         var holders = new Dictionary<string, List<(string, string?, MsiInstallContext)>>(
             StringComparer.OrdinalIgnoreCase);
+        var unnamed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var patchCode = new char[Msi.GuidBufferLength];
         var targetProductCode = new char[Msi.GuidBufferLength];
 
@@ -3182,7 +3279,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
                     targetUserSidLength: ref sidLength);
             }
 
-            if (error == MsiError.NoMoreItems) return (holders, false);
+            if (error == MsiError.NoMoreItems) return (new PatchHolderMap(holders, unnamed), false);
 
             // Every documented failure return lands here: access denied, corrupt
             // configuration, an invalid parameter, an unknown product. None of
@@ -3192,12 +3289,19 @@ public sealed class InstallerQueryService : IInstallerQueryService
 
             var code = BufferToString(patchCode);
             var target = BufferToString(targetProductCode);
-            if (code.Length == 0 || target.Length == 0)
+            if (code.Length == 0)
             {
-                // A success that named nothing. It cannot be used and it cannot
+                // A success that named no patch. It cannot be used and it cannot
                 // be shown to be harmless, so it is treated as the row that was
                 // missed rather than skipped.
                 return (null, true);
+            }
+
+            // A patch with no program: its holders are unknown, and no other patch's.
+            if (target.Length == 0)
+            {
+                unnamed.Add(code);
+                continue;
             }
 
             var safeSidLength = (int)Math.Min(sidLength, (uint)sidBuffer.Length);
@@ -4690,7 +4794,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
         FallbackRead fallback,
         WalkRestarts reads,
         CancellationToken ct,
-        PerItemFailureLog failureLog)
+        PerItemFailureLog failureLog,
+        HashSet<Pairing> judgedPairings)
     {
         var unestablished = false;
         void Fold(ProductPatchSet verdict)
@@ -4726,6 +4831,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
         foreach (var (patchCode, patchSid, patchContext) in rows)
         {
             ct.ThrowIfCancellationRequested();
+            judgedPairings.Add(new Pairing(patchCode, productCode, patchSid, patchContext));
             var uninstallable = GetPatchProperty(
                 _msi, patchCode, productCode, patchSid, patchContext, MsiInstallProperty.Uninstallable,
                 reads, PropertyRead.StandsWhereListedAsHeld);
@@ -5363,7 +5469,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
     private static void JudgeAndWithholdAgainstEveryProductPatchSet(
         Dictionary<string, RegisteredPackage> claimed,
         List<PatchClaim> patchClaims,
-        Dictionary<string, List<(string ProductCode, string? Sid, MsiInstallContext Context)>>? holders,
+        PatchHolderMap? holders,
         IReadOnlyList<(string ProductCode, string? Sid, MsiInstallContext Context)> enumerated,
         IReadOnlyList<(string ProductCode, string? Sid, MsiInstallContext Context)> recovered,
         EstablishedPatchReach reach,
@@ -5427,7 +5533,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
         if (holders is not null)
             foreach (var (path, codes) in codesByPath)
                 foreach (var code in codes)
-                    if (holders.TryGetValue(code, out var named))
+                    if (holders.Named.TryGetValue(code, out var named))
                         foreach (var (productCode, _, _) in named)
                             productsByPath[path].Add(productCode);
 
@@ -5503,7 +5609,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
             // away on it; where the registry holds no such record for a product whose
             // records came back short, the scan-wide withholding holds every row.
             if (row.IsRemovable
-                || (holders is not null && MissingFilesReport.AbsenceHarmlessIfJudgedClean(row)))
+                || (holders is not null && holders.NamesEveryHolderOf(codesByPath[path])
+                    && MissingFilesReport.AbsenceHarmlessIfJudgedClean(row)))
                 foreach (var installations in new[] { enumerated, recovered })
                     foreach (var (productCode, sid, context) in installations)
                     {
@@ -5545,7 +5652,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
             // IT IS THE SAME MISTAKE THE SPLIT'S OWN NOTE WARNS ABOUT, arriving where that
             // note was not looking: trusting for the purpose of staying quiet what the
             // scan refused to trust for the purpose of acting.
-            var verdict = holders is null
+            var verdict = holders is null || !holders.NamesEveryHolderOf(codesByPath[path])
                 ? ProductPatchSet.Unestablished
                 : ProductPatchSet.AllNonRemovable;
             foreach (var productCode in products)
