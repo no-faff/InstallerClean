@@ -6665,6 +6665,19 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// that stopped where no account's own walk stops: the entry it stopped at is in a list
     /// no account read here holds.
     ///
+    /// A LIST NOT WALKED HERE IS ANSWERED FOR BY THE REGISTRY'S OWN RECORDS, NOT BY THESE CHECKS.
+    /// A walk across accounts can stop at the first entry of a list no account read here holds
+    /// while an account walked here also stops, and both checks above then pass with that
+    /// list's programs missing. Each such program's records are under an account key of
+    /// <c>Installer\UserData</c>, which the registry fallback reads whole, every key whatever its
+    /// name: it claims each program's cached package by its path, and it records each program
+    /// key, which is compared by account and code with every installation the walks and the
+    /// recovery listed (<see cref="UnlistedEntries"/>). Each code it holds is asked about by code
+    /// (<see cref="LocateProductsTheEnumerationMissed"/>), and a key no installation accounts for
+    /// takes the removable verdict off every patch its listing names
+    /// (<see cref="WithholdOnUnlistedEntries"/>). Do not narrow that read to the accounts walked
+    /// here: it is what keeps a program this walk misses.
+    ///
     /// EVERY PROGRAM NAMED AFTER THE ENTRY IN A LIST THAT STOPPED IS THEN ASKED ABOUT BY CODE
     /// (<see cref="ResolveProductInstances"/>), and each installation Windows lists for it that
     /// no walk returned is added to the rows. Asked by code, Windows answers about a program
