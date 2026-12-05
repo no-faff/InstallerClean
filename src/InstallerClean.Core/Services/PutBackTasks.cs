@@ -7,9 +7,9 @@ namespace InstallerClean.Services;
 /// <summary>
 /// The scheduled tasks that put back at start-up or sign-in what a Move or Delete left in
 /// the app's own folder inside the Installer folder (<see cref="IInHandFolder"/>), one task
-/// for each batch's folder, each running as SYSTEM the command line's <c>/putback</c>
-/// (<see cref="CliContract.PutBackSwitch"/>), or the same put-back written out for Windows
-/// PowerShell where the command line may not be named in a task.
+/// for each batch's folder, each running as SYSTEM the put-back written out for Windows
+/// PowerShell (<see cref="PutBackTaskDefinition.PowerShellXml"/>), which needs nothing of
+/// InstallerClean's own to be there when it runs.
 ///
 /// ONLY THE INSTALLER FOLDER ITSELF HAS TASKS. Each task runs the put-back against the
 /// Installer folder, so a batch or a recovery given any other folder makes and removes none.
@@ -19,8 +19,8 @@ public interface IPutBackTasks
     /// <summary>
     /// Makes the task that puts back at the next start-up or sign-in what the batch whose
     /// folder is <paramref name="batch"/> leaves inside <paramref name="installerFolder"/>, and
-    /// answers what became of it. The task runs the command line where it may be named in a
-    /// task (<see cref="PutBackTaskTarget"/>), and otherwise Windows PowerShell where that may. It never throws: a failure is written to the crash log and answered
+    /// answers what became of it. The task runs Windows PowerShell where it may be named in a
+    /// task (<see cref="PutBackTaskTarget.OfPowerShell"/>). It never throws: a failure is written to the crash log and answered
     /// as <see cref="PutBackTaskOutcome.Failed"/>, and the batch goes on as it would without
     /// one.
     /// </summary>
@@ -67,13 +67,15 @@ public enum PutBackTaskOutcome
     /// <summary>No task was asked for: the batch's folder is not in the Installer folder the tasks run against.</summary>
     NotAsked,
 
-    /// <summary>The task is registered, running the command line.</summary>
+    /// <summary>
+    /// A task registered to run the command line, a value the report's receiver reads.
+    /// <see cref="IPutBackTasks.Make"/> never answers it.
+    /// </summary>
     Made,
 
     /// <summary>
     /// The task is registered, running Windows PowerShell with the put-back written out in the
-    /// task (<see cref="PutBackTaskDefinition.PowerShellXml"/>): the command line may not be
-    /// named in a task, and Windows PowerShell may.
+    /// task (<see cref="PutBackTaskDefinition.PowerShellXml"/>).
     /// </summary>
     MadePowerShell,
 
@@ -81,16 +83,16 @@ public enum PutBackTaskOutcome
     Failed,
 
     /// <summary>
-    /// Someone other than SYSTEM, the Administrators group or TrustedInstaller could change the
-    /// command line, the config beside it or a folder on the way to it, or their permissions
-    /// would not read (<see cref="PutBackTaskTargetRefusal.ExeWritable"/>).
+    /// Someone other than SYSTEM, the Administrators group or TrustedInstaller could change
+    /// Windows PowerShell, the config beside it or a folder on the way to it, or their
+    /// permissions would not read (<see cref="PutBackTaskTargetRefusal.ExeWritable"/>).
     /// </summary>
     ExeWritable,
 
-    /// <summary>The window's copy has no command line beside it.</summary>
+    /// <summary>Windows PowerShell is not there.</summary>
     NoCommandLine,
 
-    /// <summary>The command line is not on the volume holding the Windows folder.</summary>
+    /// <summary>Windows PowerShell is not on the volume holding the Windows folder.</summary>
     NotOnWindowsVolume,
 }
 
@@ -171,31 +173,28 @@ internal sealed class PutBackTasks : IPutBackTasks
     private readonly IPutBackTaskFolder _folder;
     private readonly string _installerFolder;
     private readonly Func<string, bool> _isGone;
-    private readonly Func<PutBackTaskTarget.Target> _target;
     private readonly Func<PutBackTaskTarget.Target> _powerShell;
     private readonly Func<DateTime> _now;
 
     public PutBackTasks()
         : this(new TaskSchedulerFolder(), InstallerCacheHelpers.InstallerFolder, FolderIsGone,
-            () => PutBackTaskTarget.OfThisCopy(Environment.ProcessPath), () => DateTime.Now, PutBackTaskTarget.OfPowerShell)
+            () => DateTime.Now, PutBackTaskTarget.OfPowerShell)
     {
     }
 
     /// <param name="folder">The app's folder in Task Scheduler.</param>
     /// <param name="installerFolder">The Installer folder, against which every task runs.</param>
     /// <param name="isGone">Whether the batch's folder at a full path is not there.</param>
-    /// <param name="target">The command line this copy names in a task, or why it names none.</param>
     /// <param name="now">The local time, from which a task's triggers run.</param>
-    /// <param name="powerShell">Windows PowerShell, which a task runs where the command line may not be named in one, or why it may not run it either.</param>
+    /// <param name="powerShell">Windows PowerShell, which every task runs, or why it may not be named in one.</param>
     internal PutBackTasks(
         IPutBackTaskFolder folder, string installerFolder, Func<string, bool> isGone,
-        Func<PutBackTaskTarget.Target>? target = null, Func<DateTime>? now = null,
+        Func<DateTime>? now = null,
         Func<PutBackTaskTarget.Target>? powerShell = null)
     {
         _folder = folder;
         _installerFolder = installerFolder;
         _isGone = isGone;
-        _target = target ?? (() => new PutBackTaskTarget.Target(null, PutBackTaskTargetRefusal.NoCommandLine));
         _now = now ?? (() => DateTime.Now);
         _powerShell = powerShell ?? (() => new PutBackTaskTarget.Target(null, PutBackTaskTargetRefusal.NoCommandLine));
     }
@@ -204,34 +203,21 @@ internal sealed class PutBackTasks : IPutBackTasks
     {
         if (!IsTheInstallerFolder(installerFolder)) return new PutBackTaskMade(PutBackTaskOutcome.NotAsked);
 
-        string? commandLineRefused = null;
         try
         {
-            var target = _target();
-            if (target.Refusal == PutBackTaskTargetRefusal.None && target.CommandLine is { } commandLine)
-            {
-                _folder.Register(PutBackTaskNames.For(batch), PutBackTaskDefinition.Xml(commandLine, _now()));
-                return new PutBackTaskMade(PutBackTaskOutcome.Made);
-            }
-
-            // Where the command line may not be named, the crash log says why, whatever is made
-            // instead: a batch with no task, or one whose task runs PowerShell, is otherwise
-            // recorded nowhere that names the file or folder it fell on.
-            commandLineRefused = Why(target);
             var powerShellTarget = _powerShell();
             if (powerShellTarget is { Refusal: PutBackTaskTargetRefusal.None, CommandLine: { } powerShell })
             {
                 _folder.Register(
                     PutBackTaskNames.For(batch),
                     PutBackTaskDefinition.PowerShellXml(powerShell, _installerFolder, PutBackTaskNames.Folder, batch, _now()));
-                CrashLog.TryWrite(new IOException(
-                    $"The scheduled task '\\{PutBackTaskNames.Folder}\\{PutBackTaskNames.For(batch)}' runs Windows PowerShell rather than the command line, which may not be named in a task: {Why(target)}."));
                 return new PutBackTaskMade(PutBackTaskOutcome.MadePowerShell);
             }
 
+            // A batch with no task is otherwise recorded nowhere that names the folder it fell on.
             CrashLog.TryWrite(new IOException(
-                $"No scheduled task puts back at start-up what this Move or Delete leaves in '{InHandFolders.FolderName}\\{batch}', so the next scan does. The command line may not be named in a task: {Why(target)}. Nor may Windows PowerShell: {Why(powerShellTarget)}."));
-            return new PutBackTaskMade(target.Refusal switch
+                $"No scheduled task puts back at start-up what this Move or Delete leaves in '{InHandFolders.FolderName}\\{batch}', so the next scan does. Windows PowerShell may not be named in a task: {Why(powerShellTarget)}."));
+            return new PutBackTaskMade(powerShellTarget.Refusal switch
             {
                 PutBackTaskTargetRefusal.NotOnWindowsVolume => PutBackTaskOutcome.NotOnWindowsVolume,
                 PutBackTaskTargetRefusal.ExeWritable => PutBackTaskOutcome.ExeWritable,
@@ -241,8 +227,7 @@ internal sealed class PutBackTasks : IPutBackTasks
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
             CrashLog.TryWrite(new IOException(
-                $"The scheduled task '\\{PutBackTaskNames.Folder}\\{PutBackTaskNames.For(batch)}' was not made, so a file this Move or Delete leaves in '{InHandFolders.FolderName}\\{batch}' goes back at the next scan rather than at start-up."
-                + (commandLineRefused is null ? string.Empty : $" The command line may not be named in a task: {commandLineRefused}."),
+                $"The scheduled task '\\{PutBackTaskNames.Folder}\\{PutBackTaskNames.For(batch)}' was not made, so a file this Move or Delete leaves in '{InHandFolders.FolderName}\\{batch}' goes back at the next scan rather than at start-up.",
                 ex));
             return new PutBackTaskMade(PutBackTaskOutcome.Failed, ErrorOf(ex));
         }

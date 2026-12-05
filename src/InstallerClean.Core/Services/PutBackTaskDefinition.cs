@@ -7,8 +7,7 @@ namespace InstallerClean.Services;
 
 /// <summary>
 /// The definition of one put-back task, as the XML Task Scheduler registers. It runs the
-/// command line's <see cref="CliContract.PutBackSwitch"/>, or the same put-back written out
-/// for Windows PowerShell (<see cref="PowerShellScript"/>), as SYSTEM at every start-up and at
+/// put-back written out for Windows PowerShell (<see cref="PowerShellScript"/>) as SYSTEM at every start-up and at
 /// any account's sign-in, for a set time from when it is made, after which Windows deletes it.
 /// </summary>
 internal static class PutBackTaskDefinition
@@ -37,8 +36,8 @@ internal static class PutBackTaskDefinition
     /// <summary>
     /// The task XML for a task made at <paramref name="madeAt"/>, local time, that runs Windows
     /// PowerShell at <paramref name="powerShell"/>, a full path, with the put-back written out in
-    /// the task itself (<see cref="PowerShellScript"/>): the task of a copy whose command line no
-    /// task may name. <paramref name="eventSource"/> is the event source its entries are written
+    /// the task itself (<see cref="PowerShellScript"/>), which is every put-back task.
+    /// <paramref name="eventSource"/> is the event source its entries are written
     /// under, and <paramref name="turnName"/> and <paramref name="turnWait"/> the put-back's turn
     /// and how long the task waits for it (<see cref="PutBackTurn"/>'s where null).
     /// </summary>
@@ -55,8 +54,8 @@ internal static class PutBackTaskDefinition
         "-NoProfile -NonInteractive -Command \"" + PowerShellScript(installerFolder, taskFolder, batch, eventSource, turnName, turnWait) + "\"";
 
     /// <summary>
-    /// The put-back as a Windows PowerShell script, for a copy whose command line no task may
-    /// name. For each batch's folder in the app's own folder inside
+    /// The put-back as a Windows PowerShell script, which every put-back task runs. For each
+    /// batch's folder in the app's own folder inside
     /// <paramref name="installerFolder"/>, it:
     /// <list type="bullet">
     /// <item>deletes the batch's empty files (<see cref="InHandFolders.IsProbeName"/> and no

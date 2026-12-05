@@ -908,8 +908,9 @@ begin
   Left := FilesLeftInTheTemporaryFolder(Batch);
   // Exit code 3 alone says every file left has a start-up task that puts it back; any
   // other answer, or none, means no task can be counted on. Without the single-instance
-  // mutex, a Move or Delete running beside the uninstall can leave a file whose task runs
-  // the command line the uninstall removes, so no task is counted on then either.
+  // mutex, a Move or Delete running beside the uninstall can start after the command line
+  // read the folder, and its own task can fail to register, so no task is counted on then
+  // either.
   Tasked := Ran and (ResultCode = 3) and Held;
   if Left = 0 then
   begin

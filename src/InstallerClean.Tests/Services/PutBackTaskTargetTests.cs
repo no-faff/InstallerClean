@@ -900,22 +900,7 @@ public sealed class PutBackTaskTargetTests
             PutBackTaskTarget.Judge(Exe, Windows, OwnFolders, reader));
     }
 
-    // ---- CommandLineFor and SameLocalVolume ----
-
-    [Theory]
-    [InlineData(@"C:\Program Files\InstallerClean\installerclean-cli.exe")]
-    [InlineData(@"C:\Program Files\InstallerClean\INSTALLERCLEAN-CLI.EXE")]
-    [InlineData(@"C:\Program Files\InstallerClean\Installerclean-Cli.exe")]
-    public void CommandLineFor_a_process_that_is_the_command_line_answers_itself(string processPath)
-    {
-        Assert.Equal(processPath, PutBackTaskTarget.CommandLineFor(processPath));
-    }
-
-    [Fact]
-    public void CommandLineFor_the_window_answers_the_command_line_in_the_same_folder()
-    {
-        Assert.Equal(Exe, PutBackTaskTarget.CommandLineFor(@"C:\Program Files\InstallerClean\InstallerClean.exe"));
-    }
+    // ---- SameLocalVolume ----
 
     [Fact]
     public void SameLocalVolume_is_true_for_the_same_drive_in_either_case()

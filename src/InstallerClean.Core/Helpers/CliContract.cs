@@ -414,13 +414,12 @@ internal static class CliContract
     internal const string CancelEventSwitch = "/cancelevent:";
 
     /// <summary>
-    /// The command a put-back task runs (<see cref="IPutBackTasks"/>): put back
+    /// The command line's put-back run (a put-back task runs its own put-back in Windows
+    /// PowerShell, <see cref="PutBackTaskDefinition.PowerShellScript"/>): put back
     /// into the Installer folder what earlier batches left in the app's own folder there,
     /// print what it did, and remove each put-back task with nothing left to put back. It
     /// asks nothing, reads no update, sends no report and takes no single-instance lock, as a
     /// scan's put-back runs beside a batch in another process. Not in the help.
-    ///
-    /// DO NOT RENAME IT: a put-back task runs it by this name.
     /// </summary>
     internal const string PutBackSwitch = "/putback";
 

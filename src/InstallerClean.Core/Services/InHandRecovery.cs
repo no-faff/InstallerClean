@@ -113,7 +113,7 @@ public enum InHandRecoveryRun
     /// <summary>A scan, in the window or the command line, which puts back before it lists anything.</summary>
     Scan,
 
-    /// <summary>The command line's put-back alone (<see cref="Helpers.CliContract.PutBackSwitch"/>), which a put-back task runs.</summary>
+    /// <summary>The command line's put-back alone (<see cref="Helpers.CliContract.PutBackSwitch"/>).</summary>
     PutBack,
 }
 

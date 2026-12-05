@@ -8,21 +8,21 @@ namespace InstallerClean.Services;
 /// <summary>Why a batch makes no put-back task, or that nothing stands in the way of one.</summary>
 internal enum PutBackTaskTargetRefusal
 {
-    /// <summary>The command line may be named in a task SYSTEM runs.</summary>
+    /// <summary>The exe may be named in a task SYSTEM runs.</summary>
     None,
 
     /// <summary>
     /// Someone other than SYSTEM, the Administrators group or TrustedInstaller could change the
-    /// command line's exe, its <c>.exe.config</c>, the folder holding them or a folder above it,
+    /// exe, its <c>.exe.config</c>, the folder holding them or a folder above it,
     /// or the permissions of one of them would not read.
     /// </summary>
     ExeWritable,
 
-    /// <summary>The window's copy has no command line beside it.</summary>
+    /// <summary>The exe is not there.</summary>
     NoCommandLine,
 
     /// <summary>
-    /// The command line is not on the volume that holds the Windows folder, or its path does not
+    /// The exe is not on the volume that holds the Windows folder, or its path does not
     /// resolve to one on this PC: a drive somebody can take out and put another in its place, or
     /// a share.
     /// </summary>
@@ -30,51 +30,30 @@ internal enum PutBackTaskTargetRefusal
 }
 
 /// <summary>
-/// Which command line a put-back task may name. SYSTEM runs the task, so whoever can change the
+/// Which exe a put-back task may name. SYSTEM runs the task, so whoever can change the
 /// exe it names, the config beside it, or any folder on the way to it, could have SYSTEM run
 /// something of their own. A task is made only where nobody but SYSTEM, the Administrators
 /// group and TrustedInstaller can, read from each one's own permissions when the task is made.
 /// </summary>
 internal static class PutBackTaskTarget
 {
-    /// <summary>The command line's file name, as the setup installs it beside the window.</summary>
+    /// <summary>
+    /// The command line's file name, as the setup installs it beside the window and runs it at
+    /// the uninstall.
+    /// </summary>
     internal const string CommandLineFileName = "installerclean-cli.exe";
 
     /// <summary>
-    /// The command line a copy whose own exe is at <paramref name="processPath"/> names in its
-    /// task: itself, where it is the command line, and otherwise the command line in its folder.
-    /// </summary>
-    internal static string CommandLineFor(string processPath) =>
-        string.Equals(PathText.GetFileName(processPath), CommandLineFileName, StringComparison.OrdinalIgnoreCase)
-            ? processPath
-            : PathText.Combine(PathText.GetDirectoryName(processPath) ?? string.Empty, CommandLineFileName);
-
-    /// <summary>
-    /// The command line a task names, as its final path resolves, or null with why none may be
+    /// The exe a task names, as its final path resolves, or null with why none may be
     /// named: the refusal, and in <see cref="Because"/> the file or folder it fell on and what
     /// about it, in English, for the crash log.
     /// </summary>
     internal readonly record struct Target(string? CommandLine, PutBackTaskTargetRefusal Refusal, string? Because = null);
 
     /// <summary>
-    /// The command line the copy whose exe is at <paramref name="processPath"/> may name in a
-    /// put-back task, resolved to its final path so that a link or a drive letter mapped for
-    /// one account names in the task what SYSTEM finds there, and judged
-    /// (<see cref="Judge(string, string, IReadOnlyCollection{string}, ISecurityReader)"/>) against the volume of the Installer folder, which is in the Windows
-    /// folder.
-    /// </summary>
-    internal static Target OfThisCopy(string? processPath)
-    {
-        if (string.IsNullOrEmpty(processPath))
-            return new Target(null, PutBackTaskTargetRefusal.NoCommandLine, "the app's own path is not known");
-
-        return Of(CommandLineFor(processPath!));
-    }
-
-    /// <summary>
-    /// Windows PowerShell, which the task of a copy whose command line no task may name runs
+    /// Windows PowerShell, which every put-back task runs
     /// (<see cref="PutBackTaskDefinition.PowerShellXml"/>), as its final path resolves, judged
-    /// as the command line is (<see cref="Judge(string, string, IReadOnlyCollection{string}, ISecurityReader)"/>): the copy Windows installs in the System32 folder,
+    /// (<see cref="Judge(string, string, IReadOnlyCollection{string}, ISecurityReader)"/>): the copy Windows installs in the System32 folder,
     /// where nobody but SYSTEM, the Administrators group and TrustedInstaller can change it or
     /// anything beside it.
     /// </summary>
@@ -232,7 +211,7 @@ internal static class PutBackTaskTarget
         sid == LocalSystem || sid == Administrators || sid == TrustedInstaller;
 
     /// <summary>
-    /// Why the command line at <paramref name="commandLine"/> may not be named in a task, read
+    /// Why the exe at <paramref name="commandLine"/> may not be named in a task, read
     /// through <paramref name="read"/>, or <see cref="PutBackTaskTargetRefusal.None"/>.
     /// <paramref name="commandLine"/> and <paramref name="windowsFolder"/> are each as their
     /// final path resolves, every link and drive mapping followed, in drive-letter form;
