@@ -94,8 +94,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// a product key no installation accounts for, read from the registry alone.
     /// </param>
     /// <param name="runningAccount">
-    /// The account this process runs as, which a per-user installation's account is held
-    /// against before its own record is read (<see cref="WhatItsOwnRecordShows"/>).
+    /// The account this process runs as, which a per-user unmanaged installation's account is
+    /// held against before its own record is read (<see cref="WhatItsOwnRecordShows"/>).
     /// </param>
     /// <remarks>
     /// WITHOUT BOTH FILE READERS NO RECORDED PACKAGE IS LOOKED AT, and every candidate
@@ -1135,14 +1135,17 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// those two that did not. Both are read by the code the installation is registered
     /// under, in its account and context.
     ///
-    /// A PER-USER INSTALLATION HAS TO BELONG TO THE ACCOUNT THIS PROCESS RUNS AS. A
-    /// per-user installation keeps these properties under its own account, and asked
+    /// A PER-USER UNMANAGED INSTALLATION HAS TO BELONG TO THE ACCOUNT THIS PROCESS RUNS AS.
+    /// Such an installation keeps these properties in its own account's hive, and asked
     /// about another account's installation, an answer need not come from that account's
-    /// record. So in the two per-user contexts the installation's account is
-    /// compared with <see cref="IRunningAccount.Sid"/>, without regard to case, and any
-    /// other account, or no account, is <see cref="RecordReading.AnotherAccount"/> with
-    /// nothing read. A per-machine installation's record is the machine's, and no account is
-    /// compared for it.
+    /// record. So for it the installation's account is compared with
+    /// <see cref="IRunningAccount.Sid"/>, without regard to case, and any other account, or
+    /// no account, is <see cref="RecordReading.AnotherAccount"/> with nothing read. A
+    /// per-machine installation's record is the machine's, and a per-user managed
+    /// installation's is the machine's <c>Installer\Managed\{account}</c> key, which Windows
+    /// Installer answers these properties from for whichever account asks, the owner's hive
+    /// loaded or not; no account is compared for either, and neither is read under the local
+    /// system's account (<see cref="ReadsItsOwnRecord"/>).
     ///
     /// <c>PACKAGECODE</c> IS WHAT SHOWS THE RECORD ANSWERED. Every installed product has a
     /// package code. The returns <see cref="InstallerQueryService.ReadProductProperty"/>
@@ -1167,17 +1170,28 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     }
 
     /// <summary>
-    /// Whether an answer about one installation's own record can be taken as that record's:
-    /// true per machine, and per user only where the installation's account is the account
-    /// this process runs as (<see cref="IRunningAccount.Sid"/>), compared without regard to
-    /// case. A check built without the running account answers false for every per-user
-    /// installation.
+    /// Whether an answer about one installation's own record can be taken as that record's.
+    /// True per machine. Per user, only under an account that is not the local system's:
+    /// managed, whose record is the machine's <c>Installer\Managed\{account}</c> key
+    /// (<see cref="ProductKeyPath"/>); unmanaged, only where the installation's account is the
+    /// account this process runs as (<see cref="IRunningAccount.Sid"/>), compared without regard
+    /// to case. A check built without the running account answers false for every per-user
+    /// unmanaged installation.
+    ///
+    /// NEVER UNDER THE LOCAL SYSTEM'S ACCOUNT, WHICHEVER ACCOUNT RUNS. Windows Installer's
+    /// walk of programs refuses both per-user contexts under S-1-5-18 and lists no installation
+    /// there, asked by an administrator or by the local system itself, so nothing shows that an
+    /// answer about such an installation is its record's. The account comparison below is not
+    /// enough on its own here: a scan run as the local system would pass it.
     /// </summary>
     private bool ReadsItsOwnRecord(string? sid, MsiInstallContext context) =>
         context == MsiInstallContext.Machine
-        || (sid is not null
-            && _runningAccount?.Sid is { } account
-            && string.Equals(sid, account, StringComparison.OrdinalIgnoreCase));
+        || (context is MsiInstallContext.UserManaged or MsiInstallContext.UserUnmanaged
+            && sid is not null
+            && !string.Equals(sid, InstallerQueryService.LocalSystemAccount, StringComparison.OrdinalIgnoreCase)
+            && ((context == MsiInstallContext.UserManaged && InstallerQueryService.IsAccount(sid))
+                || (_runningAccount?.Sid is { } account
+                    && string.Equals(sid, account, StringComparison.OrdinalIgnoreCase))));
 
     /// <summary>
     /// Whether Windows Installer has no package to open for one installation that records
@@ -1577,7 +1591,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         /// <summary>An ordinary installation: a package code, and an ordinary <c>InstanceType</c>.</summary>
         Ordinary,
 
-        /// <summary>Not read: a per-user installation not shown to be the running account's.</summary>
+        /// <summary>Not read: a per-user installation whose record is not shown to be its own (<see cref="ReadsItsOwnRecord"/>).</summary>
         AnotherAccount,
 
         /// <summary>Its <c>PackageCode</c> did not read as a value.</summary>
@@ -2049,8 +2063,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                 // is what says which package that is (AsAMissingPackage). Anything short of a
                 // recorded path shown to name nothing, a package code read two ways and
                 // agreeing, and sources that can all be seen keeps every candidate, and so does
-                // another account's per-user-unmanaged installation, whose sources are not read
-                // (AddSourcePackages). The files kept are counted against a drive only where
+                // a per-user-unmanaged installation whose record is not read (ReadsItsOwnRecord),
+                // whose sources are not read either (AddSourcePackages). The files kept are counted against a drive only where
                 // the check stopped at a read the pass refused there (NamesNothing).
                 string? pathGivenUp = null;
                 if ((context == MsiInstallContext.UserUnmanaged && !ReadsItsOwnRecord(sid, context))
@@ -2349,7 +2363,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     ///
     /// NULL where either read fails, is empty or is not a GUID, where the key holds the value
     /// more than once or as anything but a REG_SZ, where the two disagree, for a per-user
-    /// installation not shown to be the running account's (<see cref="ReadsItsOwnRecord"/>),
+    /// installation whose record is not shown to be read (<see cref="ReadsItsOwnRecord"/>),
     /// and for a check built without its registry reader. <see cref="PackagesOpenedBy"/> keeps
     /// the candidate on a null for a recorded package that names nothing, and
     /// <see cref="AddRecordedPackageCodes"/> goes on to <see cref="BothPackageCodesItsRecordHolds"/>.

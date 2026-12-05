@@ -1284,21 +1284,28 @@ public class DeclaredProductCheckTests
     }
 
     [Fact]
-    public void Every_copy_is_kept_beside_a_missing_per_user_package_of_another_account()
+    public void A_missing_per_user_managed_package_of_another_account_is_judged_by_its_codes_as_its_owners_is()
     {
-        // The account a per-user installation's own record is read in has to be the one this
-        // check runs as; another account's package code is not taken as its record's.
-        var f = ACopyBesideARecordedPackageThatNamesNothing();
-        f.Msi.Installed(ProductA,
-            (null, MsiInstallContext.Machine),
-            (UserSid, MsiInstallContext.UserManaged));
-        f.Msi.RecordsPackage(ProductA, UserSid, MsiInstallContext.UserManaged, @"C:\Windows\Installer\c.msi");
-        f.Msi.RecordsSources(ProductA, UserSid, MsiInstallContext.UserManaged, SetupName, SetupFolder);
-        f.Msi.PackageCodeAnswers(ProductA, UserSid, MsiInstallContext.UserManaged, MsiError.Success, MissingPackageCode);
-        f.Files.Answers(@"C:\Windows\Installer\c.msi", FileIdentityRead.NamesNothing);
+        // A managed installation's package code is read from the machine's Installer\Managed
+        // key whichever account the check runs as, or none, so the copy is let through as it
+        // is for the owner.
+        const string ManagedKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\Managed\" + UserSid
+            + @"\Installer\Products\";
+        foreach (var account in new IRunningAccount?[] { new Account(OtherUserSid), null })
+        {
+            var f = ACopyBesideARecordedPackageThatNamesNothing();
+            f.Msi.Installed(ProductA,
+                (null, MsiInstallContext.Machine),
+                (UserSid, MsiInstallContext.UserManaged));
+            f.Msi.RecordsPackage(ProductA, UserSid, MsiInstallContext.UserManaged, @"C:\Windows\Installer\c.msi");
+            f.Msi.RecordsSources(ProductA, UserSid, MsiInstallContext.UserManaged, SetupName, SetupFolder);
+            f.Msi.PackageCodeAnswers(ProductA, UserSid, MsiInstallContext.UserManaged, MsiError.Success, MissingPackageCode);
+            f.Files.Answers(@"C:\Windows\Installer\c.msi", FileIdentityRead.NamesNothing);
 
-        AssertKeptFor(DeclaredProductInstalledCause.MissingPackageCodeUnread, f, runningAccount: new Account(OtherUserSid));
-        AssertKeptFor(DeclaredProductInstalledCause.MissingPackageCodeUnread, f);
+            Assert.Equal(DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile,
+                ScreenTheCopy(f, runningAccount: account));
+            Assert.Contains(ManagedKey + ScriptedMsiProducts.PackedForTheFake(ProductA), f.Msi.Registry.Reads);
+        }
     }
 
     [Fact]
@@ -5831,9 +5838,10 @@ public class DeclaredProductCheckTests
     /// </summary>
     private static (ScriptedPackageIdentities Packages, ScriptedMsiProducts Msi,
         ScriptedFileIdentities Files, MockFileSystem Disk, ListedInstallation[] Listed)
-        ACopyBesideASecondCopy(MsiInstallContext context = MsiInstallContext.UserUnmanaged, bool marked = false)
+        ACopyBesideASecondCopy(
+            MsiInstallContext context = MsiInstallContext.UserUnmanaged, bool marked = false, string owner = OtherUserSid)
     {
-        var sid = context == MsiInstallContext.Machine ? null : OtherUserSid;
+        var sid = context == MsiInstallContext.Machine ? null : owner;
 
         var packages = new ScriptedPackageIdentities();
         packages.Declares(Candidate, ProductA);
@@ -6164,13 +6172,14 @@ public class DeclaredProductCheckTests
 
     /// <summary>
     /// The second copy's fixture in the context given, its cached package unread, the
-    /// installation belonging to <see cref="TheOwner"/> where the context has an account.
+    /// installation belonging to <paramref name="owner"/> (by default <see cref="TheOwner"/>)
+    /// where the context has an account.
     /// </summary>
     private static (ScriptedPackageIdentities Packages, ScriptedMsiProducts Msi,
         ScriptedFileIdentities Files, MockFileSystem Disk, ListedInstallation[] Listed)
-        AnUnreadCachedPackage(MsiInstallContext context = MsiInstallContext.UserUnmanaged)
+        AnUnreadCachedPackage(MsiInstallContext context = MsiInstallContext.UserUnmanaged, string owner = OtherUserSid)
     {
-        var f = ACopyBesideASecondCopy(context);
+        var f = ACopyBesideASecondCopy(context, owner: owner);
         Break(f, CachedPackageFault.ReadFails, f.Listed[0].UserSid, context);
         return f;
     }
@@ -6278,18 +6287,55 @@ public class DeclaredProductCheckTests
     }
 
     [Fact]
-    public void A_per_user_managed_installation_is_held_to_its_account_as_well()
+    public void A_per_user_managed_installation_is_judged_by_its_own_record_whichever_account_asks()
     {
-        // Its own record answering is not enough where it belongs to another account.
-        var ownAccount = AnUnreadCachedPackage(MsiInstallContext.UserManaged);
-        ownAccount.Msi.AnswersItsOwnRecord(SecondCopy, OtherUserSid, MsiInstallContext.UserManaged);
-        var otherAccount = AnUnreadCachedPackage(MsiInstallContext.UserManaged);
-        otherAccount.Msi.AnswersItsOwnRecord(SecondCopy, OtherUserSid, MsiInstallContext.UserManaged);
+        // Its record is the machine's Installer\Managed key, which Windows Installer answers from
+        // for any account: the owner, another administrator, the local system, or a check that
+        // knows no account.
+        foreach (var account in new IRunningAccount?[] { TheOwner, SomebodyElse, new Account("S-1-5-18"), null })
+        {
+            var f = AnUnreadCachedPackage(MsiInstallContext.UserManaged);
+            f.Msi.AnswersItsOwnRecord(SecondCopy, OtherUserSid, MsiInstallContext.UserManaged);
 
-        Assert.Equal(DeclaredProductOutcome.DeclaredProductNotInstalled,
-            ScreenBesideTheSecondCopy(ownAccount, account: TheOwner)[0]);
-        Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished,
-            ScreenBesideTheSecondCopy(otherAccount, account: SomebodyElse)[0]);
+            Assert.Equal(DeclaredProductOutcome.DeclaredProductNotInstalled,
+                ScreenBesideTheSecondCopy(f, account: account)[0]);
+        }
+    }
+
+    [Fact]
+    public void Another_accounts_per_user_unmanaged_installation_is_not_read_whichever_account_asks()
+    {
+        // Windows Installer answers another account's request for its package code and
+        // InstanceType with ERROR_UNKNOWN_PROPERTY, so its record is not read.
+        foreach (var account in new IRunningAccount?[] { SomebodyElse, new Account("S-1-5-18"), null })
+        {
+            var f = AnUnreadCachedPackage(MsiInstallContext.UserUnmanaged);
+            f.Msi.AnswersItsOwnRecord(SecondCopy, OtherUserSid, MsiInstallContext.UserUnmanaged);
+
+            Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished,
+                ScreenBesideTheSecondCopy(f, account: account)[0]);
+            Assert.Empty(f.Msi.RecordReads);
+        }
+    }
+
+    [Theory]
+    [InlineData(MsiInstallContext.UserManaged)]
+    [InlineData(MsiInstallContext.UserUnmanaged)]
+    public void A_per_user_installation_under_the_local_systems_account_is_not_read_whichever_account_asks(
+        MsiInstallContext context)
+    {
+        // Windows Installer's walk of programs refuses both per-user contexts under S-1-5-18,
+        // the local system asking included, so nothing shows an answer there is the
+        // installation's record.
+        foreach (var account in new IRunningAccount?[] { new Account("S-1-5-18"), new Account("s-1-5-18"), SomebodyElse, null })
+        {
+            var f = AnUnreadCachedPackage(context, owner: "S-1-5-18");
+            f.Msi.AnswersItsOwnRecord(SecondCopy, "S-1-5-18", context);
+
+            Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished,
+                ScreenBesideTheSecondCopy(f, account: account)[0]);
+            Assert.Empty(f.Msi.RecordReads);
+        }
     }
 
     [Fact]
@@ -6776,14 +6822,13 @@ public class DeclaredProductCheckTests
         return ScreenTheCopy(f, installations: listed, runningAccount: TheOwner);
     }
 
-    [Theory]
-    [InlineData(MsiInstallContext.UserUnmanaged)]
-    [InlineData(MsiInstallContext.UserManaged)]
-    public void Another_accounts_per_user_installation_adds_no_package_code_to_put_a_copy_to(MsiInstallContext context)
+    [Fact]
+    public void Another_accounts_per_user_unmanaged_installation_adds_no_package_code_to_put_a_copy_to()
     {
-        // Its record is not read, being another account's, so it keeps every installation
-        // package, and neither its package code nor any copy's is read.
-        var f = AnOrdinaryInstallationWhoseCachedPackageDoesNotRead(CachedPackageFault.ReadFails, context);
+        // Its record is not read, being another account's and unmanaged, so it keeps every
+        // installation package, and neither its package code nor any copy's is read.
+        var f = AnOrdinaryInstallationWhoseCachedPackageDoesNotRead(
+            CachedPackageFault.ReadFails, MsiInstallContext.UserUnmanaged);
         f.Packages.CarriesPackageCode(Candidate, OrdinaryRecordedPackageCode);
 
         var screening = ScreeningBesideTheSecondCopy(f, account: SomebodyElse);
@@ -8283,17 +8328,17 @@ public class DeclaredProductCheckTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Another_accounts_installation_with_no_cached_package_is_judged_by_its_sources_only_where_its_key_holds_none(
+    public void Another_accounts_managed_installation_with_no_cached_package_is_judged_by_its_own_record(
         bool keyHoldsOne)
     {
-        // Per user and managed, in an account the check does not run as, so its own record is not
-        // read. Its InstallProperties key is in that account's part of the machine's registry and
-        // holds a ManagedLocalPackage where it records a cached package. Its sources name a package
-        // that is no longer there.
+        // Per user and managed, in an account the check does not run as. Its own record is the
+        // machine's Installer\Managed key and is read, and it shows an ordinary installation, so
+        // it sets no hold whatever its InstallProperties key holds, and its sources are not read.
         const MsiInstallContext Managed = MsiInstallContext.UserManaged;
         var f = ACopyBesideAnInstallationWithNoCachedPackage();
         f.Msi.PackageReadAnswers(NoCachedPackage, UserSid, Managed, MsiError.UnknownProperty);
         f.Msi.RecordsSources(NoCachedPackage, UserSid, Managed, SetupName, SetupFolder);
+        f.Msi.AnswersItsOwnRecord(NoCachedPackage, UserSid, Managed);
         f = f with { Listed = [new ListedInstallation(NoCachedPackage, UserSid, (int)Managed, false)] };
         if (keyHoldsOne)
             PropertiesShow(f.Msi.Registry, NoCachedPackageUsersProperties, PropertiesFault.HoldsACachedPackage,
@@ -8301,12 +8346,9 @@ public class DeclaredProductCheckTests
 
         var screening = ScreenBesideIt(f);
 
-        Assert.Equal(
-            keyHoldsOne ? DeclaredProductOutcome.SecondCopyUnestablished : DeclaredProductOutcome.DeclaredProductNotInstalled,
-            screening.Outcomes[0]);
-        Assert.Equal(
-            keyHoldsOne ? Census(noneRecorded: 1, anotherAccount: 1, keptRegistryDisagrees: 1) : Census(releasedBySources: 1),
-            screening.CachedPackages);
+        Assert.Equal(DeclaredProductOutcome.DeclaredProductNotInstalled, screening.Outcomes[0]);
+        Assert.Equal(Census(released: 1), screening.CachedPackages);
+        Assert.Empty(f.Msi.PackageNameReads);
     }
 
     // ---- An installation the caller could not rule out as a second copy ----

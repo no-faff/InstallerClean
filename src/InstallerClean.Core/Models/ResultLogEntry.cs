@@ -1448,8 +1448,9 @@ public sealed record MachineInfo(
 /// well-formed GUID, or reads as a patch.
 /// </param>
 /// <param name="SecondCopyKeepAnotherAccountCount">
-/// The same installations, where the installation is per-user and not shown to belong to
-/// the account the app runs as, so its record was not read.
+/// The same installations, where the installation's record was not read: it is recorded under
+/// the local system's account, or per-user unmanaged and not shown to belong to the account
+/// the app runs as, or managed under a name that is not an account.
 /// </param>
 /// <param name="SecondCopyKeepPackageCodeUnansweredCount">
 /// The same, where the record's <c>PackageCode</c> did not read as a value.

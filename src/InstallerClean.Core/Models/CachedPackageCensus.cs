@@ -76,9 +76,10 @@ namespace InstallerClean.Models;
 /// one that is not a well-formed GUID, or read as a patch.
 /// </param>
 /// <param name="KeptAnotherAccount">
-/// Installations setting the hold in a per-user context that are not shown to belong to the
-/// account this process runs as: another account's, or one whose account, or this process's,
-/// is not known. Their record is not read.
+/// Installations setting the hold in a per-user context whose record is not read: one
+/// recorded under the local system's account; one that is unmanaged and not shown to belong
+/// to the account this process runs as (another account's, or one whose account, or this
+/// process's, is not known); or one that is managed under a name that is not an account.
 /// </param>
 /// <param name="KeptPackageCodeUnanswered">
 /// Installations setting the hold whose record's <c>PackageCode</c> did not read as a value.
