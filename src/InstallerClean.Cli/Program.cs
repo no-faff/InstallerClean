@@ -1036,9 +1036,10 @@ internal static class Program
     /// <see cref="RunPutBack"/>, then the tasks kept for what it left
     /// (<see cref="IPutBackTasks.KeepForUninstall"/>), and the exit code
     /// <see cref="CliContract.UninstallPutBackExitCode"/> gives. A put-back whose wait for its
-    /// turn ran out still has its tasks kept: every batch whose folder still holds a file when it is
-    /// read keeps a task that needs nothing the uninstall removes, whatever the put-back holding
-    /// the turn then does with it.
+    /// turn ran out still has its tasks kept: every task whose batch's folder is still there, and a
+    /// task for every batch whose folder holds a file, is made to need nothing the uninstall
+    /// removes, whatever the put-back holding the turn then does with it, or deleted where
+    /// Windows PowerShell may not be named in a task.
     /// </summary>
     internal static int RunUninstallPutBack(IInHandRecovery recovery, IInHandFolder hand, IPutBackTasks tasks, string installerFolder)
     {
@@ -1046,7 +1047,9 @@ internal static class Program
         if (putBack == ExitCancelled) return putBack;
 
         var batches = BatchesWithFilesLeft(hand, installerFolder);
-        var kept = batches is not null && tasks.KeepForUninstall(installerFolder, batches);
+        // Where the folder will not list, each task is still kept or deleted by its own batch's
+        // folder, and the exit code counts on none.
+        var kept = tasks.KeepForUninstall(installerFolder, batches ?? Array.Empty<string>());
         return CliContract.UninstallPutBackExitCode(putBack, batches, kept);
     }
 

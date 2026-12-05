@@ -426,9 +426,10 @@ internal static class CliContract
 
     /// <summary>
     /// The command the uninstaller runs before it removes any file: the put-back of
-    /// <see cref="PutBackSwitch"/>, then, for each batch's folder that still holds a file, the
-    /// batch's put-back task made again to run Windows PowerShell (<see cref="IPutBackTasks.KeepForUninstall"/>),
-    /// which needs nothing the uninstall removes, every other put-back task deleted, and the
+    /// <see cref="PutBackSwitch"/>, then each put-back task whose batch's folder is still there,
+    /// and one for each batch whose folder holds a file, made again to run Windows PowerShell (<see cref="IPutBackTasks.KeepForUninstall"/>),
+    /// which needs nothing the uninstall removes, or deleted where it may not be named in a
+    /// task, every other put-back task deleted, and the
     /// tasks' folder in Task Scheduler deleted where no task is left in it. Its exit code is
     /// <see cref="UninstallPutBackExitCode"/>.
     /// Not in the help.

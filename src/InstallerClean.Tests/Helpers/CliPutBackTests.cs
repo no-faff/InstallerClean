@@ -372,7 +372,7 @@ public class CliPutBackTests
     }
 
     [Fact]
-    public void An_uninstall_put_back_with_a_batch_folder_that_will_not_list_keeps_nothing_and_exits_what_the_put_back_did()
+    public void An_uninstall_put_back_with_a_batch_folder_that_will_not_list_keeps_tasks_by_their_folders_alone_and_exits_what_the_put_back_did()
     {
         // RunPutBack counts the folder that will not list as stopped part way, so its code is error (1).
         var (code, tasks) = RunUninstall(
@@ -380,7 +380,7 @@ public class CliPutBackTests
             new ScriptedLeftInHand { EveryBatchListed = false }, keepAnswer: true);
 
         Assert.Equal(CliExitCode.Error, code);
-        Assert.Empty(tasks.Steps);
+        Assert.Empty(Assert.Single(tasks.Kept));
     }
 
     [Fact]

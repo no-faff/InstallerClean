@@ -851,9 +851,11 @@ begin
 end;
 
 // Before any file is removed, the command line puts back into the Installer folder
-// what a cut-short Move or Delete left in InstallerClean's own folder there. For each
-// file still there it makes the batch's start-up put-back task again to run Windows
-// PowerShell, which needs nothing the uninstall removes, and it deletes the tasks'
+// what a cut-short Move or Delete left in InstallerClean's own folder there. It makes
+// again each start-up put-back task whose batch's folder is still there, and one for each
+// batch whose folder still holds a file, to run Windows PowerShell, which needs nothing
+// the uninstall removes, or deletes them where Windows PowerShell may not be named in a
+// task. It deletes the other tasks and the tasks'
 // folder in Task Scheduler where none is left, whether or not its put-back ran. Its exit
 // code 3, and only that, says files are left and each has a task that puts it back; 75
 // says its put-back did not run, another put-back holding the turn, and no task is

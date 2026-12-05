@@ -44,15 +44,19 @@ public interface IPutBackTasks
 
     /// <summary>
     /// What the uninstaller does with the tasks once its put-back is over
-    /// (<see cref="CliContract.UninstallPutBackSwitch"/>): makes again the task of each batch in
-    /// <paramref name="batchesWithFilesLeft"/>, whose folder inside
-    /// <paramref name="installerFolder"/> still holds a file, to run Windows PowerShell, which
-    /// needs nothing the uninstall removes, from now for its whole lifetime; deletes every other
-    /// put-back task, whose command line the uninstall removes; and, where there is no such
-    /// batch, deletes the tasks' own folder in Task Scheduler where it holds no task.
-    /// Answers whether every one of those batches has its task. It never throws: a failure is
-    /// written to the crash log and answers false, and a folder Task Scheduler will not delete
-    /// stays.
+    /// (<see cref="CliContract.UninstallPutBackSwitch"/>). Each put-back task whose batch's
+    /// folder inside <paramref name="installerFolder"/> is not there, asked as that task is dealt
+    /// with, is deleted. Every other one is made again to run Windows PowerShell, which needs
+    /// nothing the uninstall removes, from now for its whole lifetime, whether its folder holds a
+    /// file, is empty while its batch runs in another process, or will not say; so is the task of
+    /// each batch in <paramref name="batchesWithFilesLeft"/>, whose folder still held a file when
+    /// it was read. Where Windows PowerShell may not be named in a task, each of those tasks is
+    /// deleted instead. Where no task is made and no batch is in
+    /// <paramref name="batchesWithFilesLeft"/>, the tasks' own folder in Task Scheduler is
+    /// deleted where it holds none.
+    /// Answers whether every batch in <paramref name="batchesWithFilesLeft"/> has its task. It
+    /// never throws: a failure is written to the crash log and answers false, and a folder Task
+    /// Scheduler will not delete stays.
     /// </summary>
     bool KeepForUninstall(string installerFolder, IReadOnlyCollection<string> batchesWithFilesLeft);
 }
@@ -266,58 +270,129 @@ internal sealed class PutBackTasks : IPutBackTasks
 
         try
         {
+            // Windows PowerShell is judged once, when the first task is to be kept. A judgement
+            // that throws counts as a refusal, as one whose permissions would not read does, so
+            // every other task is still dealt with.
+            PutBackTaskTarget.Target? powerShellTarget = null;
+            string? PowerShell()
+            {
+                if (powerShellTarget is null)
+                {
+                    try
+                    {
+                        powerShellTarget = _powerShell();
+                    }
+                    catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+                    {
+                        CrashLog.TryWrite(ex);
+                        powerShellTarget = new PutBackTaskTarget.Target(
+                            null, PutBackTaskTargetRefusal.ExeWritable, $"its permissions were not read: {ex.Message}");
+                    }
+                }
+
+                return powerShellTarget is { Refusal: PutBackTaskTargetRefusal.None, CommandLine: { } allowed }
+                    ? allowed
+                    : null;
+            }
+
+            var withFilesLeft = new HashSet<string>(batchesWithFilesLeft, StringComparer.OrdinalIgnoreCase);
+            var tasked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var refusedFor = new List<string>();
+            var every = true;
+            var made = 0;
+
+            // Each task's batch folder is asked about at the moment that task is dealt with,
+            // never from a reading taken before: a batch makes its folder before its task and
+            // removes its task only after its folder is gone, so a folder that is gone here
+            // means a batch that will make no further use of its task.
             foreach (var name in _folder.TaskNames() ?? Array.Empty<string>())
             {
-                if (!PutBackTaskNames.TryReadBatch(name, out var batch)
-                    || batchesWithFilesLeft.Contains(batch, StringComparer.OrdinalIgnoreCase)) continue;
-                try
+                if (!PutBackTaskNames.TryReadBatch(name, out var batch)) continue;
+                if (_isGone(BatchFolder(batch)))
                 {
-                    _folder.DeleteTask(name);
+                    DeleteForUninstall(name);
+                    continue;
                 }
-                catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+
+                tasked.Add(batch);
+                if (PowerShell() is not { } powerShell)
                 {
-                    CrashLog.TryWrite(new IOException(
-                        $"The scheduled task '\\{PutBackTaskNames.Folder}\\{name}' is left in Task Scheduler at the uninstall: Task Scheduler refused to delete it.",
-                        ex));
+                    refusedFor.Add(batch);
+                    DeleteForUninstall(name);
+                    continue;
                 }
+
+                if (RemakeForUninstall(powerShell, batch)) made++;
+                else if (withFilesLeft.Contains(batch)) every = false;
             }
 
-            if (batchesWithFilesLeft.Count == 0)
-            {
-                _folder.DeleteFolderIfEmpty();
-                return true;
-            }
-
-            var powerShellTarget = _powerShell();
-            if (powerShellTarget is not { Refusal: PutBackTaskTargetRefusal.None, CommandLine: { } powerShell })
-            {
-                CrashLog.TryWrite(new IOException(
-                    $"No scheduled task puts back what the uninstall leaves in '{InHandFolders.FolderName}': Windows PowerShell may not be named in a task: {Why(powerShellTarget)}."));
-                return false;
-            }
-
-            var every = true;
             foreach (var batch in batchesWithFilesLeft)
             {
-                try
+                if (!tasked.Add(batch) || _isGone(BatchFolder(batch))) continue;
+                if (PowerShell() is not { } powerShell)
                 {
-                    _folder.Register(
-                        PutBackTaskNames.For(batch),
-                        PutBackTaskDefinition.PowerShellXml(powerShell, _installerFolder, PutBackTaskNames.Folder, batch, _now()));
+                    refusedFor.Add(batch);
+                    continue;
                 }
-                catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
-                {
-                    every = false;
-                    CrashLog.TryWrite(new IOException(
-                        $"The scheduled task '\\{PutBackTaskNames.Folder}\\{PutBackTaskNames.For(batch)}' was not made to run Windows PowerShell at the uninstall, so nothing puts back what is left in '{InHandFolders.FolderName}\\{batch}' once the app is removed.",
-                        ex));
-                }
+
+                if (RemakeForUninstall(powerShell, batch)) made++;
+                else every = false;
             }
+
+            if (refusedFor.Count > 0)
+            {
+                CrashLog.TryWrite(new IOException(
+                    $"No scheduled task is kept at the uninstall for '{string.Join("', '", refusedFor.Select(left => InHandFolders.FolderName + "\\" + left))}', so nothing puts back at start-up whatever is left there once the app is removed: Windows PowerShell may not be named in a task: {Why(powerShellTarget!.Value)}."));
+                if (refusedFor.Exists(withFilesLeft.Contains)) every = false;
+            }
+
+            if (made == 0 && withFilesLeft.Count == 0) _folder.DeleteFolderIfEmpty();
             return every;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
             CrashLog.TryWrite(ex);
+            return false;
+        }
+    }
+
+    /// <summary>Deletes the put-back task <paramref name="name"/> at the uninstall, writing a refusal to the crash log.</summary>
+    private void DeleteForUninstall(string name)
+    {
+        try
+        {
+            _folder.DeleteTask(name);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            CrashLog.TryWrite(new IOException(
+                $"The scheduled task '\\{PutBackTaskNames.Folder}\\{name}' is left in Task Scheduler at the uninstall: Task Scheduler refused to delete it.",
+                ex));
+        }
+    }
+
+    /// <summary>
+    /// Makes <paramref name="batch"/>'s task again at the uninstall to run
+    /// <paramref name="powerShell"/>, from now for its whole lifetime, and answers whether it is
+    /// registered. A refusal is written to the crash log. A batch whose folder goes between the
+    /// folder's check and the register has its task deleted again, as the batch itself may
+    /// already have deleted the one it made.
+    /// </summary>
+    private bool RemakeForUninstall(string powerShell, string batch)
+    {
+        try
+        {
+            _folder.Register(
+                PutBackTaskNames.For(batch),
+                PutBackTaskDefinition.PowerShellXml(powerShell, _installerFolder, PutBackTaskNames.Folder, batch, _now()));
+            if (_isGone(BatchFolder(batch))) DeleteForUninstall(PutBackTaskNames.For(batch));
+            return true;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            CrashLog.TryWrite(new IOException(
+                $"The scheduled task '\\{PutBackTaskNames.Folder}\\{PutBackTaskNames.For(batch)}' was not made to run Windows PowerShell at the uninstall, so nothing puts back whatever is left in '{InHandFolders.FolderName}\\{batch}' once the app is removed.",
+                ex));
             return false;
         }
     }
