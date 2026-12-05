@@ -1605,10 +1605,11 @@ public sealed class InstallerQueryService : IInstallerQueryService
         // never settles and the key is not accounted for. A patch an asked program holds applied
         // keeps its cached file through its own claim (MergeClaim) where the walk returned it,
         // and through the pass that asks every installation about each superseded patch
-        // (ConfirmRemovableAgainstEveryProduct) where it was found by code. Every other such key
-        // withholds the class: one whose lists name nothing, did not all read, or hold a name
-        // that is not a code, or name a program SYSTEM installed per user or a program that did
-        // not settle (UnreachableKeys).
+        // (ConfirmRemovableAgainstEveryProduct) where it was found by code. Lists that read whole
+        // and name nothing publish no program the key's records could be. Every other such key
+        // withholds the class: one whose lists did not all read or hold a name that is not a
+        // code, or name a program SYSTEM installed per user or a program that did not settle
+        // (UnreachableKeys).
         keysAccountedFor = Math.Min(keysAccountedFor, fallback.UnparseableProductKeyNames);
         var unresolvedProducts = missed.Unresolved + fallback.UnparseableProductKeyNames - keysAccountedFor;
 
@@ -6678,11 +6679,13 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// installed per user, managed or not. These are the keys that withhold no superseded
     /// patch.
     ///
-    /// LISTS THAT NAME NOTHING ACCOUNT FOR NO KEY IN ANY SHAPE. They name no program to
-    /// ask, so no program was asked about its patches that could be the one whose records the
-    /// key holds. Such lists still account for the key for the walk-derived offer: every
-    /// cached-file value under the key is claimed by path whatever its name, and with every
-    /// list read whole there is no published program left for the key to belong to.
+    /// LISTS THAT READ WHOLE AND NAME NOTHING ACCOUNT FOR THE KEY IN BOTH SHAPES. They are
+    /// the account's own published lists (a user account's own list is read only from the
+    /// hive in its own profile folder, <see cref="IProductLists.PublishedNames"/>), so the
+    /// account has no published program. A program whose records are under the key is then
+    /// published nowhere: no Windows Installer call names it, and nothing can ask Windows
+    /// Installer to repair, patch or remove it. Every cached-file value under the key is
+    /// claimed by path whatever its name.
     ///
     /// EVERY PROGRAM THE LISTS NAME WAS ASKED ABOUT ITS PATCHES, THE KEY'S OWN PROGRAM WHERE IT
     /// HAS ONE. A user account's program settles only where Windows Installer answered for it
@@ -6723,10 +6726,10 @@ public sealed class InstallerQueryService : IInstallerQueryService
             var keys = fallback.UnparseableProductKeysByAccount![account];
             if (published.UnnamedByAccount![account] > 0 || !rows.All(row => settled.Contains(RowKey(row))))
                 unreachable += keys;
-            else if (rows.Count > 0 && (string.Equals(account, LocalSystemAccount, StringComparison.OrdinalIgnoreCase)
+            else if (string.Equals(account, LocalSystemAccount, StringComparison.OrdinalIgnoreCase)
                          ? rows.All(row => row.Context == MsiInstallContext.Machine)
                          : rows.All(row => (row.Context is MsiInstallContext.UserUnmanaged or MsiInstallContext.UserManaged)
-                               && string.Equals(row.UserSid, account, StringComparison.OrdinalIgnoreCase))))
+                               && string.Equals(row.UserSid, account, StringComparison.OrdinalIgnoreCase)))
                 accountedFor += keys;
         }
         return (unreachable, accountedFor);

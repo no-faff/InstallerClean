@@ -551,10 +551,9 @@ public sealed record AppInfo(
 /// yields no code as the unparseable count. The unanswered count withholds every superseded
 /// patch and the walk-derived offer. The unparseable count withholds the walk-derived offer
 /// where no published list accounts for the key, and every superseded patch but for a key
-/// whose account's lists account for it and name at least one program and only per-machine
-/// programs, under the system account; only that account's managed per-user programs, under any
-/// other; or only that account's own per-user programs, managed or not, under the account the
-/// scan runs as.
+/// whose account's lists all read and name only per-machine programs, under the system
+/// account, or only programs that account installed for itself, managed or not, under any
+/// other, every one settled, or name nothing.
 /// </param>
 /// <param name="SupersededRegistrationCount">
 /// Cached patch paths whose merged row Windows reports superseded: one per path however
@@ -781,7 +780,7 @@ public sealed record AppInfo(
 /// </param>
 /// <param name="UnparseableKeyAccountedForCount">
 /// The part of <see cref="UnparseableProductKeyCount"/> whose account's published lists all read
-/// and name at least one program and, every one settled, only programs installed for the whole
+/// and name nothing or, every one settled, only programs installed for the whole
 /// machine, under the system account, or only programs that account installed for itself,
 /// managed or not, under any other (<see cref="EnumerationCensus.UnparseableKeysAccountedFor"/>). These hold nothing back. It
 /// is at most <see cref="UnparseableProductKeyCount"/> less

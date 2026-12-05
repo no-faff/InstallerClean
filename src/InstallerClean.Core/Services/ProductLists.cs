@@ -34,8 +34,9 @@ internal interface IProductLists
     /// <paramref name="sid"/>, the list a program's own product key and source list are in:
     /// the per-machine list for <see cref="MsiInstallContext.Machine"/> (<paramref name="sid"/>
     /// null), the account's managed list, or the account's own list in its hive. Empty where
-    /// the list is not there; null where it would not read, and for an unmanaged account
-    /// whose hive is not loaded, whose own list cannot be read at all.
+    /// the list is not there; null where it would not read, for an unmanaged account
+    /// whose hive is not loaded, whose own list cannot be read at all, and for one whose
+    /// loaded hive is not the one in its own profile folder (a temporary profile).
     /// </summary>
     IReadOnlyList<string>? PublishedNames(MsiInstallContext context, string? sid, CancellationToken ct);
 }
@@ -46,7 +47,9 @@ internal interface IProductLists
 /// <c>Installer\Managed\&lt;account&gt;\Installer\Products</c>; an unmanaged account's, as
 /// the walk reads it, in that account's own hive for a process running as that account, and
 /// its records under <c>Installer\UserData\&lt;account&gt;\Products</c> for a process running
-/// as any other account or while the hive is not loaded.
+/// as any other account or while the hive is not loaded. An account's own list in its hive is
+/// read as its published list only where that hive is the one in the account's own profile folder
+/// (<see cref="HiveIsTheProfiles(bool, string?, string?, Func{string, string?})"/>).
 /// </summary>
 internal sealed class RegistryProductLists : IProductLists
 {
@@ -166,7 +169,7 @@ internal sealed class RegistryProductLists : IProductLists
         {
             using var users = RegistryKey.OpenBaseKey(RegistryHive.Users, RegistryView.Registry64);
             using var hive = users.OpenSubKeyEarned(sid!);
-            if (hive is null) return null;
+            if (hive is null || !HiveIsTheProfiles(sid!)) return null;
             using var key = hive.OpenSubKeyEarned(UserList);
             return key is null ? Array.Empty<string>() : RegistryNames.SubKeysOf(key, ct);
         }
@@ -174,6 +177,71 @@ internal sealed class RegistryProductLists : IProductLists
         {
             return null;
         }
+    }
+
+    private const string ProfileList = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList";
+    private const string HiveList = @"SYSTEM\CurrentControlSet\Control\hivelist";
+
+    /// <summary>
+    /// Whether the hive loaded under <paramref name="sid"/> is the one in the account's own
+    /// profile folder (<see cref="HiveIsTheProfiles(bool, string?, string?, Func{string, string?})"/>),
+    /// read from the account's <c>ProfileList</c> entries and the file <c>hivelist</c> names
+    /// for <c>\REGISTRY\USER\&lt;sid&gt;</c>. False where any of them will not read.
+    /// </summary>
+    private static bool HiveIsTheProfiles(string sid)
+    {
+        try
+        {
+            using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+            using var backup = machine.OpenSubKeyEarned(ProfileList + @"\" + sid + ".bak");
+            if (backup is null) return true;
+
+            using var hives = machine.OpenSubKeyEarned(HiveList);
+            return HiveIsTheProfiles(
+                backupThere: true,
+                RegistryData.ValueOf(backup, "ProfileImagePath") as string,
+                hives is null ? null : RegistryData.ValueOf(hives, @"\REGISTRY\USER\" + sid) as string,
+                new VolumeMountProbe().DosDeviceTarget);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Whether a hive loaded from <paramref name="hiveFile"/>, the file <c>hivelist</c> names
+    /// for an account in its device form (<c>\Device\HarddiskVolume3\Users\name\NTUSER.DAT</c>),
+    /// is the account's own: true where the account has no <c>ProfileList\&lt;sid&gt;.bak</c>
+    /// entry (<paramref name="backupThere"/>), and otherwise only where the file is in the
+    /// folder that entry's <paramref name="backupProfile"/> names, its drive turned into its
+    /// device by <paramref name="deviceOf"/>.
+    ///
+    /// A PROFILE THAT WILL NOT LOAD LEAVES ITS ENTRY UNDER <c>&lt;sid&gt;.bak</c>. Windows then
+    /// signs the account in to a temporary profile, loads that profile's hive under the same
+    /// account, and points <c>ProfileList\&lt;sid&gt;</c> at the temporary folder, so the entry
+    /// and the hive agree with each other and only the <c>.bak</c> entry names the account's
+    /// own folder. The temporary hive publishes none of the account's programs.
+    ///
+    /// Anything that does not read or does not resolve answers false, and the account's own
+    /// list then reads as a list that would not read.
+    /// </summary>
+    internal static bool HiveIsTheProfiles(bool backupThere, string? backupProfile, string? hiveFile,
+        Func<string, string?> deviceOf)
+    {
+        if (!backupThere) return true;
+        if (backupProfile is null || hiveFile is null) return false;
+
+        var profile = backupProfile.TrimEnd('\0').TrimEnd('\\');
+        var file = hiveFile.TrimEnd('\0');
+        var cut = file.LastIndexOf('\\');
+        if (cut <= 0) return false;
+        var hiveFolder = file.Substring(0, cut);
+
+        if (profile.Length < 3 || profile[1] != ':' || profile[2] != '\\' || !char.IsLetter(profile[0])) return false;
+        if (deviceOf(profile.Substring(0, 2)) is not { Length: > 0 } device) return false;
+
+        return string.Equals(device.TrimEnd('\\') + profile.Substring(2), hiveFolder, StringComparison.OrdinalIgnoreCase);
     }
 
     // How many listings of HKEY_USERS are made before one whose readings keep disagreeing

@@ -253,6 +253,7 @@ public class InstallerQueryServicePublishedListTests
         Unreachable, SystemAndUnreachable, SystemAndRunningAccountsListsAccountFor,
         AnotherAccountsProgramNotInstalled, AnotherAccountsProgramUnanswered,
         AnotherAccountsListsHoldANameThatIsNoCode, ScanAsTheSystemAccountListsHoldANameThatIsNoCode,
+        AnotherAccountsListsEmpty, ScanAsTheSystemAccountListsEmpty,
     }
 
     [Theory]
@@ -263,10 +264,12 @@ public class InstallerQueryServicePublishedListTests
     [InlineData(KeyCase.SystemCodeNotInstalled, 1, 0)]
     [InlineData(KeyCase.SystemCodeUnanswered, 2, 0)]
     [InlineData(KeyCase.SystemListUnread, 1, 0)]
-    [InlineData(KeyCase.SystemListsEmpty, 1, 0)]
+    [InlineData(KeyCase.SystemListsEmpty, 0, 1)]
     [InlineData(KeyCase.RunningAccountsListsAccountFor, 0, 1)]
     [InlineData(KeyCase.RunningAccountsListsHoldANameThatIsNoCode, 1, 0)]
-    [InlineData(KeyCase.RunningAccountsListsEmpty, 1, 0)]
+    [InlineData(KeyCase.RunningAccountsListsEmpty, 0, 1)]
+    [InlineData(KeyCase.AnotherAccountsListsEmpty, 0, 1)]
+    [InlineData(KeyCase.ScanAsTheSystemAccountListsEmpty, 0, 1)]
     [InlineData(KeyCase.RunningAccountsListsNameAManagedProgram, 0, 1)]
     [InlineData(KeyCase.RunningAccountsListsNameAManagedAndAPerUserProgram, 0, 1)]
     [InlineData(KeyCase.RunningAccountsManagedProgramIsInBothLists, 0, 1)]
@@ -294,10 +297,12 @@ public class InstallerQueryServicePublishedListTests
         // walk left out; the same with SYSTEM's own list naming a program it installed per
         // user; with the per-machine list holding a name that is not a code; with SYSTEM's own
         // list holding one; with the code it names not installed; with that code unanswered;
-        // with the per-machine list unread; with all three of its lists read and naming nothing.
+        // with the per-machine list unread; with all three of its lists read and naming nothing,
+        // which publish no program the key could be.
         // The key of the account the scan runs as, accounted for by its own list naming a
         // program the account installed per user; the same with a name that is not a code
-        // beside its program's; with that account's lists empty; with its managed list naming a
+        // beside its program's; with that account's lists empty, with the scan running as that
+        // account, another account or the system account; with its managed list naming a
         // managed program in place of its own list; with each list naming a program of its own,
         // one managed; with both lists naming one managed program; with the scan running as
         // another account, as the system account, or as an account it did not read; a managed
@@ -337,7 +342,8 @@ public class InstallerQueryServicePublishedListTests
             lists.PublishedInstead[(MsiInstallContext.UserUnmanaged, LocalSystem)] = [TooLong];
         if (plant == KeyCase.SystemCodeNotInstalled) msi.NotInstalled.Add(Missed);
         if (plant == KeyCase.SystemCodeUnanswered) msi.KeyedRowResult[(Missed, 0)] = 1610;
-        if (plant == KeyCase.RunningAccountsListsEmpty)
+        if (plant is KeyCase.RunningAccountsListsEmpty or KeyCase.AnotherAccountsListsEmpty
+            or KeyCase.ScanAsTheSystemAccountListsEmpty)
         {
             lists.PublishedInstead[(MsiInstallContext.UserUnmanaged, Account)] = [];
             keys[Account] = 1;
@@ -407,9 +413,11 @@ public class InstallerQueryServicePublishedListTests
                 or KeyCase.AnotherAccountsManagedProgramIsInBothLists
                 or KeyCase.AnotherAccountsListsNameAManagedAndAPerUserProgram
                 or KeyCase.AnotherAccountsProgramNotInstalled or KeyCase.AnotherAccountsProgramUnanswered
-                or KeyCase.AnotherAccountsListsHoldANameThatIsNoCode => "S-1-5-21-100-200-300-1002",
+                or KeyCase.AnotherAccountsListsHoldANameThatIsNoCode
+                or KeyCase.AnotherAccountsListsEmpty => "S-1-5-21-100-200-300-1002",
             KeyCase.ScanRunsAsTheSystemAccount or KeyCase.ScanAsTheSystemAccountManagedProgramIsInBothLists
-                or KeyCase.ScanAsTheSystemAccountListsHoldANameThatIsNoCode => LocalSystem,
+                or KeyCase.ScanAsTheSystemAccountListsHoldANameThatIsNoCode
+                or KeyCase.ScanAsTheSystemAccountListsEmpty => LocalSystem,
             KeyCase.RunningAccountUnread or KeyCase.RunningAccountUnreadManagedProgram => null,
             _ => Account,
         };
@@ -458,13 +466,13 @@ public class InstallerQueryServicePublishedListTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Published_lists_that_read_whole_and_name_no_program_release_no_superseded_patch(bool systemAccount)
+    public async Task Published_lists_that_read_whole_and_name_no_program_account_for_the_key(bool systemAccount)
     {
         // Every list the account's programs are published in reads, and none names a program.
-        // Nothing was asked about its patches that could be the program whose records the key
-        // holds, so patch P, which the program the walk returned holds superseded, keeps its
-        // cached file. No published program is left for the key to belong to, and the fallback
-        // claims its own cached files by path, so the walk-derived offer stands.
+        // A program whose records are under the key is published nowhere, so no Windows
+        // Installer call can reach it, and patch P, which the program the walk returned holds
+        // superseded, is listed. The fallback claims the key's own cached files by path, so the
+        // walk-derived offer stands too.
         const string Patch = "{77777777-7777-7777-7777-777777777777}";
         const string PatchFile = @"C:\Windows\Installer\published-list-empty-patch.msp";
         var msi = Machine();
@@ -493,9 +501,9 @@ public class InstallerQueryServicePublishedListTests
         Assert.Equal(0, result.Census.PublishedCodesAsked);
         Assert.Equal(0, result.Census.UnparseableProductKeysUnreachable);
         Assert.False(result.Census.RegistryProductUnaskable);
-        Assert.Equal(0, result.Census.UnparseableKeysAccountedFor);
-        Assert.Equal(1, result.UnaccountedProductCount);
-        Assert.Contains(result.Packages, p => p.LocalPackagePath == Path.GetFullPath(PatchFile) && !p.IsRemovable);
+        Assert.Equal(1, result.Census.UnparseableKeysAccountedFor);
+        Assert.Equal(0, result.UnaccountedProductCount);
+        Assert.Contains(result.Packages, p => p.LocalPackagePath == Path.GetFullPath(PatchFile) && p.IsRemovable);
     }
 
     [Fact]
