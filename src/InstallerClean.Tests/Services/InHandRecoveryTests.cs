@@ -7,7 +7,7 @@ using InstallerClean.Tests.Helpers;
 namespace InstallerClean.Tests.Services;
 
 /// <summary>
-/// The rules by which a scan puts back what earlier batches left in the app's own folder
+/// The rules by which a scan puts back what earlier batches left in the app's temporary folder
 /// (<see cref="InHandRecovery"/>), against a hand that answers what each test says. What
 /// Windows refuses on real files is the subject of <c>InHandFolderTests</c>.
 /// </summary>
@@ -54,7 +54,7 @@ public sealed class InHandRecoveryTests : IDisposable
         }
     }
 
-    // Where a file of a batch lies in the app's own folder, as the result names it.
+    // Where a file of a batch lies in the app's temporary folder, as the result names it.
     private static string Hand(string batch, string name) => Installer + @"\InstallerClean-temp\" + batch + @"\" + name;
 
     private readonly ScriptedLeftInHand _hand = new();

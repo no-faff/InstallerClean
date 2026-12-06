@@ -9,7 +9,7 @@ namespace InstallerClean.Tests.ViewModels;
 
 /// <summary>
 /// The window where a scan put back files an earlier Move or Delete had left in the app's
-/// own folder: the lines under the left-alone count name only the files a scan left there,
+/// temporary folder: the lines under the left-alone count name only the files a scan left there,
 /// in the result, in the message of a scan that failed and as a cancelled scan ends. Files
 /// put back are named nowhere in the window. The scan reports what it put back through its
 /// progress, before anything else, and each scan here is a Re-scan started on a stand-in for
@@ -22,7 +22,7 @@ public class ScanViewModelPutBackTests
     private const string BatchOne = "0123456789abcdef0123456789abcdef";
     private const string BatchTwo = "fedcba9876543210fedcba9876543210";
 
-    // Where a file of a batch lies in the app's own folder, as the put-back's result names it.
+    // Where a file of a batch lies in the app's temporary folder, as the put-back's result names it.
     private static string Hand(string batch, string name) =>
         @"C:\Windows\Installer\InstallerClean-temp\" + batch + @"\" + name;
 
@@ -196,7 +196,7 @@ public class ScanViewModelPutBackTests
         Assert.Equal(LeftCLine(), vm.PutBackText);
 
         // The put-back ran and reported, with nothing put back and nothing left: the file the
-        // result named is no longer in the app's own folder.
+        // result named is no longer in the app's temporary folder.
         ScanPutsBack([], () => throw new OperationCanceledException());
         await RescanAsync(vm);
 

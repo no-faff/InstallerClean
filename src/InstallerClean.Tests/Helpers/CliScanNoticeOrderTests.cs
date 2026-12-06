@@ -25,7 +25,7 @@ public class CliScanNoticeOrderTests
     private const string OfferA = @"C:\Windows\Installer\offer-a.msi";
     private const string OfferB = @"C:\Windows\Installer\offer-b.msi";
 
-    // Where a file of a batch lies in the app's own folder, as the put-back's result names it.
+    // Where a file of a batch lies in the app's temporary folder, as the put-back's result names it.
     private static string Hand(string name) =>
         @"C:\Windows\Installer\InstallerClean-temp\0123456789abcdef0123456789abcdef\" + name;
 

@@ -11,7 +11,7 @@ namespace InstallerClean.Tests.Services.Integration;
 /// The put-back task that runs Windows PowerShell (<see cref="PutBackTaskDefinition.PowerShellXml"/>),
 /// run as the task runs it: the command and the arguments are read out of the task's XML and
 /// started as they stand. Each test makes a temporary Installer folder whose path holds an
-/// apostrophe, puts batch folders in the app's own folder inside it, runs the script and reads
+/// apostrophe, puts batch folders in the app's temporary folder inside it, runs the script and reads
 /// the files and the exit code. The task folder in Task Scheduler is the test's own, deleted
 /// when the test ends.
 /// </summary>
@@ -182,8 +182,8 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
         Assert.Equal(
             new[]
             {
-                "3008 Information: Put-back: put back into the Installer folder files an earlier Move or Delete had left in InstallerClean's own folder there: back.msi.",
-                "3009 Warning: Put-back: did not put back into the Installer folder files an earlier Move or Delete had left in InstallerClean's own folder there; every scan tries again: taken.msp.",
+                "3008 Information: Put-back: put back into the Installer folder files an earlier Move or Delete had left in InstallerClean's temporary folder there: back.msi.",
+                "3009 Warning: Put-back: did not put back into the Installer folder files an earlier Move or Delete had left in InstallerClean's temporary folder there; every scan tries again: taken.msp.",
             },
             EntriesOnceThere(_source, since, 2));
     }

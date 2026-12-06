@@ -13,7 +13,7 @@ public class CliPutBackTests
 {
     private const string Installer = @"C:\Windows\Installer";
 
-    // Where a file of a batch lies in the app's own folder, as the put-back's result names it.
+    // Where a file of a batch lies in the app's temporary folder, as the put-back's result names it.
     private static string Hand(string batch, string name) => Installer + @"\InstallerClean-temp\" + batch + @"\" + name;
 
     // The paths as the line for the files left shows them: each spelt as a person reads it.

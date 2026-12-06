@@ -671,7 +671,7 @@ public class ResultLogEntryTests
                 "secondCopyKeepOrdinaryPackageCodeNotRuledOutCount",
                 // Schema 14's: the superseded patches' files kept for a program that lacks the
                 // patch, by Windows Installer's answer, with their bytes; what the scan put back
-                // and left in the app's own folder, by what was done; the lists whose walk stopped.
+                // and left in the app's temporary folder, by what was done; the lists whose walk stopped.
                 "supersededKeptWouldApplyCount", "supersededKeptWouldApplyBytes",
                 "supersededKeptSupersededThereCount", "supersededKeptSupersededThereBytes",
                 "supersededKeptAnswerNotHadCount", "supersededKeptAnswerNotHadBytes",
