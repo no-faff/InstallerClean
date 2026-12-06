@@ -400,21 +400,35 @@ public sealed record ResultLogEntry(
 /// could not say. It names how the program came to be on the PC and
 /// nothing about the PC or its user.
 /// </param>
+/// <param name="WindowsBuild">
+/// The build number of the Windows the program ran on: the <c>CurrentBuild</c> value Windows keeps under
+/// <c>HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion</c> (<see cref="WindowsVersionCheck"/>), a whole
+/// number the same on every PC running that build. 22000 and above is Windows 11. Never the product name,
+/// which says Windows 10 on Windows 11. Null where it does not read.
+/// </param>
+/// <param name="WindowsUpdateRevision">
+/// The update revision, the <c>UBR</c> value beside the build: the number of the cumulative update the
+/// build has had applied. Null where it does not read.
+/// </param>
 public sealed record AppInfo(
     string Version,
     string Language,
     string WindowsLanguage,
     string WindowsRegion,
     string Host,
-    string CopyKind)
+    string CopyKind,
+    int? WindowsBuild,
+    int? WindowsUpdateRevision)
 {
     /// <summary>
     /// This build and this user's languages, with <paramref name="windowsRegion"/>, a value
     /// <see cref="IWindowsRegion.Read"/> returned, and the program and the kind of copy
     /// that made the run.
     /// </summary>
-    public static AppInfo Current(string? windowsRegion, ReportHost host, AppCopyKind copy) =>
-        new(Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0",
+    public static AppInfo Current(string? windowsRegion, ReportHost host, AppCopyKind copy)
+    {
+        var (build, updateRevision) = WindowsVersionCheck.NumbersOfThisPc();
+        return new(Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0",
             // The UI culture rather than the format culture, resolved to the
             // language whose strings were shown: a UI culture with no satellite of
             // its own, the invariant culture included, shows the neutral English.
@@ -422,7 +436,10 @@ public sealed record AppInfo(
             WindowsDisplayLanguage.Current(),
             WindowsRegionLabel.For(windowsRegion),
             ReportHostLabel.For(host),
-            AppCopyLabel.For(copy));
+            AppCopyLabel.For(copy),
+            build,
+            updateRevision);
+    }
 }
 
 /// <summary>

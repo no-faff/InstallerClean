@@ -290,7 +290,7 @@ public class ResultLogEntryTests
 
     private static ResultLogEntry SampleEntry() => new(
         SchemaVersion: ResultLogEntry.CurrentSchemaVersion,
-        App: new AppInfo("1.8.0", "en-GB", "en", "GB", "window", "setup"),
+        App: new AppInfo("1.8.0", "en-GB", "en", "GB", "window", "setup", 26300, 1000),
         Os: "Windows 11 (X64)",
         Machine: SampleMachine(),
         Scan: SampleScan(),
@@ -327,6 +327,34 @@ public class ResultLogEntryTests
         // pin makes that move a deliberate, reviewed act. Schema 14 adds keys under machine,
         // scan and operation, and the outcomes endedEarly and cancelled.
         Assert.Equal(14, ResultLogEntry.CurrentSchemaVersion);
+    }
+
+    [Theory]
+    [InlineData("26300", 26300)]
+    [InlineData("7601", 7601)]
+    [InlineData("", null)]
+    [InlineData("Windows 11", null)]
+    [InlineData("-1", null)]
+    [InlineData(null, null)]
+    public void The_windows_build_is_a_whole_number_or_nothing(string? read, int? expected) =>
+        Assert.Equal(expected, WindowsVersionCheck.BuildNumberOf(read));
+
+    [Fact]
+    public void The_update_revision_is_a_non_negative_number_or_nothing()
+    {
+        Assert.Equal(1000, WindowsVersionCheck.UpdateRevisionOf(1000));
+        Assert.Equal(0, WindowsVersionCheck.UpdateRevisionOf(0));
+        Assert.Null(WindowsVersionCheck.UpdateRevisionOf(-1));
+        Assert.Null(WindowsVersionCheck.UpdateRevisionOf("1000"));
+        Assert.Null(WindowsVersionCheck.UpdateRevisionOf(null));
+    }
+
+    [Fact]
+    public void A_windows_build_that_did_not_read_is_sent_as_null()
+    {
+        var json = JsonSerializer.Serialize(new AppInfo("1.8.0", "en", "en", "GB", "window", "setup", null, null), JsonOptions);
+
+        Assert.Contains("\"windowsBuild\":null,\"windowsUpdateRevision\":null", json);
     }
 
     [Fact]
@@ -371,7 +399,7 @@ public class ResultLogEntryTests
             root.EnumerateObject().Select(p => p.Name));
 
         Assert.Equal(
-            ["version", "language", "windowsLanguage", "windowsRegion", "host", "copyKind"],
+            ["version", "language", "windowsLanguage", "windowsRegion", "host", "copyKind", "windowsBuild", "windowsUpdateRevision"],
             root.GetProperty("app").EnumerateObject().Select(p => p.Name));
 
         Assert.Equal(
