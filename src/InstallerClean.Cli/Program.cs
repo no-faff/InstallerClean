@@ -1036,10 +1036,10 @@ internal static class Program
     /// <see cref="RunPutBack"/>, then the tasks kept for what it left
     /// (<see cref="IPutBackTasks.KeepForUninstall"/>), and the exit code
     /// <see cref="CliContract.UninstallPutBackExitCode"/> gives. A put-back whose wait for its
-    /// turn ran out still has its tasks kept: every task whose batch's folder is still there, and a
-    /// task for every batch whose folder holds a file, is made to need nothing the uninstall
-    /// removes, whatever the put-back holding the turn then does with it, or deleted where
-    /// Windows PowerShell may not be named in a task.
+    /// turn ran out still has its tasks kept: the task of every batch whose folder is still there
+    /// is made again, and one made for each batch whose folder holds a file and has none, to
+    /// need nothing the uninstall removes, whatever the put-back holding the turn then does with
+    /// it, or deleted where Windows PowerShell may not be named in a task.
     /// </summary>
     internal static int RunUninstallPutBack(IInHandRecovery recovery, IInHandFolder hand, IPutBackTasks tasks, string installerFolder)
     {

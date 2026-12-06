@@ -38,8 +38,9 @@ internal enum PutBackTaskTargetRefusal
 internal static class PutBackTaskTarget
 {
     /// <summary>
-    /// The command line's file name, as the setup installs it beside the window and runs it at
-    /// the uninstall.
+    /// The command line's file name, as the setup installs it beside the window. The uninstall
+    /// renames the file where it can and runs the renamed copy, and check-setup-held-copies
+    /// holds the setup to this name.
     /// </summary>
     internal const string CommandLineFileName = "installerclean-cli.exe";
 

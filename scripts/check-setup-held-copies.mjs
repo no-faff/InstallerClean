@@ -8,15 +8,21 @@
 //   loop that is not the body of a condition, or its answer is not acted on;
 // - the completed install's ssPostInstall branch does not clear what earlier setups
 //   left of each, or DeleteLeftAside is called anywhere else;
-// - a rename builds its name from anything but the file's own name in {app};
+// - a rename builds its name from anything but the file's own name in {app}, or the
+//   uninstall, through RenameForUninstall, renames any file but the command line, before
+//   its put-back, and the command line and the window, once every file is removed, or
+//   builds an uninstall name from anything but the name it renames, or [UninstallDelete]
+//   does not sweep the command line's uninstall names and their configs, or a deletion
+//   queued for the restart names anything but a renamed file or {app};
 // - the done suffix differs from ExeReplacement.SetupDoneSuffix, the C# names the held
 //   suffix, or the setup holds no mutex of its own;
 // - the window is opened anywhere but DeinitializeSetup after its exit for a completed
 //   install, or [Code] starts any other program through an Exec or ShellExec call (but the
 //   uninstall's put-back, the command line with CliContract.UninstallPutBackSwitch from
-//   CurUninstallStepChanged, by PutBackTaskTarget.CommandLineFileName) or
-//   declares any external but MoveFileW and DeleteFileW, and the calls the uninstaller
-//   makes for the single-instance mutex, which name no file and start no program, or makes
+//   CurUninstallStepChanged, by PutBackTaskTarget.CommandLineFileName or the uninstall
+//   name it was renamed to) or declares any external but MoveFileW, MoveFileExW and
+//   DeleteFileW, and the calls the uninstaller makes for the single-instance mutex, which
+//   name no file and start no program, or makes
 //   that mutex anywhere but TakeAppMutex or under any name but AppMutexName, or the switch
 //   is not
 //   HandOverContract.UpdateFailedSwitch, left out where the person cancelled and set
@@ -248,12 +254,28 @@ else {
   if (!/^\s*if\s+CurUninstallStep\s*<>\s*usUninstall\s+then\s+Exit\s*;/i.test(body)) {
     problems.push(`${SETUP_FILE}: CurUninstallStepChanged does not exit first for every step but usUninstall`);
   }
-  const putBackCall = /\bExec(?:AndLogOutput)?\s*\(\s*CommandLine\s*,\s*'([^']*)'\s*,\s*'[^']*'\s*,\s*SW_HIDE\s*,\s*ewWaitUntilTerminated\s*,/i;
+  const putBackCall = /\bExec(?:AndLogOutput)?\s*\(\s*Exe\s*,\s*'([^']*)'\s*,\s*'[^']*'\s*,\s*SW_HIDE\s*,\s*ewWaitUntilTerminated\s*,/i;
   if ([...body.matchAll(/\bCommandLine\s*:=/gi)].length !== 1) {
     problems.push(`${SETUP_FILE}: CommandLine is set more than once, or not at all, in CurUninstallStepChanged`);
   }
+  // The put-back runs the command line, under its own name or the uninstall name it was
+  // renamed to, and nothing else.
+  const exeSets = [...body.matchAll(/\bExe\s*:=\s*([^;]*);/gi)].map((m) => m[1].replace(/\s+/g, ''));
+  if (exeSets.length !== 2 || !exeSets.includes('CommandLine') || !exeSets.includes('UninstallCommandLine')) {
+    problems.push(`${SETUP_FILE}: CurUninstallStepChanged sets Exe to something other than CommandLine and UninstallCommandLine: ${exeSets.join(', ')}`);
+  }
+  const renameAt = body.search(/\bUninstallCommandLine\s*:=\s*RenameForUninstall\s*\(/i);
+  const execAt = body.search(/\bExec(?:AndLogOutput)?\s*\(\s*Exe\b/i);
+  if (renameAt < 0 || execAt < 0 || renameAt > execAt) {
+    problems.push(`${SETUP_FILE}: CurUninstallStepChanged does not rename the command line before its put-back starts`);
+  }
+  const renamedSets = [...setupCode.matchAll(/\bUninstallCommandLine\s*:=\s*([^;]*);/gi)];
+  if (renamedSets.length !== 1 || renamedSets[0][1].replace(/\s+/g, '') !== 'RenameForUninstall(CommandLine)'
+    || !inUninstallStep({ index: setupSource.length - setupCode.length + renamedSets[0].index })) {
+    problems.push(`${SETUP_FILE}: UninstallCommandLine is set other than once, to RenameForUninstall(CommandLine), in CurUninstallStepChanged`);
+  }
   if (putBackOpens.length !== 1 || !putBackCall.test(body)) {
-    problems.push(`${SETUP_FILE}: expected CurUninstallStepChanged to start one program, hidden and waited for: Exec or ExecAndLogOutput(CommandLine, '<switch>', '', SW_HIDE, ewWaitUntilTerminated, ...), found ${putBackOpens.length}`);
+    problems.push(`${SETUP_FILE}: expected CurUninstallStepChanged to start one program, hidden and waited for: Exec or ExecAndLogOutput(Exe, '<switch>', '', SW_HIDE, ewWaitUntilTerminated, ...), found ${putBackOpens.length}`);
   } else {
     const passed = body.match(putBackCall)[1];
     if (putBackSwitch !== undefined && passed !== putBackSwitch) {
@@ -266,9 +288,90 @@ else {
     problems.push(`${SETUP_FILE}: the uninstall runs {app}\\${exe[1]}, not PutBackTaskTarget.CommandLineFileName ${commandLineName}`);
   }
 }
+// The uninstall renames two files, each from its own name in {app}: the command line in
+// CurUninstallStepChanged and the window in QueueLeftoversForRestart. An uninstall name is
+// built from the renamed file's own name and nothing else.
+const uninstallName = setupSource.match(/function\s+UninstallName\s*\(\s*const\s+Path\s*:\s*String\s*;\s*N\s*:\s*Integer\s*\)\s*:\s*String\s*;\s*begin([\s\S]*?)\nend;/i);
+if (!uninstallName || !/^\s*Result\s*:=\s*ChangeFileExt\s*\(\s*Path\s*,\s*''\s*\)\s*\+\s*'\.uninstall'\s*;\s*if\s+N\s*>\s*0\s+then\s+Result\s*:=\s*Result\s*\+\s*'-'\s*\+\s*IntToStr\s*\(\s*N\s*\)\s*;\s*Result\s*:=\s*Result\s*\+\s*ExtractFileExt\s*\(\s*Path\s*\)\s*;\s*$/i.test(uninstallName[1])) {
+  problems.push(`${SETUP_FILE}: UninstallName does not build its name from Path alone, as <name>.uninstall[-N].exe`);
+}
+const queueLeftovers = setupSource.match(/procedure\s+QueueLeftoversForRestart\s*;[\s\S]*?\nbegin([\s\S]*?)\nend;/i);
+const windowSets = queueLeftovers ? [...queueLeftovers[1].matchAll(/\bWindow\s*:=\s*([^;]*);/gi)] : [];
+const windowFile = windowSets.length === 1 ? windowSets[0][1].match(/^\s*ExpandConstant\('\{app\}\\([^'\\]*)'\)\s*$/i)?.[1] : undefined;
+if (!queueLeftovers) problems.push(`${SETUP_FILE}: no QueueLeftoversForRestart found`);
+else if (windowFile === undefined) problems.push(`${SETUP_FILE}: QueueLeftoversForRestart does not set Window once, to a file in {app}`);
+else if (!held.has(windowFile.toLowerCase()) || !/\.exe$/i.test(windowFile)) {
+  problems.push(`${SETUP_FILE}: QueueLeftoversForRestart renames {app}\\${windowFile}, which is not an exe AppFile names`);
+}
+const queueCommandLine = queueLeftovers ? [...queueLeftovers[1].matchAll(/\bCommandLine\s*:=\s*([^;]*);/gi)] : [];
+const queueCommandLineFile = queueCommandLine.length === 1 ? queueCommandLine[0][1].match(/^\s*ExpandConstant\('\{app\}\\([^'\\]*)'\)\s*$/i)?.[1] : undefined;
+if (queueLeftovers && (queueCommandLineFile === undefined || (commandLineName !== undefined && queueCommandLineFile.toLowerCase() !== commandLineName.toLowerCase()))) {
+  problems.push(`${SETUP_FILE}: QueueLeftoversForRestart does not set CommandLine once, to {app}\\PutBackTaskTarget.CommandLineFileName`);
+}
+for (const m of setupCode.matchAll(/(?<!function\s+)\bRenameForUninstall\s*\(\s*([^()]*?)\s*\)/gi)) {
+  const at = setupSource.length - setupCode.length + m.index;
+  const inQueue = queueLeftovers && at >= queueLeftovers.index && at < queueLeftovers.index + queueLeftovers[0].length;
+  console.log(`${SETUP_FILE}:${lineAt(at)}: the uninstall renames ${m[1]} to a free uninstall name`);
+  if (!((inUninstallStep({ index: at }) && m[1] === 'CommandLine') || (inQueue && (m[1] === 'Window' || m[1] === 'CommandLine')))) {
+    problems.push(`${SETUP_FILE}:${lineAt(at)}: renames ${m[1]} to an uninstall name, which is neither CommandLine in CurUninstallStepChanged nor CommandLine or Window in QueueLeftoversForRestart`);
+  }
+}
+// Renamed, which QueueLeftoversForRestart queues, is only ever what RenameForUninstall answered.
+for (const m of (queueLeftovers ? queueLeftovers[1].matchAll(/\bRenamed\s*:=\s*([^;]*);/gi) : [])) {
+  if (!/^RenameForUninstall\((?:CommandLine|Window)\)$/i.test(m[1].replace(/\s+/g, ''))) {
+    problems.push(`${SETUP_FILE}: QueueLeftoversForRestart sets Renamed to ${m[1]}, not RenameForUninstall(CommandLine) or RenameForUninstall(Window)`);
+  }
+}
+// QueueLeftoversForRestart runs once every file is removed, from the usPostUninstall handler.
+const queueCalls = [...setupCode.matchAll(/(?<!procedure\s+)\bQueueLeftoversForRestart\b/gi)];
+const postHandler = setupSource.match(/procedure\s+ReleaseAppMutexOnceRemoved\s*\([^)]*\)\s*;\s*begin\s*if\s+CurUninstallStep\s*<>\s*usPostUninstall\s+then\s+Exit\s*;[\s\S]*?\nend;/i);
+if (queueCalls.length !== 1 || !postHandler
+  || setupSource.length - setupCode.length + queueCalls[0].index < postHandler.index
+  || setupSource.length - setupCode.length + queueCalls[0].index > postHandler.index + postHandler[0].length) {
+  problems.push(`${SETUP_FILE}: QueueLeftoversForRestart is called other than once, from ReleaseAppMutexOnceRemoved after its usPostUninstall exit`);
+}
+// [UninstallDelete] sweeps every uninstall name of the command line and its config.
+if (commandLineName !== undefined) {
+  const stem = commandLineName.replace(/\.exe$/i, '');
+  let uninstallSection = '';
+  const swept = new Set();
+  for (const l of lines) {
+    const heading = l.text.match(/^\[([^\]]+)\]$/);
+    if (heading) { uninstallSection = heading[1].toLowerCase(); continue; }
+    if (uninstallSection !== 'uninstalldelete') continue;
+    const name = l.text.match(/Name:\s*"([^"]*)"/i)?.[1];
+    if (name) swept.add(name.toLowerCase());
+  }
+  for (const want of [`{app}\\${stem}.uninstall*.exe`, `{app}\\${stem}.uninstall*.exe.config`]) {
+    if (!swept.has(want.toLowerCase())) problems.push(`${SETUP_FILE}: [UninstallDelete] has no line for ${want}, which UninstallName's names need`);
+  }
+}
+// A deletion queued for the restart names a renamed file or {app}, never a name a
+// reinstall writes: MoveFileExW is called only in QueueDeletion, and QueueDeletion only on
+// the renamed command line, the renamed window and {app}.
+const queueDeletion = setupSource.match(/procedure\s+QueueDeletion\s*\(\s*const\s+Path\s*:\s*String\s*\)\s*;[\s\S]*?\nend;/i);
+const moveFileExCalls = [...setupCode.matchAll(/(?<!function\s+)\bMoveFileExW\s*\(([^()]*)\)/gi)];
+if (!queueDeletion) problems.push(`${SETUP_FILE}: no QueueDeletion(const Path: String) found`);
+for (const m of moveFileExCalls) {
+  const at = setupSource.length - setupCode.length + m.index;
+  const inside = queueDeletion && at >= queueDeletion.index && at < queueDeletion.index + queueDeletion[0].length;
+  if (!inside || m[1].replace(/\s+/g, '') !== 'Path,0,MOVEFILE_DELAY_UNTIL_REBOOT') {
+    problems.push(`${SETUP_FILE}:${lineAt(at)}: MoveFileExW(${m[1]}) is not QueueDeletion's MoveFileExW(Path, 0, MOVEFILE_DELAY_UNTIL_REBOOT)`);
+  }
+}
+if (moveFileExCalls.length !== 1) problems.push(`${SETUP_FILE}: expected one MoveFileExW call, in QueueDeletion, found ${moveFileExCalls.length}`);
+for (const m of setupCode.matchAll(/(?<!procedure\s+)\bQueueDeletion\s*\(((?:[^()]|\([^()]*\))*)\)/gi)) {
+  const at = setupSource.length - setupCode.length + m.index;
+  const inQueue = queueLeftovers && at >= queueLeftovers.index && at < queueLeftovers.index + queueLeftovers[0].length;
+  const arg = m[1].replace(/\s+/g, '');
+  console.log(`${SETUP_FILE}:${lineAt(at)}: queues ${m[1]} for deletion at the next restart`);
+  if (!inQueue || !['UninstallCommandLine', 'Renamed', "ExpandConstant('{app}')"].includes(arg)) {
+    problems.push(`${SETUP_FILE}:${lineAt(at)}: queues ${m[1]} for deletion, which is neither a renamed file nor {app} in QueueLeftoversForRestart`);
+  }
+}
 for (const m of setupCode.matchAll(/external\s+'([^']*)'/gi)) {
-  if (!/^(?:(?:MoveFileW|DeleteFileW|CreateMutexExW|WaitForSingleObject|ReleaseMutex|CloseHandle|LocalFree)@kernel32|ConvertStringSecurityDescriptorToSecurityDescriptorW@advapi32)\.dll\b/i.test(m[1])) {
-    problems.push(`${SETUP_FILE}:${lineAt(setupSource.length - setupCode.length + m.index)}: an external other than MoveFileW, DeleteFileW and the mutex calls, '${m[1]}', which this check does not read`);
+  if (!/^(?:(?:MoveFileW|MoveFileExW|DeleteFileW|CreateMutexExW|WaitForSingleObject|ReleaseMutex|CloseHandle|LocalFree)@kernel32|ConvertStringSecurityDescriptorToSecurityDescriptorW@advapi32)\.dll\b/i.test(m[1])) {
+    problems.push(`${SETUP_FILE}:${lineAt(setupSource.length - setupCode.length + m.index)}: an external other than MoveFileW, MoveFileExW, DeleteFileW and the mutex calls, '${m[1]}', which this check does not read`);
   }
 }
 // The one mutex [Code] makes: the single-instance mutex, in TakeAppMutex.

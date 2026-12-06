@@ -235,6 +235,11 @@ Type: files; Name: "{app}\*{#HeldSuffix}"
 Type: files; Name: "{app}\*{#HeldSuffix}-*"
 Type: files; Name: "{app}\*{#DoneSuffix}"
 Type: files; Name: "{app}\*{#DoneSuffix}-*"
+; The command line the uninstall renamed to run its put-back from, and the config
+; copied beside it (UninstallName); any still running is queued for deletion at the
+; next restart instead.
+Type: files; Name: "{app}\installerclean-cli.uninstall*.exe"
+Type: files; Name: "{app}\installerclean-cli.uninstall*.exe.config"
 
 [Icons]
 Name: "{group}\InstallerClean"; Filename: "{app}\InstallerClean.exe"; IconFilename: "{app}\InstallerClean.exe"
@@ -795,9 +800,10 @@ var
   AppMutexHeld: THandle;
 
 // The uninstaller owns the single-instance mutex from just before the command line's
-// put-back until every file is removed, so that no window, Move or Delete starts meanwhile:
-// a Move or Delete started after the put-back's tasks are kept would make a task that runs
-// the command line the uninstall removes. Inno Setup has just found no copy of the app
+// put-back until every file is removed, so that no window, Move or Delete starts meanwhile
+// and takes a file after the put-back has read InstallerClean's own folder in the
+// Installer folder, where the count of files left and their tasks would not speak for
+// it. Inno Setup has just found no copy of the app
 // holding the mutex open (usAppMutexCheck), so anything holding it now started since, and
 // it is waited for, up to 60 seconds. The mutex is made with every administrator and SYSTEM
 // given full control, whichever account the uninstaller runs as, and opened asking only to
@@ -850,19 +856,121 @@ begin
   AppMutexHeld := 0;
 end;
 
+var
+  // The name the uninstall renamed the command line to, and '' where it did not rename it.
+  UninstallCommandLine: String;
+  // Whether the uninstall reached the step after every file is removed.
+  RemovedAll: Boolean;
+
+// MoveFileExW from kernel32.dll, for a deletion queued for the next restart, which a
+// NewName of 0 asks for.
+function MoveFileExW(ExistingName: String; NewName: UINT_PTR; Flags: Cardinal): Boolean;
+  external 'MoveFileExW@kernel32.dll stdcall';
+
+const
+  MOVEFILE_DELAY_UNTIL_REBOOT = 4;
+
+// The Nth name the uninstall renames the exe at Path to: Path with '.uninstall' before
+// its '.exe', then '.uninstall-1' and so on. The name still ends '.exe', so a renamed
+// command line still reads the '<name>.config' copied beside it.
+function UninstallName(const Path: String; N: Integer): String;
+begin
+  Result := ChangeFileExt(Path, '') + '.uninstall';
+  if N > 0 then Result := Result + '-' + IntToStr(N);
+  Result := Result + ExtractFileExt(Path);
+end;
+
+// The first uninstall name for Path with nothing at it, or '' where all are taken. A name
+// in use is never reused: it can be a copy left by an earlier uninstall that is still
+// running.
+function FreeUninstallName(const Path: String): String;
+var
+  N: Integer;
+begin
+  Result := '';
+  for N := 0 to 99 do
+    if not FileOrDirExists(UninstallName(Path, N)) then
+    begin
+      Result := UninstallName(Path, N);
+      Exit;
+    end;
+end;
+
+// Renames the exe at Path, a running one included, to a free uninstall name and answers
+// it, or '' with the reason in the uninstall log. A rename refused while another program
+// has the file open without sharing its delete, as an antivirus can, is tried again for up
+// to 5 seconds; a name taken meanwhile is passed over for the next free one.
+function RenameForUninstall(const Path: String): String;
+var
+  Renamed: String;
+  Tried, Error: Integer;
+begin
+  Result := '';
+  Tried := 0;
+  while True do
+  begin
+    Renamed := FreeUninstallName(Path);
+    if Renamed = '' then
+    begin
+      Log(Format('No free name to rename %s to.', [Path]));
+      Exit;
+    end;
+    if MoveFileW(Path, Renamed) then
+    begin
+      Log(Format('Renamed %s to %s.', [Path, Renamed]));
+      Result := Renamed;
+      Exit;
+    end;
+    Error := DLLGetLastError;
+    if ((Error <> ERROR_SHARING_VIOLATION) and (Error <> ERROR_ACCESS_DENIED) and (Error <> ERROR_ALREADY_EXISTS))
+      or (Tried >= 20) then
+    begin
+      Log(Format('Could not rename %s to %s: %s', [Path, Renamed, SysErrorMessage(Error)]));
+      Exit;
+    end;
+    if Error <> ERROR_ALREADY_EXISTS then Sleep(250);
+    Tried := Tried + 1;
+  end;
+end;
+
+// Queues Path for deletion at the next restart. Windows deletes a folder queued this way
+// only if it is empty by then. Nothing restarts the PC and nobody is asked to.
+procedure QueueDeletion(const Path: String);
+begin
+  if MoveFileExW(Path, 0, MOVEFILE_DELAY_UNTIL_REBOOT) then
+    Log(Format('%s is deleted at the next restart.', [Path]))
+  else
+    Log(Format('%s could not be queued for deletion at the next restart: %s', [Path, SysErrorMessage(DLLGetLastError)]));
+end;
+
 // Before any file is removed, the command line puts back into the Installer folder
 // what a cut-short Move or Delete left in InstallerClean's own folder there. It makes
-// again each start-up put-back task whose batch's folder is still there, and one for each
-// batch whose folder still holds a file, to run Windows PowerShell, which needs nothing
-// the uninstall removes, or deletes them where Windows PowerShell may not be named in a
-// task. It deletes the other tasks and the tasks'
-// folder in Task Scheduler where none is left, whether or not its put-back ran. Its exit
+// again the start-up put-back task of each batch whose folder is still there, and makes one
+// for each batch whose folder holds a file and has none, to run Windows PowerShell, which
+// needs nothing the uninstall removes, or deletes those tasks where Windows PowerShell may
+// not be named in a task. It deletes the tasks of batches
+// whose folders are gone, and the tasks' folder in Task Scheduler where none is left,
+// whether or not its put-back ran. Its exit
 // code 3, and only that, says files are left and each has a task that puts it back; 75
 // says its put-back did not run, another put-back holding the turn, and no task is
 // counted on. The uninstall goes on whatever it finds. Where a file is still in that
 // folder afterwards the person is told, and the uninstall log (UninstallLogging) says so
-// either way and holds what the command line printed. Do not rename the switch or the
-// exe: check-setup-held-copies holds this call to the command line's own names.
+// either way and holds what the command line printed. The switch, and the command line's
+// name in [Files], stay as PutBackTaskTarget.CommandLineFileName and the command line's
+// switches name them: check-setup-held-copies holds this call, and the uninstall name it
+// renames the command line to, to them.
+//
+// The command line is first renamed to an uninstall name (UninstallName), and the
+// put-back runs from the renamed copy, with the command line's config copied beside it.
+// From then on nothing can start {app}\installerclean-cli.exe, so a Move or Delete
+// scheduled to run it starts no batch during the uninstall. A renamed copy still running
+// when the uninstall ends is queued for deletion at the next restart under the renamed
+// name (QueueLeftoversForRestart), and a command line a reinstall writes before then is
+// left alone. Where the uninstall stops before it has removed every file, the command
+// line gets its own name back (DeinitializeUninstall). Where the rename fails, the
+// put-back runs the command line under its own name, and where the config is not copied,
+// the renamed copy still runs: the config names only the runtime this setup already
+// requires.
 //
 // While the command line runs, which can include a wait of up to a minute for another
 // put-back's turn, the uninstall window's status line says it is putting back any files
@@ -870,7 +978,7 @@ end;
 // replaced comes back once the command line ends.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
-  CommandLine, Folder, Installer, Batch, Where, Mode, Key, Message, Status: String;
+  CommandLine, Exe, Folder, Installer, Batch, Where, Mode, Key, Message, Status: String;
   ResultCode, Left: Integer;
   Ran, Tasked, Held, Said: Boolean;
 begin
@@ -887,21 +995,31 @@ begin
     Log(Format('%s is not there, so nothing was put back.', [CommandLine]))
   else
   begin
+    Exe := CommandLine;
+    UninstallCommandLine := RenameForUninstall(CommandLine);
+    if UninstallCommandLine = '' then
+      Log(Format('The put-back runs %s under its own name.', [CommandLine]))
+    else
+    begin
+      Exe := UninstallCommandLine;
+      if not CopyFile(CommandLine + '.config', UninstallCommandLine + '.config', False) then
+        Log(Format('%s.config was not copied to %s.config.', [CommandLine, UninstallCommandLine]));
+    end;
     if (UninstallProgressForm <> nil) and DirExists(Folder) then
     begin
       Status := UninstallProgressForm.StatusLabel.Caption;
       UninstallProgressForm.StatusLabel.Caption := CustomMessage('UninstallPuttingBack');
       Said := True;
     end;
-    if ExecAndLogOutput(CommandLine, '/uninstall-putback', '', SW_HIDE, ewWaitUntilTerminated, ResultCode, nil) then
+    if ExecAndLogOutput(Exe, '/uninstall-putback', '', SW_HIDE, ewWaitUntilTerminated, ResultCode, nil) then
     begin
       Ran := True;
-      Log(Format('%s /uninstall-putback ended with exit code %d.', [CommandLine, ResultCode]));
+      Log(Format('%s /uninstall-putback ended with exit code %d.', [Exe, ResultCode]));
       if ResultCode = 75 then
         Log('Its put-back did not run: another InstallerClean put-back had its turn.');
     end
     else
-      Log(Format('%s /uninstall-putback did not start: %s', [CommandLine, SysErrorMessage(ResultCode)]));
+      Log(Format('%s /uninstall-putback did not start: %s', [Exe, SysErrorMessage(ResultCode)]));
     if Said then UninstallProgressForm.StatusLabel.Caption := Status;
   end;
 
@@ -951,17 +1069,95 @@ begin
   SuppressibleMsgBox(Message, mbInformation, MB_OK, IDOK);
 end;
 
-// Every file is removed: the single-instance mutex goes before the closing box, which can
-// wait for a click while a new setup runs.
+// Once every file Inno Setup could remove is removed, what a running program still holds
+// in {app} is queued for deletion at the next restart: the renamed command line, where it
+// is still there, and the command line where the uninstall did not rename it and the
+// window, each renamed first to an uninstall name. Each is queued under
+// its renamed name only, so that a reinstall before the restart, which writes the
+// original names again, keeps its files. {app} is queued after them, and goes at the
+// restart only if it is empty by then.
+procedure QueueLeftoversForRestart;
+var
+  CommandLine, Window, Renamed: String;
+  Queued: Boolean;
+begin
+  Queued := False;
+  CommandLine := ExpandConstant('{app}\installerclean-cli.exe');
+  if UninstallCommandLine <> '' then
+  begin
+    if FileExists(UninstallCommandLine) then
+    begin
+      QueueDeletion(UninstallCommandLine);
+      Queued := True;
+    end;
+  end
+  else if FileExists(CommandLine) then
+  begin
+    Renamed := RenameForUninstall(CommandLine);
+    if Renamed <> '' then
+    begin
+      QueueDeletion(Renamed);
+      Queued := True;
+    end;
+  end;
+  Window := ExpandConstant('{app}\InstallerClean.exe');
+  if FileExists(Window) then
+  begin
+    Renamed := RenameForUninstall(Window);
+    if Renamed <> '' then
+    begin
+      QueueDeletion(Renamed);
+      Queued := True;
+    end;
+  end;
+  if Queued and DirExists(ExpandConstant('{app}')) then QueueDeletion(ExpandConstant('{app}'));
+end;
+
+// Every file is removed: what is left is queued for the restart, and then the
+// single-instance mutex goes before the closing box, which can wait for a click while a
+// new setup runs. The mutex is held while the window is renamed, so no copy of the app
+// starts and writes a new window that the rename would take.
 <event('CurUninstallStepChanged')>
 procedure ReleaseAppMutexOnceRemoved(CurUninstallStep: TUninstallStep);
 begin
-  if CurUninstallStep = usPostUninstall then ReleaseAppMutex;
+  if CurUninstallStep <> usPostUninstall then Exit;
+  RemovedAll := True;
+  QueueLeftoversForRestart;
+  ReleaseAppMutex;
 end;
 
 // The uninstaller ends, an uninstall stopped part way included: the single-instance mutex
-// goes, where it still owns it.
+// goes, where it still owns it. Where the uninstall renamed the command line and stopped
+// before it removed every file, the command line gets its own name back, so the app left
+// installed still has it, and the config copied beside the renamed copy goes. A rename
+// refused while another program has the file open without sharing its delete, as an
+// antivirus can, is tried again for up to 5 seconds.
 procedure DeinitializeUninstall;
+var
+  CommandLine: String;
+  Tried, Error: Integer;
 begin
+  CommandLine := ExpandConstant('{app}\installerclean-cli.exe');
+  if (UninstallCommandLine <> '') and not RemovedAll and FileExists(UninstallCommandLine)
+    and not FileOrDirExists(CommandLine) then
+  begin
+    Tried := 0;
+    while not MoveFileW(UninstallCommandLine, CommandLine) do
+    begin
+      Error := DLLGetLastError;
+      if ((Error <> ERROR_SHARING_VIOLATION) and (Error <> ERROR_ACCESS_DENIED)) or (Tried >= 20) then
+      begin
+        Log(Format('Could not rename %s back to %s: %s', [UninstallCommandLine, CommandLine, SysErrorMessage(Error)]));
+        Break;
+      end;
+      Sleep(250);
+      Tried := Tried + 1;
+    end;
+    if FileExists(CommandLine) then
+    begin
+      Log(Format('Renamed %s back to %s.', [UninstallCommandLine, CommandLine]));
+      DeleteFile(UninstallCommandLine + '.config');
+    end;
+  end;
   ReleaseAppMutex;
 end;
