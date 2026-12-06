@@ -429,6 +429,27 @@ public class ResultLogEntryTests
     }
 
     [Fact]
+    public void The_follow_up_mark_is_the_last_key_and_is_sent_only_on_a_follow_up()
+    {
+        using var plain = JsonDocument.Parse(ResultLogService.Serialize(SampleEntry()));
+        Assert.False(plain.RootElement.TryGetProperty("followUp", out _));
+
+        var marked = SampleEntry() with
+        {
+            FollowUp = new FollowUpInfo(5, ScanSignalReasons.InstallerInProgress),
+        };
+        using var doc = JsonDocument.Parse(ResultLogService.Serialize(marked));
+
+        Assert.Equal(
+            ["schemaVersion", "app", "os", "machine", "scan", "operation", "reportId", "followUp"],
+            doc.RootElement.EnumerateObject().Select(p => p.Name));
+        var mark = doc.RootElement.GetProperty("followUp");
+        Assert.Equal(["earlierWithheldScanSignalCount", "earlierScanSignalReason"], mark.EnumerateObject().Select(p => p.Name));
+        Assert.Equal(5, mark.GetProperty("earlierWithheldScanSignalCount").GetInt32());
+        Assert.Equal("installerInProgress", mark.GetProperty("earlierScanSignalReason").GetString());
+    }
+
+    [Fact]
     public void The_whole_payload_is_pinned_key_by_key()
     {
         // ONE TEST FOR THE WHOLE SHAPE, because the failure this guards against is

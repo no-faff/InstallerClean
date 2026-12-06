@@ -1545,11 +1545,28 @@ internal static class Program
             // this the PC's first run all the same. A claim that is refused, the mark being
             // set already by a window or another run that finished first, carries nothing. A
             // report that cannot be built is left out and the run ends as it would have.
+            //
+            // WHERE THE PC HAD AN EARLIER RUN, the report carried is the follow-up, when this
+            // account's settings hold one (FollowUpRecord): the same report, marked with the
+            // earlier report it follows. The record is cleared as the report is carried, so the
+            // follow-up is asked for once, and a record that cannot be cleared carries nothing.
             async Task CarryReportAsync(Func<ResultLogEntry> build)
             {
-                if (!reporting || await PcHadEarlierRunAsync()) return;
+                if (!reporting) return;
                 try
                 {
+                    if (await PcHadEarlierRunAsync())
+                    {
+                        var accountSettings = services.GetRequiredService<ISettingsService>();
+                        if (!accountSettings.TryLoad(out var current)
+                            || FollowUpRecord.MarkFor(current) is not { } mark)
+                            return;
+                        var followUp = build() with { FollowUp = mark };
+                        if (!accountSettings.Update(FollowUpRecord.Taken)) return;
+                        report!.Entry = followUp;
+                        return;
+                    }
+
                     var entry = build();
                     if (!services.GetRequiredService<IFirstRunMark>().TryClaim()) return;
                     report!.Entry = entry;

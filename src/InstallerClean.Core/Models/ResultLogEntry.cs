@@ -38,6 +38,15 @@ public sealed record ResultLogEntry(
     Guid ReportId)
 {
     /// <summary>
+    /// Present only on the follow-up report, the one report a PC offers after a first report
+    /// whose scan a Windows Installer in-progress signal held: the files that signal held back
+    /// and the signal. Absent from every other report. Last in the report, after
+    /// <c>reportId</c>.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public FollowUpInfo? FollowUp { get; init; }
+
+    /// <summary>
     /// Schema 2 separates <see cref="ScanInfo.ObsoletedCount"/>
     /// (PatchState=4) from <see cref="ScanInfo.SupersededCount"/>
     /// (PatchState=2). Schema 1 envelopes lump both states under
@@ -2874,6 +2883,15 @@ public static class OperationOutcomes
     public const string Cancelled = "cancelled";
     public const string EndedEarly = "endedEarly";
 }
+
+/// <summary>
+/// The <c>followUp</c> mark of a follow-up report: how many files the earlier report's scan held
+/// back because a Windows Installer in-progress signal was set, and the label of that signal. It
+/// carries nothing that identifies the earlier report.
+/// </summary>
+/// <param name="EarlierWithheldScanSignalCount">The earlier report's <c>scan.withheldScanSignalCount</c>.</param>
+/// <param name="EarlierScanSignalReason">The earlier report's <c>scan.scanSignalReason</c>.</param>
+public sealed record FollowUpInfo(int EarlierWithheldScanSignalCount, string EarlierScanSignalReason);
 
 /// <summary>The labels of <see cref="ScanInfo.ScanSignalReason"/>.</summary>
 public static class ScanSignalReasons

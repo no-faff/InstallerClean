@@ -328,6 +328,136 @@ public class ConsoleReportOfferTests
         rig.Log.DidNotReceive().SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
+    // ---- the follow-up report ----
+
+    private const string HeldFirstReport =
+        "{\"scan\":{\"withheldScanSignalCount\":3,\"scanSignalReason\":\"installerInProgress\"},"
+        + "\"reportId\":\"0b6e4d2a-91c3-4f58-a7e0-3d5c8b1f9a46\"}";
+
+    private static readonly ResultLogEntry FollowUpEntry = Entry with
+    {
+        FollowUp = new FollowUpInfo(3, ScanSignalReasons.InstallerInProgress),
+    };
+
+    [Fact]
+    public void A_first_report_accepted_with_its_scan_held_by_a_signal_records_the_follow_up()
+    {
+        var rig = new Rig("") { Body = HeldFirstReport };
+
+        Assert.Equal(ReportOfferOutcome.Sent, rig.Offer());
+
+        Assert.True(rig.Settings.State.HasSentResultLog);
+        Assert.Equal(3, rig.Settings.State.FollowUpEarlierHeldCount);
+        Assert.Equal(ScanSignalReasons.InstallerInProgress, rig.Settings.State.FollowUpEarlierReason);
+    }
+
+    [Fact]
+    public void A_first_report_that_is_declined_or_not_accepted_records_no_follow_up()
+    {
+        var declined = new Rig("n") { Body = HeldFirstReport };
+        declined.Offer();
+        var refused = new Rig("") { Body = HeldFirstReport, SendOutcome = ResultLogSendOutcome.ServerError };
+        refused.Offer();
+
+        Assert.Equal(0, declined.Settings.State.FollowUpEarlierHeldCount);
+        Assert.Equal(0, refused.Settings.State.FollowUpEarlierHeldCount);
+    }
+
+    [Fact]
+    public void A_waiting_first_report_accepted_later_records_the_follow_up_as_well()
+    {
+        var rig = new Rig { Body = HeldFirstReport };
+        rig.Settings.State.ReportSendPending = true;
+
+        Assert.Equal(ReportOfferOutcome.Sent, rig.SendWaiting());
+
+        Assert.Equal(3, rig.Settings.State.FollowUpEarlierHeldCount);
+    }
+
+    [Fact]
+    public void A_yes_to_the_follow_up_waits_under_its_own_flag_and_leaves_the_first_reports_flags_alone()
+    {
+        var rig = new Rig("") { Body = HeldFirstReport.Insert(1, "\"followUp\":{},") };
+        rig.Settings.State.HasSentResultLog = true;
+        string? pendingWhenSent = null;
+        rig.OnSend = () => pendingWhenSent = rig.Settings.State.FollowUpSendPending.ToString();
+
+        Assert.Equal(ReportOfferOutcome.Sent, rig.Offer(FollowUpEntry));
+
+        Assert.Equal("True", pendingWhenSent);
+        Assert.False(rig.Settings.State.FollowUpSendPending);
+        Assert.False(rig.Settings.State.ReportSendPending);
+        Assert.True(rig.Settings.State.HasSentResultLog);
+        Assert.Equal(0, rig.Settings.State.FollowUpEarlierHeldCount);
+    }
+
+    [Fact]
+    public void A_follow_up_that_is_accepted_makes_no_follow_up_of_its_own()
+    {
+        var rig = new Rig("") { Body = HeldFirstReport.Insert(1, "\"followUp\":{},") };
+        rig.Settings.State.HasSentResultLog = true;
+
+        rig.Offer(FollowUpEntry);
+
+        Assert.Equal(0, rig.Settings.State.FollowUpEarlierHeldCount);
+    }
+
+    [Fact]
+    public void A_follow_up_answered_no_or_not_answered_is_not_sent_now_or_later()
+    {
+        var no = new Rig("n");
+        var silent = new Rig(ScriptedConsole.NoAnswer);
+
+        Assert.Equal(ReportOfferOutcome.Declined, no.Offer(FollowUpEntry));
+        Assert.Equal(ReportOfferOutcome.Declined, silent.Offer(FollowUpEntry));
+
+        Assert.False(no.Settings.State.FollowUpSendPending);
+        Assert.False(silent.Settings.State.FollowUpSendPending);
+        no.Log.DidNotReceive().SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void A_follow_up_that_could_not_be_sent_stays_waiting_and_a_later_run_sends_it()
+    {
+        var rig = new Rig("") { SendOutcome = ResultLogSendOutcome.NetworkUnavailable, Body = HeldFirstReport.Insert(1, "\"followUp\":{},") };
+
+        Assert.Equal(ReportOfferOutcome.NotSent, rig.Offer(FollowUpEntry));
+        Assert.True(rig.Settings.State.FollowUpSendPending);
+
+        rig.SendOutcome = ResultLogSendOutcome.Sent;
+        Assert.Equal(ReportOfferOutcome.Sent, rig.SendWaiting());
+        Assert.False(rig.Settings.State.FollowUpSendPending);
+    }
+
+    [Fact]
+    public void Ctrl_C_while_a_follow_up_is_being_sent_leaves_it_not_waiting()
+    {
+        var rig = new Rig("") { SendThrowsCancelled = true };
+
+        Assert.Equal(ReportOfferOutcome.Cancelled, rig.Offer(FollowUpEntry));
+
+        Assert.False(rig.Settings.State.FollowUpSendPending);
+    }
+
+    [Fact]
+    public void A_waiting_follow_up_whose_file_is_gone_is_dropped_without_a_word()
+    {
+        var rig = new Rig { LogExists = false };
+        rig.Settings.State.FollowUpSendPending = true;
+
+        Assert.Equal(ReportOfferOutcome.NotOffered, rig.SendWaiting());
+
+        Assert.False(rig.Settings.State.FollowUpSendPending);
+        Assert.Empty(rig.Console.Lines);
+    }
+
+    [Fact]
+    public void A_follow_up_is_waiting_where_its_flag_is_set_whatever_the_first_reports_flags_say()
+    {
+        Assert.True(ConsoleReportOffer.IsWaiting(new AppSettings { FollowUpSendPending = true, HasSentResultLog = true }));
+        Assert.False(ConsoleReportOffer.IsWaiting(new AppSettings { HasSentResultLog = true }));
+    }
+
     /// <summary>The offer over a scripted console, a substitute log and in-memory settings.</summary>
     private sealed class Rig
     {
@@ -341,9 +471,12 @@ public class ConsoleReportOfferTests
             Log.LastLogExists().Returns(_ => LogExists);
             Log.ReadLastLogAsync(Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult<string?>(Body));
             Log.SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
-                SendThrowsCancelled
+            {
+                OnSend?.Invoke();
+                return SendThrowsCancelled
                     ? Task.FromException<ResultLogSendOutcome>(new OperationCanceledException())
-                    : Task.FromResult(SendOutcome));
+                    : Task.FromResult(SendOutcome);
+            });
         }
 
         public ScriptedConsole Console { get; }
@@ -356,8 +489,11 @@ public class ConsoleReportOfferTests
         public bool SendThrowsCancelled { get; set; }
         public bool Closing { get; set; }
         public Action? OnRead { get; set; }
+        public Action? OnSend { get; set; }
 
         public ReportOfferOutcome Offer(CancellationToken token = default) => Make().Offer(Entry, token);
+
+        public ReportOfferOutcome Offer(ResultLogEntry entry) => Make().Offer(entry, default);
 
         public ReportOfferOutcome SendWaiting(CancellationToken token = default) => Make().SendWaiting(token);
 

@@ -53,6 +53,29 @@ public sealed class AppSettings
     public bool ReportSendPending { get; set; }
 
     /// <summary>
+    /// The files the report this account sent had held back because a Windows Installer
+    /// in-progress signal was set (its <c>scan.withheldScanSignalCount</c>), kept from the
+    /// moment that report is accepted until the follow-up report is put on a card or asked
+    /// for. Nought where there is none. A start that finds it above nought offers the follow-up at the next card or run that would
+    /// have carried a first report, and clears it as that offer is made, so a follow-up is
+    /// offered once. Read off the body the server accepted (<see cref="FollowUpRecord"/>).
+    /// </summary>
+    public int FollowUpEarlierHeldCount { get; set; }
+
+    /// <summary>
+    /// The <c>scan.scanSignalReason</c> label of the report <see cref="FollowUpEarlierHeldCount"/>
+    /// counts the files of, set and cleared with it.
+    /// </summary>
+    public string? FollowUpEarlierReason { get; set; }
+
+    /// <summary>
+    /// True from the person's yes to the follow-up report until it is accepted, as
+    /// <see cref="ReportSendPending"/> is for the first report: a later start sends
+    /// <c>last-run.json</c> again until one send is accepted, or until the file is gone.
+    /// </summary>
+    public bool FollowUpSendPending { get; set; }
+
+    /// <summary>
     /// Whether the app asks GitHub for a newer version once per session,
     /// started at launch. Defaults to true (absent from
     /// an older settings file reads as true, so existing installs gain the

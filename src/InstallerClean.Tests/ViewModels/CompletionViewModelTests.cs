@@ -1480,4 +1480,208 @@ public class CompletionViewModelTests
         Assert.True(card.Vm.SendsReport);
         Assert.True(card.Vm.IsComplete);
     }
+
+    // ---- the follow-up report ----
+
+    private const string HeldReport =
+        "{\"scan\":{\"withheldScanSignalCount\":2,\"scanSignalReason\":\"pendingRenameInCache\"},"
+        + "\"reportId\":\"0b6e4d2a-91c3-4f58-a7e0-3d5c8b1f9a46\"}";
+
+    /// <summary>A window over in-memory settings, with the PC's first run already taken by an earlier start.</summary>
+    private sealed class FollowUpCard
+    {
+        public FollowUpCard(bool dueFor = true, bool earlierRun = true)
+        {
+            State = new AppSettings
+            {
+                HasSentResultLog = true,
+                FollowUpEarlierHeldCount = dueFor ? 2 : 0,
+                FollowUpEarlierReason = dueFor ? "pendingRenameInCache" : null,
+            };
+            Settings.TryLoad(out Arg.Any<AppSettings>()).Returns(call =>
+            {
+                call[0] = State;
+                return true;
+            });
+            Settings.Update(Arg.Any<Action<AppSettings>>()).Returns(call =>
+            {
+                call.Arg<Action<AppSettings>>()(State);
+                return true;
+            });
+            var earlier = Substitute.For<IEarlierRunCheck>();
+            earlier.ShowsAnEarlierRunWithinAsync(Arg.Any<TimeSpan>()).Returns(Task.FromResult(earlierRun));
+            earlier.ShowsAnEarlierRunAsync().Returns(Task.FromResult(earlierRun));
+            ResultLog.WriteAsync(Arg.Any<ResultLogEntry>(), Arg.Any<CancellationToken>()).Returns(true);
+            ResultLog.ReadLastLogAsync(Arg.Any<CancellationToken>()).Returns(_ => Body);
+            ResultLog.SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(ResultLogSendOutcome.Sent);
+            ResultLog.LastLogExists().Returns(_ => Body is not null);
+            Vm = new CompletionViewModel(ResultLog, Settings, earlier, Mark,
+                Substitute.For<IWindowsRegion>(), Substitute.For<IWindowService>(), AppCopyKind.FromSource, () => null);
+        }
+
+        public AppSettings State { get; }
+        public IResultLogService ResultLog { get; } = Substitute.For<IResultLogService>();
+        public ISettingsService Settings { get; } = Substitute.For<ISettingsService>();
+        public IFirstRunMark Mark { get; } = FirstRunMarks.Claiming();
+        public CompletionViewModel Vm { get; }
+
+        /// <summary>What <c>last-run.json</c> holds when the send reads it.</summary>
+        public string? Body { get; set; } = "{\"followUp\":{}}";
+
+        public string? Sent => ResultLog.ReceivedCalls()
+            .Where(call => call.GetMethodInfo().Name == nameof(IResultLogService.SendAsync))
+            .Select(call => (string?)call.GetArguments()[0]).LastOrDefault();
+    }
+
+    [Fact]
+    public async Task A_card_on_a_PC_with_an_earlier_run_takes_the_follow_up_the_settings_hold()
+    {
+        var card = new FollowUpCard();
+
+        Assert.True(await card.Vm.ReportIsFreeAsync());
+        var entry = card.Vm.TakeReport(AnyEntry);
+
+        Assert.NotNull(entry);
+        Assert.Equal(new FollowUpInfo(2, "pendingRenameInCache"), entry!.FollowUp);
+        Assert.True(card.Vm.OffersReport);
+        Assert.True(card.Vm.SendsReport);
+        // Offered once: the record is cleared as the box goes on, and the PC's mark is not claimed.
+        Assert.Equal(0, card.State.FollowUpEarlierHeldCount);
+        Assert.Null(card.State.FollowUpEarlierReason);
+        card.Mark.DidNotReceive().TryClaim();
+    }
+
+    [Fact]
+    public async Task A_card_on_a_PC_with_an_earlier_run_and_no_follow_up_recorded_takes_nothing()
+    {
+        var card = new FollowUpCard(dueFor: false);
+
+        Assert.False(await card.Vm.ReportIsFreeAsync());
+
+        Assert.False(card.Vm.OffersReport);
+    }
+
+    [Fact]
+    public async Task A_follow_up_on_a_card_closed_with_its_box_ticked_waits_then_is_sent_and_ends_its_wait()
+    {
+        var card = new FollowUpCard();
+        await card.Vm.ReportIsFreeAsync();
+        card.Vm.TakeReport(AnyEntry);
+        card.Vm.ShowAllClear(scannedFileCount: 5, scanDurationMs: 10);
+        await card.Vm.WriteReportAsync(AnyEntry());
+        bool? waitingAtSend = null;
+        card.ResultLog.SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            waitingAtSend = card.State.FollowUpSendPending;
+            return ResultLogSendOutcome.Sent;
+        });
+
+        card.Vm.DismissCommand.Execute(null);
+        await card.Vm.ReportWork;
+
+        Assert.True(waitingAtSend);
+        Assert.False(card.State.FollowUpSendPending);
+        Assert.False(card.State.ReportSendPending);
+        Assert.Equal(0, card.State.FollowUpEarlierHeldCount);
+    }
+
+    [Fact]
+    public async Task A_follow_up_on_a_card_closed_with_its_box_unticked_is_not_sent_and_not_offered_again()
+    {
+        var card = new FollowUpCard();
+        await card.Vm.ReportIsFreeAsync();
+        card.Vm.TakeReport(AnyEntry);
+        card.Vm.ShowAllClear(scannedFileCount: 5, scanDurationMs: 10);
+        await card.Vm.WriteReportAsync(AnyEntry());
+        card.Vm.SendsReport = false;
+
+        card.Vm.DismissCommand.Execute(null);
+        await card.Vm.ReportWork;
+
+        Assert.False(card.State.FollowUpSendPending);
+        Assert.Null(card.Sent);
+        Assert.Equal(0, card.State.FollowUpEarlierHeldCount);
+        Assert.False(await card.Vm.ReportIsFreeAsync());
+    }
+
+    [Fact]
+    public async Task A_follow_up_that_is_not_accepted_stays_waiting_for_a_later_start()
+    {
+        var card = new FollowUpCard();
+        card.ResultLog.SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(ResultLogSendOutcome.NetworkUnavailable);
+        await card.Vm.ReportIsFreeAsync();
+        card.Vm.TakeReport(AnyEntry);
+        card.Vm.ShowAllClear(scannedFileCount: 5, scanDurationMs: 10);
+        await card.Vm.WriteReportAsync(AnyEntry());
+
+        card.Vm.DismissCommand.Execute(null);
+        await card.Vm.ReportWork;
+        Assert.True(card.State.FollowUpSendPending);
+
+        card.ResultLog.SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(ResultLogSendOutcome.Sent);
+        card.Vm.StartSavedReportRetry();
+        await card.Vm.ReportWork;
+
+        Assert.False(card.State.FollowUpSendPending);
+    }
+
+    [Fact]
+    public async Task A_waiting_follow_up_whose_file_is_gone_is_dropped_at_start()
+    {
+        var card = new FollowUpCard(dueFor: false) { Body = null };
+        card.State.FollowUpSendPending = true;
+
+        card.Vm.StartSavedReportRetry();
+        await card.Vm.ReportWork;
+
+        Assert.False(card.State.FollowUpSendPending);
+        Assert.Null(card.Sent);
+    }
+
+    [Fact]
+    public async Task A_follow_up_is_not_taken_while_the_card_with_a_box_is_still_up()
+    {
+        var card = new FollowUpCard();
+        await card.Vm.ReportIsFreeAsync();
+        Assert.NotNull(card.Vm.TakeReport(AnyEntry));
+        card.State.FollowUpEarlierHeldCount = 2;
+        card.State.FollowUpEarlierReason = "pendingRenameInCache";
+
+        Assert.False(await card.Vm.ReportIsFreeAsync());
+        Assert.Equal(2, card.State.FollowUpEarlierHeldCount);
+    }
+
+    [Fact]
+    public async Task A_first_report_accepted_as_a_card_closes_leaves_the_record_a_later_card_in_the_sitting_takes()
+    {
+        var card = new FollowUpCard(dueFor: false, earlierRun: false);
+        card.State.HasSentResultLog = false;
+        card.Body = HeldReport;
+        Assert.True(await card.Vm.ReportIsFreeAsync());
+        Assert.NotNull(card.Vm.TakeReport(AnyEntry));
+        card.Vm.ShowAllClear(scannedFileCount: 5, scanDurationMs: 10);
+        await card.Vm.WriteReportAsync(AnyEntry());
+        card.Vm.DismissCommand.Execute(null);
+        await card.Vm.ReportWork;
+        Assert.True(card.State.HasSentResultLog);
+        Assert.Equal(2, card.State.FollowUpEarlierHeldCount);
+
+        Assert.True(await card.Vm.ReportIsFreeAsync());
+        var entry = card.Vm.TakeReport(AnyEntry);
+
+        Assert.Equal(2, entry!.FollowUp!.EarlierWithheldScanSignalCount);
+        Assert.Equal(0, card.State.FollowUpEarlierHeldCount);
+    }
+
+    [Fact]
+    public async Task A_build_that_throws_leaves_the_follow_up_record_for_a_later_card()
+    {
+        var card = new FollowUpCard();
+        await card.Vm.ReportIsFreeAsync();
+
+        Assert.Null(card.Vm.TakeReport(() => throw new ArgumentOutOfRangeException("reason")));
+
+        Assert.Equal(2, card.State.FollowUpEarlierHeldCount);
+        Assert.False(card.Vm.OffersReport);
+    }
 }

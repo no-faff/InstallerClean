@@ -614,6 +614,89 @@ public class CliReportCarryTests
         }
     }
 
+    // ---- the follow-up report ----
+
+    private const int EarlierHeld = 7;
+
+    [Theory]
+    [InlineData("/s")]
+    [InlineData("/d")]
+    [InlineData("/m")]
+    public async Task A_run_on_a_PC_with_an_earlier_run_carries_the_follow_up_the_settings_hold(string arg)
+    {
+        var rig = new Rig { EarlierRun = true, FollowUpHeld = EarlierHeld, Offered = false };
+
+        await rig.Run(arg, arg == "/m" ? Destination : null);
+
+        var entry = Assert.IsType<ResultLogEntry>(rig.Report.Entry);
+        Assert.Equal(new FollowUpInfo(EarlierHeld, ScanSignalReasons.InstallerInProgress), entry.FollowUp);
+        Assert.Equal(OperationKinds.Scan, entry.Operation.Kind);
+        Assert.Equal("commandLine", entry.App.Host);
+        // Carried once: the record is gone, and the PC's mark is not touched.
+        Assert.Equal(0, rig.State.FollowUpEarlierHeldCount);
+        Assert.Null(rig.State.FollowUpEarlierReason);
+        rig.Mark.DidNotReceive().TryClaim();
+        rig.Mark.DidNotReceive().Set();
+    }
+
+    [Fact]
+    public async Task A_follow_up_that_ran_a_delete_carries_the_delete_report_marked_as_a_follow_up()
+    {
+        var rig = new Rig { EarlierRun = true, FollowUpHeld = EarlierHeld };
+        rig.Delete.DeleteFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(new DeleteResult(2, NoErrors));
+
+        await rig.Run("/d");
+
+        var entry = Assert.IsType<ResultLogEntry>(rig.Report.Entry);
+        Assert.Equal(OperationKinds.Delete, entry.Operation.Kind);
+        Assert.Equal(EarlierHeld, entry.FollowUp!.EarlierWithheldScanSignalCount);
+    }
+
+    [Fact]
+    public async Task A_run_on_a_PC_with_an_earlier_run_and_no_follow_up_recorded_carries_nothing()
+    {
+        var rig = new Rig { EarlierRun = true };
+
+        await rig.Run("/s");
+
+        Assert.Null(rig.Report.Entry);
+    }
+
+    [Fact]
+    public async Task A_follow_up_whose_record_cannot_be_cleared_is_not_carried()
+    {
+        var rig = new Rig { EarlierRun = true, FollowUpHeld = EarlierHeld, SettingsSave = false };
+
+        await rig.Run("/s");
+
+        Assert.Null(rig.Report.Entry);
+    }
+
+    [Fact]
+    public async Task The_PCs_first_run_carries_a_first_report_with_no_follow_up_mark_whatever_the_settings_hold()
+    {
+        var rig = new Rig { FollowUpHeld = EarlierHeld };
+
+        await rig.Run("/s");
+
+        var entry = Assert.IsType<ResultLogEntry>(rig.Report.Entry);
+        Assert.Null(entry.FollowUp);
+        rig.Mark.Received(1).TryClaim();
+        Assert.Equal(EarlierHeld, rig.State.FollowUpEarlierHeldCount);
+    }
+
+    [Fact]
+    public async Task A_run_nobody_can_answer_leaves_the_follow_up_record_for_a_run_somebody_can()
+    {
+        var rig = new Rig { EarlierRun = true, FollowUpHeld = EarlierHeld, CanAsk = false };
+
+        await rig.Run("/s");
+
+        Assert.Null(rig.Report.Entry);
+        Assert.Equal(EarlierHeld, rig.State.FollowUpEarlierHeldCount);
+    }
+
     // ---- fixtures ----
 
     /// <summary>A console that prints to standard output and answers its one read with <paramref name="answer"/>, cancelling <paramref name="cancelling"/> first where given.</summary>
@@ -719,12 +802,33 @@ public class CliReportCarryTests
             }
         }
 
+        /// <summary>The follow-up the settings hold, as the files the earlier report had held back, or nought for none.</summary>
+        public int FollowUpHeld { get; set; }
+
+        /// <summary>Whether the settings accept a save.</summary>
+        public bool SettingsSave { get; set; } = true;
+
+        /// <summary>The settings the run read and saved into, as the last run left them.</summary>
+        public AppSettings State { get; private set; } = new();
+
         private ISettingsService Settings()
         {
+            State = new AppSettings
+            {
+                ReportSendPending = ReportWaiting,
+                FollowUpEarlierHeldCount = FollowUpHeld,
+                FollowUpEarlierReason = FollowUpHeld == 0 ? null : ScanSignalReasons.InstallerInProgress,
+            };
             var settings = Substitute.For<ISettingsService>();
             settings.TryLoad(out Arg.Any<AppSettings>()).Returns(call =>
             {
-                call[0] = new AppSettings { ReportSendPending = ReportWaiting };
+                call[0] = State;
+                return true;
+            });
+            settings.Update(Arg.Any<Action<AppSettings>>()).Returns(call =>
+            {
+                if (!SettingsSave) return false;
+                call.Arg<Action<AppSettings>>()(State);
                 return true;
             });
             return settings;

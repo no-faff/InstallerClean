@@ -228,6 +228,15 @@ public partial class CompletionViewModel : ObservableObject
     private volatile bool _reportTicked;
 
     /// <summary>
+    /// Whether <see cref="ReportIsFreeAsync"/> found the follow-up report due and no first
+    /// report free, so that <see cref="TakeReport"/> carries the follow-up.
+    /// </summary>
+    private bool _followUpFree;
+
+    /// <summary>Whether the box now on the card is the follow-up report's.</summary>
+    private bool _boxIsFollowUp;
+
+    /// <summary>
     /// Completes with whether this sitting's report was written. Set before the write
     /// is started, so a card closed while the write is still running finds it.
     /// </summary>
@@ -811,9 +820,19 @@ public partial class CompletionViewModel : ObservableObject
     /// </summary>
     public async Task<bool> ReportIsFreeAsync()
     {
-        if (_firstRunTaken) return false;
-        return !await _earlierRunCheck.ShowsAnEarlierRunWithinAsync(ReportCheckBound);
+        _followUpFree = false;
+        if (_firstRunTaken) return _followUpFree = FollowUpIsDue() && !_boxOpen;
+        if (!await _earlierRunCheck.ShowsAnEarlierRunWithinAsync(ReportCheckBound)) return true;
+        return _followUpFree = FollowUpIsDue() && !_boxOpen;
     }
+
+    /// <summary>
+    /// Whether this account's settings hold a follow-up report that has not been offered
+    /// (<see cref="AppSettings.FollowUpEarlierHeldCount"/>). Where the PC's first report is
+    /// not free, a card carries the follow-up instead, whether the first run was this
+    /// sitting's or an earlier one's.
+    /// </summary>
+    private bool FollowUpIsDue() => _settingsService.TryLoad(out var settings) && FollowUpRecord.IsDue(settings);
 
     /// <summary>
     /// Takes the report for the card about to be revealed: records the PC's first run,
@@ -837,6 +856,7 @@ public partial class CompletionViewModel : ObservableObject
     /// </summary>
     public ResultLogEntry? TakeReport(Func<ResultLogEntry> build)
     {
+        if (_followUpFree) return TakeFollowUp(build);
         if (_firstRunTaken) return null;
         var before = ReportRegion;
         var region = _windowsRegion.Read();
@@ -855,6 +875,46 @@ public partial class CompletionViewModel : ObservableObject
         if (Claim(region)) return entry;
         ReportRegion = before;
         return null;
+    }
+
+    /// <summary>
+    /// <see cref="TakeReport(Func{ResultLogEntry})"/> for the follow-up report: builds the
+    /// report, marks it with the earlier report it follows, clears the record in
+    /// <c>settings.json</c> so that the follow-up is offered once, and puts the box on the
+    /// card, ticked. Null where the record is gone, the build throws, or the record cannot be
+    /// cleared; nothing is taken then.
+    /// </summary>
+    private ResultLogEntry? TakeFollowUp(Func<ResultLogEntry> build)
+    {
+        _followUpFree = false;
+        if (_boxOpen || !_settingsService.TryLoad(out var settings)
+            || FollowUpRecord.MarkFor(settings) is not { } mark)
+            return null;
+        var before = ReportRegion;
+        var region = _windowsRegion.Read();
+        ReportRegion = region;
+        ResultLogEntry entry;
+        try
+        {
+            entry = build() with { FollowUp = mark };
+        }
+        catch (Exception ex)
+        {
+            ReportRegion = before;
+            CrashLog.TryWrite(ex);
+            return null;
+        }
+        if (!_settingsService.Update(FollowUpRecord.Taken))
+        {
+            ReportRegion = before;
+            return null;
+        }
+        _reportTicked = true;
+        _boxOpen = true;
+        _boxIsFollowUp = true;
+        SendsReport = true;
+        OffersReport = true;
+        return entry;
     }
 
     /// <summary>The claim <see cref="TakeReport(Func{ResultLogEntry})"/> makes once its report is built, with the region already read.</summary>
@@ -931,8 +991,10 @@ public partial class CompletionViewModel : ObservableObject
 
     /// <summary>
     /// Sends this account's saved report where it is still waiting from an earlier
-    /// start: <see cref="AppSettings.ReportSendPending"/> true and
-    /// <see cref="AppSettings.HasSentResultLog"/> false. Runs in the background and
+    /// start (<see cref="ConsoleReportOffer.IsWaiting"/>): a first report, where
+    /// <see cref="AppSettings.ReportSendPending"/> is true and
+    /// <see cref="AppSettings.HasSentResultLog"/> false, or a follow-up, where
+    /// <see cref="AppSettings.FollowUpSendPending"/> is true. Runs in the background and
     /// waits for the window's start check first, so its settings read and save never
     /// meet the check's read. Every start tries until one send is accepted.
     /// </summary>
@@ -941,8 +1003,7 @@ public partial class CompletionViewModel : ObservableObject
         try
         {
             await _earlierRunCheck.ShowsAnEarlierRunAsync().ConfigureAwait(false);
-            if (!_settingsService.TryLoad(out var settings)
-                || !settings.ReportSendPending || settings.HasSentResultLog)
+            if (!_settingsService.TryLoad(out var settings) || !ConsoleReportOffer.IsWaiting(settings))
                 return;
             await SendSavedReportAsync().ConfigureAwait(false);
         }
@@ -989,6 +1050,8 @@ public partial class CompletionViewModel : ObservableObject
         if (!_boxOpen) return;
         _boxOpen = false;
         OffersReport = false;
+        var followUp = _boxIsFollowUp;
+        _boxIsFollowUp = false;
         if (!_reportTicked) return;
 
         var written = _reportWritten;
@@ -997,7 +1060,11 @@ public partial class CompletionViewModel : ObservableObject
             try
             {
                 if (written is null || !await written.ConfigureAwait(false)) return;
-                if (!_settingsService.Update(s => s.ReportSendPending = true))
+                if (!_settingsService.Update(s =>
+                    {
+                        if (followUp) s.FollowUpSendPending = true;
+                        else s.ReportSendPending = true;
+                    }))
                     CrashLog.TryWrite(new InvalidOperationException(
                         "settings.json could not record that the report is waiting to be sent."));
                 await SendSavedReportAsync().ConfigureAwait(false);
@@ -1023,16 +1090,19 @@ public partial class CompletionViewModel : ObservableObject
     private async Task SendSavedReportAsync()
     {
         var body = await _resultLogService.ReadLastLogAsync().ConfigureAwait(false);
-        if (body is null) return;
+        if (body is null)
+        {
+            // A follow-up whose file is gone has nothing to send and nothing to wait for.
+            if (_settingsService.TryLoad(out var waiting) && waiting.FollowUpSendPending
+                && !_resultLogService.LastLogExists())
+                _settingsService.Update(s => s.FollowUpSendPending = false);
+            return;
+        }
 
         var outcome = await _resultLogService.SendAsync(body).ConfigureAwait(false);
         if (outcome != ResultLogSendOutcome.Sent) return;
 
-        if (!_settingsService.Update(s =>
-            {
-                s.HasSentResultLog = true;
-                s.ReportSendPending = false;
-            }))
+        if (!_settingsService.Update(s => FollowUpRecord.Accepted(s, body)))
             CrashLog.TryWrite(new InvalidOperationException(
                 "The report was sent and settings.json could not record it."));
     }
