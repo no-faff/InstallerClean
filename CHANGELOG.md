@@ -8,7 +8,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 
 - A Move to another drive or share that cannot remove a copy it made in the Move folder, because Windows refuses, tries again a few times over about four seconds, and then names each spare copy that stays: where it is, that it can be deleted, and that the file itself was not moved and is still in the Installer folder. The finished screen and the command line both say it, including where nothing else moved. The file's own line says InstallerClean could not move it because Windows would not let it remove its own earlier copy, and no longer says a file of that name was already there.
 - The command line's list of errors is headed "1 error:" for one error. It read "1 errors:".
-- A Move or Delete confirmation, a message, the report, About or the third-party notices, open while the Windows text size changes, grows or shrinks about its centre, keeping the place it opened at or was moved to, and an edge it grows past the screen's edge is brought back inside. It kept its top-left corner where it was, so a smaller text size left it off-centre.
 - A Move or Delete confirmation, a message, the report, About or the third-party notices opened over a window near the edge of the screen opens wholly inside the screen, above the taskbar. Its top or left edge could open off the screen.
 
 ## [3.8.0] - 2026-11-23
