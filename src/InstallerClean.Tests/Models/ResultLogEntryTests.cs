@@ -2073,11 +2073,10 @@ public class ResultLogEntryTests
 
     [Theory]
     [InlineData(PutBackTaskOutcome.NotAsked, "none")]
-    [InlineData(PutBackTaskOutcome.Made, "made")]
     [InlineData(PutBackTaskOutcome.MadePowerShell, "madePowerShell")]
     [InlineData(PutBackTaskOutcome.Failed, "failed")]
-    [InlineData(PutBackTaskOutcome.ExeWritable, "exeWritable")]
-    [InlineData(PutBackTaskOutcome.NoCommandLine, "noCommandLine")]
+    [InlineData(PutBackTaskOutcome.PowerShellWritable, "powerShellWritable")]
+    [InlineData(PutBackTaskOutcome.PowerShellMissing, "powerShellMissing")]
     [InlineData(PutBackTaskOutcome.NotOnWindowsVolume, "notOnWindowsVolume")]
     public void Each_put_back_task_outcome_of_a_delete_and_of_a_move_is_its_label(
         PutBackTaskOutcome outcome, string label)
@@ -2160,7 +2159,7 @@ public class ResultLogEntryTests
         string[] reasons = ["none", "signalNotClearing", "waitBound", "recordsKeptChanging", "watchNotArmed",
             "batchFolderNotMade", "checkFailed", "destinationLost"];
         string[] outcomes = ["complete", "partial", "cancelled", "failed", "noFiles", "endedEarly"];
-        string[] putBackTasks = ["none", "made", "madePowerShell", "failed", "exeWritable", "noCommandLine", "notOnWindowsVolume"];
+        string[] putBackTasks = ["none", "madePowerShell", "failed", "powerShellWritable", "powerShellMissing", "notOnWindowsVolume"];
 
         Assert.Equal(reasons, typeof(OperationEndedReasons).GetFields().Select(f => (string)f.GetValue(null)!));
         Assert.Equal(outcomes.OrderBy(o => o),

@@ -256,8 +256,8 @@ public sealed class PutBackTasksTests : IDisposable
     }
 
     [Theory]
-    [InlineData((int)PutBackTaskTargetRefusal.ExeWritable, PutBackTaskOutcome.ExeWritable)]
-    [InlineData((int)PutBackTaskTargetRefusal.NoCommandLine, PutBackTaskOutcome.NoCommandLine)]
+    [InlineData((int)PutBackTaskTargetRefusal.ExeWritable, PutBackTaskOutcome.PowerShellWritable)]
+    [InlineData((int)PutBackTaskTargetRefusal.NoCommandLine, PutBackTaskOutcome.PowerShellMissing)]
     [InlineData((int)PutBackTaskTargetRefusal.NotOnWindowsVolume, PutBackTaskOutcome.NotOnWindowsVolume)]
     public void Make_where_PowerShell_is_refused_answers_its_refusal_and_registers_nothing(int refusal, PutBackTaskOutcome expected)
     {

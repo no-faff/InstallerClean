@@ -55,8 +55,8 @@ public sealed class BatchPutBackTaskTests
     [Theory]
     [InlineData(PutBackTaskOutcome.NotAsked)]
     [InlineData(PutBackTaskOutcome.Failed)]
-    [InlineData(PutBackTaskOutcome.ExeWritable)]
-    [InlineData(PutBackTaskOutcome.NoCommandLine)]
+    [InlineData(PutBackTaskOutcome.PowerShellWritable)]
+    [InlineData(PutBackTaskOutcome.PowerShellMissing)]
     [InlineData(PutBackTaskOutcome.NotOnWindowsVolume)]
     public void A_task_that_was_not_made_is_not_removed_though_the_folder_went(PutBackTaskOutcome outcome)
     {
@@ -146,7 +146,7 @@ public sealed class BatchPutBackTaskTests
         public int Removes { get; private set; }
 
         public PutBackTaskMade Make(string installerFolder, string batch) =>
-            onMake is null ? new PutBackTaskMade(PutBackTaskOutcome.Made) : throw onMake;
+            onMake is null ? new PutBackTaskMade(PutBackTaskOutcome.MadePowerShell) : throw onMake;
 
         public void Remove(string installerFolder, string batch)
         {
@@ -211,7 +211,7 @@ public sealed class BatchPutBackTaskTests
         var tasks = new ThrowingPutBackTasks(null, new COMException("denied", unchecked((int)0x80070005)));
         var batch = new FakeBatch();
         var task = new BatchPutBackTask(tasks, Installer);
-        Assert.Equal(PutBackTaskOutcome.Made, task.MakeFor(batch).Outcome);
+        Assert.Equal(PutBackTaskOutcome.MadePowerShell, task.MakeFor(batch).Outcome);
 
         batch.Dispose();
         var thrown = Record.Exception(task.Dispose);

@@ -1051,7 +1051,7 @@ public class MoveFilesServiceStepsTests
             StandingChecks.Of([A, B, C], _watch), SameDrive);
 
         Assert.Equal(3, result.MovedCount);
-        Assert.Equal(new PutBackTaskMade(PutBackTaskOutcome.Made), result.PutBackTask);
+        Assert.Equal(new PutBackTaskMade(PutBackTaskOutcome.MadePowerShell), result.PutBackTask);
         var name = _fs.Path.GetFileName(_hand.BatchFolder!);
         Assert.Equal("make " + name, order[0]);
         Assert.Equal("hold a.msi", order[1]);

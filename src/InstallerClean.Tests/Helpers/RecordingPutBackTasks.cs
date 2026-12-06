@@ -15,7 +15,7 @@ internal sealed class RecordingPutBackTasks(List<string>? steps = null) : IPutBa
     public List<string> Folders { get; } = [];
 
     /// <summary>What <see cref="Make"/> answers.</summary>
-    public PutBackTaskMade Answer { get; set; } = new(PutBackTaskOutcome.Made);
+    public PutBackTaskMade Answer { get; set; } = new(PutBackTaskOutcome.MadePowerShell);
 
     /// <summary>The Installer folder the tasks run against; a call naming another asks for nothing.</summary>
     public string InstallerFolder { get; set; } = @"C:\Windows\Installer";

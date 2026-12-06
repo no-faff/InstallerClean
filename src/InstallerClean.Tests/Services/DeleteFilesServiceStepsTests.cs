@@ -961,7 +961,7 @@ public class DeleteFilesServiceStepsTests
         var result = await DeleteWith(tasks);
 
         Assert.Equal(3, result.DeletedCount);
-        Assert.Equal(new PutBackTaskMade(PutBackTaskOutcome.Made), result.PutBackTask);
+        Assert.Equal(new PutBackTaskMade(PutBackTaskOutcome.MadePowerShell), result.PutBackTask);
         var name = _fs.Path.GetFileName(_hand.BatchFolder!);
         Assert.Equal(["make " + name], tasks.Made);
         Assert.True(folderThereAtMake);
@@ -1004,8 +1004,8 @@ public class DeleteFilesServiceStepsTests
 
     [Theory]
     [InlineData(PutBackTaskOutcome.Failed)]
-    [InlineData(PutBackTaskOutcome.ExeWritable)]
-    [InlineData(PutBackTaskOutcome.NoCommandLine)]
+    [InlineData(PutBackTaskOutcome.PowerShellWritable)]
+    [InlineData(PutBackTaskOutcome.PowerShellMissing)]
     [InlineData(PutBackTaskOutcome.NotOnWindowsVolume)]
     public async Task A_task_that_is_not_made_does_not_stop_the_batch_and_is_not_removed(PutBackTaskOutcome outcome)
     {

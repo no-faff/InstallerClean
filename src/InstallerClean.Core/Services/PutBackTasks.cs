@@ -68,12 +68,6 @@ public enum PutBackTaskOutcome
     NotAsked,
 
     /// <summary>
-    /// A task registered to run the command line, a value the report's receiver reads.
-    /// <see cref="IPutBackTasks.Make"/> never answers it.
-    /// </summary>
-    Made,
-
-    /// <summary>
     /// The task is registered, running Windows PowerShell with the put-back written out in the
     /// task (<see cref="PutBackTaskDefinition.PowerShellXml"/>).
     /// </summary>
@@ -87,10 +81,10 @@ public enum PutBackTaskOutcome
     /// Windows PowerShell, the config beside it or a folder on the way to it, or their
     /// permissions would not read (<see cref="PutBackTaskTargetRefusal.ExeWritable"/>).
     /// </summary>
-    ExeWritable,
+    PowerShellWritable,
 
     /// <summary>Windows PowerShell is not there.</summary>
-    NoCommandLine,
+    PowerShellMissing,
 
     /// <summary>Windows PowerShell is not on the volume holding the Windows folder.</summary>
     NotOnWindowsVolume,
@@ -220,8 +214,8 @@ internal sealed class PutBackTasks : IPutBackTasks
             return new PutBackTaskMade(powerShellTarget.Refusal switch
             {
                 PutBackTaskTargetRefusal.NotOnWindowsVolume => PutBackTaskOutcome.NotOnWindowsVolume,
-                PutBackTaskTargetRefusal.ExeWritable => PutBackTaskOutcome.ExeWritable,
-                _ => PutBackTaskOutcome.NoCommandLine,
+                PutBackTaskTargetRefusal.ExeWritable => PutBackTaskOutcome.PowerShellWritable,
+                _ => PutBackTaskOutcome.PowerShellMissing,
             });
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
@@ -493,7 +487,7 @@ internal sealed class BatchPutBackTask(IPutBackTasks tasks, string installerFold
 
     public void Dispose()
     {
-        if (Made.Outcome is not (PutBackTaskOutcome.Made or PutBackTaskOutcome.MadePowerShell)
+        if (Made.Outcome is not PutBackTaskOutcome.MadePowerShell
             || _batch is not { FolderRemoved: true } batch) return;
         try
         {

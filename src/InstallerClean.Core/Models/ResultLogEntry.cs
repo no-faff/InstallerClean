@@ -2920,11 +2920,10 @@ public static class OperationEndedReasons
 public static class PutBackTaskLabels
 {
     public const string None = "none";
-    public const string Made = "made";
     public const string MadePowerShell = "madePowerShell";
     public const string Failed = "failed";
-    public const string ExeWritable = "exeWritable";
-    public const string NoCommandLine = "noCommandLine";
+    public const string PowerShellWritable = "powerShellWritable";
+    public const string PowerShellMissing = "powerShellMissing";
     public const string NotOnWindowsVolume = "notOnWindowsVolume";
 
     /// <summary>
@@ -2938,11 +2937,10 @@ public static class PutBackTaskLabels
     internal static string For(PutBackTaskOutcome outcome) => outcome switch
     {
         PutBackTaskOutcome.NotAsked => None,
-        PutBackTaskOutcome.Made => Made,
         PutBackTaskOutcome.MadePowerShell => MadePowerShell,
         PutBackTaskOutcome.Failed => Failed,
-        PutBackTaskOutcome.ExeWritable => ExeWritable,
-        PutBackTaskOutcome.NoCommandLine => NoCommandLine,
+        PutBackTaskOutcome.PowerShellWritable => PowerShellWritable,
+        PutBackTaskOutcome.PowerShellMissing => PowerShellMissing,
         PutBackTaskOutcome.NotOnWindowsVolume => NotOnWindowsVolume,
         _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome,
             "A put-back task outcome with no report label. Add it here and to the receiver's list in the same edit."),
