@@ -12,13 +12,15 @@ public class FileOperationErrorTests
     public void FileInUse_reads_for_both_operations_and_names_neither()
     {
         // Move and Delete share this category, both reaching it by
-        // discriminating the same two HRESULTs off an IOException. So the verb
-        // has to cover the pair: "remove", not "move" or "delete", either of
-        // which is wrong to half the readers who see it.
+        // discriminating the same two HRESULTs off an IOException. So the
+        // sentence names neither verb: "move" or "delete" would be wrong to half
+        // the readers who see it.
         var err = new FileInUse(@"C:\Windows\Installer\x.msi");
 
         Assert.Equal(Strings.Error_FileInUse_Singular, err.LocalisedMessage);
-        Assert.Contains("remove it", err.LocalisedMessage);
+        Assert.Contains("Another program is using this file", err.LocalisedMessage);
+        Assert.DoesNotContain("move", err.LocalisedMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("delete", err.LocalisedMessage, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("x.msi", err.LocalisedMessage);
     }
 

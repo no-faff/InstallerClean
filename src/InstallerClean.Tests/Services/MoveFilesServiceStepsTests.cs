@@ -533,9 +533,10 @@ public class MoveFilesServiceStepsTests
         var writes = 0;
         _hand.OnStep = (step, path) =>
         {
-            // Changes the file before each hold's stamp is read, so the hold finds it unlike the
-            // check's reading, and the copy made just before is discarded for that reason.
-            if (step == "hold" && writes < 3) _fs.File.WriteAllText(path, new string('x', 20 + ++writes));
+            // Changes the file before each of the first two holds' stamps is read, so the hold finds
+            // it unlike the check's reading and the copy made just before is discarded for that
+            // reason. A third difference would let the file go.
+            if (step == "hold" && writes < 2) _fs.File.WriteAllText(path, new string('x', 20 + ++writes));
         };
 
         var result = await Move(OtherDrive, [A], reading: StandingChecks.ReadingOf(_fs, [A]));
