@@ -25,7 +25,7 @@ internal enum LookResult
     NotClean,
 }
 
-/// <summary>What the comparison of a held file with the standing check's reading of it found (<see cref="BatchRun.CompareAtTake"/>).</summary>
+/// <summary>What the comparison of a held file with the standing check's reading of it found (<see cref="BatchRun.CompareAtTake(IHeldFile, string, out FileStamp, bool)"/>).</summary>
 internal enum TakeComparison
 {
     /// <summary>The file is as the check read it, or there is no reading to compare it with.</summary>
@@ -64,7 +64,7 @@ internal enum TakeComparison
 ///
 /// THE COMPARISON AT THE TAKE is made on the file as it is held, before it leaves its
 /// place: its stamp, read through the held handle, against the standing check's reading of
-/// it (<see cref="CompareAtTake"/>). A file that has changed since the check read it is let
+/// it (<see cref="CompareAtTake(IHeldFile, string, out FileStamp, bool)"/>). A file that has changed since the check read it is let
 /// go and the batch settles, so the check is made again on the file as it now is.
 /// </summary>
 internal sealed class BatchRun : IDisposable

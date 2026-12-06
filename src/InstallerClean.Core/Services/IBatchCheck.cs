@@ -106,7 +106,7 @@ public sealed class StandingCheck : IDisposable
     /// any file's contents, by the path the check was handed. A file whose reading failed is
     /// left out, as is every file of a check made without a reader, which only a test's is. A
     /// batch compares the file it holds with its reading here before the file
-    /// leaves its place (<see cref="BatchRun.CompareAtTake"/>).
+    /// leaves its place (<see cref="BatchRun.CompareAtTake(IHeldFile, string, out FileStamp, bool)"/>).
     /// </summary>
     public IReadOnlyDictionary<string, FileStamp> Baseline { get; }
 

@@ -26,7 +26,7 @@ namespace InstallerClean.Services;
 /// refused or did not answer among them.
 /// </param>
 /// <param name="SettlesForChangedSinceCheck">
-/// Those begun by the comparison at the take (<see cref="BatchRun.CompareAtTake"/>): a file
+/// Those begun by the comparison at the take (<see cref="BatchRun.CompareAtTake(IHeldFile, string, out FileStamp, bool)"/>): a file
 /// held whose identity, length, last-write time or change time was not what the standing
 /// check read, or whose stamp could not be read when it was held.
 /// </param>
@@ -62,7 +62,7 @@ namespace InstallerClean.Services;
 /// </param>
 /// <param name="FilesRefusedUnreadAtTake">
 /// Files filed as an IO failure because their stamp could not be read when they were held,
-/// for the second time in the batch (<see cref="BatchRun.CompareAtTake"/>).
+/// for the second time in the batch (<see cref="BatchRun.CompareAtTake(IHeldFile, string, out FileStamp, bool)"/>).
 /// </param>
 public readonly record struct BatchRunCounts(
     int Settles = 0,
