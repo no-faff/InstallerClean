@@ -2002,12 +2002,6 @@ public sealed class InstallerQueryService : IInstallerQueryService
     }
 
     /// <summary>
-    /// Whether <paramref name="records"/> holds a package record for
-    /// <paramref name="code"/> under <paramref name="account"/>, of the kind
-    /// <paramref name="isPatch"/> names. Every record the fallback keeps names a path, so
-    /// one that is there and empty is not among them.
-    /// </summary>
-    /// <summary>
     /// Whether <paramref name="installation"/> fails <see cref="RegistryHoldsWhatWasLost"/> on its
     /// patch listing and on nothing else: its patch list came back short, its own package record and
     /// every lost patch record are held by the registry, and the listing of its patches names every
@@ -2041,6 +2035,12 @@ public sealed class InstallerQueryService : IInstallerQueryService
         return true;
     }
 
+    /// <summary>
+    /// Whether <paramref name="records"/> holds a package record for
+    /// <paramref name="code"/> under <paramref name="account"/>, of the kind
+    /// <paramref name="isPatch"/> names. Every record the fallback keeps names a path, so
+    /// one that is there and empty is not among them.
+    /// </summary>
     private static bool HoldsPackageRecord(
         IReadOnlyList<RegistryPackageRecord>? records, string account, bool isPatch, string code)
     {
