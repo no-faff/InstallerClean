@@ -1562,7 +1562,7 @@ internal static class Program
                             || FollowUpRecord.MarkFor(current) is not { } mark)
                             return;
                         var followUp = build() with { FollowUp = mark };
-                        if (!accountSettings.Update(FollowUpRecord.Taken)) return;
+                        if (!FollowUpRecord.TryTake(accountSettings)) return;
                         report!.Entry = followUp;
                         return;
                     }

@@ -1,5 +1,6 @@
 using InstallerClean.Models;
 using InstallerClean.Services;
+using NSubstitute;
 
 namespace InstallerClean.Tests.Services;
 
@@ -80,6 +81,45 @@ public class FollowUpRecordTests
     }
 
     [Fact]
+    public void An_accepted_report_of_either_kind_leaves_no_follow_up_waiting_to_be_sent()
+    {
+        var settings = new AppSettings { FollowUpSendPending = true };
+
+        FollowUpRecord.Accepted(settings, Report(0, "none"));
+
+        Assert.False(settings.FollowUpSendPending);
+    }
+
+    [Fact]
+    public void A_follow_up_is_taken_once_whoever_asks_second_finds_it_gone()
+    {
+        var state = new AppSettings { FollowUpEarlierHeldCount = 4, FollowUpEarlierReason = "installerInProgress" };
+        var settings = Substitute.For<ISettingsService>();
+        settings.Update(Arg.Any<Action<AppSettings>>()).Returns(call =>
+        {
+            call.Arg<Action<AppSettings>>()(state);
+            return true;
+        });
+
+        Assert.True(FollowUpRecord.TryTake(settings));
+        Assert.False(FollowUpRecord.TryTake(settings));
+        Assert.Equal(0, state.FollowUpEarlierHeldCount);
+    }
+
+    [Fact]
+    public void A_follow_up_whose_settings_cannot_be_saved_is_not_taken()
+    {
+        var settings = Substitute.For<ISettingsService>();
+        settings.Update(Arg.Any<Action<AppSettings>>()).Returns(call =>
+        {
+            call.Arg<Action<AppSettings>>()(new AppSettings { FollowUpEarlierHeldCount = 4, FollowUpEarlierReason = "x" });
+            return false;
+        });
+
+        Assert.False(FollowUpRecord.TryTake(settings));
+    }
+
+    [Fact]
     public void An_accepted_follow_up_ends_its_own_wait_and_touches_nothing_else()
     {
         var settings = new AppSettings { HasSentResultLog = true, FollowUpSendPending = true };
@@ -92,7 +132,7 @@ public class FollowUpRecordTests
     }
 
     [Fact]
-    public void The_record_is_due_only_with_a_count_and_a_reason_and_is_cleared_by_taking_it()
+    public void The_record_is_due_only_with_a_count_and_a_reason()
     {
         Assert.False(FollowUpRecord.IsDue(new AppSettings()));
         Assert.False(FollowUpRecord.IsDue(new AppSettings { FollowUpEarlierHeldCount = 4 }));
@@ -100,10 +140,5 @@ public class FollowUpRecordTests
         var due = new AppSettings { FollowUpEarlierHeldCount = 4, FollowUpEarlierReason = "installerInProgress" };
         Assert.True(FollowUpRecord.IsDue(due));
         Assert.Equal(new FollowUpInfo(4, "installerInProgress"), FollowUpRecord.MarkFor(due));
-
-        FollowUpRecord.Taken(due);
-
-        Assert.False(FollowUpRecord.IsDue(due));
-        Assert.Null(FollowUpRecord.MarkFor(due));
     }
 }

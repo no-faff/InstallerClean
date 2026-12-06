@@ -904,7 +904,7 @@ public partial class CompletionViewModel : ObservableObject
             CrashLog.TryWrite(ex);
             return null;
         }
-        if (!_settingsService.Update(FollowUpRecord.Taken))
+        if (!FollowUpRecord.TryTake(_settingsService))
         {
             ReportRegion = before;
             return null;

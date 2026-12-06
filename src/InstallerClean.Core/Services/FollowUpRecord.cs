@@ -13,11 +13,10 @@ namespace InstallerClean.Services;
 internal static class FollowUpRecord
 {
     /// <summary>
-    /// The files held back and the signal label of <paramref name="body"/> where its scan was held
-    /// by a blocking signal: <c>scan.withheldScanSignalCount</c> above zero with a
-    /// <c>scan.scanSignalReason</c> that names one. Null for
-    /// any other body, for a body that already carries <c>followUp</c>, and for text that is not
-    /// a report. Never throws.
+    /// The files held back and the signal label of <paramref name="body"/> where its scan was
+    /// held by a blocking signal: <c>scan.withheldScanSignalCount</c> above zero with a
+    /// <c>scan.scanSignalReason</c> that names one. Null for any other body, for a body that
+    /// already carries <c>followUp</c>, and for text that is not a report. Never throws.
     /// </summary>
     internal static (int HeldCount, string Reason)? From(string? body)
     {
@@ -66,11 +65,10 @@ internal static class FollowUpRecord
     /// </summary>
     internal static void Accepted(AppSettings settings, string body)
     {
-        if (IsFollowUp(body))
-        {
-            settings.FollowUpSendPending = false;
-            return;
-        }
+        // Whatever the server accepted is what last-run.json held, so no follow-up is left
+        // waiting to be sent after it.
+        settings.FollowUpSendPending = false;
+        if (IsFollowUp(body)) return;
         settings.HasSentResultLog = true;
         settings.ReportSendPending = false;
         if (From(body) is { } record)
@@ -92,10 +90,22 @@ internal static class FollowUpRecord
             ? new FollowUpInfo(settings.FollowUpEarlierHeldCount, settings.FollowUpEarlierReason!)
             : null;
 
-    /// <summary>Clears the record as the follow-up is put on a card or asked for, so it is offered once.</summary>
-    internal static void Taken(AppSettings settings)
+    /// <summary>
+    /// Clears the record as the follow-up is put on a card or asked for, so it is offered once.
+    /// True only where this call found the record due in settings.json as it stands and cleared
+    /// it, so of two programs taking the same follow-up the second finds it gone. False where the
+    /// record was gone or settings.json could not be saved. Never throws.
+    /// </summary>
+    internal static bool TryTake(ISettingsService settings)
     {
-        settings.FollowUpEarlierHeldCount = 0;
-        settings.FollowUpEarlierReason = null;
+        var took = false;
+        var saved = settings.Update(s =>
+        {
+            if (!IsDue(s)) return;
+            s.FollowUpEarlierHeldCount = 0;
+            s.FollowUpEarlierReason = null;
+            took = true;
+        });
+        return saved && took;
     }
 }
