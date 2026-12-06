@@ -96,6 +96,22 @@ public class ConsoleReportOfferTests
     }
 
     [Fact]
+    public void A_follow_up_asks_the_follow_up_question_and_a_first_report_asks_the_first()
+    {
+        var first = new Rig("n");
+        first.Offer(Entry);
+        var followUp = new Rig("n");
+        followUp.Offer(Entry with { FollowUp = new FollowUpInfo(2, "pendingRenameInCache") });
+
+        var firstQuestion = Assert.Single(first.Console.Writes);
+        var followUpQuestion = Assert.Single(followUp.Console.Writes);
+        Assert.StartsWith(string.Format(Strings.Cli_ReportPrompt, ReportPath, "", "").Split("[")[0], firstQuestion);
+        Assert.StartsWith(string.Format(Strings.Cli_FollowUpReportPrompt, ReportPath, "", "").Split("[")[0], followUpQuestion);
+        Assert.NotEqual(firstQuestion, followUpQuestion);
+        Assert.Contains(ReportPath, followUpQuestion);
+    }
+
+    [Fact]
     public void A_report_that_cannot_be_saved_asks_nothing_and_sends_nothing()
     {
         var rig = new Rig("y") { WriteSucceeds = false };

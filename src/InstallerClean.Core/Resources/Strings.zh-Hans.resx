@@ -981,41 +981,17 @@ The files themselves were not moved and are still in {InstallerFolder}. Windows 
     <value>释放了多少空间，以及移动或删除了多少个文件</value>
     <comment>Bullet 1 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
-  <data name="Completion.ReportPanel.Destination" xml:space="preserve">
-    <value>移动的目标是同一个驱动器、另一个驱动器、可移动驱动器还是网络共享</value>
-    <comment>Bullet 2 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
   <data name="Completion.ReportPanel.Durations" xml:space="preserve">
     <value>扫描以及移动或删除各用了多长时间</value>
     <comment>Bullet 3 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.InstallerFiles" xml:space="preserve">
-    <value>每种安装程序文件各有多少个，以及它们占用了多少空间</value>
-    <comment>Bullet 4 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.LeftAlone" xml:space="preserve">
     <value>有多少个文件原样保留，以及原因</value>
     <comment>Bullet 5 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
-  <data name="Completion.ReportPanel.Waits" xml:space="preserve">
-    <value>InstallerClean 等待缓慢的驱动器或网络共享的次数，以及停止等待的数量</value>
-    <comment>Bullet 6 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.Records" xml:space="preserve">
-    <value>Windows 记录了多少个程序和补丁</value>
-    <comment>Bullet 7 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.ShortNames" xml:space="preserve">
-    <value>Windows 是否仍在生成旧式短文件名</value>
-    <comment>Bullet 8 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
   <data name="Completion.ReportPanel.Windows" xml:space="preserve">
     <value>Windows 是 10 还是 11，是 x64 还是 Arm，以及设置的是哪种语言和哪个国家或地区</value>
     <comment>Bullet 9 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.AppVersion" xml:space="preserve">
-    <value>InstallerClean 的版本、获取方式（setup、portable、Scoop、单独的命令行工具、从源代码构建，或未知）、本次运行是在 InstallerClean 还是命令行工具中进行的，以及其显示的语言</value>
-    <comment>Bullet 10 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.Errors" xml:space="preserve">
     <value>所有出错情况的计数</value>

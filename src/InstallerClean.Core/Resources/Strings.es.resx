@@ -981,41 +981,17 @@ The files themselves were not moved and are still in {InstallerFolder}. Windows 
     <value>Cuánto espacio se liberó y cuántos archivos se movieron o eliminaron</value>
     <comment>Bullet 1 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
-  <data name="Completion.ReportPanel.Destination" xml:space="preserve">
-    <value>Si Mover llevó los archivos a la misma unidad, a otra unidad, a una unidad extraíble o a un recurso compartido de red</value>
-    <comment>Bullet 2 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
   <data name="Completion.ReportPanel.Durations" xml:space="preserve">
     <value>Cuánto tardaron el análisis y Mover o Eliminar</value>
     <comment>Bullet 3 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.InstallerFiles" xml:space="preserve">
-    <value>Cuántos archivos de instalación hay de cada tipo y cuánto espacio ocupan</value>
-    <comment>Bullet 4 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.LeftAlone" xml:space="preserve">
     <value>Cuántos archivos se dejaron en paz y por qué</value>
     <comment>Bullet 5 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
-  <data name="Completion.ReportPanel.Waits" xml:space="preserve">
-    <value>Cuántas veces InstallerClean esperó a una unidad o un recurso compartido de red lentos, y a cuántos dejó de esperar</value>
-    <comment>Bullet 6 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.Records" xml:space="preserve">
-    <value>De cuántos programas y parches tiene registro Windows</value>
-    <comment>Bullet 7 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.ShortNames" xml:space="preserve">
-    <value>Si Windows sigue creando nombres de archivo cortos de estilo antiguo</value>
-    <comment>Bullet 8 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
   <data name="Completion.ReportPanel.Windows" xml:space="preserve">
     <value>Si Windows es 10 u 11 y x64 o Arm, y en qué idioma y país o región está configurado</value>
     <comment>Bullet 9 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.AppVersion" xml:space="preserve">
-    <value>La versión de InstallerClean, cómo lo obtuviste (setup, portable, Scoop, la herramienta de línea de comandos por sí sola, compilado desde el código fuente o desconocido), si la ejecución fue en InstallerClean o en la herramienta de línea de comandos, y el idioma en que se mostraba</value>
-    <comment>Bullet 10 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.Errors" xml:space="preserve">
     <value>Recuentos de cualquier cosa que haya fallado</value>

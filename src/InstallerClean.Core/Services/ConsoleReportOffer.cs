@@ -64,7 +64,9 @@ internal sealed class ConsoleReportOffer(
             while (true)
             {
                 switch (ConsoleQuestion.Ask(
-                    console, (yes, no) => string.Format(Strings.Cli_ReportPrompt, reportPath, yes, no),
+                    console, (yes, no) => string.Format(
+                        entry.FollowUp is not null ? Strings.Cli_FollowUpReportPrompt : Strings.Cli_ReportPrompt,
+                        reportPath, yes, no),
                     token, controlCBound, answerBound, out var answer))
                 {
                     case ConsoleAnswer.Yes: return Send(waiting: false, entry.FollowUp is not null, token);

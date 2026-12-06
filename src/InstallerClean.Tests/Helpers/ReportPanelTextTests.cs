@@ -185,6 +185,17 @@ public class ReportPanelTextTests
         Assert.Equal(Strings.Completion_ReportPanel_Closing, lines[^1]);
     }
 
+    [Fact]
+    public void The_list_is_seven_lines_and_ends_with_the_follow_up_line_and_the_random_code()
+    {
+        var lines = ReportPanelText.Lines;
+
+        Assert.Equal(7, lines.Length);
+        Assert.Equal(Strings.Completion_ReportPanel_ReportId, lines[^1]);
+        Assert.Equal(Strings.Completion_ReportPanel_FollowUp, lines[^2]);
+        Assert.Equal(lines.Length, lines.Distinct().Count());
+    }
+
     /// <summary>
     /// The opening sentence as the window draws it and passes in: the sentence with the
     /// brackets round its link phrase taken out.

@@ -185,9 +185,18 @@ public partial class CompletionViewModel : ObservableObject
     /// </summary>
     [ObservableProperty] private bool _reportPanelOpen;
 
+    /// <summary>
+    /// Whether the box on the card is the follow-up report's, which puts the line saying
+    /// what the follow-up is beside it. Set where the follow-up is taken for the card and
+    /// cleared whenever the box leaves the card.
+    /// </summary>
+    [ObservableProperty] private bool _reportIsFollowUp;
+
     partial void OnOffersReportChanged(bool value)
     {
-        if (!value) ReportPanelOpen = false;
+        if (value) return;
+        ReportPanelOpen = false;
+        ReportIsFollowUp = false;
     }
 
     /// <summary>
@@ -912,6 +921,7 @@ public partial class CompletionViewModel : ObservableObject
         _reportTicked = true;
         _boxOpen = true;
         _boxIsFollowUp = true;
+        ReportIsFollowUp = true;
         SendsReport = true;
         OffersReport = true;
         return entry;

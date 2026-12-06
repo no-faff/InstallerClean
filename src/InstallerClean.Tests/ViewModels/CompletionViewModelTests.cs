@@ -1230,6 +1230,7 @@ public class CompletionViewModelTests
 
         Assert.True(vm.OffersReport);
         Assert.True(vm.SendsReport);
+        Assert.False(vm.ReportIsFollowUp);
         Assert.Equal(region, vm.ReportRegion);
     }
 
@@ -1545,10 +1546,28 @@ public class CompletionViewModelTests
         Assert.Equal(new FollowUpInfo(2, "pendingRenameInCache"), entry!.FollowUp);
         Assert.True(card.Vm.OffersReport);
         Assert.True(card.Vm.SendsReport);
+        Assert.True(card.Vm.ReportIsFollowUp);
         // Offered once: the record is cleared as the box goes on, and the PC's mark is not claimed.
         Assert.Equal(0, card.State.FollowUpEarlierHeldCount);
         Assert.Null(card.State.FollowUpEarlierReason);
         card.Mark.DidNotReceive().TryClaim();
+    }
+
+    [Fact]
+    public async Task The_follow_up_note_leaves_the_card_with_the_box()
+    {
+        var card = new FollowUpCard();
+        await card.Vm.ReportIsFreeAsync();
+        card.Vm.TakeReport(AnyEntry);
+        card.Vm.ShowAllClear(scannedFileCount: 5, scanDurationMs: 10);
+        await card.Vm.WriteReportAsync(AnyEntry());
+        Assert.True(card.Vm.ReportIsFollowUp);
+
+        card.Vm.DismissCommand.Execute(null);
+        await card.Vm.ReportWork;
+
+        Assert.False(card.Vm.OffersReport);
+        Assert.False(card.Vm.ReportIsFollowUp);
     }
 
     [Fact]

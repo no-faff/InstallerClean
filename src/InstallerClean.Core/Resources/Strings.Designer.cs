@@ -271,6 +271,7 @@ public static class Strings
     public static string Cli_EventLogUpdated => Get("Cli.EventLogUpdated");
     public static string Cli_EventLogValidationFailed => Get("Cli.EventLogValidationFailed");
     public static string Cli_EventLogWindowsError => Get("Cli.EventLogWindowsError");
+    public static string Cli_FollowUpReportPrompt => Get("Cli.FollowUpReportPrompt");
     public static string Cli_FoundNoOrphans => Get("Cli.FoundNoOrphans");
     public static string Cli_FoundOrphans => Get("Cli.FoundOrphans");
     public static string Cli_GenericError => Get("Cli.GenericError");
@@ -381,6 +382,7 @@ public static class Strings
     public static string Completion_FailedCount_Singular => Get("Completion.FailedCount.Singular");
     public static string Completion_FailedCountDelete_Plural => Get("Completion.FailedCountDelete.Plural");
     public static string Completion_FailedCountDelete_Singular => Get("Completion.FailedCountDelete.Singular");
+    public static string Completion_FollowUpNote => Get("Completion.FollowUpNote");
     public static string Completion_Freed => Get("Completion.Freed");
     public static string Completion_HeldBack_Plural => Get("Completion.HeldBack.Plural");
     public static string Completion_HeldBack_Singular => Get("Completion.HeldBack.Singular");
@@ -401,20 +403,15 @@ public static class Strings
     public static string Completion_PermanentDeleteSummary_Singular => Get("Completion.PermanentDeleteSummary.Singular");
     public static string Completion_RecentChange_Plural => Get("Completion.RecentChange.Plural");
     public static string Completion_RecentChange_Singular => Get("Completion.RecentChange.Singular");
-    public static string Completion_ReportPanel_AppVersion => Get("Completion.ReportPanel.AppVersion");
     public static string Completion_ReportPanel_Closing => Get("Completion.ReportPanel.Closing");
-    public static string Completion_ReportPanel_Destination => Get("Completion.ReportPanel.Destination");
     public static string Completion_ReportPanel_Durations => Get("Completion.ReportPanel.Durations");
     public static string Completion_ReportPanel_Errors => Get("Completion.ReportPanel.Errors");
+    public static string Completion_ReportPanel_FollowUp => Get("Completion.ReportPanel.FollowUp");
     public static string Completion_ReportPanel_Freed => Get("Completion.ReportPanel.Freed");
-    public static string Completion_ReportPanel_InstallerFiles => Get("Completion.ReportPanel.InstallerFiles");
     public static string Completion_ReportPanel_Intro => Get("Completion.ReportPanel.Intro");
     public static string Completion_ReportPanel_LeftAlone => Get("Completion.ReportPanel.LeftAlone");
-    public static string Completion_ReportPanel_Records => Get("Completion.ReportPanel.Records");
     public static string Completion_ReportPanel_ReportId => Get("Completion.ReportPanel.ReportId");
     public static string Completion_ReportPanel_SeeReport => Get("Completion.ReportPanel.SeeReport");
-    public static string Completion_ReportPanel_ShortNames => Get("Completion.ReportPanel.ShortNames");
-    public static string Completion_ReportPanel_Waits => Get("Completion.ReportPanel.Waits");
     public static string Completion_ReportPanel_Windows => Get("Completion.ReportPanel.Windows");
     public static string Completion_SendReport => Get("Completion.SendReport");
     public static string Completion_SpareCopy_Plural => Get("Completion.SpareCopy.Plural");

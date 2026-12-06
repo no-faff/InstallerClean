@@ -1536,6 +1536,10 @@
                           HorizontalAlignment="Center"
                           Margin="{StaticResource GapTop.Sm}"
                           Visibility="{Binding Completion.OffersReport, Converter={StaticResource BoolToVis}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
@@ -1564,6 +1568,16 @@
                                                  VerticalAlignment="Center"
                                                  Margin="{StaticResource GapLeft.Sm}"
                                                  AutomationProperties.Name="{loc:Translate Automation.ReportInfo}"/>
+                        <!-- Under the box and the "i", on the one card that carries a follow-up
+                             report: the box's label is the same as on the first card, so this
+                             says what the second report is. -->
+                        <TextBlock x:Name="CompletionFollowUpNote" Grid.Row="1" Grid.ColumnSpan="2"
+                                   Text="{loc:Translate Completion.FollowUpNote}"
+                                   Foreground="{StaticResource Text.Muted}"
+                                   FontSize="{DynamicResource Type.Caption}"
+                                   TextWrapping="Wrap" TextAlignment="Center" MaxWidth="440"
+                                   Margin="{StaticResource GapTop.Sm}"
+                                   Visibility="{Binding Completion.ReportIsFollowUp, Converter={StaticResource BoolToVis}}"/>
                     </Grid>
 
                 </Grid>
