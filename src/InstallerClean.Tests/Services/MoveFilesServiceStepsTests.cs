@@ -854,10 +854,10 @@ public class MoveFilesServiceStepsTests
     [Fact]
     public async Task A_copy_whose_delete_is_refused_twice_is_removed_at_the_third_attempt_and_no_spare_copy_is_left()
     {
+        _hand.Refuse("delete", A, Kernel32.ERROR_ACCESS_DENIED);
         var guard = new GuardThatRefusesTheDelete(new ByPathDestinationGuard(_fs), refusals: 2);
-        var asks = 0;
 
-        var result = await Move(OtherDrive, [A], mayAct: _ => ++asks < 2, guard: guard, discardWaits: NoWait);
+        var result = await Move(OtherDrive, [A], guard: guard, discardWaits: NoWait);
 
         Assert.Equal(3, guard.DiscardCalls);
         Assert.Empty(result.SpareCopiesLeft);
@@ -868,10 +868,10 @@ public class MoveFilesServiceStepsTests
     [Fact]
     public async Task A_copy_whose_delete_is_always_refused_is_tried_five_times_and_listed_as_a_spare_copy()
     {
+        _hand.Refuse("delete", A, Kernel32.ERROR_ACCESS_DENIED);
         var guard = new GuardThatRefusesTheDelete(new ByPathDestinationGuard(_fs), refusals: -1);
-        var asks = 0;
 
-        var result = await Move(OtherDrive, [A], mayAct: _ => ++asks < 2, guard: guard, discardWaits: NoWait);
+        var result = await Move(OtherDrive, [A], guard: guard, discardWaits: NoWait);
 
         Assert.Equal(5, guard.DiscardCalls);
         Assert.Equal([$@"{OtherDrive}\a.msi"], result.SpareCopiesLeft);
@@ -898,18 +898,30 @@ public class MoveFilesServiceStepsTests
     }
 
     [Fact]
+    public async Task A_batch_the_host_stops_tries_a_copy_that_will_not_go_once_and_lists_it()
+    {
+        var guard = new GuardThatRefusesTheDelete(new ByPathDestinationGuard(_fs), refusals: -1);
+        var asks = 0;
+
+        var result = await Move(OtherDrive, [A], mayAct: _ => ++asks < 2, guard: guard, discardWaits: NoWait);
+
+        Assert.True(result.Cancelled);
+        Assert.Equal(1, guard.DiscardCalls);
+        Assert.Equal([$@"{OtherDrive}\a.msi"], result.SpareCopiesLeft);
+    }
+
+    [Fact]
     public async Task A_cancel_during_the_wait_ends_it_and_makes_one_last_attempt()
     {
         using var cancel = new CancellationTokenSource();
+        _hand.Refuse("delete", A, Kernel32.ERROR_ACCESS_DENIED);
         var guard = new GuardThatRefusesTheDelete(
             new ByPathDestinationGuard(_fs), refusals: -1, onRefusal: () => cancel.Cancel());
-        var asks = 0;
 
         var result = await Move(
-            OtherDrive, [A], token: cancel.Token, mayAct: _ => ++asks < 2, guard: guard,
+            OtherDrive, [A], token: cancel.Token, guard: guard,
             discardWaits: [TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30)]);
 
-        Assert.True(result.Cancelled);
         Assert.Equal(2, guard.DiscardCalls);
         Assert.Equal([$@"{OtherDrive}\a.msi"], result.SpareCopiesLeft);
     }

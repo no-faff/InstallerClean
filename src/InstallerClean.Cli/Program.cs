@@ -1226,6 +1226,25 @@ internal static class Program
 
 
     /// <summary>
+    /// The header over a run's list of per-file errors: "1 error:" for one, "N errors:" for more, in
+    /// English whatever the machine's language. A script reading it matches <c>[0-9]+ errors?:</c>.
+    /// </summary>
+    internal static string ErrorsHeader(int count) =>
+        MachineContract.English(() => $"{count} {DisplayHelpers.PluraliseError(count)}:");
+
+    /// <summary>
+    /// Prints the line naming each spare copy a Move by copy left in the backup folder
+    /// (<see cref="SpareCopyReport"/>). A Move that left none prints nothing. Not a
+    /// machine-read line: the run's exit code and the Application-channel summary are what
+    /// a script reads.
+    /// </summary>
+    internal static void ReportSpareCopies(IReadOnlyList<string> copies)
+    {
+        var line = SpareCopyReport.CommandLine(copies);
+        if (line.Length > 0) Console.WriteLine(line);
+    }
+
+    /// <summary>
     /// Prints what a run held back, in the operator's language: ONE counted
     /// sentence naming no cause, from <see cref="HeldBackReport.Line"/>, which the
     /// window renders from as well. The two hosts must not answer differently for
@@ -1248,25 +1267,6 @@ internal static class Program
     /// Deliberately not a machine-read line. The Application-channel summary
     /// already carries what the run did in English, and an RMM reads that.
     /// </summary>
-    /// <summary>
-    /// The header over a run's list of per-file errors: "1 error:" for one, "N errors:" for more, in
-    /// English whatever the machine's language. A script reading it matches <c>[0-9]+ errors?:</c>.
-    /// </summary>
-    internal static string ErrorsHeader(int count) =>
-        MachineContract.English(() => $"{count} {DisplayHelpers.PluraliseError(count)}:");
-
-    /// <summary>
-    /// Prints the line naming each spare copy a Move by copy left in the backup folder
-    /// (<see cref="SpareCopyReport"/>). A Move that left none prints nothing. Not a
-    /// machine-read line: the run's exit code and the Application-channel summary are what
-    /// a script reads.
-    /// </summary>
-    internal static void ReportSpareCopies(IReadOnlyList<string> copies)
-    {
-        var line = SpareCopyReport.CommandLine(copies);
-        if (line.Length > 0) Console.WriteLine(line);
-    }
-
     internal static void ReportHeldBack(HeldBackReasons reasons)
     {
         var line = HeldBackReport.Line(reasons);
@@ -2182,7 +2182,6 @@ internal static class Program
                         ex.Partial.SourceRootsGivenUp, ex.Partial.SourceWaitCount),
                     firstCheck.Counts, WindowsRegion(), ReportHost.CommandLine, RunningCopy(services),
                     destinationLost: true));
-                ReportSpareCopies(ex.Partial.SpareCopiesLeft);
                 return ReportAbortedMove(arg, ex, moveDest, count, survivingFiles);
             }
 
@@ -2897,7 +2896,8 @@ internal static class Program
     /// <remarks>
     /// The summary and the error block come first, in the shape and the order an
     /// ordinary <c>/m</c> prints them, so a script reading the error header finds it
-    /// where it always does. The guard's reason follows, and the line naming the
+    /// where it always does. The line naming each spare copy a Move by copy left follows the
+    /// error block. The guard's reason follows, and the line naming the
     /// backup folder comes last, under the news rather than above it.
     /// </remarks>
     private static int ReportAbortedMove(
@@ -2916,6 +2916,7 @@ internal static class Program
             foreach (var err in partial.Errors)
                 Console.WriteLine($"  {PathText.GetFileName(err.FilePath)}: {err.LocalisedMessage}");
         }
+        ReportSpareCopies(partial.SpareCopiesLeft);
         // The command line's wording of the guard's sentence rather than
         // ex.Message, which is the window's: that one closes on Re-scan, a button
         // this surface has not got. Substituting it is sound because

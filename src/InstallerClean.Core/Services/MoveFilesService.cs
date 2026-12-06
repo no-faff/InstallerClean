@@ -442,14 +442,19 @@ public sealed class MoveFilesService : IMoveFilesService
         {
             var copy = new Copy();
             var outcome = FileOutcome.NotActed;
+            var returned = false;
             try
             {
                 outcome = await TryMoveAsync(sourcePath, lastTry, copy).ConfigureAwait(false);
+                returned = true;
                 return outcome;
             }
             finally
             {
-                if (copy.Made && outcome != FileOutcome.Acted) _ = Discard(copy, PathText.GetFileName(sourcePath));
+                // A copy left by an exception on its way out is tried once, so the batch's stop
+                // or the error is not held up by the waits.
+                if (copy.Made && outcome != FileOutcome.Acted)
+                    _ = Discard(copy, PathText.GetFileName(sourcePath), waitBetweenAttempts: returned);
             }
         }
 
@@ -844,12 +849,12 @@ public sealed class MoveFilesService : IMoveFilesService
         /// person, and recorded in the crash log. No file is held or out of its place at any
         /// call, so a wait stretches no hold.
         /// </summary>
-        private bool Discard(Copy copy, string fileName)
+        private bool Discard(Copy copy, string fileName, bool waitBetweenAttempts = true)
         {
             copy.Made = false;
             copy.FilePutBack = false;
             var gone = service._destinationGuard.TryDiscardCopy(destination, fileName, out var failureCode);
-            if (!gone && _copiesThatStayed < CopiesWaitedFor)
+            if (!gone && waitBetweenAttempts && _copiesThatStayed < CopiesWaitedFor)
             {
                 foreach (var wait in service.DiscardWaits)
                 {
