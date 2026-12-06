@@ -8,7 +8,7 @@ namespace InstallerClean.Services;
 /// in-progress signal held the scan of, so that the next finished run can offer one more
 /// report. The record is made from the body the server accepted, in the one step both
 /// programs take when an accepted send is recorded (<see cref="Accepted"/>), and is cleared
-/// as the follow-up is offered (<see cref="Taken"/>).
+/// as the follow-up is offered (<see cref="TryTake"/>).
 /// </summary>
 internal static class FollowUpRecord
 {
