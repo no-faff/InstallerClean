@@ -973,37 +973,45 @@ The files themselves were not moved and are still in {InstallerFolder}. Windows 
     <value>익명 보고서 보내기(_A)</value>
     <comment>The checkbox on the first completion card the PC shows, whatever kind of card it is. Ticked, the report goes as the card closes. The underscore marks the access key (Alt+A in English), which must not clash with the card's buttons: Action.Done, Action.DonateSmall, Action.Donate and Action.CloseWithoutDonating.</comment>
   </data>
+  <data name="Completion.FollowUpNote" xml:space="preserve">
+    <value>This is a follow-up to this PC's first report. That first run had to leave some files alone because Windows Installer might have been busy or had work waiting for a restart. This report shows how today's run went, so I can see whether those files could be cleaned up this time.</value>
+    <comment>A line under the Completion.SendReport box, shown only on the one card that carries a follow-up report: a later run after a first report whose scan left files alone because Windows Installer might have been busy or had work waiting for a restart. The box beside it is ticked, as on the first card.</comment>
+  </data>
   <data name="Completion.ReportPanel.Intro" xml:space="preserve">
     <value>보고서는 사용자의 결과를 GitHub의 [이 차트]에 추가하며, 이 차트는 사람들이 InstallerClean으로 얼마나 많은 공간을 확보하고 있는지 보여 줍니다. 또한 버그를 찾는 데 도움이 되는 다음 기술 정보도 포함됩니다:</value>
-    <comment>The opening of the panel the small &quot;i&quot; beside Completion.SendReport opens, saying what the report holds. The eleven Completion.ReportPanel.* lines follow it as a bulleted list, then Completion.ReportPanel.Closing. The phrase in [ ] is a link to the chart of results in the README: keep exactly one pair of brackets, around the words that name the chart. &quot;Me&quot; is the app's author.</comment>
+    <comment>The opening of the panel the small &quot;i&quot; beside Completion.SendReport opens, saying what the report holds. The seven Completion.ReportPanel.* lines follow it as a bulleted list, then Completion.ReportPanel.Closing. The phrase in [ ] is a link to the chart of results in the README: keep exactly one pair of brackets, around the words that name the chart. &quot;Me&quot; is the app's author.</comment>
   </data>
   <data name="Completion.ReportPanel.Freed" xml:space="preserve">
     <value>확보된 공간의 양과 이동하거나 삭제한 파일 수</value>
-    <comment>Bullet 1 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <comment>Bullet 1 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.Durations" xml:space="preserve">
-    <value>검사와 이동 또는 삭제에 걸린 시간</value>
-    <comment>Bullet 3 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <value>How long the scan took, and how long a Move or Delete took and whether it finished</value>
+    <comment>Bullet 3 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.LeftAlone" xml:space="preserve">
     <value>그대로 둔 파일 수와 그 이유</value>
-    <comment>Bullet 5 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <comment>Bullet 2 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.Windows" xml:space="preserve">
-    <value>Windows가 10인지 11인지, x64인지 Arm인지, 그리고 어떤 언어와 국가 또는 지역으로 설정되어 있는지</value>
-    <comment>Bullet 9 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <value>Which Windows you have and the language it's set to, and which version of InstallerClean you ran</value>
+    <comment>Bullet 5 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.Errors" xml:space="preserve">
     <value>문제가 생긴 일의 횟수</value>
-    <comment>Bullet 11 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <comment>Bullet 4 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+  </data>
+  <data name="Completion.ReportPanel.FollowUp" xml:space="preserve">
+    <value>How many files your first run left alone, and why (only in a rare follow-up report)</value>
+    <comment>Bullet 6 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list. A follow-up report is the one further report a later run can send after a first report whose scan left files alone for that reason; every other report leaves this line unused.</comment>
   </data>
   <data name="Completion.ReportPanel.ReportId" xml:space="preserve">
     <value>보고서가 여러 번 전송되어도 한 번만 집계되도록 이 보고서용으로 만든 임의의 코드</value>
-    <comment>Bullet 12 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list. The code is made at random when the report is made, and every copy of the report sent again carries the same code, so the receiver keeps one copy.</comment>
+    <comment>Bullet 7 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list. The code is made at random when the report is made, and every copy of the report sent again carries the same code, so the receiver keeps one copy.</comment>
   </data>
   <data name="Completion.ReportPanel.Closing" xml:space="preserve">
     <value>그 코드를 제외하면 이 항목은 모두 수치 또는 라벨입니다. 보고서에는 사용자나 사용자의 PC, 파일, 프로그램을 가리키는 정보가 없으며, 저에게는 사용자의 IP 주소가 전혀 보이지 않습니다.</value>
-    <comment>The closing line of the panel opened from the small &quot;i&quot; beside Completion.SendReport, under the twelve bullets. &quot;That code&quot; is the random code Completion.ReportPanel.ReportId names. &quot;I&quot; is the app's author.</comment>
+    <comment>The closing line of the panel opened from the small &quot;i&quot; beside Completion.SendReport, under the seven bullets. &quot;That code&quot; is the random code Completion.ReportPanel.ReportId names. &quot;I&quot; is the app's author.</comment>
   </data>
   <data name="Completion.ReportPanel.SeeReport" xml:space="preserve">
     <value>보내는 내용 그대로 보기</value>
@@ -1122,19 +1130,19 @@ The files themselves were not moved and are still in {InstallerFolder}. Windows 
        set back and one slowed beyond the allowance. Never shown beside a
        Summary.ScanSignal.* line above: where a signal was set, no file's times are read. -->
   <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>검사하는 동안 이 PC의 시계가 뒤로 돌아가거나 느려져서, InstallerClean은 방금 추가되거나 변경되었는지 알 수 없었던 파일을 그대로 두었습니다. 다시 검사를 누르세요.</value></data>
-  <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
+  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
        in the Installer folder, separated by a comma and a space. Three lines under the
        left-alone count in the main window, shown with the result of the scan that left
-       them, and under the message of a scan that failed: files an earlier Move or Delete had left in the app's own folder that this
+       them, and under the message of a scan that failed: files an earlier Move or Delete had left in InstallerClean's temporary folder that this
        scan did not put back, because another file has the name, Windows refused, or
        something other than a running batch has the file open. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>InstallerClean이 이 설치 관리자 파일을 {InstallerFolder}에 되돌려 놓지 못했습니다: {0}
-InstallerClean은 파일을 이동하거나 삭제하기 전에 마지막 확인을 위해 그 파일을 그 안의 전용 폴더에 따로 옮겨 둡니다. 이전의 이동 또는 삭제가 이 파일을 그곳에 남겨 두었으며, Windows Installer가 프로그램을 복구, 변경 또는 제거하는 데 아직 이 파일이 필요할 수 있습니다.
-이 파일을 직접 {InstallerFolder}에 되돌려 놓을 수 있습니다. 같은 이름의 파일이 이미 있다고 Windows에 표시되면 '이 파일 건너뛰기'를 선택하세요. InstallerClean도 검사할 때마다 이 파일을 되돌려 놓으려고 시도합니다.</value></data>
-  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>InstallerClean이 이 설치 관리자 파일들을 {InstallerFolder}에 되돌려 놓지 못했습니다: {0}
-InstallerClean은 파일을 이동하거나 삭제하기 전에 마지막 확인을 위해 그 파일을 그 안의 전용 폴더에 따로 옮겨 둡니다. 이전의 이동 또는 삭제가 이 파일들을 그곳에 남겨 두었으며, Windows Installer가 프로그램을 복구, 변경 또는 제거하는 데 아직 이 파일들이 필요할 수 있습니다.
-이 파일들을 직접 {InstallerFolder}에 되돌려 놓을 수 있습니다. 같은 이름의 파일들이 이미 있다고 Windows에 표시되면 '이 파일 건너뛰기'를 선택하세요. InstallerClean도 검사할 때마다 이 파일들을 되돌려 놓으려고 시도합니다.</value></data>
+  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>InstallerClean couldn't put this installer file back into {InstallerFolder}: {0}
+Before it moves or deletes a file, InstallerClean sets it aside in its temporary folder there for one last check. An earlier Move or Delete left this one there, and Windows Installer may still need it to repair, change or remove a program.
+You can move it back into {InstallerFolder} yourself. If Windows says a file with the same name is already there, choose Skip this file. InstallerClean also tries to put it back each time it scans.</value></data>
+  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>InstallerClean couldn't put these installer files back into {InstallerFolder}: {0}
+Before it moves or deletes a file, InstallerClean sets it aside in its temporary folder there for one last check. An earlier Move or Delete left them there, and Windows Installer may still need them to repair, change or remove a program.
+You can move them back into {InstallerFolder} yourself. If Windows says files with the same names are already there, choose Skip these files. InstallerClean also tries to put them back each time it scans.</value></data>
   <!-- 0 = current file count, 1 = total count, 2 = pluralised noun. -->
   <data name="Summary.OperationFiles" xml:space="preserve"><value>{2} {1}개 중 {0}개</value></data>
   <!-- Orphaned-window footer summary. 0 = file count, 1 = pluralised
@@ -1383,7 +1391,7 @@ InstallerClean은 이미 관리자 권한으로 실행 중이었으므로 그런
   <data name="Error.DeleteStoppedTitle" xml:space="preserve"><value>삭제 중지됨</value><comment>Heading of the dialog shown when a Delete ends before its last file.</comment></data>
   <data name="Error.BatchEnded.RecordsKeptChanging" xml:space="preserve"><value>InstallerClean이 파일을 확인하는 동안 Windows Installer 기록이 계속 바뀌어서 멈췄습니다. 이런 일은 프로그램을 설치하거나 업데이트하는 동안 일어납니다. 이미 이동하거나 삭제한 파일은 그대로입니다. 나머지 파일은 건드리지 않았습니다.</value><comment>A Move or Delete ended because three checks running were each interrupted by a write to Windows Installer's records.</comment></data>
   <data name="Error.BatchEnded.WatchUnavailable" xml:space="preserve"><value>Windows가 Windows Installer 기록이 보관된 레지스트리 키를 InstallerClean이 감시하도록 허용하지 않아서 InstallerClean이 멈췄습니다. 그래서 작업하는 동안 기록이 바뀌는지 알 수 없습니다. 이미 이동하거나 삭제한 파일은 그대로입니다. 나머지 파일은 건드리지 않았습니다.</value><comment>A Move or Delete ended, or did not start, because the watch on Windows Installer's records could not be set.</comment></data>
-  <data name="Error.BatchEnded.InHandFolderUnavailable" xml:space="preserve"><value>InstallerClean이 {InstallerFolder} 안에 전용 폴더를 만들 수 없어서(Windows 오류 {0}) 아무것도 이동하거나 삭제하지 않았습니다. 다시 시도하세요. 계속 이런 일이 생기면 정보 창의 문제 신고를 통해 오류 번호와 함께 알려 주세요.</value><comment>{0} is a Windows error number.</comment></data>
+  <data name="Error.BatchEnded.InHandFolderUnavailable" xml:space="preserve"><value>InstallerClean couldn't make a folder it needs inside {InstallerFolder} (Windows error {0}), so it didn't move or delete anything. Try again. If it keeps happening, please tell me about it with Report a problem in About, giving the error number.</value><comment>{0} is a Windows error number.</comment></data>
   <!-- Raised only from the Move flow, so the folder it names is the backup folder
        the user nominated. EIGHT BODIES CAN FOLLOW IT and the heading has to hold
        over every one: five open on a form of "cannot write to", and three name a
@@ -1467,7 +1475,7 @@ InstallerClean은 이미 관리자 권한으로 실행 중이었으므로 그런
   <data name="Error.IOFailure.Plural" xml:space="preserve"><value>Reading or writing these files failed, so they were left in place.</value></data>
   <data name="Error.UnknownError.Singular" xml:space="preserve"><value>Something unexpected went wrong with this file, so it was left in place.</value></data>
   <data name="Error.UnknownError.Plural" xml:space="preserve"><value>Something unexpected went wrong with these files, so they were left in place.</value></data>
-  <data name="Error.FileLeftInHand" xml:space="preserve"><value>InstallerClean이 마지막 확인을 위해 이 파일을 따로 옮겨 두었는데, Windows가 파일을 되돌려 놓도록 허용하지 않았습니다. 파일은 {0}에 있습니다. 다음 검사에서 다시 시도합니다.</value><comment>A per-file error on the finished screen and in the command line's list: the file was renamed into the app's own folder inside the Installer folder and could not be renamed back. 0 = the full path of that folder.</comment></data>
+  <data name="Error.FileLeftInHand" xml:space="preserve"><value>InstallerClean이 마지막 확인을 위해 이 파일을 따로 옮겨 두었는데, Windows가 파일을 되돌려 놓도록 허용하지 않았습니다. 파일은 {0}에 있습니다. 다음 검사에서 다시 시도합니다.</value><comment>A per-file error on the finished screen and in the command line's list: the file was renamed into InstallerClean's temporary folder inside the Installer folder and could not be renamed back. 0 = the full path of that folder.</comment></data>
   <!-- 0 = destination -->
   <data name="Error.MoveIntoInstaller" xml:space="preserve"><value>파일을 Windows Installer 폴더로 이동하는 것을 거부합니다(대상: {0}).</value></data>
   <!-- 0 = the relative path the caller passed. Shown to a user who typed a
@@ -1772,34 +1780,34 @@ InstallerClean을 관리자 권한으로 다시 실행하세요.</value></data>
   <data name="Cli.ScanningInstaller" xml:space="preserve"><value>{InstallerFolder} 검사 중...</value></data>
   <!-- 0 = the names of the files put back, separated by a comma and a space.
        Printed after the scanning line by /s, /d and /m where the scan put back
-       files an earlier Move or Delete had left in the app's own folder inside
+       files an earlier Move or Delete had left in InstallerClean's temporary folder inside
        the Installer folder. One sentence for one file or several. -->
-  <data name="Cli.ScanPutBack" xml:space="preserve"><value>이번 검사에서 다음 설치 관리자 파일을 {InstallerFolder}에 되돌려 놓았습니다. 이전의 이동 또는 삭제가 그 안의 InstallerClean 전용 폴더에 따로 옮겨 두고 되돌려 놓지 않은 파일입니다: {0}</value></data>
-  <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
+  <data name="Cli.ScanPutBack" xml:space="preserve"><value>This scan put back into {InstallerFolder} installer files an earlier Move or Delete had set aside and not put back: {0}</value></data>
+  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
        in the Installer folder, separated by a comma and a space. Printed after the
        put-back line, or after the scanning line where nothing was put back, by /s, /d
-       and /m: files an earlier Move or Delete had left in the app's own folder that this
+       and /m: files an earlier Move or Delete had left in InstallerClean's temporary folder that this
        scan did not put back, because another file has the name, Windows refused, or
        something other than a running batch has the file open. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>이번 검사에서 이 설치 관리자 파일을 {InstallerFolder}에 되돌려 놓지 못했습니다: {0}. InstallerClean은 파일을 이동하거나 삭제하기 전에 마지막 확인을 위해 그 파일을 그 안의 전용 폴더에 따로 옮겨 둡니다. 이전의 이동 또는 삭제가 이 파일을 그곳에 남겨 두었으며, Windows Installer가 아직 이 파일을 필요로 할 수 있습니다. 이 파일을 직접 {InstallerFolder}에 되돌려 놓을 수 있습니다. 같은 이름의 파일이 이미 있다고 Windows에 표시되면 '이 파일 건너뛰기'를 선택하세요. InstallerClean도 검사할 때마다 다시 시도합니다.</value></data>
-  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>이번 검사에서 이 설치 관리자 파일들을 {InstallerFolder}에 되돌려 놓지 못했습니다: {0}. InstallerClean은 파일을 이동하거나 삭제하기 전에 마지막 확인을 위해 그 파일을 그 안의 전용 폴더에 따로 옮겨 둡니다. 이전의 이동 또는 삭제가 이 파일들을 그곳에 남겨 두었으며, Windows Installer가 아직 이 파일들을 필요로 할 수 있습니다. 이 파일들을 직접 {InstallerFolder}에 되돌려 놓을 수 있습니다. 같은 이름의 파일들이 이미 있다고 Windows에 표시되면 '이 파일 건너뛰기'를 선택하세요. InstallerClean도 검사할 때마다 다시 시도합니다.</value></data>
+  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>This scan couldn't put this installer file back into {InstallerFolder}: {0}. Before it moves or deletes a file, InstallerClean sets it aside in its temporary folder there for one last check; an earlier Move or Delete left this one there, and Windows Installer may still need it. You can move it back into {InstallerFolder} yourself; if Windows says a file with the same name is already there, choose Skip this file. InstallerClean also tries again each time it scans.</value></data>
+  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>This scan couldn't put these installer files back into {InstallerFolder}: {0}. Before it moves or deletes a file, InstallerClean sets it aside in its temporary folder there for one last check; an earlier Move or Delete left them there, and Windows Installer may still need them. You can move them back into {InstallerFolder} yourself; if Windows says files with the same names are already there, choose Skip these files. InstallerClean also tries again each time it scans.</value></data>
   <!-- 0 = the names of the files put back, separated by a comma and a space.
        Printed by the command line's /putback run when it has put back files an earlier Move or Delete had
-       left in the app's own folder inside the Installer folder. One sentence for
+       left in InstallerClean's temporary folder inside the Installer folder. One sentence for
        one file or several. -->
-  <data name="Cli.PutBackPutBack" xml:space="preserve"><value>InstallerClean이 다음 설치 관리자 파일을 {InstallerFolder}에 되돌려 놓았습니다. 이전의 이동 또는 삭제가 그 안의 InstallerClean 전용 폴더에 따로 옮겨 두고 되돌려 놓지 않은 파일입니다: {0}</value></data>
-  <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
+  <data name="Cli.PutBackPutBack" xml:space="preserve"><value>InstallerClean put back into {InstallerFolder} installer files an earlier Move or Delete had set aside and not put back: {0}</value></data>
+  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
        in the Installer folder, separated by a comma and a space. Printed by the
        command line's /putback run
-       for every file an earlier Move or Delete had left in the app's own folder that is
+       for every file an earlier Move or Delete had left in InstallerClean's temporary folder that is
        still there once it is done, whatever kept it there. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>InstallerClean이 이 설치 관리자 파일을 {InstallerFolder}에 되돌려 놓지 못했습니다: {0}. InstallerClean은 파일을 이동하거나 삭제하기 전에 마지막 확인을 위해 그 파일을 그 안의 전용 폴더에 따로 옮겨 둡니다. 이전의 이동 또는 삭제가 이 파일을 그곳에 남겨 두었으며, Windows Installer가 아직 이 파일을 필요로 할 수 있습니다. 이 파일을 직접 {InstallerFolder}에 되돌려 놓을 수 있습니다. 같은 이름의 파일이 이미 있다고 Windows에 표시되면 '이 파일 건너뛰기'를 선택하세요. InstallerClean도 검사할 때마다 다시 시도합니다.</value></data>
-  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>InstallerClean이 이 설치 관리자 파일들을 {InstallerFolder}에 되돌려 놓지 못했습니다: {0}. InstallerClean은 파일을 이동하거나 삭제하기 전에 마지막 확인을 위해 그 파일을 그 안의 전용 폴더에 따로 옮겨 둡니다. 이전의 이동 또는 삭제가 이 파일들을 그곳에 남겨 두었으며, Windows Installer가 아직 이 파일들을 필요로 할 수 있습니다. 이 파일들을 직접 {InstallerFolder}에 되돌려 놓을 수 있습니다. 같은 이름의 파일들이 이미 있다고 Windows에 표시되면 '이 파일 건너뛰기'를 선택하세요. InstallerClean도 검사할 때마다 다시 시도합니다.</value></data>
+  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>InstallerClean couldn't put this installer file back into {InstallerFolder}: {0}. Before it moves or deletes a file, InstallerClean sets it aside in its temporary folder there for one last check; an earlier Move or Delete left this one there, and Windows Installer may still need it. You can move it back into {InstallerFolder} yourself; if Windows says a file with the same name is already there, choose Skip this file. InstallerClean also tries again each time it scans.</value></data>
+  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>InstallerClean couldn't put these installer files back into {InstallerFolder}: {0}. Before it moves or deletes a file, InstallerClean sets it aside in its temporary folder there for one last check; an earlier Move or Delete left them there, and Windows Installer may still need them. You can move them back into {InstallerFolder} yourself; if Windows says files with the same names are already there, choose Skip these files. InstallerClean also tries again each time it scans.</value></data>
   <!-- Printed by the command line's /putback run when the put-back stopped before it reached every file,
        on an error of its own. No placeholder but the folder. The run exits 1 or 2. -->
-  <data name="Cli.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean이 이전의 이동 또는 삭제가 {InstallerFolder} 안의 전용 폴더에 남겨 둔 파일을 되돌려 놓는 작업을 끝내지 못했습니다. 검사할 때마다 다시 시도합니다.</value></data>
+  <data name="Cli.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean couldn't finish putting back installer files an earlier Move or Delete had set aside in {InstallerFolder}. It tries again each time it scans.</value></data>
   <!-- Printed by /s, /d and /m when the scan has waited about a second for another
        InstallerClean run to finish putting files back into the Installer folder. Printed
        once; nothing is printed when the wait ends. No placeholder but the folder. -->
@@ -2098,7 +2106,7 @@ InstallerClean을 관리자 권한으로 다시 실행하세요.</value></data>
   <data name="Cli.BatchEnded.WaitBoundReached" xml:space="preserve"><value>오류: Windows Installer가 30분 동안 계속 사용 중이어서 InstallerClean이 멈췄습니다. 이미 이동하거나 삭제한 파일은 그대로입니다. 나머지 파일은 건드리지 않았습니다. 이어서 진행하려면 나중에 명령을 다시 실행하세요.</value><comment>A /d or /m ended because Windows Installer stayed busy for the whole of the wait.</comment></data>
   <data name="Cli.BatchEnded.RecordsKeptChanging" xml:space="preserve"><value>오류: InstallerClean이 파일을 확인하는 동안 Windows Installer 기록이 계속 바뀌어서 멈췄습니다. 이런 일은 프로그램을 설치하거나 업데이트하는 동안 일어납니다. 이미 이동하거나 삭제한 파일은 그대로입니다. 나머지 파일은 건드리지 않았습니다. 설치가 끝난 뒤 다시 시도하세요.</value><comment>The console form of Error.BatchEnded.RecordsKeptChanging.</comment></data>
   <data name="Cli.BatchEnded.WatchUnavailable" xml:space="preserve"><value>오류: Windows가 Windows Installer 기록이 보관된 레지스트리 키를 InstallerClean이 감시하도록 허용하지 않아서, 작업하는 동안 기록이 바뀌는지 알 수 없으므로 InstallerClean이 멈췄습니다. 이미 이동하거나 삭제한 파일은 그대로입니다. 나머지 파일은 건드리지 않았습니다.</value><comment>The console form of Error.BatchEnded.WatchUnavailable.</comment></data>
-  <data name="Cli.BatchEnded.InHandFolderUnavailable" xml:space="preserve"><value>오류: InstallerClean이 {InstallerFolder} 안에 전용 폴더 {0}을(를) 만들 수 없어서(Windows 오류 {1}) 아무것도 이동하거나 삭제하지 않았습니다.</value><comment>{0} is the folder's name, {1} a Windows error number.</comment></data>
+  <data name="Cli.BatchEnded.InHandFolderUnavailable" xml:space="preserve"><value>Error: InstallerClean couldn't make a folder it needs inside {InstallerFolder} (Windows error {1}), so it didn't move or delete anything.</value><comment>{1} is a Windows error number. {0} is the name of the folder, which the sentence does not give.</comment></data>
   <data name="Cli.BatchEnded.AccessRefused" xml:space="preserve"><value>오류: Windows가 InstallerClean에 Windows Installer가 사용 중인지 확인할 권한을 주지 않아서 InstallerClean이 멈췄습니다. 이미 이동하거나 삭제한 파일은 그대로입니다. 나머지 파일은 건드리지 않았습니다.</value><comment>A /d or /m ended in the middle of a batch because Windows refused a read of one of Windows Installer's signals.</comment></data>
   <!-- What the command line prints, on every mode, where the scan found one of the
        signals the Cli.PendingRebootBlocked.* lines name set when it read them just
@@ -2240,6 +2248,11 @@ InstallerClean을 관리자 권한으로 다시 실행하세요.</value></data>
        full path of last-run.json, which holds the report; 1 and 2 = the letters for yes
        and no, as in Cli.UpdatePrompt. The question mark is typed as it is. -->
   <data name="Cli.ReportPrompt" xml:space="preserve"><value>이번 실행의 익명 보고서를 보낼까요? {0}에 저장되어 있습니다. ?를 입력하면 담긴 내용을 볼 수 있습니다. [{1}/{2}/?]</value></data>
+  <!-- Asked in place of Cli.ReportPrompt on the one run that carries a follow-up report: a later run after a
+       first report whose scan left files alone because Windows Installer might have been busy or had work
+       waiting for a restart. 0 = the full path of last-run.json, which holds the report; 1 and 2 = the
+       letters for yes and no, as in Cli.ReportPrompt. The question mark is typed as it is. -->
+  <data name="Cli.FollowUpReportPrompt" xml:space="preserve"><value>Send an anonymous follow-up to this PC's first report? That first run had to leave some files alone because Windows Installer might have been busy or had work waiting for a restart. This report shows how today's run went. It is saved at {0}. Type ? to see what it holds. [{1}/{2}/?]</value></data>
   <!-- Fills the {0} in Cli.ReportIntro when the question mark is typed: the chart named by
        its address, since a console cannot show a link. 0 = the web address of the chart in
        the README. It stands in the sentence Cli.ReportIntro puts it in, so it takes the case
