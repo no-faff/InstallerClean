@@ -66,7 +66,7 @@ public sealed class PutBackTasksIntegrationTests : IDisposable
         var folder = new TaskSchedulerFolder(name);
         try
         {
-            folder.Register(taskName, PutBackTaskDefinition.Xml(exe, DateTime.Now));
+            folder.Register(taskName, ExeTaskDefinition.Xml(exe, DateTime.Now));
 
             Assert.Contains(taskName, folder.TaskNames()!);
 
@@ -186,7 +186,7 @@ public sealed class PutBackTasksIntegrationTests : IDisposable
         var folder = new TaskSchedulerFolder(name);
         try
         {
-            folder.Register(taskName, PutBackTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now));
+            folder.Register(taskName, ExeTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now));
 
             var folderSddl = DescriptorOfFolder(name);
             var taskSddl = DescriptorOfTask(name, taskName);
@@ -215,7 +215,7 @@ public sealed class PutBackTasksIntegrationTests : IDisposable
         {
             MakeFolder(name, "O:BAD:(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;AU)");
 
-            folder.Register(taskName, PutBackTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now));
+            folder.Register(taskName, ExeTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now));
 
             Assert.Contains(taskName, folder.TaskNames()!);
             var folderSddl = DescriptorOfFolder(name);
@@ -266,7 +266,7 @@ public sealed class PutBackTasksIntegrationTests : IDisposable
         var folder = new TaskSchedulerFolder(name);
         try
         {
-            folder.Register(taskName, PutBackTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now));
+            folder.Register(taskName, ExeTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now));
 
             Assert.False(folder.DeleteFolderIfEmpty());
 
@@ -302,7 +302,7 @@ public sealed class PutBackTasksIntegrationTests : IDisposable
         try
         {
             TaskSchedulerFolder.Release(TaskSchedulerFolder.Call(
-                taskFolder, "RegisterTask", taskName, PutBackTaskDefinition.Xml(TaskExe, DateTime.Now), 6, "SYSTEM", null, 5, sddl));
+                taskFolder, "RegisterTask", taskName, ExeTaskDefinition.Xml(TaskExe, DateTime.Now), 6, "SYSTEM", null, 5, sddl));
         }
         finally
         {
@@ -322,7 +322,7 @@ public sealed class PutBackTasksIntegrationTests : IDisposable
         {
             MakeFolder(name, made);
 
-            folder.Register(taskName, PutBackTaskDefinition.Xml(TaskExe, DateTime.Now));
+            folder.Register(taskName, ExeTaskDefinition.Xml(TaskExe, DateTime.Now));
 
             Assert.Contains(taskName, folder.TaskNames()!);
             var folderSddl = DescriptorOfFolder(name);
@@ -355,7 +355,7 @@ public sealed class PutBackTasksIntegrationTests : IDisposable
             RegisterPlanted(@"\" + name, plantedName, LooseTaskSddl);
 
             Assert.Throws<TaskFolderRefusedException>(
-                () => folder.Register(taskName, PutBackTaskDefinition.Xml(TaskExe, DateTime.Now)));
+                () => folder.Register(taskName, ExeTaskDefinition.Xml(TaskExe, DateTime.Now)));
 
             Assert.DoesNotContain(taskName, folder.TaskNames()!);
         }
@@ -381,7 +381,7 @@ public sealed class PutBackTasksIntegrationTests : IDisposable
             var before = DescriptorOfFolder(name);
             var fitBefore = PutBackTaskTarget.OnlyAdministratorsCanChange(new RawSecurityDescriptor(before), PutBackTaskTarget.Role.ExeFolder);
 
-            folder.Register(taskName, PutBackTaskDefinition.Xml(TaskExe, DateTime.Now));
+            folder.Register(taskName, ExeTaskDefinition.Xml(TaskExe, DateTime.Now));
 
             var names = folder.TaskNames()!;
             Assert.Contains(taskName, names);

@@ -1787,18 +1787,16 @@ InstallerClean уже был запущен от имени администра
        something other than a running batch has the file open. Every later scan tries
        again. Singular for one file, plural for more. -->
   <!-- 0 = the names of the files put back, separated by a comma and a space.
-       Printed by the command line's /putback run, which a scheduled task runs at
-       start-up or sign-in, where it put back files an earlier Move or Delete had
+       Printed by the command line's /putback run when it has put back files an earlier Move or Delete had
        left in the app's own folder inside the Installer folder. One sentence for
        one file or several. -->
   <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
        in the Installer folder, separated by a comma and a space. Printed by the
-       command line's /putback run (a scheduled task runs it at start-up or sign-in)
+       command line's /putback run
        for every file an earlier Move or Delete had left in the app's own folder that is
        still there once it is done, whatever kept it there. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <!-- Printed by the command line's /putback run (a scheduled task runs it at
-       start-up or sign-in) when the put-back stopped before it reached every file,
+  <!-- Printed by the command line's /putback run when the put-back stopped before it reached every file,
        on an error of its own. No placeholder but the folder. The run exits 1 or 2. -->
   <!-- Printed by /s, /d and /m when the scan has waited about a second for another
        InstallerClean run to finish putting files back into the Installer folder. Printed
@@ -1806,8 +1804,7 @@ InstallerClean уже был запущен от имени администра
   <!-- Printed by /s, /d and /m after the scanning line when the scan waited a minute for
        another InstallerClean run to finish putting files back into the Installer folder
        and then went ahead without it. No placeholder but the folder. -->
-  <!-- Printed by the command line's /putback run (a scheduled task runs it at
-       start-up or sign-in), and by the uninstaller's put-back, when another put-back
+  <!-- Printed by the command line's /putback run and by the uninstaller's put-back, when another put-back
        was still running after the run had waited for it, so this run put nothing back.
        No placeholder but the folder. /putback then exits 75; the uninstaller's
        put-back goes on to keep a start-up task for each file still out of its place,
@@ -2282,12 +2279,13 @@ InstallerClean уже был запущен от имени администра
        scan on every scan that leaves such files, in the window as on the command line
        (Event ID 3009, Warning). -->
   <!-- 0 = the names of the files put back, separated by a comma and a space.
-       Written by the command line's /putback run (a scheduled task runs it at
-       start-up or sign-in) as the files go back, under the same Event ID as
+       Written by the command line's /putback run as the files go back, and in the same
+       English by the PowerShell of the start-up task that does the same, under the same Event ID as
        Cli.EventLogScanPutBack (3008, Information). Application Event Log, read by
        machines: written in English whatever the language of the PC. -->
   <!-- 0 = the names of the files, separated by a comma and a space. Written by the
-       command line's /putback run for files it did not put back, under the same
+       command line's /putback run, and in the same English by the PowerShell of the
+       start-up task that does the same, for files it did not put back, under the same
        Event ID as Cli.EventLogScanLeftInHand (3009, Warning). Application Event
        Log, read by machines: written in English whatever the language of the PC. -->
   <!-- 0 = mode arg. Audit entry for a run cancelled before its scan, and for a /s

@@ -411,7 +411,7 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
         var other = MakeBatchFolder(NewBatch());
         File.WriteAllBytes(Path.Combine(other, "other.msi"), Bytes(33));
         var taskFolder = new TaskSchedulerFolder(_taskFolderName);
-        taskFolder.Register(PutBackTaskNames.For(batch), PutBackTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now));
+        taskFolder.Register(PutBackTaskNames.For(batch), ExeTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now));
 
         var held = new PutBackTurn(_turn).Take(CancellationToken.None);
         Assert.NotNull(held);
@@ -553,7 +553,7 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
         var folder = MakeBatchFolder(batch);
         File.WriteAllBytes(Path.Combine(folder, "gone.msi"), Bytes(15));
         var taskFolder = new TaskSchedulerFolder(_taskFolderName);
-        taskFolder.Register(PutBackTaskNames.For(batch), PutBackTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now));
+        taskFolder.Register(PutBackTaskNames.For(batch), ExeTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now));
         Assert.Contains(PutBackTaskNames.For(batch), taskFolder.TaskNames()!);
 
         var exit = RunTask(batch);
@@ -618,7 +618,7 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
         var folder = MakeBatchFolder(batch);
         File.WriteAllBytes(Path.Combine(folder, "unread.msi"), Bytes(34));
         var taskFolder = new TaskSchedulerFolder(_taskFolderName);
-        taskFolder.Register(PutBackTaskNames.For(batch), PutBackTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now));
+        taskFolder.Register(PutBackTaskNames.For(batch), ExeTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now));
 
         // The app's folder will not list and the batch's folder's own attributes will not
         // read, so a look at the batch's folder by its path finds nothing, as for a folder
@@ -639,7 +639,7 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
         var folder = MakeBatchFolder(batch);
         File.WriteAllBytes(Path.Combine(folder, "unread.msi"), Bytes(35));
         var taskFolder = new TaskSchedulerFolder(_taskFolderName);
-        taskFolder.Register(PutBackTaskNames.For(batch), PutBackTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now));
+        taskFolder.Register(PutBackTaskNames.For(batch), ExeTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now));
 
         // Nothing on the way to the file will list or show its attributes, so a look at the
         // app's folder by its path finds nothing, as for a folder gone.
@@ -660,7 +660,7 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
         File.WriteAllBytes(Path.Combine(_installer, "taken.msi"), Bytes(16));
         File.WriteAllBytes(Path.Combine(folder, "taken.msi"), Bytes(17));
         var taskFolder = new TaskSchedulerFolder(_taskFolderName);
-        taskFolder.Register(PutBackTaskNames.For(batch), PutBackTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now));
+        taskFolder.Register(PutBackTaskNames.For(batch), ExeTaskDefinition.Xml(@"C:\Windows\System32\whoami.exe", DateTime.Now));
 
         var exit = RunTask(batch);
 

@@ -1800,21 +1800,19 @@ InstallerClean 本来就以管理员身份运行，所以再那样启动一次�
   <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>本次扫描无法把这个安装程序文件放回 {InstallerFolder}：{0}。在移动或删除文件之前，InstallerClean 会先把它移到一旁，放进自己在那里的文件夹，做最后一次检查；先前的一次移动或删除把这个文件留在了那里，而 Windows Installer 可能仍需要它。您可以自己把它移回 {InstallerFolder}；如果 Windows 提示那里已有同名文件，请选择“跳过该文件”。InstallerClean 每次扫描时也会再试一次。</value></data>
   <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>本次扫描无法把这些安装程序文件放回 {InstallerFolder}：{0}。在移动或删除文件之前，InstallerClean 会先把它移到一旁，放进自己在那里的文件夹，做最后一次检查；先前的一次移动或删除把这些文件留在了那里，而 Windows Installer 可能仍需要它们。您可以自己把它们移回 {InstallerFolder}；如果 Windows 提示那里已有同名文件，请选择“跳过这些文件”。InstallerClean 每次扫描时也会再试一次。</value></data>
   <!-- 0 = the names of the files put back, separated by a comma and a space.
-       Printed by the command line's /putback run, which a scheduled task runs at
-       start-up or sign-in, where it put back files an earlier Move or Delete had
+       Printed by the command line's /putback run when it has put back files an earlier Move or Delete had
        left in the app's own folder inside the Installer folder. One sentence for
        one file or several. -->
   <data name="Cli.PutBackPutBack" xml:space="preserve"><value>InstallerClean 已把以下安装程序文件放回 {InstallerFolder}，它们是先前的一次移动或删除在那里移到一旁、放进 InstallerClean 自己的文件夹后没有放回的：{0}</value></data>
   <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
        in the Installer folder, separated by a comma and a space. Printed by the
-       command line's /putback run (a scheduled task runs it at start-up or sign-in)
+       command line's /putback run
        for every file an earlier Move or Delete had left in the app's own folder that is
        still there once it is done, whatever kept it there. Every later scan tries
        again. Singular for one file, plural for more. -->
   <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>InstallerClean 无法把这个安装程序文件放回 {InstallerFolder}：{0}。在移动或删除文件之前，InstallerClean 会先把它移到一旁，放进自己在那里的文件夹，做最后一次检查；先前的一次移动或删除把这个文件留在了那里，而 Windows Installer 可能仍需要它。您可以自己把它移回 {InstallerFolder}；如果 Windows 提示那里已有同名文件，请选择“跳过该文件”。InstallerClean 每次扫描时也会再试一次。</value></data>
   <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>InstallerClean 无法把这些安装程序文件放回 {InstallerFolder}：{0}。在移动或删除文件之前，InstallerClean 会先把它移到一旁，放进自己在那里的文件夹，做最后一次检查；先前的一次移动或删除把这些文件留在了那里，而 Windows Installer 可能仍需要它们。您可以自己把它们移回 {InstallerFolder}；如果 Windows 提示那里已有同名文件，请选择“跳过这些文件”。InstallerClean 每次扫描时也会再试一次。</value></data>
-  <!-- Printed by the command line's /putback run (a scheduled task runs it at
-       start-up or sign-in) when the put-back stopped before it reached every file,
+  <!-- Printed by the command line's /putback run when the put-back stopped before it reached every file,
        on an error of its own. No placeholder but the folder. The run exits 1 or 2. -->
   <data name="Cli.PutBackStoppedPartWay" xml:space="preserve"><value>先前的一次移动或删除留在 {InstallerFolder} 中 InstallerClean 自己的文件夹里的文件，InstallerClean 未能全部放回。它每次扫描时都会再试一次。</value></data>
   <!-- Printed by /s, /d and /m when the scan has waited about a second for another
@@ -1825,8 +1823,7 @@ InstallerClean 本来就以管理员身份运行，所以再那样启动一次�
        another InstallerClean run to finish putting files back into the Installer folder
        and then went ahead without it. No placeholder but the folder. -->
   <data name="Cli.ScanPutBackNoTurn" xml:space="preserve"><value>另一次 InstallerClean 运行仍在把文件放回 {InstallerFolder}，因此本次扫描没有等它完成就继续进行了。</value></data>
-  <!-- Printed by the command line's /putback run (a scheduled task runs it at
-       start-up or sign-in), and by the uninstaller's put-back, when another put-back
+  <!-- Printed by the command line's /putback run and by the uninstaller's put-back, when another put-back
        was still running after the run had waited for it, so this run put nothing back.
        No placeholder but the folder. /putback then exits 75; the uninstaller's
        put-back goes on to keep a start-up task for each file still out of its place,
@@ -2372,12 +2369,13 @@ InstallerClean 本来就以管理员身份运行，所以再那样启动一次�
        scan on every scan that leaves such files, in the window as on the command line
        (Event ID 3009, Warning). -->
   <!-- 0 = the names of the files put back, separated by a comma and a space.
-       Written by the command line's /putback run (a scheduled task runs it at
-       start-up or sign-in) as the files go back, under the same Event ID as
+       Written by the command line's /putback run as the files go back, and in the same
+       English by the PowerShell of the start-up task that does the same, under the same Event ID as
        Cli.EventLogScanPutBack (3008, Information). Application Event Log, read by
        machines: written in English whatever the language of the PC. -->
   <!-- 0 = the names of the files, separated by a comma and a space. Written by the
-       command line's /putback run for files it did not put back, under the same
+       command line's /putback run, and in the same English by the PowerShell of the
+       start-up task that does the same, for files it did not put back, under the same
        Event ID as Cli.EventLogScanLeftInHand (3009, Warning). Application Event
        Log, read by machines: written in English whatever the language of the PC. -->
   <!-- 0 = mode arg. Audit entry for a run cancelled before its scan, and for a /s

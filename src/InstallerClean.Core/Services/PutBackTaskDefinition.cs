@@ -26,14 +26,6 @@ internal static class PutBackTaskDefinition
         "Puts back installer files that a Move or Delete by InstallerClean set aside and did not put back. It removes itself once there is nothing left to put back.";
 
     /// <summary>
-    /// The task XML for a task made at <paramref name="madeAt"/>, local time, that runs the
-    /// command line at <paramref name="commandLine"/>, a full path, with
-    /// <see cref="CliContract.PutBackSwitch"/>.
-    /// </summary>
-    internal static string Xml(string commandLine, DateTime madeAt) =>
-        Task(commandLine, CliContract.PutBackSwitch, madeAt);
-
-    /// <summary>
     /// The task XML for a task made at <paramref name="madeAt"/>, local time, that runs Windows
     /// PowerShell at <paramref name="powerShell"/>, a full path, with the put-back written out in
     /// the task itself (<see cref="PowerShellScript"/>), which is every put-back task.
@@ -269,8 +261,12 @@ internal static class PutBackTaskDefinition
     /// NO WORKING FOLDER IS GIVEN, so the command resolves nothing from one. The triggers
     /// begin a day before <paramref name="madeAt"/> and end <see cref="Lifetime"/> after it, and Windows deletes a task
     /// whose triggers have all ended (<c>DeleteExpiredTaskAfter</c> nought).
+    ///
+    /// Internal for the tests. Every put-back task the app registers is made by
+    /// <see cref="PowerShellXml"/>: a task that names an executable would run a file the
+    /// permissions rule (<see cref="PutBackTaskTarget.OfPowerShell"/>) has not judged.
     /// </summary>
-    private static string Task(string command, string arguments, DateTime madeAt)
+    internal static string Task(string command, string arguments, DateTime madeAt)
     {
         // Started a day before it is made, so a clock that reads earlier at the next start-up,
         // an hour the clocks go back or a clock set right only after start-up, still finds the

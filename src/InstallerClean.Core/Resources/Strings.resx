@@ -1800,21 +1800,19 @@ Run InstallerClean again as administrator.</value></data>
   <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>This scan couldn't put this installer file back into {InstallerFolder}: {0}. Before it moves or deletes a file, InstallerClean sets it aside in its own folder there for one last check; an earlier Move or Delete left this one there, and Windows Installer may still need it. You can move it back into {InstallerFolder} yourself; if Windows says a file with the same name is already there, choose Skip this file. InstallerClean also tries again each time it scans.</value></data>
   <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>This scan couldn't put these installer files back into {InstallerFolder}: {0}. Before it moves or deletes a file, InstallerClean sets it aside in its own folder there for one last check; an earlier Move or Delete left them there, and Windows Installer may still need them. You can move them back into {InstallerFolder} yourself; if Windows says files with the same names are already there, choose Skip these files. InstallerClean also tries again each time it scans.</value></data>
   <!-- 0 = the names of the files put back, separated by a comma and a space.
-       Printed by the command line's /putback run, which a scheduled task runs at
-       start-up or sign-in, where it put back files an earlier Move or Delete had
+       Printed by the command line's /putback run when it has put back files an earlier Move or Delete had
        left in the app's own folder inside the Installer folder. One sentence for
        one file or several. -->
   <data name="Cli.PutBackPutBack" xml:space="preserve"><value>InstallerClean put back into {InstallerFolder} installer files an earlier Move or Delete had set aside in InstallerClean's own folder there and not put back: {0}</value></data>
   <!-- 0 = the full path of each file, in the batch's folder inside the app's own folder
        in the Installer folder, separated by a comma and a space. Printed by the
-       command line's /putback run (a scheduled task runs it at start-up or sign-in)
+       command line's /putback run
        for every file an earlier Move or Delete had left in the app's own folder that is
        still there once it is done, whatever kept it there. Every later scan tries
        again. Singular for one file, plural for more. -->
   <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>InstallerClean couldn't put this installer file back into {InstallerFolder}: {0}. Before it moves or deletes a file, InstallerClean sets it aside in its own folder there for one last check; an earlier Move or Delete left this one there, and Windows Installer may still need it. You can move it back into {InstallerFolder} yourself; if Windows says a file with the same name is already there, choose Skip this file. InstallerClean also tries again each time it scans.</value></data>
   <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>InstallerClean couldn't put these installer files back into {InstallerFolder}: {0}. Before it moves or deletes a file, InstallerClean sets it aside in its own folder there for one last check; an earlier Move or Delete left them there, and Windows Installer may still need them. You can move them back into {InstallerFolder} yourself; if Windows says files with the same names are already there, choose Skip these files. InstallerClean also tries again each time it scans.</value></data>
-  <!-- Printed by the command line's /putback run (a scheduled task runs it at
-       start-up or sign-in) when the put-back stopped before it reached every file,
+  <!-- Printed by the command line's /putback run when the put-back stopped before it reached every file,
        on an error of its own. No placeholder but the folder. The run exits 1 or 2. -->
   <data name="Cli.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean couldn't finish putting back files an earlier Move or Delete had left in its own folder in {InstallerFolder}. It tries again each time it scans.</value></data>
   <!-- Printed by /s, /d and /m when the scan has waited about a second for another
@@ -1825,8 +1823,7 @@ Run InstallerClean again as administrator.</value></data>
        another InstallerClean run to finish putting files back into the Installer folder
        and then went ahead without it. No placeholder but the folder. -->
   <data name="Cli.ScanPutBackNoTurn" xml:space="preserve"><value>Another InstallerClean run was still putting files back into {InstallerFolder}, so this scan went ahead without waiting for it to finish.</value></data>
-  <!-- Printed by the command line's /putback run (a scheduled task runs it at
-       start-up or sign-in), and by the uninstaller's put-back, when another put-back
+  <!-- Printed by the command line's /putback run and by the uninstaller's put-back, when another put-back
        was still running after the run had waited for it, so this run put nothing back.
        No placeholder but the folder. /putback then exits 75; the uninstaller's
        put-back goes on to keep a start-up task for each file still out of its place,
@@ -2418,13 +2415,14 @@ Run InstallerClean again as administrator.</value></data>
        (Event ID 3009, Warning). -->
   <data name="Cli.EventLogScanLeftInHand" xml:space="preserve"><value>Scan: did not put back into the Installer folder files an earlier Move or Delete had left in InstallerClean's own folder there; every scan tries again: {0}.</value></data>
   <!-- 0 = the names of the files put back, separated by a comma and a space.
-       Written by the command line's /putback run (a scheduled task runs it at
-       start-up or sign-in) as the files go back, under the same Event ID as
+       Written by the command line's /putback run as the files go back, and in the same
+       English by the PowerShell of the start-up task that does the same, under the same Event ID as
        Cli.EventLogScanPutBack (3008, Information). Application Event Log, read by
        machines: written in English whatever the language of the PC. -->
   <data name="Cli.EventLogPutBackPutBack" xml:space="preserve"><value>Put-back: put back into the Installer folder files an earlier Move or Delete had left in InstallerClean's own folder there: {0}.</value></data>
   <!-- 0 = the names of the files, separated by a comma and a space. Written by the
-       command line's /putback run for files it did not put back, under the same
+       command line's /putback run, and in the same English by the PowerShell of the
+       start-up task that does the same, for files it did not put back, under the same
        Event ID as Cli.EventLogScanLeftInHand (3009, Warning). Application Event
        Log, read by machines: written in English whatever the language of the PC. -->
   <data name="Cli.EventLogPutBackLeftInHand" xml:space="preserve"><value>Put-back: did not put back into the Installer folder files an earlier Move or Delete had left in InstallerClean's own folder there; every scan tries again: {0}.</value></data>

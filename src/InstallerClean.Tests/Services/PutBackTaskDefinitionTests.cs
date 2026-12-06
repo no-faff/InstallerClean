@@ -1,12 +1,16 @@
 using System.Xml.Linq;
 using InstallerClean.Helpers;
 using InstallerClean.Services;
+using InstallerClean.Tests.Helpers;
 
 namespace InstallerClean.Tests.Services;
 
 /// <summary>
-/// The XML <see cref="PutBackTaskDefinition.Xml"/> gives Task Scheduler, parsed back with
-/// <see cref="XDocument"/> and read element by element.
+/// The XML <see cref="PutBackTaskDefinition"/> gives Task Scheduler, parsed back with
+/// <see cref="XDocument"/> and read element by element. The settings, triggers, author and escaping
+/// are those of the one builder every put-back task goes through, read here through a task that
+/// names an executable (<see cref="ExeTaskDefinition.Xml"/>); the PowerShell task's own action is
+/// read below.
 /// </summary>
 public sealed class PutBackTaskDefinitionTests
 {
@@ -15,7 +19,7 @@ public sealed class PutBackTaskDefinitionTests
     private static readonly DateTime MadeAt = new(2026, 11, 30, 21, 15, 7);
 
     private static XElement Task(string commandLine = Exe, DateTime? madeAt = null) =>
-        XDocument.Parse(PutBackTaskDefinition.Xml(commandLine, madeAt ?? MadeAt)).Root!;
+        XDocument.Parse(ExeTaskDefinition.Xml(commandLine, madeAt ?? MadeAt)).Root!;
 
     private static XElement Settings(XElement task) => task.Element(Ns + "Settings")!;
     private static string Setting(string name) => Settings(Task()).Element(Ns + name)!.Value;
@@ -121,7 +125,7 @@ public sealed class PutBackTaskDefinitionTests
     public void A_path_with_an_ampersand_and_a_less_than_sign_is_escaped_and_reads_back_intact()
     {
         const string path = @"C:\Tom & Jerry\a<b>\installerclean-cli.exe";
-        var xml = PutBackTaskDefinition.Xml(path, MadeAt);
+        var xml = ExeTaskDefinition.Xml(path, MadeAt);
         Assert.Contains("&amp;", xml);
         Assert.Contains("&lt;", xml);
         var command = XDocument.Parse(xml).Root!.Element(Ns + "Actions")!.Element(Ns + "Exec")!.Element(Ns + "Command")!.Value;
