@@ -1284,6 +1284,8 @@ public class CleanupPreFlightTests : IDisposable
         return vm.Completion;
     }
 
+    // A reason a running batch ends for (the service's own), which the card carries a sentence for;
+    // SignalWaitCannotClear is the check before the batch's and arrives with signals instead.
     private static string SpareCopyLine() => string.Format(InstallerClean.Resources.Strings.Completion_SpareCopy_Singular, SpareCopy);
 
     [Fact]
@@ -1308,7 +1310,7 @@ public class CleanupPreFlightTests : IDisposable
     public async Task An_ended_move_whose_only_result_is_a_spare_copy_raises_the_card_naming_it()
     {
         var card = await MoveReturning(() => new MoveResult(
-            0, Array.Empty<FileOperationError>(), Ended: new BatchEnd(BatchEndReason.SignalWaitCannotClear),
+            0, Array.Empty<FileOperationError>(), Ended: new BatchEnd(BatchEndReason.RecordsKeptChanging),
             SpareCopiesLeft: new[] { SpareCopy }));
 
         Assert.True(card.IsComplete);
@@ -1319,7 +1321,7 @@ public class CleanupPreFlightTests : IDisposable
     public async Task An_ended_move_that_did_nothing_and_left_nothing_raises_no_card()
     {
         var card = await MoveReturning(() => new MoveResult(
-            0, Array.Empty<FileOperationError>(), Ended: new BatchEnd(BatchEndReason.SignalWaitCannotClear)));
+            0, Array.Empty<FileOperationError>(), Ended: new BatchEnd(BatchEndReason.RecordsKeptChanging)));
 
         Assert.False(card.IsComplete);
     }
