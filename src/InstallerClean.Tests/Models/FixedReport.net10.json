@@ -282,7 +282,8 @@
     "filesRefusedCopyKeptChangingCount": 10064,
     "endedReason": "en-GB",
     "putBackTask": "Fran\u00E7ais \u65E5\u672C\u8A9E \u0420\u0443\u0441\u0441\u043A\u0438\u0439",
-    "putBackTaskError": -275
+    "putBackTaskError": -275,
+    "spareCopiesLeftCount": 10212
   },
-  "reportId": "00000114-0000-4000-8000-000000000114"
+  "reportId": "00000115-0000-4000-8000-000000000115"
 }

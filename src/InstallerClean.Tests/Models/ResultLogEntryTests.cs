@@ -81,7 +81,8 @@ public class ResultLogEntryTests
         FilesRefusedCopyKeptChangingCount: 0,
         EndedReason: OperationEndedReasons.None,
         PutBackTask: PutBackTaskLabels.None,
-        PutBackTaskError: null);
+        PutBackTaskError: null,
+        SpareCopiesLeftCount: 0);
 
     /// <summary>A check made when Move or Delete is clicked that held back by <paramref name="reasons"/>.</summary>
     private static ReverifyResult Check(HeldBackReasons reasons = default) => new([], [], reasons);
@@ -355,6 +356,19 @@ public class ResultLogEntryTests
         var json = JsonSerializer.Serialize(new AppInfo("1.8.0", "en", "en", "GB", "window", "setup", null, null), JsonOptions);
 
         Assert.Contains("\"windowsBuild\":null,\"windowsUpdateRevision\":null", json);
+    }
+
+    [Fact]
+    public void A_move_reports_how_many_spare_copies_it_left_and_a_delete_and_a_scan_none()
+    {
+        var move = new MoveResult(1, [], SpareCopiesLeft: [@"D:\a.msi", @"D:\b.msi"]);
+
+        Assert.Equal(
+            2,
+            OperationInfo.FromMove(move, 0, 0, MoveDestinationKinds.SameDrive, Check(), default).SpareCopiesLeftCount);
+        Assert.Equal(
+            0, OperationInfo.FromDelete(new DeleteResult(1, []), 0, 0, Check(), default).SpareCopiesLeftCount);
+        Assert.Equal(0, OperationInfo.ScanOnly().SpareCopiesLeftCount);
     }
 
     [Fact]
@@ -679,7 +693,7 @@ public class ResultLogEntryTests
                 "settlesForChangedSinceCheckCount", "filesRefusedUnreadAtTakeCount", "baselineReadsFailedCount",
                 "filesRefusedChangedAtTakeCount", "filesRefusedCopyKeptChangingCount",
                 "endedReason",
-                "putBackTask", "putBackTaskError",
+                "putBackTask", "putBackTaskError", "spareCopiesLeftCount",
             ],
             root.GetProperty("operation").EnumerateObject().Select(p => p.Name));
     }

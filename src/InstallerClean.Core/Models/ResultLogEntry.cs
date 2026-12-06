@@ -2520,6 +2520,14 @@ public sealed record ScanInfo(
 /// failure carried one, from Task Scheduler or from reading what the task would run;
 /// otherwise null.
 /// </param>
+/// <param name="SpareCopiesLeftCount">
+/// FILES: the copies a Move by copy left in the Move folder while the original stayed in the Installer
+/// folder (<see cref="MoveResult.SpareCopiesLeft"/>). 0 for a Delete and for a scan-only report. NOT THE
+/// SAME FILES AS THE <c>SpareCopyStayed</c> ERROR BUCKET, in either direction: a copy discarded where the
+/// Move ends on an exception, a cancel, a host stop or an ended reason is listed with no error filed,
+/// and a later file whose destination name is a spare copy already left in the batch files the error and
+/// adds no copy.
+/// </param>
 public sealed record OperationInfo(
     string Kind,
     string Outcome,
@@ -2576,7 +2584,8 @@ public sealed record OperationInfo(
     int FilesRefusedCopyKeptChangingCount,
     string EndedReason,
     string PutBackTask,
-    int? PutBackTaskError)
+    int? PutBackTaskError,
+    int SpareCopiesLeftCount)
 {
     // Every held-back cause, every give-up count and every count of the batch nought, no
     // check having run.
@@ -2586,7 +2595,7 @@ public sealed record OperationInfo(
             0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0,
-            OperationEndedReasons.None, PutBackTaskLabels.None, null);
+            OperationEndedReasons.None, PutBackTaskLabels.None, null, 0);
 
     /// <summary>
     /// The operation block of a Move. <paramref name="check"/> is the result of the check made
@@ -2601,7 +2610,7 @@ public sealed record OperationInfo(
         Build(OperationKinds.Move, result.MovedCount, result.Errors, result.Cancelled,
             destinationLost ? OperationEndedReasons.DestinationLost : OperationEndedReasons.For(result.Ended),
             bytesFreed, durationMs, moveDestinationKind, check, firstCheck, result.CheckCounts,
-            result.Counts, result.HeldBack.Count, result.PutBackTask);
+            result.Counts, result.HeldBack.Count, result.PutBackTask, result.SpareCopiesLeft.Count);
 
     /// <summary>
     /// The operation block of a Delete, <paramref name="check"/> and
@@ -2611,7 +2620,7 @@ public sealed record OperationInfo(
         ReverifyResult check, BatchCheckCounts firstCheck) =>
         Build(OperationKinds.Delete, result.DeletedCount, result.Errors, result.Cancelled,
             OperationEndedReasons.For(result.Ended), bytesFreed, durationMs, null, check, firstCheck,
-            result.CheckCounts, result.Counts, result.HeldBack.Count, result.PutBackTask);
+            result.CheckCounts, result.Counts, result.HeldBack.Count, result.PutBackTask, 0);
 
     /// <summary>
     /// The operation block of a Move or Delete whose first check never stood
@@ -2624,13 +2633,13 @@ public sealed record OperationInfo(
         Build(kind, 0, Array.Empty<FileOperationError>(), cancelled: false,
             OperationEndedReasons.For(firstCheck.Ended), 0, durationMs, moveDestinationKind,
             new ReverifyResult(Array.Empty<string>(), Array.Empty<string>()), firstCheck.Counts,
-            default, new BatchRunCounts(FilesNotFinished: fileCount), 0, default);
+            default, new BatchRunCounts(FilesNotFinished: fileCount), 0, default, 0);
 
     private static OperationInfo Build(
         string kind, int processed, IReadOnlyList<FileOperationError> errors, bool cancelled, string endedReason,
         long bytesFreed, long durationMs, string? moveDestinationKind, ReverifyResult check,
         BatchCheckCounts first, BatchCheckCounts later, BatchRunCounts run, int heldBackByLaterChecks,
-        PutBackTaskMade putBack)
+        PutBackTaskMade putBack, int spareCopiesLeft)
     {
         var heldBack = check.Reasons;
         var givenUp = SourcesGivenUpCounts.Of(check);
@@ -2691,7 +2700,8 @@ public sealed record OperationInfo(
             run.FilesRefusedCopyKeptChanging,
             endedReason,
             PutBackTaskLabels.For(putBack.Outcome),
-            putBack.Outcome == PutBackTaskOutcome.Failed ? putBack.WindowsError : null);
+            putBack.Outcome == PutBackTaskOutcome.Failed ? putBack.WindowsError : null,
+            spareCopiesLeft);
     }
 
     /// <summary>
