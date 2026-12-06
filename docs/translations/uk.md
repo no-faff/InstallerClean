@@ -176,6 +176,8 @@ Where Ukrainian needs a different form of a line for some counts, the form is in
 | {0} {1} ({2}) were left alone because Windows shows they changed after the scan started. If something was installing or updating, scan again once it has finished. | InstallerClean залишив без змін {0} {1} ({2}), бо, за даними Windows, вони змінилися після початку сканування. Якщо щось встановлювалося чи оновлювалося, повторіть сканування, коли це завершиться. |
 | Delete that folder when you're satisfied all is well. | Видаліть цю папку, коли переконаєтеся, що все гаразд. |
 | Delete that folder when you're satisfied all is well. You won't actually reclaim the space until you do. | Видаліть цю папку, коли переконаєтеся, що все гаразд. Лише після цього місце справді звільниться. |
+| You can delete the spare copy of an installer file that InstallerClean left in your backup folder: {0}<br>The file itself was not moved and is still in {InstallerFolder}. Windows would not let InstallerClean delete the copy. | You can delete the spare copy of an installer file that InstallerClean left in your backup folder: {0}<br>The file itself was not moved and is still in {InstallerFolder}. Windows would not let InstallerClean delete the copy. |
+| You can delete the spare copies of installer files that InstallerClean left in your backup folder: {0}<br>The files themselves were not moved and are still in {InstallerFolder}. Windows would not let InstallerClean delete the copies. | You can delete the spare copies of installer files that InstallerClean left in your backup folder: {0}<br>The files themselves were not moved and are still in {InstallerFolder}. Windows would not let InstallerClean delete the copies. |
 | {0} freed | Звільнено {0} |
 | {0} moved | Переміщено {0} |
 | Nothing was moved | Нічого не переміщено |
@@ -315,6 +317,8 @@ Where Ukrainian needs a different form of a line for some counts, the form is in
 | Cannot write to {0}.<br>Details in {1}. | Не вдається записати в {0}.<br>Деталі у {1}. |
 | Cannot write to {0}. The crash log could not be written. | Не вдається записати в {0}. Не вдалося записати журнал збоїв. |
 | File no longer exists. | Файл більше не існує. |
+| InstallerClean could not move this file, because Windows would not let it remove its own earlier copy from the backup folder. | InstallerClean could not move this file, because Windows would not let it remove its own earlier copy from the backup folder. |
+| InstallerClean could not move these files, because Windows would not let it remove its own earlier copies from the backup folder. | InstallerClean could not move these files, because Windows would not let it remove its own earlier copies from the backup folder. |
 | This file is stored in a special way that InstallerClean does not touch, so it was left alone. | This file is stored in a special way that InstallerClean does not touch, so it was left alone. |
 | These files are stored in a special way that InstallerClean does not touch, so they were left alone. | These files are stored in a special way that InstallerClean does not touch, so they were left alone. |
 | This file is not directly inside the Windows Installer folder, so it was left alone. | This file is not directly inside the Windows Installer folder, so it was left alone. |
@@ -609,6 +613,8 @@ Where Ukrainian needs a different form of a line for some counts, the form is in
 | Moved {0} unneeded {1}.<br>_(one form)_ | Переміщено {0} непотрібний {1}. |
 | Moved {0} unneeded {1}.<br>_(few form)_ | Переміщено {0} непотрібні {1}. |
 | Check that your programs still update and uninstall as normal, then delete {0}. | Переконайтеся, що ваші програми досі оновлюються та видаляються як звичайно, а потім видаліть {0}. |
+| You can delete the spare copy of an installer file that InstallerClean left in your backup folder: {0}. The file itself was not moved and is still in {InstallerFolder}. Windows would not let InstallerClean delete the copy. | You can delete the spare copy of an installer file that InstallerClean left in your backup folder: {0}. The file itself was not moved and is still in {InstallerFolder}. Windows would not let InstallerClean delete the copy. |
+| You can delete the spare copies of installer files that InstallerClean left in your backup folder: {0}. The files themselves were not moved and are still in {InstallerFolder}. Windows would not let InstallerClean delete the copies. | You can delete the spare copies of installer files that InstallerClean left in your backup folder: {0}. The files themselves were not moved and are still in {InstallerFolder}. Windows would not let InstallerClean delete the copies. |
 | InstallerClean is free. If it helped, a tip is much appreciated: {0} | InstallerClean безкоштовний. Якщо він допоміг, чайові будуть дуже доречні: {0} |
 | Update now? It's strongly recommended to use the latest version. [{0}/{1}] | Оновити зараз? Настійно рекомендуємо використовувати найновішу версію. [{0}/{1}] |
 | Y | Т |

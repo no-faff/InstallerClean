@@ -174,6 +174,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | {0} {1} ({2}) were left alone because Windows shows they changed after the scan started. If something was installing or updating, scan again once it has finished. | {0} {1} ({2}) đã được để nguyên vì Windows cho thấy chúng đã thay đổi sau khi bắt đầu quét. Nếu khi đó có gì đang cài đặt hoặc cập nhật, hãy quét lại khi việc đó xong. |
 | Delete that folder when you're satisfied all is well. | Hãy xóa thư mục đó khi bạn đã yên tâm rằng mọi thứ đều ổn. |
 | Delete that folder when you're satisfied all is well. You won't actually reclaim the space until you do. | Hãy xóa thư mục đó khi bạn đã yên tâm rằng mọi thứ đều ổn. Chỉ khi đó dung lượng mới thực sự được giải phóng. |
+| You can delete the spare copy of an installer file that InstallerClean left in your backup folder: {0}<br>The file itself was not moved and is still in {InstallerFolder}. Windows would not let InstallerClean delete the copy. | You can delete the spare copy of an installer file that InstallerClean left in your backup folder: {0}<br>The file itself was not moved and is still in {InstallerFolder}. Windows would not let InstallerClean delete the copy. |
+| You can delete the spare copies of installer files that InstallerClean left in your backup folder: {0}<br>The files themselves were not moved and are still in {InstallerFolder}. Windows would not let InstallerClean delete the copies. | You can delete the spare copies of installer files that InstallerClean left in your backup folder: {0}<br>The files themselves were not moved and are still in {InstallerFolder}. Windows would not let InstallerClean delete the copies. |
 | {0} freed | Đã giải phóng {0} |
 | {0} moved | Đã chuyển {0} |
 | Nothing was moved | Không có tệp nào được chuyển |
@@ -303,6 +305,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Cannot write to {0}.<br>Details in {1}. | Không thể ghi vào {0}.<br>Chi tiết trong {1}. |
 | Cannot write to {0}. The crash log could not be written. | Không thể ghi vào {0}. Không thể ghi nhật ký sự cố. |
 | File no longer exists. | Tệp không còn tồn tại. |
+| InstallerClean could not move this file, because Windows would not let it remove its own earlier copy from the backup folder. | InstallerClean could not move this file, because Windows would not let it remove its own earlier copy from the backup folder. |
+| InstallerClean could not move these files, because Windows would not let it remove its own earlier copies from the backup folder. | InstallerClean could not move these files, because Windows would not let it remove its own earlier copies from the backup folder. |
 | This file is stored in a special way that InstallerClean does not touch, so it was left alone. | This file is stored in a special way that InstallerClean does not touch, so it was left alone. |
 | These files are stored in a special way that InstallerClean does not touch, so they were left alone. | These files are stored in a special way that InstallerClean does not touch, so they were left alone. |
 | This file is not directly inside the Windows Installer folder, so it was left alone. | This file is not directly inside the Windows Installer folder, so it was left alone. |
@@ -581,6 +585,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Moving {0} unneeded {1} to {2}... | Đang chuyển {0} {1} không cần thiết tới {2}... |
 | Moved {0} unneeded {1}. | Đã chuyển {0} {1} không cần thiết. |
 | Check that your programs still update and uninstall as normal, then delete {0}. | Hãy kiểm tra xem các chương trình của bạn vẫn cập nhật và gỡ cài đặt bình thường, rồi xóa {0}. |
+| You can delete the spare copy of an installer file that InstallerClean left in your backup folder: {0}. The file itself was not moved and is still in {InstallerFolder}. Windows would not let InstallerClean delete the copy. | You can delete the spare copy of an installer file that InstallerClean left in your backup folder: {0}. The file itself was not moved and is still in {InstallerFolder}. Windows would not let InstallerClean delete the copy. |
+| You can delete the spare copies of installer files that InstallerClean left in your backup folder: {0}. The files themselves were not moved and are still in {InstallerFolder}. Windows would not let InstallerClean delete the copies. | You can delete the spare copies of installer files that InstallerClean left in your backup folder: {0}. The files themselves were not moved and are still in {InstallerFolder}. Windows would not let InstallerClean delete the copies. |
 | InstallerClean is free. If it helped, a tip is much appreciated: {0} | InstallerClean miễn phí. Nếu nó có ích, một chút tiền tip sẽ rất được trân trọng: {0} |
 | Update now? It's strongly recommended to use the latest version. [{0}/{1}] | Cập nhật ngay bây giờ? Chúng tôi đặc biệt khuyên bạn dùng phiên bản mới nhất. [{0}/{1}] |
 | Y | C |

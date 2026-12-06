@@ -174,6 +174,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | {0} {1} ({2}) were left alone because Windows shows they changed after the scan started. If something was installing or updating, scan again once it has finished. | 已原樣保留 {0} 個{1}（{2}），因為 Windows 顯示它們在掃描開始後被變更過。如果當時有安裝或更新正在進行，請等它完成後再掃描一次。 |
 | Delete that folder when you're satisfied all is well. | 等您確定一切正常後，再刪除那個資料夾。 |
 | Delete that folder when you're satisfied all is well. You won't actually reclaim the space until you do. | 等您確定一切正常後，再刪除那個資料夾。在那之前，空間不會真正釋放。 |
+| You can delete the spare copy of an installer file that InstallerClean left in your backup folder: {0}<br>The file itself was not moved and is still in {InstallerFolder}. Windows would not let InstallerClean delete the copy. | You can delete the spare copy of an installer file that InstallerClean left in your backup folder: {0}<br>The file itself was not moved and is still in {InstallerFolder}. Windows would not let InstallerClean delete the copy. |
+| You can delete the spare copies of installer files that InstallerClean left in your backup folder: {0}<br>The files themselves were not moved and are still in {InstallerFolder}. Windows would not let InstallerClean delete the copies. | You can delete the spare copies of installer files that InstallerClean left in your backup folder: {0}<br>The files themselves were not moved and are still in {InstallerFolder}. Windows would not let InstallerClean delete the copies. |
 | {0} freed | 已釋放 {0} |
 | {0} moved | 已移動 {0} |
 | Nothing was moved | 沒有移動任何檔案 |
@@ -303,6 +305,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Cannot write to {0}.<br>Details in {1}. | 無法寫入 {0}。<br>詳細資料請見 {1}。 |
 | Cannot write to {0}. The crash log could not be written. | 無法寫入 {0}。無法寫入當機記錄檔。 |
 | File no longer exists. | 檔案已不存在。 |
+| InstallerClean could not move this file, because Windows would not let it remove its own earlier copy from the backup folder. | InstallerClean could not move this file, because Windows would not let it remove its own earlier copy from the backup folder. |
+| InstallerClean could not move these files, because Windows would not let it remove its own earlier copies from the backup folder. | InstallerClean could not move these files, because Windows would not let it remove its own earlier copies from the backup folder. |
 | This file is stored in a special way that InstallerClean does not touch, so it was left alone. | This file is stored in a special way that InstallerClean does not touch, so it was left alone. |
 | These files are stored in a special way that InstallerClean does not touch, so they were left alone. | These files are stored in a special way that InstallerClean does not touch, so they were left alone. |
 | This file is not directly inside the Windows Installer folder, so it was left alone. | This file is not directly inside the Windows Installer folder, so it was left alone. |
@@ -581,6 +585,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Moving {0} unneeded {1} to {2}... | 正在將 {0} 個不需要的{1}移到 {2}... |
 | Moved {0} unneeded {1}. | 已移動 {0} 個不需要的{1}。 |
 | Check that your programs still update and uninstall as normal, then delete {0}. | 請確認您的程式仍能照常更新和解除安裝，然後刪除 {0}。 |
+| You can delete the spare copy of an installer file that InstallerClean left in your backup folder: {0}. The file itself was not moved and is still in {InstallerFolder}. Windows would not let InstallerClean delete the copy. | You can delete the spare copy of an installer file that InstallerClean left in your backup folder: {0}. The file itself was not moved and is still in {InstallerFolder}. Windows would not let InstallerClean delete the copy. |
+| You can delete the spare copies of installer files that InstallerClean left in your backup folder: {0}. The files themselves were not moved and are still in {InstallerFolder}. Windows would not let InstallerClean delete the copies. | You can delete the spare copies of installer files that InstallerClean left in your backup folder: {0}. The files themselves were not moved and are still in {InstallerFolder}. Windows would not let InstallerClean delete the copies. |
 | InstallerClean is free. If it helped, a tip is much appreciated: {0} | InstallerClean 是免費的。如果它幫上了忙，歡迎打賞，非常感謝：{0} |
 | Update now? It's strongly recommended to use the latest version. [{0}/{1}] | 立即更新？強烈建議使用最新版本。[{0}/{1}] |
 | Y | Y |

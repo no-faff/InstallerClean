@@ -166,6 +166,13 @@ public class CompletionScreenResetTests
                 ? Array.Empty<FileOperationError>()
                 : new FileOperationError[] { new FileInUse(@"C:\Windows\Installer\a.msi") };
 
+        // No spare copy on one vector and one on the other, so the Move screens are painted both
+        // with and without the line naming a copy Windows would not let the app delete.
+        if (type == typeof(IReadOnlyList<string>))
+            return run == Run.DidWork
+                ? Array.Empty<string>()
+                : new[] { @"D:\InstallerClean backup\a.msi" };
+
         if (type == typeof(ReverifyResult))
             return run == Run.DidWork
                 ? new ReverifyResult([], [])
