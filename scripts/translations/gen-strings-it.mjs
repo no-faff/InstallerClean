@@ -293,7 +293,7 @@ const MAP = {
   'Error.WriteDestination': `Impossibile scrivere in {0}.\nDettagli in {1}.`,
   'Error.WriteDestination.NoLog': `Impossibile scrivere in {0}. Non è stato possibile scrivere il file crash.log.`,
   'Error.MissingSourceFile': `Il file non esiste più.`,
-  'Error.SourceIsReparsePoint.Singular': `This is a link to somewhere else, not a real file, so it was left alone.`,
+  'Error.SourceIsReparsePoint.Singular': `This file is stored in a special way that InstallerClean does not touch, so it was left alone.`,
   // Singular = the sentence for ONE file, which the CLI prints after "filename: ";
   // plural = the heading the completion overlay puts over a list of filenames.
   'Error.AccessDenied.Singular': `Windows refused InstallerClean access, so this file was left in place.`,
@@ -616,7 +616,7 @@ const MAP = {
   'Cli.ScanPutBackNoTurn': `Un'altra esecuzione di InstallerClean stava ancora rimettendo i file in {InstallerFolder}, quindi questa scansione è proseguita senza attendere che finisse.`,
   'Error.FileKeptChanging.Singular': `This file kept changing while InstallerClean was working on it, so it was left in place. Try again later.`,
   'Error.FileKeptChanging.Plural': `These files kept changing while InstallerClean was working on them, so they were left in place. Try again later.`,
-  'Error.SourceIsReparsePoint.Plural': `These are links to somewhere else, not real files, so they were left alone.`,
+  'Error.SourceIsReparsePoint.Plural': `These files are stored in a special way that InstallerClean does not touch, so they were left alone.`,
   'Error.CandidateOutsideCache.Plural': `These files are not directly inside the Windows Installer folder, so they were left alone.`,
 };
 

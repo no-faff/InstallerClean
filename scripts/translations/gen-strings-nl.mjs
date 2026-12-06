@@ -348,7 +348,7 @@ const MAP = {
   'Error.WriteDestination': `Kan niet schrijven naar {0}.\nDetails in {1}.`,
   'Error.WriteDestination.NoLog': `Kan niet schrijven naar {0}. Het crashlog kon niet worden weggeschreven.`,
   'Error.MissingSourceFile': `Bestand bestaat niet meer.`,
-  'Error.SourceIsReparsePoint.Singular': `This is a link to somewhere else, not a real file, so it was left alone.`,
+  'Error.SourceIsReparsePoint.Singular': `This file is stored in a special way that InstallerClean does not touch, so it was left alone.`,
   'Error.CandidateOutsideCache.Singular': `This file is not directly inside the Windows Installer folder, so it was left alone.`,
   'Error.AccessDenied.Singular': `Windows refused InstallerClean access, so this file was left in place.`,
   'Error.AccessDenied.Plural': `Windows refused InstallerClean access, so these files were left in place.`,
@@ -670,7 +670,7 @@ const MAP = {
   'Cli.ScanPutBackNoTurn': `Een andere uitvoering van InstallerClean was nog bestanden aan het terugzetten in {InstallerFolder}, dus deze scan is doorgegaan zonder te wachten tot die klaar was.`,
   'Error.FileKeptChanging.Singular': `This file kept changing while InstallerClean was working on it, so it was left in place. Try again later.`,
   'Error.FileKeptChanging.Plural': `These files kept changing while InstallerClean was working on them, so they were left in place. Try again later.`,
-  'Error.SourceIsReparsePoint.Plural': `These are links to somewhere else, not real files, so they were left alone.`,
+  'Error.SourceIsReparsePoint.Plural': `These files are stored in a special way that InstallerClean does not touch, so they were left alone.`,
   'Error.CandidateOutsideCache.Plural': `These files are not directly inside the Windows Installer folder, so they were left alone.`,
 };
 

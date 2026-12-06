@@ -303,8 +303,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Cannot write to {0}.<br>Details in {1}. | {0} konumuna yazılamıyor.<br>Ayrıntılar {1} içinde. |
 | Cannot write to {0}. The crash log could not be written. | {0} konumuna yazılamıyor. Çökme günlüğü yazılamadı. |
 | File no longer exists. | Dosya artık yok. |
-| This is a link to somewhere else, not a real file, so it was left alone. | This is a link to somewhere else, not a real file, so it was left alone. |
-| These are links to somewhere else, not real files, so they were left alone. | These are links to somewhere else, not real files, so they were left alone. |
+| This file is stored in a special way that InstallerClean does not touch, so it was left alone. | This file is stored in a special way that InstallerClean does not touch, so it was left alone. |
+| These files are stored in a special way that InstallerClean does not touch, so they were left alone. | These files are stored in a special way that InstallerClean does not touch, so they were left alone. |
 | This file is not directly inside the Windows Installer folder, so it was left alone. | This file is not directly inside the Windows Installer folder, so it was left alone. |
 | These files are not directly inside the Windows Installer folder, so they were left alone. | These files are not directly inside the Windows Installer folder, so they were left alone. |
 | Windows refused InstallerClean access, so this file was left in place. | Windows refused InstallerClean access, so this file was left in place. |

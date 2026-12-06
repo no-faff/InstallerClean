@@ -1446,8 +1446,8 @@ InstallerClean은 이미 관리자 권한으로 실행 중이었으므로 그런
 자세한 내용은 {1}에 있습니다.</value></data>
   <data name="Error.WriteDestination.NoLog" xml:space="preserve"><value>{0}에 쓸 수 없습니다. 크래시 로그를 기록할 수 없었습니다.</value></data>
   <data name="Error.MissingSourceFile" xml:space="preserve"><value>파일이 더 이상 존재하지 않습니다.</value></data>
-  <data name="Error.SourceIsReparsePoint.Singular" xml:space="preserve"><value>This is a link to somewhere else, not a real file, so it was left alone.</value></data>
-  <data name="Error.SourceIsReparsePoint.Plural" xml:space="preserve"><value>These are links to somewhere else, not real files, so they were left alone.</value></data>
+  <data name="Error.SourceIsReparsePoint.Singular" xml:space="preserve"><value>This file is stored in a special way that InstallerClean does not touch, so it was left alone.</value></data>
+  <data name="Error.SourceIsReparsePoint.Plural" xml:space="preserve"><value>These files are stored in a special way that InstallerClean does not touch, so they were left alone.</value></data>
   <!-- Category-only, no path (elevated path-leak rule). Shown for a candidate
        that does not resolve inside C:\Windows\Installer, refused at the Move /
        Delete service boundary. Should never reach a user in practice. -->

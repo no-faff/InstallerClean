@@ -1446,8 +1446,8 @@ InstallerClean はすでに管理者として実行されていたため、同�
 詳細は{1}をご覧ください。</value></data>
   <data name="Error.WriteDestination.NoLog" xml:space="preserve"><value>{0} に書き込めません。クラッシュログを書き込めませんでした。</value></data>
   <data name="Error.MissingSourceFile" xml:space="preserve"><value>ファイルはもう存在しません。</value></data>
-  <data name="Error.SourceIsReparsePoint.Singular" xml:space="preserve"><value>This is a link to somewhere else, not a real file, so it was left alone.</value></data>
-  <data name="Error.SourceIsReparsePoint.Plural" xml:space="preserve"><value>These are links to somewhere else, not real files, so they were left alone.</value></data>
+  <data name="Error.SourceIsReparsePoint.Singular" xml:space="preserve"><value>This file is stored in a special way that InstallerClean does not touch, so it was left alone.</value></data>
+  <data name="Error.SourceIsReparsePoint.Plural" xml:space="preserve"><value>These files are stored in a special way that InstallerClean does not touch, so they were left alone.</value></data>
   <!-- Category-only, no path (elevated path-leak rule). Shown for a candidate
        that does not resolve inside C:\Windows\Installer, refused at the Move /
        Delete service boundary. Should never reach a user in practice. -->

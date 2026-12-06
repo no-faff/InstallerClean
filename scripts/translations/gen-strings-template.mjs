@@ -414,7 +414,7 @@ const MAP = {
   'Error.WriteDestination': `Cannot write to {0}.\nDetails in {1}.`,
   'Error.WriteDestination.NoLog': `Cannot write to {0}. The crash log could not be written.`,
   'Error.MissingSourceFile': `File no longer exists.`,
-  'Error.SourceIsReparsePoint.Singular': `This is a link to somewhere else, not a real file, so it was left alone.`,
+  'Error.SourceIsReparsePoint.Singular': `This file is stored in a special way that InstallerClean does not touch, so it was left alone.`,
   'Error.CandidateOutsideCache.Singular': `This file is not directly inside the Windows Installer folder, so it was left alone.`,
 
   // Singular = the sentence for ONE file, which the CLI prints after "filename: ";
@@ -754,7 +754,7 @@ const MAP = {
   'Cli.ScanPutBackNoTurn': `Another InstallerClean run was still putting files back into {InstallerFolder}, so this scan went ahead without waiting for it to finish.`,
   'Error.FileKeptChanging.Singular': `This file kept changing while InstallerClean was working on it, so it was left in place. Try again later.`,
   'Error.FileKeptChanging.Plural': `These files kept changing while InstallerClean was working on them, so they were left in place. Try again later.`,
-  'Error.SourceIsReparsePoint.Plural': `These are links to somewhere else, not real files, so they were left alone.`,
+  'Error.SourceIsReparsePoint.Plural': `These files are stored in a special way that InstallerClean does not touch, so they were left alone.`,
   'Error.CandidateOutsideCache.Plural': `These files are not directly inside the Windows Installer folder, so they were left alone.`,
 };
 

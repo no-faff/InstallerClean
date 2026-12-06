@@ -280,7 +280,7 @@ const MAP = {
   'Error.WriteDestination': `無法寫入 {0}。\n詳細資料請見 {1}。`,
   'Error.WriteDestination.NoLog': `無法寫入 {0}。無法寫入當機記錄檔。`,
   'Error.MissingSourceFile': `檔案已不存在。`,
-  'Error.SourceIsReparsePoint.Singular': `This is a link to somewhere else, not a real file, so it was left alone.`,
+  'Error.SourceIsReparsePoint.Singular': `This file is stored in a special way that InstallerClean does not touch, so it was left alone.`,
   // Singular = the sentence for ONE file, which the CLI prints after "filename: ";
   // plural = the heading the completion overlay puts over a list of filenames.
   'Error.AccessDenied.Singular': `Windows refused InstallerClean access, so this file was left in place.`,
@@ -603,7 +603,7 @@ const MAP = {
   'Cli.ScanPutBackNoTurn': `另一次 InstallerClean 執行仍在把檔案放回 {InstallerFolder}，因此這次掃描沒有等它完成就繼續進行了。`,
   'Error.FileKeptChanging.Singular': `This file kept changing while InstallerClean was working on it, so it was left in place. Try again later.`,
   'Error.FileKeptChanging.Plural': `These files kept changing while InstallerClean was working on them, so they were left in place. Try again later.`,
-  'Error.SourceIsReparsePoint.Plural': `These are links to somewhere else, not real files, so they were left alone.`,
+  'Error.SourceIsReparsePoint.Plural': `These files are stored in a special way that InstallerClean does not touch, so they were left alone.`,
   'Error.CandidateOutsideCache.Plural': `These files are not directly inside the Windows Installer folder, so they were left alone.`,
 };
 
