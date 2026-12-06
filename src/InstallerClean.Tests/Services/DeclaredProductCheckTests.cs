@@ -4310,6 +4310,33 @@ public class DeclaredProductCheckTests
         Assert.Equal(0, holds.UndeclaredPackageCodes);
     }
 
+    [Fact]
+    public void A_file_kept_because_an_installation_with_no_source_list_holds_another_InstallSource_than_Windows_answers_is_counted_at_that_place()
+    {
+        // The installation records no cached package and has no source list, so its InstallSource
+        // is read through the API and from its InstallProperties key, and the two differ.
+        var f = ARegistrationWithNoSourceListInstalledFrom(SetupFolder);
+        f.Packages.Declares(Candidate, OfficeFeatures);
+        f.Msi.Installed(OfficeFeatures);
+        f.Msi.AnswersItsOwnRecord(OfficeFeatures, null, MsiInstallContext.Machine);
+        f.Msi.Registry.Holds(OfficeFeaturesInstallProperties,
+            Sz("DisplayName", "Office"), Sz(MsiInstallProperty.InstallSource, OtherFolder));
+
+        var screening = ScriptedCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry, TheOwner)
+            .Screen([Package(Candidate)], f.Listed, [], default, null, InInstallerFolder, isTheInstallerFolder: IsInstallerFolder);
+        var holds = screening.SourcesHolds;
+
+        Assert.Equal(
+            (DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductInstalledCause.SourcesRegistryDiffers),
+            (screening.Outcomes[0], screening.InstalledCauses[0]));
+        Assert.Equal((0, 0, 1), (holds.DifferAtSourceListKey, holds.DifferAtInstallPropertiesKey, holds.DifferAtInstallSource));
+        // The three places add up to the files kept because the registry differs.
+        Assert.Equal(
+            screening.InstalledCauses.Count(c => c == DeclaredProductInstalledCause.SourcesRegistryDiffers),
+            holds.DifferAtSourceListKey + holds.DifferAtInstallPropertiesKey + holds.DifferAtInstallSource);
+        Assert.Equal(1, holds.UnsettledPrograms);
+    }
+
     [Theory]
     [InlineData("0")]
     [InlineData("1")]
