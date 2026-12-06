@@ -88,8 +88,10 @@ public static class CoreComposition
         // the scan's own steps on every file no record names, which is why it
         // takes the scan's readers.
         services.AddSingleton<IRemovableReverifier, RemovableReverifier>();
-        // Makes that check stand: a watch on the records armed before it, the signals
-        // read at both its ends, and the wait for a busy Windows Installer.
+        // Each file's stamp, read by that check before it reads anything else of the file.
+        services.AddSingleton<IFileStampReader, FileStampReader>();
+        // Makes that check stand: a watch on the records armed before it, each file's stamp,
+        // the signals read at both its ends, and the wait for a busy Windows Installer.
         services.AddSingleton<IBatchCheck, BatchCheck>();
 
         // File-mutating services.

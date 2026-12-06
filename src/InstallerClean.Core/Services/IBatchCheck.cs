@@ -91,12 +91,24 @@ public sealed class StandingCheck : IDisposable
 {
     private int _disposed;
 
-    internal StandingCheck(ReverifyResult result, IRecordsWatch watch, TimeSpan? waitBound)
+    internal StandingCheck(
+        ReverifyResult result, IRecordsWatch watch, TimeSpan? waitBound,
+        IReadOnlyDictionary<string, FileStamp>? baseline = null)
     {
         Result = result;
         Watch = watch;
         WaitBound = waitBound;
+        Baseline = baseline ?? new Dictionary<string, FileStamp>(StringComparer.OrdinalIgnoreCase);
     }
+
+    /// <summary>
+    /// Each file's stamp as the check read it, after its watch was armed and before it read
+    /// any file's contents, by the path the check was handed. A file whose reading failed is
+    /// left out, as is every file of a check made without a reader, which only a test's is. A
+    /// batch compares the file it holds with its reading here before the file
+    /// leaves its place (<see cref="BatchRun.CompareAtTake"/>).
+    /// </summary>
+    public IReadOnlyDictionary<string, FileStamp> Baseline { get; }
 
     /// <summary>
     /// The full check's own result: what it confirmed, what it dropped and under which
@@ -240,6 +252,11 @@ public enum BatchCheckStage
 /// that ended on its outset read, having made no read of whether Windows Installer is busy,
 /// counts nothing.
 /// </param>
+/// <param name="BaselineReadsFailed">
+/// Readings that failed in the checks that stood (<see cref="StandingCheck.Baseline"/>), one for
+/// each file in each such check, so a file whose reading fails in two checks counts twice. Such a
+/// file is taken under that check's watch and looks, as every file is.
+/// </param>
 public readonly record struct BatchCheckCounts(
     int ChecksMade = 0,
     int ChecksThatDidNotStand = 0,
@@ -249,7 +266,8 @@ public readonly record struct BatchCheckCounts(
     int WaitsForInProgressKey = 0,
     int WaitsForInProgressFile = 0,
     int WaitsForService = 0,
-    int CallsNeverBusy = 0)
+    int CallsNeverBusy = 0,
+    int BaselineReadsFailed = 0)
 {
     /// <summary>The two added, for a batch that made more than one call.</summary>
     public static BatchCheckCounts operator +(BatchCheckCounts a, BatchCheckCounts b) =>
@@ -261,7 +279,8 @@ public readonly record struct BatchCheckCounts(
             a.WaitsForInProgressKey + b.WaitsForInProgressKey,
             a.WaitsForInProgressFile + b.WaitsForInProgressFile,
             a.WaitsForService + b.WaitsForService,
-            a.CallsNeverBusy + b.CallsNeverBusy);
+            a.CallsNeverBusy + b.CallsNeverBusy,
+            a.BaselineReadsFailed + b.BaselineReadsFailed);
 
     /// <summary>
     /// These counts with one more wait counted against <paramref name="reason"/>. A reason

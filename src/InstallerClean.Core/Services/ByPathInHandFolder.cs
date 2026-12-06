@@ -196,17 +196,19 @@ internal sealed class ByPathInHandFolder(IFileSystem fileSystem) : IInHandFolder
 
     /// <summary>
     /// A stamp from what a path gives: the length and the last-write time. A substitute
-    /// keeps no file IDs, so every file's identity here is the same empty one.
+    /// keeps no file IDs and no change times, so every file's identity here is the same
+    /// empty one and every change time nought.
     /// </summary>
 #pragma warning disable RS0030
     private static FileStamp StampOf(IFileSystem fs, string path, long length) =>
-        new(default, length, fs.File.GetLastWriteTimeUtc(path).ToFileTimeUtc());
+        new(default, length, fs.File.GetLastWriteTimeUtc(path).ToFileTimeUtc(), 0);
 #pragma warning restore RS0030
 
     private sealed class CopySource(Stream content, FileStamp stamp, FileAttributes attributes) : ICopySource
     {
         public Stream Content { get; } = content;
         public FileStamp Stamp { get; } = stamp;
+        public bool StampRead => true;
         public FileAttributes Attributes { get; } = attributes;
 
         public void Dispose() => Content.Dispose();

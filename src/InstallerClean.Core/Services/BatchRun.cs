@@ -25,6 +25,26 @@ internal enum LookResult
     NotClean,
 }
 
+/// <summary>What the comparison of a held file with the standing check's reading of it found (<see cref="BatchRun.CompareAtTake"/>).</summary>
+internal enum TakeComparison
+{
+    /// <summary>The file is as the check read it, or there is no reading to compare it with.</summary>
+    Same,
+
+    /// <summary>
+    /// The file has changed since the check read it, or could not be read at the hold for
+    /// the first time in the batch. The caller lets the file go, still in its place, and
+    /// settles.
+    /// </summary>
+    Differs,
+
+    /// <summary>
+    /// The file could not be read at the hold for the second time in the batch. The caller
+    /// lets it go, still in its place, and then files it (<see cref="BatchRun.RefuseUnreadAtTake"/>).
+    /// </summary>
+    Refused,
+}
+
 /// <summary>
 /// One run of a Move or a Delete over one batch: what both services keep while they work
 /// through the files, and the steps both make the same way. A service makes one for each
@@ -41,6 +61,11 @@ internal enum LookResult
 /// waits for Windows Installer first), the files that check drops leave the batch as
 /// held back, and the run goes on under the new check's watch. A file in hand is put back
 /// before a settle begins, since a full check reads each file in its place.
+///
+/// THE COMPARISON AT THE TAKE is made on the file as it is held, before it leaves its
+/// place: its stamp, read through the held handle, against the standing check's reading of
+/// it (<see cref="CompareAtTake"/>). A file that has changed since the check read it is let
+/// go and the batch settles, so the check is made again on the file as it now is.
 /// </summary>
 internal sealed class BatchRun : IDisposable
 {
@@ -71,6 +96,13 @@ internal sealed class BatchRun : IDisposable
     // one and found one. A settle is counted under it.
     private RecordsWatchReading _lookWatch;
     private PendingRebootReason? _lookSignal;
+
+    // Whether the next settle is for a file that differed from the check's reading of it, or
+    // could not be read, at the take; a look clears it.
+    private bool _settleForTake;
+
+    // The files whose stamp could not be read at the take once already in this batch.
+    private readonly HashSet<string> _unreadAtTake = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// The least time between a file being refused as in use and its second try. In a
@@ -460,6 +492,7 @@ internal sealed class BatchRun : IDisposable
         try
         {
             _lookSignal = null;
+            _settleForTake = false;
             _lookWatch = _check.Watch.Read();
             if (_lookWatch != RecordsWatchReading.Unchanged) return LookResult.NotClean;
             var busy = _signals.CheckBusy();
@@ -545,13 +578,91 @@ internal sealed class BatchRun : IDisposable
     }
 
     /// <summary>
-    /// Counts a settle under what the look before it read, and answers whether that was the
-    /// watch reading changed. A look returns on the watch without the busy read, and the
-    /// busy read names the first signal it finds, so each settle counts under one cause.
+    /// Compares <paramref name="held"/>, held at <paramref name="path"/>, with the standing
+    /// check's reading of it (<see cref="StandingCheck.Baseline"/>), before the file leaves its
+    /// place. <paramref name="atTake"/> is its stamp, read through the held handle where there is
+    /// something to compare it with, and otherwise the default.
+    ///
+    /// A file the check did not read is taken under the watch and the looks, as every file is
+    /// (<see cref="BatchCheckCounts.BaselineReadsFailed"/>). Where <paramref name="readNeeded"/>
+    /// is true, because the caller compares the stamp with something else too, a failed read
+    /// is dealt with as below whether or not the check read the file.
+    ///
+    /// A FAILED READ AT THE TAKE IS A DIFFERENCE, the first time in the batch for that file:
+    /// nothing shows the file is the one the check read. The second time, the answer is
+    /// <see cref="TakeComparison.Refused"/>: the caller lets the file go, still in its place, and
+    /// files it (<see cref="RefuseUnreadAtTake"/>), so a file that cannot be read never settles
+    /// the batch without end. Every settle reads a new reading, and the count of failed reads is
+    /// kept across settles.
+    /// </summary>
+    internal TakeComparison CompareAtTake(IHeldFile held, string path, out FileStamp atTake, bool readNeeded = false)
+    {
+        atTake = default;
+        var checkRead = _check.Baseline.TryGetValue(path, out var atCheck);
+        if (!checkRead && !readNeeded) return TakeComparison.Same;
+        return Compare(path, held.TryReadStamp(out atTake), atTake, checkRead, atCheck);
+    }
+
+    /// <summary>
+    /// Compares <paramref name="path"/>, open to be copied, with the standing check's reading
+    /// of it, from the stamp read through the handle the copy is read from
+    /// (<see cref="ICopySource.Stamp"/>), before any byte is copied. The copy is later
+    /// compared with the file by this stamp, so a stamp that did not read is dealt with as at
+    /// the hold whether or not the check read the file.
+    /// </summary>
+    internal TakeComparison CompareAtTake(ICopySource source, string path) =>
+        Compare(path, source.StampRead, source.Stamp, _check.Baseline.TryGetValue(path, out var atCheck), atCheck);
+
+    /// <summary>
+    /// Files <paramref name="path"/> as an IO failure after <see cref="TakeComparison.Refused"/>.
+    /// CALL IT ONLY ONCE THE FILE IS LET GO: the crash log's write can wait on the disk, and
+    /// nothing that can wait runs while a file is held.
+    /// </summary>
+    internal void RefuseUnreadAtTake(string path)
+    {
+        FailureLog.Record(
+            new IOException($"{_operation}: {path} could not be read twice when it was held, so it was left in its place."),
+            cause: "stamp at the take");
+        _counts = _counts with { FilesRefusedUnreadAtTake = _counts.FilesRefusedUnreadAtTake + 1 };
+        Refuse(new IOFailure(path));
+    }
+
+    private TakeComparison Compare(string path, bool read, in FileStamp atTake, bool checkRead, in FileStamp atCheck)
+    {
+        if (!read)
+        {
+            if (_unreadAtTake.Add(path))
+            {
+                _settleForTake = true;
+                return TakeComparison.Differs;
+            }
+
+            return TakeComparison.Refused;
+        }
+
+        if (checkRead && atTake != atCheck)
+        {
+            _settleForTake = true;
+            return TakeComparison.Differs;
+        }
+        return TakeComparison.Same;
+    }
+
+    /// <summary>
+    /// Counts a settle under what the look before it read, or under the comparison at the take
+    /// where that is what began it, and answers whether it was the watch reading changed. A
+    /// look returns on the watch without the busy read, and the busy read names the first
+    /// signal it finds, so each settle counts under one cause.
     /// </summary>
     private bool CountSettle()
     {
         var c = _counts with { Settles = _counts.Settles + 1 };
+        if (_settleForTake)
+        {
+            _settleForTake = false;
+            _counts = c with { SettlesForChangedSinceCheck = c.SettlesForChangedSinceCheck + 1 };
+            return false;
+        }
         _counts = _lookWatch switch
         {
             RecordsWatchReading.Changed => c with { SettlesForRecordsChanged = c.SettlesForRecordsChanged + 1 },

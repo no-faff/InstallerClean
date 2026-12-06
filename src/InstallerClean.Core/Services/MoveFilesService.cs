@@ -554,7 +554,15 @@ public sealed class MoveFilesService : IMoveFilesService
                                 continue;
                             }
 
-                            if (!MakeCopy(sourcePath, fileName, lastTry, copy)) return FileOutcome.NotActed;
+                            switch (MakeCopy(sourcePath, fileName, lastTry, copy))
+                            {
+                                case CopyMade.Refused:
+                                    return FileOutcome.NotActed;
+                                case CopyMade.Differs:
+                                    if (!await run.SettleAsync(LookResult.NotClean).ConfigureAwait(false))
+                                        return FileOutcome.BatchEnded;
+                                    continue;
+                            }
                         }
                     }
 
@@ -571,21 +579,37 @@ public sealed class MoveFilesService : IMoveFilesService
                     held = run.Hold(hand, sourcePath, lastTry);
                     if (held is null) return FileOutcome.NotActed;
 
+                    // The comparison with the check's reading, through the held handle and
+                    // before the take below, whose rename moves the file's change time. By
+                    // copy, the stamp is read whether or not the check read the file, for
+                    // the comparison with the copy after it, and a file that is let go
+                    // takes its copy with it.
+                    var compared = run.CompareAtTake(held, sourcePath, out var now, readNeeded: byCopy);
+                    if (compared != TakeComparison.Same)
+                    {
+                        held.Dispose();
+                        held = null;
+                        if (byCopy) Discard(copy, fileName);
+                        if (compared == TakeComparison.Refused)
+                        {
+                            run.RefuseUnreadAtTake(sourcePath);
+                            return FileOutcome.NotActed;
+                        }
+                        if (!await run.SettleAsync(LookResult.NotClean).ConfigureAwait(false))
+                            return FileOutcome.BatchEnded;
+                        continue;
+                    }
+
                     if (byCopy)
                     {
                         // The copy was read through one open and the file is taken through
-                        // another. Only a file whose identity, length and last-write time
-                        // are those the copy was made from is the file the copy is of.
-                        if (!held.TryReadStamp(out var now))
-                        {
-                            held.Dispose();
-                            held = null;
-                            run.FailureLog.Record(new IOException(
-                                $"Move: {sourcePath} could not be read again after its copy was made, so the copy was not shown to be of it."));
-                            run.Refuse(new IOFailure(sourcePath));
-                            return FileOutcome.NotActed;
-                        }
-                        if (now != copy.Stamp)
+                        // another. Only a file whose identity, length and last-write time are
+                        // those the copy was made from is the file the copy is of. The change
+                        // time is left out here: a put-back's rename moves it, and a copy kept
+                        // across that settle is still of the same bytes. Any other change
+                        // since the copy was made shows in the comparison with the check's
+                        // reading above, which the settle read again after the put-back.
+                        if (now with { ChangeTime = 0 } != copy.Stamp with { ChangeTime = 0 })
                         {
                             held.Dispose();
                             held = null;
@@ -669,24 +693,37 @@ public sealed class MoveFilesService : IMoveFilesService
 
         /// <summary>
         /// Copies <paramref name="sourcePath"/> into the destination and finishes the
-        /// copy under its real name. False where no finished copy was made, with the file
-        /// filed, or remembered as in use, and nothing of the copy left in the
-        /// destination. The original is read through a handle that shares reading, which
-        /// Windows Installer's own opens of a cached file succeed beside, and is not
-        /// otherwise touched.
+        /// copy under its real name. Where no finished copy was made, nothing of the copy is
+        /// left in the destination, and the file is filed, or remembered as in use
+        /// (<see cref="CopyMade.Refused"/>), or has changed since the standing check read it
+        /// (<see cref="CopyMade.Differs"/>), which is found from the stamp read at the open,
+        /// before any byte is copied. The original is read through a handle that shares
+        /// reading, which Windows Installer's own opens of a cached file succeed beside, and
+        /// is not otherwise touched.
         /// </summary>
-        private bool MakeCopy(string sourcePath, string fileName, bool lastTry, Copy copy)
+        private CopyMade MakeCopy(string sourcePath, string fileName, bool lastTry, Copy copy)
         {
+            using var source = run.OpenToCopy(hand, sourcePath, lastTry);
+            if (source is null) return CopyMade.Refused;
+            switch (run.CompareAtTake(source, sourcePath))
+            {
+                case TakeComparison.Differs:
+                    return CopyMade.Differs;
+                case TakeComparison.Refused:
+                    source.Dispose();
+                    run.RefuseUnreadAtTake(sourcePath);
+                    return CopyMade.Refused;
+            }
+
+            // A copy is begun only from here, so a file let go above counts no attempt.
             copy.Attempts++;
             if (copy.Attempts > 1) run.CountCopyMadeAgain();
-            using var source = run.OpenToCopy(hand, sourcePath, lastTry);
-            if (source is null) return false;
 
             var target = service._destinationGuard.CreateCopy(destination, out var createError);
             if (target is null)
             {
                 run.RefuseForDestination(sourcePath, createError, "the creation of the copy");
-                return false;
+                return CopyMade.Refused;
             }
 
             // Disposing of a target that did not finish removes its temporary file.
@@ -708,7 +745,7 @@ public sealed class MoveFilesService : IMoveFilesService
                 {
                     run.FailureLog.Record(ex);
                     run.Refuse(Categorise(ex, sourcePath));
-                    return false;
+                    return CopyMade.Refused;
                 }
 
                 // The read handle is closed before the copy takes its real name.
@@ -721,18 +758,18 @@ public sealed class MoveFilesService : IMoveFilesService
                     case CopyFinish.Finished:
                         copy.Made = true;
                         copy.Stamp = stamp;
-                        return true;
+                        return CopyMade.Made;
                     case CopyFinish.NameTaken:
                         run.Refuse(new DestinationCollision(sourcePath, fileName));
-                        return false;
+                        return CopyMade.Refused;
                     case CopyFinish.LengthDiffers:
                         run.FailureLog.Record(new IOException(
                             $"Move: the copy of {sourcePath} was not the length of the file, so it was removed."));
                         run.Refuse(new IOFailure(sourcePath));
-                        return false;
+                        return CopyMade.Refused;
                     default:
                         run.RefuseForDestination(sourcePath, finishError, "the finish of the copy");
-                        return false;
+                        return CopyMade.Refused;
                 }
             }
         }
@@ -752,6 +789,19 @@ public sealed class MoveFilesService : IMoveFilesService
                     + "where it was, so that file now exists in both places.",
                     new Win32Exception(failureCode)));
         }
+    }
+
+    /// <summary>What <c>MakeCopy</c> came to.</summary>
+    private enum CopyMade
+    {
+        /// <summary>A finished copy stands under the file's name in the destination.</summary>
+        Made,
+
+        /// <summary>No copy was made, and the file has been filed or remembered as in use.</summary>
+        Refused,
+
+        /// <summary>No copy was made: the file has changed since the standing check read it.</summary>
+        Differs,
     }
 
     /// <summary>The copy of one file, across the tries a settle makes at that file.</summary>

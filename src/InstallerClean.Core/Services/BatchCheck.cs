@@ -14,7 +14,8 @@ namespace InstallerClean.Services;
 /// 1. Read whether Windows Installer is busy (<see cref="IPendingRebootService.CheckBusy"/>).
 ///    Blocked by a reason waiting does not change: end. Busy: wait half a second and read
 ///    again, up to the caller's bound.
-/// 2. Arm a watch on Windows Installer's records, then run the full check
+/// 2. Arm a watch on Windows Installer's records, read each file's stamp
+///    (<see cref="StandingCheck.Baseline"/>), then run the full check
 ///    (<see cref="IRemovableReverifier.ReverifyAsync"/>), which reads the signals just
 ///    after its own clock.
 /// 3. Read the signals again (<see cref="IPendingRebootService.Check"/>), then read the
@@ -27,6 +28,12 @@ namespace InstallerClean.Services;
 /// record written between the two shows on the watch, so a check that stands read every
 /// record as it still is. Arming it later, or reading it before the second signals read,
 /// leaves a stretch of the check the watch does not answer for.
+///
+/// EACH FILE'S STAMP IS READ AFTER THE WATCH IS ARMED AND BEFORE THE FULL CHECK READS
+/// ANYTHING OF THE FILE. A batch compares it with the file as it holds it, before the file
+/// leaves its place, so a change made to the file at any time after the reading shows
+/// there, whatever made it. A reading taken after the full check would make a change made
+/// during the check part of the reading, and that change would then pass.
 ///
 /// A CHECK THE SIGNALS BLOCK ENDS ON ITS OWN READ where the reason is one waiting does not
 /// change, and never by going back to step 1 for it. The check's reads take in the file
@@ -49,10 +56,12 @@ public sealed class BatchCheck : IBatchCheck
     private readonly IRemovableReverifier _reverifier;
     private readonly IRecordsWatchFactory _watches;
     private readonly Func<TimeSpan, CancellationToken, Task> _delay;
+    private readonly IFileStampReader? _stamps;
 
     public BatchCheck(
-        IPendingRebootService signals, IRemovableReverifier reverifier, IRecordsWatchFactory watches)
-        : this(signals, reverifier, watches, null) { }
+        IPendingRebootService signals, IRemovableReverifier reverifier, IRecordsWatchFactory watches,
+        IFileStampReader stamps)
+        : this(signals, reverifier, watches, null, stamps) { }
 
     /// <summary>Test constructor.</summary>
     /// <param name="delay">
@@ -60,14 +69,19 @@ public sealed class BatchCheck : IBatchCheck
     /// counted in turns made, so a test whose delay returns at once reaches the bound
     /// without waiting for it.
     /// </param>
+    /// <param name="stamps">
+    /// What each file's stamp is read through. Null reads none, so the check stands with an
+    /// empty <see cref="StandingCheck.Baseline"/> and counts no failed reading.
+    /// </param>
     internal BatchCheck(
         IPendingRebootService signals, IRemovableReverifier reverifier, IRecordsWatchFactory watches,
-        Func<TimeSpan, CancellationToken, Task>? delay)
+        Func<TimeSpan, CancellationToken, Task>? delay, IFileStampReader? stamps = null)
     {
         _signals = signals;
         _reverifier = reverifier;
         _watches = watches;
         _delay = delay ?? FrameworkTask.Delay;
+        _stamps = stamps;
     }
 
     public async Task<BatchCheckResult> RunAsync(
@@ -170,8 +184,12 @@ public sealed class BatchCheck : IBatchCheck
                 ReverifyResult reverify;
                 PendingRebootResult atEnd;
                 RecordsWatchReading reading;
+                Dictionary<string, FileStamp> baseline;
+                int baselineFailed;
                 try
                 {
+                    (baseline, baselineFailed) = await Task.Run(() => ReadBaseline(filePaths, cancellationToken), cancellationToken)
+                        .ConfigureAwait(false);
                     reverify = await _reverifier.ReverifyAsync(filePaths, cancellationToken, sourceWaits)
                         .ConfigureAwait(false);
                     atEnd = await Task.Run(_signals.Check, cancellationToken).ConfigureAwait(false);
@@ -213,13 +231,33 @@ public sealed class BatchCheck : IBatchCheck
                 }
 
                 handedOver = true;
-                return new BatchCheckResult(new StandingCheck(reverify, watch, waitBound), null, Final());
+                counts = counts with { BaselineReadsFailed = counts.BaselineReadsFailed + baselineFailed };
+                return new BatchCheckResult(new StandingCheck(reverify, watch, waitBound, baseline), null, Final());
             }
             finally
             {
                 if (!handedOver) watch.Dispose();
             }
         }
+    }
+
+    /// <summary>
+    /// Each file's stamp, by its path, and how many could not be read. A file whose reading
+    /// fails is left out, and is taken under the watch and the looks as every file is.
+    /// </summary>
+    private (Dictionary<string, FileStamp> Read, int Failed) ReadBaseline(
+        IReadOnlyList<string> filePaths, CancellationToken cancellationToken)
+    {
+        var read = new Dictionary<string, FileStamp>(StringComparer.OrdinalIgnoreCase);
+        if (_stamps is null) return (read, 0);
+        var failed = 0;
+        foreach (var path in filePaths)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (_stamps.TryRead(path, out var stamp)) read[path] = stamp;
+            else failed++;
+        }
+        return (read, failed);
     }
 
     private static BatchCheckCounts Timed(BatchCheckCounts counts, Stopwatch checks, Stopwatch waits) =>

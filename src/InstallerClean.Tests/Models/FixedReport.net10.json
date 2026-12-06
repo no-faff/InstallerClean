@@ -251,9 +251,12 @@
     "filesNotFinishedCount": 8917,
     "movedByCopyCount": -242,
     "copiesMadeAgainCount": 8991,
-    "endedReason": null,
-    "putBackTask": "\u2028\u2029\u00A0\u00AD\u200B\uFFFD",
-    "putBackTaskError": 9102
+    "settlesForChangedSinceCheckCount": 9028,
+    "filesRefusedUnreadAtTakeCount": 0,
+    "baselineReadsFailedCount": 9102,
+    "endedReason": "",
+    "putBackTask": null,
+    "putBackTaskError": 9213
   },
-  "reportId": "000000f7-0000-4000-8000-0000000000f7"
+  "reportId": "000000fa-0000-4000-8000-0000000000fa"
 }

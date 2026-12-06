@@ -18,6 +18,7 @@ internal sealed class ScriptedInHandFolder(IFileSystem fileSystem) : IInHandFold
     private readonly ByPathInHandFolder _inner = new(fileSystem);
     private readonly Dictionary<string, int> _inUse = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> _inUseAtTheHold = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, int> _stampUnread = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<(string Step, string Path), int> _refusals = new();
 
     /// <summary>Every step made, in order, as "step name" with the file's name: hold, copy-open, take, put-back, delete, move-into, stamp.</summary>
@@ -49,6 +50,13 @@ internal sealed class ScriptedInHandFolder(IFileSystem fileSystem) : IInHandFold
     public ScriptedInHandFolder InUseAtTheHold(string path, int times = 1)
     {
         _inUseAtTheHold[path] = times;
+        return this;
+    }
+
+    /// <summary>The next <paramref name="times"/> reads of <paramref name="path"/>'s stamp through the hold fail.</summary>
+    public ScriptedInHandFolder StampUnread(string path, int times = 1)
+    {
+        _stampUnread[path] = times;
         return this;
     }
 
@@ -140,6 +148,11 @@ internal sealed class ScriptedInHandFolder(IFileSystem fileSystem) : IInHandFold
         public bool TryReadStamp(out FileStamp stamp)
         {
             script.Record("stamp", RecordedPath);
+            if (TakeOne(script._stampUnread, RecordedPath))
+            {
+                stamp = default;
+                return false;
+            }
             return inner.TryReadStamp(out stamp);
         }
 

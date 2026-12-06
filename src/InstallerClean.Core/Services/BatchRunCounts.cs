@@ -8,8 +8,8 @@ namespace InstallerClean.Services;
 /// </summary>
 /// <param name="Settles">
 /// Looks that were not clean and after which the batch checked again (<see cref="BatchRun.SettleAsync"/>).
-/// A look reads one thing that makes it not clean at most, so the seven counts after this
-/// one sum to it.
+/// A look reads one thing that makes it not clean at most, and a settle the comparison at the
+/// take began follows a clean look, so the eight counts after this one sum to it.
 /// </param>
 /// <param name="SettlesForRecordsChanged">
 /// Of those, the ones whose look found the records' watch changed. The watch reads changed
@@ -24,6 +24,11 @@ namespace InstallerClean.Services;
 /// <param name="SettlesForOtherSignal">
 /// Those whose look found any other sign of Windows Installer, a read of a signal that was
 /// refused or did not answer among them.
+/// </param>
+/// <param name="SettlesForChangedSinceCheck">
+/// Those begun by the comparison at the take (<see cref="BatchRun.CompareAtTake"/>): a file
+/// held whose identity, length, last-write time or change time was not what the standing
+/// check read, or whose stamp could not be read when it was held.
 /// </param>
 /// <param name="SettlesForRecordsChangedNotBusy">
 /// Of <paramref name="SettlesForRecordsChanged"/>, the ones whose check call returned having
@@ -55,6 +60,10 @@ namespace InstallerClean.Services;
 /// Copies a Move began again because the file was not the one the last copy had been made
 /// from when it came to be taken. Nought for a Delete.
 /// </param>
+/// <param name="FilesRefusedUnreadAtTake">
+/// Files filed as an IO failure because their stamp could not be read when they were held,
+/// for the second time in the batch (<see cref="BatchRun.CompareAtTake"/>).
+/// </param>
 public readonly record struct BatchRunCounts(
     int Settles = 0,
     int SettlesForRecordsChanged = 0,
@@ -64,6 +73,7 @@ public readonly record struct BatchRunCounts(
     int SettlesForInProgressFile = 0,
     int SettlesForService = 0,
     int SettlesForOtherSignal = 0,
+    int SettlesForChangedSinceCheck = 0,
     int SettlesForRecordsChangedNotBusy = 0,
     int ChecksForRecordsChangedNotBusy = 0,
     long CheckMillisecondsForRecordsChangedNotBusy = 0,
@@ -72,4 +82,5 @@ public readonly record struct BatchRunCounts(
     int InUseTakenAtSecondTry = 0,
     int FilesNotFinished = 0,
     int MovedByCopy = 0,
-    int CopiesMadeAgain = 0);
+    int CopiesMadeAgain = 0,
+    int FilesRefusedUnreadAtTake = 0);

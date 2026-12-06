@@ -217,7 +217,7 @@ public class ScanMoveCompletionTests : IDisposable
         // orphans (unclaimed by the API) stay removable and nothing is dropped,
         // exercising the check before the batch end to end.
         var reverifier = new RemovableReverifier(queryService);
-        var batchCheck = new BatchCheck(rebootService, reverifier, new FakeRecordsWatchFactory());
+        var batchCheck = new BatchCheck(rebootService, reverifier, new FakeRecordsWatchFactory(), delay: null);
         var msiInfoService = Substitute.For<IMsiFileInfoService>();
         var dialogService = Substitute.For<IDialogService>();
         var confirmationService = Substitute.For<IConfirmationService>();

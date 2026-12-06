@@ -45,9 +45,10 @@ public class MoveFilesServiceStepsTests
 
     private Task<MoveResult> Move(
         string destination, IReadOnlyList<string>? files = null, CancellationToken token = default,
-        Func<string, bool>? mayAct = null, IDestinationGuard? guard = null) =>
+        Func<string, bool>? mayAct = null, IDestinationGuard? guard = null,
+        IReadOnlyDictionary<string, FileStamp>? reading = null) =>
         new MoveFilesService(_fs, _signals, _checks, _hand, guard, installerFolderOverride: null).MoveFilesAsync(
-            StandingChecks.Of(files ?? [A, B, C], _watch), destination,
+            StandingChecks.Of(files ?? [A, B, C], _watch, baseline: reading), destination,
             new SyncProgress<OperationProgress>(_reports.Add), cancellationToken: token, mayAct: mayAct);
 
     /// <summary>Makes the batch's first watch read as changed at one read of it, counted from one.</summary>
@@ -370,6 +371,72 @@ public class MoveFilesServiceStepsTests
         Assert.DoesNotContain("take a.msi", _hand.Steps.Take(3));
         Assert.Equal("a longer payload, written after the copy", _fs.File.ReadAllText(At(OtherDrive, "a.msi")));
         Assert.False(_fs.File.Exists(A));
+    }
+
+    // The comparison at the take.
+
+    private Dictionary<string, FileStamp> ReadingWithALongerA(params string[] files)
+    {
+        var reading = new Dictionary<string, FileStamp>(StandingChecks.ReadingOf(_fs, files), StringComparer.OrdinalIgnoreCase);
+        reading[A] = reading[A] with { Length = reading[A].Length + 1 };
+        return reading;
+    }
+
+    [Fact]
+    public async Task By_rename_a_file_held_that_is_not_as_the_check_read_it_is_let_go_in_its_place_and_the_batch_checks_again()
+    {
+        _checks.Reading = files => StandingChecks.ReadingOf(_fs, files);
+
+        var result = await Move(SameDrive, [A], reading: ReadingWithALongerA(A));
+
+        Assert.Equal(1, result.MovedCount);
+        Assert.Equal(["hold a.msi", "stamp a.msi", "hold a.msi", "stamp a.msi", "take a.msi", "move-into a.msi"], _hand.Steps);
+        Assert.Equal(new BatchRunCounts(Settles: 1, SettlesForChangedSinceCheck: 1), result.Counts);
+    }
+
+    [Fact]
+    public async Task By_copy_a_file_that_is_not_as_the_check_read_it_when_opened_is_not_copied_and_the_batch_checks_again()
+    {
+        _checks.Reading = files => StandingChecks.ReadingOf(_fs, files);
+
+        var result = await Move(OtherDrive, [A], reading: ReadingWithALongerA(A));
+
+        Assert.Equal(1, result.MovedCount);
+        Assert.Equal(["copy-open a.msi", "copy-open a.msi", "hold a.msi", "stamp a.msi", "take a.msi"], _hand.Steps.Take(5));
+        Assert.Equal(1, result.Counts.SettlesForChangedSinceCheck);
+        Assert.Equal([A], Assert.Single(_checks.Calls));
+    }
+
+    [Fact]
+    public async Task By_copy_a_file_whose_stamp_does_not_read_at_the_hold_has_its_copy_removed_and_settles_then_is_filed_with_no_copy_left()
+    {
+        _checks.Reading = files => StandingChecks.ReadingOf(_fs, files);
+        _hand.StampUnread(A, times: 2);
+
+        var result = await Move(OtherDrive, [A], reading: StandingChecks.ReadingOf(_fs, [A]));
+
+        Assert.IsType<IOFailure>(Assert.Single(result.Errors));
+        Assert.Equal(0, result.MovedCount);
+        Assert.DoesNotContain("take a.msi", _hand.Steps);
+        Assert.True(_fs.File.Exists(A));
+        Assert.False(_fs.File.Exists(At(OtherDrive, "a.msi")));
+        Assert.Equal(
+            new BatchRunCounts(Settles: 1, SettlesForChangedSinceCheck: 1, FilesRefusedUnreadAtTake: 1),
+            result.Counts with { MovedByCopy = 0, CopiesMadeAgain = 0 });
+    }
+
+    [Fact]
+    public async Task By_copy_a_file_the_check_did_not_read_whose_stamp_does_not_read_at_the_hold_is_dealt_with_the_same()
+    {
+        _checks.Reading = files => StandingChecks.ReadingOf(_fs, files);
+        _hand.StampUnread(A, times: 2);
+
+        var result = await Move(OtherDrive, [A]);
+
+        Assert.IsType<IOFailure>(Assert.Single(result.Errors));
+        Assert.True(_fs.File.Exists(A));
+        Assert.False(_fs.File.Exists(At(OtherDrive, "a.msi")));
+        Assert.Equal(1, result.Counts.FilesRefusedUnreadAtTake);
     }
 
     [Fact]

@@ -74,6 +74,9 @@ public class ResultLogEntryTests
         FilesNotFinishedCount: 0,
         MovedByCopyCount: 0,
         CopiesMadeAgainCount: 0,
+        SettlesForChangedSinceCheckCount: 0,
+        FilesRefusedUnreadAtTakeCount: 0,
+        BaselineReadsFailedCount: 0,
         EndedReason: OperationEndedReasons.None,
         PutBackTask: PutBackTaskLabels.None,
         PutBackTaskError: null);
@@ -574,7 +577,9 @@ public class ResultLogEntryTests
                 "settlesForRecordsChangedNotBusyCount", "fullChecksForRecordsChangedNotBusyCount",
                 "fullChecksForRecordsChangedNotBusyMs",
                 "putBackCount", "inUseAtTakeCount", "inUseTakenAtSecondTryCount", "filesNotFinishedCount",
-                "movedByCopyCount", "copiesMadeAgainCount", "endedReason",
+                "movedByCopyCount", "copiesMadeAgainCount",
+                "settlesForChangedSinceCheckCount", "filesRefusedUnreadAtTakeCount", "baselineReadsFailedCount",
+                "endedReason",
                 "putBackTask", "putBackTaskError",
             ],
             root.GetProperty("operation").EnumerateObject().Select(p => p.Name));
@@ -1840,14 +1845,15 @@ public class ResultLogEntryTests
     public void The_operation_block_adds_the_first_checks_counts_to_the_later_ones_and_carries_the_batchs_own()
     {
         var first = new BatchCheckCounts(ChecksMade: 2, ChecksThatDidNotStand: 1, CheckMilliseconds: 100,
-            WaitMilliseconds: 1000, WaitsForMutex: 1, WaitsForService: 2);
+            WaitMilliseconds: 1000, WaitsForMutex: 1, WaitsForService: 2, BaselineReadsFailed: 1);
         var later = new BatchCheckCounts(ChecksMade: 3, ChecksThatDidNotStand: 2, CheckMilliseconds: 50,
-            WaitMilliseconds: 500, WaitsForInProgressKey: 4, WaitsForInProgressFile: 5);
-        var run = new BatchRunCounts(Settles: 9, SettlesForRecordsChanged: 2, SettlesForWatchUnestablished: 1,
+            WaitMilliseconds: 500, WaitsForInProgressKey: 4, WaitsForInProgressFile: 5, BaselineReadsFailed: 2);
+        var run = new BatchRunCounts(Settles: 11, SettlesForRecordsChanged: 2, SettlesForWatchUnestablished: 1,
             SettlesForMutex: 1, SettlesForInProgressKey: 1, SettlesForInProgressFile: 1, SettlesForService: 2,
-            SettlesForOtherSignal: 1, SettlesForRecordsChangedNotBusy: 1, ChecksForRecordsChangedNotBusy: 2,
-            CheckMillisecondsForRecordsChangedNotBusy: 30, PutBacks: 3, InUseAtTake: 4, InUseTakenAtSecondTry: 2,
-            FilesNotFinished: 0, MovedByCopy: 6, CopiesMadeAgain: 1);
+            SettlesForOtherSignal: 1, SettlesForChangedSinceCheck: 2, SettlesForRecordsChangedNotBusy: 1,
+            ChecksForRecordsChangedNotBusy: 2, CheckMillisecondsForRecordsChangedNotBusy: 30, PutBacks: 3,
+            InUseAtTake: 4, InUseTakenAtSecondTry: 2, FilesNotFinished: 0, MovedByCopy: 6, CopiesMadeAgain: 1,
+            FilesRefusedUnreadAtTake: 1);
         var result = new MoveResult(6, Array.Empty<FileOperationError>(), HeldBack: [@"C:\Windows\Installer\h.msi"],
             CheckCounts: later, Counts: run);
 
@@ -1861,7 +1867,9 @@ public class ResultLogEntryTests
             op.LaterFullCheckCount, op.InstallerWaitMs));
         Assert.Equal((1, 4, 5, 2), (op.WaitsForMutexCount, op.WaitsForInProgressKeyCount,
             op.WaitsForInProgressFileCount, op.WaitsForServiceCount));
-        Assert.Equal((9, 2, 1, 1, 1, 1, 2, 1), (op.SettleCount, op.SettlesForRecordsChangedCount,
+        Assert.Equal((2, 1, 3), (op.SettlesForChangedSinceCheckCount, op.FilesRefusedUnreadAtTakeCount,
+            op.BaselineReadsFailedCount));
+        Assert.Equal((11, 2, 1, 1, 1, 1, 2, 1), (op.SettleCount, op.SettlesForRecordsChangedCount,
             op.SettlesForWatchUnestablishedCount, op.SettlesForMutexCount, op.SettlesForInProgressKeyCount,
             op.SettlesForInProgressFileCount, op.SettlesForServiceCount, op.SettlesForOtherSignalCount));
         Assert.Equal((1, 2, 30L), (op.SettlesForRecordsChangedNotBusyCount, op.FullChecksForRecordsChangedNotBusyCount,

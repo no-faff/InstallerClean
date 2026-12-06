@@ -393,16 +393,12 @@ internal sealed class HandleInHandFolder : IInHandFolder
                 return new CopySourceOpen(HoldOutcome.NotAPlainFile);
             }
 
-            if (!TryStamp(handle, info, out var stamp))
-            {
-                var error = Marshal.GetLastWin32Error();
-                handle.Dispose();
-                return new CopySourceOpen(HoldOutcome.Refused, WindowsError: error);
-            }
-
+            // A stamp that will not read is answered by the batch (BatchRun.CompareAtTake),
+            // which lets the file go before any byte is copied.
+            var stampRead = TryStamp(handle, info, out var stamp);
             return new CopySourceOpen(
                 HoldOutcome.Held,
-                new CopySource(new FileStream(handle, FileAccess.Read), stamp, (FileAttributes)info.dwFileAttributes));
+                new CopySource(new FileStream(handle, FileAccess.Read), stamp, stampRead, (FileAttributes)info.dwFileAttributes));
         }
 
         public RenameReach ReachOf(DestinationFolder destination, out int failureCode)
@@ -456,23 +452,14 @@ internal sealed class HandleInHandFolder : IInHandFolder
         _ => HoldOutcome.Refused,
     };
 
-    /// <summary>The stamp of the file <paramref name="handle"/> names, with <paramref name="info"/> read from the same handle.</summary>
-    private static bool TryStamp(SafeFileHandle handle, Kernel32.BY_HANDLE_FILE_INFORMATION info, out FileStamp stamp)
-    {
-        stamp = default;
-        if (DirectoryGuard.IdOf(handle) is not { } identity) return false;
+    private static bool TryStamp(SafeFileHandle handle, Kernel32.BY_HANDLE_FILE_INFORMATION info, out FileStamp stamp) =>
+        FileStampReader.TryStamp(handle, info, out stamp);
 
-        stamp = new FileStamp(
-            identity,
-            ((long)info.nFileSizeHigh << 32) | info.nFileSizeLow,
-            ((long)info.ftLastWriteTime.dwHighDateTime << 32) | info.ftLastWriteTime.dwLowDateTime);
-        return true;
-    }
-
-    private sealed class CopySource(FileStream content, FileStamp stamp, FileAttributes attributes) : ICopySource
+    private sealed class CopySource(FileStream content, FileStamp stamp, bool stampRead, FileAttributes attributes) : ICopySource
     {
         public Stream Content { get; } = content;
         public FileStamp Stamp { get; } = stamp;
+        public bool StampRead { get; } = stampRead;
         public FileAttributes Attributes { get; } = attributes;
 
         public void Dispose() => Content.Dispose();

@@ -213,6 +213,23 @@ public sealed class DeleteFilesService : IDeleteFilesService
                 if (mayAct is not null && !mayAct(filePath)) throw new BatchStoppedException();
                 held = run.Hold(hand, filePath, lastTry);
                 if (held is null) return FileOutcome.NotActed;
+
+                // The comparison with the check's reading, through the held handle and
+                // before the rename below, which moves the file's change time.
+                var compared = run.CompareAtTake(held, filePath, out _);
+                if (compared != TakeComparison.Same)
+                {
+                    held.Dispose();
+                    held = null;
+                    if (compared == TakeComparison.Refused)
+                    {
+                        run.RefuseUnreadAtTake(filePath);
+                        return FileOutcome.NotActed;
+                    }
+                    if (!await run.SettleAsync(LookResult.NotClean).ConfigureAwait(false)) return FileOutcome.BatchEnded;
+                    continue;
+                }
+
                 if (!run.TakeOut(held, lastTry))
                 {
                     held = null;

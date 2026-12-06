@@ -2285,8 +2285,9 @@ public sealed record ScanInfo(
 /// <param name="WaitsForInProgressFileCount">Waits that began on Windows Installer's in-progress file.</param>
 /// <param name="WaitsForServiceCount">Waits that began on the Windows Installer service running.</param>
 /// <param name="SettleCount">
-/// Times a look was not clean and the batch checked its files again (<see cref="BatchRunCounts.Settles"/>).
-/// Each counts under one of the seven below, which add up to it.
+/// Times a look was not clean, or a file held was not as the check read it, and the batch checked its
+/// files again (<see cref="BatchRunCounts.Settles"/>). Each counts under one of the seven below or
+/// under <paramref name="SettlesForChangedSinceCheckCount"/>, which add up to it.
 /// </param>
 /// <param name="SettlesForRecordsChangedCount">
 /// Those whose look found the records changed, a change of which accounts' registry hives are loaded
@@ -2317,6 +2318,20 @@ public sealed record ScanInfo(
 /// </param>
 /// <param name="MovedByCopyCount">Files a Move sent to its destination by copying them. Nought for a Delete.</param>
 /// <param name="CopiesMadeAgainCount">Copies a Move began again because the file had changed since the last. Nought for a Delete.</param>
+/// <param name="SettlesForChangedSinceCheckCount">
+/// Settles begun because a file held was not as the standing check read it, by its identity, length,
+/// last-write time or change time, or could not be read when it was held
+/// (<see cref="BatchRunCounts.SettlesForChangedSinceCheck"/>). Appended last, with the two below.
+/// </param>
+/// <param name="FilesRefusedUnreadAtTakeCount">
+/// Of <paramref name="FilesFailed"/>, the files filed as an IO failure because they could not be read
+/// when they were held, for the second time in the batch (<see cref="BatchRunCounts.FilesRefusedUnreadAtTake"/>).
+/// </param>
+/// <param name="BaselineReadsFailedCount">
+/// Readings of a file that failed in the checks that stood, one for each file in each such check, so
+/// that the file was not compared when it was held under that check
+/// (<see cref="BatchCheckCounts.BaselineReadsFailed"/>, the first check's and the later ones').
+/// </param>
 /// <param name="EndedReason">
 /// Why the batch ended before its last file, as <see cref="OperationEndedReasons"/> labels it, or
 /// <c>none</c> where it did not, a cancelled batch included, whose cancel is its
@@ -2381,6 +2396,9 @@ public sealed record OperationInfo(
     int FilesNotFinishedCount,
     int MovedByCopyCount,
     int CopiesMadeAgainCount,
+    int SettlesForChangedSinceCheckCount,
+    int FilesRefusedUnreadAtTakeCount,
+    int BaselineReadsFailedCount,
     string EndedReason,
     string PutBackTask,
     int? PutBackTaskError)
@@ -2392,6 +2410,7 @@ public sealed record OperationInfo(
             Array.Empty<ErrorBucket>(), null, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0,
             OperationEndedReasons.None, PutBackTaskLabels.None, null);
 
     /// <summary>
@@ -2490,6 +2509,9 @@ public sealed record OperationInfo(
             run.FilesNotFinished,
             run.MovedByCopy,
             run.CopiesMadeAgain,
+            run.SettlesForChangedSinceCheck,
+            run.FilesRefusedUnreadAtTake,
+            checks.BaselineReadsFailed,
             endedReason,
             PutBackTaskLabels.For(putBack.Outcome),
             putBack.Outcome == PutBackTaskOutcome.Failed ? putBack.WindowsError : null);

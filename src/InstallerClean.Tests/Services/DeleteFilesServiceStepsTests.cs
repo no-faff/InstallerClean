@@ -39,9 +39,10 @@ public class DeleteFilesServiceStepsTests
 
     private Task<DeleteResult> Delete(
         IReadOnlyList<string>? files = null, CancellationToken token = default,
-        Func<string, bool>? mayAct = null, TimeSpan? bound = null) =>
+        Func<string, bool>? mayAct = null, TimeSpan? bound = null,
+        IReadOnlyDictionary<string, FileStamp>? reading = null) =>
         new DeleteFilesService(_fs, _signals, _checks, _hand, installerFolderOverride: null).DeleteFilesAsync(
-            StandingChecks.Of(files ?? [A, B, C], _watch, bound),
+            StandingChecks.Of(files ?? [A, B, C], _watch, bound, baseline: reading),
             new SyncProgress<OperationProgress>(_reports.Add), token, mayAct);
 
     /// <summary>Makes the batch's first watch read as changed at one read of it, counted from one.</summary>
@@ -67,6 +68,79 @@ public class DeleteFilesServiceStepsTests
         Assert.Equal(6, _signals.BusyReads);
         Assert.Empty(_checks.Calls);
         Assert.All(new[] { A, B, C }, path => Assert.False(_fs.File.Exists(path)));
+    }
+
+    // The comparison at the take.
+
+    [Fact]
+    public async Task A_file_held_as_the_check_read_it_has_its_stamp_read_before_it_is_taken()
+    {
+        var result = await Delete(reading: StandingChecks.ReadingOf(_fs, [A, B, C]));
+
+        Assert.Equal(3, result.DeletedCount);
+        Assert.Equal(["hold a.msi", "stamp a.msi", "take a.msi", "delete a.msi"], _hand.Steps.Take(4));
+        Assert.Equal(default, result.Counts);
+        Assert.Empty(_checks.Calls);
+    }
+
+    [Fact]
+    public async Task A_file_held_that_is_not_as_the_check_read_it_is_let_go_in_its_place_and_the_batch_checks_again()
+    {
+        var reading = new Dictionary<string, FileStamp>(StandingChecks.ReadingOf(_fs, [A, B, C]), StringComparer.OrdinalIgnoreCase);
+        reading[A] = reading[A] with { Length = reading[A].Length + 1 };
+        _checks.Reading = files => StandingChecks.ReadingOf(_fs, files);
+
+        var result = await Delete(reading: reading);
+
+        Assert.Equal(3, result.DeletedCount);
+        Assert.Empty(result.Errors);
+        Assert.Equal(
+            ["hold a.msi", "stamp a.msi", "hold a.msi", "stamp a.msi", "take a.msi", "delete a.msi"],
+            _hand.Steps.Take(6));
+        Assert.Equal([A, B, C], Assert.Single(_checks.Calls));
+        Assert.Equal(new BatchRunCounts(Settles: 1, SettlesForChangedSinceCheck: 1), result.Counts);
+    }
+
+    [Fact]
+    public async Task A_change_time_that_is_not_the_checks_is_a_difference()
+    {
+        var reading = new Dictionary<string, FileStamp>(StandingChecks.ReadingOf(_fs, [A]), StringComparer.OrdinalIgnoreCase);
+        reading[A] = reading[A] with { ChangeTime = 1 };
+        _checks.Reading = files => StandingChecks.ReadingOf(_fs, files);
+
+        var result = await Delete([A], reading: reading);
+
+        Assert.Equal(1, result.DeletedCount);
+        Assert.Equal(1, result.Counts.SettlesForChangedSinceCheck);
+    }
+
+    [Fact]
+    public async Task A_file_the_check_did_not_read_is_taken_with_no_comparison_and_is_not_held_back()
+    {
+        var result = await Delete(reading: StandingChecks.ReadingOf(_fs, [B, C]));
+
+        Assert.Equal(3, result.DeletedCount);
+        Assert.Equal(["hold a.msi", "take a.msi", "delete a.msi", "hold b.msi", "stamp b.msi"], _hand.Steps.Take(5));
+        Assert.Empty(result.HeldBack);
+        Assert.Equal(default, result.Counts);
+    }
+
+    [Fact]
+    public async Task A_file_whose_stamp_does_not_read_at_the_hold_settles_the_first_time_and_is_filed_the_second()
+    {
+        _checks.Reading = files => StandingChecks.ReadingOf(_fs, files);
+        _hand.StampUnread(A, times: 2);
+
+        var result = await Delete(reading: StandingChecks.ReadingOf(_fs, [A, B, C]));
+
+        Assert.Equal(2, result.DeletedCount);
+        Assert.IsType<IOFailure>(Assert.Single(result.Errors));
+        Assert.True(_fs.File.Exists(A));
+        Assert.DoesNotContain("take a.msi", _hand.Steps);
+        Assert.Equal([A, B, C], Assert.Single(_checks.Calls));
+        Assert.Equal(
+            new BatchRunCounts(Settles: 1, SettlesForChangedSinceCheck: 1, FilesRefusedUnreadAtTake: 1),
+            result.Counts);
     }
 
     [Fact]

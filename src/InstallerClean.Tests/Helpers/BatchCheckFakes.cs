@@ -8,11 +8,24 @@ internal static class StandingChecks
     /// <summary>A check that stood over <paramref name="files"/>, with a watch that reads unchanged and no bound.</summary>
     public static StandingCheck Of(params string[] files) => Of((IReadOnlyList<string>)files);
 
-    /// <summary>A check that stood over <paramref name="files"/>, with the watch, bound and result a test gives.</summary>
+    /// <summary>A check that stood over <paramref name="files"/>, with the watch, bound, result and reading a test gives.</summary>
     public static StandingCheck Of(
         IReadOnlyList<string> files, IRecordsWatch? watch = null, TimeSpan? waitBound = null,
-        ReverifyResult? result = null) =>
-        new(result ?? new ReverifyResult(files, Array.Empty<string>()), watch ?? new FakeRecordsWatch(), waitBound);
+        ReverifyResult? result = null, IReadOnlyDictionary<string, FileStamp>? baseline = null) =>
+        new(result ?? new ReverifyResult(files, Array.Empty<string>()), watch ?? new FakeRecordsWatch(), waitBound,
+            baseline);
+
+    /// <summary>
+    /// The stamp the by-path hand reads for <paramref name="path"/> as it stands in
+    /// <paramref name="fs"/>: no identity, its length and last-write time, and no change time.
+    /// </summary>
+    public static FileStamp StampOf(System.IO.Abstractions.IFileSystem fs, string path) =>
+        new(default, fs.FileInfo.New(path).Length, fs.File.GetLastWriteTimeUtc(path).ToFileTimeUtc(), 0);
+
+    /// <summary>The by-path stamp of each of <paramref name="files"/> as it stands, by its path.</summary>
+    public static Dictionary<string, FileStamp> ReadingOf(
+        System.IO.Abstractions.IFileSystem fs, IEnumerable<string> files) =>
+        files.ToDictionary(f => f, f => StampOf(fs, f), StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The answer of a batch check whose check stood, with <paramref name="result"/> as what it found.</summary>
     public static BatchCheckResult Stood(ReverifyResult result, IRecordsWatch? watch = null, TimeSpan? waitBound = null) =>
@@ -54,6 +67,12 @@ internal sealed class ScriptedBatchCheck : IBatchCheck
     /// <summary>The counts each check that stands comes back with.</summary>
     public BatchCheckCounts Counts { get; set; }
 
+    /// <summary>
+    /// The reading each check that stands carries (<see cref="StandingCheck.Baseline"/>), from
+    /// the files it was given. Null carries none.
+    /// </summary>
+    public Func<IReadOnlyList<string>, IReadOnlyDictionary<string, FileStamp>>? Reading { get; set; }
+
     /// <summary>The next call stands, dropping <paramref name="dropped"/> as claimed again.</summary>
     public ScriptedBatchCheck ThenStands(params string[] dropped) => Then(files =>
     {
@@ -94,15 +113,18 @@ internal sealed class ScriptedBatchCheck : IBatchCheck
         var answer = _answers.Count > 0
             ? _answers.Dequeue()
             : files => StandingOver(new ReverifyResult(files.ToList(), Array.Empty<string>()));
+        _given = filePaths;
         return Task.FromResult(answer(filePaths));
     }
+
+    private IReadOnlyList<string> _given = [];
 
     private BatchCheckResult StandingOver(ReverifyResult result)
     {
         var watch = new FakeRecordsWatch();
         Watches.Add(watch);
         OnWatch?.Invoke(watch, Watches.Count);
-        return new BatchCheckResult(new StandingCheck(result, watch, null), null, Counts);
+        return new BatchCheckResult(new StandingCheck(result, watch, null, Reading?.Invoke(_given)), null, Counts);
     }
 }
 

@@ -259,12 +259,15 @@ public readonly record struct FileHold(HoldOutcome Outcome, IHeldFile? File = nu
 public readonly record struct CopySourceOpen(HoldOutcome Outcome, ICopySource? Source = null, int WindowsError = 0);
 
 /// <summary>
-/// What tells one state of one file from any other: which file it is, how long it is
-/// and when it was last written. A copy is made from one open of a file and the file is
-/// then taken through another; the two opens are of the same bytes where their stamps
-/// are equal.
+/// What tells one state of one file from any other: which file it is, how long it is,
+/// when it was last written and when it last changed. The change time moves on any write,
+/// any rename and any change of its attributes or permissions, and not on a read. A copy
+/// is made from one open of a file and the file is then taken through another; the two
+/// opens are of the same bytes where their stamps are equal. The full check's reading of
+/// each file (<see cref="StandingCheck.Baseline"/>) is compared with the file as it is
+/// held, before it leaves its place.
 /// </summary>
-public readonly record struct FileStamp(FileIdentity Identity, long Length, long LastWriteTime);
+public readonly record struct FileStamp(FileIdentity Identity, long Length, long LastWriteTime, long ChangeTime);
 
 /// <summary>A file open for a copy to be read from.</summary>
 public interface ICopySource : IDisposable
@@ -272,8 +275,11 @@ public interface ICopySource : IDisposable
     /// <summary>The file's bytes, from the start.</summary>
     Stream Content { get; }
 
-    /// <summary>The file's stamp, read from the open handle.</summary>
+    /// <summary>The file's stamp, read from the open handle, where <see cref="StampRead"/> says it was read.</summary>
     FileStamp Stamp { get; }
+
+    /// <summary>Whether <see cref="Stamp"/> could be read. A copy is made only of a file whose stamp was read.</summary>
+    bool StampRead { get; }
 
     /// <summary>The file's attributes, read from the open handle, for the copy to carry.</summary>
     FileAttributes Attributes { get; }

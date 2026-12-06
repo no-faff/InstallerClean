@@ -70,6 +70,77 @@ public class BatchCheckTests
         Assert.Empty(_delays);
     }
 
+    // Each file's reading (StandingCheck.Baseline).
+
+    /// <summary>Reads a stamp for every file but those it is told fail, and records when it was asked.</summary>
+    private sealed class RecordingStampReader(Func<(int Armed, int Checks)> at, params string[] failing) : IFileStampReader
+    {
+        public List<(string Path, int Armed, int Checks)> Reads { get; } = [];
+
+        public bool TryRead(string path, out FileStamp stamp)
+        {
+            var (armed, checks) = at();
+            Reads.Add((path, armed, checks));
+            stamp = new FileStamp(default, path.Length, Reads.Count, Reads.Count);
+            return !failing.Contains(path, StringComparer.OrdinalIgnoreCase);
+        }
+    }
+
+    private BatchCheck SutReading(IFileStampReader stamps, IRecordsWatchFactory? watches = null) =>
+        new(_signals, _reverifier, watches ?? _watches, (_, _) => Task.CompletedTask, stamps);
+
+    [Fact]
+    public async Task Each_file_is_read_after_the_watch_is_armed_and_before_the_full_check_and_the_check_carries_the_reading()
+    {
+        var stamps = new RecordingStampReader(() => (_watches.Armed.Count, ChecksMade));
+
+        var result = await Run(SutReading(stamps));
+
+        Assert.Equal([(Files[0], 1, 0), (Files[1], 1, 0)], stamps.Reads);
+        Assert.Equal(Files, result.Stood!.Baseline.Keys.OrderBy(k => k, StringComparer.Ordinal));
+        Assert.Equal(0, result.Counts.BaselineReadsFailed);
+    }
+
+    [Fact]
+    public async Task A_file_whose_reading_fails_is_left_out_of_the_reading_and_counted()
+    {
+        var stamps = new RecordingStampReader(() => (_watches.Armed.Count, ChecksMade), Files[1]);
+
+        var result = await Run(SutReading(stamps));
+
+        Assert.Equal([Files[0]], result.Stood!.Baseline.Keys);
+        Assert.Equal(1, result.Counts.BaselineReadsFailed);
+        Assert.Equal(Files, result.Stood.Files);
+    }
+
+    [Fact]
+    public async Task Only_the_check_that_stands_counts_its_failed_readings_and_its_reading_is_its_own()
+    {
+        var stamps = new RecordingStampReader(() => (_watches.Armed.Count, ChecksMade), Files[1]);
+        var watches = new FakeRecordsWatchFactory(n =>
+        {
+            var watch = new FakeRecordsWatch();
+            if (n == 0) watch.OnRead = (w, read) => { if (read == 2) w.Reading = RecordsWatchReading.Changed; };
+            return watch;
+        });
+
+        var result = await Run(SutReading(stamps, watches));
+
+        Assert.Equal(2, result.Counts.ChecksMade);
+        Assert.Equal(1, result.Counts.BaselineReadsFailed);
+        Assert.Equal(4, stamps.Reads.Count);
+        Assert.Equal(3, result.Stood!.Baseline[Files[0]].LastWriteTime);
+    }
+
+    [Fact]
+    public async Task A_check_made_without_a_reader_carries_no_reading_and_counts_nothing()
+    {
+        var result = await Run(Sut());
+
+        Assert.Empty(result.Stood!.Baseline);
+        Assert.Equal(0, result.Counts.BaselineReadsFailed);
+    }
+
     [Fact]
     public async Task The_standing_check_carries_the_bound_it_was_made_under()
     {
