@@ -421,6 +421,31 @@ public sealed record SourcesHolds(
 /// <param name="WithoutInstallProperties">Files kept for a key without one.</param>
 public sealed record UnlistedKeyHolds(int WithInstallProperties, int WithoutInstallProperties)
 {
+    /// <summary>
+    /// Of <see cref="WithInstallProperties"/>, the files kept because the keys with an
+    /// <c>InstallProperties</c> key were not all seen. Held for no other reason than a key's
+    /// own code, so it is a part of the held-back counts and added to none.
+    /// </summary>
+    public int NotAllSeen { get; init; }
+
+    /// <summary>Keys not all seen, cached half, first met: no path was read and the record does not say it records none.</summary>
+    public int KeysRecordUnsaid { get; init; }
+
+    /// <summary>Keys not all seen, cached half, first met: the first package that did not read names a file that is not there.</summary>
+    public int KeysCachedPackageGone { get; init; }
+
+    /// <summary>Keys not all seen, cached half, first met: the first package that did not read had no reader, would not identify or declared nothing usable.</summary>
+    public int KeysCachedPackageUnsaid { get; init; }
+
+    /// <summary>Keys not all seen with a source list refused because its account's hive is not loaded, wherever met; may be counted in the two after it too.</summary>
+    public int KeysHiveNotLoaded { get; init; }
+
+    /// <summary>Keys not all seen, sources half, first met, other than a key recording no cached package settled by its InstallSource.</summary>
+    public int KeysSourcesUnread { get; init; }
+
+    /// <summary>Keys not all seen, sources half: a key recording no cached package whose InstallSource is, or is not shown not to be, the Installer folder.</summary>
+    public int KeysNoCachedPackageInstallerFolder { get; init; }
+
     /// <summary>A pass that kept nothing for such a key.</summary>
     public static UnlistedKeyHolds None { get; } = new(0, 0);
 }

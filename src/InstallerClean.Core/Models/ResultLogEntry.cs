@@ -1892,6 +1892,42 @@ public sealed record MachineInfo(
 /// list at once did not stop at such a row, a walk refused access included. It does not say
 /// whether the map of holders stood.
 /// </param>
+/// <param name="FilesHeldForKeysNotAllSeenCount">
+/// FILES, of <see cref="FilesHeldForKeysWithInstallPropertiesCount"/>: those kept because the keys no
+/// installation accounts for that have an <c>InstallProperties</c> key were not all seen
+/// (<see cref="Services.UnlistedKeyHolds.NotAllSeen"/>), after the key's own code did not hold them. A
+/// part of <see cref="WithheldCandidateCount"/>, <see cref="WithheldSecondCopyUnestablishedCount"/> and
+/// <see cref="FilesHeldForKeysWithInstallPropertiesCount"/>, added to none.
+/// </param>
+/// <param name="UnlistedKeysRecordUnsaidCount">
+/// KEYS, of <see cref="UnlistedKeysWithInstallPropertiesCount"/> that were not all seen, cached half,
+/// first met: no cached package path was read and the key's record does not say it records none. With
+/// the next two, at most <see cref="UnlistedKeysWithInstallPropertiesCount"/>.
+/// </param>
+/// <param name="UnlistedKeysCachedPackageGoneCount">
+/// KEYS, of the same, cached half, first met: the first cached package that did not read names a file
+/// that is not there.
+/// </param>
+/// <param name="UnlistedKeysCachedPackageUnsaidCount">
+/// KEYS, of the same, cached half, first met: the first cached package that did not read had no reader,
+/// would not identify, or declared nothing usable.
+/// </param>
+/// <param name="UnlistedKeysHiveNotLoadedCount">
+/// KEYS, of the same, with a source list refused because its account's hive is not loaded, wherever met
+/// in the sources half. A key can be counted here and in either of the next two. 0 where the check had
+/// no way to read sources.
+/// </param>
+/// <param name="UnlistedKeysSourcesUnreadCount">
+/// KEYS, of the same, sources half, first met: the check had no way to read sources; an
+/// <c>InstallSource</c> in a form not compared; a place's list refused; a list in a form not compared;
+/// a package at a folder not ruled out or at a root given up; or no list with an <c>InstallSource</c>
+/// that is, or is not shown not to be, the Installer folder.
+/// </param>
+/// <param name="UnlistedKeysNoCachedPackageInstallerFolderCount">
+/// KEYS, of the same, sources half, a key recording no cached package that was installed from the
+/// Installer folder and whose source lists name no package, or did not all read. With the one before it,
+/// at most <see cref="UnlistedKeysWithInstallPropertiesCount"/>.
+/// </param>
 /// <param name="SourcesDifferAtSourceListKeyCount">
 /// FILES, of those kept as <see cref="DeclaredInstalledSourcesRegistryDiffersCount"/>: those kept
 /// because the <c>SourceList</c> key is absent where Windows Installer answers the package name.
@@ -2080,6 +2116,13 @@ public sealed record ScanInfo(
     int WithheldJournalNoEarlierRecordCount,
     int ReleasedAfterClockStepCount,
     int StoppedPatchListCount,
+    int FilesHeldForKeysNotAllSeenCount,
+    int UnlistedKeysRecordUnsaidCount,
+    int UnlistedKeysCachedPackageGoneCount,
+    int UnlistedKeysCachedPackageUnsaidCount,
+    int UnlistedKeysHiveNotLoadedCount,
+    int UnlistedKeysSourcesUnreadCount,
+    int UnlistedKeysNoCachedPackageInstallerFolderCount,
     int SourcesDifferAtSourceListKeyCount,
     int SourcesDifferAtInstallPropertiesKeyCount,
     int SourcesDifferAtInstallSourceCount,
@@ -2288,6 +2331,13 @@ public sealed record ScanInfo(
             scan.WithheldByTheJournalWithNoEarlierRecordCount,
             scan.ReleasedAfterClockStepCount,
             scan.Census.StoppedPatchLists,
+            scan.UnlistedKeyHolds.NotAllSeen,
+            scan.UnlistedKeyHolds.KeysRecordUnsaid,
+            scan.UnlistedKeyHolds.KeysCachedPackageGone,
+            scan.UnlistedKeyHolds.KeysCachedPackageUnsaid,
+            scan.UnlistedKeyHolds.KeysHiveNotLoaded,
+            scan.UnlistedKeyHolds.KeysSourcesUnread,
+            scan.UnlistedKeyHolds.KeysNoCachedPackageInstallerFolder,
             scan.SourcesHolds.DifferAtSourceListKey,
             scan.SourcesHolds.DifferAtInstallPropertiesKey,
             scan.SourcesHolds.DifferAtInstallSource,

@@ -4365,6 +4365,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         if (read.NotAllSeen)
         {
             givenUp = read.GivenUp;
+            pass.KeptForKeysNotAllSeen();
             return pass.KeptForAKey(DeclaredProductOutcome.SecondCopyUnestablished, withInstallProperties: true);
         }
 
@@ -4467,6 +4468,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         var keptOtherwise = false;
         string? firstGivenUp = null;
         string? why = null;
+        var keyCounts = new UnlistedKeyCounts();
 
         foreach (var key in pass.UnlistedKeys)
         {
@@ -4505,17 +4507,25 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                 ? null
                 : "the key's InstallProperties key would not read, or holds a cached package value the scan read "
                   + "no path from";
+            // The first thing that left the cached half unsaid, as the key counts name it.
+            var cachedFirst = key.CachedPackages.Count == 0 && !recordsNone
+                ? UnlistedCachedHalf.RecordUnsaid
+                : UnlistedCachedHalf.Said;
             foreach (var path in key.CachedPackages)
             {
-                if (AddCachedPackage(path, packages, codes, out var unsaid)) continue;
+                if (AddCachedPackage(path, packages, codes, out var unsaid, out var namesNothing)) continue;
 
                 cachedSaid = false;
                 cachedUnsaid ??= unsaid;
+                if (cachedFirst == UnlistedCachedHalf.Said)
+                    cachedFirst = namesNothing ? UnlistedCachedHalf.PackageGone : UnlistedCachedHalf.PackageUnsaid;
             }
 
             var sourcesSeen = AddRegistrySources(
                 key, properties, recordsNone, pass, namesAFileInInstallerFolder, packages, byName, out var givenUp,
-                out var sourcesUnsaid);
+                out var sourcesUnsaid, out var sourcesRefused);
+
+            keyCounts.Add(cachedFirst, sourcesSeen, sourcesRefused.SettledByInstallerFolder, sourcesRefused.HiveNotLoaded, cachedSaid);
 
             if (cachedSaid && sourcesSeen) continue;
 
@@ -4538,7 +4548,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         return new UnlistedKeysRead(
             codes, packages, byName.Select(package => package.Name).ToHashSet(StringComparer.Ordinal),
             advertised, advertisedNames.ToHashSet(StringComparer.Ordinal), notAllSeen,
-            keptOtherwise ? null : firstGivenUp, keysWithoutUnread);
+            keptOtherwise ? null : firstGivenUp, keysWithoutUnread, keyCounts);
     }
 
     /// <summary>
@@ -4613,14 +4623,17 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// <summary>
     /// The identity of the cached package at <paramref name="path"/> and the product code it
     /// declares. False where it is gone, will not read or declares no product code, with
-    /// <paramref name="unsaid"/> saying which for the log, in the words
+    /// <paramref name="unsaid"/> saying which for the log, and <paramref name="namesNothing"/> true
+    /// where the file is gone, in the words
     /// <see cref="CodeTheCachedPackageDeclares"/> gives a listed installation's wherever it has
     /// them. Only a file that is there and cannot be identified has words of its own, because a
     /// listed installation's cached package is checked for being there and never put to the
     /// file-identity reader.
     /// </summary>
-    private bool AddCachedPackage(string path, List<FileIdentity> packages, HashSet<string> codes, out string? unsaid)
+    private bool AddCachedPackage(
+        string path, List<FileIdentity> packages, HashSet<string> codes, out string? unsaid, out bool namesNothing)
     {
+        namesNothing = false;
         if (_fileIdentities is null)
         {
             unsaid = NoReadersDetail;
@@ -4630,6 +4643,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         var outcome = _fileIdentities.ReadOutcome(path, out var identity);
         if (outcome != FileIdentityRead.Read)
         {
+            namesNothing = outcome == FileIdentityRead.NamesNothing;
             unsaid = outcome == FileIdentityRead.NamesNothing
                 ? NotThereDetail
                 : NotIdentifiedDetail;
@@ -4705,10 +4719,12 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         List<FileIdentity> opened,
         List<PackageByName> byName,
         out string? givenUp,
-        out string? unsaid)
+        out string? unsaid,
+        out SourcesRefused refused)
     {
         givenUp = null;
         unsaid = null;
+        refused = default;
         if (namesAFileInInstallerFolder is null || _fileIdentities is null || _registry is null)
         {
             unsaid = NoSourceReadersDetail;
@@ -4741,11 +4757,13 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             NotRead(null, why);
         }
 
+        var hiveNotLoaded = false;
         foreach (var (sid, context) in SourceListPlaces(key.Account))
         {
-            var reading = ReadListAt(key.Code, sid, context, pass, out var read);
+            var reading = ReadListAt(key.Code, sid, context, pass, out var read, out var listRefusal);
             if (reading == ListReading.NotRead)
             {
+                if (listRefusal == SourceListRefusal.HiveNotLoaded) hiveNotLoaded = true;
                 ListNotRead("a source list could not be read, its key not reading or its account's hive not loaded");
                 continue;
             }
@@ -4786,11 +4804,16 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         {
             if (packageNames.Count == 0)
             {
-                if (!WasInstalledFromTheInstallerFolder(installSource, properties, pass)) return true;
+                if (!WasInstalledFromTheInstallerFolder(installSource, properties, pass))
+                {
+                    refused = new SourcesRefused(false, hiveNotLoaded);
+                    return true;
+                }
 
                 unsaid = "the key records no cached package, no source list that read names its package, and the "
                     + "folder it was installed from is the Installer folder"
                     + (firstUnsaid is null ? string.Empty : "; also, " + firstUnsaid);
+                refused = new SourcesRefused(true, hiveNotLoaded, SettledByInstallerFolder: true);
                 return false;
             }
 
@@ -4801,6 +4824,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                 unsaid = "the key records no cached package, " + listUnread
                     + ", and the folder it was installed from is the Installer folder"
                     + (firstUnsaid == listUnread ? string.Empty : "; also, " + firstUnsaid);
+                refused = new SourcesRefused(true, hiveNotLoaded, SettledByInstallerFolder: true);
                 return false;
             }
 
@@ -4810,6 +4834,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             if (installSource.Length == 0 && WasInstalledFromTheInstallerFolder(installSource, properties, pass))
                 byName.AddRange(packageNames.Select(name => new PackageByName(null, name)));
 
+            refused = new SourcesRefused(false, hiveNotLoaded);
             return true;
         }
 
@@ -4821,8 +4846,19 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
 
         givenUp = keptOtherwise ? null : firstGivenUp;
         unsaid = formUnsaid ?? firstUnsaid;
+        refused = new SourcesRefused(!allRead, hiveNotLoaded);
         return allRead;
     }
+
+    /// <summary>
+    /// What <see cref="AddRegistrySources"/> refused, beside its answer. <paramref name="NotSettled"/>
+    /// is whether it answered false; <paramref name="HiveNotLoaded"/> whether a place's list was
+    /// refused because its account's hive is not loaded, wherever that was met, though the answer
+    /// may be true; <paramref name="SettledByInstallerFolder"/> whether the false answer is the one
+    /// a key recording no cached package gets from the folder it was installed from.
+    /// </summary>
+    private readonly record struct SourcesRefused(
+        bool NotSettled, bool HiveNotLoaded, bool SettledByInstallerFolder = false);
 
     /// <summary>
     /// What a key with no <c>InstallProperties</c> key names on its source lists, read by
@@ -4857,7 +4893,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         var byName = new List<PackageByName>();
         var allRead = AddRegistrySources(
             key, new RegistryKeyValues(RegistryKeyPresence.Absent), recordsNone: false, pass,
-            namesAFileInInstallerFolder, packages, byName, out givenUp, out unsaid);
+            namesAFileInInstallerFolder, packages, byName, out givenUp, out unsaid, out _);
         packageNames.AddRange(byName.Select(package => package.Name));
         return allRead;
     }
@@ -4884,10 +4920,18 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// <paramref name="sources"/> what it names where it read. No package is read.
     /// </summary>
     private ListReading ReadListAt(
-        string code, string? sid, MsiInstallContext context, PassAnswers pass, out ListedSources? sources)
+        string code, string? sid, MsiInstallContext context, PassAnswers pass, out ListedSources? sources) =>
+        ReadListAt(code, sid, context, pass, out sources, out _);
+
+    /// <inheritdoc cref="ReadListAt(string, string?, MsiInstallContext, PassAnswers, out ListedSources?)"/>
+    /// <param name="refusal">What <see cref="SourceListAt"/> refused for, where the list was not read.</param>
+    private ListReading ReadListAt(
+        string code, string? sid, MsiInstallContext context, PassAnswers pass, out ListedSources? sources,
+        out SourceListRefusal refusal)
     {
         sources = null;
-        if (!SourceListAt(code, sid, context, pass.CancellationToken, out var listKey, out var values)) return ListReading.NotRead;
+        if (!SourceListAt(code, sid, context, pass.CancellationToken, out var listKey, out var values, out refusal))
+            return ListReading.NotRead;
         if (values is null) return ListReading.NotThere;
 
         sources = ReadSourceList(listKey, values, pass);
@@ -4901,22 +4945,58 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// </summary>
     private bool SourceListAt(
         string code, string? sid, MsiInstallContext context, CancellationToken cancellationToken,
-        out KeyAt listKey, out IReadOnlyList<RegistryValue>? values)
+        out KeyAt listKey, out IReadOnlyList<RegistryValue>? values, out SourceListRefusal refusal)
     {
         listKey = default;
         values = null;
-        if (_registry is null || SourceListKeyPath(code, sid, context) is not { } path) return false;
+        refusal = SourceListRefusal.None;
+        if (_registry is null || SourceListKeyPath(code, sid, context) is not { } path)
+        {
+            refusal = SourceListRefusal.PathNotMade;
+            return false;
+        }
 
         listKey = path;
-        if (path.Account is { } account && _registry.UserHivePresence(account) != RegistryKeyPresence.Present)
-            return false;
+        if (path.Account is { } account)
+        {
+            var hive = _registry.UserHivePresence(account);
+            if (hive != RegistryKeyPresence.Present)
+            {
+                refusal = hive == RegistryKeyPresence.Absent
+                    ? SourceListRefusal.HiveNotLoaded
+                    : SourceListRefusal.HiveUnreadable;
+                return false;
+            }
+        }
 
         var list = ValuesOf(_registry, path, cancellationToken);
         if (list.Presence == RegistryKeyPresence.Absent) return true;
-        if (list.Presence != RegistryKeyPresence.Present || list.Values is null) return false;
+        if (list.Presence != RegistryKeyPresence.Present || list.Values is null)
+        {
+            refusal = SourceListRefusal.ListKeyNotRead;
+            return false;
+        }
 
         values = list.Values;
         return true;
+    }
+
+    /// <summary>Why <see cref="SourceListAt"/> did not establish where a list is or what it holds.</summary>
+    private enum SourceListRefusal
+    {
+        None,
+
+        /// <summary>The check has no registry reader, or the key's name cannot be made.</summary>
+        PathNotMade,
+
+        /// <summary>The list's account has no hive loaded.</summary>
+        HiveNotLoaded,
+
+        /// <summary>The list's account's hive would not read.</summary>
+        HiveUnreadable,
+
+        /// <summary>The list's key would not read.</summary>
+        ListKeyNotRead,
     }
 
     /// <summary>
@@ -5487,6 +5567,10 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// Whether a key without an <c>InstallProperties</c> key left its source lists not all read
     /// (<see cref="AddPackagesAtListedFolders"/>), which keeps every installation package.
     /// </param>
+    /// <param name="KeyCounts">
+    /// How the keys with an <c>InstallProperties</c> key that were not all seen were not seen
+    /// (<see cref="UnlistedKeyCounts"/>).
+    /// </param>
     private sealed record UnlistedKeysRead(
         HashSet<string> Codes,
         List<FileIdentity> Packages,
@@ -5495,7 +5579,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         HashSet<string> PackageNamesOfKeysWithout,
         bool NotAllSeen,
         string? GivenUp,
-        bool KeysWithoutUnread);
+        bool KeysWithoutUnread,
+        UnlistedKeyCounts KeyCounts);
 
     /// <summary>
     /// What the <c>Patches</c> listings of a set of product keys say
@@ -5785,7 +5870,24 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         }
 
         /// <summary>The files counted so far (<see cref="KeptForAKey"/>).</summary>
-        internal UnlistedKeyHolds UnlistedHolds() => new(_heldForKeysWith, _heldForKeysWithout);
+        internal UnlistedKeyHolds UnlistedHolds() => new(_heldForKeysWith, _heldForKeysWithout)
+        {
+            NotAllSeen = _heldForKeysNotAllSeen,
+            KeysRecordUnsaid = UnlistedRead?.KeyCounts.RecordUnsaid ?? 0,
+            KeysCachedPackageGone = UnlistedRead?.KeyCounts.PackageGone ?? 0,
+            KeysCachedPackageUnsaid = UnlistedRead?.KeyCounts.PackageUnsaid ?? 0,
+            KeysHiveNotLoaded = UnlistedRead?.KeyCounts.HiveNotLoaded ?? 0,
+            KeysSourcesUnread = UnlistedRead?.KeyCounts.SourcesUnread ?? 0,
+            KeysNoCachedPackageInstallerFolder = UnlistedRead?.KeyCounts.NoCachedPackageInstallerFolder ?? 0,
+        };
+
+        /// <summary>
+        /// Counts one file kept because the product keys no installation accounts for were not all
+        /// seen, which <see cref="KeptForAKey"/> counts as well.
+        /// </summary>
+        internal void KeptForKeysNotAllSeen() => _heldForKeysNotAllSeen++;
+
+        private int _heldForKeysNotAllSeen;
 
         /// <summary>
         /// The files kept for sources that did not settle, a missing cached package and a package

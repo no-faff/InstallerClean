@@ -748,6 +748,20 @@ public class DeclaredProductCheckUnlistedKeyTests
     }
 
     [Fact]
+    public void A_key_whose_list_will_not_read_counts_in_the_sources_half_and_not_for_an_unloaded_hive()
+    {
+        var pc = new Pc();
+        pc.InstalledFrom(Folder);
+        pc.Registry.Answers(MachineList(KeyCode), RegistryKeyPresence.Unreadable);
+
+        var holds = HoldsOf(pc, [Installed()], Package(First), Package(Second));
+
+        Assert.Equal(
+            (1, 0, 0), (holds.KeysSourcesUnread + holds.KeysNoCachedPackageInstallerFolder, holds.KeysHiveNotLoaded, holds.KeysRecordUnsaid));
+        Assert.Equal(2, holds.NotAllSeen);
+    }
+
+    [Fact]
     public void A_key_installed_from_the_Installer_folder_whose_list_holds_a_name_no_file_can_carry_keeps_every_file()
     {
         var pc = new Pc();
@@ -1586,7 +1600,78 @@ public class DeclaredProductCheckUnlistedKeyTests
         var pc = new Pc();
         pc.InstalledFrom(Folder);
 
-        Assert.Equal(new UnlistedKeyHolds(2, 0), HoldsOf(pc, [Installed()], Package(First), Package(Second)));
+        Assert.Equal(
+            new UnlistedKeyHolds(2, 0) { NotAllSeen = 2, KeysNoCachedPackageInstallerFolder = 1 },
+            HoldsOf(pc, [Installed()], Package(First), Package(Second)));
+    }
+
+    [Fact]
+    public void A_key_recording_no_cached_package_installed_from_the_Installer_folder_under_an_unloaded_hive_counts_for_both()
+    {
+        var pc = new Pc(User);
+        pc.Registry.HiveIs(User, RegistryKeyPresence.Absent);
+        pc.InstalledFrom(Folder, User);
+
+        var holds = HoldsOf(pc, [Installed(User)], Package(First), Package(Second));
+
+        // The folder test settles the key and the hive was met on the way, so it counts under both.
+        Assert.Equal(
+            new UnlistedKeyHolds(2, 0)
+            {
+                NotAllSeen = 2, KeysNoCachedPackageInstallerFolder = 1, KeysHiveNotLoaded = 1,
+            },
+            holds);
+    }
+
+    [Fact]
+    public void A_key_whose_cached_package_is_gone_counts_once_in_the_cached_half()
+    {
+        var pc = new Pc();
+        pc.Files.Answers(Cached, FileIdentityRead.NamesNothing);
+
+        var holds = HoldsOf(pc, [Installed(System, KeyCode, Cached)], Package(First), Package(Second));
+
+        Assert.Equal((1, 0, 0), (holds.KeysCachedPackageGone, holds.KeysRecordUnsaid, holds.KeysCachedPackageUnsaid));
+        Assert.Equal(2, holds.NotAllSeen);
+    }
+
+    [Fact]
+    public void A_key_whose_cached_package_will_not_identify_counts_once_in_the_cached_half()
+    {
+        var pc = new Pc();
+        pc.Files.Answers(Cached, FileIdentityRead.OpenRefused);
+
+        var holds = HoldsOf(pc, [Installed(System, KeyCode, Cached)], Package(First), Package(Second));
+
+        Assert.Equal((0, 0, 1), (holds.KeysCachedPackageGone, holds.KeysRecordUnsaid, holds.KeysCachedPackageUnsaid));
+    }
+
+    [Fact]
+    public void A_key_whose_record_names_no_path_and_does_not_say_it_records_none_counts_in_the_cached_half()
+    {
+        var pc = new Pc();
+        pc.Registry.Answers(Properties(System, KeyCode), RegistryKeyPresence.Unreadable);
+
+        var holds = HoldsOf(pc, [Installed()], Package(First), Package(Second));
+
+        Assert.Equal((0, 1, 0), (holds.KeysCachedPackageGone, holds.KeysRecordUnsaid, holds.KeysCachedPackageUnsaid));
+        Assert.Equal(2, holds.NotAllSeen);
+    }
+
+    [Fact]
+    public void The_cached_half_counts_hold_no_more_keys_than_there_are_and_a_key_seen_whole_counts_nothing()
+    {
+        var pc = new Pc();
+        pc.CachedPackageDeclares(ThirdCode);
+        pc.Registry.Holds(Properties(System, KeyCode));
+
+        var holds = HoldsOf(pc, [Installed(System, KeyCode, Cached)], Package(First), Package(Second));
+
+        Assert.Equal(
+            (0, 0, 0, 0, 0, 0),
+            (holds.KeysRecordUnsaid, holds.KeysCachedPackageGone, holds.KeysCachedPackageUnsaid,
+                holds.KeysHiveNotLoaded, holds.KeysSourcesUnread, holds.KeysNoCachedPackageInstallerFolder));
+        Assert.Equal(0, holds.NotAllSeen);
     }
 
     [Fact]

@@ -217,6 +217,13 @@ public class ResultLogEntryTests
         WithheldJournalNoEarlierRecordCount: 0,
         ReleasedAfterClockStepCount: 0,
         StoppedPatchListCount: 0,
+        FilesHeldForKeysNotAllSeenCount: 0,
+        UnlistedKeysRecordUnsaidCount: 0,
+        UnlistedKeysCachedPackageGoneCount: 0,
+        UnlistedKeysCachedPackageUnsaidCount: 0,
+        UnlistedKeysHiveNotLoadedCount: 0,
+        UnlistedKeysSourcesUnreadCount: 0,
+        UnlistedKeysNoCachedPackageInstallerFolderCount: 0,
         SourcesDifferAtSourceListKeyCount: 0,
         SourcesDifferAtInstallPropertiesKeyCount: 0,
         SourcesDifferAtInstallSourceCount: 0,
@@ -557,6 +564,13 @@ public class ResultLogEntryTests
                 "releasedAfterClockStepCount",
                 // The patch lists whose walk stopped at a row that did not read.
                 "stoppedPatchListCount",
+                "filesHeldForKeysNotAllSeenCount",
+                "unlistedKeysRecordUnsaidCount",
+                "unlistedKeysCachedPackageGoneCount",
+                "unlistedKeysCachedPackageUnsaidCount",
+                "unlistedKeysHiveNotLoadedCount",
+                "unlistedKeysSourcesUnreadCount",
+                "unlistedKeysNoCachedPackageInstallerFolderCount",
                 "sourcesDifferAtSourceListKeyCount",
                 "sourcesDifferAtInstallPropertiesKeyCount",
                 "sourcesDifferAtInstallSourceCount",
@@ -695,7 +709,13 @@ public class ResultLogEntryTests
             .Replace("unlistedKeysWithInstallPropertiesCount", "")
             .Replace("unlistedKeysWithoutInstallPropertiesCount", "")
             .Replace("unlistedKeysWithoutInstallPropertiesListUnreadCount", "")
-            .Replace("supersededHeldForUnlistedKeyCount", "");
+            .Replace("supersededHeldForUnlistedKeyCount", "")
+            .Replace("unlistedKeysRecordUnsaidCount", "")
+            .Replace("unlistedKeysCachedPackageGoneCount", "")
+            .Replace("unlistedKeysCachedPackageUnsaidCount", "")
+            .Replace("unlistedKeysHiveNotLoadedCount", "")
+            .Replace("unlistedKeysSourcesUnreadCount", "")
+            .Replace("unlistedKeysNoCachedPackageInstallerFolderCount", "");
         Assert.DoesNotContain("unlisted", withoutTheKeyCounts, StringComparison.OrdinalIgnoreCase);
     }
 

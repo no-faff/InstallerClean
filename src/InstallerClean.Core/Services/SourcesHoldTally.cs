@@ -121,3 +121,60 @@ internal sealed class SourcesHoldTally
         _missingCodes.Count, _missingPairs.Count,
         _undeclaredCodes.Count, _undeclaredPairs.Count, _undeclaredRecordLess);
 }
+
+/// <summary>What left the cached half of a product key no installation accounts for unsaid, first met.</summary>
+internal enum UnlistedCachedHalf
+{
+    /// <summary>The cached half was said.</summary>
+    Said,
+
+    /// <summary>No cached package path was read, and the key's record does not say it records none.</summary>
+    RecordUnsaid,
+
+    /// <summary>The first cached package that did not read names a file that is not there.</summary>
+    PackageGone,
+
+    /// <summary>The first cached package that did not read has no reader, will not identify, or declares nothing usable.</summary>
+    PackageUnsaid,
+}
+
+/// <summary>
+/// How the product keys no installation accounts for, that have an <c>InstallProperties</c> key and
+/// were not all seen, were not seen (<see cref="UnlistedKeyHolds"/>). Each key is added once.
+/// </summary>
+internal sealed class UnlistedKeyCounts
+{
+    internal int RecordUnsaid { get; private set; }
+
+    internal int PackageGone { get; private set; }
+
+    internal int PackageUnsaid { get; private set; }
+
+    internal int HiveNotLoaded { get; private set; }
+
+    internal int SourcesUnread { get; private set; }
+
+    internal int NoCachedPackageInstallerFolder { get; private set; }
+
+    /// <summary>Adds one key's two halves; a key whose halves were both said adds nothing.</summary>
+    internal void Add(UnlistedCachedHalf cachedFirst, bool sourcesSettled, bool sourcesSettledByInstallerFolder,
+        bool hiveNotLoaded, bool cachedSaid)
+    {
+        if (cachedSaid && sourcesSettled) return;
+
+        switch (cachedFirst)
+        {
+            case UnlistedCachedHalf.RecordUnsaid: RecordUnsaid++; break;
+            case UnlistedCachedHalf.PackageGone: PackageGone++; break;
+            case UnlistedCachedHalf.PackageUnsaid: PackageUnsaid++; break;
+        }
+
+        if (!sourcesSettled)
+        {
+            if (sourcesSettledByInstallerFolder) NoCachedPackageInstallerFolder++;
+            else SourcesUnread++;
+        }
+
+        if (hiveNotLoaded) HiveNotLoaded++;
+    }
+}
