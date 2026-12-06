@@ -52,6 +52,25 @@ public sealed class MoveFilesService : IMoveFilesService
     /// </summary>
     private const int CopyAttemptsLimit = 3;
 
+    /// <summary>
+    /// The waits between the attempts to remove a copy Windows refused to delete, in order.
+    /// An attempt is also made at once, so a copy gets one more attempt than there are waits.
+    /// </summary>
+    internal static readonly TimeSpan[] DefaultDiscardWaits =
+    [
+        Durations.FromMilliseconds(250), Durations.FromMilliseconds(500),
+        Durations.FromMilliseconds(1000), Durations.FromMilliseconds(2000),
+    ];
+
+    /// <summary>
+    /// How many copies in one batch may be waited for. From the next copy that stays, a copy
+    /// gets one attempt, so a destination that refuses every delete adds no more waiting.
+    /// </summary>
+    private const int CopiesWaitedFor = 3;
+
+    /// <summary>The waits a test replaces with none, so the retry runs at once.</summary>
+    internal TimeSpan[] DiscardWaits { get; set; } = DefaultDiscardWaits;
+
     private readonly IFileSystem _fs;
     private readonly IPendingRebootService _signals;
     private readonly IBatchCheck _batchCheck;
@@ -392,7 +411,7 @@ public sealed class MoveFilesService : IMoveFilesService
         return (new MoveResult(batch.Moved, run.Errors.AsReadOnly(), cancelled,
             run.HeldBack.ToList().AsReadOnly(), run.HeldBackReasons, run.Ended,
             run.SourceRootsGivenUp.ToList().AsReadOnly(), run.SourceWaitCount, run.CheckCounts, run.Counts,
-            putBackTask.Made),
+            putBackTask.Made, batch.SpareCopies.AsReadOnly()),
             batch.AbortReason);
     }
 
@@ -430,7 +449,7 @@ public sealed class MoveFilesService : IMoveFilesService
             }
             finally
             {
-                if (copy.Made && outcome != FileOutcome.Acted) Discard(copy, PathText.GetFileName(sourcePath));
+                if (copy.Made && outcome != FileOutcome.Acted) _ = Discard(copy, PathText.GetFileName(sourcePath));
             }
         }
 
@@ -538,7 +557,7 @@ public sealed class MoveFilesService : IMoveFilesService
                         // copied.
                         if (service._fs.File.Exists(PathText.Combine(destinationFolder, fileName)))
                         {
-                            run.Refuse(new DestinationCollision(sourcePath, fileName));
+                            run.Refuse(NameTaken(sourcePath, fileName));
                             return FileOutcome.NotActed;
                         }
 
@@ -589,7 +608,7 @@ public sealed class MoveFilesService : IMoveFilesService
                     {
                         held.Dispose();
                         held = null;
-                        if (byCopy) Discard(copy, fileName);
+                        var copyGone = !byCopy || Discard(copy, fileName);
                         if (compared == TakeComparison.Refused)
                         {
                             run.RefuseUnreadAtTake(sourcePath);
@@ -598,6 +617,11 @@ public sealed class MoveFilesService : IMoveFilesService
                         if (compared == TakeComparison.KeptChanging)
                         {
                             run.RefuseChangedAtTake(sourcePath);
+                            return FileOutcome.NotActed;
+                        }
+                        if (!copyGone)
+                        {
+                            run.Refuse(new SpareCopyStayed(sourcePath));
                             return FileOutcome.NotActed;
                         }
                         if (!await run.SettleAsync(LookResult.NotClean).ConfigureAwait(false))
@@ -619,8 +643,13 @@ public sealed class MoveFilesService : IMoveFilesService
                         {
                             held.Dispose();
                             held = null;
-                            Discard(copy, fileName);
+                            var differingCopyGone = Discard(copy, fileName);
                             copy.Attempts++;
+                            if (!differingCopyGone)
+                            {
+                                run.Refuse(new SpareCopyStayed(sourcePath));
+                                return FileOutcome.NotActed;
+                            }
                             if (copy.Attempts >= CopyAttemptsLimit)
                             {
                                 run.RefuseCopyKeptChanging(sourcePath, copy.Attempts);
@@ -668,7 +697,7 @@ public sealed class MoveFilesService : IMoveFilesService
                     if (byCopy)
                         run.RefuseByWindowsError(sourcePath, finishError, "the delete of the original");
                     else if (finishError == Kernel32.ERROR_ALREADY_EXISTS)
-                        run.Refuse(new DestinationCollision(sourcePath, fileName));
+                        run.Refuse(NameTaken(sourcePath, fileName));
                     else
                         // ERROR_NOT_SAME_DEVICE is filed here with every other refusal. The
                         // rename is made relative to the destination's open handle, which
@@ -777,7 +806,7 @@ public sealed class MoveFilesService : IMoveFilesService
                         copy.Stamp = stamp;
                         return CopyMade.Made;
                     case CopyFinish.NameTaken:
-                        run.Refuse(new DestinationCollision(sourcePath, fileName));
+                        run.Refuse(NameTaken(sourcePath, fileName));
                         return CopyMade.Refused;
                     case CopyFinish.LengthDiffers:
                         run.FailureLog.Record(new IOException(
@@ -792,21 +821,58 @@ public sealed class MoveFilesService : IMoveFilesService
         }
 
         /// <summary>
-        /// Removes a finished copy from the destination, relative to the handle the copy
-        /// was created through. A copy that will not go is the one state with nothing to
-        /// say for itself: the error filed for the file says it was not moved, which is
-        /// true, and does not mention the copy. It is recorded.
+        /// The error for a file whose name is already taken in the destination: the app's own spare
+        /// copy where a copy this batch made and could not remove holds the name, otherwise a file
+        /// that was there before.
         /// </summary>
-        private void Discard(Copy copy, string fileName)
+        private FileOperationError NameTaken(string sourcePath, string fileName) =>
+            SpareCopies.Contains(PathText.Combine(destinationFolder, fileName), StringComparer.OrdinalIgnoreCase)
+                ? new SpareCopyStayed(sourcePath)
+                : new DestinationCollision(sourcePath, fileName);
+
+        /// <summary>The destination paths of the copies that would not go, in the order they stayed.</summary>
+        internal List<string> SpareCopies { get; } = [];
+
+        private int _copiesThatStayed;
+
+        /// <summary>
+        /// Removes a finished copy from the destination, relative to the handle the copy
+        /// was created through, and says whether it is gone. Where Windows refuses the
+        /// delete, the delete is tried again after each of <see cref="DiscardWaits"/>, a wait that ends
+        /// at once when the batch is cancelled and is followed by one last attempt. A copy
+        /// that stays is added to <see cref="SpareCopies"/>, which the result carries to the
+        /// person, and recorded in the crash log. No file is held or out of its place at any
+        /// call, so a wait stretches no hold.
+        /// </summary>
+        private bool Discard(Copy copy, string fileName)
         {
             copy.Made = false;
             copy.FilePutBack = false;
-            if (!service._destinationGuard.TryDiscardCopy(destination, fileName, out var failureCode))
-                run.FailureLog.Record(new InvalidOperationException(
-                    $"A copy of {fileName} could not be removed from {destinationFolder} after its original stayed "
-                    + "where it was, so that file now exists in both places.",
-                    new Win32Exception(failureCode)));
+            var gone = service._destinationGuard.TryDiscardCopy(destination, fileName, out var failureCode);
+            if (!gone && _copiesThatStayed < CopiesWaitedFor)
+            {
+                foreach (var wait in service.DiscardWaits)
+                {
+                    if (!MayBeCured(failureCode)) break;
+                    var cancelled = cancellationToken.WaitHandle.WaitOne(wait);
+                    gone = service._destinationGuard.TryDiscardCopy(destination, fileName, out failureCode);
+                    if (gone || cancelled) break;
+                }
+            }
+            if (gone) return true;
+
+            _copiesThatStayed++;
+            SpareCopies.Add(PathText.Combine(destinationFolder, fileName));
+            run.FailureLog.Record(new InvalidOperationException(
+                $"A copy of {fileName} could not be removed from {destinationFolder} after its original stayed "
+                + "where it was, so that file now exists in both places.",
+                new Win32Exception(failureCode)));
+            return false;
         }
+
+        /// <summary>Whether waiting could change Windows' answer: not for a folder in the copy's place or a name Windows rejects.</summary>
+        private static bool MayBeCured(int failureCode) =>
+            failureCode != Kernel32.ERROR_DIRECTORY_NOT_SUPPORTED && failureCode != Kernel32.ERROR_INVALID_PARAMETER;
     }
 
     /// <summary>What <c>MakeCopy</c> came to.</summary>

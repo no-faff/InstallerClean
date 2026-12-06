@@ -1319,7 +1319,9 @@
 
                     <!-- How many files the check made just before acting held back,
                          and on a line of its own any drive or share it carried on
-                         without; empty (and collapsed) where it held nothing back.
+                         without, and on a line of its own after those the spare copies
+                         a Move by copy left in the backup folder; empty (and collapsed)
+                         where there is none of them.
                          LiveSetting so it is announced with the outcome. The converter
                          lets a long share break at its folders, and the screen-reader
                          name is the text as composed, as on the main window's line

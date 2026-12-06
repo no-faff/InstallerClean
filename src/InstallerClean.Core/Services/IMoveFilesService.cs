@@ -97,6 +97,12 @@ public interface IMoveFilesService
 /// <param name="SourceWaitCount">The waits on a source folder those checks made.</param>
 /// <param name="CheckCounts">What those checks did, for the opt-in report.</param>
 /// <param name="Counts">What the batch did on its way through the files, for the opt-in report.</param>
+/// <param name="SpareCopiesLeft">
+/// The path of each copy a Move by copy made in the destination that Windows would not let the
+/// app delete after its file stayed in the Installer folder. Each is a spare copy of a file that
+/// is still where it was, and the person can delete it. Empty for a rename, and for a batch whose
+/// every discarded copy went.
+/// </param>
 /// <param name="PutBackTask">
 /// What became of the batch's start-up put-back task (<see cref="PutBackTaskMade"/>); the default,
 /// <see cref="PutBackTaskOutcome.NotAsked"/>, for a batch that made no folder.
@@ -112,8 +118,12 @@ public record MoveResult(
     int SourceWaitCount = 0,
     BatchCheckCounts CheckCounts = default,
     BatchRunCounts Counts = default,
-    PutBackTaskMade PutBackTask = default)
+    PutBackTaskMade PutBackTask = default,
+    IReadOnlyList<string>? SpareCopiesLeft = null)
 {
+    /// <summary>Never null: an absent list reads as no spare copy left.</summary>
+    public IReadOnlyList<string> SpareCopiesLeft { get; init; } = SpareCopiesLeft ?? Array.Empty<string>();
+
     /// <summary>Never null: an absent list reads as nothing held back.</summary>
     public IReadOnlyList<string> HeldBack { get; init; } = HeldBack ?? Array.Empty<string>();
 

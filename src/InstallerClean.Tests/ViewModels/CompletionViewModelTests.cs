@@ -931,6 +931,42 @@ public class CompletionViewModelTests
     }
 
     [Fact]
+    public void A_move_that_left_a_spare_copy_names_it_on_every_Move_card_and_on_no_other()
+    {
+        var vm = TestCompletion.Create();
+        var copy = @"D:\Backup\a.msi";
+        var line = string.Format(Strings.Completion_SpareCopy_Singular, copy);
+
+        vm.ShowMoveSummary(1, 1024, @"D:\Backup", [], MoveSpaceOutcome.FreedSpace, spareCopies: [copy]);
+        Assert.Equal(line, vm.Skipped);
+
+        vm.ShowMoveStoppedSummary(1, 1024, @"D:\Backup", [], MoveSpaceOutcome.FreedSpace, spareCopies: [copy]);
+        Assert.Equal(line, vm.Skipped);
+
+        vm.ShowMoveCancelledSummary(1, 2, 1024, @"D:\Backup", [], MoveSpaceOutcome.FreedSpace, spareCopies: [copy]);
+        Assert.Equal(line, vm.Skipped);
+
+        vm.ShowMoveSummary(1, 1024, @"D:\Backup", [], MoveSpaceOutcome.FreedSpace);
+        Assert.Equal(string.Empty, vm.Skipped);
+
+        vm.ShowDeleteSummary(1, 1024, []);
+        Assert.Equal(string.Empty, vm.Skipped);
+    }
+
+    [Fact]
+    public void Two_spare_copies_are_one_plural_line_naming_both()
+    {
+        var vm = TestCompletion.Create();
+        var copies = new[] { @"D:\Backup\a.msi", @"D:\Backup\b.msp" };
+
+        vm.ShowMoveSummary(1, 1024, @"D:\Backup", [], MoveSpaceOutcome.FreedSpace, spareCopies: copies);
+
+        Assert.Equal(
+            string.Format(Strings.Completion_SpareCopy_Plural, string.Join(", ", copies)),
+            vm.Skipped);
+    }
+
+    [Fact]
     public void A_same_drive_move_asks_for_a_donation_though_it_freed_no_space()
     {
         // The gate is the bytes the run shifted, not whether the disk got any

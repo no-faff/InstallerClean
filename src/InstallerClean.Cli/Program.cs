@@ -452,11 +452,10 @@ internal static class Program
         // left untouched, so sizes format in the OS region ("3,2 GB"). The lines
         // other software reads stay English regardless: the Application-channel
         // Event Log (RMM greps it for known English phrases) and the
-        // "\d+ errors:" stdout header, whose shape is held for a script scrape,
-        // are built through MachineContract, which forces en-GB at the emit
-        // site. The count in that header and the "[i/total]" progress lines are
-        // plain integers that group in no culture, so only the "errors" noun
-        // needs forcing, not the numbers.
+        // "N errors:" stdout header (see ErrorsHeader) are built through
+        // MachineContract, which forces en-GB at the emit site. The count in that
+        // header and the "[i/total]" progress lines are plain integers that group
+        // in no culture, so only the "error" noun needs forcing, not the numbers.
 
         var invocation = CliContract.ParseArguments(args);
         switch (invocation.Command)
@@ -1249,6 +1248,25 @@ internal static class Program
     /// Deliberately not a machine-read line. The Application-channel summary
     /// already carries what the run did in English, and an RMM reads that.
     /// </summary>
+    /// <summary>
+    /// The header over a run's list of per-file errors: "1 error:" for one, "N errors:" for more, in
+    /// English whatever the machine's language. A script reading it matches <c>[0-9]+ errors?:</c>.
+    /// </summary>
+    internal static string ErrorsHeader(int count) =>
+        MachineContract.English(() => $"{count} {DisplayHelpers.PluraliseError(count)}:");
+
+    /// <summary>
+    /// Prints the line naming each spare copy a Move by copy left in the backup folder
+    /// (<see cref="SpareCopyReport"/>). A Move that left none prints nothing. Not a
+    /// machine-read line: the run's exit code and the Application-channel summary are what
+    /// a script reads.
+    /// </summary>
+    internal static void ReportSpareCopies(IReadOnlyList<string> copies)
+    {
+        var line = SpareCopyReport.CommandLine(copies);
+        if (line.Length > 0) Console.WriteLine(line);
+    }
+
     internal static void ReportHeldBack(HeldBackReasons reasons)
     {
         var line = HeldBackReport.Line(reasons);
@@ -1999,18 +2017,13 @@ internal static class Program
                     DisplayHelpers.PluraliseFile(result.DeletedCount)));
                 if (result.Errors.Count > 0)
                 {
-                    // Plural "errors:" whatever the count, so that
-                    // `grep -E '[0-9]+ errors:'` matches a one-error run too. The
-                    // grammar ("1 errors:") is the price and is paid on purpose,
-                    // and the noun is forced English (MachineContract) so it stays
-                    // "errors" on a non-English machine.
-                    //
-                    // The shape is held; it is not published. Neither the README's
-                    // "## Command line" section nor --help names it, and the
-                    // README tells scripters to key off the exit code rather than
-                    // parse the text.
-                    Console.WriteLine(MachineContract.English(
-                        () => $"{result.Errors.Count} {Strings.Plural_Error_Plural}:"));
+                    // "1 error:" for one and "N errors:" for more, the noun forced English
+                    // (MachineContract) so it stays "error" and "errors" on a non-English
+                    // machine. The line is not published: neither the README's
+                    // "## Command line" section nor --help names it, and the README
+                    // tells scripters to key off the exit code rather than parse the
+                    // text. A script that does read it matches `[0-9]+ errors?:`.
+                    Console.WriteLine(ErrorsHeader(result.Errors.Count));
                     foreach (var err in result.Errors)
                         Console.WriteLine($"  {PathText.GetFileName(err.FilePath)}: {err.LocalisedMessage}");
                 }
@@ -2169,6 +2182,7 @@ internal static class Program
                         ex.Partial.SourceRootsGivenUp, ex.Partial.SourceWaitCount),
                     firstCheck.Counts, WindowsRegion(), ReportHost.CommandLine, RunningCopy(services),
                     destinationLost: true));
+                ReportSpareCopies(ex.Partial.SpareCopiesLeft);
                 return ReportAbortedMove(arg, ex, moveDest, count, survivingFiles);
             }
 
@@ -2178,6 +2192,7 @@ internal static class Program
             // summary. See the /d branch.
             if (moveResult.Ended is { } moveEndedEarly && moveResult.MovedCount == 0 && moveResult.Errors.Count == 0)
             {
+                ReportSpareCopies(moveResult.SpareCopiesLeft);
                 if (!moveEndedEarly.EndsAsAFailure(0))
                     await CarryReportAsync(() => ResultLogEntry.ForMove(
                         scanResult, scanDurationMs, moveResult, 0, moveDurationMs,
@@ -2210,16 +2225,19 @@ internal static class Program
                 DisplayHelpers.PluraliseFile(moveResult.MovedCount)));
             if (moveResult.Errors.Count > 0)
             {
-                // See the matching block in the /d branch for the always-plural
-                // rationale, the English-forced noun, and what is and is not
-                // published about the "\d+ errors:" shape.
-                Console.WriteLine(MachineContract.English(
-                    () => $"{moveResult.Errors.Count} {Strings.Plural_Error_Plural}:"));
+                // See the matching block in the /d branch for the English-forced
+                // noun and what is and is not published about this line.
+                Console.WriteLine(ErrorsHeader(moveResult.Errors.Count));
                 foreach (var err in moveResult.Errors)
                     Console.WriteLine($"  {PathText.GetFileName(err.FilePath)}: {err.LocalisedMessage}");
             }
+            // The spare copies a Move by copy could not delete, after the error block for the
+            // same reason as the line below, and before it, so the line naming the backup
+            // folder to delete comes last.
+            ReportSpareCopies(moveResult.SpareCopiesLeft);
+
             // AFTER THE ERROR BLOCK RATHER THAN BETWEEN IT AND THE SUMMARY, so a
-            // script scraping the "\d+ errors:" shape finds that block straight under
+            // script scraping the "N errors:" header finds that block straight under
             // the line counting what was moved.
             //
             // Only where something moved, on the silent-at-zero rule the run lines
@@ -2878,7 +2896,7 @@ internal static class Program
     /// </summary>
     /// <remarks>
     /// The summary and the error block come first, in the shape and the order an
-    /// ordinary <c>/m</c> prints them, so a script's <c>\d+ errors:</c> scrape lands
+    /// ordinary <c>/m</c> prints them, so a script reading the error header finds it
     /// where it always does. The guard's reason follows, and the line naming the
     /// backup folder comes last, under the news rather than above it.
     /// </remarks>
@@ -2893,10 +2911,8 @@ internal static class Program
             DisplayHelpers.PluraliseFile(partial.MovedCount)));
         if (partial.Errors.Count > 0)
         {
-            // See the /d branch for the always-plural rationale and the
-            // English-forced noun.
-            Console.WriteLine(MachineContract.English(
-                () => $"{partial.Errors.Count} {Strings.Plural_Error_Plural}:"));
+            // See the /d branch for the English-forced noun.
+            Console.WriteLine(ErrorsHeader(partial.Errors.Count));
             foreach (var err in partial.Errors)
                 Console.WriteLine($"  {PathText.GetFileName(err.FilePath)}: {err.LocalisedMessage}");
         }

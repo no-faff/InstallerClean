@@ -2,6 +2,7 @@ using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
 using InstallerClean.Interop.Native;
 using InstallerClean.Models;
+using InstallerClean.Resources;
 using InstallerClean.Services;
 using InstallerClean.Tests.Helpers;
 
@@ -46,8 +47,11 @@ public class MoveFilesServiceStepsTests
     private Task<MoveResult> Move(
         string destination, IReadOnlyList<string>? files = null, CancellationToken token = default,
         Func<string, bool>? mayAct = null, IDestinationGuard? guard = null,
-        IReadOnlyDictionary<string, FileStamp>? reading = null) =>
-        new MoveFilesService(_fs, _signals, _checks, _hand, guard, installerFolderOverride: null).MoveFilesAsync(
+        IReadOnlyDictionary<string, FileStamp>? reading = null, TimeSpan[]? discardWaits = null) =>
+        new MoveFilesService(_fs, _signals, _checks, _hand, guard, installerFolderOverride: null)
+        {
+            DiscardWaits = discardWaits ?? [],
+        }.MoveFilesAsync(
             StandingChecks.Of(files ?? [A, B, C], _watch, baseline: reading), destination,
             new SyncProgress<OperationProgress>(_reports.Add), cancellationToken: token, mayAct: mayAct);
 
@@ -807,6 +811,169 @@ public class MoveFilesServiceStepsTests
             order.Add("clear-leftovers");
             inner.ClearLeftovers(destination);
         }
+    }
+
+    // A copy Windows will not let the app delete.
+
+    private static readonly TimeSpan[] NoWait = [TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero];
+
+    /// <summary>A destination guard whose delete of a copy refuses the first <c>refusals</c> calls, or every call where that is negative.</summary>
+    private sealed class GuardThatRefusesTheDelete(IDestinationGuard inner, int refusals, Action? onRefusal = null)
+        : IDestinationGuard
+    {
+        public int DiscardCalls { get; private set; }
+
+        public FolderCreation TryCreateFolder(string folder) => inner.TryCreateFolder(folder);
+
+        public bool TryProbeWritable(string folder, out int failureCode, out WriteProbeRefusal refusal) =>
+            inner.TryProbeWritable(folder, out failureCode, out refusal);
+
+        public bool TryDiscardCopy(DestinationFolder destination, string name, out int failureCode)
+        {
+            DiscardCalls++;
+            if (refusals < 0 || DiscardCalls <= refusals)
+            {
+                failureCode = Kernel32.ERROR_ACCESS_DENIED;
+                onRefusal?.Invoke();
+                return false;
+            }
+            return inner.TryDiscardCopy(destination, name, out failureCode);
+        }
+
+        public bool TryRemoveEmptyFolder(string folder, string existingAncestor) =>
+            inner.TryRemoveEmptyFolder(folder, existingAncestor);
+
+        public DestinationFolder? Open(string folder, out int failureCode) => inner.Open(folder, out failureCode);
+
+        public ICopyTarget? CreateCopy(DestinationFolder destination, out int failureCode) =>
+            inner.CreateCopy(destination, out failureCode);
+
+        public void ClearLeftovers(DestinationFolder destination) => inner.ClearLeftovers(destination);
+    }
+
+    [Fact]
+    public async Task A_copy_whose_delete_is_refused_twice_is_removed_at_the_third_attempt_and_no_spare_copy_is_left()
+    {
+        var guard = new GuardThatRefusesTheDelete(new ByPathDestinationGuard(_fs), refusals: 2);
+        var asks = 0;
+
+        var result = await Move(OtherDrive, [A], mayAct: _ => ++asks < 2, guard: guard, discardWaits: NoWait);
+
+        Assert.Equal(3, guard.DiscardCalls);
+        Assert.Empty(result.SpareCopiesLeft);
+        Assert.False(_fs.File.Exists($@"{OtherDrive}\a.msi"));
+        Assert.True(_fs.File.Exists(A));
+    }
+
+    [Fact]
+    public async Task A_copy_whose_delete_is_always_refused_is_tried_five_times_and_listed_as_a_spare_copy()
+    {
+        var guard = new GuardThatRefusesTheDelete(new ByPathDestinationGuard(_fs), refusals: -1);
+        var asks = 0;
+
+        var result = await Move(OtherDrive, [A], mayAct: _ => ++asks < 2, guard: guard, discardWaits: NoWait);
+
+        Assert.Equal(5, guard.DiscardCalls);
+        Assert.Equal([$@"{OtherDrive}\a.msi"], result.SpareCopiesLeft);
+        Assert.True(_fs.File.Exists(A));
+        Assert.True(_fs.File.Exists($@"{OtherDrive}\a.msi"));
+    }
+
+    [Fact]
+    public async Task A_batch_waits_for_three_copies_and_gives_each_later_one_a_single_attempt_and_lists_them_all()
+    {
+        _fs.AddFile($@"{Dir}\d.msi", new MockFileData("payload d"));
+        _fs.AddFile($@"{Dir}\e.msi", new MockFileData("payload e"));
+        var files = new[] { A, B, C, $@"{Dir}\d.msi", $@"{Dir}\e.msi" };
+        foreach (var file in files) _hand.Refuse("delete", file, Kernel32.ERROR_ACCESS_DENIED);
+        var guard = new GuardThatRefusesTheDelete(new ByPathDestinationGuard(_fs), refusals: -1);
+
+        var result = await Move(OtherDrive, files, guard: guard, discardWaits: NoWait);
+
+        Assert.Equal(0, result.MovedCount);
+        Assert.Equal(3 * 5 + 2, guard.DiscardCalls);
+        Assert.Equal(
+            new[] { "a.msi", "b.msi", "c.msi", "d.msi", "e.msi" }.Select(name => $@"{OtherDrive}\{name}").ToList(),
+            result.SpareCopiesLeft.ToList());
+    }
+
+    [Fact]
+    public async Task A_cancel_during_the_wait_ends_it_and_makes_one_last_attempt()
+    {
+        using var cancel = new CancellationTokenSource();
+        var guard = new GuardThatRefusesTheDelete(
+            new ByPathDestinationGuard(_fs), refusals: -1, onRefusal: () => cancel.Cancel());
+        var asks = 0;
+
+        var result = await Move(
+            OtherDrive, [A], token: cancel.Token, mayAct: _ => ++asks < 2, guard: guard,
+            discardWaits: [TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30)]);
+
+        Assert.True(result.Cancelled);
+        Assert.Equal(2, guard.DiscardCalls);
+        Assert.Equal([$@"{OtherDrive}\a.msi"], result.SpareCopiesLeft);
+    }
+
+    [Fact]
+    public async Task A_copy_that_stays_when_its_file_changed_is_listed_and_the_file_is_filed_as_not_moved_for_that_copy()
+    {
+        var changed = false;
+        _hand.OnStep = (step, path) =>
+        {
+            if (step != "hold" || changed) return;
+            changed = true;
+            _fs.File.WriteAllText(path, "a longer payload, written after the copy");
+        };
+        var guard = new GuardThatRefusesTheDelete(new ByPathDestinationGuard(_fs), refusals: -1);
+
+        var result = await Move(OtherDrive, [A], guard: guard, discardWaits: NoWait);
+
+        var error = Assert.IsType<SpareCopyStayed>(Assert.Single(result.Errors));
+        Assert.Equal(A, error.FilePath);
+        Assert.Equal(0, result.MovedCount);
+        Assert.Equal([$@"{OtherDrive}\a.msi"], result.SpareCopiesLeft);
+        Assert.True(_fs.File.Exists(A));
+        Assert.True(_fs.File.Exists($@"{OtherDrive}\a.msi"));
+    }
+
+    [Fact]
+    public async Task A_file_in_use_whose_copy_then_stays_is_filed_for_that_copy_when_it_is_tried_again()
+    {
+        _hand.InUseAtTheHold(A, times: 2);
+        var guard = new GuardThatRefusesTheDelete(new ByPathDestinationGuard(_fs), refusals: -1);
+
+        var result = await Move(OtherDrive, [A], guard: guard, discardWaits: NoWait);
+
+        Assert.IsType<SpareCopyStayed>(Assert.Single(result.Errors));
+        Assert.Equal([$@"{OtherDrive}\a.msi"], result.SpareCopiesLeft);
+    }
+
+    [Fact]
+    public async Task A_file_of_the_same_name_already_in_the_backup_folder_keeps_the_name_clash_line_and_a_spare_copy_gets_its_own()
+    {
+        _fs.AddFile($@"{OtherDrive}\a.msi", new MockFileData("somebody else's file"));
+
+        var clash = await Move(OtherDrive, [A]);
+
+        var clashError = Assert.IsType<DestinationCollision>(Assert.Single(clash.Errors));
+        Assert.Empty(clash.SpareCopiesLeft);
+
+        var spare = new SpareCopyStayed(A);
+
+        Assert.NotEqual(clashError.LocalisedMessage, spare.LocalisedMessage);
+        Assert.DoesNotContain("already", spare.LocalisedMessage);
+        Assert.Equal(Strings.Error_SpareCopyStayed_Singular, spare.LocalisedMessage);
+    }
+
+    [Fact]
+    public async Task A_move_where_every_discarded_copy_goes_lists_no_spare_copy()
+    {
+        RecordsChangeAtRead(2);
+        _checks.ThenStands(A);
+
+        var result = await Move(OtherDrive);
+
+        Assert.Empty(result.SpareCopiesLeft);
     }
 
     // What an earlier Move left in the destination.

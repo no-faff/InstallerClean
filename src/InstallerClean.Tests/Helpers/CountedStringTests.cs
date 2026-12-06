@@ -59,14 +59,15 @@ public class CountedStringTests
         "Cli.EventLogSourcesGivenUpCheckNotice",
         "Cli.FoundOrphans", "Cli.MissingFromDisk",
         "Cli.MovedFiles", "Cli.MovingFiles",
-        "Cli.PutBackLeftInHand", "Cli.ScanLeftInHand",
+        "Cli.PutBackLeftInHand", "Cli.ScanLeftInHand", "Cli.SpareCopy",
         "Completion.FailedCount", "Completion.FailedCountDelete",
         "Completion.HeldBack",
         "Completion.MoveCancelledSummary", "Completion.MoveSummary",
         "Completion.PermanentDeleteCancelledSummary", "Completion.PermanentDeleteSummary",
+        "Completion.SpareCopy",
         "Confirm.DeletePermanently", "Confirm.MoveDestination",
         "Error.AccessDenied", "Error.CandidateOutsideCache", "Error.FileInUse", "Error.FileKeptChanging",
-        "Error.IOFailure", "Error.SourceIsReparsePoint", "Error.UnknownError",
+        "Error.IOFailure", "Error.SourceIsReparsePoint", "Error.SpareCopyStayed", "Error.UnknownError",
         "Plural.Error", "Plural.File", "Plural.Package", "Plural.Patch", "Plural.Product",
         "Summary.LeftInHand",
         "Summary.MissingFromDisk", "Summary.MissingFromDisk.OtherPrograms",
@@ -89,11 +90,11 @@ public class CountedStringTests
         "Cli.EventLogSourcesGivenUpCheckNotice",
         "Cli.FoundOrphans", "Cli.MissingFromDisk",
         "Cli.MovedFiles", "Cli.MovingFiles",
-        "Cli.PutBackLeftInHand", "Cli.ScanLeftInHand",
+        "Cli.PutBackLeftInHand", "Cli.ScanLeftInHand", "Cli.SpareCopy",
         "Completion.HeldBack",
-        "Completion.PermanentDeleteSummary",
+        "Completion.PermanentDeleteSummary", "Completion.SpareCopy",
         "Confirm.DeletePermanently", "Confirm.MoveDestination", "Error.FileInUse",
-        "Error.FileKeptChanging",
+        "Error.FileKeptChanging", "Error.SpareCopyStayed",
         "Summary.LeftInHand",
         "Summary.MissingFromDisk.OtherPrograms", "Summary.MissingFromDisk.Unnamed",
         "Summary.RegisteredStillUsed", "Summary.RegisteredWindow",
@@ -234,6 +235,7 @@ public class CountedStringTests
     private static readonly string[] PathListSlots =
     {
         "Cli.PutBackLeftInHand", "Cli.ScanLeftInHand", "Summary.LeftInHand",
+        "Cli.SpareCopy", "Completion.SpareCopy",
     };
 
     /// <summary>
@@ -248,7 +250,7 @@ public class CountedStringTests
     {
         "Confirm.DeletePermanently", "Confirm.MoveDestination",
         "Error.AccessDenied", "Error.CandidateOutsideCache", "Error.FileInUse", "Error.FileKeptChanging",
-        "Error.IOFailure", "Error.SourceIsReparsePoint", "Error.UnknownError",
+        "Error.IOFailure", "Error.SourceIsReparsePoint", "Error.SpareCopyStayed", "Error.UnknownError",
     };
 
     [Theory]

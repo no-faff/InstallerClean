@@ -847,6 +847,13 @@ Aby go przywrócić, potrzebujesz instalatora tej wersji, którą już masz. Zdo
        emptier. It pairs with the heading above it, which reads "moved" rather
        than "freed" for the same reason. -->
   <data name="Completion.MoveRestoreHintSameDrive" xml:space="preserve"><value>Skasuj ten folder, gdy nabierzesz pewności, że wszystko jest w porządku. Dopiero wtedy naprawdę odzyskasz miejsce.</value></data>
+  <!-- The finished card of a Move by copy, for each copy of an installer file that Windows would not let the app delete
+       after the file itself stayed where it was. 0 = the full path of each copy, comma-separated. Singular for one copy,
+       plural for more. -->
+  <data name="Completion.SpareCopy.Singular" xml:space="preserve"><value>You can delete the spare copy of an installer file that InstallerClean left in your backup folder: {0}
+The file itself was not moved and is still in {InstallerFolder}. Windows would not let InstallerClean delete the copy.</value></data>
+  <data name="Completion.SpareCopy.Plural" xml:space="preserve"><value>You can delete the spare copies of installer files that InstallerClean left in your backup folder: {0}
+The files themselves were not moved and are still in {InstallerFolder}. Windows would not let InstallerClean delete the copies.</value></data>
   <!-- Headline size figures. "freed" is used where space is genuinely
        reclaimed at that instant: a Delete, and a Move to another volume, which
        frees the system drive. A same-volume Move reads "moved", a rename
@@ -1446,6 +1453,8 @@ Szczegóły w {1}.</value></data>
 Szczegóły w {1}.</value></data>
   <data name="Error.WriteDestination.NoLog" xml:space="preserve"><value>Nie można zapisać w {0}. Nie udało się zapisać dziennika awarii.</value></data>
   <data name="Error.MissingSourceFile" xml:space="preserve"><value>Plik już nie istnieje.</value></data>
+  <data name="Error.SpareCopyStayed.Singular" xml:space="preserve"><value>InstallerClean could not move this file, because Windows would not let it remove its own earlier copy from the backup folder.</value><comment>A per-file error on the finished screen and in the command line's list: a Move by copy made a copy in the backup folder, the file stayed where it was, and the copy could not be deleted.</comment></data>
+  <data name="Error.SpareCopyStayed.Plural" xml:space="preserve"><value>InstallerClean could not move these files, because Windows would not let it remove its own earlier copies from the backup folder.</value></data>
   <data name="Error.SourceIsReparsePoint.Singular" xml:space="preserve"><value>This file is stored in a special way that InstallerClean does not touch, so it was left alone.</value></data>
   <data name="Error.SourceIsReparsePoint.Plural" xml:space="preserve"><value>These files are stored in a special way that InstallerClean does not touch, so they were left alone.</value></data>
   <!-- Category-only, no path (elevated path-leak rule). Shown for a candidate
@@ -2224,6 +2233,10 @@ Uruchom InstallerClean ponownie jako administrator.</value></data>
        event-log twin, which are about whether the move can start. There is
        nothing here for a same-drive form to correct. -->
   <data name="Cli.MoveRestoreHint" xml:space="preserve"><value>Sprawdź, czy twoje programy nadal normalnie się aktualizują i odinstalowują, a potem skasuj {0}.</value></data>
+  <!-- The command line's line for each copy of an installer file that a Move by copy made and Windows would not let the app
+       delete after the file itself stayed where it was. 0 = the full path of each copy, comma-separated. -->
+  <data name="Cli.SpareCopy.Singular" xml:space="preserve"><value>You can delete the spare copy of an installer file that InstallerClean left in your backup folder: {0}. The file itself was not moved and is still in {InstallerFolder}. Windows would not let InstallerClean delete the copy.</value></data>
+  <data name="Cli.SpareCopy.Plural" xml:space="preserve"><value>You can delete the spare copies of installer files that InstallerClean left in your backup folder: {0}. The files themselves were not moved and are still in {InstallerFolder}. Windows would not let InstallerClean delete the copies.</value></data>
   <!-- The last line of a Delete that deleted files or a Move that moved files, after
        a blank line, printed only to a console somebody is watching and never to the
        Application log. 0 = the tip page's address, printed as written. -->

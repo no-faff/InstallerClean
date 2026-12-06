@@ -82,6 +82,22 @@ public sealed record DestinationCollision(string FilePath, string FileName)
 }
 
 /// <summary>
+/// A Move by copy made a copy of this file in the destination, the file stayed where it was,
+/// and Windows would not let the app remove that copy, so the file was not moved. The copy is
+/// the app's own, which is why this is not <see cref="DestinationCollision"/>: that is for a
+/// file of the same name that was already there. Move only.
+/// </summary>
+public sealed record SpareCopyStayed(string FilePath)
+    : FileOperationError(FilePath)
+{
+    public override string LocalisedMessage => Strings.Error_SpareCopyStayed_Singular;
+
+    public override string LocalisedGroupHeading(int count) =>
+        DisplayHelpers.Pluralise(count, Strings.Error_SpareCopyStayed_Singular,
+            Strings.Error_SpareCopyStayed_Plural, "Error.SpareCopyStayed");
+}
+
+/// <summary>
 /// Source file is a symlink or junction. Move and Delete refuse these so the
 /// operation can't follow a reparse point out of C:\Windows\Installer.
 /// </summary>

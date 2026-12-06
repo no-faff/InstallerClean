@@ -356,6 +356,8 @@ public static class Strings
     public static string Cli_SourceGivenUp_Drive => Get("Cli.SourceGivenUp.Drive");
     public static string Cli_SourceGivenUp_Path => Get("Cli.SourceGivenUp.Path");
     public static string Cli_SourcesGivenUp => Get("Cli.SourcesGivenUp");
+    public static string Cli_SpareCopy_Plural => Get("Cli.SpareCopy.Plural");
+    public static string Cli_SpareCopy_Singular => Get("Cli.SpareCopy.Singular");
     public static string Cli_TooManyArguments => Get("Cli.TooManyArguments");
     public static string Cli_TooManyArgumentsNoPath => Get("Cli.TooManyArgumentsNoPath");
     public static string Cli_UnknownArgument => Get("Cli.UnknownArgument");
@@ -415,6 +417,8 @@ public static class Strings
     public static string Completion_ReportPanel_Waits => Get("Completion.ReportPanel.Waits");
     public static string Completion_ReportPanel_Windows => Get("Completion.ReportPanel.Windows");
     public static string Completion_SendReport => Get("Completion.SendReport");
+    public static string Completion_SpareCopy_Plural => Get("Completion.SpareCopy.Plural");
+    public static string Completion_SpareCopy_Singular => Get("Completion.SpareCopy.Singular");
     public static string Confirm_DeletePermanently_Plural => Get("Confirm.DeletePermanently.Plural");
     public static string Confirm_DeletePermanently_Singular => Get("Confirm.DeletePermanently.Singular");
     public static string Confirm_DeleteTitle => Get("Confirm.DeleteTitle");
@@ -493,6 +497,8 @@ public static class Strings
     public static string Error_SettingNotSavedTitle => Get("Error.SettingNotSavedTitle");
     public static string Error_SourceIsReparsePoint_Plural => Get("Error.SourceIsReparsePoint.Plural");
     public static string Error_SourceIsReparsePoint_Singular => Get("Error.SourceIsReparsePoint.Singular");
+    public static string Error_SpareCopyStayed_Plural => Get("Error.SpareCopyStayed.Plural");
+    public static string Error_SpareCopyStayed_Singular => Get("Error.SpareCopyStayed.Singular");
     public static string Error_StoppedTitle => Get("Error.StoppedTitle");
     public static string Error_UnknownError_Plural => Get("Error.UnknownError.Plural");
     public static string Error_UnknownError_Singular => Get("Error.UnknownError.Singular");

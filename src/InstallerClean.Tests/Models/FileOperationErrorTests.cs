@@ -42,7 +42,7 @@ public class FileOperationErrorTests
     }
 
     [Fact]
-    public void The_seven_pluralising_categories_pick_their_plural_heading_for_a_bucket()
+    public void The_pluralising_categories_pick_their_plural_heading_for_a_bucket()
     {
         FileOperationError[] errors =
         [
@@ -53,6 +53,7 @@ public class FileOperationErrorTests
             new FileKeptChanging(@"C:\Windows\Installer\e.msi"),
             new SourceIsReparsePoint(@"C:\Windows\Installer\f.msi"),
             new CandidateOutsideCache(@"C:\Windows\Installer\g.msi"),
+            new SpareCopyStayed(@"C:\Windows\Installer\h.msi"),
         ];
         string[] plurals =
         [
@@ -63,6 +64,7 @@ public class FileOperationErrorTests
             Strings.Error_FileKeptChanging_Plural,
             Strings.Error_SourceIsReparsePoint_Plural,
             Strings.Error_CandidateOutsideCache_Plural,
+            Strings.Error_SpareCopyStayed_Plural,
         ];
 
         for (int i = 0; i < errors.Length; i++)

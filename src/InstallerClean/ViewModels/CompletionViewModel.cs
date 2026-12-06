@@ -406,6 +406,14 @@ public partial class CompletionViewModel : ObservableObject
                 SourcesGivenUpReport.WindowLine(reverify.SourceRootsGivenUpKeepingFiles));
 
     /// <summary>
+    /// <see cref="SkippedText"/> and, on a line of its own after it, the line naming each spare
+    /// copy a Move by copy left in the backup folder (<see cref="SpareCopyReport"/>). Either is
+    /// empty where it has nothing to say, and the card's muted block collapses where both are.
+    /// </summary>
+    private static string SkippedAndSpareText(ReverifyResult? reverify, IReadOnlyList<string>? spareCopies) =>
+        JoinLines(SkippedText(reverify), SpareCopyReport.WindowLine(spareCopies ?? Array.Empty<string>()));
+
+    /// <summary>
     /// <paramref name="first"/> and <paramref name="second"/> on lines of their own, leaving
     /// out whichever is empty, so a card never draws a blank line.
     /// </summary>
@@ -465,8 +473,10 @@ public partial class CompletionViewModel : ObservableObject
     /// claim-less verb and the restore line that names no drive.
     /// </summary>
     public void ShowMoveSummary(int movedCount, long movedBytes, string destination,
-        IReadOnlyList<FileOperationError> errors, MoveSpaceOutcome space, ReverifyResult? reverify = null) =>
-        ShowMoveCard(movedCount, movedBytes, destination, errors, space, reverify, stopped: false);
+        IReadOnlyList<FileOperationError> errors, MoveSpaceOutcome space, ReverifyResult? reverify = null,
+        IReadOnlyList<string>? spareCopies = null) =>
+        ShowMoveCard(movedCount, movedBytes, destination, errors, space, reverify, stopped: false,
+            spareCopies: spareCopies);
 
     /// <summary>
     /// Shows the card after a Move the app stopped itself, which is what the
@@ -492,8 +502,9 @@ public partial class CompletionViewModel : ObservableObject
     /// </summary>
     public void ShowMoveStoppedSummary(int movedCount, long movedBytes, string destination,
         IReadOnlyList<FileOperationError> errors, MoveSpaceOutcome space, ReverifyResult? reverify = null,
-        string? stopLine = null) =>
-        ShowMoveCard(movedCount, movedBytes, destination, errors, space, reverify, stopped: true, stopLine);
+        string? stopLine = null, IReadOnlyList<string>? spareCopies = null) =>
+        ShowMoveCard(movedCount, movedBytes, destination, errors, space, reverify, stopped: true, stopLine,
+            spareCopies);
 
     // One body for both, because everything except the last line is the same
     // card and a second copy of it would drift. The flag is read once, at that
@@ -502,7 +513,7 @@ public partial class CompletionViewModel : ObservableObject
     // after it would be drawn but never spoken.
     private void ShowMoveCard(int movedCount, long movedBytes, string destination,
         IReadOnlyList<FileOperationError> errors, MoveSpaceOutcome space, ReverifyResult? reverify,
-        bool stopped, string? stopLine = null)
+        bool stopped, string? stopLine = null, IReadOnlyList<string>? spareCopies = null)
     {
         // The heading states one outcome and only one. A partial failure still
         // freed what it freed, so it keeps the size heading and lets the count
@@ -546,7 +557,7 @@ public partial class CompletionViewModel : ObservableObject
             ? stopLine ?? string.Format(Strings.Error_DestinationChangedMidBatch, destination)
             : HeadingIsWarning ? string.Empty : MoveRestoreText(space);
         Errors = errors.Count > 0 ? FormatErrorBreakdown(errors) : string.Empty;
-        Skipped = SkippedText(reverify);
+        Skipped = SkippedAndSpareText(reverify, spareCopies);
         ScanStartLine = AfterTheOperationLine(_lastScan());
         // The card after a Move the app stopped keeps Done.
         AsksForDonation = movedBytes > 0 && !stopped;
@@ -635,7 +646,7 @@ public partial class CompletionViewModel : ObservableObject
     /// </summary>
     public void ShowMoveCancelledSummary(int movedCount, int totalCount, long movedBytes,
         string destination, IReadOnlyList<FileOperationError> errors, MoveSpaceOutcome space,
-        ReverifyResult? reverify = null)
+        ReverifyResult? reverify = null, IReadOnlyList<string>? spareCopies = null)
     {
         // The same test ShowMoveSummary applies, and for the same reason: a cancel
         // that reached no file and hit an error has nothing to put in a size
@@ -677,7 +688,7 @@ public partial class CompletionViewModel : ObservableObject
         // with zero moved and a non-zero error count still raises a summary.
         Restore = movedCount == 0 ? string.Empty : Strings.Completion_MoveCancelledRestoreHint;
         Errors = errors.Count > 0 ? FormatErrorBreakdown(errors) : string.Empty;
-        Skipped = SkippedText(reverify);
+        Skipped = SkippedAndSpareText(reverify, spareCopies);
         ScanStartLine = AfterTheOperationLine(_lastScan());
         AsksForDonation = movedBytes > 0;
         IsComplete = true;

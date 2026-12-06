@@ -1352,7 +1352,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                 // The heading goes first: nothing it names runs behind the dialog.
                 OperationProgress = string.Empty;
                 _dialogService.ShowWarning(ex.Message, Strings.Error_MoveStoppedTitle);
-                if (ex.Partial.MovedCount > 0 || ex.Partial.Errors.Count > 0)
+                if (ex.Partial.MovedCount > 0 || ex.Partial.Errors.Count > 0 || ex.Partial.SpareCopiesLeft.Count > 0)
                 {
                     var abortBytes = CompletedBytes(abortSurviving, ex.Partial.MovedCount, ex.Partial.Errors);
                     var abortCheck = reverify.WithLaterChecks(ex.Partial.HeldBack, ex.Partial.HeldBackReasons,
@@ -1364,7 +1364,8 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                     // again in the sentence sending the reader to check it.
                     await ShowCardTakingReportAsync(ex.Partial.MovedCount,
                         () => _completion.ShowMoveStoppedSummary(ex.Partial.MovedCount, abortBytes,
-                            ex.Destination, CardErrors(ex.Partial.Errors), ClassifySpaceOutcome(destinationKind), abortCheck),
+                            ex.Destination, CardErrors(ex.Partial.Errors), ClassifySpaceOutcome(destinationKind), abortCheck,
+                            spareCopies: ex.Partial.SpareCopiesLeft),
                         () => ResultLogEntry.ForMove(preOpScan, preOpDurationMs, ex.Partial, abortBytes,
                             abortMs, destinationKind, abortCheck, firstCheck.Counts,
                             _completion.ReportRegion, _completion.ReportHost, _completion.ReportCopy,
@@ -1403,11 +1404,12 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                 var endedMs = operationTimer.ElapsedMilliseconds;
                 OperationProgress = string.Empty;
                 var reason = ShowBatchEnded(ended, deleting: false);
-                if (result.MovedCount > 0 || result.Errors.Count > 0)
+                if (result.MovedCount > 0 || result.Errors.Count > 0 || result.SpareCopiesLeft.Count > 0)
                 {
                     var endedBytes = CompletedBytes(survivingFiles, result.MovedCount, result.Errors);
                     void ShowEndedCard() => _completion.ShowMoveStoppedSummary(result.MovedCount, endedBytes,
-                        dest, CardErrors(result.Errors), ClassifySpaceOutcome(destinationKind), reverify, reason);
+                        dest, CardErrors(result.Errors), ClassifySpaceOutcome(destinationKind), reverify, reason,
+                        result.SpareCopiesLeft);
                     if (ended.EndsAsAFailure(result.MovedCount))
                         ShowEndedCard();
                     else
@@ -1447,14 +1449,15 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                 // clears, with no report.
                 await RefreshAfterBatchAsync();
                 var cancelledMs = operationTimer.ElapsedMilliseconds;
-                if (result.MovedCount > 0 || result.Errors.Count > 0)
+                if (result.MovedCount > 0 || result.Errors.Count > 0 || result.SpareCopiesLeft.Count > 0)
                 {
                     var cancelledBytes = CompletedBytes(survivingFiles, result.MovedCount, result.Errors);
                     OperationProgress = string.Empty;
                     await ShowCardTakingReportAsync(result.MovedCount,
                         () => _completion.ShowMoveCancelledSummary(
                             result.MovedCount, survivingFiles.Count, cancelledBytes,
-                            dest, CardErrors(result.Errors), ClassifySpaceOutcome(destinationKind), reverify),
+                            dest, CardErrors(result.Errors), ClassifySpaceOutcome(destinationKind), reverify,
+                            result.SpareCopiesLeft),
                         () => ResultLogEntry.ForMove(preOpScan, preOpDurationMs, result, cancelledBytes,
                             cancelledMs, destinationKind, reverify, firstCheck.Counts,
                             _completion.ReportRegion, _completion.ReportHost, _completion.ReportCopy));
@@ -1488,7 +1491,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             OperationProgress = string.Empty;
             await ShowCardTakingReportAsync(movedCount,
                 () => _completion.ShowMoveSummary(movedCount, movedBytes, movedDest, CardErrors(result.Errors),
-                    ClassifySpaceOutcome(destinationKind), reverify),
+                    ClassifySpaceOutcome(destinationKind), reverify, result.SpareCopiesLeft),
                 () => ResultLogEntry.ForMove(
                     preOpScan, preOpDurationMs,
                     result, movedBytes,

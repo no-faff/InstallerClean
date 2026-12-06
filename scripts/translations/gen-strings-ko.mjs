@@ -693,6 +693,12 @@ const MAP = {
   'Error.FileKeptChanging.Plural': `These files kept changing while InstallerClean was working on them, so they were left in place. Try again later.`,
   'Error.SourceIsReparsePoint.Plural': `These files are stored in a special way that InstallerClean does not touch, so they were left alone.`,
   'Error.CandidateOutsideCache.Plural': `These files are not directly inside the Windows Installer folder, so they were left alone.`,
+  'Completion.SpareCopy.Singular': `You can delete the spare copy of an installer file that InstallerClean left in your backup folder: {0}\nThe file itself was not moved and is still in {InstallerFolder}. Windows would not let InstallerClean delete the copy.`,
+  'Completion.SpareCopy.Plural': `You can delete the spare copies of installer files that InstallerClean left in your backup folder: {0}\nThe files themselves were not moved and are still in {InstallerFolder}. Windows would not let InstallerClean delete the copies.`,
+  'Cli.SpareCopy.Singular': `You can delete the spare copy of an installer file that InstallerClean left in your backup folder: {0}. The file itself was not moved and is still in {InstallerFolder}. Windows would not let InstallerClean delete the copy.`,
+  'Cli.SpareCopy.Plural': `You can delete the spare copies of installer files that InstallerClean left in your backup folder: {0}. The files themselves were not moved and are still in {InstallerFolder}. Windows would not let InstallerClean delete the copies.`,
+  'Error.SpareCopyStayed.Singular': `InstallerClean could not move this file, because Windows would not let it remove its own earlier copy from the backup folder.`,
+  'Error.SpareCopyStayed.Plural': `InstallerClean could not move these files, because Windows would not let it remove its own earlier copies from the backup folder.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,
