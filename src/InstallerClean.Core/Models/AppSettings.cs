@@ -58,7 +58,7 @@ public sealed class AppSettings
     /// moment that report is accepted until the follow-up report is put on a card or asked
     /// for. Nought where there is none. A start that finds it above nought offers the follow-up at the next card or run that would
     /// have carried a first report, and clears it as that offer is made, so a follow-up is
-    /// offered once. Read off the body the server accepted (<see cref="FollowUpRecord"/>).
+    /// offered once. Read off the body the server accepted (<see cref="Services.FollowUpRecord"/>).
     /// </summary>
     public int FollowUpEarlierHeldCount { get; set; }
 
