@@ -292,7 +292,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
 
     /// <inheritdoc />
     /// <remarks>
-    /// Each list is put to <see cref="ReadListAt"/>, as the screen's read of a key's sources puts
+    /// Each list is put to <see cref="ReadListAt(string, string?, MsiInstallContext, PassAnswers, out ListedSources?)"/>, as the screen's read of a key's sources puts
     /// it (<see cref="AddRegistrySources"/>), on a pass of its own, so whether Windows follows a
     /// link reached through a network path is asked by the same code once for the count.
     /// </remarks>
@@ -2748,7 +2748,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// <summary>
     /// Adds the packages named by the source lists the account <c>S-1-5-18</c> keeps for its own
     /// per-user installation of <paramref name="code"/>, for a code installed per machine, read
-    /// from the registry alone (<see cref="ReadListAt"/>, <see cref="AddPackagesInFolders"/>), as
+    /// from the registry alone (<see cref="ReadListAt(string, string?, MsiInstallContext, PassAnswers, out ListedSources?)"/>, <see cref="AddPackagesInFolders"/>), as
     /// <see cref="AddRegistrySources"/> reads a product key no installation accounts for. True where
     /// neither list is there, or every package they name was read or left to be compared by name.
     ///
@@ -4898,7 +4898,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         return allRead;
     }
 
-    /// <summary>What reading one of a key's source lists from the registry gave (<see cref="ReadListAt"/>).</summary>
+    /// <summary>What reading one of a key's source lists from the registry gave (<see cref="ReadListAt(string, string?, MsiInstallContext, PassAnswers, out ListedSources?)"/>).</summary>
     private enum ListReading
     {
         /// <summary>The list is not there, under a hive that is loaded.</summary>
