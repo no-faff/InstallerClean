@@ -4,6 +4,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 
 ## [Unreleased]
 
+### Added
+
+- In rare cases, where the first run had to leave files alone because Windows Installer might have been busy or had work waiting for a restart, the next run offers one follow-up report, showing whether those files could be cleaned up the second time.
+
+### Changed
+
+- The messages about files InstallerClean couldn't put back, and event-log notices 3008 and 3009, call the folder where it sets files aside "InstallerClean's temporary folder".
+- The command line's error for a Move or Delete that couldn't start says "couldn't" and "didn't", as the window's does.
+
 ### Fixed
 
 - A Move to another drive or share that cannot remove a copy it made in the Move folder, because Windows refuses, tries again a few times over about four seconds, and then names each spare copy that stays: where it is, that it can be deleted, and that the file itself was not moved and is still in the Installer folder. The finished screen and the command line both say it, including where nothing else moved. The file's own line says InstallerClean could not move it because Windows would not let it remove its own earlier copy, and no longer says a file of that name was already there.

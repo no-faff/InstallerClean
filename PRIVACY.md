@@ -1,26 +1,29 @@
 # InstallerClean privacy policy
 
-Last updated 23 November 2026.
+Last updated 7 December 2026.
 
-InstallerClean never collects anything that could identify you, your PC or your files. No ads, no tracking. It can send me one anonymous report of how its first run on your PC went, which you can stop by unticking a box, or by answering no in the command-line tool, and it checks GitHub for updates, which you can turn off. That's all it sends.
+InstallerClean never collects anything that could identify you, your PC or your files. No ads, no tracking. It can send me one anonymous report of how its first run on your PC went (and, in rare cases, one follow-up report from a later run), which you can stop by unticking a box or answering no in the command-line tool. It also checks GitHub for updates, which you can turn off. That's all it sends.
 
 ## The anonymous report
 
-When InstallerClean's first run on a PC finishes, its result screen has a box, "Send anonymous report", which starts ticked. If it's ticked, the report goes when you close that screen. If you untick it, nothing is sent, then or ever. If InstallerClean crashes or is ended from outside, in Task Manager for example, before you close it, nothing is sent. The small "i" beside the box shows what the report holds.
+When InstallerClean's first run on a PC ends, its result screen has a box, "Send anonymous report", which starts ticked. If it's ticked, the report goes when you close that screen, and in rare cases you'll be offered one follow-up report on a later run. If you untick it, nothing is sent and you won't be asked again. If InstallerClean crashes or is ended from outside, in Task Manager for example, before you close it, nothing is sent. The small "i" beside the box shows what the report holds.
 
-There is never more than one report per PC, and it is from the first run. No later run writes or sends another, from any Windows account. If the report can't be sent, because there's no network for example, InstallerClean keeps it and tries again each time you open it until it goes.
+A follow-up report is offered only when your first run had to leave some files alone because Windows Installer might have been busy or had work waiting for a restart. It comes on your next run, and shows how that run went, so I can see whether those files could be cleaned up the second time. It holds the same details as the first report, plus how many files your first run left alone, and why. If a report can't be sent, because there's no network for example, InstallerClean keeps it and tries again each time you open it until it goes.
 
 **What it holds.** Numbers and fixed labels, and one random code:
 
 - InstallerClean's version, the language it was showing, how it was got (setup, portable, Scoop, the command-line tool on its own, built from source, or not known), whether the run was in InstallerClean or the command-line tool, and the version of the report's format.
-- Windows 10 or 11, whether it's x64, Arm or 32-bit Windows, and the language and Country or region Windows is set to.
-- Whether the run was a scan, a Move or a Delete, whether it finished, how long the scan and the Move or Delete took, how many files it moved or deleted, how many it couldn't, and how much space it freed. For a Move, whether the files went to the same drive, another drive, a removable drive or a network share.
+- Windows 10 or 11, whether it's x64, Arm or 32-bit Windows, which build and update of Windows it is, and the language and Country or region Windows is set to.
+- Whether the run was a scan, a Move or a Delete, whether it finished, stopped part-way (and why) or was cancelled, how long the scan and the Move or Delete took, how many files it moved or deleted, how many it couldn't, and how much space it freed. For a Move, whether the files went to the same drive, another drive, a removable drive or a network share.
+- For a Move or Delete, how often it had to check the remaining files again, and why, how long it waited for Windows Installer to finish, how many files something else had open, and how many files it put back where they were because a check it made along the way didn't come out clean.
 - How many installer files Windows has a record of, how many are missing, how many were no longer needed, and how much space they take.
 - How many files InstallerClean left alone, and why.
+- How many files a scan put back into the Installer folder after an earlier Move or Delete had set them aside and not put them back, and how many it couldn't put back because a file with the same name was already there or Windows refused.
 - How many programs and patches Windows has a record of, and how each of InstallerClean's checks of those records and of the installer files came out, including any it couldn't read.
 - How often it had to wait for a slow drive or network share, and how many it gave up on.
 - Whether Windows still makes old-style short file names, and how many file names are too long to be one.
 - Counts of anything that went wrong, by kind.
+- On a follow-up report only: how many files your first run left alone, and why.
 - A random code made for this report, so that it's only counted once if it's sent more than once. It's made from nothing on your PC, and nothing else InstallerClean saves or sends carries it.
 
 Nothing in it names you, your PC, a file, a folder, a drive or a program.
@@ -35,7 +38,7 @@ Nothing in it names you, your PC, a file, a folder, a drive or a program.
   </picture>
 </p>
 
-**On your PC.** The report is saved as `last-run.json` in `%LOCALAPPDATA%\InstallerClean` when that result screen appears, or when the command-line tool asks, whether or not you leave the box ticked or answer yes, and that file is exactly what's sent. The "See exactly what's sent" link in the panel the small "i" opens shows it to you.
+**On your PC.** The report is saved as `last-run.json` in `%LOCALAPPDATA%\InstallerClean` when that result screen appears, or when the command-line tool asks, whether or not you leave the box ticked or answer yes, and that file is exactly what's sent. The "See exactly what's sent" link in the panel the small "i" opens shows it to you. A follow-up report is saved in the same file, in place of the first.
 
 ## Update check
 
@@ -51,7 +54,7 @@ To know a PC has had its first run, InstallerClean sets a value named `FirstRunR
 
 ## The command-line tool
 
-Where its window is on screen and nothing is piped into or out of it, it asks whether to send the same anonymous report as InstallerClean, once, after the PC's first finished run, and sends it only if the answer is yes. The question names the file the report is saved in, and typing `?` shows what the report holds and the report itself. If the report can't be sent, it is kept, and the next such run sends it without asking again. Anywhere else, such as a scheduled task set to run whether or not anyone is logged on, it sends no report, and checks for updates as set out above. It writes one summary line per run to the Windows Application event log, with further lines for conditions it found on the PC and for each newer version it runs or can't run, and where one could not be put in its place. After a Move or Delete that moves or deletes files, or ends where how far it got isn't known, or when it asks to send the report, it sets the `FirstRunRecorded` value described above. The summary lines, the notices and the value stay on your PC.
+Where its window is on screen and nothing is piped into or out of it, it asks whether to send the same anonymous report as InstallerClean, once, after the PC's first run (not one you stop with Ctrl+C), and sends it only if the answer is yes. Where a follow-up report is due, it asks once more after a later run. The question names the file the report is saved in, and typing `?` shows what the report holds and the report itself. If the report can't be sent, it is kept, and the next such run sends it without asking again. Anywhere else, such as a scheduled task set to run whether or not anyone is logged on, it sends no report, and checks for updates as set out above. It writes one summary line per run to the Windows Application event log, with further lines for conditions it found on the PC and for each newer version it runs or can't run, and where one could not be put in its place. After a Move or Delete that moves or deletes files, or ends where how far it got isn't known, or when it asks to send the report, it sets the `FirstRunRecorded` value described above. The summary lines, the notices and the value stay on your PC.
 
 ## The tip buttons
 
@@ -61,12 +64,12 @@ The Leave a tip buttons open the tip page, nofaff.netlify.app/support, in your b
 
 In `%LOCALAPPDATA%\InstallerClean`, for your Windows account:
 
-- `settings.json`: the folder you chose for Move, the language you picked, whether the update check is on, and whether your report has been sent or is waiting to be.
+- `settings.json`: the folder you chose for Move, the language you picked, whether the update check is on, and whether your report has been sent or is waiting to be, and, if a follow-up report is due, what it will say about your first run.
 - `newest-version-run.txt`: the newest version of InstallerClean run in your account, so that InstallerClean can say once that it has been updated.
 - `crash.log`: details of any error, with the one before kept as `crash.log.old`.
 
 On a PC where an earlier version kept these files in `%LOCALAPPDATA%\NoFaff\InstallerClean`, InstallerClean moves them here the first time it starts.
 
-None of them ever leaves your PC. The buttons for the documentation, the project page and the tip page open your browser, and only when you click them.
+None of these files is sent anywhere.
 
-The source is public at [github.com/no-faff/InstallerClean](https://github.com/no-faff/InstallerClean), so you can check every word of this for yourself.
+The buttons for the documentation and the project page open them in your browser, and only when you click them. The source is public at [github.com/no-faff/InstallerClean](https://github.com/no-faff/InstallerClean), so you can check every word of this for yourself.
