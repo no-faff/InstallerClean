@@ -440,6 +440,102 @@ public class MoveFilesServiceStepsTests
     }
 
     [Fact]
+    public async Task By_copy_a_file_whose_stamp_does_not_read_when_opened_to_copy_settles_once_and_is_then_copied()
+    {
+        _checks.Reading = files => StandingChecks.ReadingOf(_fs, files);
+        _hand.CopyStampUnread(A, times: 1);
+
+        var result = await Move(OtherDrive, [A]);
+
+        Assert.Equal(1, result.MovedCount);
+        Assert.Empty(result.Errors);
+        Assert.Equal(2, _hand.Steps.Count(step => step == "copy-open a.msi"));
+        Assert.Equal(1, result.Counts.SettlesForChangedSinceCheck);
+        Assert.Equal(0, result.Counts.CopiesMadeAgain);
+    }
+
+    [Fact]
+    public async Task By_copy_a_file_whose_stamp_does_not_read_when_opened_to_copy_twice_is_filed_and_left_with_no_copy()
+    {
+        _checks.Reading = files => StandingChecks.ReadingOf(_fs, files);
+        _hand.CopyStampUnread(A, times: 2);
+
+        var result = await Move(OtherDrive, [A]);
+
+        Assert.IsType<IOFailure>(Assert.Single(result.Errors));
+        Assert.Equal(0, result.MovedCount);
+        Assert.Equal(1, result.Counts.FilesRefusedUnreadAtTake);
+        Assert.DoesNotContain("hold a.msi", _hand.Steps);
+        Assert.True(_fs.File.Exists(A));
+        Assert.False(_fs.File.Exists(At(OtherDrive, "a.msi")));
+    }
+
+    [Fact]
+    public async Task A_copy_begun_again_after_the_hold_found_the_file_unreadable_is_not_counted_as_made_again()
+    {
+        _checks.Reading = files => StandingChecks.ReadingOf(_fs, files);
+        _hand.StampUnread(A, times: 1);
+
+        var result = await Move(OtherDrive, [A], reading: StandingChecks.ReadingOf(_fs, [A]));
+
+        Assert.Equal(1, result.MovedCount);
+        Assert.Equal(0, result.Counts.CopiesMadeAgain);
+        Assert.Equal(2, _hand.Steps.Count(step => step == "copy-open a.msi"));
+    }
+
+    [Fact]
+    public async Task A_copy_begun_again_after_each_hold_found_the_file_unlike_the_check_is_not_counted_as_made_again()
+    {
+        _checks.Reading = files => StandingChecks.ReadingOf(_fs, files);
+        var writes = 0;
+        _hand.OnStep = (step, path) =>
+        {
+            // Changes the file before each hold's stamp is read, so the hold finds it unlike the
+            // check's reading, and the copy made just before is discarded for that reason.
+            if (step == "hold" && writes < 3) _fs.File.WriteAllText(path, new string('x', 20 + ++writes));
+        };
+
+        var result = await Move(OtherDrive, [A], reading: StandingChecks.ReadingOf(_fs, [A]));
+
+        Assert.Equal(1, result.MovedCount);
+        Assert.Empty(result.Errors);
+        Assert.Equal(0, result.Counts.CopiesMadeAgain);
+    }
+
+    [Fact]
+    public async Task By_copy_a_copy_kept_across_a_put_back_whose_rename_moved_the_change_time_is_still_taken()
+    {
+        _hand.PutBackMovesChangeTime = true;
+        RecordsChangeAtRead(3);
+
+        var result = await Move(OtherDrive, [A]);
+
+        Assert.Equal(1, result.MovedCount);
+        Assert.Empty(result.Errors);
+        Assert.Equal(1, result.Counts.PutBacks);
+        Assert.Equal(1, _hand.Steps.Count(step => step == "copy-open a.msi"));
+        Assert.Equal(0, result.Counts.CopiesMadeAgain);
+    }
+
+    [Fact]
+    public async Task By_copy_a_change_time_that_moved_with_no_put_back_discards_the_copy_and_a_new_one_is_made()
+    {
+        var moved = false;
+        _hand.OnStep = (step, path) =>
+        {
+            if (step != "hold" || moved) return;
+            moved = true;
+            _hand.MoveChangeTime(path);
+        };
+
+        var result = await Move(OtherDrive, [A]);
+
+        Assert.Equal(1, result.MovedCount);
+        Assert.Equal(2, _hand.Steps.Count(step => step == "copy-open a.msi"));
+        Assert.Equal(1, result.Counts.CopiesMadeAgain);
+    }
+
+    [Fact]
     public async Task A_file_that_changes_after_every_copy_is_filed_after_three_and_stays_with_no_copy_left()
     {
         var writes = 0;

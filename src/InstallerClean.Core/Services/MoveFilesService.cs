@@ -605,22 +605,25 @@ public sealed class MoveFilesService : IMoveFilesService
                         // The copy was read through one open and the file is taken through
                         // another. Only a file whose identity, length and last-write time are
                         // those the copy was made from is the file the copy is of. The change
-                        // time is left out here: a put-back's rename moves it, and a copy kept
-                        // across that settle is still of the same bytes. Any other change
-                        // since the copy was made shows in the comparison with the check's
-                        // reading above, which the settle read again after the put-back.
-                        if (now with { ChangeTime = 0 } != copy.Stamp with { ChangeTime = 0 })
+                        // time is compared too, except for a copy whose file has been put back
+                        // since the copy was made: the put-back's rename moves it, so such a
+                        // copy is compared by identity, length and last-write time.
+                        var nowToCompare = copy.FilePutBack ? now with { ChangeTime = 0 } : now;
+                        var copyStamp = copy.FilePutBack ? copy.Stamp with { ChangeTime = 0 } : copy.Stamp;
+                        if (nowToCompare != copyStamp)
                         {
                             held.Dispose();
                             held = null;
                             Discard(copy, fileName);
+                            copy.Attempts++;
                             if (copy.Attempts >= CopyAttemptsLimit)
                             {
                                 run.FailureLog.Record(new IOException(
-                                    $"Move: {sourcePath} changed after each of {copy.Attempts} copies of it was made."));
+                                    $"Move: {sourcePath} differed at the take from each of {copy.Attempts} copies made of it."));
                                 run.Refuse(new IOFailure(sourcePath));
                                 return FileOutcome.NotActed;
                             }
+                            copy.RemadeAfterDifference = true;
                             continue;
                         }
                     }
@@ -637,6 +640,7 @@ public sealed class MoveFilesService : IMoveFilesService
                     {
                         var back = run.PutBack(held, hand, forALook: look == LookResult.NotClean);
                         held = null;
+                        if (back) copy.FilePutBack = true;
                         if (!await run.SettleAsync(look).ConfigureAwait(false)) return FileOutcome.BatchEnded;
                         if (!back) return FileOutcome.NotActed;
                         continue;
@@ -715,15 +719,20 @@ public sealed class MoveFilesService : IMoveFilesService
                     return CopyMade.Refused;
             }
 
-            // A copy is begun only from here, so a file let go above counts no attempt.
-            copy.Attempts++;
-            if (copy.Attempts > 1) run.CountCopyMadeAgain();
-
             var target = service._destinationGuard.CreateCopy(destination, out var createError);
             if (target is null)
             {
                 run.RefuseForDestination(sourcePath, createError, "the creation of the copy");
                 return CopyMade.Refused;
+            }
+
+            // A copy is begun only from here, so a file let go above counts nothing. A copy
+            // is counted as made again only where the one before it was discarded because the
+            // file differed from it.
+            if (copy.RemadeAfterDifference)
+            {
+                copy.RemadeAfterDifference = false;
+                run.CountCopyMadeAgain();
             }
 
             // Disposing of a target that did not finish removes its temporary file.
@@ -757,6 +766,7 @@ public sealed class MoveFilesService : IMoveFilesService
                 {
                     case CopyFinish.Finished:
                         copy.Made = true;
+                        copy.FilePutBack = false;
                         copy.Stamp = stamp;
                         return CopyMade.Made;
                     case CopyFinish.NameTaken:
@@ -783,6 +793,7 @@ public sealed class MoveFilesService : IMoveFilesService
         private void Discard(Copy copy, string fileName)
         {
             copy.Made = false;
+            copy.FilePutBack = false;
             if (!service._destinationGuard.TryDiscardCopy(destination, fileName, out var failureCode))
                 run.FailureLog.Record(new InvalidOperationException(
                     $"A copy of {fileName} could not be removed from {destinationFolder} after its original stayed "
@@ -813,8 +824,17 @@ public sealed class MoveFilesService : IMoveFilesService
         /// <summary>The stamp of the file as the copy was read from it.</summary>
         internal FileStamp Stamp { get; set; }
 
-        /// <summary>How many times the copy has been begun.</summary>
+        /// <summary>How many copies have been discarded because the file differed from them.</summary>
         internal int Attempts { get; set; }
+
+        /// <summary>Whether the next copy begins after one discarded because the file differed from it.</summary>
+        internal bool RemadeAfterDifference { get; set; }
+
+        /// <summary>
+        /// Whether the file has been put back since the copy was made. A put-back's rename moves
+        /// the file's change time, so the copy's stamp is compared without it.
+        /// </summary>
+        internal bool FilePutBack { get; set; }
     }
 
     /// <summary>

@@ -19,6 +19,8 @@ internal sealed class ScriptedInHandFolder(IFileSystem fileSystem) : IInHandFold
     private readonly Dictionary<string, int> _inUse = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> _inUseAtTheHold = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> _stampUnread = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, int> _copyStampUnread = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, long> _changeTime = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<(string Step, string Path), int> _refusals = new();
 
     /// <summary>Every step made, in order, as "step name" with the file's name: hold, copy-open, take, put-back, delete, move-into, stamp.</summary>
@@ -59,6 +61,20 @@ internal sealed class ScriptedInHandFolder(IFileSystem fileSystem) : IInHandFold
         _stampUnread[path] = times;
         return this;
     }
+
+    /// <summary>The next <paramref name="times"/> opens of <paramref name="path"/> to copy it find its stamp unreadable.</summary>
+    public ScriptedInHandFolder CopyStampUnread(string path, int times = 1)
+    {
+        _copyStampUnread[path] = times;
+        return this;
+    }
+
+    /// <summary>Where set, every successful put-back moves the file's change time, as the rename it is made by does.</summary>
+    public bool PutBackMovesChangeTime { get; set; }
+
+    /// <summary>Moves the change time the hold reads for <paramref name="path"/>, as a write that restores the length and the last-write time would.</summary>
+    public void MoveChangeTime(string path) =>
+        _changeTime[path] = (_changeTime.TryGetValue(path, out var moved) ? moved : 0) + 1;
 
     /// <summary>
     /// Every try at <paramref name="step"/> ("take", "put-back", "delete" or "move-into")
@@ -125,9 +141,13 @@ internal sealed class ScriptedInHandFolder(IFileSystem fileSystem) : IInHandFold
         public CopySourceOpen OpenToCopy(string path)
         {
             script.Record("copy-open", path);
-            return script.TakeInUse(path)
-                ? new CopySourceOpen(HoldOutcome.InUse, WindowsError: Kernel32.ERROR_SHARING_VIOLATION)
-                : inner.OpenToCopy(path);
+            if (script.TakeInUse(path))
+                return new CopySourceOpen(HoldOutcome.InUse, WindowsError: Kernel32.ERROR_SHARING_VIOLATION);
+            var open = inner.OpenToCopy(path);
+            if (open.Source is null) return open;
+            var unread = TakeOne(script._copyStampUnread, path);
+            var moved = script._changeTime.TryGetValue(path, out var offset) ? offset : 0;
+            return unread || moved != 0 ? open with { Source = new ScriptedStampSource(open.Source, unread, moved) } : open;
         }
 
         public RenameReach ReachOf(DestinationFolder destination, out int failureCode)
@@ -135,6 +155,20 @@ internal sealed class ScriptedInHandFolder(IFileSystem fileSystem) : IInHandFold
             var reach = inner.ReachOf(destination, out failureCode);
             return script.Reach ?? reach;
         }
+
+        public void Dispose() => inner.Dispose();
+    }
+
+    /// <summary>A copy source whose stamp did not read at the open, or whose change time is moved.</summary>
+    private sealed class ScriptedStampSource(ICopySource inner, bool unread, long changeTimeOffset) : ICopySource
+    {
+        public Stream Content => inner.Content;
+
+        public FileStamp Stamp => unread ? default : inner.Stamp with { ChangeTime = inner.Stamp.ChangeTime + changeTimeOffset };
+
+        public bool StampRead => !unread && inner.StampRead;
+
+        public FileAttributes Attributes => inner.Attributes;
 
         public void Dispose() => inner.Dispose();
     }
@@ -153,7 +187,9 @@ internal sealed class ScriptedInHandFolder(IFileSystem fileSystem) : IInHandFold
                 stamp = default;
                 return false;
             }
-            return inner.TryReadStamp(out stamp);
+            if (!inner.TryReadStamp(out stamp)) return false;
+            if (script._changeTime.TryGetValue(RecordedPath, out var moved)) stamp = stamp with { ChangeTime = stamp.ChangeTime + moved };
+            return true;
         }
 
         public bool TakeOut(out int failureCode)
@@ -165,7 +201,9 @@ internal sealed class ScriptedInHandFolder(IFileSystem fileSystem) : IInHandFold
         public bool PutBack(out int failureCode)
         {
             script.Record("put-back", RecordedPath);
-            return !script.Refused("put-back", RecordedPath, out failureCode) && inner.PutBack(out failureCode);
+            if (script.Refused("put-back", RecordedPath, out failureCode) || !inner.PutBack(out failureCode)) return false;
+            if (script.PutBackMovesChangeTime) script.MoveChangeTime(RecordedPath);
+            return true;
         }
 
         public bool Delete(out int failureCode)
