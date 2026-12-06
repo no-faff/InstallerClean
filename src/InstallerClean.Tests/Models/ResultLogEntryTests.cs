@@ -239,7 +239,9 @@ public class ResultLogEntryTests
         MissingSparePackageCodeAndSizeCount: 0,
         UndeclaredPackageCodePackageCodeCount: 0,
         UndeclaredPackageCodePackageCodeAndSizeCount: 0,
-        UndeclaredPackageCodeRecordLessCount: 0);
+        UndeclaredPackageCodeRecordLessCount: 0,
+        SupersededHeldOnlyByPerUserListingCount: 0,
+        SupersededHeldOnlyByPerUserListingBytes: 0);
 
     private static MachineInfo SampleMachine() => new(
         ShortNameCreation: ShortNameCreationLabels.NoVolumes,
@@ -369,6 +371,21 @@ public class ResultLogEntryTests
         Assert.Equal(
             0, OperationInfo.FromDelete(new DeleteResult(1, []), 0, 0, Check(), default).SpareCopiesLeftCount);
         Assert.Equal(0, OperationInfo.ScanOnly().SpareCopiesLeftCount);
+    }
+
+    [Fact]
+    public void The_files_held_only_by_a_patch_listing_are_counted_with_their_bytes_among_the_scan_wide_holds()
+    {
+        RegisteredPackage Row(bool onlyListing, bool exists, long size) =>
+            new(@"C:\Windows\Installer\a.msp", "", "", WithheldScanWide: true, FileExists: exists,
+                FileSizeBytes: size, WithheldOnlyByPerUserListing: onlyListing);
+
+        var scan = new ScanResult(
+            [], [Row(true, true, 100), Row(true, true, 50), Row(true, false, 7), Row(false, true, 9)], 0);
+
+        Assert.Equal(2, scan.SupersededHeldOnlyByPerUserListingCount);
+        Assert.Equal(150, scan.SupersededHeldOnlyByPerUserListingBytes);
+        Assert.True(scan.SupersededHeldOnlyByPerUserListingCount <= scan.SupersededScanWideWithheldCount);
     }
 
     [Fact]
@@ -653,6 +670,8 @@ public class ResultLogEntryTests
                 "undeclaredPackageCodePackageCodeCount",
                 "undeclaredPackageCodePackageCodeAndSizeCount",
                 "undeclaredPackageCodeRecordLessCount",
+                "supersededHeldOnlyByPerUserListingCount",
+                "supersededHeldOnlyByPerUserListingBytes",
             ],
             root.GetProperty("scan").EnumerateObject().Select(p => p.Name));
 

@@ -838,6 +838,19 @@ public record ScanResult(
         RegisteredPackages.Count(p => p.WithheldScanWide && p.FileExists);
 
     /// <summary>
+    /// Of <see cref="SupersededScanWideWithheldCount"/>, the files held where the only cause of the
+    /// scan-wide hold was the registry's listing of some installation's patches not covering the
+    /// walk (<see cref="RegisteredPackage.WithheldOnlyByPerUserListing"/>). 0 on any other scan.
+    /// </summary>
+    public int SupersededHeldOnlyByPerUserListingCount =>
+        RegisteredPackages.Count(p => p.WithheldOnlyByPerUserListing && p.WithheldScanWide && p.FileExists);
+
+    /// <summary>The sizes of the files <see cref="SupersededHeldOnlyByPerUserListingCount"/> counts, summed.</summary>
+    public long SupersededHeldOnlyByPerUserListingBytes =>
+        RegisteredPackages.Where(p => p.WithheldOnlyByPerUserListing && p.WithheldScanWide && p.FileExists)
+            .Sum(p => p.FileSizeBytes);
+
+    /// <summary>
     /// Whether this scan held back a file <see cref="UnsettledHeldBackCount"/> counts. It is
     /// one of the two things that keep the all-clear off the window's finished screen
     /// (<see cref="IsAllClear"/>).

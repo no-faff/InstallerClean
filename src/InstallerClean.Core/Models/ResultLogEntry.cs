@@ -1952,6 +1952,13 @@ public sealed record MachineInfo(
 /// way to read them, and otherwise one label for the reason that blocked, never grouped. The files held
 /// for it are <see cref="WithheldScanSignalCount"/>.
 /// </param>
+/// <param name="SupersededHeldOnlyByPerUserListingCount">
+/// FILES, of <see cref="SupersededScanWideWithheldCount"/>: those held where every cause of the
+/// scan-wide hold was the registry's listing of some installation's patches not covering what its patch
+/// walk returned (<see cref="ScanResult.SupersededHeldOnlyByPerUserListingCount"/>). 0 on any other scan.
+/// A later check may still hold some of them for a reason of its own.
+/// </param>
+/// <param name="SupersededHeldOnlyByPerUserListingBytes">BYTES: the sizes of those files, summed.</param>
 /// <param name="SourcesDifferAtSourceListKeyCount">
 /// FILES, of those kept as <see cref="DeclaredInstalledSourcesRegistryDiffersCount"/>: those kept
 /// because the <c>SourceList</c> key is absent where Windows Installer answers the package name.
@@ -2161,7 +2168,9 @@ public sealed record ScanInfo(
     int MissingSparePackageCodeAndSizeCount,
     int UndeclaredPackageCodePackageCodeCount,
     int UndeclaredPackageCodePackageCodeAndSizeCount,
-    int UndeclaredPackageCodeRecordLessCount)
+    int UndeclaredPackageCodeRecordLessCount,
+    int SupersededHeldOnlyByPerUserListingCount,
+    long SupersededHeldOnlyByPerUserListingBytes)
 {
     public static ScanInfo From(ScanResult scan, long durationMs)
     {
@@ -2377,7 +2386,9 @@ public sealed record ScanInfo(
             scan.SourcesHolds.MissingSparePackageCodesAndSizes,
             scan.SourcesHolds.UndeclaredPackageCodes,
             scan.SourcesHolds.UndeclaredPackageCodesAndSizes,
-            scan.SourcesHolds.UndeclaredRecordLess);
+            scan.SourcesHolds.UndeclaredRecordLess,
+            scan.SupersededHeldOnlyByPerUserListingCount,
+            scan.SupersededHeldOnlyByPerUserListingBytes);
     }
 }
 

@@ -1589,12 +1589,22 @@ public sealed class InstallerQueryService : IInstallerQueryService
         // such an installation holds or could uninstall is asked by name, one superseded
         // patch at a time, in the judging pass and the per-pairing pass.
         var unsettledEnumerated = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var unsettledOnTheListing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var unsettledOtherwise = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var installation in shortInstallations)
             if (!RegistryHoldsWhatWasLost(installation, fallback))
+            {
                 unsettledEnumerated.Add(installation.ProductCode);
+                (FailsOnlyOnTheListing(installation, fallback) ? unsettledOnTheListing : unsettledOtherwise)
+                    .Add(installation.ProductCode);
+            }
+
         foreach (var code in fallback.UnclaimedProductFileCodes ?? [])
             if (code is not null && missed.UnsettledEnumerated.Contains(code))
+            {
                 unsettledEnumerated.Add(code);
+                unsettledOtherwise.Add(code);
+            }
         var unsettledEnumeratedProducts = unsettledEnumerated.Count + unreadableRows;
 
         // The other two: a code Windows would not answer about, and a key whose name
@@ -1811,6 +1821,15 @@ public sealed class InstallerQueryService : IInstallerQueryService
         // the time the scan looked for it on the disk, is one way such a row reaches the
         // split from this loop.
         var pathUnestablished = census.AnyRecordedPathUnestablished;
+
+        // EVERY CAUSE OF THE HOLD IS AN INSTALLATION'S LISTING OF ITS PATCHES: each program the scan
+        // could not settle failed only where the registry's listing of its patches did not cover the
+        // walk, and nothing else held the scan (an unread row, a product or key that did not
+        // resolve, a cached patch file with no program, a recorded path). A row held then is one
+        // that settling those listings would have left to the checks that follow.
+        var heldOnlyOnListings = unsettledEnumerated.Count > 0
+            && unsettledEnumerated.All(code => unsettledOnTheListing.Contains(code) && !unsettledOtherwise.Contains(code))
+            && unreadableRows == 0 && unresolvedProducts == 0 && unattributedPatchFiles == 0 && !pathUnestablished;
         if (withheldProducts > 0 || unattributedPatchFiles > 0 || pathUnestablished)
             for (var i = 0; i < packages.Count; i++)
                 if (packages[i].IsRemovable)
@@ -1820,6 +1839,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
                         RemovableWithheld = true,
                         WithheldOnRecordedPathUnestablished = pathUnestablished,
                         WithheldScanWide = true,
+                        WithheldOnlyByPerUserListing = heldOnlyOnListings,
                     };
 
         return new InstallerQueryResult(packages.AsReadOnly(), withheldProducts, patchClaims.AsReadOnly(),
@@ -1850,7 +1870,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// Each patch whose <c>LocalPackage</c> read failed, with the account and context the
     /// patch enumeration listed it in.
     /// </param>
-    private sealed record ShortInstallation(
+    internal sealed record ShortInstallation(
         string ProductCode,
         string? Sid,
         MsiInstallContext Context,
@@ -1867,7 +1887,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// The read's answer was that the installation holds no record of the patch
     /// (ERROR_UNKNOWN_PATCH) every time it was made, and it was made more than once.
     /// </param>
-    private readonly record struct LostPatchRecord(
+    internal readonly record struct LostPatchRecord(
         string PatchCode, string? Sid, MsiInstallContext Context, bool AnsweredNoRecord);
 
     /// <summary>
@@ -1950,7 +1970,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// short installation that refuses the scan before this is asked, so a record absent
     /// here is absent from the registry.
     /// </summary>
-    private static bool RegistryHoldsWhatWasLost(ShortInstallation installation, FallbackRead fallback)
+    internal static bool RegistryHoldsWhatWasLost(ShortInstallation installation, FallbackRead fallback)
     {
         var account = UserDataAccount(installation.Sid, installation.Context);
         if (account is null) return false;
@@ -1987,6 +2007,40 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// <paramref name="isPatch"/> names. Every record the fallback keeps names a path, so
     /// one that is there and empty is not among them.
     /// </summary>
+    /// <summary>
+    /// Whether <paramref name="installation"/> fails <see cref="RegistryHoldsWhatWasLost"/> on its
+    /// patch listing and on nothing else: its patch list came back short, its own package record and
+    /// every lost patch record are held by the registry, and the listing of its patches names every
+    /// patch the walk returned and is not empty, but does not cover the walk
+    /// (<see cref="ListingCoversTheWalk"/>).
+    /// </summary>
+    internal static bool FailsOnlyOnTheListing(ShortInstallation installation, FallbackRead fallback)
+    {
+        var account = UserDataAccount(installation.Sid, installation.Context);
+        if (account is null || !installation.PatchListShort) return false;
+
+        if (installation.PackageLost
+            && !HoldsPackageRecord(fallback.PackageRecords, account, isPatch: false, installation.ProductCode))
+            return false;
+
+        var listed = OwnListing(fallback.PatchListings, account, installation.ProductCode);
+        if (!NamesEvery(listed, installation.PatchCodesListed) || listed!.Count == 0
+            || ListingCoversTheWalk(fallback, account, installation.Context, installation.ProductCode, listed))
+            return false;
+
+        foreach (var lost in installation.LostPatchRecords)
+        {
+            if (RegistrationHasGone(lost, fallback)) continue;
+
+            var patchAccount = UserDataAccount(lost.Sid, lost.Context);
+            if (patchAccount is null
+                || !HoldsPackageRecord(fallback.PackageRecords, patchAccount, isPatch: true, lost.PatchCode))
+                return false;
+        }
+
+        return true;
+    }
+
     private static bool HoldsPackageRecord(
         IReadOnlyList<RegistryPackageRecord>? records, string account, bool isPatch, string code)
     {

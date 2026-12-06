@@ -1387,6 +1387,41 @@ public class InstallerQueryServiceShortProgramTests
             fallback, account, context, Listed, [OtherPatch]));
     }
 
+    /// <summary>
+    /// An installation whose patch list came back short, whose own package record the registry holds and
+    /// whose listing names every patch the walk returned, is held on its listing alone where the
+    /// listing does not cover the walk, and on something else where its package record is not held.
+    /// </summary>
+    [Theory]
+    [InlineData(true, true, false, true)]
+    [InlineData(true, false, false, false)]
+    [InlineData(true, true, true, false)]
+    [InlineData(false, true, false, false)]
+    public void An_installation_that_fails_only_on_its_listing_is_told_from_one_that_fails_otherwise(
+        bool patchListShort, bool packageRecordHeld, bool listingCovers, bool failsOnlyOnTheListing)
+    {
+        var fallback = new InstallerQueryService.FallbackRead(0, 0,
+            PackageRecords: packageRecordHeld
+                ? [new RegistryPackageRecord(@"C:\Windows\Installer\x.msi", IsPatch: false, Listed, MachineAccount)]
+                : [],
+            PatchListings: new Dictionary<AccountCode, IReadOnlyCollection<string>>
+            {
+                [new AccountCode(MachineAccount, Listed)] = [OtherPatch],
+            },
+            AdvertisedPatches: new Dictionary<AdvertisedListKey, IReadOnlyCollection<string>?>
+            {
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Listed)] =
+                    listingCovers ? [OtherPatch] : [OtherPatch, AdvertisedOnly],
+            });
+        var installation = new InstallerQueryService.ShortInstallation(
+            Listed, null, MsiInstallContext.Machine, PackageLost: true, PatchListShort: patchListShort,
+            [OtherPatch], []);
+
+        Assert.Equal(failsOnlyOnTheListing, InstallerQueryService.FailsOnlyOnTheListing(installation, fallback));
+        // Failing only on the listing is a way of not being held by the registry, never of being held.
+        Assert.False(failsOnlyOnTheListing && InstallerQueryService.RegistryHoldsWhatWasLost(installation, fallback));
+    }
+
     [Theory]
     [InlineData("0", false, ProductPatchSet.AllNonRemovable)]
     [InlineData("1", false, ProductPatchSet.RemovablePatchPresent)]

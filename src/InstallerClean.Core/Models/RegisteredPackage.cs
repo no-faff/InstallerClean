@@ -109,6 +109,12 @@ namespace InstallerClean.Models;
 /// condition holds back whatever else fired: see <see cref="ScanResult.SupersededRecordedPathUnestablishedCount"/>.
 /// It decides nothing.
 /// </param>
+/// <param name="WithheldOnlyByPerUserListing">
+/// The scan-wide withholding that took this row's removable verdict away had no cause but the
+/// registry's listing of the patches of one or more installations not covering what the walk
+/// returned (<see cref="Services.InstallerQueryService"/>). Set with <see cref="WithheldScanWide"/>
+/// and never alone. It says which hold this was, and decides nothing.
+/// </param>
 /// <param name="WithheldScanWide">
 /// A condition on the whole machine took this row's removable verdict away. The scan-wide
 /// withholding sets it on a program entry the scan could not check, a cached patch file it
@@ -176,7 +182,8 @@ public record RegisteredPackage(
     bool WithheldScanWide = false,
     bool OtherHoldNotRuledOut = false,
     bool WithheldOnUnlistedKey = false,
-    LackingProgramKeep KeptForLackingProgram = LackingProgramKeep.None)
+    LackingProgramKeep KeptForLackingProgram = LackingProgramKeep.None,
+    bool WithheldOnlyByPerUserListing = false)
 {
     /// <summary>
     /// Windows holds a record naming this file and the file is not there. The one
