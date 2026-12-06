@@ -1813,11 +1813,24 @@ internal static class Program
             // start of the run or in the middle of a batch. A check made in the middle
             // of a batch prints one too; the check before the batch does not, the run
             // having said nothing yet that it would follow. A check's own waits on a
-            // source folder print nothing here.
+            // source folder print nothing here. A wait that follows a wait, with no
+            // line printed between them, prints nothing: the check before the batch
+            // prints no line, so a signal that throws it away is followed by the same
+            // wait.
+            var lastStageLineWasWaiting = false;
             void SayCheckStage(BatchCheckProgress stage, bool inTheBatch)
             {
-                if (stage.Stage == BatchCheckStage.Waiting) SayProgress(Strings.Cli_WaitingForInstaller);
-                else if (stage.Stage == BatchCheckStage.Checking && inTheBatch) SayProgress(Strings.Cli_CheckingAgain);
+                if (stage.Stage == BatchCheckStage.Waiting)
+                {
+                    if (lastStageLineWasWaiting) return;
+                    lastStageLineWasWaiting = true;
+                    SayProgress(Strings.Cli_WaitingForInstaller);
+                }
+                else if (stage.Stage == BatchCheckStage.Checking && inTheBatch)
+                {
+                    lastStageLineWasWaiting = false;
+                    SayProgress(Strings.Cli_CheckingAgain);
+                }
             }
 
             // The check the batch acts on, made immediately before it (IBatchCheck).
@@ -1842,6 +1855,7 @@ internal static class Program
                 scanResult.RemovableFiles.Select(f => f.FullPath).ToList(), BusyWaitBound,
                 new SynchronousProgress<BatchCheckProgress>(stage => SayCheckStage(stage, inTheBatch: false)),
                 workToken);
+            lastStageLineWasWaiting = false;
 
             // No check stood, so nothing has been touched. One of the two is always
             // set (BatchCheckResult). The run carries its report all the same: a PC on

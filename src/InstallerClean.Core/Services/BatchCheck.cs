@@ -111,6 +111,12 @@ public sealed class BatchCheck : IBatchCheck
         // reaches the bound.
         var busyFor = TimeSpan.Zero;
 
+        // The reason the wait now being counted is for. It is set when a wait is counted and
+        // goes back to nothing with busyFor, so one stretch of Windows Installer being busy
+        // counts once, however many checks a signal throws away inside it. A different
+        // reason within the stretch counts a new wait.
+        PendingRebootReason? waitingOn = null;
+
         // Checks running that did not stand on the watch alone. A wait, or a check a signal
         // blocked, starts the count again.
         var changedRunning = 0;
@@ -129,7 +135,7 @@ public sealed class BatchCheck : IBatchCheck
         {
             // Step 1. The reads are made off the calling thread, as the full check makes
             // its own: the window awaits this call from its dispatcher.
-            PendingRebootReason? waitingOn = null;
+            var shownWaiting = false;
             while (true)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -151,6 +157,14 @@ public sealed class BatchCheck : IBatchCheck
                 {
                     waitingOn = reason;
                     counts = counts.PlusWaitFor(reason);
+                    shownWaiting = false;
+                }
+
+                // The window switches back from its checking text on the first wait after a
+                // check, counted or not.
+                if (!shownWaiting)
+                {
+                    shownWaiting = true;
                     progress?.Report(new BatchCheckProgress(BatchCheckStage.Waiting, Signals: busy));
                 }
 
@@ -223,6 +237,7 @@ public sealed class BatchCheck : IBatchCheck
                 }
 
                 busyFor = TimeSpan.Zero;
+                waitingOn = null;
                 if (reading == RecordsWatchReading.Changed)
                 {
                     counts = counts with { ChecksThatDidNotStand = counts.ChecksThatDidNotStand + 1 };

@@ -259,6 +259,52 @@ public class BatchCheckTests
     }
 
     [Fact]
+    public async Task One_stretch_of_Windows_Installer_being_busy_counts_once_across_a_check_a_signal_threw_away()
+    {
+        // Busy, clean, busy again after a check the busy signal threw away, then clean.
+        _signals.Busy(MutexHeld).BusyClean().Busy(MutexHeld).All(PendingRebootResult.Clean).All(MutexHeld);
+
+        var result = await Run(Sut());
+
+        Assert.NotNull(result.Stood);
+        Assert.Equal(1, result.Counts.WaitsForMutex);
+        Assert.Equal(1, result.Counts.ChecksThatDidNotStand);
+        Assert.Equal(
+            [BatchCheckStage.Waiting, BatchCheckStage.Checking, BatchCheckStage.Waiting, BatchCheckStage.Checking],
+            _reports.Select(r => r.Stage));
+    }
+
+    [Fact]
+    public async Task A_wait_after_a_check_that_stood_on_clean_signals_but_changed_records_counts_again()
+    {
+        var watches = new FakeRecordsWatchFactory(armed => new FakeRecordsWatch
+        {
+            OnRead = (watch, read) =>
+            {
+                if (armed == 0 && read == 2) watch.Reading = RecordsWatchReading.Changed;
+            },
+        });
+        _signals.Busy(MutexHeld).BusyClean().Busy(MutexHeld);
+
+        var result = await Run(Sut(watches));
+
+        Assert.NotNull(result.Stood);
+        Assert.Equal(2, result.Counts.WaitsForMutex);
+    }
+
+    [Fact]
+    public async Task A_different_reason_after_a_check_a_signal_threw_away_counts_a_new_wait()
+    {
+        _signals.Busy(MutexHeld).BusyClean().Busy(ServiceRunning).All(PendingRebootResult.Clean).All(MutexHeld);
+
+        var result = await Run(Sut());
+
+        Assert.NotNull(result.Stood);
+        Assert.Equal(1, result.Counts.WaitsForMutex);
+        Assert.Equal(1, result.Counts.WaitsForService);
+    }
+
+    [Fact]
     public async Task A_busy_Windows_Installer_ends_it_at_the_bound_with_the_last_read_and_no_check_made()
     {
         _signals.Busy(ServiceRunning, times: 100);

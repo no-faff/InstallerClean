@@ -385,6 +385,30 @@ public class CliBatchEndedTests
     }
 
     [Fact]
+    public async Task A_wait_straight_after_a_wait_prints_one_line_and_a_wait_after_a_check_prints_another()
+    {
+        var waiting = new BatchCheckProgress(BatchCheckStage.Waiting,
+            PendingRebootResult.Block(PendingRebootReason.InstallerServiceRunning));
+        var delete = Substitute.For<IDeleteFilesService>();
+        delete.DeleteFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(ci =>
+            {
+                var progress = ci.Arg<IProgress<OperationProgress>>();
+                progress.Report(new OperationProgress(2, 5, string.Empty, waiting));
+                progress.Report(new OperationProgress(2, 5, string.Empty, waiting));
+                progress.Report(new OperationProgress(2, 5, string.Empty, new BatchCheckProgress(BatchCheckStage.Checking)));
+                progress.Report(new OperationProgress(2, 5, string.Empty, waiting));
+                return new DeleteResult(2, NoErrors);
+            });
+
+        var run = await Run("/d", CliRunFixtures.BatchCheckStandingOverEverything(), delete,
+            Substitute.For<IMoveFilesService>());
+
+        Assert.Equal(2, run.Stdout.Split([Strings.Cli_WaitingForInstaller], StringSplitOptions.None).Length - 1);
+        Assert.Equal(1, run.Stdout.Split([Strings.Cli_CheckingAgain], StringSplitOptions.None).Length - 1);
+    }
+
+    [Fact]
     public async Task A_check_made_in_the_middle_of_the_batch_prints_its_line()
     {
         var delete = Substitute.For<IDeleteFilesService>();
