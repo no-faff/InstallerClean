@@ -224,6 +224,7 @@ public class ResultLogEntryTests
         UnlistedKeysHiveNotLoadedCount: 0,
         UnlistedKeysSourcesUnreadCount: 0,
         UnlistedKeysNoCachedPackageInstallerFolderCount: 0,
+        ScanSignalReason: ScanSignalReasons.None,
         SourcesDifferAtSourceListKeyCount: 0,
         SourcesDifferAtInstallPropertiesKeyCount: 0,
         SourcesDifferAtInstallSourceCount: 0,
@@ -326,6 +327,30 @@ public class ResultLogEntryTests
         // pin makes that move a deliberate, reviewed act. Schema 14 adds keys under machine,
         // scan and operation, and the outcomes endedEarly and cancelled.
         Assert.Equal(14, ResultLogEntry.CurrentSchemaVersion);
+    }
+
+    [Fact]
+    public void Every_reason_a_scan_signal_can_hold_a_scan_for_has_its_own_label()
+    {
+        var labels = Enum.GetValues<PendingRebootReason>()
+            .Select(reason => ScanSignalReasons.For(PendingRebootResult.Block(reason, "x", 5)))
+            .ToList();
+
+        Assert.Equal(11, labels.Count);
+        Assert.Equal(labels.Count, labels.Distinct().Count());
+        Assert.DoesNotContain(ScanSignalReasons.None, labels);
+        Assert.DoesNotContain(ScanSignalReasons.NotAsked, labels);
+        Assert.All(labels, label => Assert.Equal(char.ToLowerInvariant(label[0]), label[0]));
+    }
+
+    [Fact]
+    public void A_scan_that_read_the_signals_clean_or_could_not_read_them_says_so()
+    {
+        Assert.Equal(ScanSignalReasons.None, ScanSignalReasons.For(PendingRebootResult.Clean));
+        Assert.Equal(ScanSignalReasons.NotAsked, ScanSignalReasons.For(null));
+        Assert.Equal(
+            ScanSignalReasons.PendingRenameInCache,
+            ScanSignalReasons.For(PendingRebootResult.Block(PendingRebootReason.PendingRenameInCache, "x")));
     }
 
     [Fact]
@@ -571,6 +596,7 @@ public class ResultLogEntryTests
                 "unlistedKeysHiveNotLoadedCount",
                 "unlistedKeysSourcesUnreadCount",
                 "unlistedKeysNoCachedPackageInstallerFolderCount",
+                "scanSignalReason",
                 "sourcesDifferAtSourceListKeyCount",
                 "sourcesDifferAtInstallPropertiesKeyCount",
                 "sourcesDifferAtInstallSourceCount",

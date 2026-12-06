@@ -1928,6 +1928,13 @@ public sealed record MachineInfo(
 /// Installer folder and whose source lists name no package, or did not all read. With the one before it,
 /// at most <see cref="UnlistedKeysWithInstallPropertiesCount"/>.
 /// </param>
+/// <param name="ScanSignalReason">
+/// A LABEL (<see cref="ScanSignalReasons"/>) for what Windows Installer's in-progress signals said when
+/// the scan read them (<see cref="ScanResult.InstallerActivityAtScan"/>), whether or not any file was
+/// then held: <c>none</c> where they were read and none blocked, <c>notAsked</c> where the scan had no
+/// way to read them, and otherwise one label for the reason that blocked, never grouped. The files held
+/// for it are <see cref="WithheldScanSignalCount"/>.
+/// </param>
 /// <param name="SourcesDifferAtSourceListKeyCount">
 /// FILES, of those kept as <see cref="DeclaredInstalledSourcesRegistryDiffersCount"/>: those kept
 /// because the <c>SourceList</c> key is absent where Windows Installer answers the package name.
@@ -2123,6 +2130,7 @@ public sealed record ScanInfo(
     int UnlistedKeysHiveNotLoadedCount,
     int UnlistedKeysSourcesUnreadCount,
     int UnlistedKeysNoCachedPackageInstallerFolderCount,
+    string ScanSignalReason,
     int SourcesDifferAtSourceListKeyCount,
     int SourcesDifferAtInstallPropertiesKeyCount,
     int SourcesDifferAtInstallSourceCount,
@@ -2338,6 +2346,7 @@ public sealed record ScanInfo(
             scan.UnlistedKeyHolds.KeysHiveNotLoaded,
             scan.UnlistedKeyHolds.KeysSourcesUnread,
             scan.UnlistedKeyHolds.KeysNoCachedPackageInstallerFolder,
+            ScanSignalReasons.For(scan.InstallerActivityAtScan),
             scan.SourcesHolds.DifferAtSourceListKey,
             scan.SourcesHolds.DifferAtInstallPropertiesKey,
             scan.SourcesHolds.DifferAtInstallSource,
@@ -2793,6 +2802,57 @@ public static class OperationOutcomes
     public const string NoFiles = "noFiles";
     public const string Cancelled = "cancelled";
     public const string EndedEarly = "endedEarly";
+}
+
+/// <summary>The labels of <see cref="ScanInfo.ScanSignalReason"/>.</summary>
+public static class ScanSignalReasons
+{
+    public const string None = "none";
+    public const string NotAsked = "notAsked";
+    public const string MsiExecuteMutexHeld = "msiExecuteMutexHeld";
+    public const string MsiExecuteMutexAccessRefused = "msiExecuteMutexAccessRefused";
+    public const string InstallerInProgress = "installerInProgress";
+    public const string PendingRenameInCache = "pendingRenameInCache";
+    public const string PendingRenameUnresolved = "pendingRenameUnresolved";
+    public const string RegistryCheckUnreadable = "registryCheckUnreadable";
+    public const string InstallerInProgressMarker = "installerInProgressMarker";
+    public const string InstallerInProgressMarkerAccessRefused = "installerInProgressMarkerAccessRefused";
+    public const string MsiExecuteMutexUnreadable = "msiExecuteMutexUnreadable";
+    public const string InstallerServiceRunning = "installerServiceRunning";
+    public const string InstallerServiceUnreadable = "installerServiceUnreadable";
+
+    /// <summary>
+    /// The label for what the scan's read of the signals answered: <see cref="NotAsked"/> where
+    /// <paramref name="read"/> is null, <see cref="None"/> where it did not block, and otherwise the
+    /// label of the reason that blocked.
+    ///
+    /// A REASON WITH NO LABEL HERE THROWS, so the first report meeting it fails rather than
+    /// sending a label the receiver does not know. A member added to
+    /// <see cref="PendingRebootReason"/> gains a label here, and in the receiver's list, in the same edit.
+    /// The last two labels are given only by the read of the busy signals alone, which a scan does not
+    /// make, so they are here to keep the mapping total.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">A reason with no label, a defect in this type.</exception>
+    internal static string For(PendingRebootResult? read) =>
+        read is null ? NotAsked
+        : !read.IsBlocked ? None
+        : read.Reason switch
+        {
+            PendingRebootReason.MsiExecuteMutexHeld => MsiExecuteMutexHeld,
+            PendingRebootReason.MsiExecuteMutexAccessRefused => MsiExecuteMutexAccessRefused,
+            PendingRebootReason.InstallerInProgress => InstallerInProgress,
+            PendingRebootReason.PendingRenameInCache => PendingRenameInCache,
+            PendingRebootReason.PendingRenameUnresolved => PendingRenameUnresolved,
+            PendingRebootReason.RegistryCheckUnreadable => RegistryCheckUnreadable,
+            PendingRebootReason.InstallerInProgressMarker => InstallerInProgressMarker,
+            PendingRebootReason.InstallerInProgressMarkerAccessRefused => InstallerInProgressMarkerAccessRefused,
+            PendingRebootReason.MsiExecuteMutexUnreadable => MsiExecuteMutexUnreadable,
+            PendingRebootReason.InstallerServiceRunning => InstallerServiceRunning,
+            PendingRebootReason.InstallerServiceUnreadable => InstallerServiceUnreadable,
+            { } reason => throw new ArgumentOutOfRangeException(nameof(read), reason,
+                "A signal reason with no report label. Add it here and to the receiver's list in the same edit."),
+            null => throw new ArgumentOutOfRangeException(nameof(read), "A blocked read with no reason."),
+        };
 }
 
 /// <summary>The labels of <see cref="OperationInfo.EndedReason"/>.</summary>
