@@ -163,7 +163,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
 ; The uninstall keeps a log, which says whether its put-back left any file in
-; InstallerClean's own folder inside the Installer folder (CurUninstallStepChanged).
+; InstallerClean's temporary folder inside the Installer folder (CurUninstallStepChanged).
 UninstallLogging=yes
 SetupIconFile=..\src\InstallerClean\Assets\app.ico
 WizardStyle=modern dynamic
@@ -671,7 +671,7 @@ begin
   end;
 end;
 
-// The installer files a cut-short Move or Delete left in InstallerClean's own folder
+// The installer files a cut-short Move or Delete left in InstallerClean's temporary folder
 // inside the Installer folder, one folder for each batch: every file in a batch's
 // folder but the app's own empty file a batch makes, named InstallerClean-<32 hex>.tmp.
 // -1 where the folder is there and will not list, or a batch's folder will not, so
@@ -801,7 +801,7 @@ var
 
 // The uninstaller owns the single-instance mutex from just before the command line's
 // put-back until every file is removed, so that no window, Move or Delete starts meanwhile
-// and takes a file after the put-back has read InstallerClean's own folder in the
+// and takes a file after the put-back has read InstallerClean's temporary folder in the
 // Installer folder, where the count of files left and their tasks would not speak for
 // it. Inno Setup has just found no copy of the app
 // holding the mutex open (usAppMutexCheck), so anything holding it now started since, and
@@ -944,7 +944,7 @@ begin
 end;
 
 // Before any file is removed, the command line puts back into the Installer folder
-// what a cut-short Move or Delete left in InstallerClean's own folder there. It makes
+// what a cut-short Move or Delete left in InstallerClean's temporary folder there. It makes
 // again the start-up put-back task of each batch whose folder is still there, and makes one
 // for each batch whose folder holds a file and has none, to run Windows PowerShell, which
 // needs nothing the uninstall removes, or deletes those tasks where Windows PowerShell may
@@ -974,7 +974,7 @@ end;
 //
 // While the command line runs, which can include a wait of up to a minute for another
 // put-back's turn, the uninstall window's status line says it is putting back any files
-// InstallerClean set aside, where InstallerClean's own folder is there. The line it
+// InstallerClean set aside, where InstallerClean's temporary folder is there. The line it
 // replaced comes back once the command line ends.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var

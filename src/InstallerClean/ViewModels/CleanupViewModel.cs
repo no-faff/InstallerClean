@@ -2148,7 +2148,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// What the scan after the batch put back and left in the app's own folder, for the
+    /// What the scan after the batch put back and left in the app's temporary folder, for the
     /// finished screen's errors (<see cref="CardErrors"/>). Null from the start of each
     /// Move and Delete until that scan has run, so a screen shown without one changes
     /// nothing.

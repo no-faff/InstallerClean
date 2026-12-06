@@ -163,7 +163,7 @@ korean.UninstallAppRunningError=InstallerClean이 아직 실행 중이므로 제
 
 [CustomMessages]
 ; Shown by the uninstaller where files InstallerClean had set aside are still in its
-; own folder inside the Installer folder once it has tried to put them back. Each takes the same three values: %1
+; temporary folder inside the Installer folder once it has tried to put them back. Each takes the same three values: %1
 ; how many files, %2 where they are (a batch's folder, or the folder that holds every
 ; batch's where they are in more than one or the folder would not list), and %3 the
 ; Installer folder. Task where a start-up task will try to put the files back, NoTask
@@ -306,7 +306,7 @@ chinesetraditional.UninstallFilesUncountedNoTask=InstallerClean 未能把它移�
 chinesesimplified.UninstallFilesUncountedNoTask=InstallerClean 未能把它移到一旁的安装程序文件全部放回 %3。它们位于 %2 内。%n%n在移动或删除文件之前，InstallerClean 会先把它移到一旁，放在那里做最后一次检查。先前的一次移动或删除把这些文件留在了那里，而 Windows Installer 可能仍需要它们来修复、更改或卸载程序。%n%n您可以自己把它们移回 %3。如果 Windows 提示那里已有同名文件，请选择“跳过这些文件”。
 korean.UninstallFilesUncountedNoTask=InstallerClean이 따로 옮겨 두었던 설치 관리자 파일을 %3에 모두 되돌려 놓지는 못했습니다. 파일들은 %2 안에 있습니다.%n%nInstallerClean은 파일을 이동하거나 삭제하기 전에 마지막 확인을 위해 그 파일을 그곳에 따로 옮겨 둡니다. 이전의 이동 또는 삭제가 이 파일들을 그곳에 남겨 두었으며, Windows Installer가 프로그램을 복구, 변경 또는 제거하는 데 아직 이 파일들이 필요할 수 있습니다.%n%n이 파일들을 직접 %3에 되돌려 놓을 수 있습니다. 같은 이름의 파일들이 이미 있다고 Windows에 표시되면 [이 파일 건너뛰기]를 선택하세요.
 ; The uninstall window's status line while the command line puts back what InstallerClean
-; set aside, shown only where its own folder is in the Installer folder.
+; set aside, shown only where its temporary folder is in the Installer folder.
 english.UninstallPuttingBack=Putting back any installer files InstallerClean set aside...
 indonesian.UninstallPuttingBack=Mengembalikan file penginstal apa pun yang disisihkan InstallerClean...
 german.UninstallPuttingBack=Eventuell von InstallerClean beiseitegelegte Installer-Dateien werden zurückgelegt...

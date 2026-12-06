@@ -316,7 +316,7 @@ public partial class ScanViewModel : ObservableObject
     private InHandRecoveryResult? _leftByThisScan;
 
     /// <summary>
-    /// What the last scan put back and left in the app's own folder, as it reported it, or
+    /// What the last scan put back and left in the app's temporary folder, as it reported it, or
     /// null where it reported nothing: it ended before its put-back had reached anything, or
     /// its scan service has no put-back.
     /// A scan whose wait for its turn ran out (<see cref="IPutBackTurn"/>) reports a
@@ -328,7 +328,7 @@ public partial class ScanViewModel : ObservableObject
 
     /// <summary>
     /// <paramref name="failure"/> with the lines naming the files the scan left in the app's
-    /// own folder before it failed added to its message, where there are any. The files are
+    /// temporary folder before it failed added to its message, where there are any. The files are
     /// where those lines say whatever the scan then came to, and the message is the only
     /// thing on screen.
     /// </summary>
@@ -337,7 +337,7 @@ public partial class ScanViewModel : ObservableObject
 
     /// <summary>
     /// <paramref name="message"/>, the message of a scan that failed, with the lines naming
-    /// the files the scan left in the app's own folder before it failed added under it,
+    /// the files the scan left in the app's temporary folder before it failed added under it,
     /// where there are any.
     /// </summary>
     private string WithTheFilesLeft(string message)
@@ -665,7 +665,7 @@ public partial class ScanViewModel : ObservableObject
     /// the crash log, whose path the message names where the write succeeded. A
     /// Re-scan gives the account in full if the cause is still there. Where the scan
     /// failed after its put-back had run, the lines naming what it left in the app's
-    /// own folder are under the message, as under a failed Re-scan's.
+    /// temporary folder are under the message, as under a failed Re-scan's.
     /// </summary>
     public string UnfinishedRefreshMessage
     {

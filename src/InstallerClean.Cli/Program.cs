@@ -961,7 +961,7 @@ internal static class Program
 
     /// <summary>
     /// The <see cref="CliContract.PutBackSwitch"/> run: <paramref name="recovery"/> puts back
-    /// what earlier batches left in the app's own folder inside
+    /// what earlier batches left in the app's temporary folder inside
     /// <paramref name="installerFolder"/>, the Installer folder, and
     /// removes each put-back task with nothing left to put back, and the run prints what it
     /// put back and what it left, and nothing else. The Application log and the crash log
@@ -1053,7 +1053,7 @@ internal static class Program
     }
 
     /// <summary>
-    /// The batches whose folder inside the app's own folder in <paramref name="installerFolder"/>
+    /// The batches whose folder inside the app's temporary folder in <paramref name="installerFolder"/>
     /// still holds a file other than the app's own empty ones, or null where a folder will not
     /// list or the read fails.
     /// </summary>
@@ -1078,7 +1078,7 @@ internal static class Program
     }
 
     /// <summary>
-    /// <paramref name="result"/> with the files it left read off the app's own folder inside
+    /// <paramref name="result"/> with the files it left read off the app's temporary folder inside
     /// <paramref name="installerFolder"/> once the put-back is over: every installer file still
     /// in a batch's folder, by its full path there, whatever the put-back counted. A file it found in use is
     /// among them, whatever holds it, a batch running in another process included, and the
