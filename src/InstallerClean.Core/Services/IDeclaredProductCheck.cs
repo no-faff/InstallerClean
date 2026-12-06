@@ -341,6 +341,10 @@ public interface IDeclaredProductCheck
 /// The files the pass's last step kept for product keys no installation accounts for, by the
 /// kind of key (<see cref="UnlistedKeyHolds"/>).
 /// </param>
+/// <param name="SourcesHolds">
+/// What the pass found of the files kept because sources did not settle, a cached package named
+/// nothing, or a package code no installation shows could be theirs (<see cref="Services.SourcesHolds"/>).
+/// </param>
 public sealed record DeclaredProductScreening(
     IReadOnlyList<DeclaredProductOutcome> Outcomes,
     IReadOnlyList<SourceRootGivenUp> RootsGivenUp,
@@ -348,7 +352,8 @@ public sealed record DeclaredProductScreening(
     CachedPackageCensus? CachedPackages = null,
     IReadOnlyList<DeclaredProductInstalledCause>? InstalledCauses = null,
     OwnPerUserSourceLists? OwnPerUserLists = null,
-    UnlistedKeyHolds? UnlistedHolds = null)
+    UnlistedKeyHolds? UnlistedHolds = null,
+    SourcesHolds? SourcesHolds = null)
 {
     /// <summary>Never null: a screening built without one reads as a pass that read no installation.</summary>
     public CachedPackageCensus CachedPackages { get; init; } = CachedPackages ?? CachedPackageCensus.None;
@@ -361,6 +366,49 @@ public sealed record DeclaredProductScreening(
 
     /// <summary>Never null: a screening built without them reads as a pass that kept nothing for a key.</summary>
     public UnlistedKeyHolds UnlistedHolds { get; init; } = UnlistedHolds ?? UnlistedKeyHolds.None;
+
+    /// <summary>Never null: a screening built without them reads as a pass that kept nothing for these causes.</summary>
+    public SourcesHolds SourcesHolds { get; init; } = SourcesHolds ?? SourcesHolds.None;
+}
+
+/// <summary>
+/// What one pass of the declared-product check found of the files it kept because the sources of a
+/// program's installations did not settle, because a cached package named nothing, and because a
+/// package code no installation shows could be theirs. Each count is of the files the pass kept for
+/// that cause, and none is read back into a verdict.
+/// </summary>
+/// <param name="DifferAtSourceListKey">Files kept for a registry that differs, of the files for it: the <c>SourceList</c> key is absent where Windows Installer answers the package name.</param>
+/// <param name="DifferAtInstallPropertiesKey">The same files, the <c>InstallProperties</c> key absent on an installation whose recorded package code does not read.</param>
+/// <param name="DifferAtInstallSource">The same files, an installation with no source list whose <c>InstallSource</c> the registry holds otherwise than Windows Installer answers it.</param>
+/// <param name="UnsettledPrograms">Different product codes the files kept for sources that did not settle declare.</param>
+/// <param name="UnsettledPackageCodes">Different package codes those files carry, over the files whose package code reads.</param>
+/// <param name="UnsettledPackageCodesAndSizes">Different pairs of package code and length in bytes, over the same files.</param>
+/// <param name="UnsettledRecordUnread">Of those files: the answer gave no package codes to compare with.</param>
+/// <param name="UnsettledCarriesRecordedPackageCode">Of those files: the file's package code reads and is one the answer carries.</param>
+/// <param name="UnsettledPackageCodeUnread">Of those files: the file's package code does not read.</param>
+/// <param name="MissingSparePackageCodes">Different package codes over the files kept as a missing cached package.</param>
+/// <param name="MissingSparePackageCodesAndSizes">Different pairs of package code and length over the same files.</param>
+/// <param name="UndeclaredPackageCodes">Different package codes over the files kept for a package code no installation shows.</param>
+/// <param name="UndeclaredPackageCodesAndSizes">Different pairs of package code and length over the same files.</param>
+/// <param name="UndeclaredRecordLess">Of those files: the code is that of an installation found to have no package to open and no <c>InstallProperties</c> key.</param>
+public sealed record SourcesHolds(
+    int DifferAtSourceListKey,
+    int DifferAtInstallPropertiesKey,
+    int DifferAtInstallSource,
+    int UnsettledPrograms,
+    int UnsettledPackageCodes,
+    int UnsettledPackageCodesAndSizes,
+    int UnsettledRecordUnread,
+    int UnsettledCarriesRecordedPackageCode,
+    int UnsettledPackageCodeUnread,
+    int MissingSparePackageCodes,
+    int MissingSparePackageCodesAndSizes,
+    int UndeclaredPackageCodes,
+    int UndeclaredPackageCodesAndSizes,
+    int UndeclaredRecordLess)
+{
+    /// <summary>A pass that kept nothing for these causes.</summary>
+    public static SourcesHolds None { get; } = new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 }
 
 /// <summary>

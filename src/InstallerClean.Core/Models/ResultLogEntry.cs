@@ -1657,9 +1657,10 @@ public sealed record MachineInfo(
 /// (<see cref="DeclaredProductInstalledCauses.SourcesWouldNotRead"/>).
 /// </param>
 /// <param name="DeclaredInstalledSourcesRegistryDiffersCount">
-/// Those whose program has an installation whose source list, package name, media package path,
-/// source used last or <c>InstallSource</c> the registry holds otherwise than Windows Installer
-/// answers (<see cref="DeclaredProductInstalledCauses.SourcesRegistryDiffers"/>).
+/// Those whose program has an installation whose registry holds no <c>SourceList</c> key where
+/// Windows Installer answers the package name, no <c>InstallProperties</c> key where its recorded
+/// package code does not read, or an <c>InstallSource</c> otherwise than Windows Installer answers it
+/// where it has no source list (<see cref="DeclaredProductInstalledCauses.SourcesRegistryDiffers"/>).
 /// </param>
 /// <param name="DeclaredInstalledSourcesFormNotComparedCount">
 /// Those whose program has an installation whose sources hold something the screen does not
@@ -1891,6 +1892,63 @@ public sealed record MachineInfo(
 /// list at once did not stop at such a row, a walk refused access included. It does not say
 /// whether the map of holders stood.
 /// </param>
+/// <param name="SourcesDifferAtSourceListKeyCount">
+/// FILES, of those kept as <see cref="DeclaredInstalledSourcesRegistryDiffersCount"/>: those kept
+/// because the <c>SourceList</c> key is absent where Windows Installer answers the package name.
+/// With the next two it adds up to <see cref="DeclaredInstalledSourcesRegistryDiffersCount"/>.
+/// </param>
+/// <param name="SourcesDifferAtInstallPropertiesKeyCount">
+/// FILES, of the same: kept because the <c>InstallProperties</c> key is absent on an installation
+/// whose recorded package code does not read.
+/// </param>
+/// <param name="SourcesDifferAtInstallSourceCount">
+/// FILES, of the same: kept because an installation with no source list has its <c>InstallSource</c>
+/// held in the registry otherwise than Windows Installer answers it.
+/// </param>
+/// <param name="SourcesUnsettledProgramCount">
+/// PROGRAMS: the different product codes the files kept for sources that did not settle declare. Those
+/// files are the ones kept for <see cref="DeclaredInstalledSourcesRegistryDiffersCount"/>, the five
+/// <c>DeclaredInstalledSourcesForm*Count</c> causes, <see cref="DeclaredInstalledSourcePackageNotRuledOutCount"/>
+/// and <see cref="DeclaredInstalledSourcesGivenUpCount"/>, taken together where each is a refusal of an
+/// installation's own sources. 0 exactly when there are none.
+/// </param>
+/// <param name="SourcesUnsettledPackageCodeCount">
+/// PACKAGE CODES: the different package codes those files carry, over the files whose package code reads.
+/// </param>
+/// <param name="SourcesUnsettledPackageCodeAndSizeCount">
+/// PAIRS: the different pairs of package code and length in bytes over the same files. At least
+/// <see cref="SourcesUnsettledPackageCodeCount"/>.
+/// </param>
+/// <param name="SourcesUnsettledRecordUnreadCount">
+/// FILES, of the files kept for sources that did not settle: those for which the answer gave no package
+/// codes to compare the file's with, because an installation's recorded package code did not read or the
+/// refusal was not one the check weighs. With the next two it adds up to the files kept for sources that
+/// did not settle.
+/// </param>
+/// <param name="SourcesUnsettledCarriesRecordedPackageCodeCount">
+/// FILES, of the same: the file's package code reads and is one of the codes the answer carries.
+/// </param>
+/// <param name="SourcesUnsettledPackageCodeUnreadCount">
+/// FILES, of the same: the file's package code does not read and it is not shown to have no Revision Number.
+/// </param>
+/// <param name="MissingSparePackageCodeCount">
+/// PACKAGE CODES: the different package codes over the files kept as a missing cached package
+/// (<see cref="DeclaredInstalledMissingSpareIsItCount"/>).
+/// </param>
+/// <param name="MissingSparePackageCodeAndSizeCount">
+/// PAIRS: the different pairs of package code and length in bytes over the same files.
+/// </param>
+/// <param name="UndeclaredPackageCodePackageCodeCount">
+/// PACKAGE CODES: the different package codes over the files kept for a package code no installation
+/// shows (<see cref="DeclaredInstalledUndeclaredPackageCodeIsItCount"/>).
+/// </param>
+/// <param name="UndeclaredPackageCodePackageCodeAndSizeCount">
+/// PAIRS: the different pairs of package code and length in bytes over the same files.
+/// </param>
+/// <param name="UndeclaredPackageCodeRecordLessCount">
+/// FILES, of <see cref="DeclaredInstalledUndeclaredPackageCodeIsItCount"/>: those carrying the code of an
+/// installation found to have no package to open and no <c>InstallProperties</c> key.
+/// </param>
 public sealed record ScanInfo(
     long DurationMs,
     int RegisteredCount,
@@ -2021,7 +2079,21 @@ public sealed record ScanInfo(
     int WithheldJournalCount,
     int WithheldJournalNoEarlierRecordCount,
     int ReleasedAfterClockStepCount,
-    int StoppedPatchListCount)
+    int StoppedPatchListCount,
+    int SourcesDifferAtSourceListKeyCount,
+    int SourcesDifferAtInstallPropertiesKeyCount,
+    int SourcesDifferAtInstallSourceCount,
+    int SourcesUnsettledProgramCount,
+    int SourcesUnsettledPackageCodeCount,
+    int SourcesUnsettledPackageCodeAndSizeCount,
+    int SourcesUnsettledRecordUnreadCount,
+    int SourcesUnsettledCarriesRecordedPackageCodeCount,
+    int SourcesUnsettledPackageCodeUnreadCount,
+    int MissingSparePackageCodeCount,
+    int MissingSparePackageCodeAndSizeCount,
+    int UndeclaredPackageCodePackageCodeCount,
+    int UndeclaredPackageCodePackageCodeAndSizeCount,
+    int UndeclaredPackageCodeRecordLessCount)
 {
     public static ScanInfo From(ScanResult scan, long durationMs)
     {
@@ -2215,7 +2287,21 @@ public sealed record ScanInfo(
             scan.WithheldByTheJournalCount,
             scan.WithheldByTheJournalWithNoEarlierRecordCount,
             scan.ReleasedAfterClockStepCount,
-            scan.Census.StoppedPatchLists);
+            scan.Census.StoppedPatchLists,
+            scan.SourcesHolds.DifferAtSourceListKey,
+            scan.SourcesHolds.DifferAtInstallPropertiesKey,
+            scan.SourcesHolds.DifferAtInstallSource,
+            scan.SourcesHolds.UnsettledPrograms,
+            scan.SourcesHolds.UnsettledPackageCodes,
+            scan.SourcesHolds.UnsettledPackageCodesAndSizes,
+            scan.SourcesHolds.UnsettledRecordUnread,
+            scan.SourcesHolds.UnsettledCarriesRecordedPackageCode,
+            scan.SourcesHolds.UnsettledPackageCodeUnread,
+            scan.SourcesHolds.MissingSparePackageCodes,
+            scan.SourcesHolds.MissingSparePackageCodesAndSizes,
+            scan.SourcesHolds.UndeclaredPackageCodes,
+            scan.SourcesHolds.UndeclaredPackageCodesAndSizes,
+            scan.SourcesHolds.UndeclaredRecordLess);
     }
 }
 

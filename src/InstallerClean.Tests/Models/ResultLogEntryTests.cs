@@ -216,7 +216,21 @@ public class ResultLogEntryTests
         WithheldJournalCount: 0,
         WithheldJournalNoEarlierRecordCount: 0,
         ReleasedAfterClockStepCount: 0,
-        StoppedPatchListCount: 0);
+        StoppedPatchListCount: 0,
+        SourcesDifferAtSourceListKeyCount: 0,
+        SourcesDifferAtInstallPropertiesKeyCount: 0,
+        SourcesDifferAtInstallSourceCount: 0,
+        SourcesUnsettledProgramCount: 0,
+        SourcesUnsettledPackageCodeCount: 0,
+        SourcesUnsettledPackageCodeAndSizeCount: 0,
+        SourcesUnsettledRecordUnreadCount: 0,
+        SourcesUnsettledCarriesRecordedPackageCodeCount: 0,
+        SourcesUnsettledPackageCodeUnreadCount: 0,
+        MissingSparePackageCodeCount: 0,
+        MissingSparePackageCodeAndSizeCount: 0,
+        UndeclaredPackageCodePackageCodeCount: 0,
+        UndeclaredPackageCodePackageCodeAndSizeCount: 0,
+        UndeclaredPackageCodeRecordLessCount: 0);
 
     private static MachineInfo SampleMachine() => new(
         ShortNameCreation: ShortNameCreationLabels.NoVolumes,
@@ -543,6 +557,20 @@ public class ResultLogEntryTests
                 "releasedAfterClockStepCount",
                 // The patch lists whose walk stopped at a row that did not read.
                 "stoppedPatchListCount",
+                "sourcesDifferAtSourceListKeyCount",
+                "sourcesDifferAtInstallPropertiesKeyCount",
+                "sourcesDifferAtInstallSourceCount",
+                "sourcesUnsettledProgramCount",
+                "sourcesUnsettledPackageCodeCount",
+                "sourcesUnsettledPackageCodeAndSizeCount",
+                "sourcesUnsettledRecordUnreadCount",
+                "sourcesUnsettledCarriesRecordedPackageCodeCount",
+                "sourcesUnsettledPackageCodeUnreadCount",
+                "missingSparePackageCodeCount",
+                "missingSparePackageCodeAndSizeCount",
+                "undeclaredPackageCodePackageCodeCount",
+                "undeclaredPackageCodePackageCodeAndSizeCount",
+                "undeclaredPackageCodeRecordLessCount",
             ],
             root.GetProperty("scan").EnumerateObject().Select(p => p.Name));
 

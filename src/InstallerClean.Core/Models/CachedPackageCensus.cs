@@ -192,6 +192,8 @@ namespace InstallerClean.Models;
 /// Of the installations counted in <see cref="ReleasedOrdinary"/>, those that keep every
 /// installation package all the same: the package code their record holds did not read as a GUID
 /// both through Windows Installer and from the registry, and their sources could not be ruled out.
+/// An installation with no package to open and no <c>InstallProperties</c> key whose package code
+/// did not read both ways is counted here as well.
 /// </param>
 public sealed record CachedPackageCensus(
     int ListedChecked,

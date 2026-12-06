@@ -4259,6 +4259,78 @@ public class DeclaredProductCheckTests
         Assert.Contains(SetupPackage, f.Files.Reads);
     }
 
+    // ---- The files kept because sources did not settle, counted for the report ----
+
+    private static SourcesHolds HoldsOfTheCopy(
+        (ScriptedPackageIdentities Packages, ScriptedMsiProducts Msi,
+            ScriptedFileIdentities Files, MockFileSystem Disk) f,
+        IReadOnlyList<ListedInstallation>? installations = null) =>
+        ScriptedCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry)
+            .Screen(new[] { Package(Candidate) }, installations ?? [], [], default, null, InInstallerFolder).SourcesHolds;
+
+    [Fact]
+    public void A_file_kept_for_a_source_list_key_that_is_not_there_is_counted_at_that_place()
+    {
+        var f = ACopyBesideTheRecordedPackage();
+        f.Msi.Registry.Answers(ProductAKey, RegistryKeyPresence.Absent);
+
+        var holds = HoldsOfTheCopy(f);
+
+        Assert.Equal((1, 0, 0), (holds.DifferAtSourceListKey, holds.DifferAtInstallPropertiesKey, holds.DifferAtInstallSource));
+        Assert.Equal(1, holds.UnsettledPrograms);
+        // Every file kept for sources that did not settle lands in one of the three parts.
+        Assert.Equal(1, holds.UnsettledRecordUnread + holds.UnsettledCarriesRecordedPackageCode + holds.UnsettledPackageCodeUnread);
+    }
+
+    [Fact]
+    public void A_file_kept_because_the_source_list_would_not_read_is_in_none_of_the_sources_counts()
+    {
+        var f = ACopyBesideTheRecordedPackage();
+        f.Msi.Registry.Answers(ProductAKey, RegistryKeyPresence.Unreadable);
+
+        var holds = HoldsOfTheCopy(f);
+
+        // A read that failed did not answer, and is not one of the refusals of an installation's own sources.
+        Assert.Equal((0, 0, 0), (holds.DifferAtSourceListKey, holds.DifferAtInstallPropertiesKey, holds.DifferAtInstallSource));
+        Assert.Equal(0, holds.UnsettledPrograms);
+    }
+
+    [Fact]
+    public void Files_kept_for_a_missing_install_properties_key_are_counted_at_that_place_and_the_record_less_one_carries_its_code()
+    {
+        var f = ACopyBesideAnInstallationWithNoInstallPropertiesKey();
+        f.Msi.PackageCodeAnswers(ProductA, null, MsiInstallContext.Machine, MsiError.UnknownProperty);
+        f.Msi.Registry.Holds(ProductAPublishedKey);
+
+        var holds = HoldsOfTheCopy(f, ProductAListed);
+
+        Assert.Equal((0, 1, 0), (holds.DifferAtSourceListKey, holds.DifferAtInstallPropertiesKey, holds.DifferAtInstallSource));
+        Assert.Equal(1, holds.UnsettledPrograms);
+        Assert.Equal(1, holds.UnsettledRecordUnread);
+        Assert.Equal(0, holds.UndeclaredPackageCodes);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("1")]
+    public void A_file_kept_for_the_package_code_of_an_installation_with_a_record_is_counted_with_its_code_and_length_and_is_not_record_less(
+        string instanceType)
+    {
+        var f = ACopyBesideAnInstallationWithNoInstallPropertiesKey(instanceType);
+        f.Packages.Declares(KeptCopy, ProductA);
+        f.Packages.CarriesPackageCode(KeptCopy, OrdinaryRecordedPackageCode);
+        f.Files.Opens(KeptCopy, 7);
+        f.Disk.AddFile(KeptCopy, new MockFileData(new byte[100]));
+
+        var holds = ScriptedCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry)
+            .Screen([Package(Candidate), Package(KeptCopy)], ProductAListed, [], default, null, InInstallerFolder)
+            .SourcesHolds;
+
+        // The installation is found by what its record shows, and the check does not read its InstallProperties key.
+        Assert.Equal((1, 1, 0), (holds.UndeclaredPackageCodes, holds.UndeclaredPackageCodesAndSizes, holds.UndeclaredRecordLess));
+        Assert.Equal(0, holds.UnsettledPrograms);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -4321,6 +4393,10 @@ public class DeclaredProductCheckTests
             },
             screening.Outcomes);
         Assert.Equal(DeclaredProductInstalledCause.UndeclaredPackageCodeIsIt, screening.InstalledCauses[1]);
+
+        // The registration has no package to open and no InstallProperties key, and the copy carries its code.
+        var holds = screening.SourcesHolds;
+        Assert.Equal((1, 1, 1), (holds.UndeclaredPackageCodes, holds.UndeclaredPackageCodesAndSizes, holds.UndeclaredRecordLess));
     }
 
     [Theory]

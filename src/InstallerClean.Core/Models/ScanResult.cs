@@ -509,8 +509,13 @@ public record ScanResult(
     Services.AgeCheckJournal AgeCheckJournal = Services.AgeCheckJournal.NotRead,
     int WithheldByTheJournalCount = 0,
     int WithheldByTheJournalWithNoEarlierRecordCount = 0,
-    int ReleasedAfterClockStepCount = 0)
+    int ReleasedAfterClockStepCount = 0,
+    Services.SourcesHolds? SourcesHolds = null)
 {
+    /// <summary>Never null: a result built without them reads as a scan that kept nothing for these causes.</summary>
+    public Services.SourcesHolds SourcesHolds { get; init; }
+        = SourcesHolds ?? Services.SourcesHolds.None;
+
     /// <summary>Never null: a result built without one reads as a scan that found nothing left in the app's own folder.</summary>
     public Services.InHandRecoveryResult PutBack { get; init; }
         = PutBack ?? Services.InHandRecoveryResult.None;

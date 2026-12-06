@@ -243,7 +243,11 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             // this candidate, so it is asked per file.
             outcomes[i] = Settle(
                 candidate.FullPath, answer, pass, namesAFileInInstallerFolder, recordRefusal, out var givenUp,
-                out causes[i]);
+                out causes[i], out var notes);
+
+            // Counted once the verdict and cause are final, and read back into no verdict.
+            if (outcomes[i] == DeclaredProductOutcome.DeclaredProductInstalled)
+                CountHeld(pass, code, causes[i], answer, notes, candidate);
 
             // The last step, and it only ever adds a hold: a file this answer lets through is
             // put to the product keys no installation accounts for.
@@ -259,7 +263,31 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
 
         return new DeclaredProductScreening(
             outcomes, pass.GivenUp(), pass.WaitCount, pass.Census.Census(), causes, pass.OwnPerUserLists(),
-            pass.UnlistedHolds());
+            pass.UnlistedHolds(), pass.SourcesHeld.Holds());
+    }
+
+    /// <summary>
+    /// Adds one file kept as <see cref="DeclaredProductOutcome.DeclaredProductInstalled"/> to the
+    /// pass's counts of the files kept for sources that did not settle, a missing cached package
+    /// and a package code no installation shows (<see cref="SourcesHoldTally"/>). A file kept for
+    /// sources that did not settle without its package code having been read is read here, once.
+    /// </summary>
+    private void CountHeld(
+        PassAnswers pass, string declaredCode, DeclaredProductInstalledCause cause, DeclarationAnswer answer,
+        SettledNotes notes, OrphanedFile candidate)
+    {
+        var packageCode = notes.CandidatePackageCode;
+        if (packageCode is null && notes.Part == UnsettledPart.RecordUnread && SourcesHoldTally.IsUnsettled(cause))
+            packageCode = _identityReader.PackageCodeOf(candidate.FullPath);
+
+        var place = answer.SourcesRefusal switch
+        {
+            SourceRefusal.RegistryDiffersAtSourceList => SourcesDifferPlace.SourceListKey,
+            SourceRefusal.RegistryDiffersAtInstallProperties => SourcesDifferPlace.InstallPropertiesKey,
+            SourceRefusal.RegistryDiffersAtInstallSource => SourcesDifferPlace.InstallSource,
+            _ => SourcesDifferPlace.None,
+        };
+        pass.SourcesHeld.Kept(cause, declaredCode, place, notes.Part, packageCode, candidate.SizeBytes, notes.RecordLess);
     }
 
     /// <inheritdoc />
@@ -333,11 +361,13 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             return new DeclarationAnswer(DeclaredProductOutcome.DeclaredProductNotInstalled, null);
 
         var packages = PackagesOpenedBy(
-            code, installations, pass, namesAFileInInstallerFolder, out var givenUp, out var cause);
+            code, installations, pass, namesAFileInInstallerFolder, out var givenUp, out var cause,
+            out var refusedFor);
         return new DeclarationAnswer(
             DeclaredProductOutcome.DeclaredProductInstalled, packages?.Identities, packages?.ByName, givenUp,
             packages?.Cached, cause, packages?.MissingPackageCodes, packages?.UndeclaredPackageCodes,
-            packages?.SourcesUnsettled ?? DeclaredProductInstalledCause.None, packages?.UnsettledPackageCodes);
+            packages?.SourcesUnsettled ?? DeclaredProductInstalledCause.None, packages?.UnsettledPackageCodes,
+            packages is null ? refusedFor : packages.SourcesRefusal);
     }
 
     /// <summary>
@@ -427,10 +457,12 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         Func<string, bool?>? namesAFileInInstallerFolder,
         Action<Exception, string>? recordRefusal,
         out string? givenUp,
-        out DeclaredProductInstalledCause cause)
+        out DeclaredProductInstalledCause cause,
+        out SettledNotes notes)
     {
         givenUp = null;
         cause = DeclaredProductInstalledCause.None;
+        notes = default;
         var candidate = new CandidateNames(candidatePath, NamesInFolderOf);
 
         IReadOnlyList<FileIdentity> recorded;
@@ -439,17 +471,19 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         switch (answer.Outcome)
         {
             case DeclaredProductOutcome.DeclaredProductInstalled when answer.RecordedPackages is { } packages:
-                if (KeptForUnsettledSources(candidatePath, answer) is var unsettled
+                if (KeptForUnsettledSources(candidatePath, answer, out var part, out var unsettledCode) is var unsettled
                     && unsettled != DeclaredProductInstalledCause.None)
                 {
                     givenUp = answer.GivenUp;
                     cause = unsettled;
+                    notes = new SettledNotes(part, unsettledCode);
                     return DeclaredProductOutcome.DeclaredProductInstalled;
                 }
 
-                if (AsAMissingPackage(candidatePath, answer.MissingPackageCodes) is var missing
+                if (AsAMissingPackage(candidatePath, answer.MissingPackageCodes, out var missingCode) is var missing
                     && missing != DeclaredProductInstalledCause.None)
                 {
+                    notes = new SettledNotes(UnsettledPart.None, missingCode);
                     // One that opens as a package its own product's installations open is counted as that package,
                     // and any other, whose identity does not read or matches none of those packages, as the missing
                     // package it is or could be.
@@ -479,7 +513,12 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                 break;
             default:
                 givenUp = answer.GivenUp;
-                if (answer.Outcome == DeclaredProductOutcome.DeclaredProductInstalled) cause = answer.Cause;
+                if (answer.Outcome == DeclaredProductOutcome.DeclaredProductInstalled)
+                {
+                    cause = answer.Cause;
+                    notes = new SettledNotes(UnsettledPart.RecordUnread, null);
+                }
+
                 return answer.Outcome;
         }
 
@@ -525,10 +564,16 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             candidatePath,
             answer.UndeclaredPackageCodes is { Count: > 0 } undeclared
                 ? [.. links.RecordedPackageCodes ?? [], .. undeclared]
-                : links.RecordedPackageCodes);
+                : links.RecordedPackageCodes,
+            out var carriedCode);
         if (carried == DeclaredProductInstalledCause.None) return outcome;
 
         cause = carried;
+        notes = new SettledNotes(
+            UnsettledPart.None, carriedCode,
+            RecordLess: carriedCode is not null
+                && ((answer.UndeclaredPackageCodes?.Contains(carriedCode, StringComparer.Ordinal) ?? false)
+                    || (links.RecordLessPackageCodes?.Contains(carriedCode, StringComparer.Ordinal) ?? false)));
         return DeclaredProductOutcome.DeclaredProductInstalled;
     }
 
@@ -607,12 +652,23 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// the installations open, as any candidate does. An answer giving no code keeps every
     /// candidate.
     /// </summary>
-    private DeclaredProductInstalledCause KeptForUnsettledSources(string candidatePath, DeclarationAnswer answer)
+    private DeclaredProductInstalledCause KeptForUnsettledSources(
+        string candidatePath, DeclarationAnswer answer, out UnsettledPart part, out string? candidatePackageCode)
     {
+        part = UnsettledPart.None;
+        candidatePackageCode = null;
         if (answer.SourcesUnsettled == DeclaredProductInstalledCause.None) return DeclaredProductInstalledCause.None;
-        if (answer.UnsettledPackageCodes is not { Count: > 0 } codes) return answer.SourcesUnsettled;
+        if (answer.UnsettledPackageCodes is not { Count: > 0 } codes)
+        {
+            part = UnsettledPart.RecordUnread;
+            return answer.SourcesUnsettled;
+        }
 
-        return CarriesOneOf(candidatePath, codes, answer.SourcesUnsettled, answer.SourcesUnsettled);
+        var kept = CarriesOneOf(
+            candidatePath, codes, answer.SourcesUnsettled, answer.SourcesUnsettled, out candidatePackageCode);
+        if (kept != DeclaredProductInstalledCause.None)
+            part = candidatePackageCode is null ? UnsettledPart.PackageCodeUnread : UnsettledPart.CarriesRecordedPackageCode;
+        return kept;
     }
 
     /// <summary>
@@ -635,10 +691,11 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// file at the recorded path against the recorded one, and ignores a file carrying another.
     /// </summary>
     private DeclaredProductInstalledCause AsAMissingPackage(
-        string candidatePath, IReadOnlyList<string>? missingPackageCodes) =>
+        string candidatePath, IReadOnlyList<string>? missingPackageCodes, out string? candidatePackageCode) =>
         CarriesOneOf(
             candidatePath, missingPackageCodes,
-            DeclaredProductInstalledCause.MissingSpareIsIt, DeclaredProductInstalledCause.MissingSparePackageCodeUnread);
+            DeclaredProductInstalledCause.MissingSpareIsIt, DeclaredProductInstalledCause.MissingSparePackageCodeUnread,
+            out candidatePackageCode);
 
     /// <summary>
     /// Whether the candidate at <paramref name="candidatePath"/> is, or could be, the package of an
@@ -655,11 +712,12 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// candidate's package code is read only where there is such an installation.
     /// </summary>
     private DeclaredProductInstalledCause AsAnUndeclaredPackage(
-        string candidatePath, IReadOnlyList<string>? recordedPackageCodes) =>
+        string candidatePath, IReadOnlyList<string>? recordedPackageCodes, out string? candidatePackageCode) =>
         CarriesOneOf(
             candidatePath, recordedPackageCodes,
             DeclaredProductInstalledCause.UndeclaredPackageCodeIsIt,
-            DeclaredProductInstalledCause.UndeclaredPackageCodeUnread);
+            DeclaredProductInstalledCause.UndeclaredPackageCodeUnread,
+            out candidatePackageCode);
 
     /// <summary>
     /// <paramref name="isIt"/> where the candidate's own package code
@@ -673,8 +731,10 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         string candidatePath,
         IReadOnlyList<string>? packageCodes,
         DeclaredProductInstalledCause isIt,
-        DeclaredProductInstalledCause unread)
+        DeclaredProductInstalledCause unread,
+        out string? candidatePackageCode)
     {
+        candidatePackageCode = null;
         if (packageCodes is not { Count: > 0 }) return DeclaredProductInstalledCause.None;
 
         // A file whose own package code does not read could carry the one recorded, and is kept,
@@ -683,9 +743,10 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         // records (IPackageIdentityReader.HoldsNoRevisionNumber). It goes on to the comparisons
         // every other candidate is put to, and is kept where it opens as a package an
         // installation has at its sources.
-        if (_identityReader.PackageCodeOf(candidatePath) is not { } candidatePackageCode)
+        if (_identityReader.PackageCodeOf(candidatePath) is not { } read)
             return _identityReader.HoldsNoRevisionNumber(candidatePath) ? DeclaredProductInstalledCause.None : unread;
-        return packageCodes.Contains(candidatePackageCode, StringComparer.Ordinal)
+        candidatePackageCode = read;
+        return packageCodes.Contains(read, StringComparer.Ordinal)
             ? isIt
             : DeclaredProductInstalledCause.None;
     }
@@ -929,11 +990,24 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         List<FileIdentity> opened = [];
         List<PackageByName> byName = [];
         List<string>? recordedPackageCodes = null;
+        List<string>? recordLessPackageCodes = null;
         string? unread = null;
         string? ordinaryUnread = null;
         var noneToOpenUnread = false;
         string? givenUp = null;
         var keptOtherwise = false;
+
+        // Adds the package codes one installation records to those every candidate is put to,
+        // and to those of installations with no InstallProperties key where it has none.
+        void MergeRecordedCodes(List<string> added, bool recordLess)
+        {
+            foreach (var added1 in added)
+            {
+                if (!recordedPackageCodes!.Contains(added1, StringComparer.Ordinal)) recordedPackageCodes.Add(added1);
+                if (recordLess && !(recordLessPackageCodes ??= []).Contains(added1, StringComparer.Ordinal))
+                    recordLessPackageCodes.Add(added1);
+            }
+        }
 
         foreach (var installation in pass.Installations)
         {
@@ -950,9 +1024,13 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                 if (noPackage is { Answer: NoPackageAnswer.OpensNone } none)
                 {
                     pass.Census.OpensNoPackage();
-                    if (!SettlesByItsPackageCode(
-                            installation.ProductCode, installation.UserSid, context, none, pass,
-                            recordedPackageCodes ??= []))
+                    recordedPackageCodes ??= [];
+                    var settledBy = new List<string>();
+                    var settles = SettlesByItsPackageCode(
+                        installation.ProductCode, installation.UserSid, context, none, pass, settledBy);
+                    MergeRecordedCodes(settledBy, none.NoInstallProperties);
+
+                    if (!settles)
                     {
                         pass.Census.OrdinaryPackageCodeNotRuledOut();
                         noneToOpenUnread = true;
@@ -963,6 +1041,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                 }
 
                 var record = WhatItsOwnRecordShows(installation.ProductCode, installation.UserSid, context, pass.Restarts);
+                List<string>? ordinaryCodes = null;
                 if (record != RecordReading.Ordinary)
                 {
                     if (noPackage is { } found)
@@ -981,8 +1060,11 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                         {
                             opened.AddRange(itsPackages);
                             byName.AddRange(itsByName);
+                            var releasedBy = new List<string>();
                             AddRecordedPackageCodes(
-                                installation.ProductCode, installation.UserSid, context, pass, recordedPackageCodes ??= []);
+                                installation.ProductCode, installation.UserSid, context, pass, releasedBy);
+                            recordedPackageCodes ??= [];
+                            MergeRecordedCodes(releasedBy, recordLess: false);
                             pass.Census.ReleasedBySources();
                             continue;
                         }
@@ -1007,7 +1089,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                 else if (reading != CachedPackageReading.NoReaders
                          && !KeptByItsPackageCode(installation.ProductCode, installation.UserSid, context,
                              noneRecorded: reading == CachedPackageReading.NoneRecorded,
-                             pass, namesAFileInInstallerFolder, recordedPackageCodes ??= [], opened, byName,
+                             pass, namesAFileInInstallerFolder, ordinaryCodes = [], opened, byName,
                              out var ordinaryGivenUp, out var ordinaryRefusal))
                 {
                     pass.Census.OrdinaryPackageCodeNotRuledOut();
@@ -1016,6 +1098,12 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                         + ordinaryRefusal + ")";
                     if (ordinaryGivenUp is null) keptOtherwise = true;
                     else givenUp ??= ordinaryGivenUp;
+                }
+
+                if (ordinaryCodes is not null)
+                {
+                    recordedPackageCodes ??= [];
+                    MergeRecordedCodes(ordinaryCodes, recordLess: false);
                 }
 
                 pass.Census.Undeclared(reading, record, context);
@@ -1063,7 +1151,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             keepsEvery,
             new OpenedPackages(opened, byName, []),
             keepsEvery && !keptOtherwise ? givenUp : null,
-            recordedPackageCodes);
+            recordedPackageCodes,
+            recordLessPackageCodes);
     }
 
     /// <summary>
@@ -1702,12 +1791,21 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
 
         /// <summary>
         /// The registry holds no <c>SourceList</c> key where Windows Installer answers the package
-        /// name, or no <c>InstallProperties</c> key for an installation whose recorded package code
-        /// does not read (<see cref="AddInstallSource"/>); or, for an installation with no source
-        /// list, holds its <c>InstallSource</c> otherwise than Windows Installer answers it
-        /// (<see cref="InstallSourceIn"/>).
+        /// name (<see cref="KeyRefusal"/>).
         /// </summary>
-        RegistryDiffers,
+        RegistryDiffersAtSourceList,
+
+        /// <summary>
+        /// The registry holds no <c>InstallProperties</c> key for an installation whose recorded
+        /// package code does not read (<see cref="AddInstallSource"/>).
+        /// </summary>
+        RegistryDiffersAtInstallProperties,
+
+        /// <summary>
+        /// For an installation with no source list, the registry holds its <c>InstallSource</c>
+        /// otherwise than Windows Installer answers it (<see cref="InstallSourceIn"/>).
+        /// </summary>
+        RegistryDiffersAtInstallSource,
 
         /// <summary>
         /// The list holds a URL other than a web address (<see cref="IsWebAddress"/>), in either
@@ -1993,10 +2091,12 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         PassAnswers pass,
         Func<string, bool?>? namesAFileInInstallerFolder,
         out string? givenUp,
-        out DeclaredProductInstalledCause cause)
+        out DeclaredProductInstalledCause cause,
+        out SourceRefusal refusedFor)
     {
         givenUp = null;
         cause = DeclaredProductInstalledCause.None;
+        refusedFor = SourceRefusal.None;
         if (_fileIdentities is null || _fileSystem is null) return null;
 
         var identities = new List<FileIdentity>(installations.Count);
@@ -2042,6 +2142,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                 {
                     givenUp = noPackage.GivenUp;
                     cause = CauseOf(noPackage.Refusal);
+                    refusedFor = noPackage.Refusal;
                     return null;
                 }
 
@@ -2052,6 +2153,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                 {
                     givenUp = noneGivenUp;
                     cause = CauseOf(noneRefusal);
+                    refusedFor = noneRefusal;
                     return null;
                 }
 
@@ -2095,6 +2197,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                 {
                     givenUp = missingGivenUp;
                     cause = CauseOf(missingRefusal);
+                    refusedFor = missingRefusal;
                     return null;
                 }
 
@@ -2135,6 +2238,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             {
                 givenUp = sourcesGivenUp;
                 cause = CauseOf(refusal);
+                refusedFor = refusal;
                 return null;
             }
         }
@@ -2159,6 +2263,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             {
                 givenUp = unsettledGivenUp;
                 cause = CauseOf(unsettled);
+                refusedFor = unsettled;
                 return null;
             }
         }
@@ -2171,7 +2276,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
 
         givenUp = unsettledGivenUp;
         return new OpenedPackages(
-            identities, byName, cached, missing, undeclared, CauseOf(unsettled), codes);
+            identities, byName, cached, missing, undeclared, CauseOf(unsettled), codes, unsettled);
     }
 
     /// <summary>
@@ -2184,7 +2289,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// THESE REFUSALS ARE OF THE INSTALLATION'S OWN SOURCES, where the record answered and what it
     /// holds is in a form, or under a root, the check does not compare
     /// (<paramref name="itsOwnSources"/>, <see cref="AddPackagesAtSources"/>):
-    /// <see cref="SourceRefusal.RegistryDiffers"/>, the five forms, a package not ruled out, and a
+    /// the three <c>RegistryDiffers</c> refusals, the five forms, a package not ruled out, and a
     /// root given up for the pass. A read that failed did not answer, and the package codes are
     /// read from the same record, so <see cref="SourceRefusal.WouldNotRead"/> is not among them,
     /// nor are a check with no way to read, another account's per-user-unmanaged list and a key
@@ -2203,7 +2308,9 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         SourceRefusal refusal, bool itsOwnSources, string? givenUp, string code, MsiInstallContext context,
         PassAnswers pass, ref SourceRefusal unsettled, ref string? unsettledGivenUp)
     {
-        if (!itsOwnSources || refusal is not (SourceRefusal.RegistryDiffers or SourceRefusal.FormUrl
+        if (!itsOwnSources || refusal is not (SourceRefusal.RegistryDiffersAtSourceList
+                or SourceRefusal.RegistryDiffersAtInstallProperties or SourceRefusal.RegistryDiffersAtInstallSource
+                or SourceRefusal.FormUrl
                 or SourceRefusal.FormMedia or SourceRefusal.FormVariable or SourceRefusal.FormPackageName
                 or SourceRefusal.FormOther or SourceRefusal.PackageNotRuledOut or SourceRefusal.GivenUp))
             return false;
@@ -2440,7 +2547,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         SourceRefusal.GivenUp => DeclaredProductInstalledCause.SourcesGivenUp,
         SourceRefusal.CachedPackageNotRuledOut => DeclaredProductInstalledCause.NoneRecordedRegistryDisagrees,
         SourceRefusal.WouldNotRead => DeclaredProductInstalledCause.SourcesWouldNotRead,
-        SourceRefusal.RegistryDiffers => DeclaredProductInstalledCause.SourcesRegistryDiffers,
+        SourceRefusal.RegistryDiffersAtSourceList or SourceRefusal.RegistryDiffersAtInstallProperties
+            or SourceRefusal.RegistryDiffersAtInstallSource => DeclaredProductInstalledCause.SourcesRegistryDiffers,
         SourceRefusal.FormUrl => DeclaredProductInstalledCause.SourcesFormUrl,
         SourceRefusal.FormMedia => DeclaredProductInstalledCause.SourcesFormMedia,
         SourceRefusal.FormVariable => DeclaredProductInstalledCause.SourcesFormVariable,
@@ -3745,7 +3853,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// FALSE, WHICH KEEPS THE FILE, for: a read through the API that fails, a key that will not
     /// read, and a context or account that will not make its path
     /// (<see cref="SourceRefusal.WouldNotRead"/>); a key that is not there where the recorded
-    /// package code does not read (<see cref="SourceRefusal.RegistryDiffers"/>); a key holding the
+    /// package code does not read (<see cref="SourceRefusal.RegistryDiffersAtInstallProperties"/>); a key holding the
     /// value more than once, as another type, or as a REG_EXPAND_SZ holding a '%'
     /// (<see cref="SourceRefusal.FormOther"/>); and a reading holding a '%'
     /// (<see cref="SourceRefusal.FormVariable"/>) or a null, or starting neither with a drive
@@ -3778,7 +3886,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         {
             if (RecordedPackageCode(code, sid, context, pass.Restarts, pass.CancellationToken) is null
                 && BothPackageCodesItsRecordHolds(code, sid, context, pass.Restarts, pass.CancellationToken).Count == 0)
-                return Refuse(SourceRefusal.RegistryDiffers, out refusal);
+                return Refuse(SourceRefusal.RegistryDiffersAtInstallProperties, out refusal);
         }
         else if (key.Presence != RegistryKeyPresence.Present || key.Values is null)
         {
@@ -3858,7 +3966,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         var folder = read.Value.TrimEnd('\0');
 
         if (properties.Presence != RegistryKeyPresence.Present || properties.Values is null)
-            return Refused(KeyRefusal(properties), out refusal);
+            return Refused(KeyRefusal(properties, SourceRefusal.RegistryDiffersAtInstallProperties), out refusal);
 
         var stored = ValueNamed(properties.Values, MsiInstallProperty.InstallSource, out var count);
         var agrees = count == 0
@@ -3866,7 +3974,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             : count == 1
                 && stored is { Kind: RegistryValueKind.String } value
                 && string.Equals(value.Text, folder, StringComparison.Ordinal);
-        if (!agrees) return Refused(SourceRefusal.RegistryDiffers, out refusal);
+        if (!agrees) return Refused(SourceRefusal.RegistryDiffersAtInstallSource, out refusal);
 
         if (IsWebAddress(folder))
         {
@@ -3885,13 +3993,14 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// <summary>
     /// The kind of check a registry key, <paramref name="key"/>, failed for
     /// <see cref="AddSourcePackages"/>: <see cref="SourceRefusal.WouldNotRead"/> where it would
-    /// not read, and otherwise <see cref="SourceRefusal.RegistryDiffers"/>, the key being absent
+    /// not read, and otherwise <paramref name="differs"/>, the key being absent
     /// or holding what it holds otherwise than Windows Installer answers.
     /// </summary>
-    private static SourceRefusal KeyRefusal(RegistryKeyValues key) =>
+    private static SourceRefusal KeyRefusal(
+        RegistryKeyValues key, SourceRefusal differs = SourceRefusal.RegistryDiffersAtSourceList) =>
         key.Presence == RegistryKeyPresence.Absent
         || (key.Presence == RegistryKeyPresence.Present && key.Values is not null)
-            ? SourceRefusal.RegistryDiffers
+            ? differs
             : SourceRefusal.WouldNotRead;
 
     /// <summary>
@@ -5250,6 +5359,11 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// Beside <paramref name="SourcesUnsettled"/>, the package codes that stand in for those
     /// sources (<see cref="OpenedPackages.UnsettledPackageCodes"/>).
     /// </param>
+    /// <param name="SourcesRefusal">
+    /// The refusal of an installation's own sources that <paramref name="Cause"/> or
+    /// <paramref name="SourcesUnsettled"/> stands for, where either is one of the source refusals
+    /// (<see cref="OpenedPackages.SourcesRefusal"/>); <see cref="SourceRefusal.None"/> otherwise.
+    /// </param>
     private readonly record struct DeclarationAnswer(
         DeclaredProductOutcome Outcome,
         IReadOnlyList<FileIdentity>? RecordedPackages,
@@ -5260,7 +5374,13 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         IReadOnlyList<string>? MissingPackageCodes = null,
         IReadOnlyList<string>? UndeclaredPackageCodes = null,
         DeclaredProductInstalledCause SourcesUnsettled = DeclaredProductInstalledCause.None,
-        IReadOnlyList<string>? UnsettledPackageCodes = null);
+        IReadOnlyList<string>? UnsettledPackageCodes = null,
+        SourceRefusal SourcesRefusal = SourceRefusal.None);
+
+    /// <param name="Part">Why Part 2 did not release a file kept for sources that did not settle.</param>
+    /// <param name="CandidatePackageCode">The candidate's own package code, where the settling read it and it read.</param>
+    /// <param name="RecordLess">The candidate carries the code of an installation with no <c>InstallProperties</c> key.</param>
+    private readonly record struct SettledNotes(UnsettledPart Part, string? CandidatePackageCode, bool RecordLess = false);
 
     /// <param name="Identities">The identity of every package read for every candidate.</param>
     /// <param name="ByName">
@@ -5293,6 +5413,12 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// record and every one their cached packages carry (<see cref="KeptForUnsettledSources"/>).
     /// Null where <paramref name="SourcesUnsettled"/> is <see cref="DeclaredProductInstalledCause.None"/>.
     /// </param>
+    /// <param name="SourcesRefusal">
+    /// Beside <paramref name="SourcesUnsettled"/>, the first refusal it stands for
+    /// (<see cref="SourceRefusal"/>), which says which place a registry reading differed at.
+    /// <see cref="SourceRefusal.None"/> where <paramref name="SourcesUnsettled"/> is
+    /// <see cref="DeclaredProductInstalledCause.None"/>.
+    /// </param>
     private sealed record OpenedPackages(
         IReadOnlyList<FileIdentity> Identities,
         IReadOnlyList<PackageByName> ByName,
@@ -5300,7 +5426,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         IReadOnlyList<string>? MissingPackageCodes = null,
         IReadOnlyList<string>? UndeclaredPackageCodes = null,
         DeclaredProductInstalledCause SourcesUnsettled = DeclaredProductInstalledCause.None,
-        IReadOnlyList<string>? UnsettledPackageCodes = null);
+        IReadOnlyList<string>? UnsettledPackageCodes = null,
+        SourceRefusal SourcesRefusal = SourceRefusal.None);
 
     /// <summary>
     /// A package compared by name: only a candidate whose name could be
@@ -5474,12 +5601,17 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// answer would let through is put to them (<see cref="AsAnUndeclaredPackage"/>). Null or empty
     /// where there is none.
     /// </param>
+    /// <param name="RecordLessPackageCodes">
+    /// Among <paramref name="RecordedPackageCodes"/>, the package code each installation with no
+    /// package to open and no <c>InstallProperties</c> key records. Null where there is none.
+    /// </param>
     private sealed record InstallationLinks(
         Dictionary<string, List<(string RegisteredCode, string? Sid, MsiInstallContext Context)>> ByDeclaredCode,
         bool UnreadPackageNotRuledOut,
         OpenedPackages Opened,
         string? GivenUp,
-        IReadOnlyList<string>? RecordedPackageCodes = null);
+        IReadOnlyList<string>? RecordedPackageCodes = null,
+        IReadOnlyList<string>? RecordLessPackageCodes = null);
 
     /// <summary>
     /// What one pass has asked Windows about installations and patch registrations,
@@ -5654,6 +5786,12 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
 
         /// <summary>The files counted so far (<see cref="KeptForAKey"/>).</summary>
         internal UnlistedKeyHolds UnlistedHolds() => new(_heldForKeysWith, _heldForKeysWithout);
+
+        /// <summary>
+        /// The files kept for sources that did not settle, a missing cached package and a package
+        /// code no installation shows, counted as each is settled (<see cref="SourcesHoldTally"/>).
+        /// </summary>
+        internal SourcesHoldTally SourcesHeld { get; } = new();
 
         /// <summary>
         /// What the pass has found about the two conditions that hold back every installation

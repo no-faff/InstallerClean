@@ -469,6 +469,7 @@ public sealed class FileSystemScanService : IFileSystemScanService
         var cachedPackageCensus = CachedPackageCensus.None;
         var ownPerUserSourceLists = OwnPerUserSourceLists.None;
         var unlistedKeyHolds = UnlistedKeyHolds.None;
+        var sourcesHolds = SourcesHolds.None;
         var keysWithAListUnread = 0;
 
         // The closing entry is owed on every exit, not just the clean one: a
@@ -767,7 +768,7 @@ public sealed class FileSystemScanService : IFileSystemScanService
         // bar by the milestones divides it the same way on every machine.
         progress?.Report(new ScanProgressUpdate(Strings.Status_CheckingRemaining));
 
-        (sourceRootsGivenUp, sourceWaitCount, cachedPackageCensus, ownPerUserSourceLists, unlistedKeyHolds) = WithholdCandidatesByWhatTheyDeclare(
+        (sourceRootsGivenUp, sourceWaitCount, cachedPackageCensus, ownPerUserSourceLists, unlistedKeyHolds, sourcesHolds) = WithholdCandidatesByWhatTheyDeclare(
             unclaimedByPath, withheld, withheldBy, cacheRoot, query.Installations, query.UnlistedProductKeys, cancellationToken,
             (ex, cause) => refusalLog.Record(ex, cause), progress, query.PatchListsReadByInstallation);
 
@@ -1243,7 +1244,8 @@ public sealed class FileSystemScanService : IFileSystemScanService
             withheldBy.Journal,
             withheldBy.ByTheJournalCount,
             withheldBy.ByTheJournalWithNoEarlierRecordCount,
-            withheldBy.ReleasedAfterClockStepCount);
+            withheldBy.ReleasedAfterClockStepCount,
+            sourcesHolds);
     }
 
     /// <summary>
@@ -1597,10 +1599,12 @@ public sealed class FileSystemScanService : IFileSystemScanService
     /// running account's own per-user source lists the screen read
     /// (<see cref="DeclaredProductScreening.OwnPerUserLists"/>), none on the same terms, and the
     /// files it kept for product keys no installation accounts for
-    /// (<see cref="DeclaredProductScreening.UnlistedHolds"/>), none on the same terms.
+    /// (<see cref="DeclaredProductScreening.UnlistedHolds"/>), none on the same terms, and the files it
+    /// kept for sources that did not settle, a missing cached package and a package code no
+    /// installation shows (<see cref="DeclaredProductScreening.SourcesHolds"/>), none on the same terms.
     /// </summary>
     private (IReadOnlyList<SourceRootGivenUp> RootsGivenUp, int WaitCount, CachedPackageCensus CachedPackages,
-        OwnPerUserSourceLists OwnPerUserLists, UnlistedKeyHolds UnlistedHolds)
+        OwnPerUserSourceLists OwnPerUserLists, UnlistedKeyHolds UnlistedHolds, SourcesHolds SourcesHolds)
         WithholdCandidatesByWhatTheyDeclare(
         List<OrphanedFile> candidates,
         List<OrphanedFile> withheld,
@@ -1614,7 +1618,7 @@ public sealed class FileSystemScanService : IFileSystemScanService
         IReadOnlyDictionary<string, int>? patchListsReadByInstallation = null)
     {
         if (_declaredProducts is null || candidates.Count == 0)
-            return ([], 0, CachedPackageCensus.None, OwnPerUserSourceLists.None, UnlistedKeyHolds.None);
+            return ([], 0, CachedPackageCensus.None, OwnPerUserSourceLists.None, UnlistedKeyHolds.None, SourcesHolds.None);
 
         // Reported on the same stride rule as the matching count, and the last candidate
         // whatever the stride, so the position ends on the total.
@@ -1662,7 +1666,8 @@ public sealed class FileSystemScanService : IFileSystemScanService
             withheld.AddRange(candidates);
             withheldBy.ScreenUnanswered(candidates.Count);
             candidates.Clear();
-            return ([], screening.WaitCount, CachedPackageCensus.None, OwnPerUserSourceLists.None, UnlistedKeyHolds.None);
+            return ([], screening.WaitCount, CachedPackageCensus.None, OwnPerUserSourceLists.None, UnlistedKeyHolds.None,
+                SourcesHolds.None);
         }
 
         // Partitioned forward into a second list rather than removed in place from
@@ -1688,7 +1693,7 @@ public sealed class FileSystemScanService : IFileSystemScanService
         candidates.Clear();
         candidates.AddRange(survivors);
         return (screening.RootsGivenUp, screening.WaitCount, screening.CachedPackages, screening.OwnPerUserLists,
-            screening.UnlistedHolds);
+            screening.UnlistedHolds, screening.SourcesHolds);
     }
 
     /// <summary>
