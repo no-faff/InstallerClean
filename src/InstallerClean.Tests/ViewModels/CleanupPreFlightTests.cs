@@ -1262,6 +1262,89 @@ public class CleanupPreFlightTests : IDisposable
             vm.Completion.Restore);
     }
 
+    // A Move whose only result is a spare copy: no file moved and none failed, so only the
+    // copy Windows would not let the app delete says the Move did anything.
+
+    private const string SpareCopy = @"E:\ic-test-backup\a.msi";
+
+    private async Task<CompletionViewModel> MoveReturning(Func<MoveResult> result)
+    {
+        _confirmationService.ConfirmMove(Arg.Any<int>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>())
+            .Returns(true);
+        _moveService.MoveFilesAsync(
+                Arg.Any<StandingCheck>(), Arg.Any<string>(),
+                Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns<MoveResult>(_ => result());
+
+        var vm = CreateViewModel();
+        await vm.Scan.ScanWithProgressAsync(null);
+        vm.Cleanup.MoveDestination = _destination;
+
+        await vm.Cleanup.MoveAllCommand.ExecuteAsync(null);
+        return vm.Completion;
+    }
+
+    private static string SpareCopyLine() => string.Format(InstallerClean.Resources.Strings.Completion_SpareCopy_Singular, SpareCopy);
+
+    [Fact]
+    public async Task A_cancelled_move_whose_only_result_is_a_spare_copy_raises_the_card_naming_it()
+    {
+        var card = await MoveReturning(() => new MoveResult(
+            0, Array.Empty<FileOperationError>(), Cancelled: true, SpareCopiesLeft: new[] { SpareCopy }));
+
+        Assert.True(card.IsComplete);
+        Assert.Equal(SpareCopyLine(), card.Skipped);
+    }
+
+    [Fact]
+    public async Task A_cancelled_move_that_did_nothing_and_left_nothing_raises_no_card()
+    {
+        var card = await MoveReturning(() => new MoveResult(0, Array.Empty<FileOperationError>(), Cancelled: true));
+
+        Assert.False(card.IsComplete);
+    }
+
+    [Fact]
+    public async Task An_ended_move_whose_only_result_is_a_spare_copy_raises_the_card_naming_it()
+    {
+        var card = await MoveReturning(() => new MoveResult(
+            0, Array.Empty<FileOperationError>(), Ended: new BatchEnd(BatchEndReason.SignalWaitCannotClear),
+            SpareCopiesLeft: new[] { SpareCopy }));
+
+        Assert.True(card.IsComplete);
+        Assert.Equal(SpareCopyLine(), card.Skipped);
+    }
+
+    [Fact]
+    public async Task An_ended_move_that_did_nothing_and_left_nothing_raises_no_card()
+    {
+        var card = await MoveReturning(() => new MoveResult(
+            0, Array.Empty<FileOperationError>(), Ended: new BatchEnd(BatchEndReason.SignalWaitCannotClear)));
+
+        Assert.False(card.IsComplete);
+    }
+
+    [Fact]
+    public async Task An_aborted_move_whose_only_result_is_a_spare_copy_raises_the_card_naming_it()
+    {
+        var card = await MoveReturning(() => throw new MoveAbortedException(
+            "swapped", new MoveResult(0, Array.Empty<FileOperationError>(), SpareCopiesLeft: new[] { SpareCopy }),
+            @"E:\resolved-elsewhere", MoveAbortReason.ResolvesElsewhere));
+
+        Assert.True(card.IsComplete);
+        Assert.Equal(SpareCopyLine(), card.Skipped);
+    }
+
+    [Fact]
+    public async Task An_aborted_move_that_did_nothing_and_left_nothing_raises_no_card()
+    {
+        var card = await MoveReturning(() => throw new MoveAbortedException(
+            "swapped", new MoveResult(0, Array.Empty<FileOperationError>()),
+            @"E:\resolved-elsewhere", MoveAbortReason.ResolvesElsewhere));
+
+        Assert.False(card.IsComplete);
+    }
+
     /// <summary>
     /// Pins that a destination on the cache's own volume reaches the confirmation
     /// as a same-drive move, on a host where the cache folder's path root and the
