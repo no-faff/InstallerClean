@@ -305,16 +305,20 @@ Where Spanish needs a different form of a line for some counts, the form is in a
 | Cannot write to {0}.<br>Details in {1}. | No se puede escribir en {0}.<br>Detalles en {1}. |
 | Cannot write to {0}. The crash log could not be written. | No se puede escribir en {0}. No se pudo escribir el archivo crash.log. |
 | File no longer exists. | El archivo ya no existe. |
-| Source file is a symlink or junction; refused for safety. | El archivo de origen es un enlace simbólico o un punto de unión; rechazado por seguridad. |
-| This file is not directly inside the Windows Installer folder; refused for safety. | Este archivo no está directamente dentro de la carpeta de Windows Installer; rechazado por seguridad. |
-| Windows refused access to this file; it was left in place. | Windows denegó el acceso a este archivo; se dejó donde estaba. |
-| Windows refused access to these files; they were left in place. | Windows denegó el acceso a estos archivos; se dejaron donde estaban. |
-| This file is open or locked by another program, so nothing can remove it just now. It was left in place; try again later. | Este archivo está abierto o bloqueado por otro programa, así que ahora mismo nada puede quitarlo. Se ha dejado en su sitio; inténtalo más tarde. |
-| These files are open or locked by another program, so nothing can remove them just now. They were left in place; try again later. | Estos archivos están abiertos o bloqueados por otro programa, así que ahora mismo nada puede quitarlos. Se han dejado en su sitio; inténtalo más tarde. |
-| Windows reported a file error; the file was left in place. | Windows informó de un error de archivo; el archivo se dejó donde estaba. |
-| Windows reported file errors; these files were left in place. | Windows informó de errores de archivo; estos archivos se dejaron donde estaban. |
-| Something went wrong with this file; it was left in place. | Algo salió mal con este archivo; se dejó donde estaba. |
-| Something went wrong with these files; they were left in place. | Algo salió mal con estos archivos; se dejaron donde estaban. |
+| This is a link to somewhere else, not a real file, so it was left alone. | This is a link to somewhere else, not a real file, so it was left alone. |
+| These are links to somewhere else, not real files, so they were left alone. | These are links to somewhere else, not real files, so they were left alone. |
+| This file is not directly inside the Windows Installer folder, so it was left alone. | This file is not directly inside the Windows Installer folder, so it was left alone. |
+| These files are not directly inside the Windows Installer folder, so they were left alone. | These files are not directly inside the Windows Installer folder, so they were left alone. |
+| Windows refused InstallerClean access, so this file was left in place. | Windows refused InstallerClean access, so this file was left in place. |
+| Windows refused InstallerClean access, so these files were left in place. | Windows refused InstallerClean access, so these files were left in place. |
+| Another program is using this file, so it was left in place. Try again later. | Another program is using this file, so it was left in place. Try again later. |
+| Another program is using these files, so they were left in place. Try again later. | Another program is using these files, so they were left in place. Try again later. |
+| This file kept changing while InstallerClean was working on it, so it was left in place. Try again later. | This file kept changing while InstallerClean was working on it, so it was left in place. Try again later. |
+| These files kept changing while InstallerClean was working on them, so they were left in place. Try again later. | These files kept changing while InstallerClean was working on them, so they were left in place. Try again later. |
+| Reading or writing this file failed, so it was left in place. | Reading or writing this file failed, so it was left in place. |
+| Reading or writing these files failed, so they were left in place. | Reading or writing these files failed, so they were left in place. |
+| Something unexpected went wrong with this file, so it was left in place. | Something unexpected went wrong with this file, so it was left in place. |
+| Something unexpected went wrong with these files, so they were left in place. | Something unexpected went wrong with these files, so they were left in place. |
 | InstallerClean set this file aside for one last check and Windows would not let it put the file back. It is in {0}. The next scan tries again. | InstallerClean apartó este archivo para una última comprobación y Windows no le permitió devolverlo a su sitio. Está en {0}. El próximo análisis lo volverá a intentar. |
 | Refusing to move files into the Windows Installer folder (destination: {0}). | Se rechaza mover archivos a la carpeta de Windows Installer (destino: {0}). |
 | The backup folder needs to be a full path to a folder, starting with a drive letter or a network share (for example D:\Backup, or \\server\backup). InstallerClean can't use this one: {0} | La carpeta de copia de seguridad tiene que ser una ruta completa a una carpeta, empezando por una letra de unidad o un recurso compartido de red (por ejemplo D:\Backup, o \\servidor\backup). InstallerClean no puede usar esta: {0} |

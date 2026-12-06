@@ -443,7 +443,8 @@ public static class Strings
     public static string Error_BatchEnded_InHandFolderUnavailable => Get("Error.BatchEnded.InHandFolderUnavailable");
     public static string Error_BatchEnded_RecordsKeptChanging => Get("Error.BatchEnded.RecordsKeptChanging");
     public static string Error_BatchEnded_WatchUnavailable => Get("Error.BatchEnded.WatchUnavailable");
-    public static string Error_CandidateOutsideCache => Get("Error.CandidateOutsideCache");
+    public static string Error_CandidateOutsideCache_Plural => Get("Error.CandidateOutsideCache.Plural");
+    public static string Error_CandidateOutsideCache_Singular => Get("Error.CandidateOutsideCache.Singular");
     public static string Error_CannotWriteFolder => Get("Error.CannotWriteFolder");
     public static string Error_DeleteFailedTitle => Get("Error.DeleteFailedTitle");
     public static string Error_DeleteStoppedTitle => Get("Error.DeleteStoppedTitle");
@@ -456,6 +457,8 @@ public static class Strings
     public static string Error_DestinationWriteFailedTitle => Get("Error.DestinationWriteFailedTitle");
     public static string Error_FileInUse_Plural => Get("Error.FileInUse.Plural");
     public static string Error_FileInUse_Singular => Get("Error.FileInUse.Singular");
+    public static string Error_FileKeptChanging_Plural => Get("Error.FileKeptChanging.Plural");
+    public static string Error_FileKeptChanging_Singular => Get("Error.FileKeptChanging.Singular");
     public static string Error_FileLeftInHand => Get("Error.FileLeftInHand");
     public static string Error_FolderWillNotGiveFilesBack => Get("Error.FolderWillNotGiveFilesBack");
     public static string Error_IOFailure_Plural => Get("Error.IOFailure.Plural");
@@ -488,7 +491,8 @@ public static class Strings
     public static string Error_ScanStoppedDetails => Get("Error.ScanStoppedDetails");
     public static string Error_SettingNotSavedBody => Get("Error.SettingNotSavedBody");
     public static string Error_SettingNotSavedTitle => Get("Error.SettingNotSavedTitle");
-    public static string Error_SourceIsReparsePoint => Get("Error.SourceIsReparsePoint");
+    public static string Error_SourceIsReparsePoint_Plural => Get("Error.SourceIsReparsePoint.Plural");
+    public static string Error_SourceIsReparsePoint_Singular => Get("Error.SourceIsReparsePoint.Singular");
     public static string Error_StoppedTitle => Get("Error.StoppedTitle");
     public static string Error_UnknownError_Plural => Get("Error.UnknownError.Plural");
     public static string Error_UnknownError_Singular => Get("Error.UnknownError.Singular");

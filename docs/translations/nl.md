@@ -305,16 +305,20 @@ Where Dutch needs a different form of a line for some counts, the form is in a r
 | Cannot write to {0}.<br>Details in {1}. | Kan niet schrijven naar {0}.<br>Details in {1}. |
 | Cannot write to {0}. The crash log could not be written. | Kan niet schrijven naar {0}. Het crashlog kon niet worden weggeschreven. |
 | File no longer exists. | Bestand bestaat niet meer. |
-| Source file is a symlink or junction; refused for safety. | Bronbestand is een symlink of junction; om veiligheidsredenen geweigerd. |
-| This file is not directly inside the Windows Installer folder; refused for safety. | Dit bestand bevindt zich niet direct in de Windows Installer-map; om veiligheidsredenen geweigerd. |
-| Windows refused access to this file; it was left in place. | Windows heeft de toegang tot dit bestand geweigerd; het is blijven staan. |
-| Windows refused access to these files; they were left in place. | Windows heeft de toegang tot deze bestanden geweigerd; ze zijn blijven staan. |
-| This file is open or locked by another program, so nothing can remove it just now. It was left in place; try again later. | Dit bestand is geopend of vergrendeld door een ander programma, dus niets kan het nu verwijderen. Het is blijven staan; probeer het later opnieuw. |
-| These files are open or locked by another program, so nothing can remove them just now. They were left in place; try again later. | Deze bestanden zijn geopend of vergrendeld door een ander programma, dus niets kan ze nu verwijderen. Ze zijn blijven staan; probeer het later opnieuw. |
-| Windows reported a file error; the file was left in place. | Windows heeft een bestandsfout gemeld; het bestand is blijven staan. |
-| Windows reported file errors; these files were left in place. | Windows heeft bestandsfouten gemeld; deze bestanden zijn blijven staan. |
-| Something went wrong with this file; it was left in place. | Er is iets misgegaan met dit bestand; het is blijven staan. |
-| Something went wrong with these files; they were left in place. | Er is iets misgegaan met deze bestanden; ze zijn blijven staan. |
+| This is a link to somewhere else, not a real file, so it was left alone. | This is a link to somewhere else, not a real file, so it was left alone. |
+| These are links to somewhere else, not real files, so they were left alone. | These are links to somewhere else, not real files, so they were left alone. |
+| This file is not directly inside the Windows Installer folder, so it was left alone. | This file is not directly inside the Windows Installer folder, so it was left alone. |
+| These files are not directly inside the Windows Installer folder, so they were left alone. | These files are not directly inside the Windows Installer folder, so they were left alone. |
+| Windows refused InstallerClean access, so this file was left in place. | Windows refused InstallerClean access, so this file was left in place. |
+| Windows refused InstallerClean access, so these files were left in place. | Windows refused InstallerClean access, so these files were left in place. |
+| Another program is using this file, so it was left in place. Try again later. | Another program is using this file, so it was left in place. Try again later. |
+| Another program is using these files, so they were left in place. Try again later. | Another program is using these files, so they were left in place. Try again later. |
+| This file kept changing while InstallerClean was working on it, so it was left in place. Try again later. | This file kept changing while InstallerClean was working on it, so it was left in place. Try again later. |
+| These files kept changing while InstallerClean was working on them, so they were left in place. Try again later. | These files kept changing while InstallerClean was working on them, so they were left in place. Try again later. |
+| Reading or writing this file failed, so it was left in place. | Reading or writing this file failed, so it was left in place. |
+| Reading or writing these files failed, so they were left in place. | Reading or writing these files failed, so they were left in place. |
+| Something unexpected went wrong with this file, so it was left in place. | Something unexpected went wrong with this file, so it was left in place. |
+| Something unexpected went wrong with these files, so they were left in place. | Something unexpected went wrong with these files, so they were left in place. |
 | InstallerClean set this file aside for one last check and Windows would not let it put the file back. It is in {0}. The next scan tries again. | InstallerClean heeft dit bestand opzijgezet voor een laatste controle en Windows stond niet toe dat het werd teruggezet. Het staat in {0}. De volgende scan probeert het opnieuw. |
 | Refusing to move files into the Windows Installer folder (destination: {0}). | Weigert bestanden naar de Windows Installer-map te verplaatsen (bestemming: {0}). |
 | The backup folder needs to be a full path to a folder, starting with a drive letter or a network share (for example D:\Backup, or \\server\backup). InstallerClean can't use this one: {0} | De back-upmap moet een volledig pad naar een map zijn, beginnend met een stationsletter of een netwerkshare (bijvoorbeeld D:\Backup of \\server\backup). InstallerClean kan deze niet gebruiken: {0} |

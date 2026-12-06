@@ -303,16 +303,20 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Cannot write to {0}.<br>Details in {1}. | {0} に書き込めません。<br>詳細は{1}をご覧ください。 |
 | Cannot write to {0}. The crash log could not be written. | {0} に書き込めません。クラッシュログを書き込めませんでした。 |
 | File no longer exists. | ファイルはもう存在しません。 |
-| Source file is a symlink or junction; refused for safety. | ソースファイルはシンボリックリンクまたはジャンクションです。安全のために拒否されました。 |
-| This file is not directly inside the Windows Installer folder; refused for safety. | このファイルは Windows Installer フォルダーの直下にありません。安全のために拒否されました。 |
-| Windows refused access to this file; it was left in place. | Windows がこのファイルへのアクセスを拒否しました。ファイルはそのままにしてあります。 |
-| Windows refused access to these files; they were left in place. | Windows がこれらのファイルへのアクセスを拒否しました。ファイルはそのままにしてあります。 |
-| This file is open or locked by another program, so nothing can remove it just now. It was left in place; try again later. | このファイルは別のプログラムによって開かれているかロックされているため、今は取り除けません。そのままにしてあります。後でもう一度お試しください。 |
-| These files are open or locked by another program, so nothing can remove them just now. They were left in place; try again later. | これらのファイルは別のプログラムによって開かれているかロックされているため、今は取り除けません。そのままにしてあります。後でもう一度お試しください。 |
-| Windows reported a file error; the file was left in place. | Windows がファイルエラーを報告しました。ファイルはそのままにしてあります。 |
-| Windows reported file errors; these files were left in place. | Windows がファイルエラーを報告しました。これらのファイルはそのままにしてあります。 |
-| Something went wrong with this file; it was left in place. | このファイルで何らかの問題が発生しました。ファイルはそのままにしてあります。 |
-| Something went wrong with these files; they were left in place. | これらのファイルで何らかの問題が発生しました。ファイルはそのままにしてあります。 |
+| This is a link to somewhere else, not a real file, so it was left alone. | This is a link to somewhere else, not a real file, so it was left alone. |
+| These are links to somewhere else, not real files, so they were left alone. | These are links to somewhere else, not real files, so they were left alone. |
+| This file is not directly inside the Windows Installer folder, so it was left alone. | This file is not directly inside the Windows Installer folder, so it was left alone. |
+| These files are not directly inside the Windows Installer folder, so they were left alone. | These files are not directly inside the Windows Installer folder, so they were left alone. |
+| Windows refused InstallerClean access, so this file was left in place. | Windows refused InstallerClean access, so this file was left in place. |
+| Windows refused InstallerClean access, so these files were left in place. | Windows refused InstallerClean access, so these files were left in place. |
+| Another program is using this file, so it was left in place. Try again later. | Another program is using this file, so it was left in place. Try again later. |
+| Another program is using these files, so they were left in place. Try again later. | Another program is using these files, so they were left in place. Try again later. |
+| This file kept changing while InstallerClean was working on it, so it was left in place. Try again later. | This file kept changing while InstallerClean was working on it, so it was left in place. Try again later. |
+| These files kept changing while InstallerClean was working on them, so they were left in place. Try again later. | These files kept changing while InstallerClean was working on them, so they were left in place. Try again later. |
+| Reading or writing this file failed, so it was left in place. | Reading or writing this file failed, so it was left in place. |
+| Reading or writing these files failed, so they were left in place. | Reading or writing these files failed, so they were left in place. |
+| Something unexpected went wrong with this file, so it was left in place. | Something unexpected went wrong with this file, so it was left in place. |
+| Something unexpected went wrong with these files, so they were left in place. | Something unexpected went wrong with these files, so they were left in place. |
 | InstallerClean set this file aside for one last check and Windows would not let it put the file back. It is in {0}. The next scan tries again. | InstallerClean は最終確認のためにこのファイルを移しておきましたが、Windows がファイルを元の場所に戻すことを許可しませんでした。ファイルは {0} にあります。次回のスキャンで再試行します。 |
 | Refusing to move files into the Windows Installer folder (destination: {0}). | Windows Installerフォルダー内へのファイル移動を拒否します (移動先：{0})。 |
 | The backup folder needs to be a full path to a folder, starting with a drive letter or a network share (for example D:\Backup, or \\server\backup). InstallerClean can't use this one: {0} | バックアップフォルダーは、ドライブ文字またはネットワーク共有で始まる、フォルダーへの完全なパスである必要があります(例：D:\Backup、または \\server\backup)。InstallerClean はこれを使えません：{0} |

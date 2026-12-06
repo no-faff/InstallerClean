@@ -315,16 +315,20 @@ Where Ukrainian needs a different form of a line for some counts, the form is in
 | Cannot write to {0}.<br>Details in {1}. | Не вдається записати в {0}.<br>Деталі у {1}. |
 | Cannot write to {0}. The crash log could not be written. | Не вдається записати в {0}. Не вдалося записати журнал збоїв. |
 | File no longer exists. | Файл більше не існує. |
-| Source file is a symlink or junction; refused for safety. | Вихідний файл є символьним посиланням або junction; відмовлено з міркувань безпеки. |
-| This file is not directly inside the Windows Installer folder; refused for safety. | Цей файл не міститься безпосередньо в папці Windows Installer; відмовлено з міркувань безпеки. |
-| Windows refused access to this file; it was left in place. | Windows відмовив у доступі до цього файлу; його залишено на місці. |
-| Windows refused access to these files; they were left in place. | Windows відмовив у доступі до цих файлів; їх залишено на місці. |
-| This file is open or locked by another program, so nothing can remove it just now. It was left in place; try again later. | Цей файл відкрито або заблоковано іншою програмою, тож зараз його нічим не прибрати. Його залишено на місці; спробуйте пізніше. |
-| These files are open or locked by another program, so nothing can remove them just now. They were left in place; try again later. | Ці файли відкрито або заблоковано іншою програмою, тож зараз їх нічим не прибрати. Їх залишено на місці; спробуйте пізніше. |
-| Windows reported a file error; the file was left in place. | Windows повідомив про помилку файлу; файл залишено на місці. |
-| Windows reported file errors; these files were left in place. | Windows повідомив про помилки файлів; ці файли залишено на місці. |
-| Something went wrong with this file; it was left in place. | З цим файлом щось пішло не так; його залишено на місці. |
-| Something went wrong with these files; they were left in place. | З цими файлами щось пішло не так; їх залишено на місці. |
+| This is a link to somewhere else, not a real file, so it was left alone. | This is a link to somewhere else, not a real file, so it was left alone. |
+| These are links to somewhere else, not real files, so they were left alone. | These are links to somewhere else, not real files, so they were left alone. |
+| This file is not directly inside the Windows Installer folder, so it was left alone. | This file is not directly inside the Windows Installer folder, so it was left alone. |
+| These files are not directly inside the Windows Installer folder, so they were left alone. | These files are not directly inside the Windows Installer folder, so they were left alone. |
+| Windows refused InstallerClean access, so this file was left in place. | Windows refused InstallerClean access, so this file was left in place. |
+| Windows refused InstallerClean access, so these files were left in place. | Windows refused InstallerClean access, so these files were left in place. |
+| Another program is using this file, so it was left in place. Try again later. | Another program is using this file, so it was left in place. Try again later. |
+| Another program is using these files, so they were left in place. Try again later. | Another program is using these files, so they were left in place. Try again later. |
+| This file kept changing while InstallerClean was working on it, so it was left in place. Try again later. | This file kept changing while InstallerClean was working on it, so it was left in place. Try again later. |
+| These files kept changing while InstallerClean was working on them, so they were left in place. Try again later. | These files kept changing while InstallerClean was working on them, so they were left in place. Try again later. |
+| Reading or writing this file failed, so it was left in place. | Reading or writing this file failed, so it was left in place. |
+| Reading or writing these files failed, so they were left in place. | Reading or writing these files failed, so they were left in place. |
+| Something unexpected went wrong with this file, so it was left in place. | Something unexpected went wrong with this file, so it was left in place. |
+| Something unexpected went wrong with these files, so they were left in place. | Something unexpected went wrong with these files, so they were left in place. |
 | InstallerClean set this file aside for one last check and Windows would not let it put the file back. It is in {0}. The next scan tries again. | InstallerClean відклав цей файл для останньої перевірки, і Windows не дозволив йому повернути файл назад. Файл міститься в {0}. Наступне сканування спробує ще раз. |
 | Refusing to move files into the Windows Installer folder (destination: {0}). | Відмова перемістити файли до папки Windows Installer (призначення: {0}). |
 | The backup folder needs to be a full path to a folder, starting with a drive letter or a network share (for example D:\Backup, or \\server\backup). InstallerClean can't use this one: {0} | Папка резервних копій має бути повним шляхом до папки, що починається з літери диска або мережевого ресурсу (наприклад, D:\Backup або \\server\backup). InstallerClean не може використати цей: {0} |

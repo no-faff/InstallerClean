@@ -144,6 +144,30 @@ public class DeleteFilesServiceStepsTests
     }
 
     [Fact]
+    public async Task A_file_held_unlike_the_check_the_third_time_is_let_go_and_filed_as_one_that_kept_changing_and_the_batch_goes_on()
+    {
+        Dictionary<string, FileStamp> Unlike(IReadOnlyList<string> files)
+        {
+            var reading = new Dictionary<string, FileStamp>(StandingChecks.ReadingOf(_fs, files), StringComparer.OrdinalIgnoreCase);
+            if (reading.TryGetValue(A, out var stamp)) reading[A] = stamp with { ChangeTime = 1 };
+            return reading;
+        }
+
+        _checks.Reading = files => Unlike(files);
+
+        var result = await Delete(reading: Unlike([A, B, C]));
+
+        Assert.Equal(2, result.DeletedCount);
+        Assert.IsType<FileKeptChanging>(Assert.Single(result.Errors));
+        Assert.True(_fs.File.Exists(A));
+        Assert.Equal(3, _hand.Steps.Count(step => step == "hold a.msi"));
+        Assert.DoesNotContain("take a.msi", _hand.Steps);
+        Assert.Equal(
+            new BatchRunCounts(Settles: 2, SettlesForChangedSinceCheck: 2, FilesRefusedChangedAtTake: 1),
+            result.Counts);
+    }
+
+    [Fact]
     public async Task The_second_look_is_made_with_the_file_out_of_its_place()
     {
         var inPlaceAtEachLook = new List<bool>();

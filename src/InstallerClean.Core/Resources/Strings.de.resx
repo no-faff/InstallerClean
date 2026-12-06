@@ -1446,11 +1446,13 @@ Details in {1}.</value></data>
 Details in {1}.</value></data>
   <data name="Error.WriteDestination.NoLog" xml:space="preserve"><value>Schreiben in {0} nicht möglich. Das Absturzprotokoll konnte nicht geschrieben werden.</value></data>
   <data name="Error.MissingSourceFile" xml:space="preserve"><value>Die Datei existiert nicht mehr.</value></data>
-  <data name="Error.SourceIsReparsePoint" xml:space="preserve"><value>Die Quelldatei ist ein Symlink oder eine Junction; aus Sicherheitsgründen abgelehnt.</value></data>
+  <data name="Error.SourceIsReparsePoint.Singular" xml:space="preserve"><value>This is a link to somewhere else, not a real file, so it was left alone.</value></data>
+  <data name="Error.SourceIsReparsePoint.Plural" xml:space="preserve"><value>These are links to somewhere else, not real files, so they were left alone.</value></data>
   <!-- Category-only, no path (elevated path-leak rule). Shown for a candidate
        that does not resolve inside C:\Windows\Installer, refused at the Move /
        Delete service boundary. Should never reach a user in practice. -->
-  <data name="Error.CandidateOutsideCache" xml:space="preserve"><value>Diese Datei liegt nicht direkt im Windows-Installer-Ordner; aus Sicherheitsgründen abgelehnt.</value></data>
+  <data name="Error.CandidateOutsideCache.Singular" xml:space="preserve"><value>This file is not directly inside the Windows Installer folder, so it was left alone.</value></data>
+  <data name="Error.CandidateOutsideCache.Plural" xml:space="preserve"><value>These files are not directly inside the Windows Installer folder, so they were left alone.</value></data>
   <!-- Category-only sentences for FileOperationError.LocalisedMessage.
        These intentionally do NOT include a path or framework message
        fragment: with the app running elevated, the per-file
@@ -1470,14 +1472,16 @@ Details in {1}.</value></data>
        violation from the IOException HResult and both leave the file where it
        is, so one sentence covers the pair and neither has a code worth showing
        (the detail goes to crash.log). -->
-  <data name="Error.AccessDenied.Singular" xml:space="preserve"><value>Windows hat den Zugriff auf diese Datei verweigert; sie wurde an ihrem Platz belassen.</value></data>
-  <data name="Error.AccessDenied.Plural" xml:space="preserve"><value>Windows hat den Zugriff auf diese Dateien verweigert; sie wurden an ihrem Platz belassen.</value></data>
-  <data name="Error.FileInUse.Singular" xml:space="preserve"><value>Diese Datei ist von einem anderen Programm geöffnet oder gesperrt, deshalb kann sie gerade nicht entfernt werden. Sie wurde an Ort und Stelle belassen; versuche es später noch einmal.</value></data>
-  <data name="Error.FileInUse.Plural" xml:space="preserve"><value>Diese Dateien sind von einem anderen Programm geöffnet oder gesperrt, deshalb können sie gerade nicht entfernt werden. Sie wurden an Ort und Stelle belassen; versuche es später noch einmal.</value></data>
-  <data name="Error.IOFailure.Singular" xml:space="preserve"><value>Windows hat einen Dateifehler gemeldet; die Datei wurde an ihrem Platz belassen.</value></data>
-  <data name="Error.IOFailure.Plural" xml:space="preserve"><value>Windows hat Dateifehler gemeldet; diese Dateien wurden an ihrem Platz belassen.</value></data>
-  <data name="Error.UnknownError.Singular" xml:space="preserve"><value>Bei dieser Datei ist etwas schiefgelaufen; sie wurde an ihrem Platz belassen.</value></data>
-  <data name="Error.UnknownError.Plural" xml:space="preserve"><value>Bei diesen Dateien ist etwas schiefgelaufen; sie wurden an ihrem Platz belassen.</value></data>
+  <data name="Error.AccessDenied.Singular" xml:space="preserve"><value>Windows refused InstallerClean access, so this file was left in place.</value></data>
+  <data name="Error.AccessDenied.Plural" xml:space="preserve"><value>Windows refused InstallerClean access, so these files were left in place.</value></data>
+  <data name="Error.FileInUse.Singular" xml:space="preserve"><value>Another program is using this file, so it was left in place. Try again later.</value></data>
+  <data name="Error.FileInUse.Plural" xml:space="preserve"><value>Another program is using these files, so they were left in place. Try again later.</value></data>
+  <data name="Error.FileKeptChanging.Singular" xml:space="preserve"><value>This file kept changing while InstallerClean was working on it, so it was left in place. Try again later.</value></data>
+  <data name="Error.FileKeptChanging.Plural" xml:space="preserve"><value>These files kept changing while InstallerClean was working on them, so they were left in place. Try again later.</value></data>
+  <data name="Error.IOFailure.Singular" xml:space="preserve"><value>Reading or writing this file failed, so it was left in place.</value></data>
+  <data name="Error.IOFailure.Plural" xml:space="preserve"><value>Reading or writing these files failed, so they were left in place.</value></data>
+  <data name="Error.UnknownError.Singular" xml:space="preserve"><value>Something unexpected went wrong with this file, so it was left in place.</value></data>
+  <data name="Error.UnknownError.Plural" xml:space="preserve"><value>Something unexpected went wrong with these files, so they were left in place.</value></data>
   <data name="Error.FileLeftInHand" xml:space="preserve"><value>InstallerClean hat diese Datei für eine letzte Prüfung beiseitegelegt, und Windows hat nicht zugelassen, dass es sie zurücklegt. Sie liegt in {0}. Der nächste Scan versucht es erneut.</value><comment>A per-file error on the finished screen and in the command line's list: the file was renamed into the app's own folder inside the Installer folder and could not be renamed back. 0 = the full path of that folder.</comment></data>
   <!-- 0 = destination -->
   <data name="Error.MoveIntoInstaller" xml:space="preserve"><value>Das Verschieben von Dateien in den Windows-Installer-Ordner wird abgelehnt (Ziel: {0}).</value></data>

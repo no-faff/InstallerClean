@@ -338,17 +338,17 @@ const MAP = {
   'Error.WriteDestination': `{0}에 쓸 수 없습니다.\n자세한 내용은 {1}에 있습니다.`,
   'Error.WriteDestination.NoLog': `{0}에 쓸 수 없습니다. 크래시 로그를 기록할 수 없었습니다.`,
   'Error.MissingSourceFile': `파일이 더 이상 존재하지 않습니다.`,
-  'Error.SourceIsReparsePoint': `원본 파일이 심볼릭 링크 또는 정션입니다. 안전을 위해 거부했습니다.`,
+  'Error.SourceIsReparsePoint.Singular': `This is a link to somewhere else, not a real file, so it was left alone.`,
   // Singular = the sentence for ONE file, which the CLI prints after "filename: ";
   // plural = the heading the completion overlay puts over a list of filenames.
-  'Error.AccessDenied.Singular': `Windows가 이 파일에 대한 접근을 거부했습니다. 파일은 그대로 두었습니다.`,
-  'Error.AccessDenied.Plural': `Windows가 이 파일들에 대한 접근을 거부했습니다. 파일은 그대로 두었습니다.`,
-  'Error.FileInUse.Singular': `이 파일은 다른 프로그램이 열어 두었거나 잠가 두어서 지금은 어떤 것도 제거할 수 없습니다. 파일은 그대로 두었습니다. 나중에 다시 시도하세요.`,
-  'Error.FileInUse.Plural': `이 파일들은 다른 프로그램이 열어 두었거나 잠가 두어서 지금은 어떤 것도 제거할 수 없습니다. 파일들은 그대로 두었습니다. 나중에 다시 시도하세요.`,
-  'Error.IOFailure.Singular': `Windows가 파일 오류를 알렸습니다. 파일은 그대로 두었습니다.`,
-  'Error.IOFailure.Plural': `Windows가 파일 오류를 알렸습니다. 이 파일들은 그대로 두었습니다.`,
-  'Error.UnknownError.Singular': `이 파일에서 문제가 발생했습니다. 파일은 그대로 두었습니다.`,
-  'Error.UnknownError.Plural': `이 파일들에서 문제가 발생했습니다. 파일은 그대로 두었습니다.`,
+  'Error.AccessDenied.Singular': `Windows refused InstallerClean access, so this file was left in place.`,
+  'Error.AccessDenied.Plural': `Windows refused InstallerClean access, so these files were left in place.`,
+  'Error.FileInUse.Singular': `Another program is using this file, so it was left in place. Try again later.`,
+  'Error.FileInUse.Plural': `Another program is using these files, so they were left in place. Try again later.`,
+  'Error.IOFailure.Singular': `Reading or writing this file failed, so it was left in place.`,
+  'Error.IOFailure.Plural': `Reading or writing these files failed, so they were left in place.`,
+  'Error.UnknownError.Singular': `Something unexpected went wrong with this file, so it was left in place.`,
+  'Error.UnknownError.Plural': `Something unexpected went wrong with these files, so they were left in place.`,
 
   // 0 = shell error code
 
@@ -469,7 +469,7 @@ const MAP = {
   'Body.NotScanned.Why': `다시 검사를 눌러 {InstallerFolder}에서 더 이상 어떤 프로그램도 필요로 하지 않는 설치 관리자 파일을 찾아보세요.`,
   'Confirm.MoveSameDrive': `그 폴더는 같은 드라이브에 있어서, 폴더를 삭제하기 전까지는 공간이 돌아오지 않습니다. 공간을 바로 확보하려면 다른 드라이브의 폴더를 선택하세요.`,
   'Error.ScanCorrelationFailed': `InstallerClean이 Windows Installer 기록을 {InstallerFolder}의 내용과 대조하지 못했습니다. 기록이 가리키는 것 중 실제로 그곳에 있는 것이 거의 없고, 그곳에 있는 것 중 어떤 기록에도 이름이 없는 것이 거의 전부여서, 어떤 파일도 불필요하다고 밝힐 수 없었습니다.`,
-  'Error.CandidateOutsideCache': `이 파일은 Windows Installer 폴더 바로 아래에 있지 않습니다. 안전을 위해 거부했습니다.`,
+  'Error.CandidateOutsideCache.Singular': `This file is not directly inside the Windows Installer folder, so it was left alone.`,
   'Completion.MoveCancelledSummary': `취소하기 전까지 {2} {1}개 중 {0}개를 {3}(으)로 이동했습니다.`,
   'Completion.PermanentDeleteCancelledSummary': `취소하기 전까지 {2} {1}개 중 {0}개를 영구 삭제했습니다.`,
   'Body.PendingReboot.Lead': `지금은 이 파일들을 정리할 수 없습니다.`,
@@ -689,6 +689,10 @@ const MAP = {
   'Status.WaitingForAPutBack': `InstallerClean이 이전의 이동 또는 삭제에서 남은 파일을 되돌려 놓기를 마칠 때까지 기다리는 중...`,
   'Cli.WaitingForAPutBack': `다른 InstallerClean 실행이 {InstallerFolder}에 파일을 되돌려 놓기를 마칠 때까지 기다리는 중...`,
   'Cli.ScanPutBackNoTurn': `다른 InstallerClean 실행이 아직 {InstallerFolder}에 파일을 되돌려 놓는 중이어서, 이번 검사는 그 작업이 끝나기를 기다리지 않고 진행했습니다.`,
+  'Error.FileKeptChanging.Singular': `This file kept changing while InstallerClean was working on it, so it was left in place. Try again later.`,
+  'Error.FileKeptChanging.Plural': `These files kept changing while InstallerClean was working on them, so they were left in place. Try again later.`,
+  'Error.SourceIsReparsePoint.Plural': `These are links to somewhere else, not real files, so they were left alone.`,
+  'Error.CandidateOutsideCache.Plural': `These files are not directly inside the Windows Installer folder, so they were left alone.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

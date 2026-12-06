@@ -29,9 +29,8 @@ public abstract record FileOperationError(string FilePath)
     /// <summary>
     /// Heading the completion overlay puts above a bucket of
     /// <paramref name="count"/> filenames that all failed this way. The default
-    /// is the singular sentence, which is right for the categories that are
-    /// either rare or already read as a complete statement whatever the count
-    /// (a missing source, a reparse point, an out-of-cache candidate). A
+    /// is the singular sentence, which is right for the category that reads as
+    /// a complete statement whatever the count (a missing source). A
     /// category that reads wrong over a list overrides this with a properly
     /// pluralised introducer, which also gives an inflecting language the
     /// satellite-only .One/.Few/.Many override slot it needs.
@@ -89,7 +88,11 @@ public sealed record DestinationCollision(string FilePath, string FileName)
 public sealed record SourceIsReparsePoint(string FilePath)
     : FileOperationError(FilePath)
 {
-    public override string LocalisedMessage => Strings.Error_SourceIsReparsePoint;
+    public override string LocalisedMessage => Strings.Error_SourceIsReparsePoint_Singular;
+
+    public override string LocalisedGroupHeading(int count) =>
+        DisplayHelpers.Pluralise(count, Strings.Error_SourceIsReparsePoint_Singular,
+            Strings.Error_SourceIsReparsePoint_Plural, "Error.SourceIsReparsePoint");
 }
 
 /// <summary>
@@ -105,7 +108,11 @@ public sealed record SourceIsReparsePoint(string FilePath)
 public sealed record CandidateOutsideCache(string FilePath)
     : FileOperationError(FilePath)
 {
-    public override string LocalisedMessage => Strings.Error_CandidateOutsideCache;
+    public override string LocalisedMessage => Strings.Error_CandidateOutsideCache_Singular;
+
+    public override string LocalisedGroupHeading(int count) =>
+        DisplayHelpers.Pluralise(count, Strings.Error_CandidateOutsideCache_Singular,
+            Strings.Error_CandidateOutsideCache_Plural, "Error.CandidateOutsideCache");
 }
 
 /// <summary>
@@ -148,6 +155,20 @@ public sealed record IOFailure(string FilePath)
     public override string LocalisedGroupHeading(int count) =>
         DisplayHelpers.Pluralise(count, Strings.Error_IOFailure_Singular,
             Strings.Error_IOFailure_Plural, "Error.IOFailure");
+}
+
+/// <summary>
+/// A file that was not as the check had read it each time the batch came to take it, and
+/// so was left in place: another program kept changing it. Move and Delete both reach it.
+/// </summary>
+public sealed record FileKeptChanging(string FilePath)
+    : FileOperationError(FilePath)
+{
+    public override string LocalisedMessage => Strings.Error_FileKeptChanging_Singular;
+
+    public override string LocalisedGroupHeading(int count) =>
+        DisplayHelpers.Pluralise(count, Strings.Error_FileKeptChanging_Singular,
+            Strings.Error_FileKeptChanging_Plural, "Error.FileKeptChanging");
 }
 
 /// <summary>

@@ -65,7 +65,8 @@ public class CountedStringTests
         "Completion.MoveCancelledSummary", "Completion.MoveSummary",
         "Completion.PermanentDeleteCancelledSummary", "Completion.PermanentDeleteSummary",
         "Confirm.DeletePermanently", "Confirm.MoveDestination",
-        "Error.AccessDenied", "Error.FileInUse", "Error.IOFailure", "Error.UnknownError",
+        "Error.AccessDenied", "Error.CandidateOutsideCache", "Error.FileInUse", "Error.FileKeptChanging",
+        "Error.IOFailure", "Error.SourceIsReparsePoint", "Error.UnknownError",
         "Plural.Error", "Plural.File", "Plural.Package", "Plural.Patch", "Plural.Product",
         "Summary.LeftInHand",
         "Summary.MissingFromDisk", "Summary.MissingFromDisk.OtherPrograms",
@@ -92,6 +93,7 @@ public class CountedStringTests
         "Completion.HeldBack",
         "Completion.PermanentDeleteSummary",
         "Confirm.DeletePermanently", "Confirm.MoveDestination", "Error.FileInUse",
+        "Error.FileKeptChanging",
         "Summary.LeftInHand",
         "Summary.MissingFromDisk.OtherPrograms", "Summary.MissingFromDisk.Unnamed",
         "Summary.RegisteredStillUsed", "Summary.RegisteredWindow",
@@ -245,7 +247,8 @@ public class CountedStringTests
     private static readonly string[] UnformattedPrefixes =
     {
         "Confirm.DeletePermanently", "Confirm.MoveDestination",
-        "Error.AccessDenied", "Error.FileInUse", "Error.IOFailure", "Error.UnknownError",
+        "Error.AccessDenied", "Error.CandidateOutsideCache", "Error.FileInUse", "Error.FileKeptChanging",
+        "Error.IOFailure", "Error.SourceIsReparsePoint", "Error.UnknownError",
     };
 
     [Theory]

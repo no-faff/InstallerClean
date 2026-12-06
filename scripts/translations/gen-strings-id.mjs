@@ -362,17 +362,17 @@ const MAP = {
   'Error.WriteDestination': `Tidak bisa menulis ke {0}.\nDetail di {1}.`,
   'Error.WriteDestination.NoLog': `Tidak bisa menulis ke {0}. Log kerusakan tidak bisa ditulis.`,
   'Error.MissingSourceFile': `File sudah tidak ada lagi.`,
-  'Error.SourceIsReparsePoint': `File sumber adalah symlink atau junction; ditolak demi keamanan.`,
+  'Error.SourceIsReparsePoint.Singular': `This is a link to somewhere else, not a real file, so it was left alone.`,
   // Singular = the sentence for ONE file, which the CLI prints after "filename: ";
   // plural = the heading the completion overlay puts over a list of filenames.
-  'Error.AccessDenied.Singular': `Windows menolak akses ke file ini; file dibiarkan di tempatnya.`,
-  'Error.AccessDenied.Plural': `Windows menolak akses ke file-file ini; semuanya dibiarkan di tempatnya.`,
-  'Error.FileInUse.Singular': `File ini sedang dibuka atau dikunci program lain, jadi untuk saat ini tidak ada yang bisa menyingkirkannya. File itu dibiarkan di tempatnya; coba lagi nanti.`,
-  'Error.FileInUse.Plural': `File-file ini sedang dibuka atau dikunci program lain, jadi untuk saat ini tidak ada yang bisa menyingkirkannya. Semuanya dibiarkan di tempatnya; coba lagi nanti.`,
-  'Error.IOFailure.Singular': `Windows melaporkan kesalahan file; file dibiarkan di tempatnya.`,
-  'Error.IOFailure.Plural': `Windows melaporkan kesalahan file; file-file ini dibiarkan di tempatnya.`,
-  'Error.UnknownError.Singular': `Ada yang tidak beres dengan file ini; file dibiarkan di tempatnya.`,
-  'Error.UnknownError.Plural': `Ada yang tidak beres dengan file-file ini; semuanya dibiarkan di tempatnya.`,
+  'Error.AccessDenied.Singular': `Windows refused InstallerClean access, so this file was left in place.`,
+  'Error.AccessDenied.Plural': `Windows refused InstallerClean access, so these files were left in place.`,
+  'Error.FileInUse.Singular': `Another program is using this file, so it was left in place. Try again later.`,
+  'Error.FileInUse.Plural': `Another program is using these files, so they were left in place. Try again later.`,
+  'Error.IOFailure.Singular': `Reading or writing this file failed, so it was left in place.`,
+  'Error.IOFailure.Plural': `Reading or writing these files failed, so they were left in place.`,
+  'Error.UnknownError.Singular': `Something unexpected went wrong with this file, so it was left in place.`,
+  'Error.UnknownError.Plural': `Something unexpected went wrong with these files, so they were left in place.`,
 
   // 0 = shell error code
 
@@ -493,7 +493,7 @@ const MAP = {
   'Body.NotScanned.Why': `Tekan Pindai ulang untuk menelusuri {InstallerFolder} mencari file penginstal yang tidak lagi diperlukan program mana pun.`,
   'Confirm.MoveSameDrive': `Folder itu ada di drive yang sama, jadi ruangnya belum kembali sampai Anda menghapusnya. Pilih folder di drive lain kalau Anda ingin ruangnya langsung kembali.`,
   'Error.ScanCorrelationFailed': `InstallerClean tidak bisa mencocokkan catatan Windows Installer dengan isi {InstallerFolder}. Hampir tidak ada yang ditunjuk catatan itu benar-benar ada di sana, dan hampir tidak ada yang ada di sana disebut oleh catatan mana pun, jadi tidak ada file yang bisa ditunjukkan tidak diperlukan.`,
-  'Error.CandidateOutsideCache': `File ini tidak berada langsung di dalam folder Windows Installer; ditolak demi keamanan.`,
+  'Error.CandidateOutsideCache.Singular': `This file is not directly inside the Windows Installer folder, so it was left alone.`,
   'Completion.MoveCancelledSummary': `{0} dari {1} {2} dipindahkan ke {3} sebelum Anda membatalkan.`,
   'Completion.PermanentDeleteCancelledSummary': `{0} dari {1} {2} dihapus permanen sebelum Anda membatalkan.`,
   'Body.PendingReboot.Lead': `File-file ini tidak bisa dibersihkan sekarang.`,
@@ -713,6 +713,10 @@ const MAP = {
   'Status.WaitingForAPutBack': `Menunggu InstallerClean selesai mengembalikan file dari proses Pindahkan atau Hapus sebelumnya...`,
   'Cli.WaitingForAPutBack': `Menunggu proses InstallerClean lain selesai mengembalikan file ke {InstallerFolder}...`,
   'Cli.ScanPutBackNoTurn': `Proses InstallerClean lain masih mengembalikan file ke {InstallerFolder}, jadi pemindaian ini dilanjutkan tanpa menunggunya selesai.`,
+  'Error.FileKeptChanging.Singular': `This file kept changing while InstallerClean was working on it, so it was left in place. Try again later.`,
+  'Error.FileKeptChanging.Plural': `These files kept changing while InstallerClean was working on them, so they were left in place. Try again later.`,
+  'Error.SourceIsReparsePoint.Plural': `These are links to somewhere else, not real files, so they were left alone.`,
+  'Error.CandidateOutsideCache.Plural': `These files are not directly inside the Windows Installer folder, so they were left alone.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

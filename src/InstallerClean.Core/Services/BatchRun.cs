@@ -43,6 +43,13 @@ internal enum TakeComparison
     /// lets it go, still in its place, and then files it (<see cref="BatchRun.RefuseUnreadAtTake"/>).
     /// </summary>
     Refused,
+
+    /// <summary>
+    /// The file differed from the check's reading at the take for the third time in the
+    /// batch. The caller lets it go, still in its place, and then files it
+    /// (<see cref="BatchRun.RefuseChangedAtTake"/>), and the batch goes on.
+    /// </summary>
+    KeptChanging,
 }
 
 /// <summary>
@@ -103,6 +110,12 @@ internal sealed class BatchRun : IDisposable
 
     // The files whose stamp could not be read at the take once already in this batch.
     private readonly HashSet<string> _unreadAtTake = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>How many times a file may differ from the check's reading at the take before it is let go.</summary>
+    private const int DifferencesAtTakeLimit = 3;
+
+    // How many times each file has differed from the check's reading at the take in this batch.
+    private readonly Dictionary<string, int> _differedAtTake = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// The least time between a file being refused as in use and its second try. In a
@@ -594,6 +607,12 @@ internal sealed class BatchRun : IDisposable
     /// files it (<see cref="RefuseUnreadAtTake"/>), so a file that cannot be read never settles
     /// the batch without end. Every settle reads a new reading, and the count of failed reads is
     /// kept across settles.
+    ///
+    /// A FILE THAT DIFFERS FROM THE CHECK'S READING settles the first and the second time in the
+    /// batch. The third time the answer is <see cref="TakeComparison.KeptChanging"/>: the caller lets
+    /// the file go, still in its place, files it (<see cref="RefuseChangedAtTake"/>) and goes on to
+    /// the next file. The count is kept across settles, and a difference never counts towards
+    /// <see cref="BatchCheck"/>'s limit of checks the watch spoiled.
     /// </summary>
     internal TakeComparison CompareAtTake(IHeldFile held, string path, out FileStamp atTake, bool readNeeded = false)
     {
@@ -627,6 +646,37 @@ internal sealed class BatchRun : IDisposable
         Refuse(new IOFailure(path));
     }
 
+    /// <summary>
+    /// Files <paramref name="path"/> as one that kept changing, after <see cref="TakeComparison.KeptChanging"/>:
+    /// it was not as the check read it at the take, each time in the batch it was held, the third
+    /// time with no settle after it. CALL IT ONLY ONCE THE FILE IS LET GO, as
+    /// <see cref="RefuseUnreadAtTake"/> is.
+    /// </summary>
+    internal void RefuseChangedAtTake(string path)
+    {
+        FailureLog.Record(
+            new IOException(
+                $"{_operation}: {path} differed from the check's reading of it {DifferencesAtTakeLimit} times "
+                + "in this batch, so it was left in its place."),
+            cause: "changed at the take");
+        _counts = _counts with { FilesRefusedChangedAtTake = _counts.FilesRefusedChangedAtTake + 1 };
+        Refuse(new FileKeptChanging(path));
+    }
+
+    /// <summary>
+    /// Files <paramref name="path"/> as one that kept changing, for a Move that made
+    /// <paramref name="copies"/> copies of it and found it unlike each when it came to take it.
+    /// CALL IT ONLY ONCE THE FILE IS LET GO.
+    /// </summary>
+    internal void RefuseCopyKeptChanging(string path, int copies)
+    {
+        FailureLog.Record(
+            new IOException($"{_operation}: {path} differed at the take from each of {copies} copies made of it."),
+            cause: "copy kept changing");
+        _counts = _counts with { FilesRefusedCopyKeptChanging = _counts.FilesRefusedCopyKeptChanging + 1 };
+        Refuse(new FileKeptChanging(path));
+    }
+
     private TakeComparison Compare(string path, bool read, in FileStamp atTake, bool checkRead, in FileStamp atCheck)
     {
         if (!read)
@@ -642,6 +692,9 @@ internal sealed class BatchRun : IDisposable
 
         if (checkRead && atTake != atCheck)
         {
+            _differedAtTake.TryGetValue(path, out var differed);
+            _differedAtTake[path] = ++differed;
+            if (differed >= DifferencesAtTakeLimit) return TakeComparison.KeptChanging;
             _settleForTake = true;
             return TakeComparison.Differs;
         }

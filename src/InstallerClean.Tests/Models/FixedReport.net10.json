@@ -254,9 +254,11 @@
     "settlesForChangedSinceCheckCount": 9028,
     "filesRefusedUnreadAtTakeCount": 0,
     "baselineReadsFailedCount": 9102,
-    "endedReason": "",
-    "putBackTask": null,
-    "putBackTaskError": 9213
+    "filesRefusedChangedAtTakeCount": 2147483647,
+    "filesRefusedCopyKeptChangingCount": 9176,
+    "endedReason": "en-GB",
+    "putBackTask": "Fran\u00E7ais \u65E5\u672C\u8A9E \u0420\u0443\u0441\u0441\u043A\u0438\u0439",
+    "putBackTaskError": 9287
   },
-  "reportId": "000000fa-0000-4000-8000-0000000000fa"
+  "reportId": "000000fc-0000-4000-8000-0000000000fc"
 }

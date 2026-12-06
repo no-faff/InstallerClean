@@ -77,6 +77,8 @@ public class ResultLogEntryTests
         SettlesForChangedSinceCheckCount: 0,
         FilesRefusedUnreadAtTakeCount: 0,
         BaselineReadsFailedCount: 0,
+        FilesRefusedChangedAtTakeCount: 0,
+        FilesRefusedCopyKeptChangingCount: 0,
         EndedReason: OperationEndedReasons.None,
         PutBackTask: PutBackTaskLabels.None,
         PutBackTaskError: null);
@@ -579,6 +581,7 @@ public class ResultLogEntryTests
                 "putBackCount", "inUseAtTakeCount", "inUseTakenAtSecondTryCount", "filesNotFinishedCount",
                 "movedByCopyCount", "copiesMadeAgainCount",
                 "settlesForChangedSinceCheckCount", "filesRefusedUnreadAtTakeCount", "baselineReadsFailedCount",
+                "filesRefusedChangedAtTakeCount", "filesRefusedCopyKeptChangingCount",
                 "endedReason",
                 "putBackTask", "putBackTaskError",
             ],
@@ -1853,7 +1856,7 @@ public class ResultLogEntryTests
             SettlesForOtherSignal: 1, SettlesForChangedSinceCheck: 2, SettlesForRecordsChangedNotBusy: 1,
             ChecksForRecordsChangedNotBusy: 2, CheckMillisecondsForRecordsChangedNotBusy: 30, PutBacks: 3,
             InUseAtTake: 4, InUseTakenAtSecondTry: 2, FilesNotFinished: 0, MovedByCopy: 6, CopiesMadeAgain: 1,
-            FilesRefusedUnreadAtTake: 1);
+            FilesRefusedUnreadAtTake: 1, FilesRefusedChangedAtTake: 2, FilesRefusedCopyKeptChanging: 3);
         var result = new MoveResult(6, Array.Empty<FileOperationError>(), HeldBack: [@"C:\Windows\Installer\h.msi"],
             CheckCounts: later, Counts: run);
 
@@ -1867,8 +1870,8 @@ public class ResultLogEntryTests
             op.LaterFullCheckCount, op.InstallerWaitMs));
         Assert.Equal((1, 4, 5, 2), (op.WaitsForMutexCount, op.WaitsForInProgressKeyCount,
             op.WaitsForInProgressFileCount, op.WaitsForServiceCount));
-        Assert.Equal((2, 1, 3), (op.SettlesForChangedSinceCheckCount, op.FilesRefusedUnreadAtTakeCount,
-            op.BaselineReadsFailedCount));
+        Assert.Equal((2, 1, 3, 2, 3), (op.SettlesForChangedSinceCheckCount, op.FilesRefusedUnreadAtTakeCount,
+            op.BaselineReadsFailedCount, op.FilesRefusedChangedAtTakeCount, op.FilesRefusedCopyKeptChangingCount));
         Assert.Equal((11, 2, 1, 1, 1, 1, 2, 1), (op.SettleCount, op.SettlesForRecordsChangedCount,
             op.SettlesForWatchUnestablishedCount, op.SettlesForMutexCount, op.SettlesForInProgressKeyCount,
             op.SettlesForInProgressFileCount, op.SettlesForServiceCount, op.SettlesForOtherSignalCount));

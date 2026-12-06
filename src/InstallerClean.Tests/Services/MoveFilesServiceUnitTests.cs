@@ -408,7 +408,7 @@ public class MoveFilesServiceUnitTests
         var result = await svc.MoveFilesAsync(Helpers.StandingChecks.Of(source), DestDir);
 
         // The one IO failure with a cause the user can act on, so it must not
-        // be flattened into the generic "Windows reported a file error".
+        // be flattened into the generic IOFailure sentence.
         var error = Assert.Single(result.Errors);
         Assert.IsType<FileInUse>(error);
         Assert.Equal(0, result.MovedCount);

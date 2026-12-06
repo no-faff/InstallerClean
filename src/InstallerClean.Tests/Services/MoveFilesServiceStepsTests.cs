@@ -407,6 +407,49 @@ public class MoveFilesServiceStepsTests
         Assert.Equal([A], Assert.Single(_checks.Calls));
     }
 
+    /// <summary>The check's reading of <paramref name="files"/>, with <paramref name="file"/> read with a change time it never has.</summary>
+    private Dictionary<string, FileStamp> UnlikeReading(string file, IReadOnlyList<string> files)
+    {
+        var reading = new Dictionary<string, FileStamp>(StandingChecks.ReadingOf(_fs, files), StringComparer.OrdinalIgnoreCase);
+        if (reading.TryGetValue(file, out var stamp)) reading[file] = stamp with { ChangeTime = 1 };
+        return reading;
+    }
+
+    [Fact]
+    public async Task By_rename_a_file_held_unlike_the_check_the_third_time_is_let_go_and_filed_as_one_that_kept_changing()
+    {
+        _checks.Reading = files => UnlikeReading(A, files);
+
+        var result = await Move(SameDrive, [A, B], reading: UnlikeReading(A, [A, B]));
+
+        Assert.IsType<FileKeptChanging>(Assert.Single(result.Errors));
+        Assert.Equal(1, result.MovedCount);
+        Assert.True(_fs.File.Exists(A));
+        Assert.Equal(3, _hand.Steps.Count(step => step == "hold a.msi"));
+        Assert.DoesNotContain("take a.msi", _hand.Steps);
+        Assert.Equal(
+            new BatchRunCounts(Settles: 2, SettlesForChangedSinceCheck: 2, FilesRefusedChangedAtTake: 1),
+            result.Counts);
+    }
+
+    [Fact]
+    public async Task By_copy_a_file_opened_unlike_the_check_the_third_time_is_let_go_with_no_copy_and_filed_as_one_that_kept_changing()
+    {
+        _checks.Reading = files => UnlikeReading(A, files);
+
+        var result = await Move(OtherDrive, [A], reading: UnlikeReading(A, [A]));
+
+        Assert.IsType<FileKeptChanging>(Assert.Single(result.Errors));
+        Assert.Equal(0, result.MovedCount);
+        Assert.Equal(3, _hand.Steps.Count(step => step == "copy-open a.msi"));
+        Assert.DoesNotContain("hold a.msi", _hand.Steps);
+        Assert.True(_fs.File.Exists(A));
+        Assert.False(_fs.File.Exists(At(OtherDrive, "a.msi")));
+        Assert.Equal(
+            new BatchRunCounts(Settles: 2, SettlesForChangedSinceCheck: 2, FilesRefusedChangedAtTake: 1),
+            result.Counts);
+    }
+
     [Fact]
     public async Task By_copy_a_file_whose_stamp_does_not_read_at_the_hold_has_its_copy_removed_and_settles_then_is_filed_with_no_copy_left()
     {
@@ -546,7 +589,7 @@ public class MoveFilesServiceStepsTests
 
         var result = await Move(OtherDrive, [A]);
 
-        Assert.IsType<IOFailure>(Assert.Single(result.Errors));
+        Assert.IsType<FileKeptChanging>(Assert.Single(result.Errors));
         Assert.Equal(0, result.MovedCount);
         Assert.Equal(3, _hand.Steps.Count(step => step == "copy-open a.msi"));
         Assert.DoesNotContain("take a.msi", _hand.Steps);
@@ -650,7 +693,7 @@ public class MoveFilesServiceStepsTests
 
         var result = await Move(OtherDrive, [A]);
 
-        Assert.Equal(new BatchRunCounts(CopiesMadeAgain: 2), result.Counts);
+        Assert.Equal(new BatchRunCounts(CopiesMadeAgain: 2, FilesRefusedCopyKeptChanging: 1), result.Counts);
     }
 
     [Fact]

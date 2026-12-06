@@ -357,17 +357,17 @@ const MAP = {
   'Error.WriteDestination': `Schreiben in {0} nicht möglich.\nDetails in {1}.`,
   'Error.WriteDestination.NoLog': `Schreiben in {0} nicht möglich. Das Absturzprotokoll konnte nicht geschrieben werden.`,
   'Error.MissingSourceFile': `Die Datei existiert nicht mehr.`,
-  'Error.SourceIsReparsePoint': `Die Quelldatei ist ein Symlink oder eine Junction; aus Sicherheitsgründen abgelehnt.`,
+  'Error.SourceIsReparsePoint.Singular': `This is a link to somewhere else, not a real file, so it was left alone.`,
   // Singular = the sentence for ONE file, which the CLI prints after "filename: ";
   // plural = the heading the completion overlay puts over a list of filenames.
-  'Error.AccessDenied.Singular': `Windows hat den Zugriff auf diese Datei verweigert; sie wurde an ihrem Platz belassen.`,
-  'Error.AccessDenied.Plural': `Windows hat den Zugriff auf diese Dateien verweigert; sie wurden an ihrem Platz belassen.`,
-  'Error.FileInUse.Singular': `Diese Datei ist von einem anderen Programm geöffnet oder gesperrt, deshalb kann sie gerade nicht entfernt werden. Sie wurde an Ort und Stelle belassen; versuche es später noch einmal.`,
-  'Error.FileInUse.Plural': `Diese Dateien sind von einem anderen Programm geöffnet oder gesperrt, deshalb können sie gerade nicht entfernt werden. Sie wurden an Ort und Stelle belassen; versuche es später noch einmal.`,
-  'Error.IOFailure.Singular': `Windows hat einen Dateifehler gemeldet; die Datei wurde an ihrem Platz belassen.`,
-  'Error.IOFailure.Plural': `Windows hat Dateifehler gemeldet; diese Dateien wurden an ihrem Platz belassen.`,
-  'Error.UnknownError.Singular': `Bei dieser Datei ist etwas schiefgelaufen; sie wurde an ihrem Platz belassen.`,
-  'Error.UnknownError.Plural': `Bei diesen Dateien ist etwas schiefgelaufen; sie wurden an ihrem Platz belassen.`,
+  'Error.AccessDenied.Singular': `Windows refused InstallerClean access, so this file was left in place.`,
+  'Error.AccessDenied.Plural': `Windows refused InstallerClean access, so these files were left in place.`,
+  'Error.FileInUse.Singular': `Another program is using this file, so it was left in place. Try again later.`,
+  'Error.FileInUse.Plural': `Another program is using these files, so they were left in place. Try again later.`,
+  'Error.IOFailure.Singular': `Reading or writing this file failed, so it was left in place.`,
+  'Error.IOFailure.Plural': `Reading or writing these files failed, so they were left in place.`,
+  'Error.UnknownError.Singular': `Something unexpected went wrong with this file, so it was left in place.`,
+  'Error.UnknownError.Plural': `Something unexpected went wrong with these files, so they were left in place.`,
 
   // 0 = shell error code
 
@@ -486,7 +486,7 @@ const MAP = {
   'Body.NotScanned.Why': `Klicke auf „Neu scannen“, um {InstallerFolder} nach Installer-Dateien zu durchsuchen, die kein Programm mehr braucht.`,
   'Confirm.MoveSameDrive': `Dieser Ordner liegt auf demselben Laufwerk, der Platz kommt also erst zurück, wenn du ihn löschst. Wähle stattdessen einen Ordner auf einem anderen Laufwerk, wenn du den Platz sofort haben willst.`,
   'Error.ScanCorrelationFailed': `InstallerClean konnte die Windows-Installer-Einträge nicht mit dem Inhalt von {InstallerFolder} abgleichen. Fast nichts, worauf die Einträge zeigen, ist tatsächlich da, und fast nichts, was da ist, wird von einem Eintrag benannt, deshalb ließ sich für keine Datei zeigen, dass sie nicht benötigt wird.`,
-  'Error.CandidateOutsideCache': `Diese Datei liegt nicht direkt im Windows-Installer-Ordner; aus Sicherheitsgründen abgelehnt.`,
+  'Error.CandidateOutsideCache.Singular': `This file is not directly inside the Windows Installer folder, so it was left alone.`,
   'Completion.MoveCancelledSummary': `{0} von {1} {2} nach {3} verschoben, bevor du abgebrochen hast.`,
   'Completion.PermanentDeleteCancelledSummary': `{0} von {1} {2} endgültig gelöscht, bevor du abgebrochen hast.`,
   'Body.PendingReboot.Lead': `Diese Dateien können gerade nicht aufgeräumt werden.`,
@@ -706,6 +706,10 @@ const MAP = {
   'Status.WaitingForAPutBack': `Warten, bis InstallerClean das Zurücklegen von Dateien aus einem früheren Verschieben oder Löschen abgeschlossen hat...`,
   'Cli.WaitingForAPutBack': `Warten, bis ein anderer InstallerClean-Lauf fertig ist, Dateien in {InstallerFolder} zurückzulegen...`,
   'Cli.ScanPutBackNoTurn': `Ein anderer InstallerClean-Lauf hat noch Dateien in {InstallerFolder} zurückgelegt, deshalb hat dieser Scan weitergemacht, ohne darauf zu warten, dass er fertig ist.`,
+  'Error.FileKeptChanging.Singular': `This file kept changing while InstallerClean was working on it, so it was left in place. Try again later.`,
+  'Error.FileKeptChanging.Plural': `These files kept changing while InstallerClean was working on them, so they were left in place. Try again later.`,
+  'Error.SourceIsReparsePoint.Plural': `These are links to somewhere else, not real files, so they were left alone.`,
+  'Error.CandidateOutsideCache.Plural': `These files are not directly inside the Windows Installer folder, so they were left alone.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

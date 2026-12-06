@@ -414,19 +414,19 @@ const MAP = {
   'Error.WriteDestination': `Cannot write to {0}.\nDetails in {1}.`,
   'Error.WriteDestination.NoLog': `Cannot write to {0}. The crash log could not be written.`,
   'Error.MissingSourceFile': `File no longer exists.`,
-  'Error.SourceIsReparsePoint': `Source file is a symlink or junction; refused for safety.`,
-  'Error.CandidateOutsideCache': `This file is not directly inside the Windows Installer folder; refused for safety.`,
+  'Error.SourceIsReparsePoint.Singular': `This is a link to somewhere else, not a real file, so it was left alone.`,
+  'Error.CandidateOutsideCache.Singular': `This file is not directly inside the Windows Installer folder, so it was left alone.`,
 
   // Singular = the sentence for ONE file, which the CLI prints after "filename: ";
   // plural = the heading the completion overlay puts over a list of filenames.
-  'Error.AccessDenied.Singular': `Windows refused access to this file; it was left in place.`,
-  'Error.AccessDenied.Plural': `Windows refused access to these files; they were left in place.`,
-  'Error.FileInUse.Singular': `This file is open or locked by another program, so nothing can remove it just now. It was left in place; try again later.`,
-  'Error.FileInUse.Plural': `These files are open or locked by another program, so nothing can remove them just now. They were left in place; try again later.`,
-  'Error.IOFailure.Singular': `Windows reported a file error; the file was left in place.`,
-  'Error.IOFailure.Plural': `Windows reported file errors; these files were left in place.`,
-  'Error.UnknownError.Singular': `Something went wrong with this file; it was left in place.`,
-  'Error.UnknownError.Plural': `Something went wrong with these files; they were left in place.`,
+  'Error.AccessDenied.Singular': `Windows refused InstallerClean access, so this file was left in place.`,
+  'Error.AccessDenied.Plural': `Windows refused InstallerClean access, so these files were left in place.`,
+  'Error.FileInUse.Singular': `Another program is using this file, so it was left in place. Try again later.`,
+  'Error.FileInUse.Plural': `Another program is using these files, so they were left in place. Try again later.`,
+  'Error.IOFailure.Singular': `Reading or writing this file failed, so it was left in place.`,
+  'Error.IOFailure.Plural': `Reading or writing these files failed, so they were left in place.`,
+  'Error.UnknownError.Singular': `Something unexpected went wrong with this file, so it was left in place.`,
+  'Error.UnknownError.Plural': `Something unexpected went wrong with these files, so they were left in place.`,
 
   // 0 = shell error code
 
@@ -752,6 +752,10 @@ const MAP = {
   'Status.WaitingForAPutBack': `Waiting for InstallerClean to finish putting back files from an earlier Move or Delete...`,
   'Cli.WaitingForAPutBack': `Waiting for another InstallerClean run to finish putting files back into {InstallerFolder}...`,
   'Cli.ScanPutBackNoTurn': `Another InstallerClean run was still putting files back into {InstallerFolder}, so this scan went ahead without waiting for it to finish.`,
+  'Error.FileKeptChanging.Singular': `This file kept changing while InstallerClean was working on it, so it was left in place. Try again later.`,
+  'Error.FileKeptChanging.Plural': `These files kept changing while InstallerClean was working on them, so they were left in place. Try again later.`,
+  'Error.SourceIsReparsePoint.Plural': `These are links to somewhere else, not real files, so they were left alone.`,
+  'Error.CandidateOutsideCache.Plural': `These files are not directly inside the Windows Installer folder, so they were left alone.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

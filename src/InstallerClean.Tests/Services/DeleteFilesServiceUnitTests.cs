@@ -221,9 +221,8 @@ public class DeleteFilesServiceUnitTests
     public async Task A_read_only_file_is_deleted()
     {
         // A read-only file in the cache goes: the hand clears the attribute as
-        // part of its delete. Without that it would come back as "Windows
-        // refused access to this file", which is true, useless and
-        // indistinguishable from a permissions problem.
+        // part of its delete. Without that it would come back as access denied,
+        // which is true, useless and indistinguishable from a permissions problem.
         var fs = new MockFileSystem();
         var source = $@"{Dir}\readonly.msi";
         fs.AddFile(source, new MockFileData("payload") { Attributes = FileAttributes.ReadOnly | FileAttributes.Archive });

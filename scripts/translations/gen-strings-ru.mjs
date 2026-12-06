@@ -333,17 +333,17 @@ const MAP = {
   'Error.WriteDestination': `Не удаётся выполнить запись в {0}.\nПодробности в {1}.`,
   'Error.WriteDestination.NoLog': `Не удаётся выполнить запись в {0}. Не удалось записать журнал сбоев.`,
   'Error.MissingSourceFile': `Файл больше не существует.`,
-  'Error.SourceIsReparsePoint': `Исходный файл является символической ссылкой или точкой соединения; отклонено в целях безопасности.`,
+  'Error.SourceIsReparsePoint.Singular': `This is a link to somewhere else, not a real file, so it was left alone.`,
   // Singular = the sentence for ONE file, which the CLI prints after "filename: ";
   // plural = the heading the completion overlay puts over a list of filenames.
-  'Error.AccessDenied.Singular': `Windows отказал в доступе к этому файлу; он оставлен на месте.`,
-  'Error.AccessDenied.Plural': `Windows отказал в доступе к этим файлам; они оставлены на месте.`,
-  'Error.FileInUse.Singular': `Этот файл открыт или заблокирован другой программой, поэтому сейчас его ничем не убрать. Он оставлен на месте; попробуйте позже.`,
-  'Error.FileInUse.Plural': `Эти файлы открыты или заблокированы другой программой, поэтому сейчас их ничем не убрать. Они оставлены на месте; попробуйте позже.`,
-  'Error.IOFailure.Singular': `Windows сообщил об ошибке файла; файл оставлен на месте.`,
-  'Error.IOFailure.Plural': `Windows сообщил об ошибках файлов; эти файлы оставлены на месте.`,
-  'Error.UnknownError.Singular': `С этим файлом что-то пошло не так; он оставлен на месте.`,
-  'Error.UnknownError.Plural': `С этими файлами что-то пошло не так; они оставлены на месте.`,
+  'Error.AccessDenied.Singular': `Windows refused InstallerClean access, so this file was left in place.`,
+  'Error.AccessDenied.Plural': `Windows refused InstallerClean access, so these files were left in place.`,
+  'Error.FileInUse.Singular': `Another program is using this file, so it was left in place. Try again later.`,
+  'Error.FileInUse.Plural': `Another program is using these files, so they were left in place. Try again later.`,
+  'Error.IOFailure.Singular': `Reading or writing this file failed, so it was left in place.`,
+  'Error.IOFailure.Plural': `Reading or writing these files failed, so they were left in place.`,
+  'Error.UnknownError.Singular': `Something unexpected went wrong with this file, so it was left in place.`,
+  'Error.UnknownError.Plural': `Something unexpected went wrong with these files, so they were left in place.`,
 
   // 0 = shell error code
 
@@ -424,7 +424,7 @@ const MAP = {
   'Body.NotScanned.Why': `Нажмите «Повторить сканирование», чтобы просмотреть {InstallerFolder} в поисках файлов установщика, которые больше не нужны ни одной программе.`,
   'Confirm.MoveSameDrive': `Эта папка на том же диске, поэтому место не вернётся, пока вы её не удалите. Выберите папку на другом диске, если хотите получить место сразу.`,
   'Error.ScanCorrelationFailed': `InstallerClean не смог сопоставить записи Windows Installer с содержимым {InstallerFolder}. Почти ничего из того, на что указывают записи, там нет, и почти ничто из того, что там есть, не названо ни одной записью, поэтому ни про один файл не удалось показать, что он не нужен.`,
-  'Error.CandidateOutsideCache': `Этот файл находится не в самой папке Windows Installer; отклонено в целях безопасности.`,
+  'Error.CandidateOutsideCache.Singular': `This file is not directly inside the Windows Installer folder, so it was left alone.`,
   'Completion.MoveCancelledSummary': `Перемещено {0}/{1} {2} в {3} до отмены.`,
   'Completion.PermanentDeleteCancelledSummary': `Удалено безвозвратно {0}/{1} {2} до отмены.`,
   'Body.PendingReboot.Lead': `Эти файлы сейчас нельзя очистить.`,
@@ -561,6 +561,10 @@ const MAP = {
   'Summary.LeftInHand.Singular': `InstallerClean не смог вернуть этот файл установщика в {InstallerFolder}: {0}\nПрежде чем переместить или удалить файл, InstallerClean откладывает его в находящуюся там собственную папку для последней проверки. Предыдущая операция «Переместить» или «Удалить» оставила этот файл там, и он всё ещё может понадобиться Windows Installer, чтобы восстановить, изменить или удалить программу.\nВы можете сами переместить его обратно в {InstallerFolder}. Если Windows сообщит, что файл с таким же именем там уже есть, выберите «Пропустить этот файл». Кроме того, InstallerClean пытается вернуть его при каждом сканировании.`,
   'Summary.LeftInHand.Plural': `InstallerClean не смог вернуть эти файлы установщика в {InstallerFolder}: {0}\nПрежде чем переместить или удалить файл, InstallerClean откладывает его в находящуюся там собственную папку для последней проверки. Предыдущая операция «Переместить» или «Удалить» оставила эти файлы там, и они всё ещё могут понадобиться Windows Installer, чтобы восстановить, изменить или удалить программу.\nВы можете сами переместить их обратно в {InstallerFolder}. Если Windows сообщит, что файлы с такими же именами там уже есть, выберите «Пропустить эти файлы». Кроме того, InstallerClean пытается вернуть их при каждом сканировании.`,
   'Status.WaitingForAPutBack': `Ожидание, пока InstallerClean закончит возвращать файлы после предыдущей операции «Переместить» или «Удалить»...`,
+  'Error.FileKeptChanging.Singular': `This file kept changing while InstallerClean was working on it, so it was left in place. Try again later.`,
+  'Error.FileKeptChanging.Plural': `These files kept changing while InstallerClean was working on them, so they were left in place. Try again later.`,
+  'Error.SourceIsReparsePoint.Plural': `These are links to somewhere else, not real files, so they were left alone.`,
+  'Error.CandidateOutsideCache.Plural': `These files are not directly inside the Windows Installer folder, so they were left alone.`,
 };
 
 // Russian CLDR-category overrides beyond the neutral one/other split. They do NOT

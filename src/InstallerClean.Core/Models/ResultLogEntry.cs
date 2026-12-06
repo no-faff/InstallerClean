@@ -2321,7 +2321,7 @@ public sealed record ScanInfo(
 /// <param name="SettlesForChangedSinceCheckCount">
 /// Settles begun because a file held was not as the standing check read it, by its identity, length,
 /// last-write time or change time, or could not be read when it was held
-/// (<see cref="BatchRunCounts.SettlesForChangedSinceCheck"/>). Appended last, with the two below.
+/// (<see cref="BatchRunCounts.SettlesForChangedSinceCheck"/>). Appended after <see cref="CopiesMadeAgainCount"/>, with the four below.
 /// </param>
 /// <param name="FilesRefusedUnreadAtTakeCount">
 /// Of <paramref name="FilesFailed"/>, the files filed as an IO failure because they could not be read
@@ -2331,6 +2331,17 @@ public sealed record ScanInfo(
 /// Readings of a file that failed in the checks that stood, one for each file in each such check, so
 /// that the file was not compared when it was held under that check
 /// (<see cref="BatchCheckCounts.BaselineReadsFailed"/>, the first check's and the later ones').
+/// </param>
+/// <param name="FilesRefusedChangedAtTakeCount">
+/// Of <paramref name="FilesFailed"/>, the files filed as having kept changing because they were not as
+/// the check read them when they were held, for the third time in the batch
+/// (<see cref="BatchRunCounts.FilesRefusedChangedAtTake"/>). Each begins no settle, so none is in
+/// <paramref name="SettleCount"/>.
+/// </param>
+/// <param name="FilesRefusedCopyKeptChangingCount">
+/// Of <paramref name="FilesFailed"/>, the files a Move filed as having kept changing because each of
+/// three copies made of the file differed from it when it came to be taken
+/// (<see cref="BatchRunCounts.FilesRefusedCopyKeptChanging"/>). Nought for a Delete.
 /// </param>
 /// <param name="EndedReason">
 /// Why the batch ended before its last file, as <see cref="OperationEndedReasons"/> labels it, or
@@ -2399,6 +2410,8 @@ public sealed record OperationInfo(
     int SettlesForChangedSinceCheckCount,
     int FilesRefusedUnreadAtTakeCount,
     int BaselineReadsFailedCount,
+    int FilesRefusedChangedAtTakeCount,
+    int FilesRefusedCopyKeptChangingCount,
     string EndedReason,
     string PutBackTask,
     int? PutBackTaskError)
@@ -2410,7 +2423,7 @@ public sealed record OperationInfo(
             Array.Empty<ErrorBucket>(), null, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0,
+            0, 0, 0, 0, 0,
             OperationEndedReasons.None, PutBackTaskLabels.None, null);
 
     /// <summary>
@@ -2512,6 +2525,8 @@ public sealed record OperationInfo(
             run.SettlesForChangedSinceCheck,
             run.FilesRefusedUnreadAtTake,
             checks.BaselineReadsFailed,
+            run.FilesRefusedChangedAtTake,
+            run.FilesRefusedCopyKeptChanging,
             endedReason,
             PutBackTaskLabels.For(putBack.Outcome),
             putBack.Outcome == PutBackTaskOutcome.Failed ? putBack.WindowsError : null);

@@ -303,16 +303,20 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Cannot write to {0}.<br>Details in {1}. | 無法寫入 {0}。<br>詳細資料請見 {1}。 |
 | Cannot write to {0}. The crash log could not be written. | 無法寫入 {0}。無法寫入當機記錄檔。 |
 | File no longer exists. | 檔案已不存在。 |
-| Source file is a symlink or junction; refused for safety. | 來源檔案是符號連結或連接點；基於安全考量已拒絕。 |
-| This file is not directly inside the Windows Installer folder; refused for safety. | 這個檔案並非直接位於 Windows Installer 資料夾內；基於安全考量已拒絕。 |
-| Windows refused access to this file; it was left in place. | Windows 拒絕存取這個檔案；檔案已留在原處。 |
-| Windows refused access to these files; they were left in place. | Windows 拒絕存取這些檔案；檔案已留在原處。 |
-| This file is open or locked by another program, so nothing can remove it just now. It was left in place; try again later. | 這個檔案正被另一個程式開啟或鎖定，所以目前無法移除。它已留在原處；請稍後再試。 |
-| These files are open or locked by another program, so nothing can remove them just now. They were left in place; try again later. | 這些檔案正被另一個程式開啟或鎖定，所以目前無法移除。它們已留在原處；請稍後再試。 |
-| Windows reported a file error; the file was left in place. | Windows 回報了一個檔案錯誤；檔案已留在原處。 |
-| Windows reported file errors; these files were left in place. | Windows 回報了檔案錯誤；這些檔案已留在原處。 |
-| Something went wrong with this file; it was left in place. | 這個檔案出了點問題；它已留在原處。 |
-| Something went wrong with these files; they were left in place. | 這些檔案出了點問題；它們已留在原處。 |
+| This is a link to somewhere else, not a real file, so it was left alone. | This is a link to somewhere else, not a real file, so it was left alone. |
+| These are links to somewhere else, not real files, so they were left alone. | These are links to somewhere else, not real files, so they were left alone. |
+| This file is not directly inside the Windows Installer folder, so it was left alone. | This file is not directly inside the Windows Installer folder, so it was left alone. |
+| These files are not directly inside the Windows Installer folder, so they were left alone. | These files are not directly inside the Windows Installer folder, so they were left alone. |
+| Windows refused InstallerClean access, so this file was left in place. | Windows refused InstallerClean access, so this file was left in place. |
+| Windows refused InstallerClean access, so these files were left in place. | Windows refused InstallerClean access, so these files were left in place. |
+| Another program is using this file, so it was left in place. Try again later. | Another program is using this file, so it was left in place. Try again later. |
+| Another program is using these files, so they were left in place. Try again later. | Another program is using these files, so they were left in place. Try again later. |
+| This file kept changing while InstallerClean was working on it, so it was left in place. Try again later. | This file kept changing while InstallerClean was working on it, so it was left in place. Try again later. |
+| These files kept changing while InstallerClean was working on them, so they were left in place. Try again later. | These files kept changing while InstallerClean was working on them, so they were left in place. Try again later. |
+| Reading or writing this file failed, so it was left in place. | Reading or writing this file failed, so it was left in place. |
+| Reading or writing these files failed, so they were left in place. | Reading or writing these files failed, so they were left in place. |
+| Something unexpected went wrong with this file, so it was left in place. | Something unexpected went wrong with this file, so it was left in place. |
+| Something unexpected went wrong with these files, so they were left in place. | Something unexpected went wrong with these files, so they were left in place. |
 | InstallerClean set this file aside for one last check and Windows would not let it put the file back. It is in {0}. The next scan tries again. | InstallerClean 為了做最後一次檢查而把這個檔案移到一旁，但 Windows 不讓它把檔案放回去。這個檔案位於 {0}。下次掃描時會再試一次。 |
 | Refusing to move files into the Windows Installer folder (destination: {0}). | 拒絕將檔案移到 Windows Installer 資料夾（目的地：{0}）。 |
 | The backup folder needs to be a full path to a folder, starting with a drive letter or a network share (for example D:\Backup, or \\server\backup). InstallerClean can't use this one: {0} | 備份資料夾必須是指向某個資料夾的完整路徑，以磁碟機代號或網路共用資料夾開頭（例如 D:\Backup 或 \\server\backup）。InstallerClean 無法使用這個路徑：{0} |

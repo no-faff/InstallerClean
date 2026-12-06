@@ -340,17 +340,17 @@ const MAP = {
   'Error.WriteDestination': `Không thể ghi vào {0}.\nChi tiết trong {1}.`,
   'Error.WriteDestination.NoLog': `Không thể ghi vào {0}. Không thể ghi nhật ký sự cố.`,
   'Error.MissingSourceFile': `Tệp không còn tồn tại.`,
-  'Error.SourceIsReparsePoint': `Tệp nguồn là một symlink hoặc junction; bị từ chối vì lý do an toàn.`,
+  'Error.SourceIsReparsePoint.Singular': `This is a link to somewhere else, not a real file, so it was left alone.`,
   // Singular = the sentence for ONE file, which the CLI prints after "filename: ";
   // plural = the heading the completion overlay puts over a list of filenames.
-  'Error.AccessDenied.Singular': `Windows từ chối truy cập tệp này; tệp được giữ nguyên tại chỗ.`,
-  'Error.AccessDenied.Plural': `Windows từ chối truy cập các tệp này; các tệp được giữ nguyên tại chỗ.`,
-  'Error.FileInUse.Singular': `Tệp này đang được một chương trình khác mở hoặc khóa, nên lúc này không gì bỏ đi được. Nó đã được để nguyên; hãy thử lại sau.`,
-  'Error.FileInUse.Plural': `Các tệp này đang được một chương trình khác mở hoặc khóa, nên lúc này không gì bỏ đi được. Chúng đã được để nguyên; hãy thử lại sau.`,
-  'Error.IOFailure.Singular': `Windows báo một lỗi tệp; tệp được giữ nguyên tại chỗ.`,
-  'Error.IOFailure.Plural': `Windows báo lỗi tệp; các tệp này được giữ nguyên tại chỗ.`,
-  'Error.UnknownError.Singular': `Đã có trục trặc với tệp này; tệp được giữ nguyên tại chỗ.`,
-  'Error.UnknownError.Plural': `Đã có trục trặc với các tệp này; các tệp được giữ nguyên tại chỗ.`,
+  'Error.AccessDenied.Singular': `Windows refused InstallerClean access, so this file was left in place.`,
+  'Error.AccessDenied.Plural': `Windows refused InstallerClean access, so these files were left in place.`,
+  'Error.FileInUse.Singular': `Another program is using this file, so it was left in place. Try again later.`,
+  'Error.FileInUse.Plural': `Another program is using these files, so they were left in place. Try again later.`,
+  'Error.IOFailure.Singular': `Reading or writing this file failed, so it was left in place.`,
+  'Error.IOFailure.Plural': `Reading or writing these files failed, so they were left in place.`,
+  'Error.UnknownError.Singular': `Something unexpected went wrong with this file, so it was left in place.`,
+  'Error.UnknownError.Plural': `Something unexpected went wrong with these files, so they were left in place.`,
 
   // 0 = shell error code
 
@@ -468,7 +468,7 @@ const MAP = {
   'Body.NotScanned.Why': `Nhấn Quét lại để tìm trong {InstallerFolder} những tệp cài đặt mà không chương trình nào còn cần.`,
   'Confirm.MoveSameDrive': `Thư mục đó nằm trên cùng một ổ đĩa, nên dung lượng chưa trở lại cho tới khi bạn xóa nó. Hãy chọn một thư mục trên ổ đĩa khác nếu bạn muốn có dung lượng ngay.`,
   'Error.ScanCorrelationFailed': `InstallerClean không khớp được các bản ghi Windows Installer với nội dung trong {InstallerFolder}. Gần như không có thứ gì các bản ghi trỏ tới thực sự nằm ở đó, và gần như không có thứ gì ở đó được bản ghi nào nêu tên, nên không tệp nào có thể được chứng tỏ là không cần thiết.`,
-  'Error.CandidateOutsideCache': `Tệp này không nằm trực tiếp trong thư mục Windows Installer; bị từ chối vì lý do an toàn.`,
+  'Error.CandidateOutsideCache.Singular': `This file is not directly inside the Windows Installer folder, so it was left alone.`,
   'Completion.MoveCancelledSummary': `Đã chuyển {0}/{1} {2} tới {3} trước khi bạn hủy.`,
   'Completion.PermanentDeleteCancelledSummary': `Đã xóa vĩnh viễn {0}/{1} {2} trước khi bạn hủy.`,
   'Body.PendingReboot.Lead': `Hiện chưa thể dọn những tệp này.`,
@@ -688,6 +688,10 @@ const MAP = {
   'Status.WaitingForAPutBack': `Đang chờ InstallerClean hoàn tất việc đưa trở lại các tệp từ một lần Chuyển hoặc Xóa trước đó...`,
   'Cli.WaitingForAPutBack': `Đang chờ một lần chạy InstallerClean khác hoàn tất việc đưa tệp trở lại {InstallerFolder}...`,
   'Cli.ScanPutBackNoTurn': `Một lần chạy InstallerClean khác vẫn đang đưa tệp trở lại {InstallerFolder}, nên lần quét này đã tiếp tục mà không chờ nó xong.`,
+  'Error.FileKeptChanging.Singular': `This file kept changing while InstallerClean was working on it, so it was left in place. Try again later.`,
+  'Error.FileKeptChanging.Plural': `These files kept changing while InstallerClean was working on them, so they were left in place. Try again later.`,
+  'Error.SourceIsReparsePoint.Plural': `These are links to somewhere else, not real files, so they were left alone.`,
+  'Error.CandidateOutsideCache.Plural': `These files are not directly inside the Windows Installer folder, so they were left alone.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

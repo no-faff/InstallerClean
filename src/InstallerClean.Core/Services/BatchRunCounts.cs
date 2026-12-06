@@ -28,7 +28,8 @@ namespace InstallerClean.Services;
 /// <param name="SettlesForChangedSinceCheck">
 /// Those begun by the comparison at the take (<see cref="BatchRun.CompareAtTake(IHeldFile, string, out FileStamp, bool)"/>): a file
 /// held whose identity, length, last-write time or change time was not what the standing
-/// check read, or whose stamp could not be read when it was held.
+/// check read, the first and the second time in the batch for that file, or whose stamp could
+/// not be read when it was held, the first time in the batch for that file.
 /// </param>
 /// <param name="SettlesForRecordsChangedNotBusy">
 /// Of <paramref name="SettlesForRecordsChanged"/>, the ones whose check call returned having
@@ -64,6 +65,14 @@ namespace InstallerClean.Services;
 /// Files filed as an IO failure because their stamp could not be read when they were held,
 /// for the second time in the batch (<see cref="BatchRun.CompareAtTake(IHeldFile, string, out FileStamp, bool)"/>).
 /// </param>
+/// <param name="FilesRefusedChangedAtTake">
+/// Files filed as having kept changing because they were not as the standing check read them
+/// when they were held, for the third time in the batch. Each begins no settle.
+/// </param>
+/// <param name="FilesRefusedCopyKeptChanging">
+/// Files a Move filed as having kept changing because each of three copies made of the file
+/// differed from it when it came to be taken.
+/// </param>
 public readonly record struct BatchRunCounts(
     int Settles = 0,
     int SettlesForRecordsChanged = 0,
@@ -83,4 +92,6 @@ public readonly record struct BatchRunCounts(
     int FilesNotFinished = 0,
     int MovedByCopy = 0,
     int CopiesMadeAgain = 0,
-    int FilesRefusedUnreadAtTake = 0);
+    int FilesRefusedUnreadAtTake = 0,
+    int FilesRefusedChangedAtTake = 0,
+    int FilesRefusedCopyKeptChanging = 0);

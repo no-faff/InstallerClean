@@ -359,17 +359,17 @@ const MAP = {
   'Error.WriteDestination': `Не вдається записати в {0}.\nДеталі у {1}.`,
   'Error.WriteDestination.NoLog': `Не вдається записати в {0}. Не вдалося записати журнал збоїв.`,
   'Error.MissingSourceFile': `Файл більше не існує.`,
-  'Error.SourceIsReparsePoint': `Вихідний файл є символьним посиланням або junction; відмовлено з міркувань безпеки.`,
+  'Error.SourceIsReparsePoint.Singular': `This is a link to somewhere else, not a real file, so it was left alone.`,
   // Singular = the sentence for ONE file, which the CLI prints after "filename: ";
   // plural = the heading the completion overlay puts over a list of filenames.
-  'Error.AccessDenied.Singular': `Windows відмовив у доступі до цього файлу; його залишено на місці.`,
-  'Error.AccessDenied.Plural': `Windows відмовив у доступі до цих файлів; їх залишено на місці.`,
-  'Error.FileInUse.Singular': `Цей файл відкрито або заблоковано іншою програмою, тож зараз його нічим не прибрати. Його залишено на місці; спробуйте пізніше.`,
-  'Error.FileInUse.Plural': `Ці файли відкрито або заблоковано іншою програмою, тож зараз їх нічим не прибрати. Їх залишено на місці; спробуйте пізніше.`,
-  'Error.IOFailure.Singular': `Windows повідомив про помилку файлу; файл залишено на місці.`,
-  'Error.IOFailure.Plural': `Windows повідомив про помилки файлів; ці файли залишено на місці.`,
-  'Error.UnknownError.Singular': `З цим файлом щось пішло не так; його залишено на місці.`,
-  'Error.UnknownError.Plural': `З цими файлами щось пішло не так; їх залишено на місці.`,
+  'Error.AccessDenied.Singular': `Windows refused InstallerClean access, so this file was left in place.`,
+  'Error.AccessDenied.Plural': `Windows refused InstallerClean access, so these files were left in place.`,
+  'Error.FileInUse.Singular': `Another program is using this file, so it was left in place. Try again later.`,
+  'Error.FileInUse.Plural': `Another program is using these files, so they were left in place. Try again later.`,
+  'Error.IOFailure.Singular': `Reading or writing this file failed, so it was left in place.`,
+  'Error.IOFailure.Plural': `Reading or writing these files failed, so they were left in place.`,
+  'Error.UnknownError.Singular': `Something unexpected went wrong with this file, so it was left in place.`,
+  'Error.UnknownError.Plural': `Something unexpected went wrong with these files, so they were left in place.`,
 
   // 0 = shell error code
 
@@ -487,7 +487,7 @@ const MAP = {
   'Body.NotScanned.Why': `Натисніть «Повторити сканування», щоб переглянути {InstallerFolder} і знайти файли інсталятора, яких уже не потребує жодна програма.`,
   'Confirm.MoveSameDrive': `Ця папка на тому самому диску, тож місце не повернеться, доки ви її не видалите. Виберіть натомість папку на іншому диску, якщо хочете отримати місце одразу.`,
   'Error.ScanCorrelationFailed': `InstallerClean не зміг зіставити записи Windows Installer із вмістом {InstallerFolder}. Майже нічого з того, на що вказують записи, там немає, і майже нічого з того, що там є, не названо жодним записом, тож про жоден файл не вдалося показати, що він непотрібний.`,
-  'Error.CandidateOutsideCache': `Цей файл не міститься безпосередньо в папці Windows Installer; відмовлено з міркувань безпеки.`,
+  'Error.CandidateOutsideCache.Singular': `This file is not directly inside the Windows Installer folder, so it was left alone.`,
   'Completion.MoveCancelledSummary': `Переміщено {0} з {1} {2} до {3}, перш ніж ви скасували.`,
   'Completion.PermanentDeleteCancelledSummary': `Безповоротно видалено {0} з {1} {2}, перш ніж ви скасували.`,
   'Body.PendingReboot.Lead': `Ці файли зараз не можна прибрати.`,
@@ -707,6 +707,10 @@ const MAP = {
   'Status.WaitingForAPutBack': `Очікування, доки InstallerClean завершить повертати файли після попередньої операції «Перемістити» або «Видалити»...`,
   'Cli.WaitingForAPutBack': `Очікування, доки інший запуск InstallerClean завершить повертати файли до {InstallerFolder}...`,
   'Cli.ScanPutBackNoTurn': `Інший запуск InstallerClean ще повертав файли до {InstallerFolder}, тож це сканування продовжилося, не чекаючи, доки він завершиться.`,
+  'Error.FileKeptChanging.Singular': `This file kept changing while InstallerClean was working on it, so it was left in place. Try again later.`,
+  'Error.FileKeptChanging.Plural': `These files kept changing while InstallerClean was working on them, so they were left in place. Try again later.`,
+  'Error.SourceIsReparsePoint.Plural': `These are links to somewhere else, not real files, so they were left alone.`,
+  'Error.CandidateOutsideCache.Plural': `These files are not directly inside the Windows Installer folder, so they were left alone.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

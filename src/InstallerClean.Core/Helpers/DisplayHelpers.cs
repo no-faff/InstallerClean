@@ -424,7 +424,8 @@ internal static class DisplayHelpers
         // their singular, which is why the classification reads the one-form alone.
         "Confirm.DeletePermanently" or "Confirm.MoveDestination"
             or "Error.AccessDenied" or "Error.FileInUse" or "Error.IOFailure"
-            or "Error.UnknownError"
+            or "Error.UnknownError" or "Error.FileKeptChanging"
+            or "Error.SourceIsReparsePoint" or "Error.CandidateOutsideCache"
             or "Completion.RecentChange"
             // "This file" against "these files", where {0} is the files' paths and
             // never a number.

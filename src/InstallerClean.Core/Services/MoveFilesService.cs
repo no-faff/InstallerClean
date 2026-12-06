@@ -595,6 +595,11 @@ public sealed class MoveFilesService : IMoveFilesService
                             run.RefuseUnreadAtTake(sourcePath);
                             return FileOutcome.NotActed;
                         }
+                        if (compared == TakeComparison.KeptChanging)
+                        {
+                            run.RefuseChangedAtTake(sourcePath);
+                            return FileOutcome.NotActed;
+                        }
                         if (!await run.SettleAsync(LookResult.NotClean).ConfigureAwait(false))
                             return FileOutcome.BatchEnded;
                         continue;
@@ -618,9 +623,7 @@ public sealed class MoveFilesService : IMoveFilesService
                             copy.Attempts++;
                             if (copy.Attempts >= CopyAttemptsLimit)
                             {
-                                run.FailureLog.Record(new IOException(
-                                    $"Move: {sourcePath} differed at the take from each of {copy.Attempts} copies made of it."));
-                                run.Refuse(new IOFailure(sourcePath));
+                                run.RefuseCopyKeptChanging(sourcePath, copy.Attempts);
                                 return FileOutcome.NotActed;
                             }
                             copy.RemadeAfterDifference = true;
@@ -716,6 +719,10 @@ public sealed class MoveFilesService : IMoveFilesService
                 case TakeComparison.Refused:
                     source.Dispose();
                     run.RefuseUnreadAtTake(sourcePath);
+                    return CopyMade.Refused;
+                case TakeComparison.KeptChanging:
+                    source.Dispose();
+                    run.RefuseChangedAtTake(sourcePath);
                     return CopyMade.Refused;
             }
 

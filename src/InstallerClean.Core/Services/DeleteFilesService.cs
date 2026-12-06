@@ -226,6 +226,11 @@ public sealed class DeleteFilesService : IDeleteFilesService
                         run.RefuseUnreadAtTake(filePath);
                         return FileOutcome.NotActed;
                     }
+                    if (compared == TakeComparison.KeptChanging)
+                    {
+                        run.RefuseChangedAtTake(filePath);
+                        return FileOutcome.NotActed;
+                    }
                     if (!await run.SettleAsync(LookResult.NotClean).ConfigureAwait(false)) return FileOutcome.BatchEnded;
                     continue;
                 }
