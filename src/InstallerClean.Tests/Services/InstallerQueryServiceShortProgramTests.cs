@@ -968,7 +968,8 @@ public class InstallerQueryServiceShortProgramTests
             },
         });
 
-        AssertOfferedOrWithheld(Row(result), withheld);
+        // The program's own key answers for the refused walk, so the listing alone holds it.
+        AssertOfferedOrWithheld(Row(result), withheld, onRecoveredListingAlone: withheld);
         Assert.Equal(withheld ? 1 : 0, result.Census.RecoveredPatchSetUnestablishedCount);
     }
 
@@ -1149,8 +1150,88 @@ public class InstallerQueryServiceShortProgramTests
             RunningAccount = runningAs,
         });
 
-        AssertOfferedOrWithheld(Row(result), withheld);
+        // The key and the listing answer for every row the walk returned, so where the
+        // superseded patch is held, the listing alone holds it.
+        AssertOfferedOrWithheld(Row(result), withheld, onRecoveredListingAlone: withheld);
         Assert.Equal(withheld ? 1 : 0, result.Census.RecoveredPatchSetUnestablishedCount);
+    }
+
+    /// <summary>
+    /// <see cref="Recovered"/>'s patch list is refused after <see cref="Superseded"/>, its own
+    /// listing names every patch, and its advertised key lists a patch the listing leaves out,
+    /// so its listing alone leaves its patch set unestablished. The superseded patch is held
+    /// back each time, and is marked as held only by that listing where nothing else would have
+    /// held it: not where the registry's own patch set of a program it is judged against is
+    /// unestablished, not where Windows Installer answers that the program holds no record of
+    /// the patch, and not where another program the scan could not settle holds every
+    /// superseded patch back.
+    /// </summary>
+    [Theory]
+    [InlineData(null, null, false, true)]
+    [InlineData(Recovered, null, false, false)]
+    [InlineData(Listed, null, false, false)]
+    [InlineData(null, UnknownPatch, false, false)]
+    [InlineData(null, null, true, false)]
+    public async Task A_superseded_patch_is_marked_as_held_only_by_a_recovered_programs_listing_where_nothing_else_holds_it(
+        string? registrySetUnestablished, uint? supersededReadError, bool shortProgramUnsettled, bool marked)
+    {
+        var msi = RecoveredHolder();
+        msi.PatchRowResult[(Recovered, 1)] = AccessDenied;
+        if (supersededReadError is { } error)
+            msi.PatchPropertyResult[(Superseded, Recovered, "Uninstallable")] = error;
+        if (shortProgramUnsettled)
+            msi.ProductPropertyResult[(Short, "LocalPackage")] = BadConfiguration;
+
+        var fallback = RecoveredProgramsKey(MachineAccount, [Superseded, OtherPatch]) with
+        {
+            AdvertisedPatches = new Dictionary<AdvertisedListKey, IReadOnlyCollection<string>?>
+            {
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Listed)] = [],
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Short)] = [],
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Recovered)] = [AdvertisedOnly],
+            },
+        };
+        if (registrySetUnestablished is not null)
+        {
+            var sets = fallback.ProductPatchSets!.ToDictionary(
+                entry => entry.Key, entry => entry.Value, StringComparer.OrdinalIgnoreCase);
+            sets[registrySetUnestablished] = ProductPatchSet.Unestablished;
+            fallback = fallback with { ProductPatchSets = sets };
+        }
+
+        var result = await Scan(msi, fallback);
+
+        var row = Row(result);
+        Assert.False(row.IsRemovable);
+        Assert.True(row.RemovableWithheld);
+        Assert.Equal(marked, row.WithheldOnlyByRecoveredListing);
+        Assert.Equal(1, result.Census.RecoveredPatchSetUnestablishedCount);
+    }
+
+    /// <summary>
+    /// The same listing, where the walk also returns <see cref="OtherPatch"/> before it is
+    /// refused, and Windows Installer answers that <see cref="OtherPatch"/> can be uninstalled.
+    /// The superseded patch is kept on that answer, which is not a hold the listing made.
+    /// </summary>
+    [Fact]
+    public async Task A_superseded_patch_a_recovered_program_could_roll_back_onto_is_not_marked_as_held_by_its_listing()
+    {
+        var msi = RecoveredHolder(otherPatchUninstallable: "1");
+        msi.AddPatch(Recovered, ThirdPatch, @"C:\Windows\Installer\short-program-third.msp", state: "1", uninstallable: "0");
+        msi.PatchRowResult[(Recovered, 2)] = AccessDenied;
+
+        var result = await Scan(msi, RecoveredProgramsKey(MachineAccount, [Superseded, OtherPatch]) with
+        {
+            AdvertisedPatches = new Dictionary<AdvertisedListKey, IReadOnlyCollection<string>?>
+            {
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Listed)] = [],
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Short)] = [],
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Recovered)] = [AdvertisedOnly],
+            },
+        });
+
+        AssertKeptOnAClaim(Row(result));
+        Assert.Equal(1, result.Census.RecoveredPatchSetUnestablishedCount);
     }
 
     // ---- A listed program's patches, as Windows Installer answers for them ----
@@ -1725,13 +1806,17 @@ public class InstallerQueryServiceShortProgramTests
     {
         Assert.True(row.IsRemovable);
         Assert.False(row.RemovableWithheld);
+        Assert.False(row.WithheldOnlyByRecoveredListing);
     }
 
     /// <summary>
     /// The row is offered, or withheld for its program alone: a withheld row is not a
-    /// claim and is not held back on the whole machine.
+    /// claim and is not held back on the whole machine. A withheld row is marked as held only
+    /// by a recovered program's patch listing where <paramref name="onRecoveredListingAlone"/>
+    /// says so, and is not marked anywhere else.
     /// </summary>
-    private static void AssertOfferedOrWithheld(RegisteredPackage row, bool withheld)
+    private static void AssertOfferedOrWithheld(
+        RegisteredPackage row, bool withheld, bool onRecoveredListingAlone = false)
     {
         if (!withheld)
         {
@@ -1742,6 +1827,7 @@ public class InstallerQueryServiceShortProgramTests
         Assert.False(row.IsRemovable);
         Assert.True(row.RemovableWithheld);
         Assert.False(row.WithheldScanWide);
+        Assert.Equal(onRecoveredListingAlone, row.WithheldOnlyByRecoveredListing);
     }
 
     /// <summary>
@@ -1759,6 +1845,7 @@ public class InstallerQueryServiceShortProgramTests
         Assert.False(row.IsRemovable);
         Assert.True(row.RemovableWithheld);
         Assert.True(row.WithheldScanWide);
+        Assert.False(row.WithheldOnlyByRecoveredListing);
     }
 
     private static void AssertKeptOnAClaim(RegisteredPackage row)
@@ -1766,5 +1853,6 @@ public class InstallerQueryServiceShortProgramTests
         Assert.False(row.IsRemovable);
         Assert.False(row.RemovableWithheld);
         Assert.False(row.WithheldScanWide);
+        Assert.False(row.WithheldOnlyByRecoveredListing);
     }
 }

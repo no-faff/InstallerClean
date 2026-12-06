@@ -215,9 +215,9 @@ public sealed record ResultLogEntry(
     /// installation shows, by place and by why they were not released, with their programs, package
     /// codes and lengths (<see cref="ScanInfo.SourcesDifferAtSourceListKeyCount"/> to
     /// <see cref="ScanInfo.UndeclaredPackageCodeRecordLessCount"/>); and the superseded files held only
-    /// by a patch listing, with their bytes
-    /// (<see cref="ScanInfo.SupersededHeldOnlyByPerUserListingCount"/> and
-    /// <see cref="ScanInfo.SupersededHeldOnlyByPerUserListingBytes"/>). Under <c>app</c>, last: the
+    /// by a patch listing, scan-wide and then for an installation found by name, each with their bytes
+    /// (<see cref="ScanInfo.SupersededHeldOnlyByPerUserListingCount"/> to
+    /// <see cref="ScanInfo.SupersededHeldForRecoveredListingBytes"/>). Under <c>app</c>, last: the
     /// Windows build number and its update revision (<see cref="AppInfo.WindowsBuild"/> and
     /// <see cref="AppInfo.WindowsUpdateRevision"/>). Under <c>operation</c>, last: the sixth
     /// cause of a file held back, the full checks and waits of the whole batch, the batch's
@@ -1980,6 +1980,14 @@ public sealed record MachineInfo(
 /// A later check may still hold some of them for a reason of its own.
 /// </param>
 /// <param name="SupersededHeldOnlyByPerUserListingBytes">BYTES: the sizes of those files, summed.</param>
+/// <param name="SupersededHeldForRecoveredListingCount">
+/// FILES: the superseded files the scan held on an unestablished patch set where every program
+/// judged against the file would have been clean had each installation the scan recovered by name
+/// had a patch listing covering what its walk returned
+/// (<see cref="ScanResult.SupersededHeldForRecoveredListingCount"/>). 0 on a scan held scan-wide. A
+/// later check may still hold some of them for a reason of its own.
+/// </param>
+/// <param name="SupersededHeldForRecoveredListingBytes">BYTES: the sizes of those files, summed.</param>
 /// <param name="SourcesDifferAtSourceListKeyCount">
 /// FILES, of those kept as <see cref="DeclaredInstalledSourcesRegistryDiffersCount"/>: those kept
 /// because the <c>SourceList</c> key is absent where Windows Installer answers the package name.
@@ -2191,7 +2199,9 @@ public sealed record ScanInfo(
     int UndeclaredPackageCodePackageCodeAndSizeCount,
     int UndeclaredPackageCodeRecordLessCount,
     int SupersededHeldOnlyByPerUserListingCount,
-    long SupersededHeldOnlyByPerUserListingBytes)
+    long SupersededHeldOnlyByPerUserListingBytes,
+    int SupersededHeldForRecoveredListingCount,
+    long SupersededHeldForRecoveredListingBytes)
 {
     public static ScanInfo From(ScanResult scan, long durationMs)
     {
@@ -2409,7 +2419,9 @@ public sealed record ScanInfo(
             scan.SourcesHolds.UndeclaredPackageCodesAndSizes,
             scan.SourcesHolds.UndeclaredRecordLess,
             scan.SupersededHeldOnlyByPerUserListingCount,
-            scan.SupersededHeldOnlyByPerUserListingBytes);
+            scan.SupersededHeldOnlyByPerUserListingBytes,
+            scan.SupersededHeldForRecoveredListingCount,
+            scan.SupersededHeldForRecoveredListingBytes);
     }
 }
 

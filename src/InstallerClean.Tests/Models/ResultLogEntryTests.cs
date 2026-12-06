@@ -241,7 +241,9 @@ public class ResultLogEntryTests
         UndeclaredPackageCodePackageCodeAndSizeCount: 0,
         UndeclaredPackageCodeRecordLessCount: 0,
         SupersededHeldOnlyByPerUserListingCount: 0,
-        SupersededHeldOnlyByPerUserListingBytes: 0);
+        SupersededHeldOnlyByPerUserListingBytes: 0,
+        SupersededHeldForRecoveredListingCount: 0,
+        SupersededHeldForRecoveredListingBytes: 0);
 
     private static MachineInfo SampleMachine() => new(
         ShortNameCreation: ShortNameCreationLabels.NoVolumes,
@@ -386,6 +388,20 @@ public class ResultLogEntryTests
         Assert.Equal(2, scan.SupersededHeldOnlyByPerUserListingCount);
         Assert.Equal(150, scan.SupersededHeldOnlyByPerUserListingBytes);
         Assert.True(scan.SupersededHeldOnlyByPerUserListingCount <= scan.SupersededScanWideWithheldCount);
+    }
+
+    [Fact]
+    public void The_files_held_only_by_a_recovered_programs_patch_listing_are_counted_with_their_bytes()
+    {
+        RegisteredPackage Row(bool onlyListing, bool exists, long size) =>
+            new(@"C:\Windows\Installer\a.msp", "", "", RemovableWithheld: true, FileExists: exists,
+                FileSizeBytes: size, WithheldOnlyByRecoveredListing: onlyListing);
+
+        var scan = new ScanResult(
+            [], [Row(true, true, 100), Row(true, true, 50), Row(true, false, 7), Row(false, true, 9)], 0);
+
+        Assert.Equal(2, scan.SupersededHeldForRecoveredListingCount);
+        Assert.Equal(150, scan.SupersededHeldForRecoveredListingBytes);
     }
 
     [Fact]
@@ -672,6 +688,8 @@ public class ResultLogEntryTests
                 "undeclaredPackageCodeRecordLessCount",
                 "supersededHeldOnlyByPerUserListingCount",
                 "supersededHeldOnlyByPerUserListingBytes",
+                "supersededHeldForRecoveredListingCount",
+                "supersededHeldForRecoveredListingBytes",
             ],
             root.GetProperty("scan").EnumerateObject().Select(p => p.Name));
 

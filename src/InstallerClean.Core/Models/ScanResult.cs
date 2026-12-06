@@ -851,6 +851,20 @@ public record ScanResult(
             .Sum(p => p.FileSizeBytes);
 
     /// <summary>
+    /// The superseded files the judging pass held only because the patch listing of an installation
+    /// the scan recovered by name did not cover what its walk returned
+    /// (<see cref="RegisteredPackage.WithheldOnlyByRecoveredListing"/>). 0 on a scan the scan-wide
+    /// withholding held.
+    /// </summary>
+    public int SupersededHeldForRecoveredListingCount =>
+        RegisteredPackages.Count(p => p.WithheldOnlyByRecoveredListing && p.FileExists);
+
+    /// <summary>The sizes of the files <see cref="SupersededHeldForRecoveredListingCount"/> counts, summed.</summary>
+    public long SupersededHeldForRecoveredListingBytes =>
+        RegisteredPackages.Where(p => p.WithheldOnlyByRecoveredListing && p.FileExists)
+            .Sum(p => p.FileSizeBytes);
+
+    /// <summary>
     /// Whether this scan held back a file <see cref="UnsettledHeldBackCount"/> counts. It is
     /// one of the two things that keep the all-clear off the window's finished screen
     /// (<see cref="IsAllClear"/>).

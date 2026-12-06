@@ -110,6 +110,20 @@ public class InstallerQueryServicePatchTruncationTests
         List<(string ProductCode, string? Sid, MsiInstallContext Context)> recovered,
         IPackageIdentityReader? reader = null,
         PerItemFailureLog? unreadPatchFileLog = null,
+        params string[] withoutPatchSet) =>
+        ConfirmButForListings(msi, recovered, null, reader, unreadPatchFileLog, withoutPatchSet);
+
+    /// <summary>
+    /// The same driver, handing the pass <paramref name="butForListings"/> as the patch sets
+    /// the recovered installations' listings did not hold
+    /// (<see cref="RegisteredPackage.WithheldOnlyByRecoveredListing"/>), or none.
+    /// </summary>
+    private static Dictionary<string, RegisteredPackage> ConfirmButForListings(
+        FakeApi msi,
+        List<(string ProductCode, string? Sid, MsiInstallContext Context)> recovered,
+        IReadOnlyDictionary<string, ProductPatchSet>? butForListings,
+        IPackageIdentityReader? reader = null,
+        PerItemFailureLog? unreadPatchFileLog = null,
         params string[] withoutPatchSet)
     {
         var claimed = new Dictionary<string, RegisteredPackage>(StringComparer.OrdinalIgnoreCase);
@@ -170,7 +184,8 @@ public class InstallerQueryServicePatchTruncationTests
             patchSets,
             patchSets,
             CancellationToken.None,
-            unreadPatchFileLog);
+            unreadPatchFileLog,
+            apiPatchSetsButForRecoveredListings: butForListings);
 
         return claimed;
     }
@@ -328,6 +343,67 @@ public class InstallerQueryServicePatchTruncationTests
         // itself enumerated fine, which is the state nothing else notices.
         if (truncateSecond) msi.EnumerationEndsEarlyFor.Add(StillApplied);
         return msi;
+    }
+
+    /// <summary>
+    /// The patch sets the recovered installations' listings did not hold mark a row and decide
+    /// nothing: whatever verdict they give every product, each row's verdict, whether it is
+    /// offered and why it is kept are the ones the pass reaches without them.
+    /// </summary>
+    [Theory]
+    [InlineData(0, ProductPatchSet.AllNonRemovable)]
+    [InlineData(0, ProductPatchSet.Unestablished)]
+    [InlineData(0, ProductPatchSet.RemovablePatchPresent)]
+    [InlineData(1, ProductPatchSet.AllNonRemovable)]
+    [InlineData(1, ProductPatchSet.Unestablished)]
+    [InlineData(1, ProductPatchSet.RemovablePatchPresent)]
+    [InlineData(2, ProductPatchSet.AllNonRemovable)]
+    [InlineData(2, ProductPatchSet.Unestablished)]
+    [InlineData(2, ProductPatchSet.RemovablePatchPresent)]
+    [InlineData(3, ProductPatchSet.AllNonRemovable)]
+    [InlineData(3, ProductPatchSet.Unestablished)]
+    [InlineData(3, ProductPatchSet.RemovablePatchPresent)]
+    public void The_patch_sets_but_for_the_recovered_listings_change_no_row_but_its_mark(
+        int machine, ProductPatchSet forced)
+    {
+        FakeApi Machine()
+        {
+            switch (machine)
+            {
+                case 0: return TwoProductsOneSharedPatch();
+                case 1: return TwoProductsTheRegistryCannotSettle();
+                case 2:
+                    var unread = TwoProductsTheRegistryCannotSettle();
+                    unread.PatchPropertyResult[(Patch, StillApplied, "State")] = BadConfiguration;
+                    return unread;
+                default:
+                    var alone = new FakeApi();
+                    alone.AddProduct(Superseding);
+                    alone.AddProduct(StillApplied);
+                    alone.HoldPatch(Superseding, Patch, Shared, state: "2", uninstallable: "0");
+                    return alone;
+            }
+        }
+
+        List<(string ProductCode, string? Sid, MsiInstallContext Context)> recovered =
+            [(StillApplied, null, MsiInstallContext.Machine)];
+        var forcedSets = new Dictionary<string, ProductPatchSet>(StringComparer.OrdinalIgnoreCase)
+        {
+            [Superseding] = forced,
+            [StillApplied] = forced,
+        };
+
+        var without = ConfirmWith(Machine(), recovered);
+        var with = ConfirmButForListings(Machine(), recovered, forcedSets);
+
+        Assert.Equal(without.Keys.OrderBy(k => k), with.Keys.OrderBy(k => k));
+        foreach (var (path, row) in without)
+        {
+            Assert.False(row.WithheldOnlyByRecoveredListing);
+            Assert.Equal(row, with[path] with { WithheldOnlyByRecoveredListing = false });
+            // Marked only where the pass withheld the row.
+            Assert.True(!with[path].WithheldOnlyByRecoveredListing || with[path].RemovableWithheld);
+        }
     }
 
     [Fact]

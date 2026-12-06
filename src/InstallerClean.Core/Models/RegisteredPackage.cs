@@ -115,6 +115,13 @@ namespace InstallerClean.Models;
 /// returned (<see cref="Services.InstallerQueryService"/>). Set with <see cref="WithheldScanWide"/>
 /// and never alone. It says which hold this was, and decides nothing.
 /// </param>
+/// <param name="WithheldOnlyByRecoveredListing">
+/// The judging pass took this superseded row's removable verdict away on an unestablished patch
+/// set, and would have found every program it judged the row against clean had each installation
+/// the scan recovered by name had a patch listing covering what its walk returned
+/// (<see cref="Services.InstallerQueryService"/>). Never set on a scan the scan-wide withholding
+/// held. It says which hold this was, and decides nothing.
+/// </param>
 /// <param name="WithheldScanWide">
 /// A condition on the whole machine took this row's removable verdict away. The scan-wide
 /// withholding sets it on a program entry the scan could not check, a cached patch file it
@@ -183,7 +190,8 @@ public record RegisteredPackage(
     bool OtherHoldNotRuledOut = false,
     bool WithheldOnUnlistedKey = false,
     LackingProgramKeep KeptForLackingProgram = LackingProgramKeep.None,
-    bool WithheldOnlyByPerUserListing = false)
+    bool WithheldOnlyByPerUserListing = false,
+    bool WithheldOnlyByRecoveredListing = false)
 {
     /// <summary>
     /// Windows holds a record naming this file and the file is not there. The one

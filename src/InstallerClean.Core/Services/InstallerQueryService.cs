@@ -1399,6 +1399,17 @@ public sealed class InstallerQueryService : IInstallerQueryService
         // The account and context are the ones the recovery established, because a
         // per-user product answers in its own account and nowhere else.
         var recoveredReads = WalkRestarts.For(ct, WalkPause);
+
+        // THE SAME PATCH SETS, BUT FOR THE RECOVERED INSTALLATIONS' LISTINGS: every verdict
+        // apiPatchSets holds, and every one the loop below folds into it except the one
+        // FoldRecoveredPatchSet folds where an installation's listing alone did not cover its walk.
+        // It decides nothing. The judging pass reads it only to mark a row it held that these
+        // listings alone held (RegisteredPackage.WithheldOnlyByRecoveredListing), which the
+        // report counts. It is copied here because no verdict is folded into apiPatchSets
+        // after this loop: a fold added after this line has to be made into both, or a row it
+        // holds is counted as held by the listings alone.
+        var apiPatchSetsButForRecoveredListings =
+            new Dictionary<string, ProductPatchSet>(apiPatchSets, StringComparer.OrdinalIgnoreCase);
         foreach (var (recoveredCode, recoveredSid, recoveredContext) in missed.Recovered)
         {
             ct.ThrowIfCancellationRequested();
@@ -1413,7 +1424,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
                 SecondCopyNotRuledOut: instanceReading != InstanceReading.Ordinary));
 
             if (FoldRecoveredPatchSet(recoveredCode, recoveredSid, recoveredContext, apiPatchSets,
-                    fallback, recoveredReads, ct, abandonedLog, judgedPairings))
+                    apiPatchSetsButForRecoveredListings, fallback, recoveredReads, ct, abandonedLog, judgedPairings))
                 recoveredPatchSetUnestablished++;
         }
 
@@ -1433,7 +1444,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
         ConfirmRemovableAgainstEveryProduct(claimed, patchClaims, products, missed.Recovered,
             fallback.Reach, fallback.ProductPatchSets, apiPatchSets, ct, unreadPatchFileLog, restarts,
             (patch, product, sid, context) => judgedPairings.Contains(new Pairing(patch, product, sid, context)),
-            patchListsOneAtATime, stopped => stoppedPatchLists = stopped);
+            patchListsOneAtATime, stopped => stoppedPatchLists = stopped, apiPatchSetsButForRecoveredListings);
 
         // After the confirmation pass, so a row an installation it asked holds stays that
         // installation's claim, and a key's listing takes the verdict only from rows still removable.
@@ -1832,6 +1843,11 @@ public sealed class InstallerQueryService : IInstallerQueryService
             && unreadableRows == 0 && unresolvedProducts == 0 && unattributedPatchFiles == 0 && !pathUnestablished;
         if (withheldProducts > 0 || unattributedPatchFiles > 0 || pathUnestablished)
             for (var i = 0; i < packages.Count; i++)
+            {
+                // A row the recovered installations' listings alone held in the judging pass
+                // is one this hold would have held as well.
+                if (packages[i].WithheldOnlyByRecoveredListing)
+                    packages[i] = packages[i] with { WithheldOnlyByRecoveredListing = false };
                 if (packages[i].IsRemovable)
                     packages[i] = packages[i] with
                     {
@@ -1841,6 +1857,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
                         WithheldScanWide = true,
                         WithheldOnlyByPerUserListing = heldOnlyOnListings,
                     };
+            }
 
         return new InstallerQueryResult(packages.AsReadOnly(), withheldProducts, patchClaims.AsReadOnly(),
             census, listed, UnlistedProductKeysOf(unlistedEntries, fallback.PackageRecords),
@@ -2527,7 +2544,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
         WalkRestarts? restarts = null,
         Func<string, string, string?, MsiInstallContext, bool>? judgedByTheProductLoop = null,
         PatchListsOneAtATime? patchListsOneAtATime = null,
-        Action<int>? stoppedPatchLists = null)
+        Action<int>? stoppedPatchLists = null,
+        IReadOnlyDictionary<string, ProductPatchSet>? apiPatchSetsButForRecoveredListings = null)
     {
         // Null from a test that calls this pass directly; the scan hands in its own.
         restarts ??= WalkRestarts.For(ct, WalkPause);
@@ -2996,7 +3014,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
             claimed, patchClaims, holders, products, recovered, reach, registryPatchSets, apiPatchSets,
             DeclaredTargetsFor, (patchCode, productCode, sid, context) =>
                 !StateOf(patchCode, productCode, sid, context).PatchNotHeld,
-            ct);
+            ct, apiPatchSetsButForRecoveredListings);
 
         // THE ROWS THE PER-PAIRING PASS NEVER ASKS ABOUT, ASKED FOR THE MISSING-FILES
         // WARNING'S SAKE. A superseded patch that is not removable, or an obsoleted one, is
@@ -5164,6 +5182,11 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// installation holds no record of it is read again too
     /// (<see cref="PropertyRead.StandsWhereListedAsHeld"/>).
     ///
+    /// EVERY VERDICT IS ALSO FOLDED INTO <paramref name="butForListings"/> BUT ONE: the
+    /// Unestablished folded where <see cref="ListingCoversTheWalk"/> answered no and the rest
+    /// of the test for a walk that is not whole answered yes, so that the listing alone left
+    /// the set unestablished. That dictionary decides nothing.
+    ///
     /// True where it marked the product Unestablished, which
     /// <see cref="EnumerationCensus.RecoveredPatchSetUnestablishedCount"/> counts.
     /// </summary>
@@ -5172,6 +5195,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
         string? userSid,
         MsiInstallContext context,
         Dictionary<string, ProductPatchSet> apiPatchSets,
+        Dictionary<string, ProductPatchSet> butForListings,
         FallbackRead fallback,
         WalkRestarts reads,
         CancellationToken ct,
@@ -5179,10 +5203,11 @@ public sealed class InstallerQueryService : IInstallerQueryService
         HashSet<Pairing> judgedPairings)
     {
         var unestablished = false;
-        void Fold(ProductPatchSet verdict)
+        void Fold(ProductPatchSet verdict, bool listingAlone = false)
         {
             unestablished |= verdict == ProductPatchSet.Unestablished;
             FoldVerdict(apiPatchSets, productCode, verdict);
+            if (!listingAlone) FoldVerdict(butForListings, productCode, verdict);
         }
 
         var walk = WalkPatchList(productCode, userSid, context, WalkRestarts.For(ct, WalkPause), ct, failureLog);
@@ -5193,12 +5218,13 @@ public sealed class InstallerQueryService : IInstallerQueryService
 
         if (walk.Refusal is not null || walk.Incomplete)
         {
-            var answered = ListingCoversTheWalk(fallback, account, context, productCode, listed)
-                && (rows.Count == 0 && !walk.Incomplete
-                    ? ReadOwnProductKey(fallback.ProductEntries, account, productCode)
-                    : NamesEvery(listed, rows.Select(p => p.PatchCode))
-                        && (!walk.Incomplete || listed!.Count > 0));
-            if (!answered) Fold(ProductPatchSet.Unestablished);
+            var listingCovers = ListingCoversTheWalk(fallback, account, context, productCode, listed);
+            var answeredButForListing = rows.Count == 0 && !walk.Incomplete
+                ? ReadOwnProductKey(fallback.ProductEntries, account, productCode)
+                : NamesEvery(listed, rows.Select(p => p.PatchCode))
+                    && (!walk.Incomplete || listed!.Count > 0);
+            var answered = listingCovers && answeredButForListing;
+            if (!answered) Fold(ProductPatchSet.Unestablished, listingAlone: answeredButForListing);
 
             // A refusal leaves no breadcrumb of its own where the scan carries on past it.
             if (walk.Refusal is not null)
@@ -5858,7 +5884,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
         IReadOnlyDictionary<string, ProductPatchSet> apiPatchSets,
         Func<string, DeclaredTargets> declaredTargets,
         Func<string, string, string?, MsiInstallContext, bool> answersHoldingPatch,
-        CancellationToken ct)
+        CancellationToken ct,
+        IReadOnlyDictionary<string, ProductPatchSet>? apiPatchSetsButForRecoveredListings = null)
     {
         // The patch codes naming each PATCH path, which is what decides which products
         // the path has to be clean against. Several codes can name one path, and one
@@ -6033,9 +6060,10 @@ public sealed class InstallerQueryService : IInstallerQueryService
             // IT IS THE SAME MISTAKE THE SPLIT'S OWN NOTE WARNS ABOUT, arriving where that
             // note was not looking: trusting for the purpose of staying quiet what the
             // scan refused to trust for the purpose of acting.
-            var verdict = holders is null || !holders.NamesEveryHolderOf(codesByPath[path])
+            var startingVerdict = holders is null || !holders.NamesEveryHolderOf(codesByPath[path])
                 ? ProductPatchSet.Unestablished
                 : ProductPatchSet.AllNonRemovable;
+            var verdict = startingVerdict;
             foreach (var productCode in products)
                 verdict = Worse(verdict, ProductVerdict(productCode, registryPatchSets, apiPatchSets));
 
@@ -6057,6 +6085,20 @@ public sealed class InstallerQueryService : IInstallerQueryService
             if (!row.IsRemovable) continue;
             var withheld = verdict == ProductPatchSet.Unestablished;
             Downgrade(claimed, path, withheld, scanWide: withheld && holders is null);
+
+            // THE SAME VERDICT TAKEN AGAIN OVER THE SAME PRODUCTS, BUT FOR THE RECOVERED
+            // INSTALLATIONS' LISTINGS (FoldRecoveredPatchSet). Where it is clean, those listings
+            // alone held this row here, and the row says so for the report. It sets that mark
+            // and nothing else: the row's verdict and its hold are the ones written above.
+            if (withheld && apiPatchSetsButForRecoveredListings is not null)
+            {
+                var butForListings = startingVerdict;
+                foreach (var productCode in products)
+                    butForListings = Worse(butForListings,
+                        ProductVerdict(productCode, registryPatchSets, apiPatchSetsButForRecoveredListings));
+                if (butForListings == ProductPatchSet.AllNonRemovable)
+                    claimed[path] = claimed[path] with { WithheldOnlyByRecoveredListing = true };
+            }
         }
     }
 
