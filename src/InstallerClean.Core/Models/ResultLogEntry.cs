@@ -206,18 +206,39 @@ public sealed record ResultLogEntry(
     /// journal, the files the journal kept and the files it let through after the clock went back
     /// (<see cref="ScanInfo.AgeCheckJournal"/> to <see cref="ScanInfo.ReleasedAfterClockStepCount"/>);
     /// then the patch lists whose walk stopped at a row that did not read
-    /// (<see cref="ScanInfo.StoppedPatchListCount"/>). Under <c>operation</c>, last: the sixth
+    /// (<see cref="ScanInfo.StoppedPatchListCount"/>); then the files held because the product keys no
+    /// installation accounts for were not all seen and how each key was not seen
+    /// (<see cref="ScanInfo.FilesHeldForKeysNotAllSeenCount"/> to
+    /// <see cref="ScanInfo.UnlistedKeysNoCachedPackageInstallerFolderCount"/>); the label of the
+    /// signal that held the scan (<see cref="ScanInfo.ScanSignalReason"/>); the files kept because a
+    /// program's sources did not settle, a recorded package named nothing or a package code no
+    /// installation shows, by place and by why they were not released, with their programs, package
+    /// codes and lengths (<see cref="ScanInfo.SourcesDifferAtSourceListKeyCount"/> to
+    /// <see cref="ScanInfo.UndeclaredPackageCodeRecordLessCount"/>); and the superseded files held only
+    /// by a patch listing, with their bytes
+    /// (<see cref="ScanInfo.SupersededHeldOnlyByPerUserListingCount"/> and
+    /// <see cref="ScanInfo.SupersededHeldOnlyByPerUserListingBytes"/>). Under <c>app</c>, last: the
+    /// Windows build number and its update revision (<see cref="AppInfo.WindowsBuild"/> and
+    /// <see cref="AppInfo.WindowsUpdateRevision"/>). Under <c>operation</c>, last: the sixth
     /// cause of a file held back, the full checks and waits of the whole batch, the batch's
     /// settles by what each look found, its put-backs, its files in use and not finished with,
     /// a Move's copies, why the batch ended, and what became of its start-up put-back task with
     /// the Windows error behind a failed one
-    /// (<see cref="OperationInfo.HeldBackLackingProgram"/> to <see cref="OperationInfo.PutBackTaskError"/>).
+    /// (<see cref="OperationInfo.HeldBackLackingProgram"/> to <see cref="OperationInfo.PutBackTaskError"/>),
+    /// then the spare copies a Move left (<see cref="OperationInfo.SpareCopiesLeftCount"/>).
     /// A BATCH THAT ENDED BEFORE ITS LAST FILE, OR WAS CANCELLED, REPORTS FROM 14: its outcome is
     /// <c>endedEarly</c> or <c>cancelled</c>, which no earlier schema sends.
     /// <c>scan.withheldClockSetBackCount</c> NARROWS AT 14: from 14 it leaves out the files the change
     /// journal let through after the clock went back, which
     /// <see cref="ScanInfo.ReleasedAfterClockStepCount"/> counts, so the two together are what the
-    /// first counted before.
+    /// first counted before. THESE KEYS COUNT SOMETHING OTHER THAN THEY DID AT 13, so a schema 13 report
+    /// and a schema 14 one are not one series for them: <c>scan.declaredInstalledSourcesRegistryDiffersCount</c>,
+    /// the five <c>scan.declaredInstalledSourcesForm*Count</c>,
+    /// <c>scan.declaredInstalledSourcePackageNotRuledOutCount</c>, <c>scan.declaredInstalledSourcesGivenUpCount</c>,
+    /// <c>scan.declaredInstalledUndeclaredPackageCodeIsItCount</c>,
+    /// <c>scan.secondCopyKeepOrdinaryPackageCodeNotRuledOutCount</c>, <c>scan.secondCopyKeepAnotherAccountCount</c>,
+    /// <c>scan.supersededScanWideWithheldCount</c>, <c>machine.unreadablePatchStateCount</c> and the
+    /// <c>IOFailure</c> and <c>DestinationCollision</c> error buckets.
     ///
     /// A receiver that does not recognise a version stores the report under a
     /// lenient v&lt;n&gt;-unknown/ prefix rather than rejecting it, so a bump
