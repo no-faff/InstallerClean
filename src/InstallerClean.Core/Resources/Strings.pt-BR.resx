@@ -1810,7 +1810,8 @@ Execute o InstallerClean novamente como administrador.</value></data>
        in the Installer folder, separated by a comma and a space. Printed by the
        command line's /putback run
        for every file an earlier Move or Delete had left in InstallerClean's temporary folder that is
-       still there once it is done, whatever kept it there. Every later scan tries
+       still there once it is done, whatever kept it there, but for a file taken to be
+       one a Move or Delete running now has set aside. Every later scan tries
        again. Singular for one file, plural for more. -->
   <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>InstallerClean couldn't put this installer file back into {InstallerFolder}: {0}. Before it moves or deletes a file, InstallerClean sets it aside in its temporary folder there for one last check; an earlier Move or Delete left this one there, and Windows Installer may still need it. You can move it back into {InstallerFolder} yourself; if Windows says a file with the same name is already there, choose Skip this file. InstallerClean also tries again each time it scans.</value></data>
   <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>InstallerClean couldn't put these installer files back into {InstallerFolder}: {0}. Before it moves or deletes a file, InstallerClean sets it aside in its temporary folder there for one last check; an earlier Move or Delete left them there, and Windows Installer may still need them. You can move them back into {InstallerFolder} yourself; if Windows says files with the same names are already there, choose Skip these files. InstallerClean also tries again each time it scans.</value></data>

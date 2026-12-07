@@ -1796,7 +1796,8 @@ InstallerClean уже был запущен от имени администра
        in the Installer folder, separated by a comma and a space. Printed by the
        command line's /putback run
        for every file an earlier Move or Delete had left in InstallerClean's temporary folder that is
-       still there once it is done, whatever kept it there. Every later scan tries
+       still there once it is done, whatever kept it there, but for a file taken to be
+       one a Move or Delete running now has set aside. Every later scan tries
        again. Singular for one file, plural for more. -->
   <!-- Printed by the command line's /putback run, and by the scan of /s, /d and /m, when the put-back
        could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it

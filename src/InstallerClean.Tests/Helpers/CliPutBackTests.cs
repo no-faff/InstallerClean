@@ -280,7 +280,9 @@ public class CliPutBackTests
                 .BatchRunning(BatchRunningOne));
 
         Assert.Equal(OneLeft(Hand(BatchA, "b.msp")), output);
-        Assert.Equal(string.Format(Strings.Cli_EventLogPutBackLeftInHand, "b.msp"), Assert.Single(LeftNotices()));
+        Assert.Equal(
+            MachineContract.English(() => string.Format(Strings.Cli_EventLogPutBackLeftInHand, "b.msp")),
+            Assert.Single(LeftNotices()));
         Assert.Equal(CliExitCode.Error, code);
     }
 
