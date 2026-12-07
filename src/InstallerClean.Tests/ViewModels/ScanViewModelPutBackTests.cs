@@ -343,17 +343,157 @@ public class ScanViewModelPutBackTests
     /// the line is in the message and nowhere else.</summary>
     private async Task<ScanViewModel> AFailedScanNamingCAsync()
     {
-        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
-            .Returns(call =>
-            {
-                call.Arg<IProgress<ScanProgressUpdate>?>()!.Report(ScanProgressUpdate.ForPutBack(LeftC()));
-                return Task.FromException<ScanResult>(Stopped());
-            });
+        FailedScanReports(LeftC());
         var vm = NewViewModel();
         await RescanAsync(vm);
         Assert.Contains(LeftCLine(), vm.LastScanError, StringComparison.Ordinal);
         Assert.Equal(string.Empty, vm.PutBackText);
         return vm;
+    }
+
+    /// <summary>The next scan reports <paramref name="recovery"/> and then fails.</summary>
+    private void FailedScanReports(InHandRecoveryResult recovery) =>
+        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                call.Arg<IProgress<ScanProgressUpdate>?>()!.Report(ScanProgressUpdate.ForPutBack(recovery));
+                return Task.FromException<ScanResult>(Stopped());
+            });
+
+    private static InHandRecoveryResult LeftCAndD() =>
+        new([], LeftNameTaken: 2, LeftForALaterScan: [Hand(BatchOne, "c.msi"), Hand(BatchOne, "d.msi")]);
+
+    private static string LeftLines(params string[] names) => string.Format(
+        names.Length == 1 ? Strings.Summary_LeftInHand_Singular : Strings.Summary_LeftInHand_Plural,
+        Shown(names.Select(name => Hand(BatchOne, name)).ToArray()));
+
+    private static string AndCouldNotFinish(string lines) =>
+        lines + Environment.NewLine + Environment.NewLine + Strings.Summary_PutBackStoppedPartWay;
+
+    /// <summary>
+    /// A window whose Re-scan reported <paramref name="reported"/> and failed, with
+    /// <paramref name="underIt"/> at the end of its message.
+    /// </summary>
+    private async Task<(ScanViewModel Vm, string WithoutTheLines)> AFailedRescanAsync(
+        InHandRecoveryResult reported, string underIt)
+    {
+        FailedScanReports(reported);
+        var vm = NewViewModel();
+        await RescanAsync(vm);
+        var ending = Environment.NewLine + Environment.NewLine + underIt;
+        Assert.EndsWith(ending, vm.LastScanError, StringComparison.Ordinal);
+        return (vm, vm.LastScanError.Substring(0, vm.LastScanError.Length - ending.Length));
+    }
+
+    [Fact]
+    public async Task A_cancel_that_put_back_one_of_the_files_a_failures_message_names_takes_the_lines_off_the_message()
+    {
+        var (vm, withoutTheLines) = await AFailedRescanAsync(LeftCAndD(), LeftLines("c.msi", "d.msi"));
+        var raised = new List<string?>();
+        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        CancelledScanReports(new InHandRecoveryResult([Hand(BatchOne, "c.msi")]) { Unreached = [Hand(BatchOne, "d.msi")] });
+        await RescanAsync(vm);
+
+        Assert.Equal(withoutTheLines, vm.LastScanError);
+        // The window re-reads the message it draws when this is raised.
+        Assert.Contains(nameof(ScanViewModel.HasScanError), raised);
+        Assert.Equal(LeftLines("d.msi"), vm.PutBackText);
+        Assert.Equal(LeftLines("d.msi"), vm.CancelledScanLines);
+    }
+
+    [Fact]
+    public async Task A_cancel_that_put_back_every_file_a_failures_message_names_leaves_none_named()
+    {
+        var (vm, withoutTheLines) = await AFailedRescanAsync(LeftCAndD(), LeftLines("c.msi", "d.msi"));
+
+        CancelledScanReports(new InHandRecoveryResult([Hand(BatchOne, "c.msi"), Hand(BatchOne, "d.msi")]) { Unreached = [] });
+        await RescanAsync(vm);
+
+        Assert.Equal(withoutTheLines, vm.LastScanError);
+        Assert.Equal(string.Empty, vm.PutBackText);
+        Assert.Empty(vm.CancelledScanLines);
+    }
+
+    [Fact]
+    public async Task A_cancel_after_which_the_put_back_could_finish_takes_that_line_off_a_failures_message()
+    {
+        var (vm, withoutTheLines) = await AFailedRescanAsync(
+            LeftC() with { StoppedPartWay = true }, AndCouldNotFinish(LeftCLine()));
+
+        CancelledScanReports(LeftC() with { Unreached = [] });
+        await RescanAsync(vm);
+
+        Assert.Equal(withoutTheLines, vm.LastScanError);
+        Assert.Equal(LeftCLine(), vm.PutBackText);
+        Assert.Equal(LeftCLine(), vm.CancelledScanLines);
+    }
+
+    [Fact]
+    public async Task A_cancel_that_found_the_named_file_gone_and_could_not_finish_says_only_that()
+    {
+        var (vm, withoutTheLines) = await AFailedRescanAsync(
+            LeftC() with { StoppedPartWay = true }, AndCouldNotFinish(LeftCLine()));
+
+        CancelledScanReports(new InHandRecoveryResult([]) { StoppedPartWay = true, Unreached = [] });
+        await RescanAsync(vm);
+
+        Assert.Equal(withoutTheLines, vm.LastScanError);
+        Assert.Equal(Strings.Summary_PutBackStoppedPartWay, vm.PutBackText);
+        Assert.Equal(Strings.Summary_PutBackStoppedPartWay, vm.CancelledScanLines);
+    }
+
+    [Fact]
+    public async Task A_cancel_that_found_another_file_names_every_file_once_below_a_failures_message()
+    {
+        var (vm, withoutTheLines) = await AFailedRescanAsync(LeftC(), LeftCLine());
+
+        CancelledScanReports(LeftCAndD() with { Unreached = [] });
+        await RescanAsync(vm);
+
+        Assert.Equal(withoutTheLines, vm.LastScanError);
+        Assert.Equal(LeftLines("c.msi", "d.msi"), vm.PutBackText);
+        Assert.Equal(LeftLines("c.msi", "d.msi"), vm.CancelledScanLines);
+    }
+
+    [Fact]
+    public async Task A_failed_start_up_scans_message_loses_the_name_of_a_file_a_cancelled_Re_scan_put_back()
+    {
+        FailedScanReports(LeftC());
+        var vm = NewViewModel();
+        var scan = Task.CompletedTask;
+        await _dispatcher.RunAsync(() => scan = vm.ScanWithProgressAsync(null));
+        await scan;
+        Assert.Contains("c.msi", vm.LastScanError, StringComparison.Ordinal);
+
+        CancelledScanReports(new InHandRecoveryResult([Hand(BatchOne, "c.msi")]) { Unreached = [] });
+        await RescanAsync(vm);
+
+        Assert.DoesNotContain("c.msi", vm.LastScanError, StringComparison.Ordinal);
+        Assert.NotEmpty(vm.LastScanError);
+        Assert.False(vm.HasPutBack);
+    }
+
+    [Fact]
+    public async Task The_message_of_a_failed_scan_after_a_Move_or_Delete_loses_the_name_of_a_file_put_back_since()
+    {
+        ScanPutsBack([], Result);
+        var vm = NewViewModel();
+        await RescanAsync(vm);
+        FailedScanReports(LeftCAndD());
+        var refresh = Task.CompletedTask;
+        await _dispatcher.RunAsync(() => refresh = vm.RefreshAsync());
+        await refresh;
+        var ending = Environment.NewLine + Environment.NewLine + LeftLines("c.msi", "d.msi");
+        Assert.EndsWith(ending, vm.UnfinishedRefreshMessage, StringComparison.Ordinal);
+        var withoutTheLines = vm.UnfinishedRefreshMessage.Substring(0, vm.UnfinishedRefreshMessage.Length - ending.Length);
+
+        CancelledScanReports(new InHandRecoveryResult([Hand(BatchOne, "c.msi")]) { Unreached = [Hand(BatchOne, "d.msi")] });
+        await RescanAsync(vm);
+
+        Assert.Equal(withoutTheLines, vm.UnfinishedRefreshMessage);
+        Assert.Equal(LeftLines("d.msi"), vm.PutBackText);
+        Assert.Equal(LeftLines("d.msi"), vm.CancelledScanLines);
     }
 
     [Fact]

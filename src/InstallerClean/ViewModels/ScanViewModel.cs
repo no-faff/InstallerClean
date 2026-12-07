@@ -355,12 +355,28 @@ public partial class ScanViewModel : ObservableObject
     /// <summary>
     /// <paramref name="message"/>, the message of a scan that failed, with the lines for what
     /// is known to be left added under it, where the scan's put-back looked and there are any.
+    /// What it added is kept (<see cref="_underTheMessage"/>).
     /// </summary>
     private string WithTheFilesLeft(string message)
     {
         var lines = PutBackLooked ? KnownLines : string.Empty;
-        return lines.Length > 0 ? message + Environment.NewLine + Environment.NewLine + lines : message;
+        if (lines.Length == 0) return message;
+        _underTheMessage = new LinesUnderAMessage(message, lines);
+        return _underTheMessage.Value.Together;
     }
+
+    /// <summary>A failed scan's message and the lines added under it.</summary>
+    private readonly record struct LinesUnderAMessage(string Message, string Lines)
+    {
+        public string Together => Message + Environment.NewLine + Environment.NewLine + Lines;
+    }
+
+    /// <summary>
+    /// The last message <see cref="WithTheFilesLeft(string)"/> added lines to. It speaks of
+    /// what is on screen only while <see cref="LastScanError"/> or
+    /// <see cref="UnfinishedRefreshMessage"/> is <see cref="LinesUnderAMessage.Together"/>.
+    /// </summary>
+    private LinesUnderAMessage? _underTheMessage;
 
     /// <summary>
     /// Sets <see cref="PutBackText"/> for a scan that failed: empty where its put-back
@@ -376,8 +392,10 @@ public partial class ScanViewModel : ObservableObject
     ///
     /// With a result on screen, a cancelled Re-scan's, the lines are read out under "Scan
     /// cancelled." only where they changed. With none, they are read out as they stand,
-    /// unless the failure message still on screen holds the same lines, which are then not
-    /// drawn a second time.
+    /// unless a failure message still on screen holds the same lines under it
+    /// (<see cref="_underTheMessage"/>), which are then not drawn a second time. Where that
+    /// message holds other lines than these, its lines come off it and these are drawn in
+    /// <see cref="PutBackText"/>: what the message named may be back in its place by now.
     /// </summary>
     private void SayWhatTheCancelledScanLeft()
     {
@@ -389,9 +407,19 @@ public partial class ScanViewModel : ObservableObject
             return;
         }
 
-        var drawnAlready = lines.Length > 0
-            && (LastScanError.IndexOfOrdinal(lines, StringComparison.Ordinal) >= 0
-                || UnfinishedRefreshMessage.IndexOfOrdinal(lines, StringComparison.Ordinal) >= 0);
+        var drawnAlready = false;
+        if (_underTheMessage is { } under)
+        {
+            var onTheFailure = LastScanError == under.Together;
+            var onTheUnfinishedRefresh = UnfinishedRefreshMessage == under.Together;
+            drawnAlready = (onTheFailure || onTheUnfinishedRefresh) && lines == under.Lines;
+            if (!drawnAlready)
+            {
+                if (onTheFailure) LastScanError = under.Message;
+                if (onTheUnfinishedRefresh) UnfinishedRefreshMessage = under.Message;
+            }
+        }
+
         PutBackText = drawnAlready ? string.Empty : lines;
         _cancelLines = PutBackText;
     }
@@ -621,9 +649,11 @@ public partial class ScanViewModel : ObservableObject
     /// <summary>
     /// Tailored, safe-to-show message for the most recent scan that FAILED. Empty
     /// until the first failure and cleared by a scan that completes. A Re-scan the
-    /// user cancels leaves it where it was, along with the result on screen,
-    /// and the scan after a Move or Delete clears it as it starts, carrying a
-    /// message of its own (<see cref="UnfinishedRefreshMessage"/>). Both the
+    /// user cancels leaves it where it was, but for the put-back's lines under it, which
+    /// come off it where the cancel changes what is known
+    /// (<see cref="SayWhatTheCancelledScanLeft"/>), and the scan after a Move or
+    /// Delete clears it as it starts, carrying a message of its own
+    /// (<see cref="UnfinishedRefreshMessage"/>). Both the
     /// user-driven Scan command and the startup scan set it
     /// through the one error ladder (<see cref="DescribeScanFailure"/>); the main
     /// window shows it in place of the not-yet-scanned copy, with Re-scan focused,
@@ -666,7 +696,8 @@ public partial class ScanViewModel : ObservableObject
     /// because the window is closing. Empty otherwise. That scan clears it as it
     /// starts and sets it if it ends without a result, a Re-scan that completes or
     /// fails clears it, and a Re-scan the user cancels leaves it where it was, with
-    /// the rest of the window.
+    /// the rest of the window, but for the put-back's lines under it, which come off it
+    /// where the cancel changes what is known (<see cref="SayWhatTheCancelledScanLeft"/>).
     ///
     /// It is its own message rather than the failure's, which is what
     /// <see cref="LastScanError"/> carries after the other two scans. The account a
@@ -835,7 +866,7 @@ public partial class ScanViewModel : ObservableObject
     {
         // The two messages stay until this scan has an outcome of its own. A
         // cancel leaves the window as it was before the click, whichever state
-        // that was, but for the lines naming what the cancelled scan left
+        // that was, but for the lines naming what is known to be left
         // (SayWhatTheCancelledScanLeft).
         LastScanWasCancelled = false;
         _cancelLines = string.Empty;
