@@ -1364,17 +1364,17 @@ function Wait-StagingProcesses([int]$seconds, [datetime]$since, [switch]$SetupTe
   $from = $since.AddSeconds(-1)
   $clock = [System.Diagnostics.Stopwatch]::StartNew()
   while ($true) {
-    $running = @(Get-Process -ErrorAction SilentlyContinue | Where-Object {
+    $running = @(Get-Process -ErrorAction SilentlyContinue | ForEach-Object {
       $path = $_.Path
-      if (-not $path) { return $false }
+      if (-not $path) { return }
       $isTmp = if ($temps.Count) { Get-IsTmpFolder $path }
-      ($path.StartsWith($prefix, 'OrdinalIgnoreCase') -or ($isTmp -and $temps.Contains((Split-Path $isTmp)))) -and
-        $(try { $_.StartTime -ge $from } catch { $true }) })
+      if (($path.StartsWith($prefix, 'OrdinalIgnoreCase') -or ($isTmp -and $temps.Contains((Split-Path $isTmp)))) -and
+        $(try { $_.StartTime -ge $from } catch { $true })) { "$($_.Id) $path" } })
     if (-not $running) { return , @() }
     if ($clock.Elapsed.TotalSeconds -ge $seconds) { break }
     Start-Sleep -Milliseconds 500
   }
-  , @($running | ForEach-Object { "$($_.Id) $($_.Path)" })
+  , $running
 }
 
 # The Application-log entries from InstallerClean's source (EventLogWriter.SourceName)
@@ -1589,7 +1589,8 @@ function Invoke-Replace($build, [string]$label, [string]$pass, $plants, [switch]
   }
   if ($command) {
     # The replace the run started waits for the copy it stood for, which is ended now.
-    $replaces = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$staging", 'OrdinalIgnoreCase') })
+    # A process's path is read once for each: a process ending between two reads answers the second with null.
+    $replaces = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $path = $_.Path; $path -and $path.StartsWith("$staging", 'OrdinalIgnoreCase') })
     Write-Host "  ${label}: $($replaces.Count) replace process(es) running from the staging folder as the run ended: $(($replaces | ForEach-Object Id) -join ', ')"
     Stop-Process -Id $standIn.Id -Force -ErrorAction SilentlyContinue
     $standIn.WaitForExit()
@@ -1628,7 +1629,7 @@ function Invoke-Replace($build, [string]$label, [string]$pass, $plants, [switch]
   foreach ($run in @($runs | Where-Object StartedCopy)) { $run.Ended = $copiesEnded }
   if (Test-Path -LiteralPath "$target.aside") { Remove-Item -LiteralPath "$target.aside" -Force -ErrorAction SilentlyContinue }
 
-  $left = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and ($_.Path -eq $target -or $_.Path.StartsWith("$staging\", 'OrdinalIgnoreCase')) })
+  $left = @(Get-Process -ErrorAction SilentlyContinue | ForEach-Object { $path = $_.Path; if ($path -and ($path -eq $target -or $path.StartsWith("$staging\", 'OrdinalIgnoreCase'))) { [pscustomobject]@{ Id = $_.Id; Path = $path } } })
   foreach ($process in $left) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
   Test-ReplaceEnd ([pscustomobject]@{
     Label = $label; Mode = $build.Replace; BuildExe = $build.Exe; Target = $target; TargetFolder = $targetFolder; StagingAccess = $stagingAccess
