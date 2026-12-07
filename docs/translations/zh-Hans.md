@@ -109,6 +109,11 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Moving unneeded files... | 正在移动不需要的文件… |
 | Deleting unneeded files... | 正在删除不需要的文件… |
 | Waiting for Windows Installer to finish... | 正在等待 Windows Installer 完成… |
+| Waiting for Windows Installer to stop... | Waiting for Windows Installer to stop... |
+| Windows Installer is still running on this PC. It usually stops by itself within a few minutes, and InstallerClean then carries on. | Windows Installer is still running on this PC. It usually stops by itself within a few minutes, and InstallerClean then carries on. |
+| If a program's setup window is open, finish it or close it. | If a program's setup window is open, finish it or close it. |
+| Or cancel, and try again later. | Or cancel, and try again later. |
+| Waiting so far: {0} | Waiting so far: {0} |
 | Waiting for an installation that has not finished. If nothing is being installed, cancel and restart Windows. | 正在等待一次尚未完成的安装。如果并没有在安装任何内容，请取消并重启 Windows。 |
 | Checking the remaining files again... | 正在再次检查剩余的文件… |
 | Move cancelled. {0} of {1} {2} processed. | 移动已取消。{1} 个{2}中已处理 {0} 个。 |
@@ -561,6 +566,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Error: Windows Installer is still running, as it does for a few minutes after a program has been installed, updated or removed, and for as long as an installer's window is left open. /m and /d are blocked until it has stopped. Try again in a few minutes. | 错误：Windows Installer 仍在运行。在程序安装、更新或卸载后的几分钟内，以及只要还有安装程序的窗口开着，它都会如此。在它停止之前，/m 和 /d 会被阻止。请几分钟后再试。 |
 | Error: Windows Installer has something unfinished, so /m and /d are blocked and InstallerClean won't touch {InstallerFolder}. Try again once it has cleared. | 错误：Windows Installer 有未完成的操作，因此 /m 和 /d 会被阻止，InstallerClean 不会去碰 {InstallerFolder}。等它解决后再试。 |
 | Waiting for Windows Installer to finish. InstallerClean carries on by itself when it has. | 正在等待 Windows Installer 完成。完成后 InstallerClean 会自行继续。 |
+| Waiting for Windows Installer to stop. It usually stops by itself within a few minutes, and InstallerClean then carries on. If a program's setup window is open, finish it or close it. Or press Ctrl+C to cancel, and try again later. | Waiting for Windows Installer to stop. It usually stops by itself within a few minutes, and InstallerClean then carries on. If a program's setup window is open, finish it or close it. Or press Ctrl+C to cancel, and try again later. |
+| Waiting for an installation that has not finished. If nothing is being installed, press Ctrl+C and restart Windows. | Waiting for an installation that has not finished. If nothing is being installed, press Ctrl+C and restart Windows. |
 | Checking the remaining files again. | 正在再次检查剩余的文件。 |
 | Error: Windows Installer stayed busy for 30 minutes, so InstallerClean stopped. Files it had already moved or deleted stay that way. The rest were not touched. Run the command again later to carry on. | 错误：Windows Installer 持续忙碌了 30 分钟，因此 InstallerClean 已停止。它已经移动或删除的文件仍保持已移动或已删除的状态。其余文件未被触动。请稍后再次运行该命令以继续。 |
 | Error: Windows Installer's records kept changing while InstallerClean checked the files, which happens while programs are being installed or updated, so it stopped. Files it had already moved or deleted stay that way. The rest were not touched. Try again once the installations have finished. | 错误：在 InstallerClean 检查文件期间，Windows Installer 的记录一直在变化，在安装或更新程序时就会出现这种情况，因此它已停止。它已经移动或删除的文件仍保持已移动或已删除的状态。其余文件未被触动。请在安装结束后再试。 |

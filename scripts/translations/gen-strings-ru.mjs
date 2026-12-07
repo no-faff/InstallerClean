@@ -566,6 +566,11 @@ const MAP = {
   'Completion.FollowUpNote': `This is a follow-up to this PC's first report. That first run had to leave some files alone because Windows Installer might have been busy or had work waiting for a restart. This report shows how today's run went, so I can see whether those files could be cleaned up this time.`,
   'Completion.ReportPanel.FollowUp': `How many files your first run left alone, and why (only in a rare follow-up report)`,
   'Summary.PutBackStoppedPartWay': `InstallerClean couldn't finish putting back installer files that an earlier Move or Delete set aside in its temporary folder in {InstallerFolder}. It tries again each time it scans.`,
+  'Status.WaitingForInstallerService': `Waiting for Windows Installer to stop...`,
+  'Status.InstallerService.StillRunning': `Windows Installer is still running on this PC. It usually stops by itself within a few minutes, and InstallerClean then carries on.`,
+  'Status.InstallerService.SetupWindow': `If a program's setup window is open, finish it or close it.`,
+  'Status.InstallerService.OrCancel': `Or cancel, and try again later.`,
+  'Status.WaitingSoFar': `Waiting so far: {0}`,
 };
 
 // Russian CLDR-category overrides beyond the neutral one/other split. They do NOT
@@ -767,6 +772,8 @@ const CLI = {
   'Cli.SpareCopy.Singular': `You can delete the spare copy of an installer file that InstallerClean left in your backup folder: {0}. The file itself was not moved and is still in {InstallerFolder}. Windows would not let InstallerClean delete the copy.`,
   'Cli.SpareCopy.Plural': `You can delete the spare copies of installer files that InstallerClean left in your backup folder: {0}. The files themselves were not moved and are still in {InstallerFolder}. Windows would not let InstallerClean delete the copies.`,
   'Cli.FollowUpReportPrompt': `Send an anonymous follow-up to this PC's first report? That first run had to leave some files alone because Windows Installer might have been busy or had work waiting for a restart. This report shows how today's run went. It is saved at {0}. Type ? to see what it holds. [{1}/{2}/?]`,
+  'Cli.WaitingForInstallerService': `Waiting for Windows Installer to stop. It usually stops by itself within a few minutes, and InstallerClean then carries on. If a program's setup window is open, finish it or close it. Or press Ctrl+C to cancel, and try again later.`,
+  'Cli.WaitingForUnfinishedInstall': `Waiting for an installation that has not finished. If nothing is being installed, press Ctrl+C and restart Windows.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

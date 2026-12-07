@@ -380,7 +380,7 @@ public class CliBatchEndedTests
         var run = await Run("/d", CliRunFixtures.BatchCheckStandingOverEverything(), delete,
             Substitute.For<IMoveFilesService>());
 
-        Assert.Contains(Strings.Cli_WaitingForInstaller, run.Stdout);
+        Assert.Contains(Strings.Cli_WaitingForInstallerService, run.Stdout);
         Assert.DoesNotContain(Strings.Cli_CheckingAgain, run.Stdout);
     }
 
@@ -404,8 +404,49 @@ public class CliBatchEndedTests
         var run = await Run("/d", CliRunFixtures.BatchCheckStandingOverEverything(), delete,
             Substitute.For<IMoveFilesService>());
 
-        Assert.Equal(2, run.Stdout.Split([Strings.Cli_WaitingForInstaller], StringSplitOptions.None).Length - 1);
+        Assert.Equal(2, run.Stdout.Split([Strings.Cli_WaitingForInstallerService], StringSplitOptions.None).Length - 1);
         Assert.Equal(1, run.Stdout.Split([Strings.Cli_CheckingAgain], StringSplitOptions.None).Length - 1);
+    }
+
+    [Theory]
+    [InlineData(PendingRebootReason.InstallerServiceRunning, nameof(Strings.Cli_WaitingForInstallerService))]
+    [InlineData(PendingRebootReason.InstallerInProgress, nameof(Strings.Cli_WaitingForUnfinishedInstall))]
+    [InlineData(PendingRebootReason.InstallerInProgressMarker, nameof(Strings.Cli_WaitingForUnfinishedInstall))]
+    [InlineData(PendingRebootReason.MsiExecuteMutexHeld, nameof(Strings.Cli_WaitingForInstaller))]
+    public async Task A_wait_prints_the_line_for_what_it_waits_on(PendingRebootReason reason, string key)
+    {
+        var run = await RunADeleteWaitingOn(reason);
+
+        Assert.Contains((string)typeof(Strings).GetProperty(key)!.GetValue(null)!, run.Stdout);
+    }
+
+    [Fact]
+    public async Task A_wait_whose_reason_changes_prints_each_line_once_in_order()
+    {
+        var run = await RunADeleteWaitingOn(
+            PendingRebootReason.MsiExecuteMutexHeld, PendingRebootReason.MsiExecuteMutexHeld,
+            PendingRebootReason.InstallerServiceRunning, PendingRebootReason.InstallerServiceRunning);
+
+        var first = run.Stdout.IndexOf(Strings.Cli_WaitingForInstaller, StringComparison.Ordinal);
+        var second = run.Stdout.IndexOf(Strings.Cli_WaitingForInstallerService, StringComparison.Ordinal);
+        Assert.True(first >= 0 && second > first, run.Stdout);
+        Assert.Equal(first, run.Stdout.LastIndexOf(Strings.Cli_WaitingForInstaller, StringComparison.Ordinal));
+        Assert.Equal(second, run.Stdout.LastIndexOf(Strings.Cli_WaitingForInstallerService, StringComparison.Ordinal));
+    }
+
+    private static Task<Outcome> RunADeleteWaitingOn(params PendingRebootReason[] reasons)
+    {
+        var delete = Substitute.For<IDeleteFilesService>();
+        delete.DeleteFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(ci =>
+            {
+                foreach (var reason in reasons)
+                    ci.Arg<IProgress<OperationProgress>>().Report(new OperationProgress(2, 5, string.Empty,
+                        new BatchCheckProgress(BatchCheckStage.Waiting, PendingRebootResult.Block(reason))));
+                return new DeleteResult(2, NoErrors);
+            });
+        return Run("/d", CliRunFixtures.BatchCheckStandingOverEverything(), delete,
+            Substitute.For<IMoveFilesService>());
     }
 
     [Fact]
@@ -453,7 +494,7 @@ public class CliBatchEndedTests
     {
         var run = await RunWithFirstCheckReporting(BatchCheckStage.Waiting);
 
-        Assert.Contains(Strings.Cli_WaitingForInstaller, run.Stdout);
+        Assert.Contains(Strings.Cli_WaitingForInstallerService, run.Stdout);
     }
 
     [Fact]
@@ -462,7 +503,7 @@ public class CliBatchEndedTests
         var run = await RunWithFirstCheckReporting(BatchCheckStage.Checking);
 
         Assert.DoesNotContain(Strings.Cli_CheckingAgain, run.Stdout);
-        Assert.DoesNotContain(Strings.Cli_WaitingForInstaller, run.Stdout);
+        Assert.DoesNotContain(Strings.Cli_WaitingForInstallerService, run.Stdout);
     }
 
     // ---- fixtures ----

@@ -103,6 +103,7 @@ public class ScrollRegionFocusTests
     [Theory]
     [InlineData("ScanWaitingRegion", "Scan.CanStopWaiting")]
     [InlineData("OperationWaitingRegion", "Cleanup.CanStopWaiting")]
+    [InlineData("OperationServiceWaitRegion", "Cleanup.ServiceWaitShown")]
     public void A_waiting_region_is_there_only_while_a_wait_is(string region, string waiting)
     {
         var window = ThemeXaml.Load("ThemeXaml.MainWindow.xaml");

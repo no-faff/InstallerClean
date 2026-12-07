@@ -817,6 +817,9 @@ public partial class MainWindow : Window
         if (e.PropertyName == nameof(CleanupViewModel.CanStopWaiting) && !_vm.Cleanup.CanStopWaiting)
             HandFocusToCancel(OperationWaitingRegion, OperationCancelButton);
 
+        if (e.PropertyName == nameof(CleanupViewModel.ServiceWaitShown) && !_vm.Cleanup.ServiceWaitShown)
+            HandFocusToCancel(OperationServiceWaitRegion, OperationCancelButton);
+
         if (e.PropertyName == nameof(CleanupViewModel.IsMoveOrDeleteRunning)
             && !_vm.Cleanup.IsMoveOrDeleteRunning && _vm.Cleanup.CloseRequested)
         {

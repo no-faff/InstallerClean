@@ -191,4 +191,13 @@ public static class PendingRebootReasons
         or PendingRebootReason.InstallerInProgress
         or PendingRebootReason.InstallerInProgressMarker
         or PendingRebootReason.InstallerServiceRunning;
+
+    /// <summary>
+    /// Whether <paramref name="reason"/> is one an interrupted installation leaves behind:
+    /// the InProgress key or Windows Installer's in-progress file, with nothing holding the
+    /// mutex. An installation under way ends by itself. One waiting for a restart does not,
+    /// so the line shown while waiting on these says that a restart may be what is needed.
+    /// </summary>
+    public static bool MayBeAnInterruptedInstallation(this PendingRebootReason reason) => reason is
+        PendingRebootReason.InstallerInProgress or PendingRebootReason.InstallerInProgressMarker;
 }

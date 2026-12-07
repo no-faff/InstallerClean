@@ -892,6 +892,30 @@
                                    AutomationProperties.Name="{Binding Scan.ScanProgressName}"
                                    AutomationProperties.LiveSetting="Polite"/>
                     </StackPanel>
+                    <!-- What the wait for the Windows Installer service adds, in the row the
+                         other wait takes, and never with it. The heading's spoken name carries
+                         the three lines, so none of them is a live region, and the time
+                         waited, which changes every second, is read out by nothing. -->
+                    <ScrollViewer x:Name="OperationServiceWaitRegion" Grid.Row="1" Style="{StaticResource BodyScrollRegion}"
+                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                  Visibility="{Binding Cleanup.ServiceWaitShown, Converter={StaticResource BoolToVis}}"
+                                  FocusVisualStyle="{StaticResource WaitingRegionFocusVisual}"
+                                  AutomationProperties.Name="{Binding Cleanup.OperationProgress}">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Translate Status.InstallerService.StillRunning}"
+                                       Foreground="{StaticResource Text.Body}" FontSize="{DynamicResource Type.Body}"
+                                       TextWrapping="Wrap" TextAlignment="Center" Margin="0,4,0,0"/>
+                            <TextBlock Text="{loc:Translate Status.InstallerService.SetupWindow}"
+                                       Foreground="{StaticResource Text.Body}" FontSize="{DynamicResource Type.Body}"
+                                       TextWrapping="Wrap" TextAlignment="Center" Margin="{StaticResource GapTop.Sm}"/>
+                            <TextBlock Text="{loc:Translate Status.InstallerService.OrCancel}"
+                                       Foreground="{StaticResource Text.Body}" FontSize="{DynamicResource Type.Body}"
+                                       TextWrapping="Wrap" TextAlignment="Center" Margin="{StaticResource GapTop.Sm}"/>
+                            <TextBlock Text="{Binding Cleanup.ServiceWaitSoFar}"
+                                       Foreground="{StaticResource Text.Muted}" FontSize="{DynamicResource Type.Caption}"
+                                       TextWrapping="Wrap" TextAlignment="Center" Margin="{StaticResource GapTop.Sm}"/>
+                        </StackPanel>
+                    </ScrollViewer>
                     <!-- What a wait adds to the card, shown only while the line above names a
                          wait, and the only part of the card that scrolls. Where the card is
                          taller than the window, as a wait naming a long share at a large text
@@ -1014,8 +1038,9 @@
                                Margin="0,0,0,4"
                                AutomationProperties.Name="{Binding Cleanup.OperationProgressName}"
                                AutomationProperties.LiveSetting="Polite"/>
-                    <!-- What a wait adds to the card, shown only while the heading names a
-                         wait, and the only part of the card that scrolls. Where the card is
+                    <!-- What a wait on a drive or share adds to the card, shown only while the
+                         heading names one. This region, or the one above in its row, is the
+                         only part of the card that scrolls. Where the card is
                          taller than the window, as a wait naming a long share at a large text
                          size makes it, this region scrolls while the heading, the bar, the
                          count and Cancel stay in view. The heading and the count's spoken twin

@@ -376,6 +376,8 @@ public static class Strings
     public static string Cli_UpdateRunningNewer => Get("Cli.UpdateRunningNewer");
     public static string Cli_WaitingForAPutBack => Get("Cli.WaitingForAPutBack");
     public static string Cli_WaitingForInstaller => Get("Cli.WaitingForInstaller");
+    public static string Cli_WaitingForInstallerService => Get("Cli.WaitingForInstallerService");
+    public static string Cli_WaitingForUnfinishedInstall => Get("Cli.WaitingForUnfinishedInstall");
     public static string Completion_AllClean => Get("Completion.AllClean");
     public static string Completion_DonateAsk => Get("Completion.DonateAsk");
     public static string Completion_FailedCount_Plural => Get("Completion.FailedCount.Plural");
@@ -558,6 +560,9 @@ public static class Strings
     public static string Status_DeleteFailed_NoLog => Get("Status.DeleteFailed.NoLog");
     public static string Status_Deleting => Get("Status.Deleting");
     public static string Status_FoundUnused => Get("Status.FoundUnused");
+    public static string Status_InstallerService_OrCancel => Get("Status.InstallerService.OrCancel");
+    public static string Status_InstallerService_SetupWindow => Get("Status.InstallerService.SetupWindow");
+    public static string Status_InstallerService_StillRunning => Get("Status.InstallerService.StillRunning");
     public static string Status_MatchingCount => Get("Status.MatchingCount");
     public static string Status_MoveCancelled_Partial => Get("Status.MoveCancelled.Partial");
     public static string Status_MoveFailed => Get("Status.MoveFailed");
@@ -580,8 +585,10 @@ public static class Strings
     public static string Status_WaitingForAPutBack => Get("Status.WaitingForAPutBack");
     public static string Status_WaitingForDrive => Get("Status.WaitingForDrive");
     public static string Status_WaitingForInstaller => Get("Status.WaitingForInstaller");
+    public static string Status_WaitingForInstallerService => Get("Status.WaitingForInstallerService");
     public static string Status_WaitingForPath => Get("Status.WaitingForPath");
     public static string Status_WaitingForUnfinishedInstall => Get("Status.WaitingForUnfinishedInstall");
+    public static string Status_WaitingSoFar => Get("Status.WaitingSoFar");
     public static string Summary_LeftInHand_Plural => Get("Summary.LeftInHand.Plural");
     public static string Summary_LeftInHand_Singular => Get("Summary.LeftInHand.Singular");
     public static string Summary_MissingFromDisk_OtherPrograms_Plural => Get("Summary.MissingFromDisk.OtherPrograms.Plural");

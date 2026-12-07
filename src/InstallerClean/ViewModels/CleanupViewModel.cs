@@ -173,9 +173,11 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     /// The heading on the Move or Delete card, which a screen reader reads out
     /// (<see cref="OperationProgressName"/>). Every write sets <see cref="WaitShown"/> to the
     /// wait whose line <see cref="WaitsInTheHeading"/> is writing, which is null for every
-    /// other write, whether or not the heading changes. Where it changes, the button is set
-    /// after the heading is stored and before the change is raised, so the heading, the
-    /// button under it and the name a screen reader speaks change in one step.
+    /// other write, and sets <see cref="ServiceWaitShown"/> true only where
+    /// <see cref="ShowServiceWait"/> is writing, whether or not the heading changes. Where it
+    /// changes, both are set after the heading is stored and before the change is raised, so
+    /// the heading, what shows under it and the name a screen reader speaks change in one
+    /// step.
     /// </summary>
     public string OperationProgress
     {
@@ -185,6 +187,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             if (EqualityComparer<string>.Default.Equals(_operationProgress, value))
             {
                 WaitShown = _waitTakingTheLine;
+                ServiceWaitShown = _serviceWaitTakingTheLine;
                 return;
             }
 
@@ -192,6 +195,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             OnPropertyChanging(nameof(OperationProgressName));
             _operationProgress = value;
             WaitShown = _waitTakingTheLine;
+            ServiceWaitShown = _serviceWaitTakingTheLine;
             OnPropertyChanged();
             OnPropertyChanged(nameof(OperationProgressName));
         }
@@ -250,13 +254,110 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// What a screen reader speaks for <see cref="OperationProgress"/>: the heading itself,
-    /// and while it is a wait the card's button can stop, the heading followed by the key
+    /// What a screen reader speaks for <see cref="OperationProgress"/>: the heading itself.
+    /// While it is a wait the card's button can stop, the heading is followed by the key
     /// that presses the button and what that leaves alone
-    /// (<see cref="DisplayHelpers.WaitingLineWithStopKey"/>).
+    /// (<see cref="DisplayHelpers.WaitingLineWithStopKey"/>), and while it is the wait for
+    /// the Windows Installer service, by the three lines shown under it. The time waited is
+    /// left out: it changes every second.
     /// </summary>
     public string OperationProgressName =>
-        WaitShown is null ? OperationProgress : DisplayHelpers.WaitingLineWithStopKey(OperationProgress);
+        WaitShown is not null ? DisplayHelpers.WaitingLineWithStopKey(OperationProgress)
+        : ServiceWaitShown ? DisplayHelpers.SpokenSentences(
+            OperationProgress, Strings.Status_InstallerService_StillRunning,
+            Strings.Status_InstallerService_SetupWindow, Strings.Status_InstallerService_OrCancel)
+        : OperationProgress;
+
+    /// <summary>
+    /// Whether the card shows, under the heading, what the wait for the Windows Installer
+    /// service says and how long the wait has lasted.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(OperationProgressName))]
+    private bool _serviceWaitShown;
+
+    /// <summary>The line saying how long the wait has lasted, kept up to date while <see cref="ServiceWaitShown"/>.</summary>
+    [ObservableProperty] private string _serviceWaitSoFar = string.Empty;
+
+    /// <summary>True while <see cref="ShowServiceWait"/> is writing the heading.</summary>
+    private bool _serviceWaitTakingTheLine;
+
+    /// <summary>
+    /// The timestamp at which the unbroken stretch of waiting for Windows Installer began,
+    /// whatever it waited on first, and null where none is under way. A check or a file ends it.
+    /// </summary>
+    private long? _waitingSince;
+
+    private CancellationTokenSource? _serviceWaitClock;
+
+    /// <summary>The time since a timestamp of <see cref="System.Diagnostics.Stopwatch"/>. A test seam.</summary>
+    internal Func<long, TimeSpan> WaitedSince { get; set; } = Durations.Since;
+
+    /// <summary>How often the time waited is brought up to date. A test seam.</summary>
+    internal TimeSpan ServiceWaitTick { get; set; } = Durations.FromMilliseconds(250);
+
+    partial void OnServiceWaitShownChanged(bool value)
+    {
+        _serviceWaitClock?.Cancel();
+        _serviceWaitClock = null;
+        if (!value) return;
+        var clock = _serviceWaitClock = new CancellationTokenSource();
+        _ = KeepTheTimeWaitedAsync(clock.Token);
+    }
+
+    // Each turn resumes where it was started, which is the dispatcher.
+    private async Task KeepTheTimeWaitedAsync(CancellationToken stop)
+    {
+        try
+        {
+            while (true)
+            {
+                await FrameworkTask.Delay(ServiceWaitTick, stop);
+                if (stop.IsCancellationRequested) return;
+                SayTheTimeWaited();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private void SayTheTimeWaited()
+    {
+        if (_waitingSince is { } since)
+            ServiceWaitSoFar = string.Format(Strings.Status_WaitingSoFar, TimeWaited(WaitedSince(since)));
+    }
+
+    /// <summary>
+    /// <paramref name="waited"/> in whole seconds, as minutes and seconds ("2:14"), and from
+    /// an hour as hours, minutes and seconds ("1:02:14").
+    /// </summary>
+    internal static string TimeWaited(TimeSpan waited)
+    {
+        var seconds = waited.Ticks / TimeSpan.TicksPerSecond;
+        return seconds < 3600
+            ? string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0}:{1:00}", seconds / 60, seconds % 60)
+            : string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0}:{1:00}:{2:00}",
+                seconds / 3600, seconds / 60 % 60, seconds % 60);
+    }
+
+    /// <summary>
+    /// Puts up the wait for the Windows Installer service: its heading, the lines under it
+    /// and the time waited so far.
+    /// </summary>
+    private void ShowServiceWait()
+    {
+        SayTheTimeWaited();
+        _serviceWaitTakingTheLine = true;
+        try
+        {
+            OperationProgress = Strings.Status_WaitingForInstallerService;
+        }
+        finally
+        {
+            _serviceWaitTakingTheLine = false;
+        }
+    }
 
     /// <summary>
     /// The wait <see cref="OperationProgress"/> names while it is a waiting line, and null
@@ -2130,6 +2231,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         IsOperationInFlight = false;
         _checkStageInTheHeading = false;
         _checkWaitLine = null;
+        _waitingSince = null;
     }
 
     /// <summary>
@@ -2334,11 +2436,17 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             case BatchCheckStage.Waiting:
                 _checkStageInTheHeading = true;
                 IsOperationProgressIndeterminate = true;
-                OperationProgress = WaitsOnAnUnfinishedInstallation(stage.Signals)
-                    ? Strings.Status_WaitingForUnfinishedInstall
-                    : Strings.Status_WaitingForInstaller;
+                _waitingSince ??= System.Diagnostics.Stopwatch.GetTimestamp();
+                var reason = stage.Signals?.Reason;
+                if (reason == PendingRebootReason.InstallerServiceRunning)
+                    ShowServiceWait();
+                else
+                    OperationProgress = reason?.MayBeAnInterruptedInstallation() == true
+                        ? Strings.Status_WaitingForUnfinishedInstall
+                        : Strings.Status_WaitingForInstaller;
                 break;
             case BatchCheckStage.Checking:
+                _waitingSince = null;
                 IsOperationProgressIndeterminate = true;
                 if (OperationCurrentFile > 0)
                 {
@@ -2357,15 +2465,6 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                 break;
         }
     }
-
-    /// <summary>
-    /// Whether the read being waited on is one an interrupted installation leaves behind:
-    /// the InProgress key or Windows Installer's in-progress file, with nothing holding
-    /// the mutex. An installation under way ends by itself. One waiting for a restart does
-    /// not, so the line for these two says that a restart may be what is needed.
-    /// </summary>
-    private static bool WaitsOnAnUnfinishedInstallation(PendingRebootResult? signals) =>
-        signals?.Reason is PendingRebootReason.InstallerInProgress or PendingRebootReason.InstallerInProgressMarker;
 
     /// <summary>
     /// What the window does where no check stood before a batch, so nothing was touched.
@@ -2451,6 +2550,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
 
         // A file's own line, or the batch's line saying it goes on, puts the operation's
         // heading back after such a wait or check.
+        _waitingSince = null;
         if (_checkStageInTheHeading)
         {
             _checkStageInTheHeading = false;

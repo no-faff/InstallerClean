@@ -109,6 +109,11 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Moving unneeded files... | 불필요한 파일 이동 중... |
 | Deleting unneeded files... | 불필요한 파일 삭제 중... |
 | Waiting for Windows Installer to finish... | Windows Installer가 끝나기를 기다리는 중... |
+| Waiting for Windows Installer to stop... | Waiting for Windows Installer to stop... |
+| Windows Installer is still running on this PC. It usually stops by itself within a few minutes, and InstallerClean then carries on. | Windows Installer is still running on this PC. It usually stops by itself within a few minutes, and InstallerClean then carries on. |
+| If a program's setup window is open, finish it or close it. | If a program's setup window is open, finish it or close it. |
+| Or cancel, and try again later. | Or cancel, and try again later. |
+| Waiting so far: {0} | Waiting so far: {0} |
 | Waiting for an installation that has not finished. If nothing is being installed, cancel and restart Windows. | 끝나지 않은 설치를 기다리는 중입니다. 설치 중인 것이 없다면 취소하고 Windows를 다시 시작하세요. |
 | Checking the remaining files again... | 남은 파일을 다시 확인하는 중... |
 | Move cancelled. {0} of {1} {2} processed. | 이동이 취소되었습니다. {2} {1}개 중 {0}개를 처리했습니다. |
@@ -561,6 +566,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Error: Windows Installer is still running, as it does for a few minutes after a program has been installed, updated or removed, and for as long as an installer's window is left open. /m and /d are blocked until it has stopped. Try again in a few minutes. | 오류: Windows Installer가 아직 실행 중입니다. 프로그램을 설치, 업데이트 또는 제거한 뒤 몇 분 동안, 그리고 설치 프로그램 창이 열려 있는 동안에는 이렇게 실행됩니다. 멈출 때까지 /m과 /d가 차단됩니다. 몇 분 뒤에 다시 시도하세요. |
 | Error: Windows Installer has something unfinished, so /m and /d are blocked and InstallerClean won't touch {InstallerFolder}. Try again once it has cleared. | 오류: Windows Installer에 끝나지 않은 작업이 있어 /m과 /d가 차단되었고 InstallerClean은 {InstallerFolder}를 건드리지 않습니다. 그 작업이 정리되면 다시 시도하세요. |
 | Waiting for Windows Installer to finish. InstallerClean carries on by itself when it has. | Windows Installer가 끝나기를 기다리는 중입니다. 끝나면 InstallerClean이 알아서 계속 진행합니다. |
+| Waiting for Windows Installer to stop. It usually stops by itself within a few minutes, and InstallerClean then carries on. If a program's setup window is open, finish it or close it. Or press Ctrl+C to cancel, and try again later. | Waiting for Windows Installer to stop. It usually stops by itself within a few minutes, and InstallerClean then carries on. If a program's setup window is open, finish it or close it. Or press Ctrl+C to cancel, and try again later. |
+| Waiting for an installation that has not finished. If nothing is being installed, press Ctrl+C and restart Windows. | Waiting for an installation that has not finished. If nothing is being installed, press Ctrl+C and restart Windows. |
 | Checking the remaining files again. | 남은 파일을 다시 확인하는 중입니다. |
 | Error: Windows Installer stayed busy for 30 minutes, so InstallerClean stopped. Files it had already moved or deleted stay that way. The rest were not touched. Run the command again later to carry on. | 오류: Windows Installer가 30분 동안 계속 사용 중이어서 InstallerClean이 멈췄습니다. 이미 이동하거나 삭제한 파일은 그대로입니다. 나머지 파일은 건드리지 않았습니다. 이어서 진행하려면 나중에 명령을 다시 실행하세요. |
 | Error: Windows Installer's records kept changing while InstallerClean checked the files, which happens while programs are being installed or updated, so it stopped. Files it had already moved or deleted stay that way. The rest were not touched. Try again once the installations have finished. | 오류: InstallerClean이 파일을 확인하는 동안 Windows Installer 기록이 계속 바뀌어서 멈췄습니다. 이런 일은 프로그램을 설치하거나 업데이트하는 동안 일어납니다. 이미 이동하거나 삭제한 파일은 그대로입니다. 나머지 파일은 건드리지 않았습니다. 설치가 끝난 뒤 다시 시도하세요. |

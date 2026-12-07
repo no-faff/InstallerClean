@@ -1113,6 +1113,14 @@ internal static class Program
         }
     }
 
+    /// <summary>The line a /d or /m prints while it waits for Windows Installer on <paramref name="reason"/>.</summary>
+    private static string WaitingLine(PendingRebootReason? reason) => reason switch
+    {
+        PendingRebootReason.InstallerServiceRunning => Strings.Cli_WaitingForInstallerService,
+        { } r when r.MayBeAnInterruptedInstallation() => Strings.Cli_WaitingForUnfinishedInstall,
+        _ => Strings.Cli_WaitingForInstaller,
+    };
+
     /// <summary>
     /// Ends a run cancelled before any work was done, with the same line, entry and code
     /// as a run cancelled during its scan.
@@ -1823,26 +1831,27 @@ internal static class Program
                 }
             }
 
-            // A wait for Windows Installer prints one line when it begins, at the
-            // start of the run or in the middle of a batch. A check made in the middle
-            // of a batch prints one too; the check before the batch does not, the run
-            // having said nothing yet that it would follow. A check's own waits on a
-            // source folder print nothing here. A wait that follows a wait, with no
-            // line printed between them, prints nothing: the check before the batch
-            // prints no line, so a signal that throws it away is followed by the same
-            // wait.
-            var lastStageLineWasWaiting = false;
+            // A wait for Windows Installer prints a line for what it waits on when it
+            // begins, at the start of the run or in the middle of a batch, and another
+            // when what it waits on comes to need a different line. A check made in the
+            // middle of a batch prints one too; the check before the batch does not, the
+            // run having said nothing yet that it would follow. A check's own waits on a
+            // source folder print nothing here. The same waiting line is never printed
+            // twice with nothing between: the check before the batch prints no line, so a
+            // signal that throws it away is followed by the same wait.
+            string? lastWaitingLine = null;
             void SayCheckStage(BatchCheckProgress stage, bool inTheBatch)
             {
                 if (stage.Stage == BatchCheckStage.Waiting)
                 {
-                    if (lastStageLineWasWaiting) return;
-                    lastStageLineWasWaiting = true;
-                    SayProgress(Strings.Cli_WaitingForInstaller);
+                    var line = WaitingLine(stage.Signals?.Reason);
+                    if (line == lastWaitingLine) return;
+                    lastWaitingLine = line;
+                    SayProgress(line);
                 }
                 else if (stage.Stage == BatchCheckStage.Checking && inTheBatch)
                 {
-                    lastStageLineWasWaiting = false;
+                    lastWaitingLine = null;
                     SayProgress(Strings.Cli_CheckingAgain);
                 }
             }
@@ -1869,7 +1878,7 @@ internal static class Program
                 scanResult.RemovableFiles.Select(f => f.FullPath).ToList(), BusyWaitBound,
                 new SynchronousProgress<BatchCheckProgress>(stage => SayCheckStage(stage, inTheBatch: false)),
                 workToken);
-            lastStageLineWasWaiting = false;
+            lastWaitingLine = null;
 
             // No check stood, so nothing has been touched. One of the two is always
             // set (BatchCheckResult). The run carries its report all the same: a PC on

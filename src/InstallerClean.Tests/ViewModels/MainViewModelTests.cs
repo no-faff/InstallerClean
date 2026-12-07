@@ -3790,10 +3790,12 @@ public class MainViewModelTests : IDisposable
     {
         var vm = await ScannedForABatchAsync("ic-test-heading-mid-batch");
         var verb = deleting ? Strings.Status_Deleting : Strings.Status_Moving;
-        var waitingLine = unfinishedInstallation
-            ? Strings.Status_WaitingForUnfinishedInstall
+        var service = waitingOn == PendingRebootReason.InstallerServiceRunning;
+        var waitingLine = unfinishedInstallation ? Strings.Status_WaitingForUnfinishedInstall
+            : service ? Strings.Status_WaitingForInstallerService
             : Strings.Status_WaitingForInstaller;
-        string? whileWaiting = null, afterTheNextFile = null;
+        string? whileWaiting = null, afterTheNextFile = null, spoken = null, soFar = null;
+        var shownWhileWaiting = false;
 
         void Drive(IProgress<OperationProgress> progress)
         {
@@ -3801,6 +3803,9 @@ public class MainViewModelTests : IDisposable
                 BatchCheckStage.Waiting, PendingRebootResult.Block(waitingOn))));
             SpinWait.SpinUntil(() => vm.Cleanup.OperationProgress == waitingLine, TimeSpan.FromSeconds(5));
             whileWaiting = vm.Cleanup.OperationProgress;
+            shownWhileWaiting = vm.Cleanup.ServiceWaitShown;
+            spoken = vm.Cleanup.OperationProgressName;
+            soFar = vm.Cleanup.ServiceWaitSoFar;
             progress.Report(new OperationProgress(3, 5, "c.msi"));
             SpinWait.SpinUntil(() => vm.Cleanup.OperationProgress == verb, TimeSpan.FromSeconds(5));
             afterTheNextFile = vm.Cleanup.OperationProgress;
@@ -3830,7 +3835,83 @@ public class MainViewModelTests : IDisposable
         Assert.NotEqual(Strings.Status_WaitingForInstaller, Strings.Status_WaitingForUnfinishedInstall);
         Assert.Equal(waitingLine, whileWaiting);
         Assert.Equal(verb, afterTheNextFile);
+        Assert.Equal(service, shownWhileWaiting);
+        Assert.False(vm.Cleanup.ServiceWaitShown);
+        if (service)
+        {
+            Assert.Equal(
+                DisplayHelpers.SpokenSentences(waitingLine, Strings.Status_InstallerService_StillRunning,
+                    Strings.Status_InstallerService_SetupWindow, Strings.Status_InstallerService_OrCancel),
+                spoken);
+            Assert.StartsWith(string.Format(Strings.Status_WaitingSoFar, "0:"), soFar, StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.Equal(waitingLine, spoken);
+        }
     }
+
+    // The time counts up while the service wait shows, from the start of the unbroken
+    // stretch of waiting, a wait on something else at its head included, and a check
+    // ends the stretch.
+    [Fact]
+    public async Task The_time_waited_counts_from_the_start_of_the_stretch_of_waiting_and_a_check_starts_it_again()
+    {
+        var vm = await ScannedForABatchAsync("ic-test-wait-so-far");
+        long since = 0;
+        var seconds = 134;
+        vm.Cleanup.WaitedSince = from => { Volatile.Write(ref since, from); return Durations.FromSeconds(Volatile.Read(ref seconds)); };
+        vm.Cleanup.ServiceWaitTick = Durations.FromMilliseconds(10);
+        string Shown(string time) => string.Format(Strings.Status_WaitingSoFar, time);
+        long afterTheFirstWait = 0, firstSince = 0, secondSince = 0;
+        string? atFirst = null, later = null;
+
+        _deleteService.DeleteFilesAsync(
+                Arg.Any<StandingCheck>(), Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(ci =>
+            {
+                var progress = ci.Arg<IProgress<OperationProgress>>();
+                void Report(BatchCheckStage stage, PendingRebootReason? on = null) =>
+                    progress.Report(new OperationProgress(2, 5, string.Empty, new BatchCheckProgress(
+                        stage, on is { } reason ? PendingRebootResult.Block(reason) : null)));
+
+                Report(BatchCheckStage.Waiting, PendingRebootReason.MsiExecuteMutexHeld);
+                SpinWait.SpinUntil(() => vm.Cleanup.OperationProgress == Strings.Status_WaitingForInstaller, TimeSpan.FromSeconds(5));
+                afterTheFirstWait = System.Diagnostics.Stopwatch.GetTimestamp();
+                Thread.Sleep(20);
+                Report(BatchCheckStage.Waiting, PendingRebootReason.InstallerServiceRunning);
+                SpinWait.SpinUntil(() => vm.Cleanup.ServiceWaitShown, TimeSpan.FromSeconds(5));
+                atFirst = vm.Cleanup.ServiceWaitSoFar;
+                firstSince = Volatile.Read(ref since);
+                Volatile.Write(ref seconds, 135);
+                SpinWait.SpinUntil(() => vm.Cleanup.ServiceWaitSoFar == Shown("2:15"), TimeSpan.FromSeconds(5));
+                later = vm.Cleanup.ServiceWaitSoFar;
+
+                Report(BatchCheckStage.Checking);
+                SpinWait.SpinUntil(() => !vm.Cleanup.ServiceWaitShown, TimeSpan.FromSeconds(5));
+                Report(BatchCheckStage.Waiting, PendingRebootReason.InstallerServiceRunning);
+                SpinWait.SpinUntil(() => vm.Cleanup.ServiceWaitShown, TimeSpan.FromSeconds(5));
+                secondSince = Volatile.Read(ref since);
+                return new DeleteResult(5, Array.Empty<FileOperationError>());
+            });
+
+        await RunBatch(vm, deleting: true);
+
+        Assert.Equal(Shown("2:14"), atFirst);
+        Assert.Equal(Shown("2:15"), later);
+        Assert.True(firstSince <= afterTheFirstWait);
+        Assert.True(secondSince > firstSince);
+        Assert.False(vm.Cleanup.ServiceWaitShown);
+    }
+
+    [Theory]
+    [InlineData(0, "0:00")]
+    [InlineData(134, "2:14")]
+    [InlineData(3599, "59:59")]
+    [InlineData(3600, "1:00:00")]
+    [InlineData(3734, "1:02:14")]
+    public void The_time_waited_reads_as_minutes_and_seconds_and_from_an_hour_with_the_hours(int seconds, string shown) =>
+        Assert.Equal(shown, CleanupViewModel.TimeWaited(Durations.FromSeconds(seconds) + Durations.FromMilliseconds(900)));
 
     [Fact]
     public async Task OpenOrphanedDetails_after_scan_invokes_window_service_with_scanned_files()

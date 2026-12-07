@@ -109,6 +109,11 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Moving unneeded files... | 不要ファイルを移動しています... |
 | Deleting unneeded files... | 不要ファイルを削除しています... |
 | Waiting for Windows Installer to finish... | Windows Installer の完了を待機中... |
+| Waiting for Windows Installer to stop... | Waiting for Windows Installer to stop... |
+| Windows Installer is still running on this PC. It usually stops by itself within a few minutes, and InstallerClean then carries on. | Windows Installer is still running on this PC. It usually stops by itself within a few minutes, and InstallerClean then carries on. |
+| If a program's setup window is open, finish it or close it. | If a program's setup window is open, finish it or close it. |
+| Or cancel, and try again later. | Or cancel, and try again later. |
+| Waiting so far: {0} | Waiting so far: {0} |
 | Waiting for an installation that has not finished. If nothing is being installed, cancel and restart Windows. | 完了していないインストールを待機中です。何もインストールしていない場合は、キャンセルして Windows を再起動してください。 |
 | Checking the remaining files again... | 残りのファイルをもう一度チェック中... |
 | Move cancelled. {0} of {1} {2} processed. | 移動がキャンセルされました。{1} 個中 {0} 個の{2}を処理しました。 |
@@ -561,6 +566,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Error: Windows Installer is still running, as it does for a few minutes after a program has been installed, updated or removed, and for as long as an installer's window is left open. /m and /d are blocked until it has stopped. Try again in a few minutes. | エラー：Windows Installer がまだ実行中です。プログラムのインストール、更新、アンインストールの後の数分間や、インストーラーのウィンドウが開いたままの間は、このように実行されます。停止するまで /m と /d はブロックされます。数分後にもう一度お試しください。 |
 | Error: Windows Installer has something unfinished, so /m and /d are blocked and InstallerClean won't touch {InstallerFolder}. Try again once it has cleared. | エラー：Windows Installer に完了していない処理があるため、/m と /d はブロックされ、InstallerClean は {InstallerFolder} に触れません。それが解消してから、もう一度お試しください。 |
 | Waiting for Windows Installer to finish. InstallerClean carries on by itself when it has. | Windows Installer の完了を待っています。完了すると、InstallerClean は自動的に処理を続行します。 |
+| Waiting for Windows Installer to stop. It usually stops by itself within a few minutes, and InstallerClean then carries on. If a program's setup window is open, finish it or close it. Or press Ctrl+C to cancel, and try again later. | Waiting for Windows Installer to stop. It usually stops by itself within a few minutes, and InstallerClean then carries on. If a program's setup window is open, finish it or close it. Or press Ctrl+C to cancel, and try again later. |
+| Waiting for an installation that has not finished. If nothing is being installed, press Ctrl+C and restart Windows. | Waiting for an installation that has not finished. If nothing is being installed, press Ctrl+C and restart Windows. |
 | Checking the remaining files again. | 残りのファイルをもう一度チェックしています。 |
 | Error: Windows Installer stayed busy for 30 minutes, so InstallerClean stopped. Files it had already moved or deleted stay that way. The rest were not touched. Run the command again later to carry on. | エラー：Windows Installer が 30 分間処理中のままだったため、InstallerClean は停止しました。すでに移動または削除したファイルはそのままです。残りのファイルには手を付けていません。続行するには、後でコマンドをもう一度実行してください。 |
 | Error: Windows Installer's records kept changing while InstallerClean checked the files, which happens while programs are being installed or updated, so it stopped. Files it had already moved or deleted stay that way. The rest were not touched. Try again once the installations have finished. | エラー：InstallerClean がファイルを確認している間に Windows Installer の登録情報が変わり続けたため、停止しました。これはプログラムのインストール中や更新中に起こります。すでに移動または削除したファイルはそのままです。残りのファイルには手を付けていません。インストールが終わってから、もう一度お試しください。 |
