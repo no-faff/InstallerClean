@@ -290,8 +290,8 @@ public partial class ScanViewModel : ObservableObject
 
     /// <summary>
     /// The lines naming the files an earlier Move or Delete had set aside in the app's own
-    /// folder inside the Installer folder and the scan of the result on screen could not put
-    /// back, with a line saying so if the put-back could not finish
+    /// folder inside the Installer folder and a scan's put-back could not put back, with a
+    /// line saying so if the put-back could not finish
     /// (<see cref="PutBackReport.WindowLines"/>), shown under the left-alone line.
     /// Empty where there is neither, which collapses the line. Files a scan put back are back
     /// where they belong, and the window does not name them.
@@ -299,9 +299,9 @@ public partial class ScanViewModel : ObservableObject
     /// THE FILES LEFT ARE THOSE THE LAST PUT-BACK THAT LOOKED FOR THEM LEFT, the one of the
     /// scan of the result or of a cancelled scan (<see cref="SayWhatTheCancelledScanLeft"/>):
     /// every put-back that looks finds them again, so each says them for itself. A scan whose
-    /// put-back did not look (<see cref="WhatThePutBackFound"/>) puts nothing in their place.
-    /// They go with a result that is dropped (<see cref="DropResult"/>), and a scan that fails
-    /// says its own in its message (<see cref="WithTheFilesLeft(string)"/>).
+    /// put-back did not look (<see cref="WhatThePutBackFound"/>) leaves them standing, with
+    /// the result on screen or without one (<see cref="DropResult"/>). A scan that fails after
+    /// looking says its own in its message (<see cref="WithTheFilesLeft(string)"/>).
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPutBack))]
@@ -704,12 +704,17 @@ public partial class ScanViewModel : ObservableObject
     /// commands that act on one, Move and Delete having no files to act on and
     /// the Details windows no list to open.
     ///
+    /// <paramref name="keepPutBackLines"/> leaves <see cref="PutBackText"/> as it is, for a
+    /// scan whose put-back did not look for the files it names
+    /// (<see cref="WhatThePutBackFound"/>): they are out of their place whatever becomes of
+    /// the list, and the scan has nothing of its own to say about them.
+    ///
     /// <see cref="LastScanResult"/> goes first and <see cref="HasScanned"/> last.
     /// The result raises nothing when it changes, and the Details commands re-ask
     /// whether they can run when HasScanned does, so HasScanned going false while
     /// the result was still here would leave both buttons live over it.
     /// </summary>
-    private void DropResult()
+    private void DropResult(bool keepPutBackLines = false)
     {
         LastScanResult = null;
         RegisteredFileCount = 0;
@@ -720,7 +725,8 @@ public partial class ScanViewModel : ObservableObject
         MissingFromDiskPrograms = string.Empty;
         SourcesGivenUpText = string.Empty;
         ScanSignalText = string.Empty;
-        PutBackText = string.Empty;
+        if (!keepPutBackLines)
+            PutBackText = string.Empty;
         _cancelLines = string.Empty;
         PendingRebootResult = null;
         HasScanned = false;
@@ -882,13 +888,14 @@ public partial class ScanViewModel : ObservableObject
             //
             // The earlier scan's result goes, so the window under the modal is the
             // one a failed startup scan opens: the message, Re-scan, and nothing
-            // from a list this scan did not produce. A cancel, in the arm above,
-            // keeps it.
+            // from a list this scan did not produce, but for the put-back's lines where
+            // this scan's put-back did not look for the files they name. A cancel, in
+            // the arm above, keeps the result.
             var failure = WithTheFilesLeft(DescribeScanFailure(ex));
             UnfinishedRefreshMessage = string.Empty;
             LastScanErrorTitle = failure.Title;
             LastScanError = failure.Message;
-            DropResult();
+            DropResult(keepPutBackLines: WhatThePutBackFound is null);
             ScanProgress = failure.StatusLine;
             if (failure.IsError)
                 _dialogService.ShowError(failure.Message, failure.Title);
@@ -1018,7 +1025,7 @@ public partial class ScanViewModel : ObservableObject
             var failure = WithTheFilesLeft(DescribeScanFailure(ex));
             LastScanErrorTitle = failure.Title;
             LastScanError = failure.Message;
-            DropResult();
+            DropResult(keepPutBackLines: WhatThePutBackFound is null);
             return;
         }
         sw.Stop();
@@ -1073,7 +1080,7 @@ public partial class ScanViewModel : ObservableObject
             // (ClearCancelAsTheWindowCloses).
             UnfinishedRefreshMessage = Strings.Body_RescanNotFinished_Why;
             LastScanWasCancelled = true;
-            DropResult();
+            DropResult(keepPutBackLines: WhatThePutBackFound is null);
             SayWhatTheCancelledScanLeft();
         }
         catch (Exception ex)
@@ -1081,14 +1088,14 @@ public partial class ScanViewModel : ObservableObject
             // The account goes to crash.log and the window names the file, in the
             // two forms DescribeDeliberateStop uses: a message naming a file that
             // was never written sends somebody looking for it. The lines naming what
-            // the scan left go under it, as under a failed Re-scan's:
-            // the result whose lines named the files still left goes with DropResult.
+            // the scan left go under it, as under a failed Re-scan's, and where its
+            // put-back did not look, the lines on screen stay through DropResult.
             var crash = CrashLog.TryWrite(ex);
             UnfinishedRefreshMessage = WithTheFilesLeft(crash.Written
                 ? Strings.Body_RescanNotFinished_Why + Environment.NewLine + Environment.NewLine
                     + string.Format(Strings.Body_RescanNotFinished_Recorded, crash.Path)
                 : Strings.Body_RescanNotFinished_Why);
-            DropResult();
+            DropResult(keepPutBackLines: WhatThePutBackFound is null);
         }
     }
 }

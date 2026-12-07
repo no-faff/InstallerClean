@@ -194,6 +194,101 @@ public class ScanViewModelPutBackTests
         Assert.Equal(withNothingPutBack, message);
     }
 
+    /// <summary>
+    /// A window showing a result that names a file left, and then a scan whose put-back
+    /// did not look for it, by <paramref name="turnRanOut"/> because its wait for its turn
+    /// ran out and otherwise because it never reported, and which then ends in
+    /// <paramref name="ending"/>.
+    /// </summary>
+    private async Task<ScanViewModel> OverALineLeftAScanThatDidNotLookAsync(
+        bool turnRanOut, Exception ending, bool afterAMoveOrDelete)
+    {
+        ScanReports(LeftC());
+        var vm = NewViewModel();
+        await RescanAsync(vm);
+        Assert.Equal(LeftCLine(), vm.PutBackText);
+
+        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                if (turnRanOut)
+                    call.Arg<IProgress<ScanProgressUpdate>?>()!.Report(ScanProgressUpdate.ForPutBack(NoTurn()));
+                return Task.FromException<ScanResult>(ending);
+            });
+        if (!afterAMoveOrDelete)
+        {
+            await RescanAsync(vm);
+            return vm;
+        }
+        var refresh = Task.CompletedTask;
+        await _dispatcher.RunAsync(() => refresh = vm.RefreshAsync());
+        await refresh;
+        return vm;
+    }
+
+    private static Exception Stopped() =>
+        new LocalisedInvalidOperationException("The scan stopped.", "Nothing was removed.");
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_failed_Re_scan_whose_put_back_did_not_look_leaves_the_line_on_screen(bool turnRanOut)
+    {
+        var vm = await OverALineLeftAScanThatDidNotLookAsync(turnRanOut, Stopped(), afterAMoveOrDelete: false);
+
+        Assert.False(vm.HasScanned);
+        Assert.Equal(LeftCLine(), vm.PutBackText);
+        Assert.DoesNotContain("c.msi", vm.LastScanError, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_failed_scan_after_a_Move_or_Delete_whose_put_back_did_not_look_leaves_the_line_on_screen(
+        bool turnRanOut)
+    {
+        var vm = await OverALineLeftAScanThatDidNotLookAsync(turnRanOut, Stopped(), afterAMoveOrDelete: true);
+
+        Assert.False(vm.HasScanned);
+        Assert.True(vm.HasUnfinishedRefresh);
+        Assert.Equal(LeftCLine(), vm.PutBackText);
+        Assert.DoesNotContain("c.msi", vm.UnfinishedRefreshMessage, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_cancelled_scan_after_a_Move_or_Delete_whose_put_back_did_not_look_leaves_the_line_and_reads_it(
+        bool turnRanOut)
+    {
+        var vm = await OverALineLeftAScanThatDidNotLookAsync(
+            turnRanOut, new OperationCanceledException(), afterAMoveOrDelete: true);
+
+        Assert.False(vm.HasScanned);
+        Assert.True(vm.LastScanWasCancelled);
+        Assert.Equal(LeftCLine(), vm.PutBackText);
+        Assert.Equal(LeftCLine(), vm.CancelledScanLines);
+    }
+
+    [Fact]
+    public async Task A_failed_Re_scan_whose_put_back_looked_says_its_lines_in_the_message_alone()
+    {
+        ScanReports(LeftC());
+        var vm = NewViewModel();
+        await RescanAsync(vm);
+
+        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                call.Arg<IProgress<ScanProgressUpdate>?>()!.Report(ScanProgressUpdate.ForPutBack(LeftC()));
+                return Task.FromException<ScanResult>(Stopped());
+            });
+        await RescanAsync(vm);
+
+        Assert.Equal(string.Empty, vm.PutBackText);
+        Assert.Contains(LeftCLine(), vm.LastScanError, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task The_put_back_report_is_not_shown_as_progress()
     {
