@@ -118,6 +118,20 @@ public class ScrollRegionFocusTests
         Assert.DoesNotContain(viewer.Descendants(), e => e.Attribute("Visibility") is not null);
     }
 
+    [Theory]
+    [InlineData("ScanWaitingRegion", "ScanProgressText")]
+    [InlineData("OperationWaitingRegion", "OperationHeadingText")]
+    [InlineData("OperationServiceWaitRegion", "OperationHeadingText")]
+    public void A_waiting_region_is_in_the_card_whose_wait_it_shows(string region, string cardLine)
+    {
+        var window = ThemeXaml.Load("ThemeXaml.MainWindow.xaml");
+        var viewer = window.Descendants(ThemeXaml.Presentation + "ScrollViewer")
+            .Single(e => (string?)e.Attribute(ThemeXaml.Xaml + "Name") == region);
+
+        Assert.Contains(viewer.Parent!.Descendants(),
+            e => (string?)e.Attribute(ThemeXaml.Xaml + "Name") == cardLine);
+    }
+
     [Fact]
     public void A_region_that_stops_taking_the_focus_hands_it_to_the_first_stop_inside()
     {
