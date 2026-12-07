@@ -3797,17 +3797,28 @@ public class MainViewModelTests : IDisposable
         string? whileWaiting = null, afterTheNextFile = null, spoken = null, soFar = null;
         var shownWhileWaiting = false;
 
+        // The progress lands on another thread, and what shows under a new heading is set
+        // before its change is raised, so each look waits for the change and not the heading.
+        using var waitingRaised = new ManualResetEventSlim();
+        using var verbRaised = new ManualResetEventSlim();
+        vm.Cleanup.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(CleanupViewModel.OperationProgress)) return;
+            if (vm.Cleanup.OperationProgress == waitingLine) waitingRaised.Set();
+            else if (waitingRaised.IsSet && vm.Cleanup.OperationProgress == verb) verbRaised.Set();
+        };
+
         void Drive(IProgress<OperationProgress> progress)
         {
             progress.Report(new OperationProgress(2, 5, string.Empty, new BatchCheckProgress(
                 BatchCheckStage.Waiting, PendingRebootResult.Block(waitingOn))));
-            SpinWait.SpinUntil(() => vm.Cleanup.OperationProgress == waitingLine, TimeSpan.FromSeconds(5));
+            waitingRaised.Wait(TimeSpan.FromSeconds(5));
             whileWaiting = vm.Cleanup.OperationProgress;
             shownWhileWaiting = vm.Cleanup.ServiceWaitShown;
             spoken = vm.Cleanup.OperationProgressName;
             soFar = vm.Cleanup.ServiceWaitSoFar;
             progress.Report(new OperationProgress(3, 5, "c.msi"));
-            SpinWait.SpinUntil(() => vm.Cleanup.OperationProgress == verb, TimeSpan.FromSeconds(5));
+            verbRaised.Wait(TimeSpan.FromSeconds(5));
             afterTheNextFile = vm.Cleanup.OperationProgress;
         }
 
