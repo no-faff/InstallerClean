@@ -44,6 +44,9 @@ public partial class MainWindow : Window
     /// </summary>
     private bool _pendingRebootToAnnounce;
     private bool _missingFromDiskToAnnounce;
+    // The footnotes under the results, where the last scan ended on a card and has not
+    // had them read (AnnounceFootnotes).
+    private bool _footnotesToAnnounce;
 
     /// <summary>
     /// Whether the notice saying a newer version is available, or the line saying
@@ -402,7 +405,7 @@ public partial class MainWindow : Window
     /// card instead, and the silent post-operation refresh must stay silent because
     /// the completion outcome is about to speak. In both the two warnings stay marked,
     /// and are read as the card is closed, or as the Move or Delete card goes where no
-    /// card follows it. So does the notice.
+    /// card follows it. So does the notice, and so do the footnotes under the results.
     ///
     /// The headline, and the line naming the drives and shares, are read after every
     /// scan that shows them rather than only when they change, so a Re-scan that
@@ -422,6 +425,7 @@ public partial class MainWindow : Window
             // it persists its last text until overwritten; the sibling
             // progress twin is reset the same way in the operation finally.
             ScanResultAnnouncer.Text = string.Empty;
+            _footnotesToAnnounce = true;
             return;
         }
 
@@ -435,25 +439,34 @@ public partial class MainWindow : Window
         if (_vm.Scan.OrphanedFileCount == 0)
         {
             ScanResultAnnouncer.Text = string.Empty;
+            _footnotesToAnnounce = true;
         }
         else
         {
             Announce(string.Format(Strings.Automation_ScanResultAnnouncement,
                 _vm.Scan.OrphanedSummaryText, _vm.Scan.OrphanedSizeDisplay));
-            if (_vm.Scan.HasScanSignal)
-                AnnounceLiveRegions(ScanSignalText);
-            if (_vm.Scan.HasSourcesGivenUp)
-                AnnounceLiveRegions(SourcesGivenUpText);
-            if (_vm.Scan.HasPutBack)
-                AnnounceLiveRegions(PutBackText);
+            _footnotesToAnnounce = false;
+            AnnounceFootnotes();
         }
         if (TakeMark(ref _missingFromDiskToAnnounce))
             AnnounceLiveRegion(MissingFromDiskBannerText, () => _vm.Scan.HasMissingFromDisk);
     }
 
     /// <summary>
-    /// Reads out the notice saying a newer version is available and the two warnings
-    /// still marked from the last scan, in the order they are drawn, at a point where
+    /// Reads out the footnotes under the results, in the order they are drawn: the scan's
+    /// own signal, the drives and shares it carried on without, and what its put-back did
+    /// not finish. A footnote gone by the time its raise runs is not read.
+    /// </summary>
+    private void AnnounceFootnotes()
+    {
+        AnnounceLiveRegion(ScanSignalText, () => _vm.Scan.HasScanSignal);
+        AnnounceLiveRegion(SourcesGivenUpText, () => _vm.Scan.HasSourcesGivenUp);
+        AnnounceLiveRegion(PutBackText, () => _vm.Scan.HasPutBack);
+    }
+
+    /// <summary>
+    /// Reads out the notice saying a newer version is available, and the two warnings and
+    /// the footnotes still marked from the last scan, in the order they are drawn, at a point where
     /// the main window is in front again with no headline to put them around: a card
     /// closing, or the Move or Delete card going with no card after it. A line gone by
     /// the time its raise runs is not read.
@@ -464,6 +477,8 @@ public partial class MainWindow : Window
             AnnounceUpdateNotice();
         if (TakeMark(ref _pendingRebootToAnnounce))
             AnnounceLiveRegion(PendingRebootBannerText, () => _vm.Scan.HasPendingReboot);
+        if (TakeMark(ref _footnotesToAnnounce))
+            AnnounceFootnotes();
         if (TakeMark(ref _missingFromDiskToAnnounce))
             AnnounceLiveRegion(MissingFromDiskBannerText, () => _vm.Scan.HasMissingFromDisk);
     }
