@@ -96,13 +96,26 @@ public sealed record InHandRecoveryResult(
     /// </summary>
     public bool NoTurn { get; init; }
 
+    /// <summary>
+    /// What a put-back that looked at only part of the app's folder did not reach, each the
+    /// full path of a file or of a folder whose files it did not see: it was cancelled or
+    /// failed part way, or a folder would not open or list. A file an earlier put-back named
+    /// as left, and that is none of these and in none of these folders, was reached: it is in
+    /// <see cref="LeftForALaterScan"/> or it is no longer left. Null for a put-back that
+    /// reached everything, and for one cancelled before it listed the folder, which says
+    /// nothing else either. A put-back that did not have its turn (<see cref="NoTurn"/>)
+    /// reached nothing and leaves it null. Nothing is done to a file because of what is here.
+    /// </summary>
+    public IReadOnlyList<string>? Unreached { get; init; }
+
     /// <summary>Never null: an absent list reads as no file left for a later scan.</summary>
     public IReadOnlyList<string> LeftForALaterScan { get; init; } = LeftForALaterScan ?? Array.Empty<string>();
 
     /// <summary>
     /// Whether the scan put back or left any file, could not finish, or its wait for its turn
-    /// ran out. A put-back cancelled part way is told to its host only where this is true; one that ran to its end
-    /// is told whatever it came to (<see cref="Models.ScanProgressUpdate.PutBack"/>).
+    /// ran out. A put-back cancelled part way is told to its host where this is true or it had
+    /// listed the folder (<see cref="Unreached"/>); one that ran to its end is told whatever it
+    /// came to (<see cref="Models.ScanProgressUpdate.PutBack"/>).
     /// </summary>
     public bool SaysAnything => PutBack.Count > 0 || LeftForALaterScan.Count > 0 || NoTurn || StoppedPartWay;
 }
@@ -217,8 +230,19 @@ internal sealed class InHandRecovery : IInHandRecovery
         long lastInUseAt = 0;
         int nameTaken = 0, refused = 0, removedAsCopies = 0, leftInUse = 0;
         var stoppedPartWay = false;
+        // What the run has listed and not yet dealt with, once there is a listing, and the
+        // folders it could not see into (InHandRecoveryResult.Unreached).
+        List<LeftFile>? toDeal = null;
+        IReadOnlyList<string> unseen = Array.Empty<string>();
+        IReadOnlyList<string>? unreached = null;
+        var inHandFolder = PathText.Combine(installerFolder, InHandFolders.FolderName);
         InHandRecoveryResult Result() =>
-            new(putBack, nameTaken, refused, forALaterScan, removedAsCopies, leftInUse) { StoppedPartWay = stoppedPartWay };
+            new(putBack, nameTaken, refused, forALaterScan, removedAsCopies, leftInUse)
+            {
+                StoppedPartWay = stoppedPartWay,
+                Unreached = unreached,
+            };
+        List<string> NotDealtWith() => toDeal!.Select(LyingAt).Concat(unseen).ToList();
 
         // Taken on this thread and let go on it, once the folders are closed.
         IDisposable? turn = null;
@@ -257,8 +281,12 @@ internal sealed class InHandRecovery : IInHandRecovery
                 CrashLog.TryWriteLine(
                     $"The put-back did not run: the Installer folder, or the folder '{InHandFolders.FolderName}' inside it, would not open or list.");
                 stoppedPartWay = true;
+                unreached = [inHandFolder];
                 return Result();
             }
+
+            toDeal = left.Batches.SelectMany(batch => batch.Files).Where(file => !file.IsProbe).ToList();
+            unseen = left.UnlistedBatches.Select(batch => PathText.Combine(inHandFolder, batch)).ToList();
 
             foreach (var batch in left.Batches)
             {
@@ -278,6 +306,7 @@ internal sealed class InHandRecovery : IInHandRecovery
             inUse.RemoveAll(file =>
             {
                 if (!running[file.Batch]) return false;
+                toDeal.Remove(file);
                 // Named in the crash log: the file is in no count and on no list, so this
                 // line is the only trace of it. The app's own empty file is never named.
                 if (!file.IsProbe)
@@ -298,10 +327,12 @@ internal sealed class InHandRecovery : IInHandRecovery
 
             // A batch's folder that would not list may hold files this run cannot reach. Set
             // once every listed file is dealt with, so a cancel before then does not report a
-            // run that has named no file, whose lines would replace an earlier scan's.
+            // run that has named no file as one that could not finish. The folder is in what
+            // that run did not reach either way (InHandRecoveryResult.Unreached).
             if (!left.EveryBatchListed)
             {
                 stoppedPartWay = true;
+                unreached = unseen;
                 CrashLog.TryWriteLine(
                     $"The put-back could not finish: a folder inside '{InHandFolders.FolderName}' in the Installer folder would not open or list.");
             }
@@ -330,7 +361,7 @@ internal sealed class InHandRecovery : IInHandRecovery
                     case HoldOutcome.InUse when firstLook:
                         lastInUseAt = Stopwatch.GetTimestamp();
                         inUse.Add(file);
-                        break;
+                        return;
                     case HoldOutcome.InUse:
                         // The app's own empty file was never in the Installer folder, so
                         // it is not one a person is told could not go back there.
@@ -355,12 +386,15 @@ internal sealed class InHandRecovery : IInHandRecovery
                             new Win32Exception(hold.WindowsError)));
                         break;
                 }
+                // Every outcome but the first look at a file in use, which returns above.
+                toDeal!.Remove(file);
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             // Raised with no token of its own, so the task carries this exception, and with
             // it what was put back before the cancel, rather than a cancel with nothing in it.
+            if (toDeal is not null) unreached = NotDealtWith();
             throw new InHandRecoveryCancelledException(Result());
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException and not StackOverflowException)
@@ -368,6 +402,7 @@ internal sealed class InHandRecovery : IInHandRecovery
             // What was put back stays put back and is reported; whatever was not reached
             // lies where it lay, for the next scan.
             stoppedPartWay = true;
+            unreached = toDeal is null ? [inHandFolder] : NotDealtWith();
             CrashLog.TryWrite(ex);
         }
         finally

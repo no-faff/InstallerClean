@@ -964,6 +964,20 @@ public class FileSystemScanServiceAgeCheckTests
     }
 
     [Fact]
+    public async Task A_put_back_cancelled_once_it_had_listed_the_folder_is_reported_though_it_has_nothing_to_say()
+    {
+        // It may have found a file gone that an earlier scan named as left.
+        var soFar = new InHandRecoveryResult([]) { Unreached = [] };
+        var thrown = new InHandRecoveryCancelledException(soFar);
+        var progress = new RecordedProgress();
+
+        var ended = await ScanWithACancelledPutBack(soFar, progress, thrown);
+
+        Assert.Same(thrown, ended);
+        Assert.Same(soFar, Assert.Single(progress.Updates).PutBack);
+    }
+
+    [Fact]
     public async Task A_host_that_throws_as_it_is_told_of_a_cancelled_put_back_leaves_the_cancel_as_it_came()
     {
         using var crashLog = TestCrashLog.OwnFolder();

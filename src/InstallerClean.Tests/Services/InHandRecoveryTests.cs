@@ -831,6 +831,85 @@ public sealed class InHandRecoveryTests : IDisposable
         Assert.Equal([Installer + @"\a.msi"], thrown.SoFar.PutBack);
     }
 
+    private const string InHand = Installer + @"\InstallerClean-temp";
+
+    private static string Lying(string batch, string name) => InHand + @"\" + batch + @"\" + name;
+
+    [Fact]
+    public void A_recovery_that_reaches_every_file_names_nothing_it_did_not_reach()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5), ("b.msi", 6)).PutBackRefused("b.msi", Kernel32.ERROR_ACCESS_DENIED);
+
+        Assert.Null(Recover().Unreached);
+    }
+
+    [Fact]
+    public void A_cancel_names_the_file_in_hand_and_those_not_yet_dealt_with_as_not_reached()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5), ("b.msp", 7), ("c.msi", 9)).NameTakenBy("b.msp", CopyInPlace.Removed);
+        using var cancel = new CancellationTokenSource();
+        _hand.OnCompare = cancel.Cancel;
+
+        var thrown = Assert.Throws<InHandRecoveryCancelledException>(() => Recover(cancel.Token));
+
+        Assert.Equal([Lying(BatchA, "b.msp"), Lying(BatchA, "c.msi")], thrown.SoFar.Unreached);
+    }
+
+    [Fact]
+    public void A_cancel_names_a_file_found_in_use_and_not_yet_tried_again_as_not_reached()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5), ("b.msp", 7))
+            .HoldAnswers("a.msi", HoldOutcome.InUse).NameTakenBy("b.msp", CopyInPlace.Removed);
+        using var cancel = new CancellationTokenSource();
+        _hand.OnCompare = cancel.Cancel;
+
+        var thrown = Assert.Throws<InHandRecoveryCancelledException>(() => Recover(cancel.Token));
+
+        Assert.Equal([Lying(BatchA, "a.msi"), Lying(BatchA, "b.msp")], thrown.SoFar.Unreached);
+    }
+
+    [Fact]
+    public void A_batch_folder_that_will_not_list_is_named_as_not_reached()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5));
+        _hand.Unlisted.Add(BatchB);
+
+        var result = Recover();
+
+        Assert.True(result.StoppedPartWay);
+        Assert.Equal([InHand + @"\" + BatchB], result.Unreached);
+    }
+
+    [Fact]
+    public void A_temporary_folder_that_will_not_open_is_named_as_not_reached()
+    {
+        _hand.Unopened = true;
+
+        Assert.Equal([InHand], Recover().Unreached);
+    }
+
+    [Fact]
+    public void A_recovery_stopped_by_an_exception_names_the_files_it_had_not_dealt_with()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5), ("b.msp", 7), ("c.msi", 9))
+            .HoldThrows("b.msp", new InvalidOperationException("no"));
+
+        var result = Recover();
+
+        Assert.True(result.StoppedPartWay);
+        Assert.Equal([Lying(BatchA, "b.msp"), Lying(BatchA, "c.msi")], result.Unreached);
+    }
+
+    [Fact]
+    public void A_recovery_stopped_by_an_exception_before_the_listing_reached_nothing()
+    {
+        var result = new InHandRecovery(_hand, turn: _turn, isGone: _ => throw new IOException("no"))
+            .RecoverAsync(Installer, default).GetAwaiter().GetResult();
+
+        Assert.True(result.StoppedPartWay);
+        Assert.Equal([InHand], result.Unreached);
+    }
+
     [Fact]
     public void A_recovery_that_reaches_every_file_has_not_stopped_part_way()
     {

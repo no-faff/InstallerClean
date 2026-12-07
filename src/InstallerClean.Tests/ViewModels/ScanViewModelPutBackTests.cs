@@ -289,6 +289,111 @@ public class ScanViewModelPutBackTests
         Assert.Contains(LeftCLine(), vm.LastScanError, StringComparison.Ordinal);
     }
 
+    /// <summary>A window showing a result that names the file c.msi as left.</summary>
+    private async Task<ScanViewModel> AResultNamingCAsync()
+    {
+        ScanReports(LeftC());
+        var vm = NewViewModel();
+        await RescanAsync(vm);
+        Assert.Equal(LeftCLine(), vm.PutBackText);
+        return vm;
+    }
+
+    [Fact]
+    public async Task A_cancel_that_never_reached_a_file_leaves_its_line()
+    {
+        var vm = await AResultNamingCAsync();
+
+        CancelledScanReports(new InHandRecoveryResult([A]) { Unreached = [Hand(BatchOne, "c.msi")] });
+        await RescanAsync(vm);
+
+        Assert.Equal(LeftCLine(), vm.PutBackText);
+        Assert.Empty(vm.CancelledScanLines);
+    }
+
+    [Fact]
+    public async Task A_cancel_that_reached_a_file_and_found_it_gone_takes_its_line_away()
+    {
+        var vm = await AResultNamingCAsync();
+
+        CancelledScanReports(new InHandRecoveryResult([]) { Unreached = [] });
+        await RescanAsync(vm);
+
+        Assert.Equal(string.Empty, vm.PutBackText);
+    }
+
+    [Fact]
+    public async Task A_put_back_that_could_not_open_the_folder_keeps_the_line_and_says_it_could_not_finish()
+    {
+        var vm = await AResultNamingCAsync();
+
+        ScanReports(new InHandRecoveryResult([])
+        {
+            StoppedPartWay = true,
+            Unreached = [@"C:\Windows\Installer\InstallerClean-temp"],
+        });
+        await RescanAsync(vm);
+
+        Assert.Equal(
+            LeftCLine() + Environment.NewLine + Environment.NewLine + Strings.Summary_PutBackStoppedPartWay,
+            vm.PutBackText);
+    }
+
+    /// <summary>A window whose only scan looked, named c.msi as left and then failed, so that
+    /// the line is in the message and nowhere else.</summary>
+    private async Task<ScanViewModel> AFailedScanNamingCAsync()
+    {
+        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                call.Arg<IProgress<ScanProgressUpdate>?>()!.Report(ScanProgressUpdate.ForPutBack(LeftC()));
+                return Task.FromException<ScanResult>(Stopped());
+            });
+        var vm = NewViewModel();
+        await RescanAsync(vm);
+        Assert.Contains(LeftCLine(), vm.LastScanError, StringComparison.Ordinal);
+        Assert.Equal(string.Empty, vm.PutBackText);
+        return vm;
+    }
+
+    [Fact]
+    public async Task A_file_named_only_in_a_failures_message_is_named_with_the_next_result_whose_scan_did_not_look()
+    {
+        var vm = await AFailedScanNamingCAsync();
+
+        ScanReports(NoTurn());
+        await RescanAsync(vm);
+
+        Assert.True(vm.HasScanned);
+        Assert.Equal(LeftCLine(), vm.PutBackText);
+    }
+
+    [Fact]
+    public async Task A_file_named_only_in_a_failures_message_stays_on_screen_through_a_second_failure_that_did_not_look()
+    {
+        var vm = await AFailedScanNamingCAsync();
+
+        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<ScanResult>(Stopped()));
+        await RescanAsync(vm);
+
+        Assert.DoesNotContain("c.msi", vm.LastScanError, StringComparison.Ordinal);
+        Assert.Equal(LeftCLine(), vm.PutBackText);
+    }
+
+    [Fact]
+    public async Task A_cancel_over_a_failures_message_that_names_the_file_does_not_draw_it_twice()
+    {
+        var vm = await AFailedScanNamingCAsync();
+
+        ScanCancelledBeforeItsPutBackReports();
+        await RescanAsync(vm);
+
+        Assert.Contains(LeftCLine(), vm.LastScanError, StringComparison.Ordinal);
+        Assert.Equal(string.Empty, vm.PutBackText);
+        Assert.Empty(vm.CancelledScanLines);
+    }
+
     [Fact]
     public async Task The_put_back_report_is_not_shown_as_progress()
     {

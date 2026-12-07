@@ -207,7 +207,9 @@ public sealed class FileSystemScanService : IFileSystemScanService
         // moment and as it ends (ScanProgressUpdate.IsPutBackWait).
         //
         // A put-back cancelled part way has put back what it reached, and is said to the host as
-        // a whole one is before the cancel goes on (InHandRecoveryCancelledException.SoFar).
+        // a whole one is before the cancel goes on (InHandRecoveryCancelledException.SoFar),
+        // as is one that had listed the folder and has nothing to say: it may have found a
+        // file gone that an earlier scan named as left (InHandRecoveryResult.Unreached).
         InHandRecoveryResult putBack;
         try
         {
@@ -223,7 +225,8 @@ public sealed class FileSystemScanService : IFileSystemScanService
             // A host that throws as it is told costs the scan nothing: the cancel goes on as it came.
             try
             {
-                if (cancelled.SoFar.SaysAnything) progress?.Report(ScanProgressUpdate.ForPutBack(cancelled.SoFar));
+                if (cancelled.SoFar.SaysAnything || cancelled.SoFar.Unreached is not null)
+                    progress?.Report(ScanProgressUpdate.ForPutBack(cancelled.SoFar));
             }
             catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
             {

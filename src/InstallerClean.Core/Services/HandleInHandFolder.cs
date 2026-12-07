@@ -171,7 +171,7 @@ internal sealed class HandleInHandFolder : IInHandFolder
 
             var folders = new List<string>();
             var batches = new List<LeftBatch>();
-            var everyBatchListed = true;
+            var unlisted = new List<string>();
             foreach (var entry in entries)
             {
                 if (!entry.IsFolder) continue;
@@ -179,14 +179,14 @@ internal sealed class HandleInHandFolder : IInHandFolder
 
                 // A folder that has gone since the listing, or will not open or list, is
                 // left out: a batch that has just ended removes its own. One that is there
-                // and will not open or list is counted (EveryBatchListed).
+                // and will not open or list is named (UnlistedBatches).
                 using var folder = DirectoryGuard.OpenChildFolderNoFollow(
                     inHand!, entry.Name, Ntdll.FILE_GENERIC_READ, out var folderStatus);
                 var inside = folder is null ? null : DirectoryGuard.ListChildren(folder);
                 if (inside is null)
                 {
                     if (folder is null ? !IsBeingRemoved(folderStatus) : !IsGoneNow(inHand!, entry.Name))
-                        everyBatchListed = false;
+                        unlisted.Add(entry.Name);
                     continue;
                 }
 
@@ -197,7 +197,7 @@ internal sealed class HandleInHandFolder : IInHandFolder
                 batches.Add(new LeftBatch(entry.Name, files));
             }
 
-            return new Left(installer, inHand!, installerFolder, folders, batches) { EveryBatchListed = everyBatchListed };
+            return new Left(installer, inHand!, installerFolder, folders, batches) { UnlistedBatches = unlisted };
         }
         catch
         {
@@ -228,7 +228,9 @@ internal sealed class HandleInHandFolder : IInHandFolder
 
         public IReadOnlyList<LeftBatch> Batches { get; }
 
-        public bool EveryBatchListed { get; init; } = true;
+        public bool EveryBatchListed => UnlistedBatches.Count == 0;
+
+        public IReadOnlyList<string> UnlistedBatches { get; init; } = Array.Empty<string>();
 
         public bool BatchFolderHeld(string batch)
         {

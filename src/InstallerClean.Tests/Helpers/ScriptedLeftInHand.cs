@@ -28,6 +28,9 @@ internal sealed class ScriptedLeftInHand : IInHandFolder
     /// <summary>False where a batch's folder is there and would not list (<see cref="ILeftInHand.EveryBatchListed"/>).</summary>
     public bool EveryBatchListed { get; set; } = true;
 
+    /// <summary>The names of the batch folders that would not list (<see cref="ILeftInHand.UnlistedBatches"/>).</summary>
+    public List<string> Unlisted { get; } = [];
+
     /// <summary>
     /// Every act, in order: "open", "hold name", "put-back name", "compare name",
     /// "delete name", "let-go name", "held? batch" and "close".
@@ -122,7 +125,9 @@ internal sealed class ScriptedLeftInHand : IInHandFolder
     {
         public IReadOnlyList<LeftBatch> Batches => owner._batches;
 
-        public bool EveryBatchListed => owner.EveryBatchListed;
+        public bool EveryBatchListed => owner.EveryBatchListed && owner.Unlisted.Count == 0;
+
+        public IReadOnlyList<string> UnlistedBatches => owner.Unlisted;
 
         public FileHold Hold(LeftFile file)
         {

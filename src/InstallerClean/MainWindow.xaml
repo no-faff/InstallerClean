@@ -555,9 +555,8 @@
                      folder inside the Installer folder that a scan's put-back could not
                      put back, with a line saying so if the put-back
                      could not finish. A footnote in the form of the lines beside
-                     it: the files left by each result, or with no result on screen by a
-                     cancelled scan, for itself, a scan whose put-back did not look for
-                     them leaving the lines before it. Shown with or without a result.
+                     it: the files known to be left from every scan so far, each adding
+                     what its put-back reached. Shown with or without a result.
                      The text goes through the converter
                      so the folder's path cannot wrap part-way, and the screen-reader name
                      is the line as composed. The code-behind raises it after the scan's

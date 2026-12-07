@@ -48,9 +48,10 @@ namespace InstallerClean.Models;
 /// (<see cref="Services.IInHandRecovery"/>). It has put back into the Installer folder files
 /// an earlier Move or Delete had left in the app's own folder there, or left such files where
 /// they lie, or both, or waited out another put-back's turn and put nothing back, or found
-/// nothing to say at all. A put-back cancelled part way reports what it had reached where it
-/// reached anything, and one cancelled before then reports nothing, so a host can tell a
-/// put-back that looked and found nothing from one that never got as far as looking. It is
+/// nothing to say at all. A put-back cancelled once it had listed the folder reports what it
+/// had reached and what it had not (<see cref="Services.InHandRecoveryResult.Unreached"/>),
+/// and one cancelled before then reports nothing, so a host can tell a put-back that looked
+/// and found nothing from one that never got as far as looking. It is
 /// neither a milestone nor a line of the ticker and carries no message. A host tells the
 /// person from it and not from the scan's result, so that a scan which then fails or is
 /// cancelled has still said what it did.

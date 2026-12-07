@@ -120,6 +120,13 @@ public interface ILeftInHand : IDisposable
     bool EveryBatchListed { get; }
 
     /// <summary>
+    /// The names of the batch folders <see cref="EveryBatchListed"/> is false for: there,
+    /// and not to be opened or listed. The put-back says which it did not see into and does
+    /// nothing with them.
+    /// </summary>
+    IReadOnlyList<string> UnlistedBatches { get; }
+
+    /// <summary>
     /// Opens <paramref name="file"/> where it lies so that nothing else can open it,
     /// without following a link. The held file is out of its place
     /// (<see cref="IHeldFile.IsOut"/>), its <see cref="IHeldFile.RecordedPath"/> is its

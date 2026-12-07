@@ -58,6 +58,36 @@ internal static class PutBackReport
     }
 
     /// <summary>
+    /// What is known to be left in the app's folder once <paramref name="latest"/>, a scan's
+    /// report of its put-back, is added to <paramref name="earlier"/>, what was known before
+    /// it: the files left, and whether a put-back could not finish.
+    ///
+    /// A scan with no report, or whose put-back did not have its turn, did not look, and
+    /// <paramref name="earlier"/> stands. Otherwise the files are those the report names as
+    /// left, and those of the earlier ones it did not reach
+    /// (<see cref="InHandRecoveryResult.Unreached"/>): a put-back that reached everything
+    /// replaces them all, and a file reached and not named is no longer left. The earlier
+    /// "could not finish" stands while there is something the report did not reach. A file
+    /// known before keeps its place in the order, so the same files word the same lines.
+    /// </summary>
+    internal static InHandRecoveryResult Known(InHandRecoveryResult earlier, InHandRecoveryResult? latest)
+    {
+        if (latest is null || latest.NoTurn) return earlier;
+
+        var unreached = latest.Unreached ?? Array.Empty<string>();
+        bool NotReached(string file) => unreached.Any(path =>
+            file.Equals(path, StringComparison.OrdinalIgnoreCase)
+            || file.StartsWith(path + "\\", StringComparison.OrdinalIgnoreCase));
+        var named = new HashSet<string>(latest.LeftForALaterScan, StringComparer.OrdinalIgnoreCase);
+        return InHandRecoveryResult.None with
+        {
+            LeftForALaterScan = earlier.LeftForALaterScan.Where(file => named.Contains(file) || NotReached(file))
+                .Concat(latest.LeftForALaterScan).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+            StoppedPartWay = latest.StoppedPartWay || (earlier.StoppedPartWay && unreached.Count > 0),
+        };
+    }
+
+    /// <summary>
     /// The window's lines for what <paramref name="putBack"/> did not finish: the files it
     /// left where they lie for a later scan, and under them, after an empty line, that it
     /// could not finish. Empty where there is neither.
