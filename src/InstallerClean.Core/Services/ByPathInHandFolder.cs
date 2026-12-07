@@ -38,8 +38,9 @@ internal sealed class ByPathInHandFolder(IFileSystem fileSystem) : IInHandFolder
     // The listings below are allowed here as the by-path destination guard's own reads
     // are: they read only through the filesystem a test substitutes.
 #pragma warning disable RS0030
-    public ILeftInHand? OpenLeft(string installerFolder)
+    public ILeftInHand? OpenLeft(string installerFolder, out bool unopened)
     {
+        unopened = false;
         var inHand = PathText.Combine(installerFolder, InHandFolders.FolderName);
         try
         {
@@ -61,6 +62,7 @@ internal sealed class ByPathInHandFolder(IFileSystem fileSystem) : IInHandFolder
         }
         catch
         {
+            unopened = true;
             return null;
         }
     }

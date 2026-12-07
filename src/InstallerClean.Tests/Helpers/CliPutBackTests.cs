@@ -210,6 +210,33 @@ public class CliPutBackTests
     }
 
     [Fact]
+    public void A_scans_put_back_that_stopped_part_way_says_so_last_and_only_then()
+    {
+        var result = new InHandRecoveryResult([Installer + @"\a.msi"]) { StoppedPartWay = true };
+
+        Assert.Equal(
+            [PutBackReport.CommandLine(result), Strings.Cli_PutBackStoppedPartWay],
+            PutBackReport.CommandLines(result));
+        Assert.DoesNotContain(
+            Strings.Cli_PutBackStoppedPartWay, PutBackReport.CommandLines(result with { StoppedPartWay = false }));
+    }
+
+    [Fact]
+    public void The_window_says_a_put_back_could_not_finish_under_any_files_left_and_only_then()
+    {
+        var stopped = InHandRecoveryResult.None with { StoppedPartWay = true };
+        var left = new InHandRecoveryResult([], LeftNameTaken: 1, LeftForALaterScan: [Hand(BatchA, "b.msp")]);
+        var leftLine = PutBackReport.WindowLines(left);
+
+        Assert.Equal(Strings.Summary_PutBackStoppedPartWay, PutBackReport.WindowLines(stopped));
+        Assert.Equal(
+            leftLine + Environment.NewLine + Environment.NewLine + Strings.Summary_PutBackStoppedPartWay,
+            PutBackReport.WindowLines(left with { StoppedPartWay = true }));
+        Assert.DoesNotContain(Strings.Summary_PutBackStoppedPartWay, leftLine);
+        Assert.Empty(PutBackReport.WindowLines(InHandRecoveryResult.None));
+    }
+
+    [Fact]
     public void A_file_still_in_the_folder_that_the_put_back_did_not_count_is_reported_left_and_the_run_does_not_exit_ok()
     {
         // The put-back found the file in use and counted nothing; the folder still holds it.
@@ -264,20 +291,17 @@ public class CliPutBackTests
     }
 
     [Theory]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
     public void A_temporary_folder_that_does_not_open_is_nothing_left_where_it_is_gone_and_a_stop_where_it_is_there(
-        bool gone, bool stoppedPartWay)
+        bool unopened, bool stoppedPartWay)
     {
-        var asked = new List<string>();
         var result = Program.AsTheFolderStands(
             new InHandRecoveryResult(Array.Empty<string>(), LeftRefused: 1, LeftForALaterScan: [Hand(BatchA, "b.msp")]),
-            new ScriptedLeftInHand { HasInHandFolder = false }, Installer,
-            path => { asked.Add(path); return gone; });
+            new ScriptedLeftInHand { HasInHandFolder = false, Unopened = unopened }, Installer);
 
-        Assert.Equal([Installer + @"\InstallerClean-temp"], asked);
         Assert.Equal(stoppedPartWay, result.StoppedPartWay);
-        Assert.Equal(gone ? Array.Empty<string>() : [Hand(BatchA, "b.msp")], result.LeftForALaterScan);
+        Assert.Equal(unopened ? [Hand(BatchA, "b.msp")] : Array.Empty<string>(), result.LeftForALaterScan);
     }
 
     [Fact]
@@ -422,10 +446,17 @@ public class CliPutBackTests
         Assert.Null(Program.BatchesWithFilesLeft(new ThrowingFolder(), Installer));
     }
 
+    [Fact]
+    public void BatchesWithFilesLeft_is_empty_where_there_is_no_folder_and_unknown_where_it_will_not_open()
+    {
+        Assert.Empty(Program.BatchesWithFilesLeft(new ScriptedLeftInHand { HasInHandFolder = false }, Installer)!);
+        Assert.Null(Program.BatchesWithFilesLeft(new ScriptedLeftInHand { Unopened = true }, Installer));
+    }
+
     private sealed class ThrowingFolder : IInHandFolder
     {
         public IInHandBatch? OpenBatch(string installerFolder, out int failureCode) => throw new NotSupportedException();
 
-        public ILeftInHand? OpenLeft(string installerFolder) => throw new IOException("the folder went away");
+        public ILeftInHand? OpenLeft(string installerFolder, out bool unopened) => throw new IOException("the folder went away");
     }
 }

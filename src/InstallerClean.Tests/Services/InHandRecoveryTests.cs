@@ -710,6 +710,55 @@ public sealed class InHandRecoveryTests : IDisposable
     }
 
     [Fact]
+    public void A_batchs_folder_that_would_not_list_stops_it_part_way_and_the_others_are_still_put_back()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5));
+        _hand.EveryBatchListed = false;
+
+        var result = Recover();
+
+        Assert.True(result.StoppedPartWay);
+        Assert.Equal([Installer + @"\a.msi"], result.PutBack);
+    }
+
+    [Fact]
+    public void A_temporary_folder_that_is_there_and_will_not_open_stops_it_part_way_and_that_is_something_to_say()
+    {
+        _hand.Unopened = true;
+
+        var result = Recover();
+
+        Assert.True(result.StoppedPartWay);
+        Assert.True(result.SaysAnything);
+    }
+
+    [Fact]
+    public void A_cancel_before_the_listed_files_are_dealt_with_does_not_report_a_batch_folder_that_would_not_list()
+    {
+        _hand.Batch(BatchA, ("a.msi", 5)).NameTakenBy("a.msi", CopyInPlace.Removed);
+        _hand.EveryBatchListed = false;
+        using var cancel = new CancellationTokenSource();
+        _hand.OnCompare = cancel.Cancel;
+
+        var thrown = Assert.Throws<InHandRecoveryCancelledException>(() => Recover(cancel.Token));
+
+        Assert.False(thrown.SoFar.SaysAnything);
+    }
+
+    // A batch that has just ended removes the temporary folder, so the folder can be there
+    // when the put-back asks whether it is gone and be on its way out when it opens it.
+    [Fact]
+    public void A_temporary_folder_being_removed_as_it_is_opened_does_not_stop_it_part_way()
+    {
+        _hand.HasInHandFolder = false;
+
+        var result = new InHandRecovery(_hand, turn: _turn, isGone: _ => false)
+            .RecoverAsync(Installer, default).GetAwaiter().GetResult();
+
+        Assert.Same(InHandRecoveryResult.None, result);
+    }
+
+    [Fact]
     public void The_put_back_tasks_are_asked_once_about_the_installer_folder_after_a_file_is_put_back()
     {
         _hand.Batch(BatchA, ("a.msi", 5));

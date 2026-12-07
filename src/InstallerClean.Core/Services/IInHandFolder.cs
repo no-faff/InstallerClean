@@ -36,12 +36,17 @@ public interface IInHandFolder
     /// files in each. Null where there is no such folder, or it does not open as a folder
     /// of its own, and there is then nothing this can put back.
     ///
+    /// <paramref name="unopened"/> is true where the answer is null and a folder may be
+    /// there with files in it: it, or the Installer folder, would not open or list. It is
+    /// false where the folder is not there or is being removed, as one is whose last batch
+    /// has just ended, and where the answer is not null.
+    ///
     /// A BATCH THAT ENDS LEAVES NOTHING. A process that dies with a file out of its place
     /// leaves that one file in its batch's folder, whole, and a file Windows would not let
     /// a batch put back stays the same way. The scan puts each back before it lists
     /// anything (<see cref="IInHandRecovery"/>).
     /// </summary>
-    ILeftInHand? OpenLeft(string installerFolder);
+    ILeftInHand? OpenLeft(string installerFolder, out bool unopened);
 }
 
 /// <summary>Names the app's own folder inside the Installer folder.</summary>

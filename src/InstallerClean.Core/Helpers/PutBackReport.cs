@@ -9,8 +9,9 @@ namespace InstallerClean.Helpers;
 /// (<see cref="IInHandRecovery"/>): those it put back and those it left for a later scan to
 /// try again. On the command line, one line for each of the two that has a file, each naming
 /// its files, and a line for a scan whose wait for its turn ran out
-/// (<see cref="InHandRecoveryResult.NoTurn"/>), which names no file. In the window, only the
-/// files left: the files put back are back where they belong. Empty where a list is empty.
+/// (<see cref="InHandRecoveryResult.NoTurn"/>), which names no file. In the window, the files
+/// left, and no line for the files put back, which are back where they belong. A put-back
+/// that could not finish (<see cref="InHandRecoveryResult.StoppedPartWay"/>) is said in both.
 ///
 /// THE LINE FOR THE FILES LEFT NAMES NO CAUSE: a later scan tries again with every file
 /// left, whether its name was taken, Windows refused the open or the rename, or something
@@ -34,6 +35,7 @@ internal static class PutBackReport
             yield return string.Format(DisplayHelpers.Pluralise(shown.Count, Strings.Cli_ScanLeftInHand_Singular,
                 Strings.Cli_ScanLeftInHand_Plural, "Cli.ScanLeftInHand"), string.Join(", ", shown));
         }
+        if (putBack.StoppedPartWay) yield return Strings.Cli_PutBackStoppedPartWay;
     }
 
     /// <summary>
@@ -55,15 +57,23 @@ internal static class PutBackReport
     }
 
     /// <summary>
-    /// The window's line for the files <paramref name="left"/> left where they lie for a
-    /// later scan. Empty where it left none.
+    /// The window's lines for what <paramref name="putBack"/> did not finish: the files it
+    /// left where they lie for a later scan, and under them, after an empty line, that it
+    /// could not finish. Empty where there is neither.
     /// </summary>
-    internal static string WindowLeftLines(InHandRecoveryResult left)
+    internal static string WindowLines(InHandRecoveryResult putBack)
     {
-        if (left.LeftForALaterScan.Count == 0) return string.Empty;
-        var shown = Shown(left.LeftForALaterScan);
-        return string.Format(DisplayHelpers.Pluralise(shown.Count, Strings.Summary_LeftInHand_Singular,
-            Strings.Summary_LeftInHand_Plural, "Summary.LeftInHand"), string.Join(", ", shown));
+        var left = string.Empty;
+        if (putBack.LeftForALaterScan.Count > 0)
+        {
+            var shown = Shown(putBack.LeftForALaterScan);
+            left = string.Format(DisplayHelpers.Pluralise(shown.Count, Strings.Summary_LeftInHand_Singular,
+                Strings.Summary_LeftInHand_Plural, "Summary.LeftInHand"), string.Join(", ", shown));
+        }
+        if (!putBack.StoppedPartWay) return left;
+        return left.Length == 0
+            ? Strings.Summary_PutBackStoppedPartWay
+            : left + Environment.NewLine + Environment.NewLine + Strings.Summary_PutBackStoppedPartWay;
     }
 
     /// <summary>

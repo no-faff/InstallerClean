@@ -82,9 +82,9 @@ public sealed record InHandRecoveryResult(
     public static InHandRecoveryResult None { get; } = new(Array.Empty<string>());
 
     /// <summary>
-    /// Whether the put-back stopped part way on a failure of its own, so that files may lie
-    /// in the app's folder that it did not reach. What it put back before that is in the
-    /// result.
+    /// Whether the put-back could not finish, so that files may lie in the app's folder that
+    /// it did not reach: it failed part way, or the app's folder or a batch's folder there
+    /// would not open or list. What it put back is in the result.
     /// </summary>
     public bool StoppedPartWay { get; init; }
 
@@ -100,11 +100,11 @@ public sealed record InHandRecoveryResult(
     public IReadOnlyList<string> LeftForALaterScan { get; init; } = LeftForALaterScan ?? Array.Empty<string>();
 
     /// <summary>
-    /// Whether the scan put back or left any file, or its wait for its turn ran out. A put-back
-    /// cancelled part way is told to its host only where this is true; one that ran to its end
+    /// Whether the scan put back or left any file, could not finish, or its wait for its turn
+    /// ran out. A put-back cancelled part way is told to its host only where this is true; one that ran to its end
     /// is told whatever it came to (<see cref="Models.ScanProgressUpdate.PutBack"/>).
     /// </summary>
-    public bool SaysAnything => PutBack.Count > 0 || LeftForALaterScan.Count > 0 || NoTurn;
+    public bool SaysAnything => PutBack.Count > 0 || LeftForALaterScan.Count > 0 || NoTurn || StoppedPartWay;
 }
 
 /// <summary>The run a put-back is part of.</summary>
@@ -250,8 +250,15 @@ internal sealed class InHandRecovery : IInHandRecovery
 
             // Disposed of after each hold is closed: disposing of it removes the folders
             // that are then empty.
-            using var left = _hand.OpenLeft(installerFolder);
-            if (left is null) return InHandRecoveryResult.None;
+            using var left = _hand.OpenLeft(installerFolder, out var unopened);
+            if (left is null)
+            {
+                if (!unopened) return InHandRecoveryResult.None;
+                CrashLog.TryWriteLine(
+                    $"The put-back did not run: the Installer folder, or the folder '{InHandFolders.FolderName}' inside it, would not open or list.");
+                stoppedPartWay = true;
+                return Result();
+            }
 
             foreach (var batch in left.Batches)
             {
@@ -287,6 +294,16 @@ internal sealed class InHandRecovery : IInHandRecovery
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 Deal(file, left.Hold(file), firstLook: false);
+            }
+
+            // A batch's folder that would not list may hold files this run cannot reach. Set
+            // once every listed file is dealt with, so a cancel before then does not report a
+            // run that has named no file, whose lines would replace an earlier scan's.
+            if (!left.EveryBatchListed)
+            {
+                stoppedPartWay = true;
+                CrashLog.TryWriteLine(
+                    $"The put-back could not finish: a folder inside '{InHandFolders.FolderName}' in the Installer folder would not open or list.");
             }
 
             void Deal(LeftFile file, FileHold hold, bool firstLook)

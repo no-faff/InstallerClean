@@ -22,6 +22,9 @@ internal sealed class ScriptedLeftInHand : IInHandFolder
     /// <summary>False where there is no temporary folder, and <see cref="OpenLeft"/> answers null.</summary>
     public bool HasInHandFolder { get; set; } = true;
 
+    /// <summary>True where the temporary folder is there and would not open, and <see cref="OpenLeft"/> answers null.</summary>
+    public bool Unopened { get; set; }
+
     /// <summary>False where a batch's folder is there and would not list (<see cref="ILeftInHand.EveryBatchListed"/>).</summary>
     public bool EveryBatchListed { get; set; } = true;
 
@@ -106,10 +109,11 @@ internal sealed class ScriptedLeftInHand : IInHandFolder
     public IInHandBatch? OpenBatch(string installerFolder, out int failureCode) =>
         throw new InvalidOperationException("A recovery opens no batch of its own.");
 
-    public ILeftInHand? OpenLeft(string installerFolder)
+    public ILeftInHand? OpenLeft(string installerFolder, out bool unopened)
     {
         Opened.Add(installerFolder);
-        if (!HasInHandFolder) return null;
+        unopened = Unopened;
+        if (Unopened || !HasInHandFolder) return null;
         Steps.Add("open");
         return new Left(this, installerFolder);
     }

@@ -1061,11 +1061,8 @@ internal static class Program
     {
         try
         {
-            using var left = hand.OpenLeft(installerFolder);
-            if (left is null)
-                return PutBackTasks.FolderIsGone(PathText.Combine(installerFolder, InHandFolders.FolderName))
-                    ? Array.Empty<string>()
-                    : null;
+            using var left = hand.OpenLeft(installerFolder, out var unopened);
+            if (left is null) return unopened ? null : Array.Empty<string>();
             if (!left.EveryBatchListed) return null;
             return left.Batches.SelectMany(batch => batch.Files).Where(file => !file.IsProbe)
                 .Select(file => file.Batch).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -1085,20 +1082,20 @@ internal static class Program
     /// Application log gets a 3009 entry naming each file the put-back had not named itself.
     ///
     /// The read settles whether the put-back stopped part way: it did where a batch's folder is
-    /// there and will not list, where the app's folder is there and will not open
-    /// (<paramref name="isGone"/> answers whether a path is not there), or where the read fails,
-    /// and did not where the folder lists whole or is gone. The counts by cause stay the put-back's.
+    /// there and will not list, where the app's folder is there and will not open or list, or
+    /// where the read fails, and did not where the folder lists whole, is gone or is being
+    /// removed. The counts by cause stay the put-back's.
     /// </summary>
     internal static InHandRecoveryResult AsTheFolderStands(
-        InHandRecoveryResult result, IInHandFolder hand, string installerFolder, Func<string, bool>? isGone = null)
+        InHandRecoveryResult result, IInHandFolder hand, string installerFolder)
     {
         try
         {
-            using var left = hand.OpenLeft(installerFolder);
+            using var left = hand.OpenLeft(installerFolder, out var unopened);
             if (left is null)
-                return (isGone ?? PutBackTasks.FolderIsGone)(PathText.Combine(installerFolder, InHandFolders.FolderName))
-                    ? result with { LeftForALaterScan = Array.Empty<string>(), StoppedPartWay = false }
-                    : result with { StoppedPartWay = true };
+                return unopened
+                    ? result with { StoppedPartWay = true }
+                    : result with { LeftForALaterScan = Array.Empty<string>(), StoppedPartWay = false };
 
             var inHand = PathText.Combine(installerFolder, InHandFolders.FolderName);
             var still = left.Batches.SelectMany(batch => batch.Files).Where(file => !file.IsProbe)
@@ -1616,8 +1613,8 @@ internal static class Program
             // A FILE THE SCAN PUT BACK IS SAID AS IT GOES BACK, IN A LINE OF ITS OWN, ahead
             // of everything the scan finds and of any error it ends in: the scan reports
             // it before it reads anything else. So are the files it left where they lie,
-            // a line for those a later scan tries again and one for those left as a
-            // program's source. The scan writes the Application log's entry for a file put
+            // in a line naming them, and a put-back that could not finish, in a line of
+            // its own. The scan writes the Application log's entry for a file put
             // back itself (Event ID 3008).
             var scanResult = await scanService.ScanAsync(
                 new SynchronousProgress<ScanProgressUpdate>(update =>

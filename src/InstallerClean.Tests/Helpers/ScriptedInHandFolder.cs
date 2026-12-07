@@ -101,7 +101,7 @@ internal sealed class ScriptedInHandFolder(IFileSystem fileSystem) : IInHandFold
     }
 
     /// <summary>What earlier batches left, as the by-path hand lists it; nothing here is scripted.</summary>
-    public ILeftInHand? OpenLeft(string installerFolder) => _inner.OpenLeft(installerFolder);
+    public ILeftInHand? OpenLeft(string installerFolder, out bool unopened) => _inner.OpenLeft(installerFolder, out unopened);
 
     private void Record(string step, string path)
     {

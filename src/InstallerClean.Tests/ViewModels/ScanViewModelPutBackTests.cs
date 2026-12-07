@@ -478,6 +478,26 @@ public class ScanViewModelPutBackTests
     }
 
     [Fact]
+    public async Task A_scan_whose_put_back_could_not_finish_says_so_under_the_result()
+    {
+        ScanReports(InHandRecoveryResult.None with { StoppedPartWay = true });
+        var vm = NewViewModel();
+
+        await RescanAsync(vm);
+
+        Assert.True(vm.HasScanned);
+        Assert.Equal(Strings.Summary_PutBackStoppedPartWay, vm.PutBackText);
+    }
+
+    [Fact]
+    public async Task A_failed_scan_whose_put_back_could_not_finish_says_so_under_its_message()
+    {
+        var message = await MessageOfAFailedRescanAsync(InHandRecoveryResult.None with { StoppedPartWay = true });
+
+        Assert.EndsWith(Strings.Summary_PutBackStoppedPartWay, message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_failed_scan_after_a_Move_or_Delete_names_the_files_it_left_under_its_message()
     {
         ScanPutsBack([], Result);

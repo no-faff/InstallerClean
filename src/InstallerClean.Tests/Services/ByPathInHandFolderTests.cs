@@ -178,7 +178,7 @@ public class ByPathInHandFolderTests
     {
         Cached("a.msp");
 
-        Assert.Null(_hand.OpenLeft(Installer));
+        Assert.Null(_hand.OpenLeft(Installer, out _));
     }
 
     [Fact]
@@ -195,7 +195,7 @@ public class ByPathInHandFolderTests
         }
         Assert.True(_fs.File.Exists(folder + @"\a.msp"));
 
-        using (var left = _hand.OpenLeft(Installer)!)
+        using (var left = _hand.OpenLeft(Installer, out _)!)
         {
             var batch = Assert.Single(left.Batches);
             Assert.Equal(folder, Installer + @"\" + InHandFolders.FolderName + @"\" + batch.Name);
@@ -227,7 +227,7 @@ public class ByPathInHandFolderTests
         }
         _fs.AddFile(path, new MockFileData([9]));
 
-        using (var left = _hand.OpenLeft(Installer)!)
+        using (var left = _hand.OpenLeft(Installer, out _)!)
         {
             using var held = left.Hold(left.Batches[0].Files[0]).File!;
             Assert.False(held.PutBack(out var code));
@@ -244,7 +244,7 @@ public class ByPathInHandFolderTests
         var folder = Installer + @"\" + InHandFolders.FolderName + @"\0123456789abcdef0123456789abcdef";
         _fs.AddFile(folder + @"\a.msp", new MockFileData([1]));
 
-        using var left = _hand.OpenLeft(Installer)!;
+        using var left = _hand.OpenLeft(Installer, out _)!;
         var file = left.Batches[0].Files[0];
         _fs.File.Delete(folder + @"\a.msp");
 

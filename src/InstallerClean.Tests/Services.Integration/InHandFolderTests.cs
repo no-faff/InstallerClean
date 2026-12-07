@@ -84,7 +84,7 @@ public sealed class InHandFolderTests : IDisposable
     {
         Cached("a.msp");
 
-        Assert.Null(_hand.OpenLeft(_installer));
+        Assert.Null(_hand.OpenLeft(_installer, out _));
     }
 
     [Fact]
@@ -92,8 +92,26 @@ public sealed class InHandFolderTests : IDisposable
     {
         File.WriteAllBytes(InHand, []);
 
-        Assert.Null(_hand.OpenLeft(_installer));
+        Assert.Null(_hand.OpenLeft(_installer, out var unopened));
+        Assert.True(unopened);
         Assert.True(File.Exists(InHand));
+    }
+
+    [Fact]
+    public void An_in_hand_folder_being_removed_is_nothing_left_and_is_not_reported_unopened()
+    {
+        Directory.CreateDirectory(InHand);
+        using var removing = Kernel32.CreateFile(
+            InHand, Ntdll.DELETE, Kernel32.FILE_SHARE_ALL, IntPtr.Zero,
+            Kernel32.OPEN_EXISTING, Kernel32.FILE_FLAG_BACKUP_SEMANTICS, IntPtr.Zero);
+        Assert.False(removing.IsInvalid);
+        // The older disposition leaves the folder delete-pending until this handle closes.
+        Assert.True(Kernel32.SetFileDispositionInfo(removing, Kernel32.FileDispositionInfo,
+            new Kernel32.FILE_DISPOSITION_INFO { DeleteFile = 1 },
+            (uint)Marshal.SizeOf<Kernel32.FILE_DISPOSITION_INFO>()));
+
+        Assert.Null(_hand.OpenLeft(_installer, out var unopened));
+        Assert.False(unopened);
     }
 
     [Fact]
@@ -105,7 +123,7 @@ public sealed class InHandFolderTests : IDisposable
         Assert.True(File.Exists(away));
         Assert.False(File.Exists(home));
 
-        using (var left = _hand.OpenLeft(_installer))
+        using (var left = _hand.OpenLeft(_installer, out _))
         {
             Assert.NotNull(left);
             var batch = Assert.Single(left.Batches);
@@ -143,7 +161,7 @@ public sealed class InHandFolderTests : IDisposable
             held.Dispose();
         }
 
-        using (var left = _hand.OpenLeft(_installer)!)
+        using (var left = _hand.OpenLeft(_installer, out _)!)
         {
             using var held = left.Hold(left.Batches[0].Files[0]).File!;
             Assert.True(held.PutBack(out var code), $"the put-back was refused: {code}");
@@ -171,7 +189,7 @@ public sealed class InHandFolderTests : IDisposable
             new Kernel32.FILE_DISPOSITION_INFO { DeleteFile = 1 },
             (uint)Marshal.SizeOf<Kernel32.FILE_DISPOSITION_INFO>()));
 
-        using (var left = _hand.OpenLeft(_installer)!)
+        using (var left = _hand.OpenLeft(_installer, out _)!)
         {
             var file = Assert.Single(Assert.Single(left.Batches).Files);
             Assert.Equal(HoldOutcome.Gone, left.Hold(file).Outcome);
@@ -186,7 +204,7 @@ public sealed class InHandFolderTests : IDisposable
         using var running = Held(batch, path);
         Assert.True(running.TakeOut(out _));
 
-        using (var left = _hand.OpenLeft(_installer)!)
+        using (var left = _hand.OpenLeft(_installer, out _)!)
             Assert.True(left.BatchFolderHeld(batch.Name));
 
         // Asked about, the running batch has lost nothing: its file goes back.
@@ -202,7 +220,7 @@ public sealed class InHandFolderTests : IDisposable
         Directory.CreateDirectory(folder);
         File.WriteAllBytes(Path.Combine(folder, "a.msi"), [1, 2, 3]);
 
-        using (var left = _hand.OpenLeft(_installer)!)
+        using (var left = _hand.OpenLeft(_installer, out _)!)
         {
             Assert.False(left.BatchFolderHeld(name));
             Assert.False(left.BatchFolderHeld(Guid.NewGuid().ToString("N")));
@@ -245,7 +263,7 @@ public sealed class InHandFolderTests : IDisposable
         using var running = Held(batch, path);
         Assert.True(running.TakeOut(out _));
 
-        using (var left = _hand.OpenLeft(_installer)!)
+        using (var left = _hand.OpenLeft(_installer, out _)!)
         {
             var file = Assert.Single(Assert.Single(left.Batches).Files);
             Assert.Equal(HoldOutcome.InUse, left.Hold(file).Outcome);
@@ -264,7 +282,7 @@ public sealed class InHandFolderTests : IDisposable
         var abandoned = Path.Combine(InHand, Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(abandoned);
 
-        using (var left = _hand.OpenLeft(_installer)!)
+        using (var left = _hand.OpenLeft(_installer, out _)!)
             Assert.Equal(2, left.Batches.Count);
 
         Assert.False(Directory.Exists(abandoned));
@@ -278,7 +296,7 @@ public sealed class InHandFolderTests : IDisposable
         var home = Path.Combine(_installer, "a.msp");
         File.WriteAllBytes(home, [9]);
 
-        using (var left = _hand.OpenLeft(_installer)!)
+        using (var left = _hand.OpenLeft(_installer, out _)!)
         {
             using var held = left.Hold(left.Batches[0].Files[0]).File!;
             Assert.False(held.PutBack(out var code));
@@ -298,7 +316,7 @@ public sealed class InHandFolderTests : IDisposable
         var probe = InHandFolders.NewProbeName();
         File.WriteAllBytes(Path.Combine(folder, probe), []);
 
-        using (var left = _hand.OpenLeft(_installer)!)
+        using (var left = _hand.OpenLeft(_installer, out _)!)
         {
             var file = Assert.Single(Assert.Single(left.Batches).Files);
             Assert.True(file.IsProbe);
@@ -317,7 +335,7 @@ public sealed class InHandFolderTests : IDisposable
     {
         var folder = LeaveInHand("a.msp");
 
-        using var left = _hand.OpenLeft(_installer)!;
+        using var left = _hand.OpenLeft(_installer, out _)!;
         var file = left.Batches[0].Files[0];
         File.Delete(Path.Combine(folder, "a.msp"));
         Assert.Equal(HoldOutcome.Gone, left.Hold(file).Outcome);
@@ -467,7 +485,7 @@ public sealed class InHandFolderTests : IDisposable
         var (folder, left, inPlace) = LeaveLargeWithItsNameTaken(differAt);
         var home = Path.Combine(_installer, "large.msi");
 
-        using (var hand = _hand.OpenLeft(_installer))
+        using (var hand = _hand.OpenLeft(_installer, out _))
         {
             Assert.NotNull(hand);
             var file = Assert.Single(Assert.Single(hand.Batches).Files);
@@ -522,7 +540,7 @@ public sealed class InHandFolderTests : IDisposable
         var home = Path.Combine(_installer, "a.msi");
         File.WriteAllBytes(home, [1, 2, 3, 4, 6]);
 
-        using var left = _hand.OpenLeft(_installer);
+        using var left = _hand.OpenLeft(_installer, out _);
         Assert.NotNull(left);
         var file = Assert.Single(Assert.Single(left.Batches).Files);
         var hold = left.Hold(file);

@@ -132,18 +132,38 @@ internal sealed class HandleInHandFolder : IInHandFolder
         status is STATUS_OBJECT_NAME_NOT_FOUND or STATUS_OBJECT_PATH_NOT_FOUND
             or STATUS_DELETE_PENDING or STATUS_FILE_DELETED;
 
-    public ILeftInHand? OpenLeft(string installerFolder)
+    /// <summary>
+    /// Whether the folder <paramref name="leaf"/> in <paramref name="parent"/> is gone or
+    /// being removed, asked of a folder that opened and then would not list: a batch ending
+    /// in another process can remove it between the two.
+    /// </summary>
+    private static bool IsGoneNow(SafeFileHandle parent, string leaf)
     {
-        var installer = DirectoryGuard.OpenDirectoryFollow(installerFolder, out _);
-        if (installer is null) return null;
+        using var again = DirectoryGuard.OpenChildFolderNoFollow(parent, leaf, Ntdll.FILE_GENERIC_READ, out var status);
+        return again is null && IsBeingRemoved(status);
+    }
+
+    public ILeftInHand? OpenLeft(string installerFolder, out bool unopened)
+    {
+        unopened = false;
+        var installer = DirectoryGuard.OpenDirectoryFollow(installerFolder, out var installerError);
+        if (installer is null)
+        {
+            unopened = installerError is not Kernel32.ERROR_FILE_NOT_FOUND and not Kernel32.ERROR_PATH_NOT_FOUND;
+            return null;
+        }
 
         SafeFileHandle? inHand = null;
         try
         {
-            inHand = DirectoryGuard.OpenChildFolderNoFollow(installer, InHandFolders.FolderName);
+            inHand = DirectoryGuard.OpenChildFolderNoFollow(
+                installer, InHandFolders.FolderName, Ntdll.FILE_GENERIC_READ, out var inHandStatus);
             var entries = inHand is null ? null : DirectoryGuard.ListChildren(inHand);
             if (entries is null)
             {
+                // The status is read and not the Win32 error, which answers access denied
+                // for a folder that is being removed and for one that refuses the open alike.
+                unopened = inHand is null ? !IsBeingRemoved(inHandStatus) : !IsGoneNow(installer, InHandFolders.FolderName);
                 inHand?.Dispose();
                 installer.Dispose();
                 return null;
@@ -165,7 +185,8 @@ internal sealed class HandleInHandFolder : IInHandFolder
                 var inside = folder is null ? null : DirectoryGuard.ListChildren(folder);
                 if (inside is null)
                 {
-                    if (folder is not null || !IsBeingRemoved(folderStatus)) everyBatchListed = false;
+                    if (folder is null ? !IsBeingRemoved(folderStatus) : !IsGoneNow(inHand!, entry.Name))
+                        everyBatchListed = false;
                     continue;
                 }
 
