@@ -18,6 +18,7 @@ internal sealed class ScriptedLeftInHand : IInHandFolder
     private readonly Dictionary<string, Exception> _holdThrows = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Queue<HoldOutcome>> _holdsInTurn = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _heldFolders = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _gone = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>False where there is no temporary folder, and <see cref="OpenLeft"/> answers null.</summary>
     public bool HasInHandFolder { get; set; } = true;
@@ -33,7 +34,7 @@ internal sealed class ScriptedLeftInHand : IInHandFolder
 
     /// <summary>
     /// Every act, in order: "open", "hold name", "put-back name", "compare name",
-    /// "delete name", "let-go name", "held? batch" and "close".
+    /// "delete name", "let-go name", "held? batch", "gone? name" and "close".
     /// </summary>
     public List<string> Steps { get; } = [];
 
@@ -71,6 +72,13 @@ internal sealed class ScriptedLeftInHand : IInHandFolder
     public ScriptedLeftInHand BatchRunning(string batch)
     {
         _heldFolders.Add(batch);
+        return this;
+    }
+
+    /// <summary>The file named <paramref name="file"/> is listed, and gone when asked about afterwards.</summary>
+    public ScriptedLeftInHand GoneAfterTheListing(string file)
+    {
+        _gone.Add(file);
         return this;
     }
 
@@ -150,6 +158,12 @@ internal sealed class ScriptedLeftInHand : IInHandFolder
         {
             owner.Steps.Add("held? " + batch);
             return owner._heldFolders.Contains(batch);
+        }
+
+        public bool IsGone(LeftFile file)
+        {
+            owner.Steps.Add("gone? " + file.Name);
+            return owner._gone.Contains(file.Name);
         }
 
         public void Dispose() => owner.Steps.Add("close");

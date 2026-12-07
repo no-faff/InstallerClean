@@ -61,7 +61,7 @@ internal static class PutBackTaskDefinition
     /// a batch's folder that is a link, and any other file stay where they are, for the next
     /// start-up and the next scan.
     ///
-    /// It then reads the folder as it stands, as the command line's put-back does: every file
+    /// It then reads the folder as it stands: every file
     /// still in a batch's folder but the app's own empty ones is left, and a folder that will
     /// not list counts as a put-back stopped part way. A run that had the turn, or went on
     /// without it, exits with <see cref="CliContract.PutBackExitCode"/>'s code on that

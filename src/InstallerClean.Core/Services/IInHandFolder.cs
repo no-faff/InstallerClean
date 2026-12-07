@@ -148,6 +148,15 @@ public interface ILeftInHand : IDisposable
     /// the folder opens, is gone or will not open for any other reason.
     /// </summary>
     bool BatchFolderHeld(string batch);
+
+    /// <summary>
+    /// Whether <paramref name="file"/>, one this listing holds, is no longer in its batch's
+    /// folder. True only where that folder is gone or being removed, or lists and holds no
+    /// entry of that name; false where it will not open or list for any other reason. The
+    /// file itself is not opened, so a batch running in another process, which holds its
+    /// file sharing nothing, is not disturbed.
+    /// </summary>
+    bool IsGone(LeftFile file);
 }
 
 /// <summary>One batch's folder as an earlier batch left it.</summary>

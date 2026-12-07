@@ -247,6 +247,120 @@ public class CliPutBackTests
         Assert.Equal(CliExitCode.Error, code);
     }
 
+    private const string BatchRunningOne = "89abcdef0123456789abcdef01234567";
+
+    private static IEnumerable<string> LeftNotices() =>
+        EventLogRecorder.Entries.Where(e => e.Class == CliEventClass.ScanLeftInHandNotice).Select(e => e.Text);
+
+    private static string OneLeft(string path) =>
+        string.Format(Strings.Cli_PutBackLeftInHand_Singular, Shown(path)) + Environment.NewLine;
+
+    [Fact]
+    public void A_running_batchs_file_that_the_put_back_did_not_name_is_not_reported_left()
+    {
+        EventLogRecorder.Clear();
+
+        var (code, output) = Run(
+            new ScriptedRecovery(() => InHandRecoveryResult.None),
+            new ScriptedLeftInHand().Batch(BatchA, ("b.msp", 7)).BatchRunning(BatchA));
+
+        Assert.Equal(string.Empty, output);
+        Assert.Empty(LeftNotices());
+        Assert.Equal(CliExitCode.Ok, code);
+    }
+
+    [Fact]
+    public void Only_the_file_of_a_batch_that_is_not_running_is_reported_left()
+    {
+        EventLogRecorder.Clear();
+
+        var (code, output) = Run(
+            new ScriptedRecovery(() => InHandRecoveryResult.None),
+            new ScriptedLeftInHand().Batch(BatchA, ("b.msp", 7)).Batch(BatchRunningOne, ("c.msi", 9))
+                .BatchRunning(BatchRunningOne));
+
+        Assert.Equal(OneLeft(Hand(BatchA, "b.msp")), output);
+        Assert.Equal(string.Format(Strings.Cli_EventLogPutBackLeftInHand, "b.msp"), Assert.Single(LeftNotices()));
+        Assert.Equal(CliExitCode.Error, code);
+    }
+
+    [Fact]
+    public void A_file_the_put_back_named_is_reported_left_where_something_holds_its_folder()
+    {
+        var result = new InHandRecoveryResult([], LeftNameTaken: 1, LeftForALaterScan: [Hand(BatchA, "b.msp")]);
+
+        var (code, output) = Run(
+            new ScriptedRecovery(() => result),
+            new ScriptedLeftInHand().Batch(BatchA, ("b.msp", 7)).BatchRunning(BatchA));
+
+        Assert.Equal(OneLeft(Hand(BatchA, "b.msp")), output);
+        Assert.Equal(CliExitCode.Error, code);
+    }
+
+    [Theory]
+    [InlineData(@"\" + BatchA + @"\b.msp")]
+    [InlineData(@"\" + BatchA)]
+    [InlineData("")]
+    public void A_held_folders_file_that_the_put_back_did_not_reach_is_reported_left(string unreached)
+    {
+        // The file itself, its batch's folder or the whole temporary folder.
+        var result = InHandRecoveryResult.None with
+        {
+            StoppedPartWay = true,
+            Unreached = [Installer + @"\InstallerClean-temp" + unreached],
+        };
+
+        var (code, output) = Run(
+            new ScriptedRecovery(() => result),
+            new ScriptedLeftInHand().Batch(BatchA, ("b.msp", 7)).BatchRunning(BatchA));
+
+        Assert.StartsWith(OneLeft(Hand(BatchA, "b.msp")), output, StringComparison.Ordinal);
+        Assert.Equal(CliExitCode.Error, code);
+    }
+
+    [Fact]
+    public void A_running_batchs_file_is_not_reported_left_where_another_batchs_folder_would_not_list()
+    {
+        var result = InHandRecoveryResult.None with
+        {
+            StoppedPartWay = true,
+            Unreached = [Installer + @"\InstallerClean-temp\" + BatchA],
+        };
+        var hand = new ScriptedLeftInHand().Batch(BatchRunningOne, ("c.msi", 9)).BatchRunning(BatchRunningOne);
+        hand.Unlisted.Add(BatchA);
+
+        var (code, output) = Run(new ScriptedRecovery(() => result), hand);
+
+        Assert.Equal(Strings.Cli_PutBackStoppedPartWay + Environment.NewLine, output);
+        Assert.Equal(CliExitCode.Error, code);
+    }
+
+    [Fact]
+    public void A_listed_file_that_is_gone_when_asked_about_is_not_reported_left()
+    {
+        EventLogRecorder.Clear();
+
+        var (code, output) = Run(
+            new ScriptedRecovery(() => InHandRecoveryResult.None),
+            new ScriptedLeftInHand().Batch(BatchA, ("b.msp", 7)).GoneAfterTheListing("b.msp"));
+
+        Assert.Equal(string.Empty, output);
+        Assert.Empty(LeftNotices());
+        Assert.Equal(CliExitCode.Ok, code);
+    }
+
+    [Fact]
+    public void Each_batchs_folder_is_asked_about_once_and_before_its_files_are_looked_for()
+    {
+        var hand = new ScriptedLeftInHand().Batch(BatchA, ("b.msp", 7), ("c.msi", 9)).Batch(BatchRunningOne, ("d.msi", 1));
+
+        Run(new ScriptedRecovery(() => InHandRecoveryResult.None), hand);
+
+        Assert.Equal(
+            ["held? " + BatchA, "gone? b.msp", "gone? c.msi", "held? " + BatchRunningOne, "gone? d.msi"],
+            hand.Steps.Where(step => step.Contains("? ")));
+    }
+
     [Fact]
     public void The_apps_own_empty_file_still_in_the_folder_is_not_reported_and_the_run_exits_ok()
     {

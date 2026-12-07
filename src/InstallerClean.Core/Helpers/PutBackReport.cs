@@ -74,16 +74,12 @@ internal static class PutBackReport
     {
         if (latest is null || latest.NoTurn) return earlier;
 
-        var unreached = latest.Unreached ?? Array.Empty<string>();
-        bool NotReached(string file) => unreached.Any(path =>
-            file.Equals(path, StringComparison.OrdinalIgnoreCase)
-            || file.StartsWith(path + "\\", StringComparison.OrdinalIgnoreCase));
         var named = new HashSet<string>(latest.LeftForALaterScan, StringComparer.OrdinalIgnoreCase);
         return InHandRecoveryResult.None with
         {
-            LeftForALaterScan = earlier.LeftForALaterScan.Where(file => named.Contains(file) || NotReached(file))
+            LeftForALaterScan = earlier.LeftForALaterScan.Where(file => named.Contains(file) || latest.DidNotReach(file))
                 .Concat(latest.LeftForALaterScan).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
-            StoppedPartWay = latest.StoppedPartWay || (earlier.StoppedPartWay && unreached.Count > 0),
+            StoppedPartWay = latest.StoppedPartWay || (earlier.StoppedPartWay && latest.Unreached?.Count > 0),
         };
     }
 

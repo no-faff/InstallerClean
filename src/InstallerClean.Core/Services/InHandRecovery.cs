@@ -56,7 +56,7 @@ public interface IInHandRecovery
 /// The files counted in <paramref name="LeftNameTaken"/>, <paramref name="LeftRefused"/> and
 /// <paramref name="LeftInUse"/>, each by its full path where it lies, in its batch's folder
 /// inside the app's own folder: files every later scan tries to put back again. The command line's put-back run replaces
-/// it with every file the folder still holds once the put-back is over, and keeps the counts. The app's own empty
+/// it with the files the folder still holds once the put-back is over, a running batch's left out, and keeps the counts. The app's own empty
 /// file a batch makes to try a rename (<see cref="LeftFile.IsProbe"/>), refused, is counted
 /// there and not named here.
 /// </param>
@@ -107,6 +107,14 @@ public sealed record InHandRecoveryResult(
     /// reached nothing and leaves it null. Nothing is done to a file because of what is here.
     /// </summary>
     public IReadOnlyList<string>? Unreached { get; init; }
+
+    /// <summary>
+    /// Whether this put-back did not reach the file at <paramref name="file"/>, a full path:
+    /// <see cref="Unreached"/> holds that path or a folder holding it.
+    /// </summary>
+    internal bool DidNotReach(string file) => Unreached?.Any(path =>
+        file.Equals(path, StringComparison.OrdinalIgnoreCase)
+        || file.StartsWith(path + "\\", StringComparison.OrdinalIgnoreCase)) == true;
 
     /// <summary>Never null: an absent list reads as no file left for a later scan.</summary>
     public IReadOnlyList<string> LeftForALaterScan { get; init; } = LeftForALaterScan ?? Array.Empty<string>();

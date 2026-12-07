@@ -229,6 +229,46 @@ public sealed class InHandFolderTests : IDisposable
     }
 
     [Fact]
+    public void A_running_batchs_file_is_not_gone_while_the_batch_holds_it()
+    {
+        var path = Cached("a.msp");
+        using var batch = OpenBatch();
+        using var running = Held(batch, path);
+        Assert.True(running.TakeOut(out _));
+
+        using (var left = _hand.OpenLeft(_installer, out _)!)
+            Assert.False(left.IsGone(Assert.Single(Assert.Single(left.Batches).Files)));
+
+        Assert.True(running.PutBack(out _));
+    }
+
+    [Fact]
+    public void A_file_is_gone_once_it_or_its_batchs_folder_is_removed_and_not_before_at_any_length_of_path()
+    {
+        var folder = Path.Combine(InHand, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        var longName = Path.Combine(folder, new string('a', 240) + ".msi");
+        var shortName = Path.Combine(folder, "b.msp");
+        File.WriteAllBytes(@"\\?\" + longName, [1, 2, 3]);
+        File.WriteAllBytes(shortName, [1, 2, 3]);
+        Assert.True(longName.Length > 300);
+
+        using var left = _hand.OpenLeft(_installer, out _)!;
+        var files = Assert.Single(left.Batches).Files.OrderBy(file => file.Name, StringComparer.Ordinal).ToList();
+        var (longFile, shortFile) = (files[0], files[1]);
+        Assert.False(left.IsGone(longFile));
+        Assert.False(left.IsGone(shortFile));
+
+        File.Delete(@"\\?\" + longName);
+        Assert.True(left.IsGone(longFile));
+        Assert.False(left.IsGone(shortFile));
+
+        File.Delete(shortName);
+        Directory.Delete(folder);
+        Assert.True(left.IsGone(shortFile));
+    }
+
+    [Fact]
     public async Task A_file_something_else_holds_in_a_folder_no_batch_holds_is_named_and_goes_back_once_it_is_let_go()
     {
         var name = Guid.NewGuid().ToString("N");

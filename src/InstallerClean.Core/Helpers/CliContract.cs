@@ -573,9 +573,9 @@ internal static class CliContract
     /// still out of its place, whatever kept it there, so the run fell short of its job and
     /// the code is never <see cref="CliExitCode.Transient"/>, a run that did no work: the run
     /// answers that before it gets here, where its put-back's wait for its turn ran out. The run reads the files left off
-    /// the folder afterwards, so a file in use, a running batch's included, is counted; the
-    /// app's own empty file a batch makes is not, and the run does not name it either. A
-    /// put-back that stopped part way counts as having left a file.
+    /// the folder afterwards, so a file in use is counted unless it is a running batch's; the
+    /// app's own empty file a batch makes is not counted, and the run does not name it either.
+    /// A put-back that stopped part way counts as having left a file.
     /// </summary>
     internal static int PutBackExitCode(InHandRecoveryResult recovery)
     {

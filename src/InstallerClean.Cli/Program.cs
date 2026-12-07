@@ -974,8 +974,10 @@ internal static class Program
     /// reads nothing, writes no entry and answers <see cref="ExitTransient"/>.
     ///
     /// WHAT IT SAYS IT LEFT IS READ OFF THE FOLDER AFTERWARDS (<see cref="AsTheFolderStands"/>),
-    /// so a file still out of its place never lets the run exit
-    /// <see cref="CliExitCode.Ok"/>.
+    /// so a file still out of its place never lets the run exit <see cref="CliExitCode.Ok"/>,
+    /// but for one taken to be a running batch's: one the put-back reached and did not name, in
+    /// a folder something holds so that it cannot be deleted
+    /// (<see cref="ILeftInHand.BatchFolderHeld"/>).
     ///
     /// IT TAKES NO SINGLE-INSTANCE LOCK. A file a batch running in another process has out
     /// of its place is held by that batch so that nothing else can open it, and the
@@ -1077,9 +1079,18 @@ internal static class Program
     /// <summary>
     /// <paramref name="result"/> with the files it left read off the app's temporary folder inside
     /// <paramref name="installerFolder"/> once the put-back is over: every installer file still
-    /// in a batch's folder, by its full path there, whatever the put-back counted. A file it found in use is
-    /// among them, whatever holds it, a batch running in another process included, and the
-    /// Application log gets a 3009 entry naming each file the put-back had not named itself.
+    /// in a batch's folder, by its full path there, whatever the put-back counted, but for those
+    /// of a batch running in another process. The Application log gets a 3009 entry naming each
+    /// file the put-back had not named itself.
+    ///
+    /// A RUNNING BATCH'S FILE IS OUT OF ITS PLACE FOR A MOMENT AND IS THAT BATCH'S, as the
+    /// put-back treats it. A file is left out, and named in the crash log, where something holds
+    /// its batch's folder (<see cref="ILeftInHand.BatchFolderHeld"/>), which is taken to be a
+    /// batch running in it, and the put-back reached the file and did not name it. A file the
+    /// put-back named stays: it could not be put back, whatever holds the folder now. So does a
+    /// file it did not reach (<see cref="InHandRecoveryResult.DidNotReach"/>), held folder or
+    /// not. A file no longer in its batch's folder once that folder has been asked about
+    /// (<see cref="ILeftInHand.IsGone"/>) is not out of its place and is left out too.
     ///
     /// The read settles whether the put-back stopped part way: it did where a batch's folder is
     /// there and will not list, where the app's folder is there and will not open or list, or
@@ -1098,8 +1109,29 @@ internal static class Program
                     : result with { LeftForALaterScan = Array.Empty<string>(), StoppedPartWay = false };
 
             var inHand = PathText.Combine(installerFolder, InHandFolders.FolderName);
-            var still = left.Batches.SelectMany(batch => batch.Files).Where(file => !file.IsProbe)
-                .Select(file => PathText.Combine(PathText.Combine(inHand, file.Batch), file.Name)).ToList();
+            var still = new List<string>();
+            foreach (var batch in left.Batches)
+            {
+                var files = batch.Files.Where(file => !file.IsProbe).ToList();
+                if (files.Count == 0) continue;
+
+                var running = left.BatchFolderHeld(batch.Name);
+                foreach (var file in files)
+                {
+                    if (left.IsGone(file)) continue;
+                    var path = PathText.Combine(PathText.Combine(inHand, file.Batch), file.Name);
+                    if (running && !result.DidNotReach(path)
+                        && !result.LeftForALaterScan.Contains(path, StringComparer.OrdinalIgnoreCase))
+                    {
+                        CrashLog.TryWrite(new IOException(
+                            $"A file in '{InHandFolders.FolderName}\\{file.Batch}' inside the Installer folder, '{file.Name}', is in a folder held open when the folder is read after the put-back, which reads as a batch still running, so it is not reported as left."));
+                        continue;
+                    }
+
+                    still.Add(path);
+                }
+            }
+
             var unnamed = still.Except(result.LeftForALaterScan, StringComparer.OrdinalIgnoreCase).ToList();
             if (unnamed.Count > 0)
                 MachineContract.WriteEventLog(CliEventClass.ScanLeftInHandNotice,

@@ -238,6 +238,17 @@ internal sealed class HandleInHandFolder : IInHandFolder
             return heldElsewhere;
         }
 
+        public bool IsGone(LeftFile file)
+        {
+            using var folder = DirectoryGuard.OpenChildFolderNoFollow(
+                _inHand, file.Batch, Ntdll.FILE_GENERIC_READ, out var status);
+            if (folder is null) return IsBeingRemoved(status);
+            var inside = DirectoryGuard.ListChildren(folder);
+            return inside is null
+                ? IsGoneNow(_inHand, file.Batch)
+                : !inside.Any(child => child.Name.Equals(file.Name, StringComparison.OrdinalIgnoreCase));
+        }
+
         public FileHold Hold(LeftFile file)
         {
             using var folder = DirectoryGuard.OpenChildFolderNoFollow(_inHand, file.Batch);
