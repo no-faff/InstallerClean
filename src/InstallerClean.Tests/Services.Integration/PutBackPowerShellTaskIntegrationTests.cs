@@ -86,7 +86,8 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
     /// <paramref name="turnWait"/> for the test's own turn, or the app's wait where it is null.
     /// Answers its exit code.
     /// </summary>
-    private int RunTask(string batch, string? eventSource = null, TimeSpan? turnWait = null, string? turn = null)
+    private int RunTask(string batch, string? eventSource = null, TimeSpan? turnWait = null, string? turn = null,
+        Func<string, string>? change = null)
     {
         var xml = PutBackTaskDefinition.PowerShellXml(
             PowerShellPath, _installer, _taskFolderName, batch, DateTime.Now, eventSource ?? _source, turn ?? _turn, turnWait);
@@ -95,6 +96,7 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
         var arguments = exec.Elements().Single(e => e.Name.LocalName == "Arguments").Value;
         Assert.StartsWith("\"", command, StringComparison.Ordinal);
         Assert.EndsWith("\"", command, StringComparison.Ordinal);
+        if (change is not null) arguments = change(arguments);
 
         var start = new ProcessStartInfo(command.Substring(1, command.Length - 2), arguments)
         {
@@ -544,6 +546,192 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
         Assert.True(File.Exists(path));
         Assert.False(File.Exists(Path.Combine(_installer, "held.msi")));
         Assert.True(Directory.Exists(folder));
+    }
+
+    /// <summary>
+    /// A batch running now, as the app's own runs: its folder held, and <paramref name="name"/>
+    /// set aside in it and held sharing nothing. Both holds are let go when the test ends.
+    /// </summary>
+    private IInHandBatch RunningBatch(string name)
+    {
+        var path = Path.Combine(_installer, name);
+        File.WriteAllBytes(path, Bytes(60));
+        var batch = new HandleInHandFolder().OpenBatch(_installer, out var code);
+        Assert.True(batch is not null, $"the batch's folder could not be made: {code}");
+        var hold = batch!.Hold(path);
+        Assert.Equal(HoldOutcome.Held, hold.Outcome);
+        Assert.True(hold.File!.TakeOut(out _));
+        // The file first, then the batch.
+        _held.Add(hold.File);
+        _held.Add(batch);
+        return batch;
+    }
+
+    [AdministratorFact]
+    public void A_running_batchs_file_is_not_called_left_and_is_not_touched()
+    {
+        var since = DateTime.UtcNow;
+        var batch = RunningBatch("running.msi");
+        var path = Path.Combine(batch.Folder, "running.msi");
+
+        var exit = RunTask(batch.Name);
+
+        AssertExit(0, exit);
+        Assert.True(File.Exists(path));
+        Assert.False(File.Exists(Path.Combine(_installer, "running.msi")));
+        Assert.True(Directory.Exists(batch.Folder));
+        Assert.Empty(EntriesSince(_source, since));
+    }
+
+    [AdministratorFact]
+    public void A_file_whose_name_is_taken_is_called_left_even_where_its_batchs_folder_is_held()
+    {
+        var since = DateTime.UtcNow;
+        var batch = RunningBatch("running.msi");
+        var path = Path.Combine(batch.Folder, "taken.msi");
+        File.WriteAllBytes(path, Bytes(61));
+        File.WriteAllBytes(Path.Combine(_installer, "taken.msi"), Bytes(62));
+
+        var exit = RunTask(batch.Name);
+
+        AssertExit(1, exit);
+        Assert.True(File.Exists(path));
+        var entry = Assert.Single(EntriesOnceThere(_source, since, 1));
+        Assert.Contains("taken.msi", entry, StringComparison.Ordinal);
+        Assert.DoesNotContain("running.msi", entry, StringComparison.Ordinal);
+    }
+
+    [AdministratorFact]
+    public void A_running_batchs_file_whose_name_is_taken_is_not_called_left()
+    {
+        var since = DateTime.UtcNow;
+        var batch = RunningBatch("running.msi");
+        File.WriteAllBytes(Path.Combine(_installer, "running.msi"), Bytes(67));
+
+        var exit = RunTask(batch.Name);
+
+        AssertExit(0, exit);
+        Assert.True(File.Exists(Path.Combine(batch.Folder, "running.msi")));
+        Assert.Empty(EntriesSince(_source, since));
+    }
+
+    [AdministratorFact]
+    public void The_apps_folder_removed_before_it_is_read_is_no_stop()
+    {
+        var batch = NewBatch();
+        var folder = MakeBatchFolder(batch);
+        File.WriteAllBytes(Path.Combine(folder, "taken.msi"), Bytes(68));
+        File.WriteAllBytes(Path.Combine(_installer, "taken.msi"), Bytes(69));
+
+        var exit = RunTaskWith(batch, "try{foreach($d in @(Get-ChildItem -LiteralPath $t -Directory -Force -ErrorAction Stop)){",
+            "Remove-Item -LiteralPath " + Quoted(TempFolder) + " -Recurse;");
+
+        AssertExit(0, exit);
+        Assert.False(Directory.Exists(TempFolder));
+    }
+
+    // Where the put-back is over and the reading of what it left has not begun.
+    private const string BeforeTheReading = "$q=1;if(-not (Test-Path -LiteralPath $t))";
+
+    /// <summary><see cref="RunTask"/> with <paramref name="step"/> run just before <paramref name="marker"/>.</summary>
+    private int RunTaskWith(string batch, string marker, string step) =>
+        RunTask(batch, change: arguments =>
+        {
+            Assert.Contains(marker, arguments, StringComparison.Ordinal);
+            return arguments.Replace(marker, step + marker);
+        });
+
+    private static string Quoted(string path) => "'" + path.Replace("'", "''") + "'";
+
+    [AdministratorFact]
+    public void A_file_a_running_batch_set_aside_after_the_put_back_listed_its_folder_is_not_called_left()
+    {
+        var since = DateTime.UtcNow;
+        var batch = RunningBatch("running.msi");
+        var late = Path.Combine(batch.Folder, "late.msi");
+
+        var exit = RunTaskWith(batch.Name, BeforeTheReading, "$null=New-Item -ItemType File -Path " + Quoted(late) + ";");
+
+        AssertExit(0, exit);
+        Assert.True(File.Exists(late));
+        Assert.Empty(EntriesSince(_source, since));
+    }
+
+    [AdministratorFact]
+    public void A_file_gone_between_the_reading_of_its_folder_and_its_own_check_is_not_called_left()
+    {
+        var batch = NewBatch();
+        var folder = MakeBatchFolder(batch);
+        var path = Path.Combine(folder, "taken.msi");
+        File.WriteAllBytes(path, Bytes(63));
+        File.WriteAllBytes(Path.Combine(_installer, "taken.msi"), Bytes(64));
+
+        var exit = RunTaskWith(batch, "foreach($f in $cf){if($fl){", "Remove-Item -LiteralPath " + Quoted(path) + ";");
+
+        AssertExit(0, exit);
+        Assert.False(File.Exists(path));
+    }
+
+    [AdministratorFact]
+    public void A_batchs_folder_removed_before_it_is_read_is_no_stop()
+    {
+        var batch = NewBatch();
+        var folder = MakeBatchFolder(batch);
+        var path = Path.Combine(folder, "taken.msi");
+        File.WriteAllBytes(path, Bytes(65));
+        File.WriteAllBytes(Path.Combine(_installer, "taken.msi"), Bytes(66));
+
+        var exit = RunTaskWith(batch, "$cf=@();try{",
+            "Remove-Item -LiteralPath " + Quoted(folder) + " -Recurse;");
+
+        AssertExit(0, exit);
+        Assert.False(Directory.Exists(folder));
+    }
+
+    /// <summary>
+    /// Runs <paramref name="script"/> in Windows PowerShell in Constrained Language Mode: the
+    /// first line of its input puts the session in that mode, and the second, read after it,
+    /// is the script. Answers the exit code and what it printed.
+    /// </summary>
+    private (int Exit, string Output) RunConstrained(string script)
+    {
+        var start = new ProcessStartInfo(PowerShellPath, "-NoProfile -NonInteractive -Command -")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        using var process = Process.Start(start)!;
+        var output = process.StandardOutput.ReadToEndAsync();
+        var errors = process.StandardError.ReadToEndAsync();
+        process.StandardInput.WriteLine("$ExecutionContext.SessionState.LanguageMode='ConstrainedLanguage'");
+        process.StandardInput.WriteLine(script);
+        process.StandardInput.Close();
+        if (!process.WaitForExit(60_000))
+        {
+            try { process.Kill(); } catch (InvalidOperationException) { }
+            Assert.Fail("Windows PowerShell did not end within 60 seconds.");
+        }
+        process.WaitForExit();
+        _errors = errors.Result;
+        return (process.ExitCode, output.Result.Trim());
+    }
+
+    [AdministratorFact]
+    public void In_constrained_language_mode_a_running_batchs_file_is_called_left()
+    {
+        // The control: a .NET call the script makes in Full Language is refused here.
+        var control = RunConstrained("try{$null=[IO.File]::Exists('x');'allowed'}catch{'refused'}");
+        Assert.Equal("refused", control.Output);
+        var batch = RunningBatch("running.msi");
+
+        var run = RunConstrained(PutBackTaskDefinition.PowerShellScript(
+            _installer, _taskFolderName, batch.Name, _source, _turn));
+
+        AssertExit(1, run.Exit);
+        Assert.True(File.Exists(Path.Combine(batch.Folder, "running.msi")));
     }
 
     [AdministratorFact]

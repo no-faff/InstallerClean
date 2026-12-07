@@ -294,6 +294,81 @@ public sealed class PutBackTaskDefinitionTests
         Assert.Contains("}catch{}}}if(-not $z){try{", script, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void The_script_asks_whether_a_batchs_folder_is_held_only_in_full_language_and_only_where_a_file_is_left()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
+
+        // A sharing violation from a delete of the folder, which does not remove one that
+        // holds anything, is a folder held so that it cannot be deleted.
+        Assert.Contains("if($fl -and $cf.Count){$hd=$false;try{[IO.Directory]::Delete($d.FullName)}", script, StringComparison.Ordinal);
+        Assert.Equal(1, Occurrences(script, "[IO.Directory]::Delete("));
+        Assert.Contains("$fl=$ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage';", script, StringComparison.Ordinal);
+        Assert.Contains("$hd=$re.HResult -eq -2147024864", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_script_leaves_a_held_folders_file_out_only_where_its_move_found_it_in_use_or_never_listed_it()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
+
+        Assert.Contains("if($re.HResult -eq -2147024864){$so+=$f.FullName}", script, StringComparison.Ordinal);
+        Assert.Contains("if($hd){$cf=@($cf|Where-Object{-not(($so -contains $_.FullName) -or "
+            + "(($lf -contains $d.FullName) -and ($ls -notcontains $_.FullName)) -or "
+            + "($to -and ($tf -notcontains $d.FullName)))})}", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_script_leaves_a_file_out_as_gone_only_where_Windows_answers_not_found()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
+
+        Assert.Contains("try{$null=[IO.File]::GetAttributes($f.FullName)}"
+            + "catch{if((E $_.Exception ([IO.FileNotFoundException])) -or (E $_.Exception ([IO.DirectoryNotFoundException]))){continue}}",
+            script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_script_counts_a_temporary_folder_that_is_not_there_as_listed_and_empty()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
+
+        Assert.Contains("-ErrorVariable le);$to=-not($le|Where-Object{$_.CategoryInfo.Category -ne 'ObjectNotFound'});",
+            script, StringComparison.Ordinal);
+        // A batch's folder whose listing met any error is not counted as listed.
+        Assert.Contains("if(-not $le.Count){$lf+=$d.FullName}", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_script_does_not_count_a_batchs_folder_removed_before_its_reading_as_a_stop()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
+
+        Assert.Contains("catch{$g=1;if($fl){try{$null=[IO.File]::GetAttributes($d.FullName)}"
+            + "catch{if((E $_.Exception ([IO.FileNotFoundException])) -or (E $_.Exception ([IO.DirectoryNotFoundException]))){$g=0}}}"
+            + "if($g){$x=1}}", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_script_counts_a_file_whose_name_is_taken_as_in_use_only_where_its_open_is_a_sharing_violation()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
+
+        Assert.Contains("else{if($fl){try{[IO.File]::Open($f.FullName,'Open','Read','ReadWrite,Delete').Dispose()}"
+            + "catch{$re=$_.Exception;if($re.InnerException){$re=$re.InnerException};if($re.HResult -eq -2147024864){$so+=$f.FullName}}}}",
+            script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_script_does_not_count_the_apps_folder_removed_before_its_reading_as_a_stop()
+    {
+        var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
+
+        Assert.Contains("catch{$g=1;if($fl){try{$null=[IO.File]::GetAttributes($t)}"
+            + "catch{if((E $_.Exception ([IO.FileNotFoundException])) -or (E $_.Exception ([IO.DirectoryNotFoundException]))){$g=0}}}"
+            + "if($g){$x=1}}", script, StringComparison.Ordinal);
+    }
+
     private static int Occurrences(string text, string part)
     {
         var count = 0;
