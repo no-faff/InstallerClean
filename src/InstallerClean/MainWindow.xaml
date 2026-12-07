@@ -1000,12 +1000,13 @@
                          heading names, as a wait on a share does; the name a
                          screen reader speaks is the heading as composed, followed,
                          while the stop-waiting button shows, by its key and what it
-                         leaves alone.
+                         leaves alone, and during the wait for the Windows Installer
+                         service by the three lines under it.
 
                          The 4 under it and the 12 over the bar keep the 16 between
-                         the two that the scale gives, while the waiting region below,
-                         which takes no space when collapsed, puts its button 4 under the
-                         heading when it shows. -->
+                         the two that the scale gives, while the two waiting regions below
+                         take no space when collapsed, and the drive-or-share one puts its
+                         button 4 under the heading when it shows. -->
                     <TextBlock x:Name="OperationHeadingText" Grid.Row="0"
                                Text="{Binding Cleanup.OperationProgress, Converter={StaticResource BreakPathsAtFolders}}"
                                Foreground="{StaticResource Text.Heading}"
