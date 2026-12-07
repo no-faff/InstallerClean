@@ -90,6 +90,9 @@ public partial class MainWindow : Window
         // cancelled or failed has no result, so neither shows.
         _pendingRebootToAnnounce = _vm.Scan.HasPendingReboot;
         _missingFromDiskToAnnounce = _vm.Scan.HasMissingFromDisk;
+        // So are its footnotes, where it offered nothing and so ends on a card, which
+        // comes up with the window or after the card offering an update.
+        _footnotesToAnnounce = _vm.Scan.HasScanned && _vm.Scan.OrphanedFileCount == 0;
         // The automatic update check has answered by now. Where it found a newer
         // version the window opens with the card saying so, which says the same two
         // lines. Otherwise the notice at the top, or the line saying InstallerClean has
