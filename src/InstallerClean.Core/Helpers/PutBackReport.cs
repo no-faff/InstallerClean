@@ -10,7 +10,8 @@ namespace InstallerClean.Helpers;
 /// try again. On the command line, one line for each of the two that has a file, each naming
 /// its files, and a line for a scan whose wait for its turn ran out
 /// (<see cref="InHandRecoveryResult.NoTurn"/>), which names no file. In the window, the files
-/// left, and no line for the files put back, which are back where they belong. A put-back
+/// left, and no line for the files put back, which are back where they belong, nor for a wait
+/// that ran out, after which the window keeps the lines it already shows. A put-back
 /// that could not finish (<see cref="InHandRecoveryResult.StoppedPartWay"/>) is said in both.
 ///
 /// THE LINE FOR THE FILES LEFT NAMES NO CAUSE: a later scan tries again with every file

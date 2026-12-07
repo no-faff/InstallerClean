@@ -296,11 +296,12 @@ public partial class ScanViewModel : ObservableObject
     /// Empty where there is neither, which collapses the line. Files a scan put back are back
     /// where they belong, and the window does not name them.
     ///
-    /// THE FILES LEFT ARE THOSE THE SCAN OF THE RESULT LEFT, or those of a cancelled scan
-    /// whose put-back looked for them (<see cref="SayWhatTheCancelledScanLeft"/>): every scan whose
-    /// put-back runs finds them again, so each says them for itself. A cancelled scan whose
-    /// put-back never reported has not looked for them, and the lines before it stand. A
-    /// scan that fails says them in its message (<see cref="WithTheFilesLeft(string)"/>).
+    /// THE FILES LEFT ARE THOSE THE LAST PUT-BACK THAT LOOKED FOR THEM LEFT, the one of the
+    /// scan of the result or of a cancelled scan (<see cref="SayWhatTheCancelledScanLeft"/>):
+    /// every put-back that looks finds them again, so each says them for itself. A scan whose
+    /// put-back did not look (<see cref="WhatThePutBackFound"/>) puts nothing in their place.
+    /// They go with a result that is dropped (<see cref="DropResult"/>), and a scan that fails
+    /// says its own in its message (<see cref="WithTheFilesLeft(string)"/>).
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPutBack))]
@@ -328,6 +329,16 @@ public partial class ScanViewModel : ObservableObject
     internal InHandRecoveryResult? RecoveryOfTheLastScan => Volatile.Read(ref _leftByThisScan);
 
     /// <summary>
+    /// What the scan's put-back reported where it looked for the files, or null where it did
+    /// not: it reported nothing (<see cref="RecoveryOfTheLastScan"/>), or its wait for its
+    /// turn ran out (<see cref="InHandRecoveryResult.NoTurn"/>) and it read no folder. A
+    /// result saying that names no file, which is not the same as finding none, so do not
+    /// show its lines in place of those on screen.
+    /// </summary>
+    private InHandRecoveryResult? WhatThePutBackFound =>
+        Volatile.Read(ref _leftByThisScan) is { NoTurn: false } found ? found : null;
+
+    /// <summary>
     /// <paramref name="failure"/> with the put-back's lines for what it did not finish
     /// (<see cref="PutBackReport.WindowLines"/>) added to its message, where there are any.
     /// What they say is true whatever the scan then came to, and the message is the only
@@ -342,7 +353,7 @@ public partial class ScanViewModel : ObservableObject
     /// </summary>
     private string WithTheFilesLeft(string message)
     {
-        var lines = Volatile.Read(ref _leftByThisScan) is { } left ? PutBackReport.WindowLines(left) : string.Empty;
+        var lines = WhatThePutBackFound is { } found ? PutBackReport.WindowLines(found) : string.Empty;
         return lines.Length > 0 ? message + Environment.NewLine + Environment.NewLine + lines : message;
     }
 
@@ -352,24 +363,21 @@ public partial class ScanViewModel : ObservableObject
     /// what they say is true whatever the scan then came to, and a cancelled scan has no
     /// result of its own to say it with. The lines are the cancelled scan's own, and none
     /// where its put-back had nothing to say: an earlier cancel's lines never stand for this
-    /// one, the files they name having perhaps gone back since. A scan cancelled before its put-back reported has not looked for
-    /// those files, and the earlier lines stay.
+    /// one, the files they name having perhaps gone back since. A scan whose put-back did not
+    /// look for those files (<see cref="WhatThePutBackFound"/>), cancelled before it reported
+    /// or with its wait for its turn run out, leaves the earlier lines standing.
     ///
     /// WHERE A RESULT IS STILL ON SCREEN, a cancelled Re-scan's, the result's own lines stay
     /// unless the cancelled scan's put-back looked for those files: then its own lines take
     /// their place, the files the result named as left having perhaps gone back since, and
     /// none where it left none. The lines it puts up are read out under "Scan cancelled.".
-    ///
-    /// A scan whose wait for its turn ran out (<see cref="InHandRecoveryResult.NoTurn"/>) has
-    /// looked for no file, and another run was putting files back as it went ahead, so the
-    /// lines it puts up are its own, which are none.
     /// </summary>
     private void SayWhatTheCancelledScanLeft()
     {
         if (HasScanned)
         {
             _cancelLines = string.Empty;
-            if (Volatile.Read(ref _leftByThisScan) is { } looked)
+            if (WhatThePutBackFound is { } looked)
             {
                 var lines = PutBackReport.WindowLines(looked);
                 if (lines != PutBackText)
@@ -381,8 +389,8 @@ public partial class ScanViewModel : ObservableObject
             return;
         }
 
-        if (Volatile.Read(ref _leftByThisScan) is { } left)
-            PutBackText = PutBackReport.WindowLines(left);
+        if (WhatThePutBackFound is { } found)
+            PutBackText = PutBackReport.WindowLines(found);
         // The lines on screen under "Scan cancelled.", the earlier ones where they stand.
         _cancelLines = PutBackText;
     }
@@ -546,8 +554,14 @@ public partial class ScanViewModel : ObservableObject
                 MissingFilesReport.Products(result.RegisteredPackages));
             var sourcesGivenUp = SourcesGivenUpReport.WindowLine(result.SourceRootsGivenUpKeepingFiles);
             var scanSignal = ScanSignalReport.WindowLine(result);
-            var putBackLine = Volatile.Read(ref _leftByThisScan) is { } left
-                ? PutBackReport.WindowLines(left) : string.Empty;
+            // A put-back whose wait for its turn ran out looked for no file, so the lines on
+            // screen stay with the new result.
+            var putBackLine = Volatile.Read(ref _leftByThisScan) switch
+            {
+                null => string.Empty,
+                { NoTurn: true } => PutBackText,
+                { } found => PutBackReport.WindowLines(found),
+            };
 
             PendingRebootResult = pendingRebootResult;
             LastScanResult = result;

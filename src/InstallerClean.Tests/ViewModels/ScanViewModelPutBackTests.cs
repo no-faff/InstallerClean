@@ -68,6 +68,17 @@ public class ScanViewModelPutBackTests
                 return Task.FromResult(Result());
             });
 
+    /// <summary>The next scan reports <paramref name="recovery"/> and is then cancelled.</summary>
+    private void CancelledScanReports(InHandRecoveryResult recovery) =>
+        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                call.Arg<IProgress<ScanProgressUpdate>?>()!.Report(ScanProgressUpdate.ForPutBack(recovery));
+                return Task.FromException<ScanResult>(new OperationCanceledException());
+            });
+
+    private static InHandRecoveryResult NoTurn() => InHandRecoveryResult.None with { NoTurn = true };
+
     private async Task RescanAsync(ScanViewModel vm)
     {
         var scan = Task.CompletedTask;
@@ -132,15 +143,55 @@ public class ScanViewModelPutBackTests
     }
 
     [Fact]
-    public async Task A_scan_that_did_not_have_its_turn_shows_no_line_with_its_result()
+    public async Task A_scan_that_did_not_have_its_turn_adds_no_line_to_a_window_with_none()
     {
-        ScanReports(InHandRecoveryResult.None with { NoTurn = true });
+        ScanReports(NoTurn());
         var vm = NewViewModel();
 
         await RescanAsync(vm);
 
         Assert.False(vm.HasPutBack);
         Assert.Equal(string.Empty, vm.PutBackText);
+    }
+
+    [Fact]
+    public async Task A_Re_scan_that_did_not_have_its_turn_leaves_the_results_lines_with_its_own_result()
+    {
+        ScanReports(LeftC());
+        var vm = NewViewModel();
+        await RescanAsync(vm);
+        Assert.Equal(LeftCLine(), vm.PutBackText);
+
+        ScanReports(NoTurn());
+        await RescanAsync(vm);
+
+        Assert.True(vm.HasScanned);
+        Assert.Equal(LeftCLine(), vm.PutBackText);
+    }
+
+    [Fact]
+    public async Task A_cancelled_Re_scan_that_did_not_have_its_turn_leaves_the_results_lines()
+    {
+        ScanReports(LeftC());
+        var vm = NewViewModel();
+        await RescanAsync(vm);
+
+        CancelledScanReports(NoTurn());
+        await RescanAsync(vm);
+
+        Assert.True(vm.LastScanWasCancelled);
+        Assert.Equal(LeftCLine(), vm.PutBackText);
+        Assert.Empty(vm.CancelledScanLines);
+    }
+
+    [Fact]
+    public async Task A_failed_scan_that_did_not_have_its_turn_has_its_message_as_it_is()
+    {
+        var withNothingPutBack = await MessageOfAFailedRescanAsync(InHandRecoveryResult.None);
+
+        var message = await MessageOfAFailedRescanAsync(NoTurn());
+
+        Assert.Equal(withNothingPutBack, message);
     }
 
     [Fact]
@@ -299,25 +350,19 @@ public class ScanViewModelPutBackTests
     }
 
     [Fact]
-    public async Task A_cancelled_start_up_scan_whose_wait_for_its_turn_ran_out_takes_away_an_earlier_cancels_lines()
+    public async Task A_cancelled_start_up_scan_whose_wait_for_its_turn_ran_out_leaves_an_earlier_cancels_lines_and_reads_them()
     {
         var vm = NewViewModel();
         // An earlier cancelled start-up scan left a file, and its lines are on screen.
         await CancelledStartUpScanWithLeftCAsync(vm);
         Assert.Equal(LeftCLine(), vm.PutBackText);
 
-        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
-            .Returns(call =>
-            {
-                call.Arg<IProgress<ScanProgressUpdate>?>()!.Report(
-                    ScanProgressUpdate.ForPutBack(InHandRecoveryResult.None with { NoTurn = true }));
-                return Task.FromException<ScanResult>(new OperationCanceledException());
-            });
+        CancelledScanReports(NoTurn());
         await CancelledStartUpScanAsync(vm);
 
         Assert.True(vm.LastScanWasCancelled);
-        Assert.Empty(vm.CancelledScanLines);
-        Assert.Equal(string.Empty, vm.PutBackText);
+        Assert.Equal(LeftCLine(), vm.PutBackText);
+        Assert.Equal(LeftCLine(), vm.CancelledScanLines);
     }
 
     private async Task CancelledStartUpScanWithLeftCAsync(ScanViewModel vm)
