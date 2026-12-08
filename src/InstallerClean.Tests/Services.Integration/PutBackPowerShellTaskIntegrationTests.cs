@@ -657,6 +657,38 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
         Assert.Empty(EntriesSince(_source, since));
     }
 
+    // A file a running batch puts back before the put-back's move or open, and takes out
+    // again before the reading, is that batch's.
+    [AdministratorFact]
+    public void A_file_the_move_finds_gone_from_a_held_folder_and_there_again_is_not_called_left() =>
+        GoneAtTheTryAndBackIsNotCalledLeft("try{[IO.File]::Move($f.FullName,$n);", nameTaken: false);
+
+    [AdministratorFact]
+    public void A_file_the_open_finds_gone_from_a_held_folder_and_there_again_is_not_called_left() =>
+        GoneAtTheTryAndBackIsNotCalledLeft("try{[IO.File]::Open($f.FullName,", nameTaken: true);
+
+    private void GoneAtTheTryAndBackIsNotCalledLeft(string beforeTheTry, bool nameTaken)
+    {
+        var since = DateTime.UtcNow;
+        var batch = RunningBatch("running.msi");
+        var back = Path.Combine(batch.Folder, "back.msi");
+        File.WriteAllBytes(back, Bytes(61));
+        if (nameTaken) File.WriteAllBytes(Path.Combine(_installer, "back.msi"), Bytes(62));
+
+        var exit = RunTask(batch.Name, change: arguments =>
+        {
+            Assert.Contains(beforeTheTry, arguments, StringComparison.Ordinal);
+            Assert.Contains(BeforeTheReading, arguments, StringComparison.Ordinal);
+            return arguments
+                .Replace(beforeTheTry, "if($f.Name -eq 'back.msi'){Remove-Item -LiteralPath $f.FullName};" + beforeTheTry)
+                .Replace(BeforeTheReading, "$null=New-Item -ItemType File -Path " + Quoted(back) + ";" + BeforeTheReading);
+        });
+
+        AssertExit(0, exit);
+        Assert.True(File.Exists(back));
+        Assert.Empty(EntriesSince(_source, since));
+    }
+
     [AdministratorFact]
     public void A_file_gone_between_the_reading_of_its_folder_and_its_own_check_is_not_called_left()
     {

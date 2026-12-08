@@ -308,11 +308,13 @@ public sealed class PutBackTaskDefinitionTests
     }
 
     [Fact]
-    public void The_script_leaves_a_held_folders_file_out_only_where_its_move_found_it_in_use_or_never_listed_it()
+    public void The_script_leaves_a_held_folders_file_out_only_where_its_move_found_it_in_use_or_not_found_or_never_listed_it()
     {
         var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
 
-        Assert.Contains("if($re.HResult -eq -2147024864){$so+=$f.FullName}", script, StringComparison.Ordinal);
+        // Both the move's catch and, for a name that is taken, the open's.
+        Assert.Equal(2, Occurrences(script, "if($re.HResult -eq -2147024864 -or (E $re ([IO.FileNotFoundException])) "
+            + "-or (E $re ([IO.DirectoryNotFoundException]))){$so+=$f.FullName}"));
         Assert.Contains("if($hd){$cf=@($cf|Where-Object{-not(($so -contains $_.FullName) -or "
             + "(($lf -contains $d.FullName) -and ($ls -notcontains $_.FullName)) -or "
             + "($to -and ($tf -notcontains $d.FullName)))})}", script, StringComparison.Ordinal);
@@ -350,12 +352,13 @@ public sealed class PutBackTaskDefinitionTests
     }
 
     [Fact]
-    public void The_script_counts_a_file_whose_name_is_taken_as_in_use_only_where_its_open_is_a_sharing_violation()
+    public void The_script_puts_a_file_whose_name_is_taken_with_those_in_use_only_where_its_open_is_a_sharing_violation_or_not_found()
     {
         var script = PutBackTaskDefinition.PowerShellScript(InstallerFolder, TaskFolder, Batch);
 
         Assert.Contains("else{if($fl){try{[IO.File]::Open($f.FullName,'Open','Read','ReadWrite,Delete').Dispose()}"
-            + "catch{$re=$_.Exception;if($re.InnerException){$re=$re.InnerException};if($re.HResult -eq -2147024864){$so+=$f.FullName}}}}",
+            + "catch{$re=$_.Exception;if($re.InnerException){$re=$re.InnerException};"
+            + "if($re.HResult -eq -2147024864 -or (E $re ([IO.FileNotFoundException])) -or (E $re ([IO.DirectoryNotFoundException]))){$so+=$f.FullName}}}}",
             script, StringComparison.Ordinal);
     }
 

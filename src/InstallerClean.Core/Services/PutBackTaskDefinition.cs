@@ -61,18 +61,20 @@ internal static class PutBackTaskDefinition
     /// a batch's folder that is a link, and any other file stay where they are, for the next
     /// start-up and the next scan.
     ///
-    /// It then reads the folder as it stands: every file
-    /// still in a batch's folder but the app's own empty ones is left, and a folder that will
-    /// not list counts as a put-back stopped part way. Two kinds of file are not left. One is
-    /// a running batch's: a file in a folder something holds so that it cannot be deleted,
-    /// which is taken to be a batch running in it, where the put-back found the file in use or
-    /// never listed it. The other is a file Windows answers is not found by then.
-    /// The app's folder or a batch's removed before it is read is no stop. All of this needs .NET calls, so
-    /// in Constrained Language Mode every file listed is left and a listing that fails is a
-    /// stop. A run that had the turn, or went on
-    /// without it, exits with <see cref="CliContract.PutBackExitCode"/>'s code on that
-    /// reading. It writes the Application log's put-back entries (3008 and 3009) in the app's
-    /// words, and deletes its own task, <paramref name="batch"/>'s in
+    /// It then reads the folder as it stands, passing over a batch's folder that is a link. A
+    /// file in any other batch's folder is left unless it is one of the app's own empty files;
+    /// or it is in a folder something holds so that it cannot be deleted, which is taken to be
+    /// a batch running in it, and the put-back found the file in use, found it not found, or
+    /// never listed it though the listing that would have shown it met no error; or Windows
+    /// answers it is not found by then. A folder that will not list counts as a put-back
+    /// stopped part way, and the app's folder or a batch's removed before it is read is no
+    /// stop. Telling a held folder and a file not found needs .NET calls, so in Constrained
+    /// Language Mode every file listed but the app's own empty ones is left and a listing
+    /// that fails is a stop.
+    /// A run that had the turn, or went on without it, exits with
+    /// <see cref="CliContract.PutBackExitCode"/>'s code on that reading. It writes the
+    /// Application log's put-back entries (3008 and 3009) in the app's words, and deletes its
+    /// own task, <paramref name="batch"/>'s in
     /// <paramref name="taskFolder"/>, where that batch's folder is shown to be gone: a folder
     /// that will not be read, or a listing that fails, keeps the task.
     ///
@@ -204,9 +206,9 @@ internal static class PutBackTaskDefinition
             // the app's folder listed ($to where that listing met no error, the folder not being
             // there counting as none), in $lf the
             // batches' folders that listed with none, in $ls their files, and in $so the files
-            // found in use: those whose move Windows refused with a sharing violation, and,
-            // where a file's name is taken so that it is not moved, those whose open for
-            // reading, sharing everything, Windows refused with one.
+            // found in use or not found: those whose move Windows refused with a sharing
+            // violation or answered not found, and, where a file's name is taken so that it is
+            // not moved, those whose open for reading, sharing everything, was answered so.
             + "$so=@();$lf=@();$ls=@();$tf=@();"
             + "$cf=@(Get-ChildItem -LiteralPath $t -Directory -Force -ErrorAction SilentlyContinue -ErrorVariable le);$to=-not($le|Where-Object{$_.CategoryInfo.Category -ne 'ObjectNotFound'});"
             + "foreach($d in $cf){$tf+=$d.FullName;"
@@ -222,9 +224,9 @@ internal static class PutBackTaskDefinition
             + "try{[IO.File]::Move($f.FullName,$n);$p+=$f.Name}"
             + "catch{$re=$_.Exception;"
             + "try{Move-Item -LiteralPath $f.FullName -Destination $n -ErrorAction Stop;$p+=$f.Name}"
-            + "catch{if($fl){if($re.InnerException){$re=$re.InnerException};if($re.HResult -eq -2147024864){$so+=$f.FullName}}}}}"
+            + "catch{if($fl){if($re.InnerException){$re=$re.InnerException};if($re.HResult -eq -2147024864 -or (E $re ([IO.FileNotFoundException])) -or (E $re ([IO.DirectoryNotFoundException]))){$so+=$f.FullName}}}}}"
             + "else{if($fl){try{[IO.File]::Open($f.FullName,'Open','Read','ReadWrite,Delete').Dispose()}"
-            + "catch{$re=$_.Exception;if($re.InnerException){$re=$re.InnerException};if($re.HResult -eq -2147024864){$so+=$f.FullName}}}}}}"
+            + "catch{$re=$_.Exception;if($re.InnerException){$re=$re.InnerException};if($re.HResult -eq -2147024864 -or (E $re ([IO.FileNotFoundException])) -or (E $re ([IO.DirectoryNotFoundException]))){$so+=$f.FullName}}}}}}"
             + "if(-not @(Get-ChildItem -LiteralPath $d.FullName -Force -ErrorAction SilentlyContinue).Count){"
             + "Remove-Item -LiteralPath $d.FullName -ErrorAction SilentlyContinue}}"
             // The folder as it stands, wherever the app's folder is not shown to be absent: a
@@ -236,10 +238,11 @@ internal static class PutBackTaskDefinition
             // folder holds a file, the folder is asked whether something holds it so that it
             // cannot be deleted, as a running batch does: a delete of the folder, which removes
             // no folder holding anything, answers a sharing violation then. In a held folder a
-            // file is not left where the put-back found it in use, or where the put-back never
-            // listed it, its listings having met no error. A file Windows answers is not found
-            // is not left either, and the app's folder or a batch's that it answers is not found,
-            // removed since the put-back, does not count as one that would not list.
+            // file is not left where the put-back found it in use or not found, or where the
+            // put-back never listed it, its listings having met no error. A file Windows answers
+            // is not found at the reading is not left either, and the app's folder or a batch's
+            // that it answers is not found, removed since the put-back, does not count as one
+            // that would not list.
             + "$q=1;if(-not (Test-Path -LiteralPath $t)){try{$q=G $i " + Literal(InHandFolders.FolderName) + "}catch{}}"
             + "if($q){"
             + "try{foreach($d in @(Get-ChildItem -LiteralPath $t -Directory -Force -ErrorAction Stop)){"
