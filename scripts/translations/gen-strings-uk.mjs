@@ -664,7 +664,7 @@ const MAP = {
   'Cli.Help.Notices': `  installerclean-cli --notices  Вивести повідомлення третіх сторін`,
   'Startup.NeedsWindows10Version1607': `Для InstallerClean потрібна Windows 10 версії 1607 або новішої чи Windows 11.`,
   'Cli.ReportCancelledWhileSending': `Скасовано під час надсилання звіту. Він усе одно міг дійти.`,
-  'UpdateNotice.WhatsNew': `Що нового`,
+  'UpdateNotice.WhatsNew': `Що\u00a0нового`,
   'Automation.UpdateNotice.WhatsNew.HelpText': `Відкриває випуски InstallerClean на github у вашому браузері, починаючи з найновішого.`,
   'About.Link.WhatsNew': `Що нового в цій версії`,
   'Automation.About.WhatsNew.HelpText': `Відкриває сторінку цієї версії на github у вашому браузері.`,

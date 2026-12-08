@@ -356,7 +356,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Checking the download... | 正在檢查下載的檔案... |
 | The update couldn't be downloaded. | 無法下載更新。 |
 | The update couldn't be installed. | 無法安裝更新。 |
-| What's new | 更新內容 |
+| What's new | 更新內容 |
 | Couldn't reach GitHub. Check your internet connection and try again. | 無法連線到 GitHub。請檢查您的網際網路連線，然後再試一次。 |
 | The update check received an error instead of GitHub's releases page. Try again later, or open [the releases page] in your browser. | 更新檢查收到的是一個錯誤，而不是 GitHub 的發行頁面。請稍後再試，或在瀏覽器中開啟[發行頁面]。 |
 | The update check couldn't tell which version is the newest from GitHub's answer. Try again later, or open [the releases page] in your browser. | 更新檢查無法從 GitHub 的回應中判斷哪個版本是最新的。請稍後再試，或在瀏覽器中開啟[發行頁面]。 |

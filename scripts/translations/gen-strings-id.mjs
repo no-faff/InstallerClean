@@ -670,7 +670,7 @@ const MAP = {
   'Cli.Help.Notices': `  installerclean-cli --notices  Cetak pemberitahuan pihak ketiga`,
   'Startup.NeedsWindows10Version1607': `InstallerClean memerlukan Windows 10 versi 1607 atau yang lebih baru, atau Windows 11.`,
   'Cli.ReportCancelledWhileSending': `Dibatalkan saat laporan dikirim. Laporan mungkin tetap sampai.`,
-  'UpdateNotice.WhatsNew': `Yang baru`,
+  'UpdateNotice.WhatsNew': `Yang\u00a0baru`,
   'Automation.UpdateNotice.WhatsNew.HelpText': `Membuka rilis InstallerClean di github melalui browser Anda, mulai dari yang terbaru.`,
   'About.Link.WhatsNew': `Yang baru di versi ini`,
   'Automation.About.WhatsNew.HelpText': `Membuka halaman rilis versi ini di github melalui browser Anda.`,

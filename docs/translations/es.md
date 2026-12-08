@@ -358,7 +358,7 @@ Where Spanish needs a different form of a line for some counts, the form is in a
 | Checking the download... | Comprobando la descarga... |
 | The update couldn't be downloaded. | No se pudo descargar la actualización. |
 | The update couldn't be installed. | No se pudo instalar la actualización. |
-| What's new | Novedades |
+| What's new | Novedades |
 | Couldn't reach GitHub. Check your internet connection and try again. | No se pudo conectar con GitHub. Comprueba tu conexión a internet y vuelve a intentarlo. |
 | The update check received an error instead of GitHub's releases page. Try again later, or open [the releases page] in your browser. | La comprobación de actualizaciones recibió un error en lugar de la página de versiones de GitHub. Vuelve a intentarlo más tarde o abre [la página de versiones] en tu navegador. |
 | The update check couldn't tell which version is the newest from GitHub's answer. Try again later, or open [the releases page] in your browser. | La comprobación de actualizaciones no pudo saber, a partir de la respuesta de GitHub, cuál es la versión más reciente. Vuelve a intentarlo más tarde o abre [la página de versiones] en tu navegador. |

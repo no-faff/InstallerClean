@@ -365,7 +365,7 @@ Where Polish needs a different form of a line for some counts, the form is in a 
 | Checking the download... | Sprawdzanie pobranego pliku... |
 | The update couldn't be downloaded. | Nie udało się pobrać aktualizacji. |
 | The update couldn't be installed. | Nie udało się zainstalować aktualizacji. |
-| What's new | Co nowego |
+| What's new | Co nowego |
 | Couldn't reach GitHub. Check your internet connection and try again. | Nie udało się połączyć z GitHub. Sprawdź połączenie internetowe i spróbuj ponownie. |
 | The update check received an error instead of GitHub's releases page. Try again later, or open [the releases page] in your browser. | Sprawdzanie aktualizacji otrzymało błąd zamiast strony wydań GitHub. Spróbuj ponownie później lub otwórz [stronę wydań] w przeglądarce. |
 | The update check couldn't tell which version is the newest from GitHub's answer. Try again later, or open [the releases page] in your browser. | Sprawdzanie aktualizacji nie mogło ustalić na podstawie odpowiedzi GitHub, która wersja jest najnowsza. Spróbuj ponownie później lub otwórz [stronę wydań] w przeglądarce. |

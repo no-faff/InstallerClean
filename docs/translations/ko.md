@@ -356,7 +356,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Checking the download... | 내려받은 파일을 확인하는 중... |
 | The update couldn't be downloaded. | 업데이트를 내려받지 못했습니다. |
 | The update couldn't be installed. | 업데이트를 설치하지 못했습니다. |
-| What's new | 변경 사항 |
+| What's new | 변경 사항 |
 | Couldn't reach GitHub. Check your internet connection and try again. | GitHub에 연결할 수 없습니다. 인터넷 연결을 확인하고 다시 시도하세요. |
 | The update check received an error instead of GitHub's releases page. Try again later, or open [the releases page] in your browser. | 업데이트 확인에서 GitHub의 릴리스 페이지 대신 오류를 받았습니다. 나중에 다시 시도하거나 브라우저에서 [릴리스 페이지]를 여세요. |
 | The update check couldn't tell which version is the newest from GitHub's answer. Try again later, or open [the releases page] in your browser. | 업데이트 확인에서 GitHub의 응답으로는 어느 버전이 최신인지 알 수 없었습니다. 나중에 다시 시도하거나 브라우저에서 [릴리스 페이지]를 여세요. |

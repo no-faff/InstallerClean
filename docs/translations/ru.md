@@ -366,7 +366,7 @@ Where Russian needs a different form of a line for some counts, the form is in a
 | Checking the download... | Проверка скачанного файла... |
 | The update couldn't be downloaded. | Не удалось скачать обновление. |
 | The update couldn't be installed. | Не удалось установить обновление. |
-| What's new | Что нового |
+| What's new | Что нового |
 | Couldn't reach GitHub. Check your internet connection and try again. | Не удалось подключиться к GitHub. Проверьте подключение к интернету и повторите попытку. |
 | The update check received an error instead of GitHub's releases page. Try again later, or open [the releases page] in your browser. | Проверка обновлений получила ошибку вместо страницы выпусков GitHub. Повторите попытку позже или откройте [страницу выпусков] в браузере. |
 | The update check couldn't tell which version is the newest from GitHub's answer. Try again later, or open [the releases page] in your browser. | Проверка обновлений не смогла определить по ответу GitHub, какая версия самая новая. Повторите попытку позже или откройте [страницу выпусков] в браузере. |

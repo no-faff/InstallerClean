@@ -709,7 +709,7 @@ const MAP = {
   'Error.NothingRemoved': `Nothing has been removed.`,
   'Error.NothingOfferedNothingRemoved': `No file has been listed as safe to delete and nothing has been removed.`,
   'Cli.ReportCancelledWhileSending': `Cancelled while sending the report. It may have arrived anyway.`,
-  'UpdateNotice.WhatsNew': `What's new`,
+  'UpdateNotice.WhatsNew': `What's\u00a0new`,
   'Automation.UpdateNotice.WhatsNew.HelpText': `Opens InstallerClean's releases on github in your browser, newest first.`,
   'About.Link.WhatsNew': `What's new in this version`,
   'Automation.About.WhatsNew.HelpText': `Opens this version's release page on github in your browser.`,

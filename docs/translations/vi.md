@@ -356,7 +356,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Checking the download... | Đang kiểm tra bản tải về... |
 | The update couldn't be downloaded. | Không thể tải về bản cập nhật. |
 | The update couldn't be installed. | Không thể cài đặt bản cập nhật. |
-| What's new | Có gì mới |
+| What's new | Có gì mới |
 | Couldn't reach GitHub. Check your internet connection and try again. | Không thể kết nối tới GitHub. Hãy kiểm tra kết nối internet và thử lại. |
 | The update check received an error instead of GitHub's releases page. Try again later, or open [the releases page] in your browser. | Lần kiểm tra cập nhật đã nhận về một lỗi thay vì trang phát hành của GitHub. Hãy thử lại sau, hoặc mở [trang phát hành] trong trình duyệt của bạn. |
 | The update check couldn't tell which version is the newest from GitHub's answer. Try again later, or open [the releases page] in your browser. | Lần kiểm tra cập nhật không xác định được phiên bản nào là mới nhất từ phản hồi của GitHub. Hãy thử lại sau, hoặc mở [trang phát hành] trong trình duyệt của bạn. |

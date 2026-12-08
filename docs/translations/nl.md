@@ -358,7 +358,7 @@ Where Dutch needs a different form of a line for some counts, the form is in a r
 | Checking the download... | Download controleren... |
 | The update couldn't be downloaded. | De update kon niet worden gedownload. |
 | The update couldn't be installed. | De update kon niet worden geïnstalleerd. |
-| What's new | Wat is er nieuw |
+| What's new | Wat is er nieuw |
 | Couldn't reach GitHub. Check your internet connection and try again. | Kon GitHub niet bereiken. Controleer je internetverbinding en probeer het opnieuw. |
 | The update check received an error instead of GitHub's releases page. Try again later, or open [the releases page] in your browser. | De updatecontrole ontving een fout in plaats van de releasepagina van GitHub. Probeer het later opnieuw, of open [de releasepagina] in je browser. |
 | The update check couldn't tell which version is the newest from GitHub's answer. Try again later, or open [the releases page] in your browser. | De updatecontrole kon uit het antwoord van GitHub niet opmaken welke versie de nieuwste is. Probeer het later opnieuw, of open [de releasepagina] in je browser. |

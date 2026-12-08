@@ -686,7 +686,7 @@ const MAP = {
   'Cli.Help.Notices': `  installerclean-cli --notices   Wypisz uwagi dotyczące innych firm`,
   'Startup.NeedsWindows10Version1607': `InstallerClean wymaga systemu Windows 10 w wersji 1607 lub nowszej albo systemu Windows 11.`,
   'Cli.ReportCancelledWhileSending': `Anulowano podczas wysyłania raportu. Mógł mimo to dotrzeć.`,
-  'UpdateNotice.WhatsNew': `Co nowego`,
+  'UpdateNotice.WhatsNew': `Co\u00a0nowego`,
   'Automation.UpdateNotice.WhatsNew.HelpText': `Otwiera wydania InstallerClean na githubie w twojej przeglądarce, od najnowszego.`,
   'About.Link.WhatsNew': `Co nowego w tej wersji`,
   'Automation.About.WhatsNew.HelpText': `Otwiera stronę tej wersji na githubie w twojej przeglądarce.`,

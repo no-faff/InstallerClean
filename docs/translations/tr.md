@@ -356,7 +356,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Checking the download... | İndirilen dosya denetleniyor... |
 | The update couldn't be downloaded. | Güncelleştirme indirilemedi. |
 | The update couldn't be installed. | Güncelleştirme yüklenemedi. |
-| What's new | Yenilikler |
+| What's new | Yenilikler |
 | Couldn't reach GitHub. Check your internet connection and try again. | GitHub'a ulaşılamadı. İnternet bağlantınızı kontrol edip yeniden deneyin. |
 | The update check received an error instead of GitHub's releases page. Try again later, or open [the releases page] in your browser. | Güncelleştirme denetimi, GitHub'ın sürümler sayfası yerine bir hata aldı. Daha sonra yeniden deneyin ya da [sürümler sayfasını] tarayıcınızda açın. |
 | The update check couldn't tell which version is the newest from GitHub's answer. Try again later, or open [the releases page] in your browser. | Güncelleştirme denetimi, GitHub'ın yanıtından hangi sürümün en yeni olduğunu anlayamadı. Daha sonra yeniden deneyin ya da [sürümler sayfasını] tarayıcınızda açın. |

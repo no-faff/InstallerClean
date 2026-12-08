@@ -358,7 +358,7 @@ Where French needs a different form of a line for some counts, the form is in a 
 | Checking the download... | Vérification du téléchargement... |
 | The update couldn't be downloaded. | La mise à jour n'a pas pu être téléchargée. |
 | The update couldn't be installed. | La mise à jour n'a pas pu être installée. |
-| What's new | Nouveautés |
+| What's new | Nouveautés |
 | Couldn't reach GitHub. Check your internet connection and try again. | Impossible de joindre GitHub. Vérifiez votre connexion internet et réessayez. |
 | The update check received an error instead of GitHub's releases page. Try again later, or open [the releases page] in your browser. | La vérification des mises à jour a reçu une erreur au lieu de la page des versions de GitHub. Réessayez plus tard, ou ouvrez [la page des versions] dans votre navigateur. |
 | The update check couldn't tell which version is the newest from GitHub's answer. Try again later, or open [the releases page] in your browser. | La vérification des mises à jour n'a pas pu déterminer, d'après la réponse de GitHub, quelle est la version la plus récente. Réessayez plus tard, ou ouvrez [la page des versions] dans votre navigateur. |

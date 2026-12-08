@@ -356,7 +356,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Checking the download... | Memeriksa unduhan... |
 | The update couldn't be downloaded. | Pembaruan tidak dapat diunduh. |
 | The update couldn't be installed. | Pembaruan tidak dapat dipasang. |
-| What's new | Yang baru |
+| What's new | Yang baru |
 | Couldn't reach GitHub. Check your internet connection and try again. | Tidak bisa menjangkau GitHub. Periksa koneksi internet Anda dan coba lagi. |
 | The update check received an error instead of GitHub's releases page. Try again later, or open [the releases page] in your browser. | Pemeriksaan pembaruan menerima kesalahan alih-alih halaman rilis GitHub. Coba lagi nanti, atau buka [halaman rilis] di browser Anda. |
 | The update check couldn't tell which version is the newest from GitHub's answer. Try again later, or open [the releases page] in your browser. | Pemeriksaan pembaruan tidak bisa mengetahui versi mana yang terbaru dari jawaban GitHub. Coba lagi nanti, atau buka [halaman rilis] di browser Anda. |
