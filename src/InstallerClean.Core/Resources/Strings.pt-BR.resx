@@ -728,11 +728,11 @@ Para recolocá-lo, você precisa do instalador da versão que já tem. Consiga-o
   <data name="Status.Moving" xml:space="preserve"><value>Movendo arquivos desnecessários...</value></data>
   <data name="Status.Deleting" xml:space="preserve"><value>Excluindo arquivos desnecessários...</value></data>
   <data name="Status.WaitingForInstaller" xml:space="preserve"><value>Aguardando o Windows Installer terminar...</value><comment>The line over the progress bar while a Move or Delete waits for Windows Installer, other than for its service to stop or on an installation that has not finished. Nothing has gone wrong and the app carries on by itself.</comment></data>
-  <data name="Status.WaitingForInstallerService" xml:space="preserve"><value>Waiting for Windows Installer to stop...</value><comment>The line over the progress bar while a Move or Delete waits because the Windows Installer service is still running with no installation seen under way. The three Status.InstallerService lines and Status.WaitingSoFar show under it.</comment></data>
-  <data name="Status.InstallerService.StillRunning" xml:space="preserve"><value>Windows Installer is still running on this PC. It usually stops by itself within a few minutes, and InstallerClean then carries on.</value><comment>The first line under Status.WaitingForInstallerService.</comment></data>
-  <data name="Status.InstallerService.SetupWindow" xml:space="preserve"><value>If a program's setup window is open, finish it or close it.</value><comment>The second line under Status.WaitingForInstallerService.</comment></data>
-  <data name="Status.InstallerService.OrCancel" xml:space="preserve"><value>Or cancel, and try again later.</value><comment>The third line under Status.WaitingForInstallerService. "cancel" is the Cancel button under it.</comment></data>
-  <data name="Status.WaitingSoFar" xml:space="preserve"><value>Waiting so far: {0}</value><comment>Under the three Status.InstallerService lines, counting up while the wait lasts. 0 = the time waited, as 2:14 or, past an hour, 1:02:14.</comment></data>
+  <data name="Status.WaitingForInstallerService" xml:space="preserve"><value>Aguardando o Windows Installer parar...</value><comment>The line over the progress bar while a Move or Delete waits because the Windows Installer service is still running with no installation seen under way. The three Status.InstallerService lines and Status.WaitingSoFar show under it.</comment></data>
+  <data name="Status.InstallerService.StillRunning" xml:space="preserve"><value>O Windows Installer ainda está em execução neste PC. Normalmente ele para sozinho em poucos minutos, e então o InstallerClean continua.</value><comment>The first line under Status.WaitingForInstallerService.</comment></data>
+  <data name="Status.InstallerService.SetupWindow" xml:space="preserve"><value>Se a janela de instalação de algum programa estiver aberta, conclua a instalação ou feche a janela.</value><comment>The second line under Status.WaitingForInstallerService.</comment></data>
+  <data name="Status.InstallerService.OrCancel" xml:space="preserve"><value>Ou cancele e tente mais tarde.</value><comment>The third line under Status.WaitingForInstallerService. "cancel" is the Cancel button under it.</comment></data>
+  <data name="Status.WaitingSoFar" xml:space="preserve"><value>Tempo de espera até agora: {0}</value><comment>Under the three Status.InstallerService lines, counting up while the wait lasts. 0 = the time waited, as 2:14 or, past an hour, 1:02:14.</comment></data>
   <data name="Status.WaitingForUnfinishedInstall" xml:space="preserve"><value>Aguardando uma instalação que não terminou. Se nada estiver sendo instalado, cancele e reinicie o Windows.</value><comment>The line over the progress bar while a Move or Delete waits on an installation that was interrupted and may be waiting for a restart, which waiting alone does not end.</comment></data>
   <data name="Status.CheckingAgain" xml:space="preserve"><value>Verificando de novo os arquivos restantes...</value><comment>The line over the progress bar while a Move or Delete makes its check again in the middle of a batch.</comment></data>
   <!-- 0 = files processed before cancel, 1 = total files in the batch,
@@ -855,10 +855,10 @@ Para recolocá-lo, você precisa do instalador da versão que já tem. Consiga-o
   <!-- The finished card of a Move by copy, for each copy of an installer file that Windows would not let the app delete
        after the file itself stayed where it was. 0 = the full path of each copy, comma-separated. Singular for one copy,
        plural for more. -->
-  <data name="Completion.SpareCopy.Singular" xml:space="preserve"><value>You can delete the spare copy of an installer file that InstallerClean left in your backup folder: {0}
-The file itself was not moved and is still in {InstallerFolder}. Windows would not let InstallerClean delete the copy.</value></data>
-  <data name="Completion.SpareCopy.Plural" xml:space="preserve"><value>You can delete the spare copies of installer files that InstallerClean left in your backup folder: {0}
-The files themselves were not moved and are still in {InstallerFolder}. Windows would not let InstallerClean delete the copies.</value></data>
+  <data name="Completion.SpareCopy.Singular" xml:space="preserve"><value>Você pode excluir a cópia sobrando de um arquivo de instalação que o InstallerClean deixou na sua pasta de backup: {0}
+O arquivo em si não foi movido e continua em {InstallerFolder}. O Windows não deixou o InstallerClean excluir a cópia.</value></data>
+  <data name="Completion.SpareCopy.Plural" xml:space="preserve"><value>Você pode excluir as cópias sobrando de arquivos de instalação que o InstallerClean deixou na sua pasta de backup: {0}
+Os arquivos em si não foram movidos e continuam em {InstallerFolder}. O Windows não deixou o InstallerClean excluir as cópias.</value></data>
   <!-- Headline size figures. "freed" is used where space is genuinely
        reclaimed at that instant: a Delete, and a Move to another volume, which
        frees the system drive. A same-volume Move reads "moved", a rename
@@ -979,7 +979,7 @@ The files themselves were not moved and are still in {InstallerFolder}. Windows 
     <comment>The checkbox on the first completion card the PC shows, whatever kind of card it is. Ticked, the report goes as the card closes. The underscore marks the access key (Alt+A in English), which must not clash with the card's buttons: Action.Done, Action.DonateSmall, Action.Donate and Action.CloseWithoutDonating.</comment>
   </data>
   <data name="Completion.FollowUpNote" xml:space="preserve">
-    <value>This is a follow-up to this PC's first report. That first run had to leave some files alone because Windows Installer might have been busy or had work waiting for a restart. This report shows how today's run went, so I can see whether those files could be cleaned up this time.</value>
+    <value>Este é um relatório complementar ao primeiro relatório deste PC. Naquela primeira execução, alguns arquivos precisaram ser deixados de lado porque o Windows Installer talvez estivesse ocupado ou tivesse tarefas esperando uma reinicialização. Este relatório mostra como foi a execução de hoje, para que eu possa ver se desta vez deu para limpar esses arquivos.</value>
     <comment>A line under the Completion.SendReport box, shown only on the one card that carries a follow-up report: a later run after a first report whose scan left files alone because Windows Installer might have been busy or had work waiting for a restart. The box beside it is ticked, as on the first card.</comment>
   </data>
   <data name="Completion.ReportPanel.Intro" xml:space="preserve">
@@ -991,7 +991,7 @@ The files themselves were not moved and are still in {InstallerFolder}. Windows 
     <comment>Bullet 1 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.Durations" xml:space="preserve">
-    <value>How long the scan took, and how long a Move or Delete took and whether it finished</value>
+    <value>Quanto tempo a análise levou, e quanto tempo Mover ou Excluir levou e se terminou</value>
     <comment>Bullet 3 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.LeftAlone" xml:space="preserve">
@@ -999,15 +999,15 @@ The files themselves were not moved and are still in {InstallerFolder}. Windows 
     <comment>Bullet 2 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.Windows" xml:space="preserve">
-    <value>Which Windows you have and the language it's set to, and which version of InstallerClean you ran</value>
+    <value>Qual Windows você tem e em que idioma ele está configurado, e qual versão do InstallerClean você executou</value>
     <comment>Bullet 5 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.Errors" xml:space="preserve">
-    <value>Contagens de qualquer coisa que tenha dado errado</value>
+    <value>Qualquer coisa que tenha dado errado</value>
     <comment>Bullet 4 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.FollowUp" xml:space="preserve">
-    <value>How many files your first run left alone, and why (only in a rare follow-up report)</value>
+    <value>Quantos arquivos a sua primeira execução deixou de lado e por quê (só em um raro relatório complementar)</value>
     <comment>Bullet 6 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list. A follow-up report is the one further report a later run can send after a first report whose scan left files alone for that reason; every other report leaves this line unused.</comment>
   </data>
   <data name="Completion.ReportPanel.ReportId" xml:space="preserve">
@@ -1142,16 +1142,16 @@ The files themselves were not moved and are still in {InstallerFolder}. Windows 
        scan did not put back, because another file has the name, Windows refused, or
        something other than a running batch has the file open. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>InstallerClean couldn't put this installer file back into {InstallerFolder}: {0}
-Before it moves or deletes a file, InstallerClean sets it aside in its temporary folder there for one last check. An earlier Move or Delete left this one there, and Windows Installer may still need it to repair, change or remove a program.
-You can move it back into {InstallerFolder} yourself. If Windows says a file with the same name is already there, choose Skip this file. InstallerClean also tries to put it back each time it scans.</value></data>
-  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>InstallerClean couldn't put these installer files back into {InstallerFolder}: {0}
-Before it moves or deletes a file, InstallerClean sets it aside in its temporary folder there for one last check. An earlier Move or Delete left them there, and Windows Installer may still need them to repair, change or remove a program.
-You can move them back into {InstallerFolder} yourself. If Windows says files with the same names are already there, choose Skip these files. InstallerClean also tries to put them back each time it scans.</value></data>
+  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>O InstallerClean não conseguiu devolver este arquivo de instalação para {InstallerFolder}: {0}
+Antes de mover ou excluir um arquivo, o InstallerClean o separa na pasta temporária dele ali para uma última verificação. Uma operação anterior de Mover ou Excluir deixou este arquivo ali, e o Windows Installer ainda pode precisar dele para reparar, alterar ou remover um programa.
+Você mesmo pode movê-lo de volta para {InstallerFolder}. Se o Windows disser que já existe ali um arquivo com o mesmo nome, escolha “Ignorar este arquivo”. O InstallerClean também tenta devolvê-lo sempre que faz uma análise.</value></data>
+  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>O InstallerClean não conseguiu devolver estes arquivos de instalação para {InstallerFolder}: {0}
+Antes de mover ou excluir um arquivo, o InstallerClean o separa na pasta temporária dele ali para uma última verificação. Uma operação anterior de Mover ou Excluir deixou estes arquivos ali, e o Windows Installer ainda pode precisar deles para reparar, alterar ou remover um programa.
+Você mesmo pode movê-los de volta para {InstallerFolder}. Se o Windows disser que já existem ali arquivos com os mesmos nomes, escolha “Ignorar estes arquivos”. O InstallerClean também tenta devolvê-los sempre que faz uma análise.</value></data>
   <!-- Shown under the scan's results, under the lines naming any files left, when the scan's put-back
        could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
        would not open or list. Also added under the message of a scan that failed or was cancelled. -->
-  <data name="Summary.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean couldn't finish putting back installer files that an earlier Move or Delete set aside in its temporary folder in {InstallerFolder}. It tries again each time it scans.</value></data>
+  <data name="Summary.PutBackStoppedPartWay" xml:space="preserve"><value>O InstallerClean não conseguiu terminar de devolver os arquivos de instalação que uma operação anterior de Mover ou Excluir tinha separado na pasta temporária dele em {InstallerFolder}. Ele tenta de novo sempre que faz uma análise.</value></data>
   <!-- 0 = current file count, 1 = total count, 2 = pluralised noun. -->
   <data name="Summary.OperationFiles" xml:space="preserve"><value>{0} de {1} {2}</value></data>
   <!-- Orphaned-window footer summary. 0 = file count, 1 = pluralised
@@ -1287,7 +1287,7 @@ O InstallerClean já estava em execução como administrador, então iniciá-lo 
        Error.ScanNoRegisteredFileInFolder, Error.ScanInstallerFolderElsewhere,
        Error.ScanInstallerFolderNotFound and Error.ScanInstallerFolderListFailed. -->
   <data name="Error.NothingOfferedNothingRemoved" xml:space="preserve"><value>Nenhum arquivo foi incluído na lista dos que podem ser excluídos com segurança e nada foi removido.</value></data>
-  <data name="Error.InstallerDbEmpty" xml:space="preserve"><value>Some of Windows Installer's records on this PC couldn't be read, so InstallerClean can't tell which files in {InstallerFolder} are still needed, and has stopped.</value></data>
+  <data name="Error.InstallerDbEmpty" xml:space="preserve"><value>Não foi possível ler alguns dos registros do Windows Installer neste PC, então o InstallerClean não tem como saber quais arquivos em {InstallerFolder} ainda são necessários, e parou.</value></data>
   <data name="Error.MsiAccessDenied" xml:space="preserve"><value>O Windows Installer não deixou o InstallerClean listar o que está instalado. O InstallerClean já estava em execução como administrador, então executá-lo de novo como administrador não muda nada. Sem essa lista não há como saber com segurança quais arquivos em cache ainda são necessários, então o InstallerClean parou.</value></data>
   <!-- 0 = the Win32 error code the unreadable entry came back with (kept
        in the message because a sysadmin reading the dialog may want to
@@ -1400,7 +1400,7 @@ O InstallerClean já estava em execução como administrador, então iniciá-lo 
   <data name="Error.DeleteStoppedTitle" xml:space="preserve"><value>Exclusão interrompida</value><comment>Heading of the dialog shown when a Delete ends before its last file.</comment></data>
   <data name="Error.BatchEnded.RecordsKeptChanging" xml:space="preserve"><value>O InstallerClean parou porque os registros do Windows Installer mudavam o tempo todo enquanto ele verificava os arquivos, o que acontece enquanto programas estão sendo instalados ou atualizados. Os arquivos que ele já tinha movido ou excluído continuam movidos ou excluídos. O restante não foi tocado.</value><comment>A Move or Delete ended because three checks running were each interrupted by a write to Windows Installer's records.</comment></data>
   <data name="Error.BatchEnded.WatchUnavailable" xml:space="preserve"><value>O InstallerClean parou porque o Windows não o deixou monitorar as chaves do registro onde o Windows Installer guarda seus registros, então ele não consegue saber se esses registros mudam enquanto trabalha. Os arquivos que ele já tinha movido ou excluído continuam movidos ou excluídos. O restante não foi tocado.</value><comment>A Move or Delete ended, or did not start, because the watch on Windows Installer's records could not be set.</comment></data>
-  <data name="Error.BatchEnded.InHandFolderUnavailable" xml:space="preserve"><value>InstallerClean couldn't make a folder it needs inside {InstallerFolder} (Windows error {0}), so it didn't move or delete anything. Try again. If it keeps happening, please tell me about it with Report a problem in About, giving the error number.</value><comment>{0} is a Windows error number.</comment></data>
+  <data name="Error.BatchEnded.InHandFolderUnavailable" xml:space="preserve"><value>O InstallerClean não conseguiu criar uma pasta de que precisa dentro de {InstallerFolder} (erro do Windows {0}), então não moveu nem excluiu nada. Tente de novo. Se isso continuar acontecendo, por favor, me conte usando Relatar um problema em Sobre, informando o número do erro.</value><comment>{0} is a Windows error number.</comment></data>
   <!-- Raised only from the Move flow, so the folder it names is the backup folder
        the user nominated. EIGHT BODIES CAN FOLLOW IT and the heading has to hold
        over every one: five open on a form of "cannot write to", and three name a
@@ -1446,15 +1446,15 @@ Detalhes em {1}.</value></data>
 Detalhes em {1}.</value></data>
   <data name="Error.WriteDestination.NoLog" xml:space="preserve"><value>Não é possível gravar em {0}. Não foi possível gravar o crash.log.</value></data>
   <data name="Error.MissingSourceFile" xml:space="preserve"><value>O arquivo não existe mais.</value></data>
-  <data name="Error.SpareCopyStayed.Singular" xml:space="preserve"><value>InstallerClean could not move this file, because Windows would not let it remove its own earlier copy from the backup folder.</value><comment>A per-file error on the finished screen and in the command line's list: a Move by copy made a copy in the backup folder, the file stayed where it was, and the copy could not be deleted.</comment></data>
-  <data name="Error.SpareCopyStayed.Plural" xml:space="preserve"><value>InstallerClean could not move these files, because Windows would not let it remove its own earlier copies from the backup folder.</value></data>
-  <data name="Error.SourceIsReparsePoint.Singular" xml:space="preserve"><value>This file is stored in a special way that InstallerClean does not touch, so it was left alone.</value></data>
-  <data name="Error.SourceIsReparsePoint.Plural" xml:space="preserve"><value>These files are stored in a special way that InstallerClean does not touch, so they were left alone.</value></data>
+  <data name="Error.SpareCopyStayed.Singular" xml:space="preserve"><value>O InstallerClean não conseguiu mover este arquivo, porque o Windows não o deixou remover a própria cópia anterior da pasta de backup.</value><comment>A per-file error on the finished screen and in the command line's list: a Move by copy made a copy in the backup folder, the file stayed where it was, and the copy could not be deleted.</comment></data>
+  <data name="Error.SpareCopyStayed.Plural" xml:space="preserve"><value>O InstallerClean não conseguiu mover estes arquivos, porque o Windows não o deixou remover as próprias cópias anteriores da pasta de backup.</value></data>
+  <data name="Error.SourceIsReparsePoint.Singular" xml:space="preserve"><value>Este arquivo está armazenado de um jeito especial em que o InstallerClean não mexe, então foi deixado de lado.</value></data>
+  <data name="Error.SourceIsReparsePoint.Plural" xml:space="preserve"><value>Estes arquivos estão armazenados de um jeito especial em que o InstallerClean não mexe, então foram deixados de lado.</value></data>
   <!-- Category-only, no path (elevated path-leak rule). Shown for a candidate
        that does not resolve inside C:\Windows\Installer, refused at the Move /
        Delete service boundary. Should never reach a user in practice. -->
-  <data name="Error.CandidateOutsideCache.Singular" xml:space="preserve"><value>This file is not directly inside the Windows Installer folder, so it was left alone.</value></data>
-  <data name="Error.CandidateOutsideCache.Plural" xml:space="preserve"><value>These files are not directly inside the Windows Installer folder, so they were left alone.</value></data>
+  <data name="Error.CandidateOutsideCache.Singular" xml:space="preserve"><value>Este arquivo não está diretamente dentro da pasta do Windows Installer, então foi deixado de lado.</value></data>
+  <data name="Error.CandidateOutsideCache.Plural" xml:space="preserve"><value>Estes arquivos não estão diretamente dentro da pasta do Windows Installer, então foram deixados de lado.</value></data>
   <!-- Category-only sentences for FileOperationError.LocalisedMessage.
        These intentionally do NOT include a path or framework message
        fragment: with the app running elevated, the per-file
@@ -1474,16 +1474,16 @@ Detalhes em {1}.</value></data>
        violation from the IOException HResult and both leave the file where it
        is, so one sentence covers the pair and neither has a code worth showing
        (the detail goes to crash.log). -->
-  <data name="Error.AccessDenied.Singular" xml:space="preserve"><value>Windows refused InstallerClean access, so this file was left in place.</value></data>
-  <data name="Error.AccessDenied.Plural" xml:space="preserve"><value>Windows refused InstallerClean access, so these files were left in place.</value></data>
-  <data name="Error.FileInUse.Singular" xml:space="preserve"><value>Another program is using this file, so it was left in place. Try again later.</value></data>
-  <data name="Error.FileInUse.Plural" xml:space="preserve"><value>Another program is using these files, so they were left in place. Try again later.</value></data>
-  <data name="Error.FileKeptChanging.Singular" xml:space="preserve"><value>This file kept changing while InstallerClean was working on it, so it was left in place. Try again later.</value></data>
-  <data name="Error.FileKeptChanging.Plural" xml:space="preserve"><value>These files kept changing while InstallerClean was working on them, so they were left in place. Try again later.</value></data>
-  <data name="Error.IOFailure.Singular" xml:space="preserve"><value>Reading or writing this file failed, so it was left in place.</value></data>
-  <data name="Error.IOFailure.Plural" xml:space="preserve"><value>Reading or writing these files failed, so they were left in place.</value></data>
-  <data name="Error.UnknownError.Singular" xml:space="preserve"><value>Something unexpected went wrong with this file, so it was left in place.</value></data>
-  <data name="Error.UnknownError.Plural" xml:space="preserve"><value>Something unexpected went wrong with these files, so they were left in place.</value></data>
+  <data name="Error.AccessDenied.Singular" xml:space="preserve"><value>O Windows negou o acesso ao InstallerClean, então este arquivo foi deixado onde estava.</value></data>
+  <data name="Error.AccessDenied.Plural" xml:space="preserve"><value>O Windows negou o acesso ao InstallerClean, então estes arquivos foram deixados onde estavam.</value></data>
+  <data name="Error.FileInUse.Singular" xml:space="preserve"><value>Outro programa está usando este arquivo, então ele foi deixado no lugar. Tente mais tarde.</value></data>
+  <data name="Error.FileInUse.Plural" xml:space="preserve"><value>Outro programa está usando estes arquivos, então eles foram deixados no lugar. Tente mais tarde.</value></data>
+  <data name="Error.FileKeptChanging.Singular" xml:space="preserve"><value>Este arquivo não parava de mudar enquanto o InstallerClean trabalhava com ele, então foi deixado no lugar. Tente mais tarde.</value></data>
+  <data name="Error.FileKeptChanging.Plural" xml:space="preserve"><value>Estes arquivos não paravam de mudar enquanto o InstallerClean trabalhava com eles, então foram deixados no lugar. Tente mais tarde.</value></data>
+  <data name="Error.IOFailure.Singular" xml:space="preserve"><value>A leitura ou a gravação deste arquivo falhou, então ele foi deixado onde estava.</value></data>
+  <data name="Error.IOFailure.Plural" xml:space="preserve"><value>A leitura ou a gravação destes arquivos falhou, então eles foram deixados onde estavam.</value></data>
+  <data name="Error.UnknownError.Singular" xml:space="preserve"><value>Algo inesperado deu errado com este arquivo, então ele foi deixado onde estava.</value></data>
+  <data name="Error.UnknownError.Plural" xml:space="preserve"><value>Algo inesperado deu errado com estes arquivos, então eles foram deixados onde estavam.</value></data>
   <data name="Error.FileLeftInHand" xml:space="preserve"><value>O InstallerClean separou este arquivo para uma última verificação, e o Windows não o deixou devolver o arquivo ao lugar. Ele está em {0}. A próxima análise tenta de novo.</value><comment>A per-file error on the finished screen and in the command line's list: the file was renamed into InstallerClean's temporary folder inside the Installer folder and could not be renamed back. 0 = the full path of that folder.</comment></data>
   <!-- 0 = destination -->
   <data name="Error.MoveIntoInstaller" xml:space="preserve"><value>Recusando mover arquivos para a pasta do Windows Installer (destino: {0}).</value></data>
@@ -1791,7 +1791,7 @@ Execute o InstallerClean novamente como administrador.</value></data>
        Printed after the scanning line by /s, /d and /m where the scan put back
        files an earlier Move or Delete had left in InstallerClean's temporary folder inside
        the Installer folder. One sentence for one file or several. -->
-  <data name="Cli.ScanPutBack" xml:space="preserve"><value>This scan put back into {InstallerFolder} installer files an earlier Move or Delete had set aside and not put back: {0}</value></data>
+  <data name="Cli.ScanPutBack" xml:space="preserve"><value>Esta análise devolveu para {InstallerFolder} arquivos de instalação que uma operação anterior de Mover ou Excluir tinha separado e não tinha devolvido: {0}</value></data>
   <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
        in the Installer folder, separated by a comma and a space. Printed after the
        put-back line, or after the scanning line where nothing was put back, by /s, /d
@@ -1799,13 +1799,13 @@ Execute o InstallerClean novamente como administrador.</value></data>
        scan did not put back, because another file has the name, Windows refused, or
        something other than a running batch has the file open. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>This scan couldn't put this installer file back into {InstallerFolder}: {0}. Before it moves or deletes a file, InstallerClean sets it aside in its temporary folder there for one last check; an earlier Move or Delete left this one there, and Windows Installer may still need it. You can move it back into {InstallerFolder} yourself; if Windows says a file with the same name is already there, choose Skip this file. InstallerClean also tries again each time it scans.</value></data>
-  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>This scan couldn't put these installer files back into {InstallerFolder}: {0}. Before it moves or deletes a file, InstallerClean sets it aside in its temporary folder there for one last check; an earlier Move or Delete left them there, and Windows Installer may still need them. You can move them back into {InstallerFolder} yourself; if Windows says files with the same names are already there, choose Skip these files. InstallerClean also tries again each time it scans.</value></data>
+  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>Esta análise não conseguiu devolver este arquivo de instalação para {InstallerFolder}: {0}. Antes de mover ou excluir um arquivo, o InstallerClean o separa na pasta temporária dele ali para uma última verificação; uma operação anterior de Mover ou Excluir deixou este arquivo ali, e o Windows Installer ainda pode precisar dele. Você mesmo pode movê-lo de volta para {InstallerFolder}; se o Windows disser que já existe ali um arquivo com o mesmo nome, escolha “Ignorar este arquivo”. O InstallerClean também tenta de novo sempre que faz uma análise.</value></data>
+  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>Esta análise não conseguiu devolver estes arquivos de instalação para {InstallerFolder}: {0}. Antes de mover ou excluir um arquivo, o InstallerClean o separa na pasta temporária dele ali para uma última verificação; uma operação anterior de Mover ou Excluir deixou estes arquivos ali, e o Windows Installer ainda pode precisar deles. Você mesmo pode movê-los de volta para {InstallerFolder}; se o Windows disser que já existem ali arquivos com os mesmos nomes, escolha “Ignorar estes arquivos”. O InstallerClean também tenta de novo sempre que faz uma análise.</value></data>
   <!-- 0 = the names of the files put back, separated by a comma and a space.
        Printed by the command line's /putback run when it has put back files an earlier Move or Delete had
        left in InstallerClean's temporary folder inside the Installer folder. One sentence for
        one file or several. -->
-  <data name="Cli.PutBackPutBack" xml:space="preserve"><value>InstallerClean put back into {InstallerFolder} installer files an earlier Move or Delete had set aside and not put back: {0}</value></data>
+  <data name="Cli.PutBackPutBack" xml:space="preserve"><value>O InstallerClean devolveu para {InstallerFolder} arquivos de instalação que uma operação anterior de Mover ou Excluir tinha separado e não tinha devolvido: {0}</value></data>
   <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
        in the Installer folder, separated by a comma and a space. Printed by the
        command line's /putback run
@@ -1813,12 +1813,12 @@ Execute o InstallerClean novamente como administrador.</value></data>
        still there once it is done, whatever kept it there, but for a file taken to be
        one a Move or Delete running now has set aside. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>InstallerClean couldn't put this installer file back into {InstallerFolder}: {0}. Before it moves or deletes a file, InstallerClean sets it aside in its temporary folder there for one last check; an earlier Move or Delete left this one there, and Windows Installer may still need it. You can move it back into {InstallerFolder} yourself; if Windows says a file with the same name is already there, choose Skip this file. InstallerClean also tries again each time it scans.</value></data>
-  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>InstallerClean couldn't put these installer files back into {InstallerFolder}: {0}. Before it moves or deletes a file, InstallerClean sets it aside in its temporary folder there for one last check; an earlier Move or Delete left them there, and Windows Installer may still need them. You can move them back into {InstallerFolder} yourself; if Windows says files with the same names are already there, choose Skip these files. InstallerClean also tries again each time it scans.</value></data>
+  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>O InstallerClean não conseguiu devolver este arquivo de instalação para {InstallerFolder}: {0}. Antes de mover ou excluir um arquivo, o InstallerClean o separa na pasta temporária dele ali para uma última verificação; uma operação anterior de Mover ou Excluir deixou este arquivo ali, e o Windows Installer ainda pode precisar dele. Você mesmo pode movê-lo de volta para {InstallerFolder}; se o Windows disser que já existe ali um arquivo com o mesmo nome, escolha “Ignorar este arquivo”. O InstallerClean também tenta de novo sempre que faz uma análise.</value></data>
+  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>O InstallerClean não conseguiu devolver estes arquivos de instalação para {InstallerFolder}: {0}. Antes de mover ou excluir um arquivo, o InstallerClean o separa na pasta temporária dele ali para uma última verificação; uma operação anterior de Mover ou Excluir deixou estes arquivos ali, e o Windows Installer ainda pode precisar deles. Você mesmo pode movê-los de volta para {InstallerFolder}; se o Windows disser que já existem ali arquivos com os mesmos nomes, escolha “Ignorar estes arquivos”. O InstallerClean também tenta de novo sempre que faz uma análise.</value></data>
   <!-- Printed by the command line's /putback run, and by the scan of /s, /d and /m, when the put-back
        could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
        would not open or list. No placeholder but the folder. Only /putback's exit code, 1 or 2, counts it. -->
-  <data name="Cli.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean couldn't finish putting back installer files that an earlier Move or Delete set aside in its temporary folder in {InstallerFolder}. It tries again each time it scans.</value></data>
+  <data name="Cli.PutBackStoppedPartWay" xml:space="preserve"><value>O InstallerClean não conseguiu terminar de devolver os arquivos de instalação que uma operação anterior de Mover ou Excluir tinha separado na pasta temporária dele em {InstallerFolder}. Ele tenta de novo sempre que faz uma análise.</value></data>
   <!-- Printed by /s, /d and /m when the scan has waited about a second for another
        InstallerClean run to finish putting files back into the Installer folder. Printed
        once; nothing is printed when the wait ends. No placeholder but the folder. -->
@@ -2113,13 +2113,13 @@ Execute o InstallerClean novamente como administrador.</value></data>
        there being nothing to re-scan on a command line. -->
   <data name="Cli.PendingRebootBlocked.Other" xml:space="preserve"><value>Erro: o Windows Installer tem algo não concluído, então /m e /d ficam bloqueados e o InstallerClean não vai tocar em {InstallerFolder}. Tente de novo quando isso se resolver.</value></data>
   <data name="Cli.WaitingForInstaller" xml:space="preserve"><value>Aguardando o Windows Installer terminar. O InstallerClean continua sozinho quando ele terminar.</value><comment>Printed when a /d or /m begins to wait for Windows Installer, at its start or in the middle of a batch, and the wait is for neither its service to stop nor an installation that has not finished.</comment></data>
-  <data name="Cli.WaitingForInstallerService" xml:space="preserve"><value>Waiting for Windows Installer to stop. It usually stops by itself within a few minutes, and InstallerClean then carries on. If a program's setup window is open, finish it or close it. Or press Ctrl+C to cancel, and try again later.</value><comment>Printed when a /d or /m waits because the Windows Installer service is still running with no installation seen under way.</comment></data>
-  <data name="Cli.WaitingForUnfinishedInstall" xml:space="preserve"><value>Waiting for an installation that has not finished. If nothing is being installed, press Ctrl+C and restart Windows.</value><comment>Printed when a /d or /m waits on an installation that was interrupted and may be waiting for a restart, which waiting alone does not end.</comment></data>
+  <data name="Cli.WaitingForInstallerService" xml:space="preserve"><value>Aguardando o Windows Installer parar. Normalmente ele para sozinho em poucos minutos, e então o InstallerClean continua. Se a janela de instalação de algum programa estiver aberta, conclua a instalação ou feche a janela. Ou pressione Ctrl+C para cancelar e tente mais tarde.</value><comment>Printed when a /d or /m waits because the Windows Installer service is still running with no installation seen under way.</comment></data>
+  <data name="Cli.WaitingForUnfinishedInstall" xml:space="preserve"><value>Aguardando uma instalação que não terminou. Se nada estiver sendo instalado, pressione Ctrl+C e reinicie o Windows.</value><comment>Printed when a /d or /m waits on an installation that was interrupted and may be waiting for a restart, which waiting alone does not end.</comment></data>
   <data name="Cli.CheckingAgain" xml:space="preserve"><value>Verificando de novo os arquivos restantes.</value><comment>Printed when a /d or /m makes its check again in the middle of a batch.</comment></data>
   <data name="Cli.BatchEnded.WaitBoundReached" xml:space="preserve"><value>Erro: o Windows Installer ficou ocupado por 30 minutos, então o InstallerClean parou. Os arquivos que ele já tinha movido ou excluído continuam movidos ou excluídos. O restante não foi tocado. Execute o comando de novo mais tarde para continuar.</value><comment>A /d or /m ended because Windows Installer stayed busy for the whole of the wait.</comment></data>
   <data name="Cli.BatchEnded.RecordsKeptChanging" xml:space="preserve"><value>Erro: os registros do Windows Installer mudavam o tempo todo enquanto o InstallerClean verificava os arquivos, o que acontece enquanto programas estão sendo instalados ou atualizados, então ele parou. Os arquivos que ele já tinha movido ou excluído continuam movidos ou excluídos. O restante não foi tocado. Tente de novo quando as instalações terminarem.</value><comment>The console form of Error.BatchEnded.RecordsKeptChanging.</comment></data>
   <data name="Cli.BatchEnded.WatchUnavailable" xml:space="preserve"><value>Erro: o Windows não deixou o InstallerClean monitorar as chaves do registro onde o Windows Installer guarda seus registros, então ele não consegue saber se esses registros mudam enquanto trabalha, e parou. Os arquivos que ele já tinha movido ou excluído continuam movidos ou excluídos. O restante não foi tocado.</value><comment>The console form of Error.BatchEnded.WatchUnavailable.</comment></data>
-  <data name="Cli.BatchEnded.InHandFolderUnavailable" xml:space="preserve"><value>Error: InstallerClean couldn't make a folder it needs inside {InstallerFolder} (Windows error {0}), so it didn't move or delete anything.</value><comment>{0} is a Windows error number.</comment></data>
+  <data name="Cli.BatchEnded.InHandFolderUnavailable" xml:space="preserve"><value>Erro: o InstallerClean não conseguiu criar uma pasta de que precisa dentro de {InstallerFolder} (erro do Windows {0}), então não moveu nem excluiu nada.</value><comment>{0} is a Windows error number.</comment></data>
   <data name="Cli.BatchEnded.AccessRefused" xml:space="preserve"><value>Erro: o Windows negou ao InstallerClean permissão para verificar se o Windows Installer estava ocupado, então ele parou. Os arquivos que ele já tinha movido ou excluído continuam movidos ou excluídos. O restante não foi tocado.</value><comment>A /d or /m ended in the middle of a batch because Windows refused a read of one of Windows Installer's signals.</comment></data>
   <!-- What the command line prints, on every mode, where the scan found one of the
        signals the Cli.PendingRebootBlocked.* lines name set when it read them just
@@ -2232,8 +2232,8 @@ Execute o InstallerClean novamente como administrador.</value></data>
   <data name="Cli.MoveRestoreHint" xml:space="preserve"><value>Confirme que seus programas ainda atualizam e desinstalam normalmente e depois exclua {0}.</value></data>
   <!-- The command line's line for each copy of an installer file that a Move by copy made and Windows would not let the app
        delete after the file itself stayed where it was. 0 = the full path of each copy, comma-separated. -->
-  <data name="Cli.SpareCopy.Singular" xml:space="preserve"><value>You can delete the spare copy of an installer file that InstallerClean left in your backup folder: {0}. The file itself was not moved and is still in {InstallerFolder}. Windows would not let InstallerClean delete the copy.</value></data>
-  <data name="Cli.SpareCopy.Plural" xml:space="preserve"><value>You can delete the spare copies of installer files that InstallerClean left in your backup folder: {0}. The files themselves were not moved and are still in {InstallerFolder}. Windows would not let InstallerClean delete the copies.</value></data>
+  <data name="Cli.SpareCopy.Singular" xml:space="preserve"><value>Você pode excluir a cópia sobrando de um arquivo de instalação que o InstallerClean deixou na sua pasta de backup: {0}. O arquivo em si não foi movido e continua em {InstallerFolder}. O Windows não deixou o InstallerClean excluir a cópia.</value></data>
+  <data name="Cli.SpareCopy.Plural" xml:space="preserve"><value>Você pode excluir as cópias sobrando de arquivos de instalação que o InstallerClean deixou na sua pasta de backup: {0}. Os arquivos em si não foram movidos e continuam em {InstallerFolder}. O Windows não deixou o InstallerClean excluir as cópias.</value></data>
   <!-- The last line of a Delete that deleted files or a Move that moved files, after
        a blank line, printed only to a console somebody is watching and never to the
        Application log. 0 = the tip page's address, printed as written. -->
@@ -2265,7 +2265,7 @@ Execute o InstallerClean novamente como administrador.</value></data>
        first report whose scan left files alone because Windows Installer might have been busy or had work
        waiting for a restart. 0 = the full path of last-run.json, which holds the report; 1 and 2 = the
        letters for yes and no, as in Cli.ReportPrompt. The question mark is typed as it is. -->
-  <data name="Cli.FollowUpReportPrompt" xml:space="preserve"><value>Send an anonymous follow-up to this PC's first report? That first run had to leave some files alone because Windows Installer might have been busy or had work waiting for a restart. This report shows how today's run went. It is saved at {0}. Type ? to see what it holds. [{1}/{2}/?]</value></data>
+  <data name="Cli.FollowUpReportPrompt" xml:space="preserve"><value>Enviar um relatório anônimo complementar ao primeiro relatório deste PC? Naquela primeira execução, alguns arquivos precisaram ser deixados de lado porque o Windows Installer talvez estivesse ocupado ou tivesse tarefas esperando uma reinicialização. Este relatório mostra como foi a execução de hoje. Ele está salvo em {0}. Digite ? para ver o que ele contém. [{1}/{2}/?]</value></data>
   <!-- Fills the {0} in Cli.ReportIntro when the question mark is typed: the chart named by
        its address, since a console cannot show a link. 0 = the web address of the chart in
        the README. It stands in the sentence Cli.ReportIntro puts it in, so it takes the case
