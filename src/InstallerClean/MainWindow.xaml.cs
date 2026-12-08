@@ -1209,8 +1209,8 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Ends the first-open fit (<see cref="EndFirstOpenFit"/>), then gives the window the size
-    /// and place it had when it last closed, before it is shown, where one is remembered: one
-    /// SetWindowPlacement call, held inside the work area of the monitor it lands on
+    /// and place it had when it last closed, before it is shown, where one is remembered:
+    /// held inside the work area of the monitor it lands on
     /// (<see cref="RememberedPlacement"/>), then maximised over it where it was closed
     /// maximised. The startup location is then Manual, so nothing else places it. Where the
     /// placement is not given, the window opens fitted to its content and centred in the work

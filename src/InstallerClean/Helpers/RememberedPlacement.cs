@@ -9,7 +9,7 @@ namespace InstallerClean.Helpers;
 
 /// <summary>
 /// The main window's size and place between launches: read with GetWindowPlacement as it
-/// closes, and given back with one SetWindowPlacement call before it is next shown.
+/// closes, and given back with SetWindowPlacement, called twice, before it is next shown.
 ///
 /// WINDOWPLACEMENT holds a window's place in workspace coordinates, which Microsoft's
 /// WINDOWPLACEMENT page says take the taskbar's place and size into account. WPF converts
@@ -70,7 +70,8 @@ internal static class RememberedPlacement
     /// Gives <paramref name="window"/>, which has its handle and is not yet shown,
     /// <paramref name="place"/> held inside the work area of the monitor it lands on
     /// (<see cref="InsideWorkArea"/>), leaving it hidden. False where Windows gives no
-    /// account of that monitor or refuses the placement, and the window is left as it was.
+    /// account of that monitor or refuses the placement, and the window is then left as it was,
+    /// or, where only the second of the two calls is refused, where the first put it.
     ///
     /// The window's MinWidth and MinHeight are lowered first where the place is smaller:
     /// they were taken against the monitor under the pointer, and Windows holds a window at
@@ -107,6 +108,15 @@ internal static class RememberedPlacement
             rcNormalPosition = Shifted(inside,
                 -(info.rcWork.Left - info.rcMonitor.Left), -(info.rcWork.Top - info.rcMonitor.Top)),
         };
+
+        // TWO CALLS, so that the window takes the size asked for on a screen of any scale.
+        // Its handle is made on the screen under the pointer. Where the place is on a screen
+        // at another scale, the first call changes the window's DPI, and the window answers
+        // that change by scaling its size by the ratio of the two scales. The second call
+        // places a window already at the new DPI, so nothing scales it. Both calls are
+        // needed: the first is what changes the DPI, and the second is what sets the size.
+        if (!User32.SetWindowPlacement(hwnd, ref placement))
+            return false;
         return User32.SetWindowPlacement(hwnd, ref placement);
     }
 
