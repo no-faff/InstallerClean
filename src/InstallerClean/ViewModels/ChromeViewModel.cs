@@ -194,6 +194,33 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _updateNoticeText = string.Empty;
 
     /// <summary>
+    /// The line saying InstallerClean has been updated to this version, from the first
+    /// start of this version in this Windows account (<see cref="ShowUpdatedAtStart"/>)
+    /// until the box or the finished card holding it is closed, or a check finds a newer
+    /// version. Empty otherwise.
+    /// </summary>
+    [ObservableProperty]
+    private string _updatedNoticeText = string.Empty;
+
+    /// <summary>
+    /// Whether the box saying InstallerClean has been updated stands over the main window:
+    /// its line is set and no other card is up. MainViewModel, which knows the other cards,
+    /// sets it.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(OpenReleasesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DismissUpdatedCommand))]
+    private bool _isSayingUpdated;
+
+    /// <summary>
+    /// Whether the finished card the start ended on carries the line saying InstallerClean
+    /// has been updated, with What's new, in place of the box. MainViewModel sets it.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(OpenReleasesOnFinishedCardCommand))]
+    private bool _isUpdatedOnFinishedCard;
+
+    /// <summary>
     /// Set once a check has found a newer version, and held for the session. It
     /// shows the notice at the top of the main window. A later check failing leaves
     /// it set; only a check answering that this build is the newest clears it. A bool
@@ -426,6 +453,48 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
     /// where the check finds the newer version.
     /// </summary>
     public void ShowUpdateFailedAtStart() => UpdateFailureText = Strings.UpdateNotice_InstallFailed;
+
+    /// <summary>
+    /// Sets the line saying InstallerClean has been updated to <paramref name="version"/>,
+    /// on the start that is the first of this version in this Windows account. Not where a
+    /// newer version has been found: the card offering it says enough.
+    /// </summary>
+    public void ShowUpdatedAtStart(string version)
+    {
+        if (!HasNewerVersion)
+            UpdatedNoticeText = string.Format(Strings.UpdateNotice_Updated, version);
+    }
+
+    /// <summary>Done on the box saying InstallerClean has been updated, and Esc while it is up.</summary>
+    [RelayCommand(CanExecute = nameof(IsSayingUpdated))]
+    private void DismissUpdated()
+    {
+        UpdatedNoticeText = string.Empty;
+        IsSayingUpdated = false;
+    }
+
+    /// <summary>
+    /// What's new on the box saying InstallerClean has been updated: opens the list of
+    /// every release, newest first, in the browser. Enabled only while the box is up, for
+    /// the reason <see cref="OpenReleasePage"/> gives.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(IsSayingUpdated))]
+    private void OpenReleases()
+    {
+        if (IsSayingUpdated)
+            _windowService.OpenUrl(UpdateCheckService.ReleasesListUrl);
+    }
+
+    /// <summary>
+    /// What's new beside the line on the finished card: the same list as
+    /// <see cref="OpenReleases"/>, enabled only while the card carries the line.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(IsUpdatedOnFinishedCard))]
+    private void OpenReleasesOnFinishedCard()
+    {
+        if (IsUpdatedOnFinishedCard)
+            _windowService.OpenUrl(UpdateCheckService.ReleasesListUrl);
+    }
 
     /// <summary>
     /// What's new on the notice at the top of the main window: opens the list of every
@@ -731,6 +800,7 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
         if (refusal is not null)
             UpdateFailureText = string.Empty;
         UpdateNoticeText = string.Format(Strings.UpdateNotice_Available, available.LatestVersion, available.CurrentVersion);
+        UpdatedNoticeText = string.Empty;
         HasNewerVersion = true;
         NewerVersionFound?.Invoke(this, EventArgs.Empty);
     }

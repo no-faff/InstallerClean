@@ -103,7 +103,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 || Cleanup?.IsChoosingDestination == true
                 || Completion?.IsComplete == true
                 || Chrome?.IsUpdating == true
-                || Chrome?.IsOfferingUpdate == true);
+                || Chrome?.IsOfferingUpdate == true
+                || Chrome?.IsSayingUpdated == true);
         Completion = new CompletionViewModel(
             resultLogService, settingsService, earlierRunCheck,
             firstRunMark, windowsRegion, windowService,
@@ -162,13 +163,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// True iff none of the overlays (scanning, operating, completion, the card saying
-    /// a newer version is available, and the card saying an update is downloading) is
-    /// showing. Bound to the main-window body's IsEnabled so an active overlay disables
+    /// a newer version is available, the card saying an update is downloading, and the box
+    /// saying InstallerClean has been updated) is showing. Bound to the main-window body's IsEnabled so an active overlay disables
     /// Tab/click on every control behind it.
     /// </summary>
     public bool IsMainContentInteractive =>
         !Scan.IsScanning && !Cleanup.IsOperating && !Completion.IsComplete
-        && !Chrome.IsOfferingUpdate && !Chrome.IsUpdating;
+        && !Chrome.IsOfferingUpdate && !Chrome.IsUpdating && !Chrome.IsSayingUpdated;
 
     /// <summary>
     /// Holds what the startup scan finds until <see cref="ShowStartupScan"/>. Called by
@@ -214,7 +215,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// says whether one did. An idle window takes none. The card saying an update is
     /// downloading is drawn over everything, so it takes Esc first, as Cancel. The card
     /// saying a newer version is available comes next, as Continue without updating; no
-    /// other card is up with it.
+    /// other card is up with it. The box saying InstallerClean has been updated, which
+    /// stands only where no other card does, takes it as Done.
     ///
     /// The panel saying what the report holds comes before everything, being drawn over
     /// the card it belongs to: Esc closes it and leaves the card up, and the next Esc
@@ -236,6 +238,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (Chrome.IsOfferingUpdate)
         {
             Chrome.ContinueWithoutUpdatingCommand.Execute(null);
+            return true;
+        }
+        if (Chrome.IsSayingUpdated)
+        {
+            Chrome.DismissUpdatedCommand.Execute(null);
             return true;
         }
         if (Completion.ReportPanelOpen)
@@ -387,7 +394,28 @@ public partial class MainViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(ShowActionZone));
         }
 
+        // The line saying InstallerClean has been updated goes on the finished card where one
+        // is up as it is set, and that card's closing takes it. Otherwise it has a box of its
+        // own, which stands only where no other card does.
+        if (e.PropertyName == nameof(ChromeViewModel.UpdatedNoticeText))
+            Chrome.IsUpdatedOnFinishedCard = Chrome.UpdatedNoticeText.Length > 0 && Completion.IsComplete;
+        if (e.PropertyName == nameof(CompletionViewModel.IsComplete) && !Completion.IsComplete
+            && Chrome.IsUpdatedOnFinishedCard)
+        {
+            Chrome.UpdatedNoticeText = string.Empty;
+        }
+        if (e.PropertyName is nameof(ChromeViewModel.UpdatedNoticeText)
+            or nameof(ScanViewModel.IsScanning) or nameof(CleanupViewModel.IsOperating)
+            or nameof(CompletionViewModel.IsComplete) or nameof(ChromeViewModel.IsOfferingUpdate)
+            or nameof(ChromeViewModel.IsUpdating))
+        {
+            Chrome.IsSayingUpdated = Chrome.UpdatedNoticeText.Length > 0
+                && !Scan.IsScanning && !Cleanup.IsOperating && !Completion.IsComplete
+                && !Chrome.IsOfferingUpdate && !Chrome.IsUpdating;
+        }
+
         if (e.PropertyName == nameof(ScanViewModel.IsScanning) ||
+            e.PropertyName == nameof(ChromeViewModel.IsSayingUpdated) ||
             e.PropertyName == nameof(ScanViewModel.IsScanInFlight) ||
             e.PropertyName == nameof(CleanupViewModel.IsOperating) ||
             e.PropertyName == nameof(CleanupViewModel.IsOperationInFlight) ||

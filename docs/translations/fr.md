@@ -357,6 +357,7 @@ Where French needs a different form of a line for some counts, the form is in a 
 | Checking the download... | Vérification du téléchargement... |
 | The update couldn't be downloaded. | La mise à jour n'a pas pu être téléchargée. |
 | The update couldn't be installed. | La mise à jour n'a pas pu être installée. |
+| InstallerClean has been updated to {0}. | InstallerClean a été mis à jour vers la version {0}. |
 | What's new | Nouveautés |
 | Couldn't reach GitHub. Check your internet connection and try again. | Impossible de joindre GitHub. Vérifiez votre connexion internet et réessayez. |
 | The update check received an error instead of GitHub's releases page. Try again later, or open [the releases page] in your browser. | La vérification des mises à jour a reçu une erreur au lieu de la page des versions de GitHub. Réessayez plus tard, ou ouvrez [la page des versions] dans votre navigateur. |

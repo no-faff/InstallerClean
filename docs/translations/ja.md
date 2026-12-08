@@ -355,6 +355,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Checking the download... | ダウンロードしたファイルを確認中... |
 | The update couldn't be downloaded. | 更新をダウンロードできませんでした。 |
 | The update couldn't be installed. | 更新をインストールできませんでした。 |
+| InstallerClean has been updated to {0}. | InstallerClean は {0} に更新されました。 |
 | What's new | 更新内容 |
 | Couldn't reach GitHub. Check your internet connection and try again. | GitHub に到達できませんでした。インターネット接続を確認して再試行してください。 |
 | The update check received an error instead of GitHub's releases page. Try again later, or open [the releases page] in your browser. | 更新の確認で、GitHub のリリースページではなくエラーを受け取りました。後でもう一度試すか、ブラウザーで[リリースページ]を開いてください。 |

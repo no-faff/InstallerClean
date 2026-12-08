@@ -1395,6 +1395,15 @@
                                  Foreground="{StaticResource Status.Warning}" FontSize="{DynamicResource Type.Caption}"
                                  TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
                     </Border>
+                    <!-- Last on the card the start ended on, on the first start of a version:
+                         that InstallerClean has been updated, with What's new. -->
+                    <TextBlock x:Name="CompletionUpdatedText"
+                               Foreground="{StaticResource Text.Muted}" FontSize="{DynamicResource Type.Body}"
+                               TextWrapping="Wrap" TextAlignment="Center" Margin="{StaticResource GapBottom.Xl}"
+                               Visibility="{Binding Chrome.IsUpdatedOnFinishedCard, Converter={StaticResource BoolToVis}}"
+                               AutomationProperties.LiveSetting="Polite"><Run Text="{Binding Chrome.UpdatedNoticeText, Mode=OneWay}"/> <Hyperlink Command="{Binding Chrome.OpenReleasesOnFinishedCardCommand}"
+                               Style="{StaticResource SubtleLink}"
+                               AutomationProperties.HelpText="{loc:Translate Automation.UpdateNotice.WhatsNew.HelpText}"><Run Text="{loc:Translate UpdateNotice.WhatsNew}"/></Hyperlink></TextBlock>
                     </StackPanel>
                     </ScrollViewer>
 
@@ -1744,6 +1753,51 @@
                                 Command="{Binding Chrome.ContinueWithoutUpdatingCommand}"
                                 HorizontalAlignment="Center"/>
                     </StackPanel>
+                </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- The box saying InstallerClean has been updated, on the first start of this
+             version in this Windows account that ends on the page: the line, What's new,
+             and Done. A start that ends on the finished card has the line on that card. The same dim and card as the scanning overlay; a click on the dim does
+             nothing. The code-behind moves the focus to Done and reads the line out. Esc is
+             Done (MainViewModel.HandleEscape). -->
+        <Grid Grid.RowSpan="3" Visibility="{Binding Chrome.IsSayingUpdated, Converter={StaticResource BoolToVis}}"
+              KeyboardNavigation.TabNavigation="Cycle"
+              KeyboardNavigation.ControlTabNavigation="Cycle">
+            <chrome:DecorativeBorder Background="{StaticResource Surface.Overlay}"/>
+            <Border Background="{StaticResource Surface.Card}" CornerRadius="{StaticResource Radius.Pill}"
+                    BorderBrush="{StaticResource Action.Standard.Background}" BorderThickness="{StaticResource BorderThickness.Hairline}"
+                    Padding="28,22" MaxWidth="{a11y:TextScaled 480}" Margin="{StaticResource GapX.Xl}"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Center">
+                <!-- The card's body scrolls in a window too short for it. -->
+                <ScrollViewer Style="{StaticResource BodyScrollRegion}"
+                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                              AutomationProperties.Name="{loc:Translate Automation.Scroll.DialogBody}">
+                <StackPanel>
+                    <Path Data="{StaticResource Icon.Update}"
+                          Stroke="{StaticResource Link.Rest}" StrokeThickness="2" Fill="{x:Null}"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                          Width="{a11y:TextScaled 32}" Height="{a11y:TextScaled 32}" Stretch="Uniform"
+                          HorizontalAlignment="Center" Margin="{StaticResource GapBottom.Md}"/>
+                    <TextBlock x:Name="UpdatedBoxLine" Text="{Binding Chrome.UpdatedNoticeText}"
+                               Foreground="{StaticResource Text.Heading}" FontSize="{DynamicResource Type.Heading.Sm}"
+                               TextWrapping="Wrap" TextAlignment="Center"
+                               AutomationProperties.LiveSetting="Polite"/>
+                    <TextBlock FontSize="{DynamicResource Type.Heading.Sm}" FontWeight="Medium"
+                               TextWrapping="Wrap" TextAlignment="Center"
+                               HorizontalAlignment="Center" Margin="0,20,0,8">
+                        <Hyperlink x:Name="UpdatedBoxWhatsNewLink"
+                                   Command="{Binding Chrome.OpenReleasesCommand}"
+                                   Style="{StaticResource SubtleLink}"
+                                   AutomationProperties.HelpText="{loc:Translate Automation.UpdateNotice.WhatsNew.HelpText}"><Run Text="{loc:Translate UpdateNotice.WhatsNew}"/></Hyperlink>
+                    </TextBlock>
+                    <Button x:Name="UpdatedBoxDoneButton" Style="{StaticResource AccentPill}"
+                            Content="{loc:Translate Action.Done}"
+                            ContentTemplate="{StaticResource WrappingCentredLabel}"
+                            Command="{Binding Chrome.DismissUpdatedCommand}"
+                            HorizontalAlignment="Center"/>
                 </StackPanel>
                 </ScrollViewer>
             </Border>

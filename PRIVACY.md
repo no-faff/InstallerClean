@@ -65,7 +65,7 @@ The Leave a tip buttons open the tip page, nofaff.netlify.app/support, in your b
 In `%LOCALAPPDATA%\InstallerClean`, for your Windows account:
 
 - `settings.json`: the folder you chose for Move, the language you picked, whether the update check is on, and whether your report has been sent or is waiting to be, and, if a follow-up report is due, what it will say about your first run.
-- `newest-version-run.txt`: written by InstallerClean 3.8.0, holding the newest version run in your account. Later versions don't write or read it, and you can delete it.
+- `newest-version-run.txt`: the newest version of InstallerClean run in your account, so that InstallerClean can say once that it has been updated.
 - `crash.log`: details of any error, with the one before kept as `crash.log.old`.
 
 On a PC where an earlier version kept these files in `%LOCALAPPDATA%\NoFaff\InstallerClean`, InstallerClean moves them here the first time it starts.

@@ -357,6 +357,7 @@ Where Italian needs a different form of a line for some counts, the form is in a
 | Checking the download... | Verifica del download... |
 | The update couldn't be downloaded. | Non è stato possibile scaricare l'aggiornamento. |
 | The update couldn't be installed. | Non è stato possibile installare l'aggiornamento. |
+| InstallerClean has been updated to {0}. | InstallerClean è stato aggiornato alla versione {0}. |
 | What's new | Novità |
 | Couldn't reach GitHub. Check your internet connection and try again. | Impossibile raggiungere GitHub. Controlla la connessione internet e riprova. |
 | The update check received an error instead of GitHub's releases page. Try again later, or open [the releases page] in your browser. | Il controllo degli aggiornamenti ha ricevuto un errore invece della pagina delle release di GitHub. Riprova più tardi, o apri [la pagina delle release] nel browser. |

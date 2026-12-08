@@ -5553,6 +5553,75 @@ public class MainViewModelTests : IDisposable
         Assert.True(vm.Chrome.HasNewerVersion);
     }
 
+    // ---- The box saying InstallerClean has been updated ----
+
+    [Fact]
+    public void The_updated_box_stands_alone_blocks_the_page_and_Esc_closes_it_for_good()
+    {
+        var vm = CreateViewModel();
+
+        vm.Chrome.ShowUpdatedAtStart("3.8.0");
+
+        Assert.True(vm.Chrome.IsSayingUpdated);
+        Assert.False(vm.IsMainContentInteractive);
+        Assert.False(vm.Scan.ScanCommand.CanExecute(null));
+
+        Assert.True(vm.HandleEscape());
+
+        Assert.False(vm.Chrome.IsSayingUpdated);
+        Assert.True(vm.IsMainContentInteractive);
+        Assert.True(vm.Scan.ScanCommand.CanExecute(null));
+        vm.Completion.IsComplete = true;
+        vm.Completion.IsComplete = false;
+        Assert.False(vm.Chrome.IsSayingUpdated);
+    }
+
+    [Fact]
+    public void The_updated_line_goes_on_a_finished_card_and_no_updated_box_follows()
+    {
+        var vm = CreateViewModel();
+        vm.Completion.IsComplete = true;
+
+        vm.Chrome.ShowUpdatedAtStart("3.8.0");
+
+        Assert.True(vm.Chrome.IsUpdatedOnFinishedCard);
+        Assert.False(vm.Chrome.IsSayingUpdated);
+
+        vm.Completion.IsComplete = false;
+
+        Assert.False(vm.Chrome.IsUpdatedOnFinishedCard);
+        Assert.False(vm.Chrome.IsSayingUpdated);
+        Assert.Equal(string.Empty, vm.Chrome.UpdatedNoticeText);
+        vm.Completion.IsComplete = true;
+        Assert.False(vm.Chrome.IsUpdatedOnFinishedCard);
+    }
+
+    [Theory]
+    [InlineData("scanning")]
+    [InlineData("operating")]
+    [InlineData("offering")]
+    [InlineData("updating")]
+    public void The_updated_box_never_stands_with_another_card(string card)
+    {
+        var vm = CreateViewModel();
+        void Show(bool up)
+        {
+            if (card == "scanning") vm.Scan.IsScanning = up;
+            else if (card == "operating") vm.Cleanup.IsOperating = up;
+            else if (card == "offering") vm.Chrome.IsOfferingUpdate = up;
+            else vm.Chrome.IsUpdating = up;
+        }
+        Show(true);
+
+        vm.Chrome.ShowUpdatedAtStart("3.8.0");
+
+        Assert.False(vm.Chrome.IsSayingUpdated);
+        Show(false);
+        Assert.True(vm.Chrome.IsSayingUpdated);
+        Show(true);
+        Assert.False(vm.Chrome.IsSayingUpdated);
+    }
+
     [Fact]
     public async Task Esc_on_the_card_is_Continue_without_updating()
     {

@@ -512,6 +512,13 @@ public partial class App : Application
                 return;
             }
 
+            // The record of the newest version run in this Windows account, read before
+            // anything this start does writes settings.json or last-run.json, whose presence
+            // is what shows an earlier version ran where there is no record. This version is
+            // recorded only as the main window is built, below.
+            var versionRecord = new NewestVersionRecord();
+            var versionReading = versionRecord.Read(NewestVersionRecord.Running());
+
             // What an update left behind, in the background: what a replace left beside this
             // exe, and the folder a newer setup ran from. After the signal, and only once this
             // version's own code is running, so a newer version that never starts never
@@ -613,12 +620,30 @@ public partial class App : Application
                     Task.Delay(ease));
             }
 
-            var window = new MainWindow(viewModel, _services.GetRequiredService<ISettingsService>());
+            // This version is recorded as run once the start has come this far, so a start
+            // closed before the main window shows says InstallerClean has been updated at the
+            // next one. So does one cancelled at the splash: its window opens while the update
+            // check may still be running, and takes input meanwhile. An account's first run is
+            // recorded even then, or what this start writes would read at the next one as an
+            // earlier version's.
+            var firstRun = versionReading.Found == NewestVersionRecord.Found.Absent
+                && !versionReading.EarlierRunInAccount;
+            var saysUpdated = (!cancelled || firstRun) && versionRecord.Record(versionReading)
+                && !viewModel.Chrome.HasNewerVersion;
+
+            var window = new MainWindow(
+                viewModel, _services.GetRequiredService<ISettingsService>(), saysUpdated);
             Application.Current.MainWindow = window;
             window.Show();
             ShutdownMode = ShutdownMode.OnLastWindowClose;
             _splashClosedByApp = true;
             splash.Close();
+
+            // Said only once the window is shown: the window fits itself to what it holds as
+            // it first opens and remembers that size, so a line shown once is not put there
+            // before then.
+            if (saysUpdated)
+                viewModel.Chrome.ShowUpdatedAtStart(versionReading.Running.ToString(3));
 
             if (updateFailed) _ = SayUpdateFailedUnlessShownAsync(viewModel.Chrome, window, sinceCheckStart);
         }

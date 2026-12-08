@@ -365,6 +365,7 @@ Where Russian needs a different form of a line for some counts, the form is in a
 | Checking the download... | Проверка скачанного файла... |
 | The update couldn't be downloaded. | Не удалось скачать обновление. |
 | The update couldn't be installed. | Не удалось установить обновление. |
+| InstallerClean has been updated to {0}. | InstallerClean обновлён до версии {0}. |
 | What's new | Что нового |
 | Couldn't reach GitHub. Check your internet connection and try again. | Не удалось подключиться к GitHub. Проверьте подключение к интернету и повторите попытку. |
 | The update check received an error instead of GitHub's releases page. Try again later, or open [the releases page] in your browser. | Проверка обновлений получила ошибку вместо страницы выпусков GitHub. Повторите попытку позже или откройте [страницу выпусков] в браузере. |

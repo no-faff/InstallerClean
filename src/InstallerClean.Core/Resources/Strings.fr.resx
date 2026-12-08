@@ -1569,9 +1569,13 @@ Détails dans {1}.</value></data>
     <value>La mise à jour n'a pas pu être installée.</value>
     <comment>A third line on the card and in the notice, under UpdateNotice.Recommended, after the newer version downloaded but could not be put in place or started. Update now and the link show under it.</comment>
   </data>
+  <data name="UpdateNotice.Updated" xml:space="preserve">
+    <value>InstallerClean a été mis à jour vers la version {0}.</value>
+    <comment>Shown once, the first time this version runs in a Windows account where an earlier version ran, with the link UpdateNotice.WhatsNew after it: on a box with the button Action.Done, or as the last line of the finished card where the app opens on one. {0} = this version's number, as 3.8.0.</comment>
+  </data>
   <data name="UpdateNotice.WhatsNew" xml:space="preserve">
     <value>Nouveautés</value>
-    <comment>A link that opens InstallerClean's releases on GitHub in the browser, every release newest first with what each one changed. On the card and the notice saying a newer version is available, after their other steps. On the command line it is the label in Cli.UpdateDownloadLink, before the address. Keep it short, as a link label.</comment>
+    <comment>A link that opens InstallerClean's releases on GitHub in the browser, every release newest first with what each one changed. On the box UpdateNotice.Updated is on, and on the card and the notice saying a newer version is available, after their other steps. On the command line it is the label in Cli.UpdateDownloadLink, before the address. Keep it short, as a link label.</comment>
   </data>
   <data name="UpdateCheck.Failed.NetworkUnavailable" xml:space="preserve"><value>Impossible de joindre GitHub. Vérifiez votre connexion internet et réessayez.</value></data>
   <!-- The next two are shown in the update check's warning box. The phrase in
