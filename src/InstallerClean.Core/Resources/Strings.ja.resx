@@ -1522,7 +1522,7 @@ InstallerClean はすでに管理者として実行されていたため、同�
     <comment>The button on the card and on the notice, which downloads the newer version, closes the app and opens the newer version in its place.</comment>
   </data>
   <data name="UpdateNotice.UpdateNowNote" xml:space="preserve">
-    <value>InstallerClean will close, update, then open and scan again.</value>
+    <value>InstallerClean を閉じて更新し、再び開いて再スキャンします。</value>
     <comment>A small line directly under the Update now button (UpdateNotice.UpdateNow) on the card saying a newer version is available, shown only with that button: what pressing it does.</comment>
   </data>
   <data name="UpdateNotice.Scoop" xml:space="preserve">

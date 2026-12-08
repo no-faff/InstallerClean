@@ -343,7 +343,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Download it from GitHub | Unduh dari GitHub |
 | Download .NET Framework 4.8 from Microsoft | Unduh .NET Framework 4.8 dari Microsoft |
 | Update now | Perbarui sekarang |
-| InstallerClean will close, update, then open and scan again. | InstallerClean will close, update, then open and scan again. |
+| InstallerClean will close, update, then open and scan again. | InstallerClean akan ditutup, diperbarui, lalu dibuka kembali dan memindai ulang. |
 | This copy was installed by Scoop. To update it, close InstallerClean and run: | Salinan ini dipasang oleh Scoop. Untuk memperbaruinya, tutup InstallerClean lalu jalankan: |
 | This copy was installed by Scoop for all users. To update it, close InstallerClean, open a terminal as administrator and run: | Salinan ini dipasang oleh Scoop untuk semua pengguna. Untuk memperbaruinya, tutup InstallerClean, buka terminal sebagai administrator, lalu jalankan: |
 | It needs .NET Framework 4.8. Install it from Microsoft, restart the PC, then open InstallerClean to update. | Versi ini memerlukan .NET Framework 4.8. Pasang dari Microsoft, mulai ulang PC, lalu buka InstallerClean untuk memperbarui. |

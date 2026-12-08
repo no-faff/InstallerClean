@@ -721,7 +721,7 @@ const MAP = {
   'Status.WaitingSoFar': `Очікування триває вже: {0}`,
   'Cli.WaitingForInstallerService': `Очікування, доки Windows Installer зупиниться. Зазвичай він сам зупиняється за кілька хвилин, і тоді InstallerClean продовжує. Якщо відкрито вікно встановлення якоїсь програми, завершіть встановлення або закрийте вікно. Або натисніть Ctrl+C, щоб скасувати, і спробуйте пізніше.`,
   'Cli.WaitingForUnfinishedInstall': `Очікування встановлення, яке не завершилося. Якщо нічого не встановлюється, натисніть Ctrl+C і перезавантажте Windows.`,
-  'UpdateNotice.UpdateNowNote': `InstallerClean will close, update, then open and scan again.`,
+  'UpdateNotice.UpdateNowNote': `InstallerClean закриється, оновиться, знову відкриється і повторить сканування.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

@@ -607,7 +607,7 @@ const MAP = {
   'Status.WaitingSoFar': `已等待：{0}`,
   'Cli.WaitingForInstallerService': `正在等待 Windows Installer 停止。它通常会在几分钟内自行停止，然后 InstallerClean 会继续。如果某个程序的安装窗口开着，请完成安装或关闭该窗口。或者按 Ctrl+C 取消，稍后再试。`,
   'Cli.WaitingForUnfinishedInstall': `正在等待一次尚未完成的安装。如果并没有在安装任何内容，请按 Ctrl+C 并重启 Windows。`,
-  'UpdateNotice.UpdateNowNote': `InstallerClean will close, update, then open and scan again.`,
+  'UpdateNotice.UpdateNowNote': `InstallerClean 将关闭并更新，然后重新打开并重新扫描。`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

@@ -352,7 +352,7 @@ Where Polish needs a different form of a line for some counts, the form is in a 
 | Download it from GitHub | Pobierz z GitHuba |
 | Download .NET Framework 4.8 from Microsoft | Pobierz .NET Framework 4.8 ze strony Microsoftu |
 | Update now | Aktualizuj teraz |
-| InstallerClean will close, update, then open and scan again. | InstallerClean will close, update, then open and scan again. |
+| InstallerClean will close, update, then open and scan again. | InstallerClean zamknie się, zaktualizuje się, otworzy ponownie i znowu zeskanuje. |
 | This copy was installed by Scoop. To update it, close InstallerClean and run: | Ta kopia została zainstalowana przez Scoop. Aby ją zaktualizować, zamknij InstallerClean i uruchom: |
 | This copy was installed by Scoop for all users. To update it, close InstallerClean, open a terminal as administrator and run: | Ta kopia została zainstalowana przez Scoop dla wszystkich użytkowników. Aby ją zaktualizować, zamknij InstallerClean, otwórz terminal jako administrator i uruchom: |
 | It needs .NET Framework 4.8. Install it from Microsoft, restart the PC, then open InstallerClean to update. | Ta wersja wymaga .NET Framework 4.8. Zainstaluj go ze strony Microsoftu, uruchom ponownie komputer, a potem otwórz InstallerClean, aby zaktualizować. |

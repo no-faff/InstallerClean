@@ -627,7 +627,7 @@ const MAP = {
   'Status.WaitingSoFar': `これまでの待ち時間: {0}`,
   'Cli.WaitingForInstallerService': `Windows Installer の停止を待っています。通常は数分以内に自然に停止し、その後 InstallerClean が続行します。プログラムのセットアップ画面が開いている場合は、セットアップを完了するか、画面を閉じてください。または、Ctrl+C を押してキャンセルし、後でもう一度お試しください。`,
   'Cli.WaitingForUnfinishedInstall': `完了していないインストールを待っています。何もインストールしていない場合は、Ctrl+C を押して Windows を再起動してください。`,
-  'UpdateNotice.UpdateNowNote': `InstallerClean will close, update, then open and scan again.`,
+  'UpdateNotice.UpdateNowNote': `InstallerClean を閉じて更新し、再び開いて再スキャンします。`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

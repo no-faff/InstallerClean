@@ -720,7 +720,7 @@ const MAP = {
   'Status.WaitingSoFar': `Bisherige Wartezeit: {0}`,
   'Cli.WaitingForInstallerService': `Warten, bis Windows Installer beendet ist. Meist beendet er sich innerhalb weniger Minuten von selbst, und InstallerClean macht dann weiter. Wenn ein Setup-Fenster eines Programms geöffnet ist, führe die Installation zu Ende oder schließe das Fenster. Oder drücke Strg+C, um abzubrechen, und versuche es später erneut.`,
   'Cli.WaitingForUnfinishedInstall': `Warten auf eine Installation, die nicht abgeschlossen wurde. Wenn gerade nichts installiert wird, drücke Strg+C und starte Windows neu.`,
-  'UpdateNotice.UpdateNowNote': `InstallerClean will close, update, then open and scan again.`,
+  'UpdateNotice.UpdateNowNote': `InstallerClean wird geschlossen, aktualisiert, wieder geöffnet und scannt dann erneut.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

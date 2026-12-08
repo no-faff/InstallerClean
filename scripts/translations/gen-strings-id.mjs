@@ -727,7 +727,7 @@ const MAP = {
   'Status.WaitingSoFar': `Sudah menunggu: {0}`,
   'Cli.WaitingForInstallerService': `Menunggu Windows Installer berhenti. Biasanya ia berhenti sendiri dalam beberapa menit, lalu InstallerClean melanjutkan. Kalau ada jendela pemasangan program yang terbuka, selesaikan pemasangannya atau tutup jendela itu. Atau tekan Ctrl+C untuk membatalkan, lalu coba lagi nanti.`,
   'Cli.WaitingForUnfinishedInstall': `Menunggu pemasangan yang belum selesai. Kalau tidak ada yang sedang dipasang, tekan Ctrl+C lalu mulai ulang Windows.`,
-  'UpdateNotice.UpdateNowNote': `InstallerClean will close, update, then open and scan again.`,
+  'UpdateNotice.UpdateNowNote': `InstallerClean akan ditutup, diperbarui, lalu dibuka kembali dan memindai ulang.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

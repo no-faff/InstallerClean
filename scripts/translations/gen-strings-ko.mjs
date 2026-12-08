@@ -703,7 +703,7 @@ const MAP = {
   'Status.WaitingSoFar': `지금까지 기다린 시간: {0}`,
   'Cli.WaitingForInstallerService': `Windows Installer가 멈추기를 기다리는 중입니다. 보통 몇 분 안에 스스로 멈추며, 그러면 InstallerClean이 계속 진행합니다. 프로그램의 설치 창이 열려 있다면 설치를 마치거나 창을 닫으세요. 또는 Ctrl+C를 눌러 취소하고 나중에 다시 시도하세요.`,
   'Cli.WaitingForUnfinishedInstall': `끝나지 않은 설치를 기다리는 중입니다. 설치 중인 것이 없다면 Ctrl+C를 누르고 Windows를 다시 시작하세요.`,
-  'UpdateNotice.UpdateNowNote': `InstallerClean will close, update, then open and scan again.`,
+  'UpdateNotice.UpdateNowNote': `InstallerClean이 닫히고 업데이트된 다음, 다시 열려 다시 검사합니다.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

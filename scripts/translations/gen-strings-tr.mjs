@@ -628,7 +628,7 @@ Ayrıntılar şuraya yazıldı:
   'Status.WaitingSoFar': `Şu ana kadarki bekleme: {0}`,
   'Cli.WaitingForInstallerService': `Windows Installer'ın durması bekleniyor. Genellikle birkaç dakika içinde kendiliğinden durur ve InstallerClean ardından devam eder. Bir programın kurulum penceresi açıksa kurulumu tamamlayın ya da pencereyi kapatın. Ya da iptal etmek için Ctrl+C'ye basın ve daha sonra tekrar deneyin.`,
   'Cli.WaitingForUnfinishedInstall': `Tamamlanmamış bir kurulum bekleniyor. Hiçbir şey yüklenmiyorsa Ctrl+C'ye basın ve Windows'u yeniden başlatın.`,
-  'UpdateNotice.UpdateNowNote': `InstallerClean will close, update, then open and scan again.`,
+  'UpdateNotice.UpdateNowNote': `InstallerClean kapanacak, güncellenecek, yeniden açılacak ve yeniden tarayacak.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

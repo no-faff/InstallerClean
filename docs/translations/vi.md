@@ -343,7 +343,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Download it from GitHub | Tải về từ GitHub |
 | Download .NET Framework 4.8 from Microsoft | Tải .NET Framework 4.8 về từ Microsoft |
 | Update now | Cập nhật ngay |
-| InstallerClean will close, update, then open and scan again. | InstallerClean will close, update, then open and scan again. |
+| InstallerClean will close, update, then open and scan again. | InstallerClean sẽ đóng, cập nhật, rồi mở lại và quét lại. |
 | This copy was installed by Scoop. To update it, close InstallerClean and run: | Bản này được cài bằng Scoop. Để cập nhật, hãy đóng InstallerClean rồi chạy: |
 | This copy was installed by Scoop for all users. To update it, close InstallerClean, open a terminal as administrator and run: | Bản này được cài bằng Scoop cho tất cả người dùng. Để cập nhật, hãy đóng InstallerClean, mở terminal với quyền quản trị viên rồi chạy: |
 | It needs .NET Framework 4.8. Install it from Microsoft, restart the PC, then open InstallerClean to update. | Phiên bản này cần .NET Framework 4.8. Hãy cài đặt nó từ Microsoft, khởi động lại PC, rồi mở InstallerClean để cập nhật. |

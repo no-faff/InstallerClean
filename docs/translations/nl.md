@@ -345,7 +345,7 @@ Where Dutch needs a different form of a line for some counts, the form is in a r
 | Download it from GitHub | Download het van GitHub |
 | Download .NET Framework 4.8 from Microsoft | Download .NET Framework 4.8 van Microsoft |
 | Update now | Nu bijwerken |
-| InstallerClean will close, update, then open and scan again. | InstallerClean will close, update, then open and scan again. |
+| InstallerClean will close, update, then open and scan again. | InstallerClean sluit, werkt zichzelf bij, opent weer en scant opnieuw. |
 | This copy was installed by Scoop. To update it, close InstallerClean and run: | Deze kopie is met Scoop geïnstalleerd. Bijwerken doe je door InstallerClean te sluiten en dit uit te voeren: |
 | This copy was installed by Scoop for all users. To update it, close InstallerClean, open a terminal as administrator and run: | Deze kopie is met Scoop voor alle gebruikers geïnstalleerd. Bijwerken doe je door InstallerClean te sluiten, een terminal als administrator te openen en dit uit te voeren: |
 | It needs .NET Framework 4.8. Install it from Microsoft, restart the PC, then open InstallerClean to update. | Deze versie heeft .NET Framework 4.8 nodig. Installeer het van Microsoft, herstart de pc en open daarna InstallerClean om bij te werken. |

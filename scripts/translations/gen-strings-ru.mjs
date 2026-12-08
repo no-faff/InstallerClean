@@ -570,7 +570,7 @@ const MAP = {
   'Status.InstallerService.SetupWindow': `Если открыто окно установки какой-либо программы, завершите установку или закройте окно.`,
   'Status.InstallerService.OrCancel': `Или нажмите «Отмена» и попробуйте позже.`,
   'Status.WaitingSoFar': `Ожидание длится уже: {0}`,
-  'UpdateNotice.UpdateNowNote': `InstallerClean will close, update, then open and scan again.`,
+  'UpdateNotice.UpdateNowNote': `InstallerClean закроется, обновится, снова откроется и повторит сканирование.`,
 };
 
 // Russian CLDR-category overrides beyond the neutral one/other split. They do NOT
