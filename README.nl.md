@@ -128,7 +128,7 @@ Het standaardadvies haalt twee dingen door elkaar. Lukraak bestanden verwijderen
 
 <p>
   <img src="docs/screenshots/nl/01-initial-scan.webp" alt="Opstartscherm met het InstallerClean-logo terwijl de scan loopt" width="900"><br>
-  <em>De eerste scan. Dit gaat heel snel.</em>
+  <em>De eerste scan.</em>
   <br><br>
 </p>
 

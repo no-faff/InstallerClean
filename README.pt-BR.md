@@ -128,7 +128,7 @@ O conselho padrão confunde duas coisas diferentes. Apagar arquivos a esmo tira 
 
 <p>
   <img src="docs/screenshots/pt/01-initial-scan.webp" alt="Tela de abertura com o logo do InstallerClean enquanto a análise é executada" width="900"><br>
-  <em>Análise inicial. Muito rápida.</em>
+  <em>Análise inicial.</em>
   <br><br>
 </p>
 

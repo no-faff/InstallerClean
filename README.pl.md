@@ -128,7 +128,7 @@ Standardowa porada myli dwie różne rzeczy. Usuwanie plików na chybił trafił
 
 <p>
   <img src="docs/screenshots/pl/01-initial-scan.webp" alt="Ekran powitalny z logo InstallerClean podczas skanowania" width="900"><br>
-  <em>Pierwsze skanowanie. Idzie bardzo szybko.</em>
+  <em>Pierwsze skanowanie.</em>
   <br><br>
 </p>
 

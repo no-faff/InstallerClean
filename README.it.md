@@ -128,7 +128,7 @@ Il consiglio abituale confonde due cose diverse. Eliminare file a caso ti impedi
 
 <p>
   <img src="docs/screenshots/it/01-initial-scan.webp" alt="Schermata iniziale con il logo di InstallerClean mentre la scansione è in corso" width="900"><br>
-  <em>Scansione iniziale. È molto rapida.</em>
+  <em>Scansione iniziale.</em>
   <br><br>
 </p>
 

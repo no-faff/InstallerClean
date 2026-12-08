@@ -128,7 +128,7 @@ InstallerClean은 불필요한 파일을 찾아 안전하게 제거합니다.
 
 <p>
   <img src="docs/screenshots/ko/01-initial-scan.webp" alt="검사가 진행되는 동안 InstallerClean 로고가 표시된 스플래시 화면" width="900"><br>
-  <em>첫 검사. 아주 빠릅니다.</em>
+  <em>첫 검사.</em>
   <br><br>
 </p>
 

@@ -128,7 +128,7 @@ Der übliche Rat wirft zwei verschiedene Dinge durcheinander. Wahllos Dateien zu
 
 <p>
   <img src="docs/screenshots/de/01-initial-scan.webp" alt="Startbildschirm mit dem InstallerClean-Logo, während der Scan läuft" width="900"><br>
-  <em>Erster Scan. Das geht sehr schnell.</em>
+  <em>Erster Scan.</em>
   <br><br>
 </p>
 

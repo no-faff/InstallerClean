@@ -130,7 +130,7 @@
 
 <p>
   <img src="docs/screenshots/en/01-initial-scan.webp" alt="شاشة بداية تحمل شعار InstallerClean أثناء تشغيل الفحص" width="900"><br>
-  <em>الفحص الأولي. وهو سريع جداً.</em>
+  <em>الفحص الأولي.</em>
   <br><br>
 </p>
 

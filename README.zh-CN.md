@@ -128,7 +128,7 @@ InstallerClean 找出不需要的文件，安全地清除它们。
 
 <p>
   <img src="docs/screenshots/zh-CN/01-initial-scan.webp" alt="启动画面，扫描进行时显示 InstallerClean 徽标" width="900"><br>
-  <em>初始扫描，非常快。</em>
+  <em>初始扫描。</em>
   <br><br>
 </p>
 

@@ -128,7 +128,7 @@ Lời khuyên thường gặp lẫn lộn hai chuyện khác nhau. Xóa tệp m�
 
 <p>
   <img src="docs/screenshots/vi/01-initial-scan.webp" alt="Màn hình chờ với logo InstallerClean trong khi lượt quét đang chạy" width="900"><br>
-  <em>Lượt quét đầu tiên. Việc này rất nhanh.</em>
+  <em>Lượt quét đầu tiên.</em>
   <br><br>
 </p>
 

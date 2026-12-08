@@ -128,7 +128,7 @@ InstallerClean は不要なファイルを見つけ出し、安全に取り除�
 
 <p>
   <img src="docs/screenshots/ja/01-initial-scan.webp" alt="スキャンの実行中、InstallerClean のロゴが表示されたスプラッシュ画面" width="900"><br>
-  <em>最初のスキャン。とても高速です。</em>
+  <em>最初のスキャン。</em>
   <br><br>
 </p>
 
