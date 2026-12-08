@@ -128,7 +128,7 @@ Sıradan tavsiyeler iki ayrı şeyi birbirine karıştırır. Dosyaları gelişi
 
 <p>
   <img src="docs/screenshots/tr/01-initial-scan.webp" alt="Tarama sürerken InstallerClean logosunun yer aldığı açılış ekranı" width="900"><br>
-  <em>İlk tarama. Bu çok hızlıdır.</em>
+  <em>İlk tarama.</em>
   <br><br>
 </p>
 

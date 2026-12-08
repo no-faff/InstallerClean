@@ -128,7 +128,7 @@ InstallerClean знаходить непотрібні файли й безпе�
 
 <p>
   <img src="docs/screenshots/uk/01-initial-scan.webp" alt="Заставка з логотипом InstallerClean під час сканування" width="900"><br>
-  <em>Початкове сканування. Це дуже швидко.</em>
+  <em>Початкове сканування.</em>
   <br><br>
 </p>
 

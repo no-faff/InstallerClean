@@ -128,7 +128,7 @@ Nasihat standar mencampuradukkan dua hal yang berbeda. Menghapus file secara sem
 
 <p>
   <img src="docs/screenshots/id/01-initial-scan.webp" alt="Layar splash dengan logo InstallerClean saat pemindaian berlangsung" width="900"><br>
-  <em>Pemindaian awal. Ini sangat cepat.</em>
+  <em>Pemindaian awal.</em>
   <br><br>
 </p>
 

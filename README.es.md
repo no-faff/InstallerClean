@@ -128,7 +128,7 @@ El consejo habitual confunde dos cosas distintas. Borrar archivos al azar te dej
 
 <p>
   <img src="docs/screenshots/es/01-initial-scan.webp" alt="Pantalla de bienvenida con el logotipo de InstallerClean mientras se ejecuta el análisis" width="900"><br>
-  <em>Análisis inicial. Es muy rápido.</em>
+  <em>Análisis inicial.</em>
   <br><br>
 </p>
 

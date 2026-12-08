@@ -128,7 +128,7 @@ Le conseil habituel confond deux choses différentes. Supprimer des fichiers au 
 
 <p>
   <img src="docs/screenshots/fr/01-initial-scan.webp" alt="Écran de démarrage avec le logo InstallerClean pendant l'analyse" width="900"><br>
-  <em>Analyse initiale. C'est très rapide.</em>
+  <em>Analyse initiale.</em>
   <br><br>
 </p>
 

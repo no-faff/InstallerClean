@@ -128,7 +128,7 @@ The standard advice confuses two different things. Deleting files at random stop
 
 <p>
   <img src="docs/screenshots/en/01-initial-scan.webp" alt="Splash screen with the InstallerClean logo while the scan runs" width="900"><br>
-  <em>Initial scan. This is very quick.</em>
+  <em>Initial scan.</em>
   <br><br>
 </p>
 
