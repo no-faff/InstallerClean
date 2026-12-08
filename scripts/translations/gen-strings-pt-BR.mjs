@@ -707,6 +707,7 @@ const MAP = {
   'Status.WaitingSoFar': `Tempo de espera até agora: {0}`,
   'Cli.WaitingForInstallerService': `Aguardando o Windows Installer parar. Normalmente ele para sozinho em poucos minutos, e então o InstallerClean continua. Se a janela de instalação de algum programa estiver aberta, conclua a instalação ou feche a janela. Ou pressione Ctrl+C para cancelar e tente mais tarde.`,
   'Cli.WaitingForUnfinishedInstall': `Aguardando uma instalação que não terminou. Se nada estiver sendo instalado, pressione Ctrl+C e reinicie o Windows.`,
+  'UpdateNotice.UpdateNowNote': `InstallerClean will close, update, then open and scan again.`,
 };
 
 // Satellite-only .One override(s). NOT in the neutral; appended before </root>.

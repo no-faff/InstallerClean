@@ -211,16 +211,21 @@ public partial class MainWindow : Window
     /// <summary>
     /// The card saying a newer version is available, up as the window opens. Narrator
     /// announces a window opening by its name and its focused control, so the card's lines
-    /// go in the window's name, Scoop's line and command included on a copy installed by
-    /// Scoop, and the focus goes to the card's first step.
+    /// go in the window's name, the line under Update now where the card has it and Scoop's
+    /// line and command on a copy installed by Scoop, and the focus goes to the card's first
+    /// step.
     /// </summary>
     private void ShowUpdateOffer()
     {
-        SpeakWindowAs(DisplayHelpers.SpokenSentences(
-            _vm.Chrome.UpdateNoticeText, _vm.Chrome.UpdateNoticeDetailText,
-            _vm.Chrome.ShowsScoopCommand ? _vm.Chrome.ScoopUpdateSpoken : string.Empty));
+        SpeakWindowAs(SpokenUpdateOffer());
         Dispatcher.BeginInvoke(DispatcherPriority.Input, FocusUpdateOffer);
     }
+
+    /// <summary>The offer card's lines as the window's spoken name, as the card stands.</summary>
+    private string SpokenUpdateOffer() => DisplayHelpers.SpokenSentences(
+        _vm.Chrome.UpdateNoticeText, _vm.Chrome.UpdateNoticeDetailText,
+        _vm.Chrome.ShowsUpdateNow ? Strings.UpdateNotice_UpdateNowNote : string.Empty,
+        _vm.Chrome.ShowsScoopCommand ? _vm.Chrome.ScoopUpdateSpoken : string.Empty);
 
     /// <summary>
     /// Focuses the card's first step: Update now, or Copy beside Scoop's update command
@@ -661,6 +666,10 @@ public partial class MainWindow : Window
 
         if (_vm.Chrome.IsOfferingUpdate)
         {
+            // The download can find that the newer version rules this copy out, which
+            // changes the card's lines. The name is the card's only while it has one.
+            if (!string.IsNullOrEmpty(AutomationProperties.GetName(this)))
+                SpeakWindowAs(SpokenUpdateOffer());
             Dispatcher.BeginInvoke(DispatcherPriority.Input, FocusUpdateOffer);
             if (_vm.Chrome.HasUpdateFailure)
                 AnnounceLiveRegion(UpdateOfferFailure, () => _vm.Chrome.HasUpdateFailure);

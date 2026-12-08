@@ -629,6 +629,7 @@ const MAP = {
   'Status.WaitingSoFar': `Tiempo de espera hasta ahora: {0}`,
   'Cli.WaitingForInstallerService': `Esperando a que Windows Installer se detenga. Normalmente se detiene solo en unos minutos, y entonces InstallerClean continúa. Si hay abierta una ventana de instalación de algún programa, termina la instalación o ciérrala. O pulsa Ctrl+C para cancelar e inténtalo más tarde.`,
   'Cli.WaitingForUnfinishedInstall': `Esperando a una instalación que no ha terminado. Si no se está instalando nada, pulsa Ctrl+C y reinicia Windows.`,
+  'UpdateNotice.UpdateNowNote': `InstallerClean will close, update, then open and scan again.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

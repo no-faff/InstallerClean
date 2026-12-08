@@ -702,6 +702,7 @@ const MAP = {
   'Status.WaitingSoFar': `Đã chờ: {0}`,
   'Cli.WaitingForInstallerService': `Đang chờ Windows Installer dừng. Thường thì nó tự dừng trong vài phút, rồi InstallerClean tiếp tục. Nếu đang mở cửa sổ cài đặt của một chương trình, hãy hoàn tất việc cài đặt hoặc đóng cửa sổ đó. Hoặc nhấn Ctrl+C để hủy, rồi thử lại sau.`,
   'Cli.WaitingForUnfinishedInstall': `Đang chờ một lần cài đặt chưa hoàn tất. Nếu không có gì đang được cài đặt, hãy nhấn Ctrl+C rồi khởi động lại Windows.`,
+  'UpdateNotice.UpdateNowNote': `InstallerClean will close, update, then open and scan again.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

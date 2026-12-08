@@ -1653,7 +1653,8 @@
              lines of the notice, Update now or the link where the app cannot update
              itself or the newer version's release rules this copy out, the second line
              then saying why, or in place of both the link to Microsoft's .NET Framework
-             4.8 installer where that is why, What's new, and Continue without updating, which takes
+             4.8 installer where that is why. What's new ends the second line in every case,
+             a line under Update now says what it does, and Continue without updating takes
              the card away and shows the scan. On a copy installed by Scoop, Scoop's update command and Copy take
              Update now's place, with the link under them. After an update that failed it
              carries the line saying what failed and the link under Update now. The same
@@ -1683,10 +1684,20 @@
                     <TextBlock Text="{Binding Chrome.UpdateNoticeText}"
                                Foreground="{StaticResource Text.Heading}" FontSize="{DynamicResource Type.Heading.Sm}"
                                TextWrapping="Wrap" TextAlignment="Center"/>
-                    <TextBlock x:Name="UpdateOfferDetail" Text="{Binding Chrome.UpdateNoticeDetailText}"
+                    <!-- The second line, with What's new at its end. Its spoken name is the line
+                         alone, the link being read as a link of its own. -->
+                    <TextBlock x:Name="UpdateOfferDetail"
                                Foreground="{StaticResource Text.Body}" FontSize="{DynamicResource Type.Body}"
                                TextWrapping="Wrap" TextAlignment="Center" Margin="{StaticResource GapTop.Sm}"
-                               AutomationProperties.LiveSetting="Polite"/>
+                               AutomationProperties.Name="{Binding Chrome.UpdateNoticeDetailText}"
+                               AutomationProperties.LiveSetting="Polite">
+                        <!-- Nothing between the two elements: white space there would be drawn,
+                             and some languages put none between sentences. -->
+                        <Run Text="{Binding Chrome.UpdateNoticeDetailBeforeLink, Mode=OneWay}"/><Hyperlink x:Name="UpdateOfferWhatsNewLink"
+                                   Command="{Binding Chrome.OpenWhatsNewOnCardCommand}"
+                                   Style="{StaticResource SubtleLink}"
+                                   AutomationProperties.HelpText="{loc:Translate Automation.UpdateNotice.WhatsNew.HelpText}"><Run Text="{loc:Translate UpdateNotice.WhatsNew}"/></Hyperlink>
+                    </TextBlock>
                     <TextBlock x:Name="UpdateOfferFailure" Text="{Binding Chrome.UpdateFailureText}"
                                Foreground="{StaticResource Status.Warning}" FontSize="{DynamicResource Type.Body}"
                                TextWrapping="Wrap" TextAlignment="Center" Margin="{StaticResource GapTop.Sm}"
@@ -1701,14 +1712,19 @@
                          installed by Scoop, Scoop's update command and Copy, which takes the
                          accent, with the line saying the copy failed under them; the link to
                          the release page, or to Microsoft's .NET Framework 4.8 installer where
-                         that is why the card has no Update now, as large as Continue; What's
-                         new, in every case, the same size; then Continue without updating. -->
+                         that is why the card has no Update now, as large as Continue; then
+                         Continue without updating. -->
                     <StackPanel Margin="0,20,0,0">
                         <Button x:Name="UpdateOfferUpdateNowButton" Style="{StaticResource AccentPill}"
                                 Content="{loc:Translate UpdateNotice.UpdateNow}"
                                 Command="{Binding Chrome.UpdateNowCommand}"
-                                HorizontalAlignment="Center" Margin="0,0,0,8"
+                                HorizontalAlignment="Center" Margin="0,0,0,6"
                                 Visibility="{Binding Chrome.ShowsUpdateNow, Converter={StaticResource BoolToVis}}"/>
+                        <TextBlock x:Name="UpdateOfferUpdateNowNote"
+                                   Text="{loc:Translate UpdateNotice.UpdateNowNote}"
+                                   Foreground="{StaticResource Text.Muted}" FontSize="{DynamicResource Type.Caption}"
+                                   TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,8"
+                                   Visibility="{Binding Chrome.ShowsUpdateNow, Converter={StaticResource BoolToVis}}"/>
                         <chrome:ScoopCommandBox x:Name="UpdateOfferScoopBox" DataContext="{Binding Chrome}"
                                                 OnCard="True" AutomationIdPrefix="UpdateOffer"
                                                 CopyButtonStyle="{StaticResource AccentPill}"/>
@@ -1729,14 +1745,6 @@
                                        Command="{Binding Chrome.OpenNetFrameworkDownloadOnCardCommand}"
                                        Style="{StaticResource SubtleLink}"
                                        AutomationProperties.Name="{loc:Translate Automation.UpdateNotice.DownloadNetFramework48}"><Run Text="{loc:Translate UpdateNotice.DownloadNetFramework48}"/></Hyperlink>
-                        </TextBlock>
-                        <TextBlock FontSize="{DynamicResource Type.Heading.Sm}" FontWeight="Medium"
-                                   TextWrapping="Wrap" TextAlignment="Center"
-                                   HorizontalAlignment="Center" Margin="0,8,0,8">
-                            <Hyperlink x:Name="UpdateOfferWhatsNewLink"
-                                       Command="{Binding Chrome.OpenWhatsNewOnCardCommand}"
-                                       Style="{StaticResource SubtleLink}"
-                                       AutomationProperties.HelpText="{loc:Translate Automation.UpdateNotice.WhatsNew.HelpText}"><Run Text="{loc:Translate UpdateNotice.WhatsNew}"/></Hyperlink>
                         </TextBlock>
                         <Button x:Name="UpdateOfferContinueButton" Style="{StaticResource GhostPill}"
                                 Content="{loc:Translate UpdateNotice.ContinueWithoutUpdating}"

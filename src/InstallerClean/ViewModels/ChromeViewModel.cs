@@ -85,6 +85,7 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
     /// <summary>The newer version the latest find named, which Update now downloads.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(UpdateNoticeDetailText))]
+    [NotifyPropertyChangedFor(nameof(UpdateNoticeDetailBeforeLink))]
     private string? _newerVersion;
 
     /// <param name="isBusy">
@@ -223,6 +224,7 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsUpdateRefused))]
     [NotifyPropertyChangedFor(nameof(UpdateNoticeDetailText))]
+    [NotifyPropertyChangedFor(nameof(UpdateNoticeDetailBeforeLink))]
     [NotifyPropertyChangedFor(nameof(ShowsUpdateNow))]
     [NotifyPropertyChangedFor(nameof(ShowsReleaseLink))]
     [NotifyPropertyChangedFor(nameof(ShowsNetFrameworkLink))]
@@ -250,6 +252,12 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
                 string.Format(Strings.UpdateNotice_CannotInstallAutomatically, NewerVersion),
             _ => Strings.UpdateNotice_Recommended,
         };
+
+    /// <summary>
+    /// The card's second line as it is drawn, ahead of What's new on the same line: the
+    /// line and the space that goes between two sentences in this language.
+    /// </summary>
+    public string UpdateNoticeDetailBeforeLink => UpdateNoticeDetailText + DisplayHelpers.SentenceSpace;
 
     /// <summary>
     /// Whether this copy can put a newer version in its own place

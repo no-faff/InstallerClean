@@ -343,6 +343,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Download it from GitHub | GitHub'dan indirin |
 | Download .NET Framework 4.8 from Microsoft | .NET Framework 4.8'i Microsoft'tan indirin |
 | Update now | Şimdi güncelle |
+| InstallerClean will close, update, then open and scan again. | InstallerClean will close, update, then open and scan again. |
 | This copy was installed by Scoop. To update it, close InstallerClean and run: | Bu kopya Scoop ile yüklendi. Güncellemek için InstallerClean'i kapatıp şunu çalıştırın: |
 | This copy was installed by Scoop for all users. To update it, close InstallerClean, open a terminal as administrator and run: | Bu kopya Scoop ile tüm kullanıcılar için yüklendi. Güncellemek için InstallerClean'i kapatın, yönetici olarak bir terminal açın ve şunu çalıştırın: |
 | It needs .NET Framework 4.8. Install it from Microsoft, restart the PC, then open InstallerClean to update. | Bu sürüm .NET Framework 4.8 gerektiriyor. Microsoft'tan yükleyin, bilgisayarı yeniden başlatın, ardından güncellemek için InstallerClean'i açın. |

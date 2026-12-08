@@ -766,6 +766,7 @@ const MAP = {
   'Status.WaitingSoFar': `Waiting so far: {0}`,
   'Cli.WaitingForInstallerService': `Waiting for Windows Installer to stop. It usually stops by itself within a few minutes, and InstallerClean then carries on. If a program's setup window is open, finish it or close it. Or press Ctrl+C to cancel, and try again later.`,
   'Cli.WaitingForUnfinishedInstall': `Waiting for an installation that has not finished. If nothing is being installed, press Ctrl+C and restart Windows.`,
+  'UpdateNotice.UpdateNowNote': `InstallerClean will close, update, then open and scan again.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

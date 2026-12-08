@@ -355,6 +355,7 @@ Where Ukrainian needs a different form of a line for some counts, the form is in
 | Download it from GitHub | Завантажити з GitHub |
 | Download .NET Framework 4.8 from Microsoft | Завантажити .NET Framework 4.8 з сайту Microsoft |
 | Update now | Оновити зараз |
+| InstallerClean will close, update, then open and scan again. | InstallerClean will close, update, then open and scan again. |
 | This copy was installed by Scoop. To update it, close InstallerClean and run: | Цю копію встановлено через Scoop. Щоб оновити її, закрийте InstallerClean і виконайте: |
 | This copy was installed by Scoop for all users. To update it, close InstallerClean, open a terminal as administrator and run: | Цю копію встановлено через Scoop для всіх користувачів. Щоб оновити її, закрийте InstallerClean, відкрийте термінал від імені адміністратора і виконайте: |
 | It needs .NET Framework 4.8. Install it from Microsoft, restart the PC, then open InstallerClean to update. | Для цієї версії потрібен .NET Framework 4.8. Встановіть його з сайту Microsoft, перезавантажте комп'ютер, а потім відкрийте InstallerClean, щоб виконати оновлення. |

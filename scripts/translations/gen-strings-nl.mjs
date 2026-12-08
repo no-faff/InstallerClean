@@ -682,6 +682,7 @@ const MAP = {
   'Status.WaitingSoFar': `Tot nu toe gewacht: {0}`,
   'Cli.WaitingForInstallerService': `Wachten tot Windows Installer stopt. Meestal stopt het binnen een paar minuten vanzelf, en dan gaat InstallerClean verder. Als er een installatievenster van een programma openstaat, rond de installatie dan af of sluit het venster. Of druk op Ctrl+C om te annuleren en probeer het later opnieuw.`,
   'Cli.WaitingForUnfinishedInstall': `Wachten op een installatie die niet is afgerond. Als er niets wordt geïnstalleerd, druk dan op Ctrl+C en herstart Windows.`,
+  'UpdateNotice.UpdateNowNote': `InstallerClean will close, update, then open and scan again.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

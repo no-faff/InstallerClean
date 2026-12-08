@@ -1521,6 +1521,10 @@ Detalhes em {1}.</value></data>
     <value>Atualizar agora</value>
     <comment>The button on the card and on the notice, which downloads the newer version, closes the app and opens the newer version in its place.</comment>
   </data>
+  <data name="UpdateNotice.UpdateNowNote" xml:space="preserve">
+    <value>InstallerClean will close, update, then open and scan again.</value>
+    <comment>A small line directly under the Update now button (UpdateNotice.UpdateNow) on the card saying a newer version is available, shown only with that button: what pressing it does.</comment>
+  </data>
   <data name="UpdateNotice.Scoop" xml:space="preserve">
     <value>Esta cópia foi instalada pelo Scoop. Para atualizá-la, feche o InstallerClean e execute:</value>
     <comment>A third line on the card and in the notice, under UpdateNotice.Recommended, on a copy installed by Scoop, which shows in place of UpdateNotice.UpdateNow. Scoop's update command (scoop update followed by the app's name, never translated) follows it in a box with a Copy button (Action.Copy). Scoop is the name of a program and is not translated.</comment>
@@ -1571,7 +1575,7 @@ Detalhes em {1}.</value></data>
   </data>
   <data name="UpdateNotice.WhatsNew" xml:space="preserve">
     <value>Novidades</value>
-    <comment>A link that opens InstallerClean's releases on GitHub in the browser, every release newest first with what each one changed. On the card and the notice saying a newer version is available, after their other steps. On the command line it is the label in Cli.UpdateDownloadLink, before the address. Keep it short, as a link label.</comment>
+    <comment>A link that opens InstallerClean's releases on GitHub in the browser, every release newest first with what each one changed. On the card saying a newer version is available it ends the second line, after that line's last sentence; on the notice it comes after the other steps. On the command line it is the label in Cli.UpdateDownloadLink, before the address. Keep it short, as a link label.</comment>
   </data>
   <data name="UpdateCheck.Failed.NetworkUnavailable" xml:space="preserve"><value>Não foi possível acessar o GitHub. Verifique a sua conexão com a internet e tente de novo.</value></data>
   <!-- The next two are shown in the update check's warning box. The phrase in
