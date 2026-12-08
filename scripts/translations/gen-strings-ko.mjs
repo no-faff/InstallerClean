@@ -665,7 +665,7 @@ const MAP = {
   'Cli.BatchEnded.WaitBoundReached': `오류: Windows Installer가 30분 동안 계속 사용 중이어서 InstallerClean이 멈췄습니다. 이미 이동하거나 삭제한 파일은 그대로입니다. 나머지 파일은 건드리지 않았습니다. 이어서 진행하려면 나중에 명령을 다시 실행하세요.`,
   'Cli.BatchEnded.RecordsKeptChanging': `오류: InstallerClean이 파일을 확인하는 동안 Windows Installer 기록이 계속 바뀌어서 멈췄습니다. 이런 일은 프로그램을 설치하거나 업데이트하는 동안 일어납니다. 이미 이동하거나 삭제한 파일은 그대로입니다. 나머지 파일은 건드리지 않았습니다. 설치가 끝난 뒤 다시 시도하세요.`,
   'Cli.BatchEnded.WatchUnavailable': `오류: Windows가 Windows Installer 기록이 보관된 레지스트리 키를 InstallerClean이 감시하도록 허용하지 않아서, 작업하는 동안 기록이 바뀌는지 알 수 없으므로 InstallerClean이 멈췄습니다. 이미 이동하거나 삭제한 파일은 그대로입니다. 나머지 파일은 건드리지 않았습니다.`,
-  'Cli.BatchEnded.InHandFolderUnavailable': `Error: InstallerClean couldn't make a folder it needs inside {InstallerFolder} (Windows error {1}), so it didn't move or delete anything.`,
+  'Cli.BatchEnded.InHandFolderUnavailable': `Error: InstallerClean couldn't make a folder it needs inside {InstallerFolder} (Windows error {0}), so it didn't move or delete anything.`,
   'Cli.BatchEnded.AccessRefused': `오류: Windows가 InstallerClean에 Windows Installer가 사용 중인지 확인할 권한을 주지 않아서 InstallerClean이 멈췄습니다. 이미 이동하거나 삭제한 파일은 그대로입니다. 나머지 파일은 건드리지 않았습니다.`,
   'Status.WaitingForUnfinishedInstall': `끝나지 않은 설치를 기다리는 중입니다. 설치 중인 것이 없다면 취소하고 Windows를 다시 시작하세요.`,
   'Cli.ScanPutBack': `This scan put back into {InstallerFolder} installer files an earlier Move or Delete had set aside and not put back: {0}`,

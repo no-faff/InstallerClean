@@ -577,7 +577,7 @@ const MAP = {
   'Cli.BatchEnded.WaitBoundReached': `錯誤：Windows Installer 持續忙碌了 30 分鐘，因此 InstallerClean 已停止。它已經移動或刪除的檔案仍維持已移動或已刪除的狀態。其餘檔案都沒有被動到。請稍後再執行一次命令以繼續。`,
   'Cli.BatchEnded.RecordsKeptChanging': `錯誤：在 InstallerClean 檢查檔案期間，Windows Installer 的記錄一直在變動，在安裝或更新程式時就會發生這種情況，因此它已停止。它已經移動或刪除的檔案仍維持已移動或已刪除的狀態。其餘檔案都沒有被動到。請等安裝結束後再試一次。`,
   'Cli.BatchEnded.WatchUnavailable': `錯誤：Windows 不讓 InstallerClean 監看 Windows Installer 存放記錄的登錄機碼，所以它無法判斷這些記錄在它運作期間是否有變動，因此它已停止。它已經移動或刪除的檔案仍維持已移動或已刪除的狀態。其餘檔案都沒有被動到。`,
-  'Cli.BatchEnded.InHandFolderUnavailable': `Error: InstallerClean couldn't make a folder it needs inside {InstallerFolder} (Windows error {1}), so it didn't move or delete anything.`,
+  'Cli.BatchEnded.InHandFolderUnavailable': `Error: InstallerClean couldn't make a folder it needs inside {InstallerFolder} (Windows error {0}), so it didn't move or delete anything.`,
   'Cli.BatchEnded.AccessRefused': `錯誤：Windows 拒絕讓 InstallerClean 檢查 Windows Installer 是否忙碌，因此它已停止。它已經移動或刪除的檔案仍維持已移動或已刪除的狀態。其餘檔案都沒有被動到。`,
   'Status.WaitingForUnfinishedInstall': `正在等候一次尚未完成的安裝。如果並沒有在安裝任何東西，請取消並重新啟動 Windows。`,
   'Cli.ScanPutBack': `This scan put back into {InstallerFolder} installer files an earlier Move or Delete had set aside and not put back: {0}`,

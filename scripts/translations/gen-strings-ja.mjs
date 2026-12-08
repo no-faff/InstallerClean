@@ -589,7 +589,7 @@ const MAP = {
   'Cli.BatchEnded.WaitBoundReached': `エラー：Windows Installer が 30 分間処理中のままだったため、InstallerClean は停止しました。すでに移動または削除したファイルはそのままです。残りのファイルには手を付けていません。続行するには、後でコマンドをもう一度実行してください。`,
   'Cli.BatchEnded.RecordsKeptChanging': `エラー：InstallerClean がファイルを確認している間に Windows Installer の登録情報が変わり続けたため、停止しました。これはプログラムのインストール中や更新中に起こります。すでに移動または削除したファイルはそのままです。残りのファイルには手を付けていません。インストールが終わってから、もう一度お試しください。`,
   'Cli.BatchEnded.WatchUnavailable': `エラー：Windows Installer が登録情報を保存しているレジストリキーの監視を Windows が InstallerClean に許可しなかったため、作業中に登録情報が変わったかどうかを判断できず、InstallerClean は停止しました。すでに移動または削除したファイルはそのままです。残りのファイルには手を付けていません。`,
-  'Cli.BatchEnded.InHandFolderUnavailable': `Error: InstallerClean couldn't make a folder it needs inside {InstallerFolder} (Windows error {1}), so it didn't move or delete anything.`,
+  'Cli.BatchEnded.InHandFolderUnavailable': `Error: InstallerClean couldn't make a folder it needs inside {InstallerFolder} (Windows error {0}), so it didn't move or delete anything.`,
   'Cli.BatchEnded.AccessRefused': `エラー：Windows は InstallerClean に Windows Installer が処理中かどうかを確認する権限を与えなかったため、InstallerClean は停止しました。すでに移動または削除したファイルはそのままです。残りのファイルには手を付けていません。`,
   'Status.WaitingForUnfinishedInstall': `完了していないインストールを待機中です。何もインストールしていない場合は、キャンセルして Windows を再起動してください。`,
   'Cli.ScanPutBack': `This scan put back into {InstallerFolder} installer files an earlier Move or Delete had set aside and not put back: {0}`,

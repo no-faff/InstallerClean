@@ -58,13 +58,14 @@ public class CliBatchEndedTests
     }
 
     [Fact]
-    public void A_folder_the_app_could_not_use_names_the_folder_and_the_windows_error()
+    public void A_folder_the_app_could_not_use_gives_the_windows_error()
     {
         var line = Program.BatchEndedLine(
-            "/d", new BatchEnd(BatchEndReason.InHandFolderUnavailable, WindowsError: 5));
+            "/d", new BatchEnd(BatchEndReason.InHandFolderUnavailable, WindowsError: 1234));
 
         Assert.Equal(
-            string.Format(Strings.Cli_BatchEnded_InHandFolderUnavailable, InHandFolders.FolderName, 5), line);
+            string.Format(Strings.Cli_BatchEnded_InHandFolderUnavailable, 1234), line);
+        Assert.Contains("1234", line);
     }
 
     [Theory]

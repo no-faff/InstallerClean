@@ -3097,7 +3097,7 @@ internal static class Program
         BatchEndReason.RecordsKeptChanging => Strings.Cli_BatchEnded_RecordsKeptChanging,
         BatchEndReason.WatchUnavailable => Strings.Cli_BatchEnded_WatchUnavailable,
         BatchEndReason.InHandFolderUnavailable => string.Format(
-            Strings.Cli_BatchEnded_InHandFolderUnavailable, InHandFolders.FolderName, ended.WindowsError),
+            Strings.Cli_BatchEnded_InHandFolderUnavailable, ended.WindowsError),
         _ => throw new ArgumentOutOfRangeException(nameof(ended), ended.Reason,
             "A reason a batch ended for with no sentence. Add it to BatchEndedLine in the same edit as the enum member."),
     };
