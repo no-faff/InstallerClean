@@ -252,6 +252,7 @@
                                 <Hyperlink x:Name="UpdateNoticeNetFrameworkLink"
                                            Command="{Binding Chrome.OpenNetFrameworkDownloadCommand}"
                                            Style="{StaticResource SubtleLink}"
+                                           a11y:LinkText.KeepWhole="True"
                                            AutomationProperties.Name="{loc:Translate Automation.UpdateNotice.DownloadNetFramework48}"><Run Text="{loc:Translate UpdateNotice.DownloadNetFramework48}"/></Hyperlink>
                             </TextBlock>
                             <TextBlock FontSize="{DynamicResource Type.Body}" TextWrapping="Wrap"
@@ -1748,6 +1749,7 @@
                             <Hyperlink x:Name="UpdateOfferNetFrameworkLink"
                                        Command="{Binding Chrome.OpenNetFrameworkDownloadOnCardCommand}"
                                        Style="{StaticResource SubtleLink}"
+                                       a11y:LinkText.KeepWhole="True"
                                        AutomationProperties.Name="{loc:Translate Automation.UpdateNotice.DownloadNetFramework48}"><Run Text="{loc:Translate UpdateNotice.DownloadNetFramework48}"/></Hyperlink>
                         </TextBlock>
                         <Button x:Name="UpdateOfferContinueButton" Style="{StaticResource GhostPill}"

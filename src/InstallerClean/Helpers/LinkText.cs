@@ -12,11 +12,6 @@ namespace InstallerClean.Helpers;
 /// takes it, including a link alone in its own TextBlock, which can still wrap inside
 /// its own words when the box is narrower than they are.
 ///
-/// A link drawn whole cannot wrap, so it is for links whose longest translation fits the
-/// narrowest box they sit in; one longer than that wraps like any other text. The links
-/// that take it are listed with their boxes in <c>WholeLinkFitTests</c>, which fails for one
-/// that does not fit.
-///
 /// It rewrites the link's own Runs and nothing else: the text beside the link is the
 /// sentence's and is left to wrap as it will. The strings stay as the translators wrote
 /// them, as with the path treatments in <see cref="InstallerPathText"/>.
