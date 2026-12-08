@@ -50,7 +50,6 @@ public partial class AboutWindow : Window
         // A live text-scale change re-applies the bounds, and the height-sized
         // window grows or shrinks with the type.
         this.OnTextScaleChangeWhileShown(ApplyScaledBounds);
-        this.OpenInsideWorkArea();
 
         this.EnableAltSpaceSystemMenu();
         this.SuppressFocusVisualOnDeactivation();
@@ -68,11 +67,11 @@ public partial class AboutWindow : Window
     /// the window instead of overflowing it; a fixed height clips the
     /// say-thanks and Close rows off the bottom. MinHeight holds the
     /// designed 500 x 400 box at 100% text
-    /// scale; while the content is shorter than the box the layout's star
-    /// spacer row takes up the slack and pins the say-thanks block to the
-    /// bottom. MaxHeight caps growth at the work area so a large OS text
-    /// scale cannot push the box past the screen, where a fixed height would
-    /// cut the Close row off. The box grows sub-linearly with
+    /// scale; while the content is shorter than the box the layout's
+    /// scrolling region takes up the slack and pins the say-thanks block to
+    /// the bottom. MaxHeight caps growth at the work area, and past it the
+    /// region scrolls, with the say-thanks and Close rows below it. The box
+    /// grows sub-linearly with
     /// text scale because the margins and gaps are fixed. Width is
     /// explicit; Height itself is never assigned, which would re-pin the
     /// fixed box.

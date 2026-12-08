@@ -101,8 +101,10 @@ internal static class DetailWindowSizing
     /// the main window is on: the card's MinWidth and MaxWidth come from
     /// <see cref="CardWidths"/> with <see cref="WorkAreaWidthLimit"/> as the limit,
     /// and the window's MaxHeight is <see cref="WorkAreaHeightLimit"/>. Both are
-    /// taken again when the text size changes while the window is shown. The window
-    /// opens inside the work area (<see cref="OpenInsideWorkArea"/>).
+    /// taken again when the text size changes while the window is shown. Position is
+    /// WPF's, from the window's <see cref="Window.WindowStartupLocation"/>, and nothing
+    /// here moves it: <see cref="WindowStartupLocation.CenterOwner"/> centres a dialog
+    /// on its owner and holds it inside the work area of the owner's monitor.
     /// <paramref name="minimumWidth"/> and <paramref name="maximumWidth"/> are the
     /// card's widths at 100% text scale, and the card carries no width of its own
     /// in XAML, so these are the only ones it has.
@@ -120,17 +122,7 @@ internal static class DetailWindowSizing
 
         Apply();
         window.OnTextScaleChangeWhileShown(Apply);
-        window.OpenInsideWorkArea();
     }
-
-    /// <summary>
-    /// Brings back inside the work area any edge of <paramref name="window"/> that its
-    /// startup location leaves outside it, as the window is loaded and before it is first
-    /// drawn (<see cref="PlaceInsideWorkArea"/>). A dialog centred on its owner can reach
-    /// past the edge of the screen where the owner stands near it.
-    /// </summary>
-    public static void OpenInsideWorkArea(this Window window)
-        => window.Loaded += (_, _) => PlaceInsideWorkArea(window);
 
     /// <summary>
     /// Centres <paramref name="window"/> in the work area of the monitor it is on as Windows
@@ -208,21 +200,6 @@ internal static class DetailWindowSizing
         var dpi = VisualTreeHelper.GetDpi(window);
         window.Left = left / dpi.DpiScaleX;
         window.Top = top / dpi.DpiScaleY;
-    }
-
-    /// <summary>
-    /// Moves <paramref name="window"/> so that every edge is inside its monitor's
-    /// work area, the left and top edges winning where the window is larger than
-    /// the work area, so its title bar stays reachable. A window with no handle yet,
-    /// or an unresolvable monitor, is left where it is.
-    /// </summary>
-    public static void PlaceInsideWorkArea(Window window)
-    {
-        if (double.IsNaN(window.Left) || double.IsNaN(window.Top) || !TryWorkArea(window, out var work))
-            return;
-
-        window.Left = Math.Max(work.Left, Math.Min(window.Left, work.Right - window.ActualWidth));
-        window.Top = Math.Max(work.Top, Math.Min(window.Top, work.Bottom - window.ActualHeight));
     }
 
     /// <summary>
@@ -519,26 +496,6 @@ internal static class DetailWindowSizing
 
         room.SizeChanged += OnRoomSizeChanged;
         window.Closed += (_, _) => room.SizeChanged -= OnRoomSizeChanged;
-    }
-
-    /// <summary>
-    /// The work area of the monitor <paramref name="window"/> is on, in the units
-    /// Window.Left and Window.Top are expressed in. False while the window has no
-    /// handle, or when Windows names no monitor for it.
-    /// </summary>
-    private static bool TryWorkArea(Window window, out Rect work)
-    {
-        work = Rect.Empty;
-        if (!TryWorkAreaInPixels(new WindowInteropHelper(window).Handle, out var pixels))
-            return false;
-
-        // The window's DPI scale converts device pixels to the units Window.Left/Top are
-        // expressed in.
-        var dpi = VisualTreeHelper.GetDpi(window);
-        work = new Rect(
-            new Point(pixels.Left / dpi.DpiScaleX, pixels.Top / dpi.DpiScaleY),
-            new Point(pixels.Right / dpi.DpiScaleX, pixels.Bottom / dpi.DpiScaleY));
-        return true;
     }
 
     /// <summary>
