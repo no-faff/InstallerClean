@@ -5651,6 +5651,11 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// Windows Installer answers is applied (<paramref name="applied"/>), its record is gone
     /// while the advertised key Windows Installer lists the program's applied patches from
     /// still names it (<see cref="RecordGoneWhileAdvertised"/>).
+    ///
+    /// A managed per-user program is treated as an unmanaged one where the patch's
+    /// <c>Uninstallable</c> is zero or absent, and where its record is gone and its
+    /// registration is not: Windows Installer refuses to uninstall the patch, and a repair of
+    /// the program succeeds with the cached file of a patch it supersedes absent.
     /// </summary>
     internal static bool RegistryShowsNotRemovable(
         FallbackRead fallback,
@@ -5713,8 +5718,11 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// <paramref name="patchSid"/> is one whose Uninstallable Windows Installer answers from
     /// the <c>Uninstallable</c> value under the pairing's account in the registry: a
     /// per-machine pairing, with no account, or a per-user pairing, managed or not, under a
-    /// user's account, which the local system's is not. <see cref="RegistryAnswersFor"/>
-    /// asks it.
+    /// user's account, which the local system's is not. What Windows Installer does with a
+    /// managed per-user program's patches on removal and repair is at
+    /// <see cref="RegistryShowsNotRemovable"/>. <see cref="RegistryAnswersFor"/>,
+    /// <see cref="RecordGoneWhileAdvertised"/> and <see cref="OwnRecordHoldsNoUninstallable"/>
+    /// ask this.
     /// </summary>
     internal static bool RegistryValueIsTheSource(string? patchSid, MsiInstallContext patchContext) =>
         (patchContext == MsiInstallContext.Machine && patchSid is null)
