@@ -247,7 +247,7 @@ internal sealed class CommandLineUpdate
         // so where a person is asked, the question stays last.
         _host.WriteLine(string.Format(Strings.UpdateNotice_Available, latest, current));
         _host.WriteLine(string.Format(Strings.Cli_UpdateDownloadLink,
-            Strings.UpdateNotice_WhatsNew, UpdateCheckService.ReleasesListUrl));
+            WhatsNewLabel, UpdateCheckService.ReleasesListUrl));
 
         if (!AppCopy.CanUpdateItself(_updater.Kind))
             return CannotUpdateItself(current, latest, token);
@@ -346,6 +346,13 @@ internal sealed class CommandLineUpdate
         token.IsCancellationRequested
             ? new CommandLineUpdateResult.FailedThenCancelled(notMade, current, latest)
             : new CommandLineUpdateResult.CarriedOn(notMade, current, latest);
+
+    /// <summary>
+    /// The What's new label as the console prints it. The window's text keeps its words together
+    /// with no-break spaces so the link never splits across lines; a console has no link to
+    /// keep whole, so they are printed as ordinary spaces.
+    /// </summary>
+    internal static string WhatsNewLabel => Strings.UpdateNotice_WhatsNew.Replace('\u00A0', '\u0020');
 
     private void WriteReleaseLink(string latest) =>
         _host.WriteLine(string.Format(Strings.Cli_UpdateDownloadLink,

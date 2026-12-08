@@ -2341,9 +2341,10 @@ jobs:
           }
 
           # The line naming the newer version names the old copy's own version after it, and
-          # What's new is printed straight under it in every case.
+          # What's new is printed straight under it in every case, with its no-break spaces
+          # (the window's) printed as ordinary ones.
           $available = (Line 'UpdateNotice.Available') -f $latest, $old
-          $whatsNew = (Line 'Cli.UpdateDownloadLink') -f (Line 'UpdateNotice.WhatsNew'), 'https://github.com/no-faff/InstallerClean/releases'
+          $whatsNew = (Line 'Cli.UpdateDownloadLink') -f ((Line 'UpdateNotice.WhatsNew') -replace [char]0xA0, ' '), 'https://github.com/no-faff/InstallerClean/releases'
           $downloading = (Line 'UpdateNotice.Downloading') -f $latest
           $runningNewer = (Line 'Cli.UpdateRunningNewer') -f '/s', $latest
           $notRun = Line 'Cli.UpdateNotRun'
