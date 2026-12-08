@@ -205,7 +205,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | How much space was freed, and how many files were moved or deleted | Đã giải phóng bao nhiêu dung lượng, và đã chuyển hoặc xóa bao nhiêu tệp |
 | How long the scan took, and how long a Move or Delete took and whether it finished | Lần quét mất bao lâu, và thao tác Chuyển hoặc Xóa mất bao lâu và có hoàn tất không |
 | How many files were left alone, and why | Có bao nhiêu tệp được để nguyên, và vì sao |
-| Which Windows you have and the language it's set to, and which version of InstallerClean you ran | Bạn đang dùng Windows nào và nó đang đặt ngôn ngữ gì, và bạn đã chạy phiên bản InstallerClean nào |
+| Which Windows you have and the language it's set to, and which version of InstallerClean you ran | Bạn đang dùng Windows nào và Windows được đặt ngôn ngữ gì, cùng phiên bản InstallerClean nào bạn đã chạy |
 | Anything that went wrong | Bất kỳ sự cố nào đã xảy ra |
 | How many files your first run left alone, and why (only in a rare follow-up report) | Lần chạy đầu tiên của bạn đã để nguyên bao nhiêu tệp, và vì sao (chỉ có trong báo cáo bổ sung hiếm gặp) |
 | A random code made for this report, so that it's only counted once if it's sent more than once | Một mã ngẫu nhiên được tạo cho báo cáo này, để báo cáo chỉ được tính một lần nếu được gửi nhiều lần |

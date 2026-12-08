@@ -999,7 +999,7 @@
     <comment>Bullet 2 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.Windows" xml:space="preserve">
-    <value>Какая у вас Windows и на какой язык она настроена, и какую версию InstallerClean вы запускали</value>
+    <value>Какой у вас Windows и какой язык в нём установлен, а также какую версию InstallerClean вы запускали</value>
     <comment>Bullet 5 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.Errors" xml:space="preserve">

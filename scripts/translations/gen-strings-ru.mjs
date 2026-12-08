@@ -498,7 +498,7 @@ const MAP = {
   'Completion.ReportPanel.Freed': `Сколько места освобождено и сколько файлов перемещено или удалено`,
   'Completion.ReportPanel.Durations': `Сколько длилось сканирование, сколько длилась операция «Переместить» или «Удалить» и завершилась ли она`,
   'Completion.ReportPanel.LeftAlone': `Сколько файлов оставлено без изменений и почему`,
-  'Completion.ReportPanel.Windows': `Какая у вас Windows и на какой язык она настроена, и какую версию InstallerClean вы запускали`,
+  'Completion.ReportPanel.Windows': `Какой у вас Windows и какой язык в нём установлен, а также какую версию InstallerClean вы запускали`,
   'Completion.ReportPanel.Errors': `Всё, что пошло не так`,
   'Completion.ReportPanel.ReportId': `Случайный код, созданный для этого отчёта, чтобы он учитывался только один раз, если будет отправлен несколько раз`,
   'Completion.ReportPanel.Closing': `Кроме этого кода, каждый из этих пунктов — число или метка. Ничто в отчёте не указывает на вас, ваш ПК, ваши файлы или программы, и я никогда не вижу ваш IP-адрес.`,

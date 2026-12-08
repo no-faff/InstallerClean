@@ -576,7 +576,7 @@ const MAP = {
   'Completion.ReportPanel.Freed': `Đã giải phóng bao nhiêu dung lượng, và đã chuyển hoặc xóa bao nhiêu tệp`,
   'Completion.ReportPanel.Durations': `Lần quét mất bao lâu, và thao tác Chuyển hoặc Xóa mất bao lâu và có hoàn tất không`,
   'Completion.ReportPanel.LeftAlone': `Có bao nhiêu tệp được để nguyên, và vì sao`,
-  'Completion.ReportPanel.Windows': `Bạn đang dùng Windows nào và nó đang đặt ngôn ngữ gì, và bạn đã chạy phiên bản InstallerClean nào`,
+  'Completion.ReportPanel.Windows': `Bạn đang dùng Windows nào và Windows được đặt ngôn ngữ gì, cùng phiên bản InstallerClean nào bạn đã chạy`,
   'Completion.ReportPanel.Errors': `Bất kỳ sự cố nào đã xảy ra`,
   'Completion.ReportPanel.ReportId': `Một mã ngẫu nhiên được tạo cho báo cáo này, để báo cáo chỉ được tính một lần nếu được gửi nhiều lần`,
   'Completion.ReportPanel.Closing': `Ngoài mã đó, mỗi mục này là một con số hoặc một nhãn. Không có gì trong báo cáo nêu tên bạn, máy tính, tệp hay chương trình của bạn, và tôi không bao giờ thấy địa chỉ IP của bạn.`,

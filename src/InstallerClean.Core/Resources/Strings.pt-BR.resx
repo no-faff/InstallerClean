@@ -855,9 +855,9 @@ Para recolocá-lo, você precisa do instalador da versão que já tem. Consiga-o
   <!-- The finished card of a Move by copy, for each copy of an installer file that Windows would not let the app delete
        after the file itself stayed where it was. 0 = the full path of each copy, comma-separated. Singular for one copy,
        plural for more. -->
-  <data name="Completion.SpareCopy.Singular" xml:space="preserve"><value>Você pode excluir a cópia sobrando de um arquivo de instalação que o InstallerClean deixou na sua pasta de backup: {0}
+  <data name="Completion.SpareCopy.Singular" xml:space="preserve"><value>Você pode excluir a cópia extra de um arquivo de instalação que o InstallerClean deixou na sua pasta de backup: {0}
 O arquivo em si não foi movido e continua em {InstallerFolder}. O Windows não deixou o InstallerClean excluir a cópia.</value></data>
-  <data name="Completion.SpareCopy.Plural" xml:space="preserve"><value>Você pode excluir as cópias sobrando de arquivos de instalação que o InstallerClean deixou na sua pasta de backup: {0}
+  <data name="Completion.SpareCopy.Plural" xml:space="preserve"><value>Você pode excluir as cópias extras de arquivos de instalação que o InstallerClean deixou na sua pasta de backup: {0}
 Os arquivos em si não foram movidos e continuam em {InstallerFolder}. O Windows não deixou o InstallerClean excluir as cópias.</value></data>
   <!-- Headline size figures. "freed" is used where space is genuinely
        reclaimed at that instant: a Delete, and a Move to another volume, which
@@ -1476,10 +1476,10 @@ Detalhes em {1}.</value></data>
        (the detail goes to crash.log). -->
   <data name="Error.AccessDenied.Singular" xml:space="preserve"><value>O Windows negou o acesso ao InstallerClean, então este arquivo foi deixado onde estava.</value></data>
   <data name="Error.AccessDenied.Plural" xml:space="preserve"><value>O Windows negou o acesso ao InstallerClean, então estes arquivos foram deixados onde estavam.</value></data>
-  <data name="Error.FileInUse.Singular" xml:space="preserve"><value>Outro programa está usando este arquivo, então ele foi deixado no lugar. Tente mais tarde.</value></data>
-  <data name="Error.FileInUse.Plural" xml:space="preserve"><value>Outro programa está usando estes arquivos, então eles foram deixados no lugar. Tente mais tarde.</value></data>
-  <data name="Error.FileKeptChanging.Singular" xml:space="preserve"><value>Este arquivo não parava de mudar enquanto o InstallerClean trabalhava com ele, então foi deixado no lugar. Tente mais tarde.</value></data>
-  <data name="Error.FileKeptChanging.Plural" xml:space="preserve"><value>Estes arquivos não paravam de mudar enquanto o InstallerClean trabalhava com eles, então foram deixados no lugar. Tente mais tarde.</value></data>
+  <data name="Error.FileInUse.Singular" xml:space="preserve"><value>Outro programa está usando este arquivo, então ele foi deixado onde estava. Tente mais tarde.</value></data>
+  <data name="Error.FileInUse.Plural" xml:space="preserve"><value>Outro programa está usando estes arquivos, então eles foram deixados onde estavam. Tente mais tarde.</value></data>
+  <data name="Error.FileKeptChanging.Singular" xml:space="preserve"><value>Este arquivo não parava de mudar enquanto o InstallerClean trabalhava com ele, então foi deixado onde estava. Tente mais tarde.</value></data>
+  <data name="Error.FileKeptChanging.Plural" xml:space="preserve"><value>Estes arquivos não paravam de mudar enquanto o InstallerClean trabalhava com eles, então foram deixados onde estavam. Tente mais tarde.</value></data>
   <data name="Error.IOFailure.Singular" xml:space="preserve"><value>A leitura ou a gravação deste arquivo falhou, então ele foi deixado onde estava.</value></data>
   <data name="Error.IOFailure.Plural" xml:space="preserve"><value>A leitura ou a gravação destes arquivos falhou, então eles foram deixados onde estavam.</value></data>
   <data name="Error.UnknownError.Singular" xml:space="preserve"><value>Algo inesperado deu errado com este arquivo, então ele foi deixado onde estava.</value></data>
@@ -2232,8 +2232,8 @@ Execute o InstallerClean novamente como administrador.</value></data>
   <data name="Cli.MoveRestoreHint" xml:space="preserve"><value>Confirme que seus programas ainda atualizam e desinstalam normalmente e depois exclua {0}.</value></data>
   <!-- The command line's line for each copy of an installer file that a Move by copy made and Windows would not let the app
        delete after the file itself stayed where it was. 0 = the full path of each copy, comma-separated. -->
-  <data name="Cli.SpareCopy.Singular" xml:space="preserve"><value>Você pode excluir a cópia sobrando de um arquivo de instalação que o InstallerClean deixou na sua pasta de backup: {0}. O arquivo em si não foi movido e continua em {InstallerFolder}. O Windows não deixou o InstallerClean excluir a cópia.</value></data>
-  <data name="Cli.SpareCopy.Plural" xml:space="preserve"><value>Você pode excluir as cópias sobrando de arquivos de instalação que o InstallerClean deixou na sua pasta de backup: {0}. Os arquivos em si não foram movidos e continuam em {InstallerFolder}. O Windows não deixou o InstallerClean excluir as cópias.</value></data>
+  <data name="Cli.SpareCopy.Singular" xml:space="preserve"><value>Você pode excluir a cópia extra de um arquivo de instalação que o InstallerClean deixou na sua pasta de backup: {0}. O arquivo em si não foi movido e continua em {InstallerFolder}. O Windows não deixou o InstallerClean excluir a cópia.</value></data>
+  <data name="Cli.SpareCopy.Plural" xml:space="preserve"><value>Você pode excluir as cópias extras de arquivos de instalação que o InstallerClean deixou na sua pasta de backup: {0}. Os arquivos em si não foram movidos e continuam em {InstallerFolder}. O Windows não deixou o InstallerClean excluir as cópias.</value></data>
   <!-- The last line of a Delete that deleted files or a Move that moved files, after
        a blank line, printed only to a console somebody is watching and never to the
        Application log. 0 = the tip page's address, printed as written. -->

@@ -719,8 +719,8 @@ const MAP = {
   'Status.InstallerService.SetupWindow': `Wenn ein Setup-Fenster eines Programms geöffnet ist, führe die Installation zu Ende oder schließe das Fenster.`,
   'Status.InstallerService.OrCancel': `Oder brich ab und versuche es später erneut.`,
   'Status.WaitingSoFar': `Bisherige Wartezeit: {0}`,
-  'Cli.WaitingForInstallerService': `Warten, bis Windows Installer beendet ist. Meist beendet er sich innerhalb weniger Minuten von selbst, und InstallerClean macht dann weiter. Wenn ein Setup-Fenster eines Programms geöffnet ist, führe die Installation zu Ende oder schließe das Fenster. Oder drücke Ctrl+C, um abzubrechen, und versuche es später erneut.`,
-  'Cli.WaitingForUnfinishedInstall': `Warten auf eine Installation, die nicht abgeschlossen wurde. Wenn gerade nichts installiert wird, drücke Ctrl+C und starte Windows neu.`,
+  'Cli.WaitingForInstallerService': `Warten, bis Windows Installer beendet ist. Meist beendet er sich innerhalb weniger Minuten von selbst, und InstallerClean macht dann weiter. Wenn ein Setup-Fenster eines Programms geöffnet ist, führe die Installation zu Ende oder schließe das Fenster. Oder drücke Strg+C, um abzubrechen, und versuche es später erneut.`,
+  'Cli.WaitingForUnfinishedInstall': `Warten auf eine Installation, die nicht abgeschlossen wurde. Wenn gerade nichts installiert wird, drücke Strg+C und starte Windows neu.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

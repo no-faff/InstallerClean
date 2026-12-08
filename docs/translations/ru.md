@@ -210,7 +210,7 @@ Where Russian needs a different form of a line for some counts, the form is in a
 | How much space was freed, and how many files were moved or deleted | Сколько места освобождено и сколько файлов перемещено или удалено |
 | How long the scan took, and how long a Move or Delete took and whether it finished | Сколько длилось сканирование, сколько длилась операция «Переместить» или «Удалить» и завершилась ли она |
 | How many files were left alone, and why | Сколько файлов оставлено без изменений и почему |
-| Which Windows you have and the language it's set to, and which version of InstallerClean you ran | Какая у вас Windows и на какой язык она настроена, и какую версию InstallerClean вы запускали |
+| Which Windows you have and the language it's set to, and which version of InstallerClean you ran | Какой у вас Windows и какой язык в нём установлен, а также какую версию InstallerClean вы запускали |
 | Anything that went wrong | Всё, что пошло не так |
 | How many files your first run left alone, and why (only in a rare follow-up report) | Сколько файлов ваш первый запуск оставил без изменений и почему (только в редком дополнительном отчёте) |
 | A random code made for this report, so that it's only counted once if it's sent more than once | Случайный код, созданный для этого отчёта, чтобы он учитывался только один раз, если будет отправлен несколько раз |
