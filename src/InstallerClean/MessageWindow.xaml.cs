@@ -102,6 +102,7 @@ public partial class MessageWindow : Window
         // announced title already carries the whole message, so the link is heard
         // as what it opens, and voice control reaches it by the words on screen.
         AutomationProperties.SetName(link, split.LinkText);
+        LinkText.Apply(link);
 
         if (split.Prefix.Length > 0) LinkedMessageText.Inlines.Add(new Run(InstallerPathText.ForDrawing(split.Prefix)));
         LinkedMessageText.Inlines.Add(link);

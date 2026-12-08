@@ -1491,6 +1491,7 @@ public partial class MainWindow : Window
             Style = (Style)FindResource("SubtleLink"),
         };
         seeReport.Click += ReportPanelSeeReport_Click;
+        LinkText.Apply(seeReport);
         ReportPanelSeeReportText.Inlines.Clear();
         ReportPanelSeeReportText.Inlines.Add(seeReport);
 
@@ -1541,6 +1542,7 @@ public partial class MainWindow : Window
         // The link's words alone ("this chart") say nothing on their own; the whole
         // sentence, already in the displayed language, does.
         AutomationProperties.SetName(link, plain);
+        LinkText.Apply(link);
 
         if (split.Prefix.Length > 0) ReportPanelIntroText.Inlines.Add(new Run(split.Prefix));
         ReportPanelIntroText.Inlines.Add(link);
