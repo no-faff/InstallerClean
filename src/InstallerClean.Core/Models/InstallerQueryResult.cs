@@ -387,10 +387,11 @@ public record InstallerQueryResult(
 /// </param>
 /// <param name="RecoveredPatchSetUnestablishedCount">
 /// Installations the recovery found by name whose patch set the scan left unestablished
-/// on Windows Installer's own answers: a patch Windows lists whose Uninstallable it will
-/// not give and that the installation's own registry listing does not name, or a patch
-/// list that did not come back whole and that listing does not answer for. Each holds its
-/// product's superseded patches back. It counts installations, not patches, and is
+/// on Windows Installer's own answers: a patch Windows lists whose Uninstallable it does
+/// not give, unless the read failed or answered empty and the registry shows that Windows
+/// Installer will refuse to uninstall the patch, or a patch list that did not come back
+/// whole and that the installation's own registry listing does not answer for. Each holds
+/// its product's superseded patches back. It counts installations, not patches, and is
 /// apart from <see cref="ProductsWithPatchSetUnestablishedCount"/>, which counts the
 /// registry's own reading.
 /// </param>

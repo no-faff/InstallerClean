@@ -2922,10 +2922,13 @@ public sealed class InstallerQueryService : IInstallerQueryService
         // answer that was not had keeps it as every read that established nothing does.
         void KeepForProgramsLackingThePatch()
         {
-            // The calls keep a budget of pauses of their own, and a program whose call
-            // does not answer is asked again for one file only, so a program that never
-            // answers costs the scan's other reads none of the pauses they share.
+            // The calls keep a budget of pauses of their own, and the State reads made
+            // before them keep another, so a program that never answers one takes no
+            // pause from the other or from the scan's other reads. Once every attempt at a
+            // program's call or State read has been made and none has answered, each later
+            // file makes that one once.
             var sequenceRestarts = WalkRestarts.For(ct, WalkPause);
+            var stateRestarts = WalkRestarts.For(ct, WalkPause);
             var answers = new Dictionary<FileAndInstallation, LackingProgramKeep>();
 
             foreach (var (path, programs) in programsLacking)
@@ -2968,7 +2971,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
 
                 // Installed, and not advertised alone: the product enumeration lists
                 // both, and the question below is about a program that is installed.
-                var productState = GetProductProperty(productCode, sid, context, MsiInstallProperty.State, restarts);
+                var productState = GetProductProperty(productCode, sid, context, MsiInstallProperty.State, stateRestarts);
                 if (productState.Unreadable || productState.Value != MsiInstallProperty.ProductStateInstalled)
                     return LackingProgramKeep.AnswerNotHad;
 
@@ -5146,17 +5149,18 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// <paramref name="apiPatchSets"/>, as the product loop does for an enumerated one, so
     /// a recovered product is judged on msi.dll's answers as well as the registry's
     /// listing (<see cref="ProductVerdict"/> takes the worse of the two). A patch whose
-    /// Uninstallable answer is anything but "0" marks the product as holding a patch that
+    /// Uninstallable answers a value other than "0" marks the product as holding a patch that
     /// could be uninstalled, which holds its superseded patches.
     ///
-    /// A PATCH WHOSE UNINSTALLABLE READ FAILS IS ANSWERED FOR ONLY BY A ZERO THE REGISTRY
-    /// READ FOR IT UNDER THE OWN PRODUCT KEY OF A PER-MACHINE OR PER-USER UNMANAGED
-    /// INSTALLATION (<see cref="RegistryAnswersFor"/>), as in the product loop. It adds
-    /// nothing where that zero was read and marks the product Unestablished everywhere
-    /// else: a patch the key does not list or whose value was not read, a product key with
-    /// no <c>Patches</c> key, and any per-user managed installation. An empty answer, and an answer
-    /// that the record is not there, mark the product Unestablished
-    /// (<see cref="RegistryMayStandIn"/>).
+    /// FOR A PATCH WHOSE UNINSTALLABLE READ FAILS OR ANSWERS AN EMPTY VALUE, THE REGISTRY'S
+    /// READING DECIDES (<see cref="RegistryMayStandIn"/>), as in the product loop. The patch
+    /// adds nothing where the value the registry read under the installation's own product
+    /// key is a zero or absent (<see cref="RegistryAnswersFor"/>), and, for an empty answer
+    /// whose State reads applied, where the patch's record is gone while the advertised key
+    /// still names it (<see cref="RecordGoneWhileAdvertised"/>). Both take only a pairing in
+    /// the installation's own context whose record the registry holds
+    /// (<see cref="RegistryValueIsTheSource"/>). Everywhere else the patch marks the product
+    /// Unestablished, as an answer that the record is not there does.
     ///
     /// A WALK THAT IS NOT WHOLE LEAVES THE REGISTRY'S VERDICT STANDING ONLY FOR AN
     /// INSTALLATION WHOSE OWN LISTING NAMES EVERY ROW WINDOWS RETURNED AND IS ALL WINDOWS
@@ -5605,9 +5609,9 @@ public sealed class InstallerQueryService : IInstallerQueryService
 
     /// <summary>
     /// Whether the registry's reading of <paramref name="productCode"/>'s patch set
-    /// answers for <paramref name="patchCode"/>, a patch whose Uninstallable read failed
-    /// (<see cref="RegistryMayStandIn"/>). True only where the installation and the pairing
-    /// are in one context, the pairing is one whose value the registry holds
+    /// answers for <paramref name="patchCode"/>, a patch whose Uninstallable read gave no
+    /// answer (<see cref="RegistryMayStandIn"/>). True only where the installation and the
+    /// pairing are in one context, the pairing is one whose value the registry holds
     /// (<see cref="RegistryValueIsTheSource"/>), and the registry's read of the
     /// installation's own product key took that patch's <c>Uninstallable</c> as a zero or
     /// found it absent (<see cref="FallbackRead.PatchesReadAsNotRemovable"/>).
@@ -5790,11 +5794,12 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// missed and the recovery found has its API side from a walk of each recovered
     /// installation's own patches (<see cref="FoldRecoveredPatchSet"/>).
     ///
-    /// ONE PAIRING RESTS ON THE REGISTRY ALONE: a per-machine or per-user unmanaged pairing
-    /// whose Uninstallable read failed, where the registry read a zero for it (<see cref="RegistryAnswersFor"/>).
-    /// That zero is the value Windows Installer answers the read from, so it is the answer
-    /// the failed read did not give, and the pairing adds nothing to the API side. Every
-    /// other pairing whose read gave no answer marks its product Unestablished there.
+    /// ONE KIND OF PAIRING RESTS ON THE REGISTRY ALONE: one whose Uninstallable read failed
+    /// or answered empty (<see cref="RegistryMayStandIn"/>), where the registry shows that
+    /// Windows Installer will not uninstall the patch
+    /// (<see cref="RegistryShowsNotRemovable"/>). Such a pairing adds nothing to the API
+    /// side. Every other pairing whose read gave no answer marks its product Unestablished
+    /// there.
     ///
     /// AN ABSENT REGISTRY ENTRY IS AN INABILITY AND AN ABSENT API ENTRY IS NOT, which
     /// looks inconsistent and is the point. The registry walk visits every product key

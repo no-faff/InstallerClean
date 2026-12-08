@@ -84,6 +84,9 @@ public class InstallerQueryServiceLackingProgramTests
         /// </summary>
         public RegisteredPackage TheFile(params string[] named) => Rows(named)[File];
 
+        /// <summary>The pause budget the pass is handed for the reads the whole scan shares, its own where null.</summary>
+        public WalkRestarts? Shared { get; set; }
+
         /// <summary>The same pass, returning every row, for a machine with more than one file.</summary>
         public Dictionary<string, RegisteredPackage> Rows(params string[] named)
         {
@@ -106,7 +109,8 @@ public class InstallerQueryServiceLackingProgramTests
 
             new InstallerQueryService(Msi, NoFallback, null, new TemplateReader(named))
                 .ConfirmRemovableAgainstEveryProduct(
-                    claimed, claims, _walked.ToList(), [], default, patchSets, patchSets, CancellationToken.None);
+                    claimed, claims, _walked.ToList(), [], default, patchSets, patchSets, CancellationToken.None,
+                    restarts: Shared);
 
             return claimed;
         }
@@ -250,6 +254,62 @@ public class InstallerQueryServiceLackingProgramTests
         msi.PatchSequence[(Lacking, File)] = FakeMsiApi.CannotApply;
 
         AssertKept(machine.TheFile(Holder, Lacking), LackingProgramKeep.AnswerNotHad);
+    }
+
+    [Fact]
+    public void A_state_read_that_fails_once_is_read_again_where_the_scans_pauses_are_spent()
+    {
+        var machine = new Machine { Shared = new WalkRestarts(_ => { }, TimeSpan.Zero) };
+        var msi = machine.Msi;
+        msi.PassingReadError(null, Lacking, MsiInstallProperty.State, 1610);
+        msi.PatchSequence[(Lacking, File)] = FakeMsiApi.CannotApply;
+
+        AssertListed(machine.TheFile(Holder, Lacking));
+    }
+
+    [Fact]
+    public void A_state_read_that_never_answers_pauses_nothing_the_scan_shares()
+    {
+        var shared = new List<TimeSpan>();
+        var machine = new Machine { Shared = new WalkRestarts(shared.Add) };
+        machine.Msi.ProductPropertyResult[(Lacking, MsiInstallProperty.State)] = 1610;
+
+        AssertKept(machine.TheFile(Holder, Lacking), LackingProgramKeep.AnswerNotHad);
+        Assert.Empty(shared);
+    }
+
+    [Fact]
+    public void A_state_read_is_read_again_where_an_earlier_read_of_the_program_never_answered()
+    {
+        var shared = new WalkRestarts(_ => { });
+        var machine = new Machine { Shared = shared };
+        var msi = machine.Msi;
+        msi.PassingReadError(null, Lacking, MsiInstallProperty.LocalPackage, 1610, calls: WalkRestarts.Attempts);
+        InstallerQueryService.ReadProductProperty(
+            msi, Lacking, null, MsiInstallContext.Machine, MsiInstallProperty.LocalPackage, shared);
+        msi.PassingReadError(null, Lacking, MsiInstallProperty.State, 1610);
+        msi.PatchSequence[(Lacking, File)] = FakeMsiApi.CannotApply;
+
+        AssertListed(machine.TheFile(Holder, Lacking));
+    }
+
+    [Fact]
+    public void State_reads_that_never_answer_take_no_pause_from_the_sequence_calls()
+    {
+        // Enough programs whose State will not read to use up one pause budget, named in
+        // the Template ahead of one whose sequence call fails once, so they are asked
+        // first.
+        var silent = Enumerable.Range(1, 12)
+            .Select(i => "{00000000-2222-0000-0000-0000000000" + i.ToString("D2") + "}").ToArray();
+        var machine = new Machine();
+        var msi = machine.Msi;
+        foreach (var code in silent)
+            msi.ProductPropertyResult[(code, MsiInstallProperty.State)] = 1610;
+        var answers = new Queue<(uint, uint, uint)>([(1627, 0, 0), FakeMsiApi.CannotApply, FakeMsiApi.CannotApply]);
+        msi.PatchSequenceFor = (_, _) => answers.Count > 1 ? answers.Dequeue() : answers.Peek();
+
+        AssertKept(machine.TheFile([Holder, .. silent, Lacking]), LackingProgramKeep.AnswerNotHad);
+        Assert.Equal(3, msi.PatchSequenceAsks.Count);
     }
 
     [Theory]
