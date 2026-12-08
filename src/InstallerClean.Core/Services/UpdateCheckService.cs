@@ -98,7 +98,7 @@ public sealed class UpdateCheckService : IUpdateCheckService
 
     /// <summary>
     /// Every release, newest first, each with its notes: what What's new opens on the card,
-    /// the notice, the line saying InstallerClean has been updated and the command line.
+    /// the notice and the command line.
     /// Somebody several releases behind finds every release since theirs on it, and
     /// somebody one behind finds that one at the top.
     /// </summary>

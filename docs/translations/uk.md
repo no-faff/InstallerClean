@@ -367,7 +367,6 @@ Where Ukrainian needs a different form of a line for some counts, the form is in
 | Checking the download... | Перевірка завантаженого файлу... |
 | The update couldn't be downloaded. | Не вдалося завантажити оновлення. |
 | The update couldn't be installed. | Не вдалося встановити оновлення. |
-| InstallerClean has been updated to {0}. | InstallerClean оновлено до версії {0}. |
 | What's new | Що нового |
 | Couldn't reach GitHub. Check your internet connection and try again. | Не вдалося зв'язатися з GitHub. Перевірте інтернет-з'єднання та спробуйте ще раз. |
 | The update check received an error instead of GitHub's releases page. Try again later, or open [the releases page] in your browser. | Перевірка оновлень отримала помилку замість сторінки випусків GitHub. Спробуйте пізніше або відкрийте [сторінку випусків] у браузері. |

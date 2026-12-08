@@ -550,7 +550,6 @@ const MAP = {
   'Cli.Help.Notices': `  installerclean-cli --notices  显示第三方声明`,
   'Startup.NeedsWindows10Version1607': `InstallerClean 需要 Windows 10 版本 1607 或更高版本，或 Windows 11。`,
   'Cli.ReportCancelledWhileSending': `发送报告时已取消。报告仍可能已送达。`,
-  'UpdateNotice.Updated': `InstallerClean 已更新到 {0} 版。`,
   'UpdateNotice.WhatsNew': `更新内容`,
   'Automation.UpdateNotice.WhatsNew.HelpText': `在浏览器中打开 github 上 InstallerClean 的所有发布版本，最新的在前。`,
   'About.Link.WhatsNew': `此版本的更新内容`,

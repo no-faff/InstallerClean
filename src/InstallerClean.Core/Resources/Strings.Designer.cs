@@ -661,7 +661,6 @@ public static class Strings
     public static string UpdateNotice_Scoop => Get("UpdateNotice.Scoop");
     public static string UpdateNotice_ScoopGlobal => Get("UpdateNotice.ScoopGlobal");
     public static string UpdateNotice_UpdateNow => Get("UpdateNotice.UpdateNow");
-    public static string UpdateNotice_Updated => Get("UpdateNotice.Updated");
     public static string UpdateNotice_WhatsNew => Get("UpdateNotice.WhatsNew");
     public static string Version_Display => Get("Version.Display");
     public static string Window_About_Title => Get("Window.About.Title");

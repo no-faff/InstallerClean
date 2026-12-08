@@ -46,6 +46,19 @@ public class MainWindowFrameTests
         Assert.Equal("{loc:Translate Tooltip.Restore}", maximised["ToolTip"]);
     }
 
+    [Fact]
+    public void The_page_holds_one_notice_the_one_saying_a_newer_version_is_available()
+    {
+        // A panel above the results takes its height from them, and the window's first
+        // opening fits itself to whatever the page holds.
+        var notices = MainWindow.Descendants(ThemeXaml.Presentation + "Border")
+            .Where(e => (string?)e.Attribute("Style") == "{StaticResource UpdateNoticePanel}")
+            .Select(e => (string?)e.Attribute("Visibility"));
+
+        Assert.Equal(
+            ["{Binding Chrome.HasNewerVersion, Converter={StaticResource BoolToVis}}"], notices);
+    }
+
     private static Dictionary<string, string> Setters(IEnumerable<XElement> setters)
         => setters.ToDictionary(s => (string)s.Attribute("Property")!, s => (string)s.Attribute("Value")!);
 }

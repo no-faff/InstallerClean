@@ -357,7 +357,6 @@ Where Brazilian Portuguese needs a different form of a line for some counts, the
 | Checking the download... | Verificando o download... |
 | The update couldn't be downloaded. | Não foi possível baixar a atualização. |
 | The update couldn't be installed. | Não foi possível instalar a atualização. |
-| InstallerClean has been updated to {0}. | O InstallerClean foi atualizado para a versão {0}. |
 | What's new | Novidades |
 | Couldn't reach GitHub. Check your internet connection and try again. | Não foi possível acessar o GitHub. Verifique a sua conexão com a internet e tente de novo. |
 | The update check received an error instead of GitHub's releases page. Try again later, or open [the releases page] in your browser. | A verificação de atualizações recebeu um erro em vez da página de versões do GitHub. Tente de novo mais tarde, ou abra [a página de versões] no navegador. |
