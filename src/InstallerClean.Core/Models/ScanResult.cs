@@ -839,20 +839,21 @@ public record ScanResult(
 
     /// <summary>
     /// Of <see cref="SupersededScanWideWithheldCount"/>, the files held where the only cause of the
-    /// scan-wide hold was the registry's listing of some installation's patches not covering the
-    /// walk (<see cref="RegisteredPackage.WithheldOnlyByPerUserListing"/>). 0 on any other scan.
+    /// scan-wide hold was installations whose patch list came back short and whose registry listing
+    /// of their patches, though it named every patch returned, could not be shown to be the whole
+    /// list (<see cref="RegisteredPackage.WithheldOnlyByPatchListing"/>). 0 on any other scan.
     /// </summary>
-    public int SupersededHeldOnlyByPerUserListingCount =>
-        RegisteredPackages.Count(p => p.WithheldOnlyByPerUserListing && p.WithheldScanWide && p.FileExists);
+    public int SupersededHeldOnlyByPatchListingCount =>
+        RegisteredPackages.Count(p => p.WithheldOnlyByPatchListing && p.WithheldScanWide && p.FileExists);
 
-    /// <summary>The sizes of the files <see cref="SupersededHeldOnlyByPerUserListingCount"/> counts, summed.</summary>
-    public long SupersededHeldOnlyByPerUserListingBytes =>
-        RegisteredPackages.Where(p => p.WithheldOnlyByPerUserListing && p.WithheldScanWide && p.FileExists)
+    /// <summary>The sizes of the files <see cref="SupersededHeldOnlyByPatchListingCount"/> counts, summed.</summary>
+    public long SupersededHeldOnlyByPatchListingBytes =>
+        RegisteredPackages.Where(p => p.WithheldOnlyByPatchListing && p.WithheldScanWide && p.FileExists)
             .Sum(p => p.FileSizeBytes);
 
     /// <summary>
     /// The superseded files the judging pass held only because the patch listing of an installation
-    /// the scan recovered by name did not cover what its walk returned
+    /// the scan recovered by name could not be shown to be the whole list
     /// (<see cref="RegisteredPackage.WithheldOnlyByRecoveredListing"/>). 0 on a scan the scan-wide
     /// withholding held.
     /// </summary>

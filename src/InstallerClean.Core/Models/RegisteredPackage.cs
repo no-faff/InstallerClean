@@ -109,16 +109,18 @@ namespace InstallerClean.Models;
 /// condition holds back whatever else fired: see <see cref="ScanResult.SupersededRecordedPathUnestablishedCount"/>.
 /// It decides nothing.
 /// </param>
-/// <param name="WithheldOnlyByPerUserListing">
-/// The scan-wide withholding that took this row's removable verdict away had no cause but the
-/// registry's listing of the patches of one or more installations not covering what the walk
-/// returned (<see cref="Services.InstallerQueryService"/>). Set with <see cref="WithheldScanWide"/>
-/// and never alone. It says which hold this was, and decides nothing.
+/// <param name="WithheldOnlyByPatchListing">
+/// The scan-wide withholding that took this row's removable verdict away had no cause but one or
+/// more installations whose patch list came back short and whose registry listing of their patches,
+/// though it named every patch returned, could not be shown to be the whole list: the advertised
+/// list of their patches was not read, or named one the listing leaves out
+/// (<see cref="Services.InstallerQueryService"/>). Set with <see cref="WithheldScanWide"/> and never
+/// alone. It says which hold this was, and decides nothing.
 /// </param>
 /// <param name="WithheldOnlyByRecoveredListing">
 /// The judging pass took this superseded row's removable verdict away on an unestablished patch
 /// set, and would have found every program it judged the row against clean had each installation
-/// the scan recovered by name had a patch listing covering what its walk returned
+/// the scan recovered by name had a patch listing shown to be the whole list
 /// (<see cref="Services.InstallerQueryService"/>). Never set on a scan the scan-wide withholding
 /// held. It says which hold this was, and decides nothing.
 /// </param>
@@ -190,7 +192,7 @@ public record RegisteredPackage(
     bool OtherHoldNotRuledOut = false,
     bool WithheldOnUnlistedKey = false,
     LackingProgramKeep KeptForLackingProgram = LackingProgramKeep.None,
-    bool WithheldOnlyByPerUserListing = false,
+    bool WithheldOnlyByPatchListing = false,
     bool WithheldOnlyByRecoveredListing = false)
 {
     /// <summary>

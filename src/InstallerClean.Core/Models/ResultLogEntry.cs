@@ -225,7 +225,7 @@ public sealed record ResultLogEntry(
     /// codes and lengths (<see cref="ScanInfo.SourcesDifferAtSourceListKeyCount"/> to
     /// <see cref="ScanInfo.UndeclaredPackageCodeRecordLessCount"/>); and the superseded files held only
     /// by a patch listing, scan-wide and then for an installation found by name, each with their bytes
-    /// (<see cref="ScanInfo.SupersededHeldOnlyByPerUserListingCount"/> to
+    /// (<see cref="ScanInfo.SupersededHeldOnlyByPatchListingCount"/> to
     /// <see cref="ScanInfo.SupersededHeldForRecoveredListingBytes"/>). Under <c>app</c>, last: the
     /// Windows build number and its update revision (<see cref="AppInfo.WindowsBuild"/> and
     /// <see cref="AppInfo.WindowsUpdateRevision"/>). Under <c>operation</c>, last: the sixth
@@ -1982,17 +1982,19 @@ public sealed record MachineInfo(
 /// way to read them, and otherwise one label for the reason that blocked, never grouped. The files held
 /// for it are <see cref="WithheldScanSignalCount"/>.
 /// </param>
-/// <param name="SupersededHeldOnlyByPerUserListingCount">
-/// FILES, of <see cref="SupersededScanWideWithheldCount"/>: those held where every cause of the
-/// scan-wide hold was the registry's listing of some installation's patches not covering what its patch
-/// walk returned (<see cref="ScanResult.SupersededHeldOnlyByPerUserListingCount"/>). 0 on any other scan.
-/// A later check may still hold some of them for a reason of its own.
+/// <param name="SupersededHeldOnlyByPatchListingCount">
+/// FILES, of <see cref="SupersededScanWideWithheldCount"/>: those held where the only cause of the
+/// scan-wide hold was installations whose patch list came back short and whose registry listing of their
+/// patches, though it named every patch returned, could not be shown to be the whole list: the advertised
+/// list of their patches was not read, or named one the listing leaves out
+/// (<see cref="ScanResult.SupersededHeldOnlyByPatchListingCount"/>). 0 on any other scan. A later check
+/// may still hold some of them for a reason of its own.
 /// </param>
-/// <param name="SupersededHeldOnlyByPerUserListingBytes">BYTES: the sizes of those files, summed.</param>
+/// <param name="SupersededHeldOnlyByPatchListingBytes">BYTES: the sizes of those files, summed.</param>
 /// <param name="SupersededHeldForRecoveredListingCount">
 /// FILES: the superseded files the scan held on an unestablished patch set where every program
 /// judged against the file would have been clean had each installation the scan recovered by name
-/// had a patch listing covering what its walk returned
+/// had a patch listing shown to be the whole list
 /// (<see cref="ScanResult.SupersededHeldForRecoveredListingCount"/>). 0 on a scan held scan-wide. A
 /// later check may still hold some of them for a reason of its own.
 /// </param>
@@ -2207,8 +2209,8 @@ public sealed record ScanInfo(
     int UndeclaredPackageCodePackageCodeCount,
     int UndeclaredPackageCodePackageCodeAndSizeCount,
     int UndeclaredPackageCodeRecordLessCount,
-    int SupersededHeldOnlyByPerUserListingCount,
-    long SupersededHeldOnlyByPerUserListingBytes,
+    int SupersededHeldOnlyByPatchListingCount,
+    long SupersededHeldOnlyByPatchListingBytes,
     int SupersededHeldForRecoveredListingCount,
     long SupersededHeldForRecoveredListingBytes)
 {
@@ -2427,8 +2429,8 @@ public sealed record ScanInfo(
             scan.SourcesHolds.UndeclaredPackageCodes,
             scan.SourcesHolds.UndeclaredPackageCodesAndSizes,
             scan.SourcesHolds.UndeclaredRecordLess,
-            scan.SupersededHeldOnlyByPerUserListingCount,
-            scan.SupersededHeldOnlyByPerUserListingBytes,
+            scan.SupersededHeldOnlyByPatchListingCount,
+            scan.SupersededHeldOnlyByPatchListingBytes,
             scan.SupersededHeldForRecoveredListingCount,
             scan.SupersededHeldForRecoveredListingBytes);
     }

@@ -240,8 +240,8 @@ public class ResultLogEntryTests
         UndeclaredPackageCodePackageCodeCount: 0,
         UndeclaredPackageCodePackageCodeAndSizeCount: 0,
         UndeclaredPackageCodeRecordLessCount: 0,
-        SupersededHeldOnlyByPerUserListingCount: 0,
-        SupersededHeldOnlyByPerUserListingBytes: 0,
+        SupersededHeldOnlyByPatchListingCount: 0,
+        SupersededHeldOnlyByPatchListingBytes: 0,
         SupersededHeldForRecoveredListingCount: 0,
         SupersededHeldForRecoveredListingBytes: 0);
 
@@ -380,14 +380,14 @@ public class ResultLogEntryTests
     {
         RegisteredPackage Row(bool onlyListing, bool exists, long size) =>
             new(@"C:\Windows\Installer\a.msp", "", "", WithheldScanWide: true, FileExists: exists,
-                FileSizeBytes: size, WithheldOnlyByPerUserListing: onlyListing);
+                FileSizeBytes: size, WithheldOnlyByPatchListing: onlyListing);
 
         var scan = new ScanResult(
             [], [Row(true, true, 100), Row(true, true, 50), Row(true, false, 7), Row(false, true, 9)], 0);
 
-        Assert.Equal(2, scan.SupersededHeldOnlyByPerUserListingCount);
-        Assert.Equal(150, scan.SupersededHeldOnlyByPerUserListingBytes);
-        Assert.True(scan.SupersededHeldOnlyByPerUserListingCount <= scan.SupersededScanWideWithheldCount);
+        Assert.Equal(2, scan.SupersededHeldOnlyByPatchListingCount);
+        Assert.Equal(150, scan.SupersededHeldOnlyByPatchListingBytes);
+        Assert.True(scan.SupersededHeldOnlyByPatchListingCount <= scan.SupersededScanWideWithheldCount);
     }
 
     [Fact]
@@ -707,8 +707,8 @@ public class ResultLogEntryTests
                 "undeclaredPackageCodePackageCodeCount",
                 "undeclaredPackageCodePackageCodeAndSizeCount",
                 "undeclaredPackageCodeRecordLessCount",
-                "supersededHeldOnlyByPerUserListingCount",
-                "supersededHeldOnlyByPerUserListingBytes",
+                "supersededHeldOnlyByPatchListingCount",
+                "supersededHeldOnlyByPatchListingBytes",
                 "supersededHeldForRecoveredListingCount",
                 "supersededHeldForRecoveredListingBytes",
             ],

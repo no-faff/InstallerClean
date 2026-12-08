@@ -1402,7 +1402,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
 
         // THE SAME PATCH SETS, BUT FOR THE RECOVERED INSTALLATIONS' LISTINGS: every verdict
         // apiPatchSets holds, and every one the loop below folds into it except the one
-        // FoldRecoveredPatchSet folds where an installation's listing alone did not cover its walk.
+        // FoldRecoveredPatchSet folds where all that fails is that an installation's listing cannot
+        // be shown to be the whole list (ListingCoversTheWalk).
         // It decides nothing. The judging pass reads it only to mark a row it held that these
         // listings alone held (RegisteredPackage.WithheldOnlyByRecoveredListing), which the
         // report counts. It is copied here because no verdict is folded into apiPatchSets
@@ -1834,10 +1835,11 @@ public sealed class InstallerQueryService : IInstallerQueryService
         var pathUnestablished = census.AnyRecordedPathUnestablished;
 
         // EVERY CAUSE OF THE HOLD IS AN INSTALLATION'S LISTING OF ITS PATCHES: each program the scan
-        // could not settle failed only where the registry's listing of its patches did not cover the
-        // walk, and nothing else held the scan (an unread row, a product or key that did not
-        // resolve, a cached patch file with no program, a recorded path). A row held then is one
-        // that settling those listings would have left to the checks that follow.
+        // could not settle failed only where the registry's listing of its patches could not be shown
+        // to be the whole list (ListingCoversTheWalk), and nothing else held the scan (an unread row,
+        // a product or key that did not resolve, a cached patch file with no program, a recorded
+        // path). A row held then is one that settling those listings would have left to the checks
+        // that follow.
         var heldOnlyOnListings = unsettledEnumerated.Count > 0
             && unsettledEnumerated.All(code => unsettledOnTheListing.Contains(code) && !unsettledOtherwise.Contains(code))
             && unreadableRows == 0 && unresolvedProducts == 0 && unattributedPatchFiles == 0 && !pathUnestablished;
@@ -1855,7 +1857,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
                         RemovableWithheld = true,
                         WithheldOnRecordedPathUnestablished = pathUnestablished,
                         WithheldScanWide = true,
-                        WithheldOnlyByPerUserListing = heldOnlyOnListings,
+                        WithheldOnlyByPatchListing = heldOnlyOnListings,
                     };
             }
 

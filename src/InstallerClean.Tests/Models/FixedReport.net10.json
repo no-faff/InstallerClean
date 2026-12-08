@@ -216,8 +216,8 @@
     "undeclaredPackageCodePackageCodeCount": 0,
     "undeclaredPackageCodePackageCodeAndSizeCount": 7807,
     "undeclaredPackageCodeRecordLessCount": 7844,
-    "supersededHeldOnlyByPerUserListingCount": 7881,
-    "supersededHeldOnlyByPerUserListingBytes": 214000642000,
+    "supersededHeldOnlyByPatchListingCount": 7881,
+    "supersededHeldOnlyByPatchListingBytes": 214000642000,
     "supersededHeldForRecoveredListingCount": 7955,
     "supersededHeldForRecoveredListingBytes": 216000648000
   },
