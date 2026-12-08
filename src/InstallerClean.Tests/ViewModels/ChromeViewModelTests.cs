@@ -363,45 +363,8 @@ public class ChromeViewModelTests
         _windowService.Received(1).OpenUrl(ReleasesPage);
     }
 
-    // ---- The line saying InstallerClean has been updated ----
-
     // Where What's new goes: every release, newest first, written out rather than built.
     private const string ReleasesList = "https://github.com/no-faff/InstallerClean/releases";
-
-    [Fact]
-    public void What_s_new_and_Done_on_the_updated_box_are_in_use_only_while_it_is_up()
-    {
-        var vm = CreateViewModel();
-        vm.ShowUpdatedAtStart("3.8.0");
-        Assert.Equal(string.Format(Strings.UpdateNotice_Updated, "3.8.0"), vm.UpdatedNoticeText);
-        Assert.False(vm.OpenReleasesCommand.CanExecute(null));
-
-        vm.IsSayingUpdated = true;
-
-        vm.OpenReleasesCommand.Execute(null);
-        _windowService.Received(1).OpenUrl(ReleasesList);
-
-        vm.DismissUpdatedCommand.Execute(null);
-
-        Assert.False(vm.IsSayingUpdated);
-        Assert.Equal(string.Empty, vm.UpdatedNoticeText);
-        Assert.False(vm.OpenReleasesCommand.CanExecute(null));
-    }
-
-    [Fact]
-    public async Task A_newer_version_found_drops_the_updated_line_whichever_comes_first()
-    {
-        CheckAnswers(new UpdateAvailable("3.8.0", "9.9.9"), new UpdateAvailable("3.8.0", "9.9.9"));
-        var found = CreateViewModel();
-        found.ShowUpdatedAtStart("3.8.0");
-        await found.RunAutomaticUpdateCheckAsync();
-        Assert.Equal(string.Empty, found.UpdatedNoticeText);
-
-        var after = CreateViewModel();
-        await after.RunAutomaticUpdateCheckAsync();
-        after.ShowUpdatedAtStart("3.8.0");
-        Assert.Equal(string.Empty, after.UpdatedNoticeText);
-    }
 
     // ---- What's new on the card and the notice ----
 

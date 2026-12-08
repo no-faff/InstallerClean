@@ -57,15 +57,7 @@ public partial class MainWindow : Window
     /// </summary>
     private bool _updateNoticeToAnnounce;
 
-    // Set where the window opens on the box saying InstallerClean has been updated: what the
-    // startup scan found is read out, and takes the focus, as the box goes.
-    private bool _startupScanWaitsForUpdatedBox;
-
-    /// <param name="saysUpdated">
-    /// Whether the line saying InstallerClean has been updated is set as soon as this window
-    /// is shown (<see cref="ChromeViewModel.ShowUpdatedAtStart"/>).
-    /// </param>
-    public MainWindow(MainViewModel viewModel, ISettingsService settings, bool saysUpdated)
+    public MainWindow(MainViewModel viewModel, ISettingsService settings)
     {
         InitializeComponent();
         DataContext = _vm = viewModel;
@@ -106,8 +98,6 @@ public partial class MainWindow : Window
         _updateNoticeToAnnounce = _vm.Chrome.HasNewerVersion && !_vm.Chrome.IsOfferingUpdate;
         if (_vm.Chrome.IsOfferingUpdate)
             ShowUpdateOffer();
-        else if (saysUpdated && !_vm.Completion.IsComplete)
-            _startupScanWaitsForUpdatedBox = true;
         else
             ShowStartupScan();
 
@@ -152,9 +142,8 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Shows the startup scan, which ran in the splash before this window existed: as
-    /// the window opens, after Continue without updating where the window opened with
-    /// the card saying a newer version is available, or as the box saying InstallerClean
-    /// has been updated goes where it opened on that. The window's PropertyChanged
+    /// the window opens, or after Continue without updating where the window opened with
+    /// the card saying a newer version is available. The window's PropertyChanged
     /// subscriptions catch changes from their own start only, so what the scan put up
     /// is replayed here.
     ///
@@ -216,27 +205,6 @@ public partial class MainWindow : Window
             // same split TranslateExtension makes for an automation property.
             if (!_vm.Scan.HasScanned && _vm.Scan.HasScanError)
                 Announce(DisplayHelpers.SpokenSentences(_vm.IntroLead, _vm.Scan.LastScanError));
-        }
-    }
-
-    /// <summary>
-    /// The box saying InstallerClean has been updated coming up, just after the window is
-    /// shown, and going. As it comes up the focus moves to Done and its line is read. As it
-    /// goes, the startup scan it stood in front of is shown (<see cref="ShowStartupScan"/>).
-    /// </summary>
-    private void OnSayingUpdatedChanged()
-    {
-        if (_vm.Chrome.IsSayingUpdated)
-        {
-            Dispatcher.BeginInvoke(DispatcherPriority.Input, () => UpdatedBoxDoneButton.Focus());
-            AnnounceLiveRegion(UpdatedBoxLine, () => _vm.Chrome.IsSayingUpdated);
-            return;
-        }
-
-        if (_startupScanWaitsForUpdatedBox)
-        {
-            _startupScanWaitsForUpdatedBox = false;
-            ShowStartupScan();
         }
     }
 
@@ -662,13 +630,6 @@ public partial class MainWindow : Window
 
         if (e.PropertyName == nameof(ChromeViewModel.IsUpdating))
             OnUpdatingChanged();
-
-        if (e.PropertyName == nameof(ChromeViewModel.IsSayingUpdated))
-            OnSayingUpdatedChanged();
-
-        // Put on a card already up, so nothing else reads it.
-        if (e.PropertyName == nameof(ChromeViewModel.IsUpdatedOnFinishedCard) && _vm.Chrome.IsUpdatedOnFinishedCard)
-            AnnounceLiveRegion(CompletionUpdatedText, () => _vm.Chrome.IsUpdatedOnFinishedCard);
 
         // The card's line changes from the download to its check while the card is up, and
         // a live region's text changing raises nothing by itself, so the new line is read.

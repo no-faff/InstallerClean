@@ -355,7 +355,6 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Checking the download... | İndirilen dosya denetleniyor... |
 | The update couldn't be downloaded. | Güncelleştirme indirilemedi. |
 | The update couldn't be installed. | Güncelleştirme yüklenemedi. |
-| InstallerClean has been updated to {0}. | InstallerClean {0} sürümüne güncellendi. |
 | What's new | Yenilikler |
 | Couldn't reach GitHub. Check your internet connection and try again. | GitHub'a ulaşılamadı. İnternet bağlantınızı kontrol edip yeniden deneyin. |
 | The update check received an error instead of GitHub's releases page. Try again later, or open [the releases page] in your browser. | Güncelleştirme denetimi, GitHub'ın sürümler sayfası yerine bir hata aldı. Daha sonra yeniden deneyin ya da [sürümler sayfasını] tarayıcınızda açın. |

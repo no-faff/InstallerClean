@@ -355,7 +355,6 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Checking the download... | 正在检查下载的文件… |
 | The update couldn't be downloaded. | 无法下载更新。 |
 | The update couldn't be installed. | 无法安装更新。 |
-| InstallerClean has been updated to {0}. | InstallerClean 已更新到 {0} 版。 |
 | What's new | 更新内容 |
 | Couldn't reach GitHub. Check your internet connection and try again. | 无法连接到 GitHub。请检查您的网络连接后重试。 |
 | The update check received an error instead of GitHub's releases page. Try again later, or open [the releases page] in your browser. | 更新检查收到的是一个错误，而不是 GitHub 的发布页面。请稍后重试，或在浏览器中打开[发布页面]。 |

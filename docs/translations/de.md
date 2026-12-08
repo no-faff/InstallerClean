@@ -357,7 +357,6 @@ Where German needs a different form of a line for some counts, the form is in a 
 | Checking the download... | Download wird geprüft... |
 | The update couldn't be downloaded. | Das Update konnte nicht heruntergeladen werden. |
 | The update couldn't be installed. | Das Update konnte nicht installiert werden. |
-| InstallerClean has been updated to {0}. | InstallerClean wurde auf {0} aktualisiert. |
 | What's new | Neuigkeiten |
 | Couldn't reach GitHub. Check your internet connection and try again. | GitHub war nicht erreichbar. Prüfe deine Internetverbindung und versuch es erneut. |
 | The update check received an error instead of GitHub's releases page. Try again later, or open [the releases page] in your browser. | Die Update-Prüfung hat statt der Releases-Seite von GitHub einen Fehler erhalten. Versuch es später erneut oder öffne [die Releases-Seite] in deinem Browser. |

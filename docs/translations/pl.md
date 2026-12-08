@@ -364,7 +364,6 @@ Where Polish needs a different form of a line for some counts, the form is in a 
 | Checking the download... | Sprawdzanie pobranego pliku... |
 | The update couldn't be downloaded. | Nie udało się pobrać aktualizacji. |
 | The update couldn't be installed. | Nie udało się zainstalować aktualizacji. |
-| InstallerClean has been updated to {0}. | InstallerClean został zaktualizowany do wersji {0}. |
 | What's new | Co nowego |
 | Couldn't reach GitHub. Check your internet connection and try again. | Nie udało się połączyć z GitHub. Sprawdź połączenie internetowe i spróbuj ponownie. |
 | The update check received an error instead of GitHub's releases page. Try again later, or open [the releases page] in your browser. | Sprawdzanie aktualizacji otrzymało błąd zamiast strony wydań GitHub. Spróbuj ponownie później lub otwórz [stronę wydań] w przeglądarce. |
