@@ -206,7 +206,6 @@ public partial class RegisteredFilesWindow : Window
         // purpose and still contains the visible phrase so voice control
         // can click the on-screen words.
         AutomationProperties.SetName(link, Strings.Automation_RegisteredMissingSeeAlso);
-        LinkText.Apply(link);
 
         if (split.Prefix.Length > 0) SeeAlsoText.Inlines.Add(new Run(split.Prefix));
         SeeAlsoText.Inlines.Add(link);
