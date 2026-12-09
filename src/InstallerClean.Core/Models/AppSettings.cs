@@ -46,7 +46,8 @@ public sealed class AppSettings
     /// question is answered yes. It is set false once the report is accepted, and
     /// where the command line's send is cancelled. A start that finds it true with
     /// <see cref="HasSentResultLog"/> false sends <c>last-run.json</c>, and every
-    /// later start tries again until one is accepted. A <c>last-run.json</c> with no
+    /// later start tries again until one is accepted, each only where the settings
+    /// save, so that the send can be recorded. A <c>last-run.json</c> with no
     /// true beside it is never sent: a box left unticked, a question answered no, a
     /// process that crashed or was ended while its card was still up.
     /// </summary>

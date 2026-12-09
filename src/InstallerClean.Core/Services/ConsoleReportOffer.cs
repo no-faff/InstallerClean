@@ -7,7 +7,10 @@ namespace InstallerClean.Services;
 /// <summary>How <see cref="ConsoleReportOffer"/> ended.</summary>
 internal enum ReportOfferOutcome
 {
-    /// <summary>Nothing was asked: the report could not be saved, or none was waiting.</summary>
+    /// <summary>
+    /// Nothing was asked and nothing sent: the report could not be saved, none was waiting,
+    /// or the one waiting could not have its send recorded.
+    /// </summary>
     NotOffered,
 
     /// <summary>The report was sent and the server accepted it.</summary>
@@ -88,7 +91,8 @@ internal sealed class ConsoleReportOffer(
 
     /// <summary>
     /// Sends the report an earlier run left waiting, a first report or a follow-up
-    /// (<see cref="IsWaiting"/>), after a line saying what is being sent. Asks nothing.
+    /// (<see cref="IsWaiting"/>), after a line saying what is being sent. Asks nothing. Sends
+    /// and prints nothing where the send could not be recorded (<see cref="CanRecordTheSend"/>).
     /// Never throws.
     /// </summary>
     public ReportOfferOutcome SendWaiting(CancellationToken token)
@@ -109,6 +113,8 @@ internal sealed class ConsoleReportOffer(
                         "settings.json could not record that no report is waiting to be sent."));
                 return ReportOfferOutcome.NotOffered;
             }
+            if (!CanRecordTheSend(settings))
+                return ReportOfferOutcome.NotOffered;
             console.WriteLine(Strings.Cli_ReportWaiting);
             return Send(waiting: true, followUp: false, token);
         }
@@ -128,6 +134,19 @@ internal sealed class ConsoleReportOffer(
     /// </summary>
     internal static bool IsWaiting(AppSettings current) =>
         (current.ReportSendPending && !current.HasSentResultLog) || current.FollowUpSendPending;
+
+    /// <summary>
+    /// Whether the settings holding a report as waiting save as they stand. A report left
+    /// waiting is sent only where this answers true, since a send that could not be recorded
+    /// would be made again at every start. Writes crash.log a line where they will not save.
+    /// </summary>
+    internal static bool CanRecordTheSend(ISettingsService settings)
+    {
+        if (settings.Update(_ => { })) return true;
+        CrashLog.TryWrite(new InvalidOperationException(
+            "settings.json could not be saved, so the report waiting to be sent was not sent."));
+        return false;
+    }
 
     /// <summary>
     /// Prints what the report holds, the panel's words with the chart named by its

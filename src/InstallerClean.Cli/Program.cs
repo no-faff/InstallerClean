@@ -2526,7 +2526,7 @@ internal static class Program
     /// <summary>
     /// Whether an earlier run left a report waiting to be sent, which
     /// <see cref="OfferReport(RunReport, IConsolePrompt, CancellationToken)"/> sends with
-    /// a line of its own where the saved report is still there.
+    /// a line of its own where the saved report is still there and the settings save.
     /// </summary>
     private static bool ReportIsWaiting(IServiceProvider services) =>
         services.GetRequiredService<ISettingsService>().TryLoad(out var current)

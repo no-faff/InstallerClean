@@ -2334,7 +2334,7 @@ Run InstallerClean again as administrator.</value></data>
   <data name="Cli.ReportCouldNotBeSent" xml:space="preserve"><value>The report could not be sent. It is kept in {0}.</value></data>
   <!-- A later run that could ask the report question, before it sends a report an earlier run left waiting.
        Nothing is asked. InstallerClean's window also sends one without asking, at every
-       start until a send is accepted. The line names no cause: more than one thing leaves a report waiting. -->
+       start where the setting can be saved until a send is accepted. The line names no cause: more than one thing leaves a report waiting. -->
   <data name="Cli.ReportWaiting" xml:space="preserve"><value>Sending a report left waiting by an earlier run.</value></data>
   <!-- After Cli.UpdateRunningNewer, where the person typed /d or /m and answered yes: the newer
        version scans and lists, as /s does, and moves or deletes nothing. /d and /m are the

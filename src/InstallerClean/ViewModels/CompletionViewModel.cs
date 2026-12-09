@@ -1006,14 +1006,16 @@ public partial class CompletionViewModel : ObservableObject
     /// <see cref="AppSettings.HasSentResultLog"/> false, or a follow-up, where
     /// <see cref="AppSettings.FollowUpSendPending"/> is true. Runs in the background and
     /// waits for the window's start check first, so its settings read and save never
-    /// meet the check's read. Every start tries until one send is accepted.
+    /// meet the check's read. Every start tries until one send is accepted, and sends nothing
+    /// where the send could not be recorded (<see cref="ConsoleReportOffer.CanRecordTheSend"/>).
     /// </summary>
     public void StartSavedReportRetry() => Track(Task.Run(async () =>
     {
         try
         {
             await _earlierRunCheck.ShowsAnEarlierRunAsync().ConfigureAwait(false);
-            if (!_settingsService.TryLoad(out var settings) || !ConsoleReportOffer.IsWaiting(settings))
+            if (!_settingsService.TryLoad(out var settings) || !ConsoleReportOffer.IsWaiting(settings)
+                || !ConsoleReportOffer.CanRecordTheSend(_settingsService))
                 return;
             await SendSavedReportAsync().ConfigureAwait(false);
         }
@@ -1102,10 +1104,14 @@ public partial class CompletionViewModel : ObservableObject
         var body = await _resultLogService.ReadLastLogAsync().ConfigureAwait(false);
         if (body is null)
         {
-            // A follow-up whose file is gone has nothing to send and nothing to wait for.
-            if (_settingsService.TryLoad(out var waiting) && waiting.FollowUpSendPending
+            // A report whose file is gone has nothing to send and nothing to wait for.
+            if (_settingsService.TryLoad(out var waiting) && ConsoleReportOffer.IsWaiting(waiting)
                 && !_resultLogService.LastLogExists())
-                _settingsService.Update(s => s.FollowUpSendPending = false);
+                _settingsService.Update(s =>
+                {
+                    s.ReportSendPending = false;
+                    s.FollowUpSendPending = false;
+                });
             return;
         }
 
