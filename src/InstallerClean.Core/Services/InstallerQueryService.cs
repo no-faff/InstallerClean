@@ -1393,7 +1393,9 @@ public sealed class InstallerQueryService : IInstallerQueryService
         // THE RECOVERED PRODUCTS' READS SHARE A RESTART BUDGET OF THEIR OWN: this
         // question and the Uninstallable reads FoldRecoveredPatchSet makes. Spent on the
         // scan's budget, they would leave the walks and the other reads
-        // ConfirmRemovableAgainstEveryProduct makes on it after them made without a pause.
+        // ConfirmRemovableAgainstEveryProduct makes on it after them made without a pause
+        // (the walks that resolve a declared target and the reads for each pairing keep
+        // budgets of their own there).
         // Sharing one keeps an installation whose registration will not read from being
         // read again for each of its patches.
         //
@@ -2555,9 +2557,9 @@ public sealed class InstallerQueryService : IInstallerQueryService
 
         // THE STATE AND UNINSTALLABLE READS MADE ABOUT EACH PAIRING PAUSE ON A BUDGET OF THEIR
         // OWN, so a read that fails once is read again whatever pauses the rest of the scan
-        // has spent. The walks and the product-name reads below take the scan's budget.
-        // Spent there, a read that failed once would stand as the answer and the file would
-        // be held.
+        // has spent. The patch holder walk and the product-name reads below take the scan's
+        // budget. Spent there, a read that failed once would stand as the answer and the
+        // file would be held.
         var pairingReads = WalkRestarts.For(ct, WalkPause);
 
         // One answer per product code for the whole pass, so a code several patch files
@@ -2851,6 +2853,12 @@ public sealed class InstallerQueryService : IInstallerQueryService
         // as a code that could not be asked about does
         // (HoldsEveryListedInstallation).
         var listed = InstallationsByCode(products.Concat(recovered));
+
+        // THE WALKS THAT RESOLVE A DECLARED TARGET PAUSE ON A BUDGET OF THEIR OWN, so a walk
+        // that stops is walked again after its pause whatever pauses the rest of the scan
+        // has used. The targets share that budget's limit, and past it a walk is walked
+        // again at once. A target whose walk never ends makes the file unaskable.
+        var declaredWalks = WalkRestarts.For(ct, WalkPause);
         var declaredByPath = new Dictionary<string, DeclaredTargets>(StringComparer.OrdinalIgnoreCase);
         DeclaredTargets DeclaredTargetsFor(string patchPath)
         {
@@ -2867,7 +2875,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
                 // cached answer serve both consumers rather than depending on which
                 // of them asked first.
                 if (!instancesByCode.TryGetValue(target, out var resolved))
-                    instancesByCode[target] = resolved = ResolveProductInstances(_msi, target, restarts);
+                    instancesByCode[target] = resolved = ResolveProductInstances(_msi, target, declaredWalks);
                 if (resolved.Unaskable || !HoldsEveryListedInstallation(listed, target, resolved.Instances))
                 {
                     unaskable = true;

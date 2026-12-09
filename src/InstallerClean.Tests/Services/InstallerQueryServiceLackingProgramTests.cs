@@ -87,6 +87,9 @@ public class InstallerQueryServiceLackingProgramTests
         /// <summary>The pause budget the pass is handed for the reads the whole scan shares, its own where null.</summary>
         public WalkRestarts? Shared { get; set; }
 
+        /// <summary>The wait the pass makes for a pause budget of its own, the scan's default where null.</summary>
+        public Action<TimeSpan>? WalkPause { get; set; }
+
         /// <summary>The same pass, returning every row, for a machine with more than one file.</summary>
         public Dictionary<string, RegisteredPackage> Rows(params string[] named)
         {
@@ -107,7 +110,7 @@ public class InstallerQueryServiceLackingProgramTests
             var patchSets = named.Concat(_walked.Select(w => w.ProductCode)).Distinct()
                 .ToDictionary(c => c, _ => ProductPatchSet.AllNonRemovable, StringComparer.OrdinalIgnoreCase);
 
-            new InstallerQueryService(Msi, NoFallback, null, new TemplateReader(named))
+            new InstallerQueryService(Msi, NoFallback, null, new TemplateReader(named)) { WalkPause = WalkPause }
                 .ConfirmRemovableAgainstEveryProduct(
                     claimed, claims, _walked.ToList(), [], default, patchSets, patchSets, CancellationToken.None,
                     restarts: Shared);
@@ -294,6 +297,34 @@ public class InstallerQueryServiceLackingProgramTests
         Assert.Empty(shared);
         Assert.Equal(WalkRestarts.Attempts, machine.Msi.PatchInfoReads.Count(
             read => read.PatchCode == Patch && read.ProductCode == Holder && read.Property == property));
+    }
+
+    [Fact]
+    public void A_declared_targets_walk_that_stops_is_walked_again_after_a_pause_the_scans_budget_does_not_pay_for()
+    {
+        var pauses = new List<TimeSpan>();
+        var machine = new Machine { Shared = new WalkRestarts(_ => { }, TimeSpan.Zero), WalkPause = pauses.Add };
+        var msi = machine.Msi;
+        msi.PassingError(MsiWalk.Instances, Lacking, 0, 1610);
+        msi.PatchSequence[(Lacking, File)] = FakeMsiApi.CannotApply;
+
+        AssertListed(machine.TheFile(Holder, Lacking));
+        Assert.Equal(2, msi.WalksStarted(MsiWalk.Instances, Lacking));
+        Assert.Equal([TimeSpan.FromMilliseconds(50)], pauses);
+    }
+
+    [Fact]
+    public void A_declared_targets_walk_that_never_ends_pauses_nothing_the_scan_shares()
+    {
+        var shared = new List<TimeSpan>();
+        var machine = new Machine { Shared = new WalkRestarts(shared.Add), WalkPause = _ => { } };
+        machine.Msi.PassingError(MsiWalk.Instances, Lacking, 0, 1610, calls: WalkRestarts.Attempts);
+
+        var row = machine.TheFile(Holder, Lacking);
+
+        Assert.False(row.IsRemovable);
+        Assert.True(row.RemovableWithheld);
+        Assert.Empty(shared);
     }
 
     [Fact]
