@@ -58,18 +58,18 @@ M:System.IO.Directory.EnumerateFiles(System.String,System.String,System.IO.Searc
 M:System.IO.Directory.EnumerateDirectories(System.String);Use FrameworkDirectory.EnumerateDirectories, which lists the folder as .NET 10 does; a listing of subfolders is not ported
 M:System.IO.Directory.EnumerateDirectories(System.String,System.String);Use FrameworkDirectory.EnumerateDirectories, which lists the folder as .NET 10 does; a listing of subfolders is not ported
 M:System.IO.Directory.EnumerateDirectories(System.String,System.String,System.IO.SearchOption);Use FrameworkDirectory.EnumerateDirectories, which lists the folder as .NET 10 does; a listing of subfolders is not ported
-M:System.IO.Directory.EnumerateFileSystemEntries(System.String);Use FrameworkDirectory.EnumerateFileSystemEntries, which lists the folder as .NET 10 does; a listing of subfolders is not ported
-M:System.IO.Directory.EnumerateFileSystemEntries(System.String,System.String);Use FrameworkDirectory.EnumerateFileSystemEntries, which lists the folder as .NET 10 does; a listing of subfolders is not ported
-M:System.IO.Directory.EnumerateFileSystemEntries(System.String,System.String,System.IO.SearchOption);Use FrameworkDirectory.EnumerateFileSystemEntries, which lists the folder as .NET 10 does; a listing of subfolders is not ported
+M:System.IO.Directory.EnumerateFileSystemEntries(System.String);Not ported: port .NET 10's member before calling it, as .NET Framework's own runs in its place
+M:System.IO.Directory.EnumerateFileSystemEntries(System.String,System.String);Not ported: port .NET 10's member before calling it, as .NET Framework's own runs in its place
+M:System.IO.Directory.EnumerateFileSystemEntries(System.String,System.String,System.IO.SearchOption);Not ported: port .NET 10's member before calling it, as .NET Framework's own runs in its place
 M:System.IO.Directory.GetFiles(System.String);Use FrameworkDirectory.EnumerateFiles, which lists the folder as .NET 10 does
 M:System.IO.Directory.GetFiles(System.String,System.String);Use FrameworkDirectory.EnumerateFiles, which lists the folder as .NET 10 does
 M:System.IO.Directory.GetFiles(System.String,System.String,System.IO.SearchOption);Use FrameworkDirectory.EnumerateFiles, which lists the folder as .NET 10 does
 M:System.IO.Directory.GetDirectories(System.String);Use FrameworkDirectory.EnumerateDirectories, which lists the folder as .NET 10 does
 M:System.IO.Directory.GetDirectories(System.String,System.String);Use FrameworkDirectory.EnumerateDirectories, which lists the folder as .NET 10 does
 M:System.IO.Directory.GetDirectories(System.String,System.String,System.IO.SearchOption);Use FrameworkDirectory.EnumerateDirectories, which lists the folder as .NET 10 does
-M:System.IO.Directory.GetFileSystemEntries(System.String);Use FrameworkDirectory.EnumerateFileSystemEntries, which lists the folder as .NET 10 does
-M:System.IO.Directory.GetFileSystemEntries(System.String,System.String);Use FrameworkDirectory.EnumerateFileSystemEntries, which lists the folder as .NET 10 does
-M:System.IO.Directory.GetFileSystemEntries(System.String,System.String,System.IO.SearchOption);Use FrameworkDirectory.EnumerateFileSystemEntries, which lists the folder as .NET 10 does
+M:System.IO.Directory.GetFileSystemEntries(System.String);Not ported: port .NET 10's member before calling it, as .NET Framework's own runs in its place
+M:System.IO.Directory.GetFileSystemEntries(System.String,System.String);Not ported: port .NET 10's member before calling it, as .NET Framework's own runs in its place
+M:System.IO.Directory.GetFileSystemEntries(System.String,System.String,System.IO.SearchOption);Not ported: port .NET 10's member before calling it, as .NET Framework's own runs in its place
 M:System.Threading.Tasks.Task.Delay(System.Int32,System.Threading.CancellationToken);Delay through FrameworkTask.Delay, which queues the continuations of a cancelled delay as .NET 10 does
 M:System.Threading.Tasks.Task.Delay(System.TimeSpan,System.Threading.CancellationToken);Delay through FrameworkTask.Delay, which queues the continuations of a cancelled delay as .NET 10 does
 M:System.Threading.Tasks.Task.WaitAny(System.Threading.Tasks.Task[]);Wait through FrameworkTask.WaitAny, which .NET Framework wakes on the completing thread as .NET 10 does
@@ -83,8 +83,8 @@ P:System.IO.FileSystemInfo.Exists;Use FrameworkFile.Exists or FrameworkDirectory
 P:System.IO.Abstractions.IFileSystemInfo.Exists;Use the file system's File.Exists or Directory.Exists, which answer as .NET 10 does
 M:System.IO.Abstractions.DirectoryWrapper.#ctor(System.IO.Abstractions.IFileSystem);Use AppFileSystem, whose Directory answers as .NET 10 does
 M:System.IO.File.Move(System.String,System.String);Use File.Move(source, destination, overwrite: false), which moves the file as .NET 10 does
-M:System.IO.Directory.Move(System.String,System.String);Use FrameworkDirectory.Move, which moves the folder as .NET 10 does
-M:System.IO.Abstractions.IDirectory.Move(System.String,System.String);Use FrameworkDirectory.Move, which moves the folder as .NET 10 does
+M:System.IO.Directory.Move(System.String,System.String);Not ported: port .NET 10's member before calling it, as .NET Framework's own runs in its place
+M:System.IO.Abstractions.IDirectory.Move(System.String,System.String);Not ported: port .NET 10's member before calling it, as .NET Framework's own runs in its place
 M:System.IO.FileInfo.MoveTo(System.String);Not ported: port .NET 10's move before calling it, as .NET Framework moves the file otherwise
 M:System.IO.DirectoryInfo.MoveTo(System.String);Not ported: port .NET 10's move before calling it, as .NET Framework moves the folder otherwise
 M:System.IO.Abstractions.IFileInfo.MoveTo(System.String);Not ported: port .NET 10's move before calling it, as .NET Framework moves the file otherwise
@@ -167,18 +167,18 @@ M:System.IO.Abstractions.IDirectory.EnumerateFiles(System.String,System.String,S
 M:System.IO.Abstractions.IDirectory.EnumerateDirectories(System.String);Use FrameworkDirectory.EnumerateDirectories, which lists the folder as .NET 10 does
 M:System.IO.Abstractions.IDirectory.EnumerateDirectories(System.String,System.String);Use FrameworkDirectory.EnumerateDirectories, which lists the folder as .NET 10 does
 M:System.IO.Abstractions.IDirectory.EnumerateDirectories(System.String,System.String,System.IO.SearchOption);Use FrameworkDirectory.EnumerateDirectories, which lists the folder as .NET 10 does
-M:System.IO.Abstractions.IDirectory.EnumerateFileSystemEntries(System.String);Use FrameworkDirectory.EnumerateFileSystemEntries, which lists the folder as .NET 10 does
-M:System.IO.Abstractions.IDirectory.EnumerateFileSystemEntries(System.String,System.String);Use FrameworkDirectory.EnumerateFileSystemEntries, which lists the folder as .NET 10 does
-M:System.IO.Abstractions.IDirectory.EnumerateFileSystemEntries(System.String,System.String,System.IO.SearchOption);Use FrameworkDirectory.EnumerateFileSystemEntries, which lists the folder as .NET 10 does
+M:System.IO.Abstractions.IDirectory.EnumerateFileSystemEntries(System.String);Not ported: port .NET 10's member before calling it, as .NET Framework's own runs in its place
+M:System.IO.Abstractions.IDirectory.EnumerateFileSystemEntries(System.String,System.String);Not ported: port .NET 10's member before calling it, as .NET Framework's own runs in its place
+M:System.IO.Abstractions.IDirectory.EnumerateFileSystemEntries(System.String,System.String,System.IO.SearchOption);Not ported: port .NET 10's member before calling it, as .NET Framework's own runs in its place
 M:System.IO.Abstractions.IDirectory.GetFiles(System.String);Use FrameworkDirectory.EnumerateFiles, which lists the folder as .NET 10 does
 M:System.IO.Abstractions.IDirectory.GetFiles(System.String,System.String);Use FrameworkDirectory.EnumerateFiles, which lists the folder as .NET 10 does
 M:System.IO.Abstractions.IDirectory.GetFiles(System.String,System.String,System.IO.SearchOption);Use FrameworkDirectory.EnumerateFiles, which lists the folder as .NET 10 does
 M:System.IO.Abstractions.IDirectory.GetDirectories(System.String);Use FrameworkDirectory.EnumerateDirectories, which lists the folder as .NET 10 does
 M:System.IO.Abstractions.IDirectory.GetDirectories(System.String,System.String);Use FrameworkDirectory.EnumerateDirectories, which lists the folder as .NET 10 does
 M:System.IO.Abstractions.IDirectory.GetDirectories(System.String,System.String,System.IO.SearchOption);Use FrameworkDirectory.EnumerateDirectories, which lists the folder as .NET 10 does
-M:System.IO.Abstractions.IDirectory.GetFileSystemEntries(System.String);Use FrameworkDirectory.EnumerateFileSystemEntries, which lists the folder as .NET 10 does
-M:System.IO.Abstractions.IDirectory.GetFileSystemEntries(System.String,System.String);Use FrameworkDirectory.EnumerateFileSystemEntries, which lists the folder as .NET 10 does
-M:System.IO.Abstractions.IDirectory.GetFileSystemEntries(System.String,System.String,System.IO.SearchOption);Use FrameworkDirectory.EnumerateFileSystemEntries, which lists the folder as .NET 10 does
+M:System.IO.Abstractions.IDirectory.GetFileSystemEntries(System.String);Not ported: port .NET 10's member before calling it, as .NET Framework's own runs in its place
+M:System.IO.Abstractions.IDirectory.GetFileSystemEntries(System.String,System.String);Not ported: port .NET 10's member before calling it, as .NET Framework's own runs in its place
+M:System.IO.Abstractions.IDirectory.GetFileSystemEntries(System.String,System.String,System.IO.SearchOption);Not ported: port .NET 10's member before calling it, as .NET Framework's own runs in its place
 M:System.IO.Abstractions.IDirectory.Delete(System.String,System.Boolean);Not ported: port .NET 10's member before calling it, as .NET Framework's own runs in its place
 M:System.IO.Abstractions.IDirectory.GetCreationTime(System.String);Not ported: port .NET 10's member before calling it, as .NET Framework's own runs in its place
 M:System.IO.Abstractions.IDirectory.GetCreationTimeUtc(System.String);Not ported: port .NET 10's member before calling it, as .NET Framework's own runs in its place

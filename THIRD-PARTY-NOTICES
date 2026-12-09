@@ -234,10 +234,11 @@ file.
 Parts of the .NET runtime's class library and of its native globalization
 library, as they are at the v10.0.0 tag, are ported to .NET Framework 4.8 and
 compiled into InstallerClean.Core, which every download carries. They are how a
-path is read, joined and made full; how a file or folder is found, read, moved,
-deleted and listed, and a folder made; how a search pattern is matched; how a
-Windows error becomes an exception; how a registry key is listed; how a command
-line is quoted for a new process, and the exception a refused start carries;
+path is read, joined and made full; how a file or folder is found, read,
+deleted and listed, a file moved and a folder made; how a search pattern is
+matched; how a Windows error becomes an exception; how a registry key is
+listed; how a command line is quoted for a new process, and the exception a
+refused start carries;
 how a proxy is taken from the variables that name one;
 how the machine's architecture is read; how a culture is named in the language
 of the window; how names are sorted in a culture, through the ICU Windows ships; the dictionary, sequence, string, stream, ASCII, Math,
