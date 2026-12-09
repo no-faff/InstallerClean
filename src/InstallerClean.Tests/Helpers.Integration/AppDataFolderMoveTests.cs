@@ -464,6 +464,20 @@ public class AppDataFolderMoveTests : IDisposable
         Assert.Equal(Header + "kept\nearlier\n", Read(_current, "crash.log"));
     }
 
+    [Fact]
+    public void An_earlier_log_that_is_being_written_is_moved_once_it_is_free()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        Write(_earlier, "crash.log", "earlier");
+        Directory.CreateDirectory(_current);
+
+        using var writing = StorageHelpers.OpenAtomicAppend(Path.Combine(_earlier, "crash.log"));
+        var settled = SettleChangingAt(Step.Retry, _ => writing!.Dispose());
+
+        Assert.Null(settled.Failure);
+        Assert.Equal("earlier", Read(_current, "crash.log"));
+    }
+
     /// <summary>A handle on <paramref name="path"/> with delete access, sharing everything.</summary>
     private static SafeFileHandle HoldForDelete(string path)
     {

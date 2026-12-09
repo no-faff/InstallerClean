@@ -59,8 +59,8 @@ internal static class StorageHelpers
     /// The handle shares reading and writing and not delete, so while it is held the
     /// file can be neither renamed nor removed under any of its names, and
     /// <see cref="HasOtherNames"/> answers for the file the write goes to. An open
-    /// refused because another handle is renaming or removing the file is tried again
-    /// for a moment (<see cref="OpenWhenFree"/>).
+    /// refused with a sharing violation, as another handle renaming the file causes, is
+    /// tried again for a moment (<see cref="OpenWhenFree"/>).
     /// </summary>
     /// <param name="path">The file to append to.</param>
     /// <param name="beforeRetryForTests">Called before each retry. Null in the app.</param>

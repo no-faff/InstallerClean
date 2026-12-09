@@ -337,14 +337,25 @@ internal static class AppDataFolder
     /// <summary>
     /// Renames the file <paramref name="name"/> in <paramref name="from"/> to
     /// <paramref name="newName"/> in <paramref name="into"/>, replacing nothing, through a
-    /// handle sharing <paramref name="share"/>.
+    /// handle sharing <paramref name="share"/>. An open refused with a sharing violation is
+    /// tried again for a moment (<see cref="StorageHelpers.OpenWhenFree"/>), as a handle on a
+    /// log shares no delete while it is held.
     /// </summary>
     private static bool TryMoveFile(
         SafeFileHandle from, string name, SafeFileHandle into, string newName, uint share,
-        out int failureCode)
+        Action? beforeRetryForTests, out int failureCode)
     {
-        using var file = DirectoryGuard.OpenChildFileNoFollow(
-            from, name, Ntdll.DELETE, share, Ntdll.FILE_OPEN, out failureCode);
+        var refusal = 0;
+        using var file = StorageHelpers.OpenWhenFree(
+            (out int error) =>
+            {
+                var opened = DirectoryGuard.OpenChildFileNoFollow(
+                    from, name, Ntdll.DELETE, share, Ntdll.FILE_OPEN, out error);
+                refusal = error;
+                return opened;
+            },
+            beforeRetryForTests);
+        failureCode = refusal;
         return file is not null && DirectoryGuard.RenameByHandle(file, into, newName, out failureCode);
     }
 
@@ -387,7 +398,9 @@ internal static class AppDataFolder
             // The open shares delete, as File.Move's does, so a second process moving the
             // same file at the same time is not refused it and finds the file in the new
             // folder by the time it answers.
-            if (TryMoveFile(from, name, into, name, Kernel32.FILE_SHARE_ALL, out var failureCode))
+            if (TryMoveFile(
+                    from, name, into, name, Kernel32.FILE_SHARE_ALL,
+                    () => beforeStepForTests?.Invoke(SettleStep.Retry, path), out var failureCode))
                 continue;
 
             // A file of this name already in the new folder is the clash handled
@@ -408,7 +421,8 @@ internal static class AppDataFolder
             try
             {
                 if (name.Equals(CrashLog.FileName, StringComparison.OrdinalIgnoreCase))
-                    AppendEarlierLog(from, into, name, path, failures, beforeStepForTests);
+                    AppendEarlierLog(
+                        from, into, name, path, PathText.Combine(current, name), failures, beforeStepForTests);
                 else
                     DeleteFile(from, name, path);
             }
@@ -428,7 +442,7 @@ internal static class AppDataFolder
     /// of its own.
     /// </summary>
     private static void AppendEarlierLog(
-        SafeFileHandle from, SafeFileHandle into, string name, string earlierLog,
+        SafeFileHandle from, SafeFileHandle into, string name, string earlierLog, string keptLog,
         List<Exception> failures, Action<SettleStep, string>? beforeStepForTests)
     {
         var suffix = "." + Path.GetRandomFileName() + ".merging";
@@ -438,7 +452,7 @@ internal static class AppDataFolder
         // open the log to claim it too.
         if (!TryMoveFile(
                 from, name, from, claimed, Kernel32.FILE_SHARE_READ | Kernel32.FILE_SHARE_WRITE,
-                out var failureCode))
+                () => beforeStepForTests?.Invoke(SettleStep.Retry, earlierLog), out var failureCode))
         {
             // Another process claimed it, or it went; either way it is not this one's.
             if (DirectoryGuard.HasChildFile(from, name))
@@ -482,7 +496,7 @@ internal static class AppDataFolder
                    (out int error) => DirectoryGuard.OpenChildFileNoFollow(
                        into, name, Kernel32.FILE_APPEND_DATA,
                        Kernel32.FILE_SHARE_READ | Kernel32.FILE_SHARE_WRITE, Ntdll.FILE_OPEN_IF, out error),
-                   () => beforeStepForTests?.Invoke(SettleStep.Retry, earlierLog)))
+                   () => beforeStepForTests?.Invoke(SettleStep.Retry, keptLog)))
         {
             if (write is null)
             {
