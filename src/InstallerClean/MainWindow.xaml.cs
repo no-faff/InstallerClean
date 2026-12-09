@@ -49,11 +49,11 @@ public partial class MainWindow : Window
     private bool _footnotesToAnnounce;
 
     /// <summary>
-    /// Whether the notice saying a newer version is available appeared while something stood
-    /// in front of the main window and waits to be read, first, at the next point the
-    /// window is in front, as the two warnings above do. Not set where the card a scan
-    /// puts up carries the notice, since the card reads it out with its outcome. See
-    /// <see cref="OnNewerVersionFound"/>, which sets it.
+    /// Whether the notice saying a newer version is available waits to be read, first, at
+    /// the next point the window is in front, as the two warnings above do. The constructor
+    /// and <see cref="OnNewerVersionFound"/> set it. The constructor leaves it unset where
+    /// the window opens with the card saying a newer version is available, which says the
+    /// same two lines.
     /// </summary>
     private bool _updateNoticeToAnnounce;
 
@@ -92,9 +92,11 @@ public partial class MainWindow : Window
         // So are its footnotes, where it offered nothing and so ends on a card, which
         // comes up with the window or after the card offering an update.
         _footnotesToAnnounce = _vm.Scan.HasScanned && _vm.Scan.OrphanedFileCount == 0;
-        // The automatic update check has answered by now. Where it found a newer
-        // version the window opens with the card saying so, which says the same two
-        // lines. Otherwise the notice at the top is read first, ahead of the replay below.
+        // Where the automatic update check has found a newer version by now, the window
+        // opens with the card saying so, which says the same two lines, or with the notice
+        // at the top alone, which is read first, ahead of the replay below, or as the
+        // startup card closes where one is up. A newer version found later arrives through
+        // OnNewerVersionFound.
         _updateNoticeToAnnounce = _vm.Chrome.HasNewerVersion && !_vm.Chrome.IsOfferingUpdate;
         if (_vm.Chrome.IsOfferingUpdate)
             ShowUpdateOffer();
