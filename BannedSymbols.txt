@@ -90,7 +90,7 @@ M:System.IO.DirectoryInfo.MoveTo(System.String);Not ported: port .NET 10's move 
 M:System.IO.Abstractions.IFileInfo.MoveTo(System.String);Not ported: port .NET 10's move before calling it, as .NET Framework moves the file otherwise
 M:System.IO.File.Delete(System.String);Use FrameworkFile.Delete, which deletes the file as .NET 10 does
 M:System.IO.File.SetAttributes(System.String,System.IO.FileAttributes);Use FrameworkFile.SetAttributes, which sets them as .NET 10 does
-M:System.IO.FileInfo.#ctor(System.String);Use FrameworkFile.GetLength, or the file system's FileInfo, which read the file as .NET 10 does
+M:System.IO.FileInfo.#ctor(System.String);Use the file system's FileInfo, which reads the file as .NET 10 does
 M:System.IO.Abstractions.FileInfoWrapper.#ctor(System.IO.Abstractions.IFileSystem,System.IO.FileInfo);Use AppFileSystem, whose FileInfo reads the file as .NET 10 does
 M:System.IO.Abstractions.IFileInfoFactory.Wrap(System.IO.FileInfo);Use New, as a FileInfo holds a path .NET Framework has already normalised
 P:System.IO.Abstractions.IFileInfo.Directory;Not ported: port .NET 10's member before calling it, as .NET Framework reads the file otherwise

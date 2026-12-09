@@ -471,7 +471,8 @@ public class AppDataFolderMoveTests : IDisposable
         Write(_earlier, "crash.log", "earlier");
         Directory.CreateDirectory(_current);
 
-        using var writing = StorageHelpers.OpenAtomicAppend(Path.Combine(_earlier, "crash.log"));
+        using var folder = DirectoryGuard.OpenDirectoryFollow(_earlier, out _)!;
+        using var writing = StorageHelpers.OpenAtomicAppend(folder, "crash.log");
         var settled = SettleChangingAt(Step.Retry, _ => writing!.Dispose());
 
         Assert.Null(settled.Failure);

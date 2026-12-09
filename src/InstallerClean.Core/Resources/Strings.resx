@@ -2429,6 +2429,11 @@ Run InstallerClean again as administrator.</value></data>
        scan on every scan that leaves such files, in the window as on the command line
        (Event ID 3009, Warning). -->
   <data name="Cli.EventLogScanLeftInHand" xml:space="preserve"><value>Scan: did not put back into the Installer folder files an earlier Move or Delete had left in InstallerClean's temporary folder there; every scan tries again: {0}.</value></data>
+  <!-- 0 = the full path of the folder that is a junction or symbolic link. Written by any
+       process of the app, once in it, where a write to the app's own folder is refused
+       for that reason (Event ID 3010, Warning). Application Event Log, read by machines:
+       written in English whatever the language of the PC. -->
+  <data name="Cli.EventLogAppFolderLinked" xml:space="preserve"><value>InstallerClean didn't save its settings, report or crash log, because {0} is a junction or symbolic link.</value></data>
   <!-- 0 = the names of the files put back, separated by a comma and a space.
        Written by the command line's /putback run as the files go back, and in the same
        English by the PowerShell of the start-up task that does the same, under the same Event ID as

@@ -27,6 +27,7 @@ public class AppFolderLinkTests : IDisposable
         _noFaff = Path.Combine(_root, "NoFaff");
         _decoy = Path.Combine(_root, "decoy");
         Directory.CreateDirectory(_decoy);
+        AppDataFolder.ForgetLinkNotice();
         EventLogRecorder.Clear();
     }
 

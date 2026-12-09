@@ -27,6 +27,7 @@ public class StorageHelpersTests
         // Long enough that a lost write is a lost line rather than a few
         // scrambled characters, and that the writers genuinely overlap.
         var filler = new string('x', 300);
+        using var folder = DirectoryGuard.OpenDirectoryFollow(TestTemp.Run, out _)!;
 
         try
         {
@@ -34,7 +35,7 @@ public class StorageHelpersTests
             {
                 for (var i = 0; i < linesEach; i++)
                 {
-                    using var handle = StorageHelpers.OpenAtomicAppend(file);
+                    using var handle = StorageHelpers.OpenAtomicAppend(folder, Path.GetFileName(file));
                     Assert.NotNull(handle);
                     using var fs = StorageHelpers.UnbufferedWriter(handle);
                     fs.Seek(0, SeekOrigin.End);
@@ -57,10 +58,11 @@ public class StorageHelpersTests
     public void OpenAtomicAppend_creates_the_file_and_keeps_what_is_already_there()
     {
         var file = TestTemp.NewFilePath("ic-append-", ".log");
+        using var folder = DirectoryGuard.OpenDirectoryFollow(TestTemp.Run, out _)!;
 
         try
         {
-            using (var first = StorageHelpers.OpenAtomicAppend(file))
+            using (var first = StorageHelpers.OpenAtomicAppend(folder, Path.GetFileName(file)))
             {
                 Assert.NotNull(first);
                 using var fs = StorageHelpers.UnbufferedWriter(first);
@@ -71,7 +73,7 @@ public class StorageHelpersTests
                 fs.Write(bytes, 0, bytes.Length);
             }
 
-            using (var second = StorageHelpers.OpenAtomicAppend(file))
+            using (var second = StorageHelpers.OpenAtomicAppend(folder, Path.GetFileName(file)))
             {
                 Assert.NotNull(second);
                 using var fs = StorageHelpers.UnbufferedWriter(second);

@@ -7,9 +7,10 @@ namespace InstallerClean.Services;
 /// write-temp-then-rename so a crash mid-save can't leave a half-
 /// written settings.json. A corrupt file detected during
 /// <see cref="Load"/> is renamed to <c>settings.json.bad</c> before
-/// the loader returns defaults. Both Load and TrySave open via
-/// <c>StorageHelpers.OpenAtomic</c> so a symlink at the settings
-/// file path can't redirect the read or write under elevation.
+/// the loader returns defaults. A symlink at the settings file's path
+/// can't redirect a read or a write under elevation, and nothing is
+/// written where the app's folder, or the NoFaff folder holding it, is
+/// a junction or symbolic link.
 /// </summary>
 public interface ISettingsService
 {

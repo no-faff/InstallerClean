@@ -1,5 +1,6 @@
 using System.Text;
 using InstallerClean.Interop.Native;
+using InstallerClean.Resources;
 using Microsoft.Win32.SafeHandles;
 
 namespace InstallerClean.Helpers;
@@ -41,6 +42,8 @@ internal static class AppDataFolder
 
     private static int _failureRecorded;
 
+    private static int _linkNoticed;
+
     /// <summary>
     /// The folder the app's own files are in. The first call in a process settles it
     /// and moves the earlier folder across; every later call returns the same answer.
@@ -59,6 +62,87 @@ internal static class AppDataFolder
 
             return settled.Folder;
         }
+    }
+
+    /// <summary>
+    /// A handle on the folder holding <paramref name="file"/>, one of the app's own files,
+    /// for the writes made to it, with the folder made where it is not there. Null where the
+    /// folder, or a NoFaff folder holding it, is a junction or a symbolic link, and the
+    /// first such answer in a process writes the Application log a warning naming the
+    /// linked folder. Throws where the folder cannot be opened or made for another reason.
+    /// </summary>
+    /// <remarks>
+    /// The app runs elevated and the folder is writable by the account's unelevated
+    /// processes, so a link in its place would point a write somewhere else. What is
+    /// written through the answer is written by name inside it (<see cref="DirectoryGuard"/>).
+    /// The files are read by their paths, through a link where there is one.
+    /// </remarks>
+    internal static SafeFileHandle? OpenFolderToWrite(string file)
+    {
+        var folder = PathText.GetDirectoryName(FullPaths.GetFullPath(file))
+            ?? throw new IOException($"The path '{file}' names no folder.");
+        var opened = OpenOwnFolder(folder, create: true, out var linked);
+
+        // The flag is set before the write: a write the Application log refuses is
+        // recorded in crash.log, which comes back here.
+        if (opened is null && Interlocked.Exchange(ref _linkNoticed, 1) == 0)
+        {
+            EventLogWriter.Write(
+                CliEventClass.AppFolderLinkedNotice,
+                () => MachineCulture.English(() => string.Format(Strings.Cli_EventLogAppFolderLinked, linked)));
+        }
+        return opened;
+    }
+
+    /// <summary>
+    /// Forgets that this process has written the linked folder's entry, so a test sees the
+    /// entry its own writes make. Nothing in the app calls it.
+    /// </summary>
+    internal static void ForgetLinkNotice() => Interlocked.Exchange(ref _linkNoticed, 0);
+
+    /// <summary>
+    /// The folder at <paramref name="folder"/>, opened without following a link in it or in
+    /// a NoFaff folder holding it: the folder above those is opened by its path, following a
+    /// link, and each of them by name through the handle on the one above. With
+    /// <paramref name="create"/>, a folder not there is made. Null where one of them is a
+    /// link, with its path in <paramref name="linked"/>. Throws where the folder cannot be
+    /// opened or made.
+    /// </summary>
+    private static SafeFileHandle? OpenOwnFolder(string folder, bool create, out string? linked)
+    {
+        linked = null;
+        var above = PathText.GetDirectoryName(folder);
+        if (above is not { Length: > 0 })
+            return OpenLocalAppData(folder);
+
+        var underNoFaff = PathText.GetFileName(above).Equals(EarlierParentName, StringComparison.OrdinalIgnoreCase);
+        var root = underNoFaff ? PathText.GetDirectoryName(above) ?? above : above;
+        if (create) FrameworkDirectory.CreateDirectory(root);
+
+        using var top = OpenLocalAppData(root);
+        using var noFaff = underNoFaff ? OpenUnlinked(top, above, create) : null;
+        if (underNoFaff && noFaff is null)
+        {
+            linked = above;
+            return null;
+        }
+        var own = OpenUnlinked(noFaff ?? top, folder, create);
+        if (own is null) linked = folder;
+        return own;
+    }
+
+    /// <summary>
+    /// The folder at <paramref name="path"/>, opened by its name inside
+    /// <paramref name="above"/> without following a link, and made there with
+    /// <paramref name="create"/>. Null where it is a link. Throws where it cannot be opened
+    /// or made.
+    /// </summary>
+    private static SafeFileHandle? OpenUnlinked(SafeFileHandle above, string path, bool create)
+    {
+        var folder = DirectoryGuard.OpenOrMakeChildFolderNoFollow(
+            above, PathText.GetFileName(path), create, out var isLink, out var failureCode);
+        if (folder is not null || isLink) return folder;
+        throw Win32Marshal.GetExceptionForWin32Error(failureCode, path);
     }
 
     /// <summary>
@@ -84,19 +168,7 @@ internal static class AppDataFolder
         try
         {
             if (!PathText.IsPathRooted(folder)) return;
-            var above = PathText.GetDirectoryName(folder);
-            var underNoFaff = above is { Length: > 0 }
-                && PathText.GetFileName(above).Equals(EarlierParentName, StringComparison.OrdinalIgnoreCase);
-            var root = underNoFaff ? PathText.GetDirectoryName(above!) : above;
-            if (root is not { Length: > 0 }) return;
-
-            using var top = DirectoryGuard.OpenDirectoryFollow(root, out _);
-            if (top is null) return;
-            using var noFaff = underNoFaff
-                ? DirectoryGuard.OpenChildFolderNoFollow(top, EarlierParentName)
-                : null;
-            if (underNoFaff && noFaff is null) return;
-            using var own = DirectoryGuard.OpenChildFolderNoFollow(noFaff ?? top, PathText.GetFileName(folder));
+            using var own = OpenOwnFolder(folder, create: false, out _);
             if (own is null) return;
 
             DirectoryGuard.TryRemoveChildFile(own, NewestVersionRunFileName);
@@ -491,12 +563,9 @@ internal static class AppDataFolder
         }
 
         // Append access without write access, so each write lands at the end of the file
-        // as one step (StorageHelpers.OpenAtomicAppend).
-        using (var write = StorageHelpers.OpenWhenFree(
-                   (out int error) => DirectoryGuard.OpenChildFileNoFollow(
-                       into, name, Kernel32.FILE_APPEND_DATA,
-                       Kernel32.FILE_SHARE_READ | Kernel32.FILE_SHARE_WRITE, Ntdll.FILE_OPEN_IF, out error),
-                   () => beforeStepForTests?.Invoke(SettleStep.Retry, keptLog)))
+        // as one step.
+        using (var write = StorageHelpers.OpenAtomicAppend(
+                   into, name, () => beforeStepForTests?.Invoke(SettleStep.Retry, keptLog)))
         {
             if (write is null)
             {

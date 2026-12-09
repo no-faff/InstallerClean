@@ -319,8 +319,9 @@ Every scan, Delete or Move writes an outcome entry to the Application log, and m
 | `3007` | Notice: a newer version of InstallerClean wasn't installed in place of the copy being updated |
 | `3008` | Notice: files an earlier Move or Delete had left in InstallerClean's temporary folder were put back into the Installer folder |
 | `3009` | Notice: files an earlier Move or Delete had left in InstallerClean's temporary folder couldn't be put back yet |
+| `3010` | Notice: InstallerClean didn't save its settings, report or crash log, because its folder, or the NoFaff folder holding it, is a junction or symbolic link |
 
-The `3000` band is a notice rather than an outcome, and doesn't count as a run result, with one exception: a run cancelled after its update failed writes its `3006` as its only entry. The app's window and the scheduled task that puts files back write `3008` and `3009` too, and the newer version an update from the window starts writes `3007`. Entry type is Information where nothing went wrong with the run and Warning where it did. **The event log is always in English**, whatever the machine's display language, so a grep on a known phrase has a stable target. The console is the translated surface: it follows the machine's own language, and sizes and dates its region.
+The `3000` band is a notice rather than an outcome, and doesn't count as a run result, with one exception: a run cancelled after its update failed writes its `3006` as its only entry. The app's window and the scheduled task that puts files back write `3008` and `3009` too, the window writes `3010`, and the newer version an update from the window starts writes `3007`. Entry type is Information where nothing went wrong with the run and Warning where it did. **The event log is always in English**, whatever the machine's display language, so a grep on a known phrase has a stable target. The console is the translated surface: it follows the machine's own language, and sizes and dates its region.
 
 ### Recipes
 

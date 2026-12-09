@@ -365,6 +365,16 @@ internal enum CliEventClass
     /// of putting those files back, and they are neither listed nor freed meanwhile.
     /// </summary>
     ScanLeftInHandNotice,
+
+    /// <summary>
+    /// Notice: a write to the app's own folder was refused because the folder, or the
+    /// NoFaff folder holding it, is a junction or symbolic link, so nothing was written
+    /// through it. The entry names the linked folder. Written once in a process, by
+    /// whichever process of the app made the write.
+    /// WARNING, on the rule at <see cref="CliContract.EntryTypeFor"/>: the run did not
+    /// save what it set out to.
+    /// </summary>
+    AppFolderLinkedNotice,
 }
 
 /// <summary>The exit code and Event-log class chosen for a finished file operation.</summary>
@@ -675,6 +685,7 @@ internal static class CliContract
         CliEventClass.UpdateNotInstalledNotice => 3007,
         CliEventClass.ScanPutBackNotice => 3008,
         CliEventClass.ScanLeftInHandNotice => 3009,
+        CliEventClass.AppFolderLinkedNotice => 3010,
         _ => 0,
     };
 
@@ -708,7 +719,8 @@ internal static class CliContract
     /// an older version than it set out to use, and one where Ctrl+C came did not do it, so
     /// those notices are Warning. The two classes sharing 3006 differ in it. Files a later
     /// scan tries again with are a run that fell short of putting them back, so their notice
-    /// is Warning.
+    /// is Warning. So is the notice for a linked app folder: the run did not save its
+    /// settings, report or crash log.
     /// </summary>
     internal static EventLogEntryType EntryTypeFor(CliEventClass outcome) => outcome switch
     {

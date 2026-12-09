@@ -387,7 +387,8 @@ internal static class DirectoryGuard
 
     /// <summary>
     /// Renames the file <paramref name="file"/> names to <paramref name="name"/>, through
-    /// its handle, replacing nothing. <paramref name="name"/> is a leaf inside the
+    /// its handle, replacing nothing unless <paramref name="replace"/> is true, where a file
+    /// or a link already at the name is replaced. <paramref name="name"/> is a leaf inside the
     /// directory <paramref name="relativeTo"/> names where that is given, so the file lands
     /// in the directory that handle was opened on and not in one put in its place under
     /// the same name; with no directory it is a full path. False where Windows refuses,
@@ -400,7 +401,7 @@ internal static class DirectoryGuard
     /// the form the kernel reads.
     /// </summary>
     internal static unsafe bool RenameByHandle(
-        SafeFileHandle file, SafeFileHandle? relativeTo, string name, out int failureCode)
+        SafeFileHandle file, SafeFileHandle? relativeTo, string name, out int failureCode, bool replace = false)
     {
         failureCode = 0;
 
@@ -416,6 +417,7 @@ internal static class DirectoryGuard
         try
         {
             new Span<byte>((void*)buffer, size).Clear();
+            if (replace) Marshal.WriteByte(buffer, 1);
             if (relativeTo is not null)
             {
                 relativeTo.DangerousAddRef(ref directoryHeld);
@@ -590,6 +592,38 @@ internal static class DirectoryGuard
             return null;
         }
         return child;
+    }
+
+    /// <summary>
+    /// Opens the child folder <paramref name="leaf"/> inside <paramref name="directory"/>
+    /// for listing, as <see cref="OpenChildFolderNoFollow(SafeFileHandle, string)"/> does,
+    /// and with <paramref name="create"/> makes it where nothing is at the name. Null with
+    /// <paramref name="isLink"/> true where a reparse point is at the name, and otherwise
+    /// null with the Win32 cause in <paramref name="failureCode"/> where the open fails.
+    /// </summary>
+    internal static SafeFileHandle? OpenOrMakeChildFolderNoFollow(
+        SafeFileHandle directory, string leaf, bool create, out bool isLink, out int failureCode)
+    {
+        isLink = false;
+        failureCode = 0;
+        var child = OpenChildNoFollow(
+            directory, leaf, Ntdll.FILE_GENERIC_READ, create ? Ntdll.FILE_OPEN_IF : Ntdll.FILE_OPEN,
+            Ntdll.FILE_OPEN_REPARSE_POINT | Ntdll.FILE_DIRECTORY_FILE, out var status);
+        if (child is null)
+        {
+            failureCode = (int)Ntdll.RtlNtStatusToDosError(status);
+            return null;
+        }
+
+        if (!Kernel32.GetFileInformationByHandle(child, out var info))
+            failureCode = Marshal.GetLastWin32Error();
+        else if ((info.dwFileAttributes & Kernel32.FILE_ATTRIBUTE_REPARSE_POINT) != 0)
+            isLink = true;
+        else
+            return child;
+
+        child.Dispose();
+        return null;
     }
 
     /// <summary>

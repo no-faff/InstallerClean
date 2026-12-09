@@ -25,8 +25,8 @@ namespace System.IO;
 /// path. The stream over the handle is .NET Framework's, with its default buffer of 4096
 /// bytes, which is .NET 10's too.
 /// <para>
-/// A file is opened to read only. A write goes through <c>StorageHelpers.OpenAtomic</c>,
-/// which refuses a link at the name, so access with <see cref="FileAccess.Write"/> is a
+/// A file is opened to read only. A write goes through <c>StorageHelpers.OpenAtomic</c> or
+/// a handle on the folder (<c>DirectoryGuard</c>), which refuse a link at the name, so access with <see cref="FileAccess.Write"/> is a
 /// <see cref="NotSupportedException"/> here, as are an asynchronous handle and an
 /// inheritable one, which no caller asks for.
 /// </para>

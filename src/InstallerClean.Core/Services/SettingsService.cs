@@ -1,5 +1,6 @@
 using System.Text.Json;
 using InstallerClean.Helpers;
+using InstallerClean.Interop.Native;
 using InstallerClean.Models;
 
 namespace InstallerClean.Services;
@@ -103,9 +104,7 @@ public sealed class SettingsService : ISettingsService
             // Other types (OutOfMemoryException, StackOverflow) propagate:
             // renaming on those would destroy a recoverable file in response to
             // a system-wide problem.
-            var badFile = _settingsFile + ".bad";
-            try { File.Move(_settingsFile, badFile, overwrite: true); }
-            catch { }
+            RenameAside();
             settings = new AppSettings();
             return true;
         }
@@ -113,6 +112,28 @@ public sealed class SettingsService : ISettingsService
         {
             settings = new AppSettings();
             return false;
+        }
+    }
+
+    /// <summary>
+    /// Renames the settings file to the same name with .bad after it, replacing what is
+    /// there, where its folder is no link. Never throws.
+    /// </summary>
+    private void RenameAside()
+    {
+        try
+        {
+            using var folder = AppDataFolder.OpenFolderToWrite(_settingsFile);
+            if (folder is null) return;
+            var name = PathText.GetFileName(_settingsFile);
+            using var file = DirectoryGuard.OpenChildFileNoFollow(
+                folder, name, Ntdll.DELETE, Kernel32.FILE_SHARE_ALL, Ntdll.FILE_OPEN, out _);
+            if (file is not null)
+                DirectoryGuard.RenameByHandle(file, folder, name + ".bad", out _, replace: true);
+        }
+        catch (Exception)
+        {
+            // Left where it is for the next read.
         }
     }
 
@@ -134,45 +155,25 @@ public sealed class SettingsService : ISettingsService
         && StorageHelpers.CheckReparsePoint(path, out _) != StorageHelpers.ReparseCheck.Yes;
 
     /// <summary>Persists settings via write-temp-then-rename. Returns true on
-    /// success. Never throws (disk full / OneDrive lock / read-only profile
-    /// all return false).</summary>
+    /// success. Never throws (disk full / OneDrive lock / read-only profile /
+    /// a linked folder all return false).</summary>
     public bool TrySave(AppSettings settings)
     {
-        // Random temp name is belt-and-braces; the single-instance
-        // mutex already prevents GUI and CLI /d|/m racing this file.
-        var tempFile = _settingsFile + "." + Path.GetRandomFileName() + ".tmp";
         try
         {
-            var folder = PathText.GetDirectoryName(_settingsFile);
-            if (folder is { Length: > 0 })
-                FrameworkDirectory.CreateDirectory(folder);
+            using var folder = AppDataFolder.OpenFolderToWrite(_settingsFile);
+            if (folder is null) return false;
 
-            // OpenAtomic + MoveFileEx(MOVEFILE_REPLACE_EXISTING) gives a
-            // race-free save: atomic open at the temp file (refuses
-            // symlinks), atomic rename onto the real file (replaces
-            // symlinks rather than following them).
-            using (var handle = StorageHelpers.OpenAtomic(
-                       tempFile, FileAccess.Write, StorageHelpers.AtomicOpenMode.CreateAlways))
-            {
-                // Null means the open was refused after CREATE_ALWAYS had already
-                // made the file (a reparse point at the name, or an attribute read
-                // that failed). Returning straight out skips the catch below, so
-                // this path has to clean up after itself.
-                if (handle is null)
-                {
-                    StorageHelpers.TryDeleteTempFile(tempFile);
-                    return false;
-                }
-                using var fs = new FileStream(handle, FileAccess.Write);
-                JsonSerializer.Serialize(fs, settings, JsonOptions);
-            }
-
-            File.Move(tempFile, _settingsFile, overwrite: true);
+            // Written under a random name and renamed onto the settings file in one step,
+            // which replaces a symlink at that name rather than following it. The
+            // single-instance mutex already prevents GUI and CLI /d|/m racing this file.
+            using var replacement = ReplacementFile.Create(folder, _settingsFile);
+            JsonSerializer.Serialize(replacement.Stream, settings, JsonOptions);
+            replacement.Commit();
             return true;
         }
         catch (Exception)
         {
-            StorageHelpers.TryDeleteTempFile(tempFile);
             return false;
         }
     }

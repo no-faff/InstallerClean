@@ -192,6 +192,7 @@ public static class Strings
     public static string Cli_DestinationChangedMidBatch => Get("Cli.DestinationChangedMidBatch");
     public static string Cli_DonateAsk => Get("Cli.DonateAsk");
     public static string Cli_EventLogAdminRightsNeeded => Get("Cli.EventLogAdminRightsNeeded");
+    public static string Cli_EventLogAppFolderLinked => Get("Cli.EventLogAppFolderLinked");
     public static string Cli_EventLogBadArguments => Get("Cli.EventLogBadArguments");
     public static string Cli_EventLogCancelledNoFileRemoved => Get("Cli.EventLogCancelledNoFileRemoved");
     public static string Cli_EventLogCancelledNoWork => Get("Cli.EventLogCancelledNoWork");

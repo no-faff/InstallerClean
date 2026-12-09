@@ -279,8 +279,9 @@ public class CrashLogTests
         File.WriteAllText(log, "kept");
         try
         {
-            using var held = StorageHelpers.OpenAtomicAppend(log);
-            using var second = StorageHelpers.OpenAtomicAppend(log);
+            using var parent = DirectoryGuard.OpenDirectoryFollow(folder, out _)!;
+            using var held = StorageHelpers.OpenAtomicAppend(parent, "crash.log");
+            using var second = StorageHelpers.OpenAtomicAppend(parent, "crash.log");
 
             Assert.NotNull(held);
             Assert.NotNull(second);
@@ -307,7 +308,8 @@ public class CrashLogTests
             Assert.False(renaming.IsInvalid);
             var retries = 0;
 
-            using var handle = StorageHelpers.OpenAtomicAppend(log, () =>
+            using var parent = DirectoryGuard.OpenDirectoryFollow(folder, out _)!;
+            using var handle = StorageHelpers.OpenAtomicAppend(parent, "crash.log", () =>
             {
                 retries++;
                 renaming.Dispose();

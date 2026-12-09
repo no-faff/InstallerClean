@@ -73,16 +73,6 @@ internal static class FrameworkFile
     internal static void SetAttributes(string path, FileAttributes fileAttributes) =>
         FrameworkFileSystem.SetAttributes(FullPaths.GetFullPath(path), fileAttributes);
 
-    /// <summary>
-    /// The size in bytes of the file at <paramref name="path"/>, as .NET 10's
-    /// <c>new FileInfo(path).Length</c> reads it (<c>FileInfo.cs</c>,
-    /// <c>FileSystemInfo.Windows.cs</c>): nothing there, or a folder, is a
-    /// <see cref="FileNotFoundException"/> naming the full path, and any other refusal the
-    /// exception <see cref="Win32Marshal"/> gives for its error.
-    /// </summary>
-    internal static long GetLength(string path) =>
-        FrameworkFileSystem.GetLength(FullPaths.GetFullPath(path));
-
     extension(File)
     {
         /// <summary>

@@ -17,7 +17,7 @@ internal static class StorageHelpers
     /// <list type="bullet">
     ///   <item>OpenExisting: read or read/write an existing real file.</item>
     ///   <item>CreateAlways: create a fresh real file, truncating any
-    ///   pre-existing content (e.g. write to a freshly-named temp file).</item>
+    ///   pre-existing content (e.g. a file the app is about to download into).</item>
     ///   <item>CreateNew: create a file that did not exist, failing where one
     ///   does. A file created this way takes the folder's inherited permissions.</item>
     /// </list>
@@ -43,9 +43,10 @@ internal static class StorageHelpers
     }
 
     /// <summary>
-    /// Opens <paramref name="path"/> for appending only, creating it if it does
-    /// not exist, with the same reparse-point refusal as
-    /// <see cref="OpenAtomic"/>. Returns null on any failure.
+    /// Opens the file <paramref name="name"/> inside <paramref name="folder"/> for appending
+    /// only, creating it if it does not exist, resolved against that handle and without
+    /// following a link in <paramref name="name"/>. Returns null on any failure, a link at
+    /// the name among them.
     ///
     /// The handle carries FILE_APPEND_DATA and not FILE_WRITE_DATA, so Win32
     /// resolves the end of the file and writes there as one atomic step and no
@@ -62,14 +63,15 @@ internal static class StorageHelpers
     /// refused with a sharing violation, as another handle renaming the file causes, is
     /// tried again for a moment (<see cref="OpenWhenFree"/>).
     /// </summary>
-    /// <param name="path">The file to append to.</param>
+    /// <param name="folder">The folder holding the file.</param>
+    /// <param name="name">The file to append to.</param>
     /// <param name="beforeRetryForTests">Called before each retry. Null in the app.</param>
-    internal static SafeFileHandle? OpenAtomicAppend(string path, Action? beforeRetryForTests = null) =>
+    internal static SafeFileHandle? OpenAtomicAppend(
+        SafeFileHandle folder, string name, Action? beforeRetryForTests = null) =>
         OpenWhenFree(
-            (out int error) => Open(path,
-                Kernel32.FILE_APPEND_DATA | Kernel32.FILE_READ_ATTRIBUTES,
-                Kernel32.OPEN_ALWAYS, out error,
-                Kernel32.FILE_SHARE_READ | Kernel32.FILE_SHARE_WRITE),
+            (out int error) => DirectoryGuard.OpenChildFileNoFollow(
+                folder, name, Kernel32.FILE_APPEND_DATA,
+                Kernel32.FILE_SHARE_READ | Kernel32.FILE_SHARE_WRITE, Ntdll.FILE_OPEN_IF, out error),
             beforeRetryForTests);
 
     /// <summary>One open of a file, with the Win32 error in <paramref name="error"/> where it is refused.</summary>
@@ -190,13 +192,9 @@ internal static class StorageHelpers
     }
 
     /// <summary>
-    /// Deletes the temp file a failed write-temp-then-rename left behind, for
-    /// the two savers that pair with <see cref="OpenAtomic"/>. Each failure
-    /// names a fresh temp file, so without this one every one of them strands
-    /// another file in <c>%LOCALAPPDATA%</c> that no later run ever removes.
-    /// Swallows everything it meets: the caller is already returning "the write
-    /// did not land", and a cleanup that threw would escalate a handled failure
-    /// into an unhandled one, on a thread-pool thread in the debounced case.
+    /// Deletes the part of a download that a failed one left behind. Swallows
+    /// everything it meets: the caller is already throwing its own failure, and
+    /// a cleanup that threw would take its place.
     /// </summary>
     internal static void TryDeleteTempFile(string path)
     {
