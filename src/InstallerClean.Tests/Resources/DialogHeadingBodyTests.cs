@@ -54,6 +54,7 @@ public class DialogHeadingBodyTests
         { Strings.Error_DeleteStoppedTitle, Strings.Error_BatchEnded_WatchUnavailable },
         { Strings.Error_DeleteStoppedTitle, Strings.Error_BatchEnded_InHandFolderUnavailable },
         { Strings.Error_SettingNotSavedTitle, Strings.Error_SettingNotSavedBody },
+        { Strings.Error_SettingNotSavedTitle, Strings.Error_LanguageNotChangedBody },
         { Strings.Startup_AlreadyRunningTitle, Strings.Startup_AlreadyRunningBody },
         { Strings.Startup_AdminRightsNeededTitle, Strings.Startup_AdminRightsNeededBody },
         { Strings.Error_AdminRequiredTitle, Strings.Error_AdminRequiredBody },

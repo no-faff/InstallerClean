@@ -983,7 +983,8 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
     // install follows the OS with no override, yet still shows a language).
     // A real change is saved and applied by a relaunch, because the resx
     // strings resolve once when each window is built and do not re-read a
-    // culture swapped at runtime.
+    // culture swapped at runtime. A change that cannot be saved relaunches
+    // nothing and says so.
     [RelayCommand]
     private void SetLanguage(string? culture)
     {
@@ -997,7 +998,13 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
         // shown, so this is the belt that covers that window.
         if (_isBusy())
             return;
-        _settings.Update(s => s.Language = culture);
+        // The window started again reads the language from the settings file, so a pick
+        // that could not be saved would bring it back in the language it is in.
+        if (!_settings.Update(s => s.Language = culture))
+        {
+            _dialogs.ShowWarning(Strings.Error_LanguageNotChangedBody, Strings.Error_SettingNotSavedTitle);
+            return;
+        }
         _windowService.RelaunchForLanguageChange();
     }
 }

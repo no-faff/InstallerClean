@@ -471,6 +471,7 @@ public static class Strings
     public static string Error_IOWriteDestination_NoLog => Get("Error.IOWriteDestination.NoLog");
     public static string Error_InstallerDbEmpty => Get("Error.InstallerDbEmpty");
     public static string Error_InvalidDestinationTitle => Get("Error.InvalidDestinationTitle");
+    public static string Error_LanguageNotChangedBody => Get("Error.LanguageNotChangedBody");
     public static string Error_MissingSourceFile => Get("Error.MissingSourceFile");
     public static string Error_MoveFailedTitle => Get("Error.MoveFailedTitle");
     public static string Error_MoveIntoInstaller => Get("Error.MoveIntoInstaller");

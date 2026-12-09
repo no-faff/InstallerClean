@@ -5495,8 +5495,7 @@ public class MainViewModelTests : IDisposable
 
         _windowService.DidNotReceive().RelaunchForLanguageChange();
         _dialogService.Received(1).ShowWarning(
-            "The language wasn't changed, because InstallerClean couldn't save the setting.",
-            Strings.Error_SettingNotSavedTitle);
+            Strings.Error_LanguageNotChangedBody, Strings.Error_SettingNotSavedTitle);
     }
 
     // ---- The card saying a newer version is available ----
