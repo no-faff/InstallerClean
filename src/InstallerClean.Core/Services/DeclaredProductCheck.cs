@@ -5129,9 +5129,9 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         var last = ValueNamed(values, MsiInstallProperty.LastUsedSource, out var lastCount);
         if (lastCount > 0 && last?.Text is null) return null;
 
-        if (!string.IsNullOrEmpty(last?.Text))
+        if (last?.Text is { Length: > 0 } lastUsed)
         {
-            var parts = last.Value.Text.Split(';', 3);
+            var parts = lastUsed.Split(';', 3);
             if (parts.Length != 3) return null;
 
             if (parts[0] == "u")

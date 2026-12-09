@@ -98,10 +98,10 @@ internal static class InstallerCacheHelpers
     /// </summary>
     internal static string AsShown(string? text)
     {
-        if (string.IsNullOrEmpty(text)) return text ?? string.Empty;
+        if (text is not { Length: > 0 }) return text ?? string.Empty;
 
         var shown = InstallerFolderAsShown;
-        var at = text!.IndexOfOrdinal(InstallerFolder, StringComparison.OrdinalIgnoreCase);
+        var at = text.IndexOfOrdinal(InstallerFolder, StringComparison.OrdinalIgnoreCase);
         if (at < 0) return text;
 
         var spelt = new System.Text.StringBuilder(text.Length);
@@ -374,7 +374,7 @@ internal static class InstallerCacheHelpers
         // parent is a volume or a share root, which is no file in any folder.
         var folder = PathText.GetDirectoryName(
             resolved.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-        if (string.IsNullOrEmpty(folder)) return false;
+        if (folder is not { Length: > 0 }) return false;
 
         return OpensAsTheRoot(folder, root, identities);
     }
@@ -599,7 +599,7 @@ internal static class InstallerCacheHelpers
         while (probe.Length > 0 && !FrameworkDirectory.Exists(probe) && !FrameworkFile.Exists(probe))
         {
             var parent = PathText.GetDirectoryName(probe);
-            if (string.IsNullOrEmpty(parent) || parent == probe)
+            if (parent is not { Length: > 0 } || parent == probe)
                 return PathResolution.NoExistingAncestor;
             probe = parent;
         }

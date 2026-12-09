@@ -4605,7 +4605,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
         if (claimState == 0) return row with { OtherHoldNotRuledOut = true };
         if (ReadingRank(claimState) <= ReadingRank(row.PatchState)) return row;
 
-        return string.IsNullOrEmpty(claimantName) || claimantCode is null
+        return claimantName is not { Length: > 0 } || claimantCode is null
             ? row with { PatchState = claimState }
             : row with { PatchState = claimState, ProductCode = claimantCode, ProductName = claimantName };
     }
@@ -4996,7 +4996,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
                                 failureLog.Record(UnreadableLocalPackage(valueName),
                                     cause: $"product-{valueName.ToLowerInvariant()}");
                             }
-                            else if (!string.IsNullOrEmpty(localPkg))
+                            else if (localPkg is { Length: > 0 })
                             {
                                 var path = NormaliseLocalPackagePath(localPkg, pathCensus);
                                 packageRecords.Add(new RegistryPackageRecord(path, IsPatch: false, unpacked, sidName));
@@ -7096,9 +7096,9 @@ public sealed class InstallerQueryService : IInstallerQueryService
                 : new[]
                 {
                     (Names: lists.PublishedNames(MsiInstallContext.UserManaged, account, ct),
-                        Sid: account, Context: MsiInstallContext.UserManaged),
+                        Sid: (string?)account, Context: MsiInstallContext.UserManaged),
                     (Names: lists.PublishedNames(MsiInstallContext.UserUnmanaged, account, ct),
-                        Sid: account, Context: MsiInstallContext.UserUnmanaged),
+                        Sid: (string?)account, Context: MsiInstallContext.UserUnmanaged),
                 };
             if (read.Any(list => list.Names is null))
             {
