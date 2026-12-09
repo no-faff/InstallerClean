@@ -730,6 +730,8 @@ const STRIPPED = new Set([
   'Cli.EventLogEndedNoWork',
   'Cli.EventLogScanPutBack',
   'Cli.EventLogScanLeftInHand',
+  // The linked app folder's machine Cli key, by the same rule.
+  'Cli.EventLogAppFolderLinked',
   // The /putback run's machine Cli keys, by the same rule.
   'Cli.EventLogPutBackPutBack',
   'Cli.EventLogPutBackLeftInHand',

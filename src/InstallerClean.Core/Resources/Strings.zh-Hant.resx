@@ -2295,7 +2295,7 @@ InstallerClean 本來就是以系統管理員身分執行，所以再用這種�
   <data name="Cli.ReportCouldNotBeSent" xml:space="preserve"><value>無法傳送報告。報告保存在 {0}。</value></data>
   <!-- A later run that could ask the report question, before it sends a report an earlier run left waiting.
        Nothing is asked. InstallerClean's window also sends one without asking, at every
-       start until a send is accepted. The line names no cause: more than one thing leaves a report waiting. -->
+       start where the setting can be saved until a send is accepted. The line names no cause: more than one thing leaves a report waiting. -->
   <data name="Cli.ReportWaiting" xml:space="preserve"><value>正在傳送較早一次執行留下的待傳送報告。</value></data>
   <!-- After Cli.UpdateRunningNewer, where the person typed /d or /m and answered yes: the newer
        version scans and lists, as /s does, and moves or deletes nothing. /d and /m are the
@@ -2383,6 +2383,10 @@ InstallerClean 本來就是以系統管理員身分執行，所以再用這種�
   <!-- 0 = the names of the files, separated by a comma and a space. Written by the
        scan on every scan that leaves such files, in the window as on the command line
        (Event ID 3009, Warning). -->
+  <!-- 0 = the full path of the folder that is a junction or symbolic link. Written by any
+       process of the app, once in it, where a write to the app's own folder is refused
+       for that reason (Event ID 3010, Warning). Application Event Log, read by machines:
+       written in English whatever the language of the PC. -->
   <!-- 0 = the names of the files put back, separated by a comma and a space.
        Written by the command line's /putback run as the files go back, and in the same
        English by the PowerShell of the start-up task that does the same, under the same Event ID as
