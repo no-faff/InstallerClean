@@ -48,7 +48,7 @@ public sealed class DeleteFilesService : IDeleteFilesService
 
     public DeleteFilesService(
         IFileSystem fileSystem, IPendingRebootService signals, IBatchCheck batchCheck, IInHandFolder hand)
-        : this(fileSystem, signals, batchCheck, hand, null) { }
+        : this(fileSystem, signals, batchCheck, hand, installerFolderOverride: null) { }
 
     /// <summary>The app's own, with the put-back task each batch makes (<see cref="IPutBackTasks"/>).</summary>
     public DeleteFilesService(
@@ -63,7 +63,7 @@ public sealed class DeleteFilesService : IDeleteFilesService
     /// through the seam constructor.
     /// </summary>
     internal DeleteFilesService(IFileSystem fileSystem)
-        : this(fileSystem, null, null, null, null) { }
+        : this(fileSystem, null, null, null, installerFolderOverride: null) { }
 
     /// <summary>Seam constructor: each piece a test passes as null takes the quiet form the constructor above names.</summary>
     internal DeleteFilesService(

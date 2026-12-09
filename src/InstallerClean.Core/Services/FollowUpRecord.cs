@@ -20,7 +20,7 @@ internal static class FollowUpRecord
     /// </summary>
     internal static (int HeldCount, string Reason)? From(string? body)
     {
-        if (string.IsNullOrEmpty(body)) return null;
+        if (body is not { Length: > 0 }) return null;
         try
         {
             using var doc = JsonDocument.Parse(body);
@@ -32,7 +32,7 @@ internal static class FollowUpRecord
                 return null;
             if (!scan.TryGetProperty("scanSignalReason", out var reason) || reason.ValueKind != JsonValueKind.String) return null;
             var label = reason.GetString();
-            if (string.IsNullOrEmpty(label) || label == ScanSignalReasons.None || label == ScanSignalReasons.NotAsked)
+            if (label is not { Length: > 0 } || label == ScanSignalReasons.None || label == ScanSignalReasons.NotAsked)
                 return null;
             return (held, label);
         }
@@ -45,7 +45,7 @@ internal static class FollowUpRecord
     /// <summary>Whether <paramref name="body"/> is a report carrying the <c>followUp</c> mark.</summary>
     internal static bool IsFollowUp(string? body)
     {
-        if (string.IsNullOrEmpty(body)) return false;
+        if (body is not { Length: > 0 }) return false;
         try
         {
             using var doc = JsonDocument.Parse(body);

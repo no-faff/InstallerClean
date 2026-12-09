@@ -22,7 +22,7 @@ public static class WindowsRegionLabel
     /// </summary>
     public static string For(string? region)
     {
-        if (string.IsNullOrEmpty(region)) return Unreadable;
+        if (region is not { Length: > 0 }) return Unreadable;
 
         if (region.Length == 2 && region.All(char.IsAsciiLetter))
             return region.ToUpperInvariant();

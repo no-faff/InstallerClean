@@ -134,7 +134,7 @@ internal static class InstallerPathText
     /// </summary>
     internal static string AllowFolderBreaksIn(string? text, string path)
     {
-        if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(path))
+        if (text is not { Length: > 0 } || string.IsNullOrEmpty(path))
             return text ?? string.Empty;
 
         int at = text.IndexOfOrdinal(path, StringComparison.OrdinalIgnoreCase);
@@ -171,7 +171,7 @@ internal static class InstallerPathText
     /// </summary>
     public static string KeepWhole(string? text)
     {
-        if (string.IsNullOrEmpty(text))
+        if (text is not { Length: > 0 })
             return text ?? string.Empty;
 
         int at = text.IndexOfOrdinal(InstallerFolder, StringComparison.OrdinalIgnoreCase);
@@ -316,7 +316,7 @@ internal static class InstallerPathText
     /// </summary>
     public static string AllowFolderBreaksInAnyPath(string? text)
     {
-        if (string.IsNullOrEmpty(text) || !text.Contains('\\'))
+        if (text is not { Length: > 0 } || !text.Contains('\\'))
             return text ?? string.Empty;
 
         var built = new StringBuilder(text.Length + 8);

@@ -90,7 +90,7 @@ public sealed class MoveFilesService : IMoveFilesService
     public MoveFilesService(
         IFileSystem fileSystem, IPendingRebootService signals, IBatchCheck batchCheck, IInHandFolder hand,
         IDestinationGuard destinationGuard)
-        : this(fileSystem, signals, batchCheck, hand, destinationGuard, null) { }
+        : this(fileSystem, signals, batchCheck, hand, destinationGuard, installerFolderOverride: null) { }
 
     /// <summary>The app's own, with the put-back task each batch makes (<see cref="IPutBackTasks"/>).</summary>
     public MoveFilesService(
@@ -105,7 +105,7 @@ public sealed class MoveFilesService : IMoveFilesService
     /// batch check of its own through the seam constructor.
     /// </summary>
     internal MoveFilesService(IFileSystem fileSystem)
-        : this(fileSystem, null, null, null, null, null) { }
+        : this(fileSystem, null, null, null, null, installerFolderOverride: null) { }
 
     /// <summary>Seam constructor: each piece a test passes as null takes the quiet form the constructor above names.</summary>
     internal MoveFilesService(

@@ -38,8 +38,8 @@ internal static class LeftInHandAfterTheRescan
         if (rescan is null || rescan.PutBack.Count == 0 || !errors.OfType<FileLeftInHand>().Any())
             return errors;
 
-        var putBack = new HashSet<string>(rescan.PutBack.Select(PathText.GetFileName), StringComparer.OrdinalIgnoreCase);
-        putBack.ExceptWith(rescan.LeftForALaterScan.Select(PathText.GetFileName));
+        var putBack = new HashSet<string>(rescan.PutBack.Select(path => PathText.GetFileName(path)), StringComparer.OrdinalIgnoreCase);
+        putBack.ExceptWith(rescan.LeftForALaterScan.Select(path => PathText.GetFileName(path)));
 
         return errors
             .Select(error => error is FileLeftInHand left && PutBack(left)

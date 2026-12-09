@@ -645,7 +645,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
 
         var cts = new CancellationTokenSource();
         _destinationVolumeCts = cts;
-        _ = ResolveDestinationVolumeAsync(destination, cts.Token);
+        _ = ResolveDestinationVolumeAsync(destination!, cts.Token);
     }
 
     private async Task ResolveDestinationVolumeAsync(string destination, CancellationToken token)

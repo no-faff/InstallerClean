@@ -31,10 +31,10 @@ internal static class CreatedFolders
             // A destination that cannot be spelled as a full path cannot be created either.
             return missing;
         }
-        while (!string.IsNullOrEmpty(folder) && !fileSystem.Directory.Exists(folder))
+        while (folder is { Length: > 0 } && !fileSystem.Directory.Exists(folder))
         {
             var parent = PathText.GetDirectoryName(folder);
-            if (string.IsNullOrEmpty(parent)) break;
+            if (parent is not { Length: > 0 }) break;
             missing.Add(folder);
             folder = parent;
         }
@@ -109,7 +109,7 @@ internal static class CreatedFolders
         {
             if (folders.Count == 0) return;
             var existingAncestor = PathText.GetDirectoryName(folders[^1]);
-            if (string.IsNullOrEmpty(existingAncestor)) return;
+            if (existingAncestor is not { Length: > 0 }) return;
 
             foreach (var folder in folders)
             {

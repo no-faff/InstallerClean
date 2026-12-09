@@ -99,8 +99,8 @@ public readonly record struct SetupRecord
     /// </summary>
     public static SetupRecord At(string? installLocation) =>
         !string.IsNullOrWhiteSpace(installLocation)
-        && PathText.IsPathFullyQualified(installLocation)
-        && AppCopy.Normalise(installLocation) is { } folder
+        && PathText.IsPathFullyQualified(installLocation!)
+        && AppCopy.Normalise(installLocation!) is { } folder
             ? new SetupRecord(SetupRecordState.Folder, folder)
             : CannotTell;
 }
@@ -386,13 +386,13 @@ public static class AppCopy
         Func<string, string?> variable, Func<string, string?> readConfig, string commonApplicationData)
     {
         string? chosen = variable("SCOOP_GLOBAL");
-        if (string.IsNullOrEmpty(chosen))
+        if (chosen is not { Length: > 0 })
         {
             var configHome = variable("XDG_CONFIG_HOME");
-            if (string.IsNullOrEmpty(configHome))
+            if (configHome is not { Length: > 0 })
             {
                 var profile = variable("USERPROFILE");
-                if (string.IsNullOrEmpty(profile)) return null;
+                if (profile is not { Length: > 0 }) return null;
                 configHome = PathText.Combine(profile, ".config");
             }
 
@@ -426,7 +426,7 @@ public static class AppCopy
                 }
             }
 
-            if (string.IsNullOrEmpty(chosen)) chosen = PathText.Combine(commonApplicationData, "scoop");
+            if (chosen is not { Length: > 0 }) chosen = PathText.Combine(commonApplicationData, "scoop");
         }
 
         return PathText.IsPathFullyQualified(chosen) ? Normalise(chosen) : null;

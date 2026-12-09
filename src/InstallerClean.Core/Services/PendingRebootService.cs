@@ -402,7 +402,7 @@ public sealed class PendingRebootService : IPendingRebootService
         {
             var device = DosDeviceTarget(
                 volumeGuidPath.Trim('\\').TrimStart('?').Trim('\\'));
-            if (string.IsNullOrEmpty(device))
+            if (device is not { Length: > 0 })
                 continue;
 
             string remainder;
