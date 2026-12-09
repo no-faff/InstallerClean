@@ -1392,9 +1392,10 @@ public sealed class InstallerQueryService : IInstallerQueryService
         //
         // THE RECOVERED PRODUCTS' READS SHARE A RESTART BUDGET OF THEIR OWN: this
         // question and the Uninstallable reads FoldRecoveredPatchSet makes. Spent on the
-        // scan's budget, they would leave the reads ConfirmRemovableAgainstEveryProduct
-        // makes after them read once. Sharing one keeps an installation whose
-        // registration will not read from being read again for each of its patches.
+        // scan's budget, they would leave the walks and the other reads
+        // ConfirmRemovableAgainstEveryProduct makes on it after them made without a pause.
+        // Sharing one keeps an installation whose registration will not read from being
+        // read again for each of its patches.
         //
         // The account and context are the ones the recovery established, because a
         // per-user product answers in its own account and nowhere else.
@@ -2552,6 +2553,13 @@ public sealed class InstallerQueryService : IInstallerQueryService
         // Null from a test that calls this pass directly; the scan hands in its own.
         restarts ??= WalkRestarts.For(ct, WalkPause);
 
+        // THE STATE AND UNINSTALLABLE READS MADE ABOUT EACH PAIRING PAUSE ON A BUDGET OF THEIR
+        // OWN, so a read that fails once is read again whatever pauses the rest of the scan
+        // has spent. The walks and the product-name reads below take the scan's budget.
+        // Spent there, a read that failed once would stand as the answer and the file would
+        // be held.
+        var pairingReads = WalkRestarts.For(ct, WalkPause);
+
         // One answer per product code for the whole pass, so a code several patch files
         // declare is walked once.
         var instancesByCode = new Dictionary<string, (IReadOnlyList<(string? Sid, MsiInstallContext Context)> Instances, bool Unaskable)>(
@@ -2620,7 +2628,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
             List<(string ProductCode, string? Sid, MsiInstallContext Context)>? named = null;
             holders?.Named.TryGetValue(patchCode, out named);
             return stateReads[key] = GetPatchProperty(_msi, patchCode, productCode, sid, context,
-                MsiInstallProperty.State, restarts,
+                MsiInstallProperty.State, pairingReads,
                 IsListedHolder(named, productCode, sid, context)
                     ? PropertyRead.StandsWhereListedAsHeld
                     : PropertyRead.StandsInTheScan);
@@ -2752,7 +2760,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
                 // installed, contradicts the one before it. Both are unreadable as
                 // well.
                 var uninstallable = GetPatchProperty(_msi, patchCode, productCode, userSid, context,
-                    MsiInstallProperty.Uninstallable, restarts, PropertyRead.StandsWhereListedAsHeld);
+                    MsiInstallProperty.Uninstallable, pairingReads, PropertyRead.StandsWhereListedAsHeld);
 
                 // An empty answer the verdict turns on did not answer either, and counts
                 // with the reads that failed rather than as a claim

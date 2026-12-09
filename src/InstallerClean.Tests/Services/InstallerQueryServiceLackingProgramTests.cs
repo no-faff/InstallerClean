@@ -267,6 +267,35 @@ public class InstallerQueryServiceLackingProgramTests
         AssertListed(machine.TheFile(Holder, Lacking));
     }
 
+    [Theory]
+    [InlineData(MsiInstallProperty.State)]
+    [InlineData(MsiInstallProperty.Uninstallable)]
+    public void A_pairings_read_that_fails_once_is_read_again_where_the_scans_pauses_are_spent(string property)
+    {
+        var machine = new Machine { Shared = new WalkRestarts(_ => { }, TimeSpan.Zero) };
+        machine.Msi.PassingReadError(Patch, Holder, property, 1610);
+
+        AssertListed(machine.TheFile(Holder));
+    }
+
+    [Theory]
+    [InlineData(MsiInstallProperty.State)]
+    [InlineData(MsiInstallProperty.Uninstallable)]
+    public void A_pairings_read_that_never_answers_pauses_nothing_the_scan_shares(string property)
+    {
+        var shared = new List<TimeSpan>();
+        var machine = new Machine { Shared = new WalkRestarts(shared.Add) };
+        machine.Msi.PatchPropertyResult[(Patch, Holder, property)] = 1610;
+
+        var row = machine.TheFile(Holder);
+
+        Assert.False(row.IsRemovable);
+        Assert.True(row.RemovableWithheld);
+        Assert.Empty(shared);
+        Assert.Equal(WalkRestarts.Attempts, machine.Msi.PatchInfoReads.Count(
+            read => read.PatchCode == Patch && read.ProductCode == Holder && read.Property == property));
+    }
+
     [Fact]
     public void A_state_read_that_never_answers_pauses_nothing_the_scan_shares()
     {
