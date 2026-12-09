@@ -1985,8 +1985,9 @@ public sealed record MachineInfo(
 /// <param name="SupersededHeldOnlyByPatchListingCount">
 /// FILES, of <see cref="SupersededScanWideWithheldCount"/>: those held where the only cause of the
 /// scan-wide hold was installations whose patch list came back short and whose registry listing of their
-/// patches, though it named every patch returned, could not be shown to be the whole list: the advertised
-/// list of their patches was not read, or named one the listing leaves out
+/// patches, though it named every patch returned, could not be shown to be the whole list: which other
+/// key, if any, Windows Installer reads their patch list from was not established, that key's list was
+/// not read, or it named a patch the listing leaves out
 /// (<see cref="ScanResult.SupersededHeldOnlyByPatchListingCount"/>). 0 on any other scan. A later check
 /// may still hold some of them for a reason of its own.
 /// </param>

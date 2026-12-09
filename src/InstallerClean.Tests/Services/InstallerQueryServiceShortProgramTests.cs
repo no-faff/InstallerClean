@@ -325,6 +325,42 @@ public class InstallerQueryServiceShortProgramTests
     }
 
     /// <summary>
+    /// A per-user unmanaged program's listing that names every patch the short list returned
+    /// fails only on the listing, whichever way it cannot be shown to be the whole list: the
+    /// key Windows Installer reads the program's patch list from beside it is not established
+    /// (for instance, the running account was not read), that key's list was not read, or it names a patch
+    /// the listing leaves out. Where that key names nothing the listing leaves out, it does
+    /// not.
+    /// </summary>
+    [Theory]
+    [InlineData(null, false, new string[0], true)]
+    [InlineData(OwnerAccount, true, null, true)]
+    [InlineData(OwnerAccount, true, new[] { OtherPatch, AdvertisedOnly }, true)]
+    [InlineData(OwnerAccount, true, new[] { OtherPatch }, false)]
+    public void A_listing_that_cannot_be_shown_to_be_the_whole_list_fails_only_on_the_listing_whichever_way_it_cannot_be_shown(
+        string? runningAs, bool keyEntry, string[]? advertised, bool failsOnlyOnTheListing)
+    {
+        var fallback = new InstallerQueryService.FallbackRead(0, 0,
+            PackageRecords: [new RegistryPackageRecord(@"C:\Windows\Installer\x.msi", IsPatch: false, Listed, OwnerAccount)],
+            PatchListings: new Dictionary<AccountCode, IReadOnlyCollection<string>>
+            {
+                [new AccountCode(OwnerAccount, Listed)] = [OtherPatch],
+            },
+            AdvertisedPatches: keyEntry
+                ? new Dictionary<AdvertisedListKey, IReadOnlyCollection<string>?>
+                {
+                    [new AdvertisedListKey(AdvertisedPatchesSource.RunningAccountHive, OwnerAccount, Listed)] = advertised,
+                }
+                : new Dictionary<AdvertisedListKey, IReadOnlyCollection<string>?>(),
+            RunningAccount: runningAs);
+        var installation = new InstallerQueryService.ShortInstallation(
+            Listed, OwnerAccount, MsiInstallContext.UserUnmanaged, PackageLost: true, PatchListShort: true,
+            [OtherPatch], []);
+
+        Assert.Equal(failsOnlyOnTheListing, InstallerQueryService.FailsOnlyOnTheListing(installation, fallback));
+    }
+
+    /// <summary>
     /// A per-user managed program's short patch list, beside a listing under its account
     /// naming every patch the list returned. Windows Installer lists a managed
     /// installation's patches from the machine's <c>Installer\Managed</c> key beside

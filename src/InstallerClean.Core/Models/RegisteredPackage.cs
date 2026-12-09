@@ -112,8 +112,9 @@ namespace InstallerClean.Models;
 /// <param name="WithheldOnlyByPatchListing">
 /// The scan-wide withholding that took this row's removable verdict away had no cause but one or
 /// more installations whose patch list came back short and whose registry listing of their patches,
-/// though it named every patch returned, could not be shown to be the whole list: the advertised
-/// list of their patches was not read, or named one the listing leaves out
+/// though it named every patch returned, could not be shown to be the whole list: which other key, if
+/// any, Windows Installer reads their patch list from was not established, that key's list was not
+/// read, or it named a patch the listing leaves out
 /// (<see cref="Services.InstallerQueryService"/>). Set with <see cref="WithheldScanWide"/> and never
 /// alone. It says which hold this was, and decides nothing.
 /// </param>
