@@ -5174,15 +5174,16 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// key is a zero or absent (<see cref="RegistryAnswersFor"/>), and, for an empty answer
     /// whose State reads applied, where the patch's record is gone while the advertised key
     /// still names it (<see cref="RecordGoneWhileAdvertised"/>). Both take only a pairing in
-    /// the installation's own context whose record the registry holds
-    /// (<see cref="RegistryValueIsTheSource"/>). For the second, a per-machine pairing is
-    /// answered whatever its cached file reads, because Windows Installer answers the same
-    /// whether the patch's registration is there or gone. A per-user pairing is answered
-    /// where Windows Installer answers a path for the patch's cached file, which shows the
-    /// registration is there; where that read fails, answers that the installation holds no
-    /// record of the patch or answers empty, the patch marks the product Unestablished.
-    /// Everywhere else the patch marks the product Unestablished, as an answer that the
-    /// record is not there does.
+    /// the installation's own context whose Uninstallable Windows Installer answers from
+    /// the registry value under the pairing's account, the local system's for a per-machine
+    /// pairing (<see cref="RegistryValueIsTheSource"/>).
+    /// For the second, a per-machine pairing is answered whatever its cached file reads,
+    /// because Windows Installer answers the same whether the patch's registration is there
+    /// or gone. A per-user pairing is answered where Windows Installer answers a path for
+    /// the patch's cached file, which shows the registration is there; where that read fails,
+    /// answers that the installation holds no record of the patch or answers empty, the patch
+    /// marks the product Unestablished. Everywhere else the patch marks the product
+    /// Unestablished, as an answer that the record is not there does.
     ///
     /// A WALK THAT IS NOT WHOLE LEAVES THE REGISTRY'S VERDICT STANDING ONLY FOR AN
     /// INSTALLATION WHOSE OWN LISTING NAMES EVERY ROW WINDOWS RETURNED AND IS ALL WINDOWS
@@ -5651,8 +5652,9 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// Whether the registry's reading of <paramref name="productCode"/>'s patch set
     /// answers for <paramref name="patchCode"/>, a patch whose Uninstallable read gave no
     /// answer (<see cref="RegistryMayStandIn"/>). True only where the installation and the
-    /// pairing are in one context, the pairing is one whose value the registry holds
-    /// (<see cref="RegistryValueIsTheSource"/>), and the registry's read of the
+    /// pairing are in one context, the pairing is one whose Uninstallable Windows Installer
+    /// answers from the registry value under the pairing's account, the local system's for a
+    /// per-machine pairing (<see cref="RegistryValueIsTheSource"/>), and the registry's read of the
     /// installation's own product key took that patch's <c>Uninstallable</c> as a zero or
     /// found it absent (<see cref="FallbackRead.PatchesReadAsNotRemovable"/>).
     ///
@@ -5696,6 +5698,18 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// <c>Uninstallable</c> is zero or absent, and where its record is gone and its
     /// registration is not: Windows Installer refuses to uninstall the patch, and a repair of
     /// the program succeeds with the cached file of a patch it supersedes absent.
+    ///
+    /// THIS FUNCTION DOES NOT CHECK THE PATCH'S REGISTRATION: <paramref name="applied"/> says
+    /// only that Windows Installer answered the pairing's Uninstallable empty and its State
+    /// applied, and the caller makes the rest true. The product loop passes it for a pairing
+    /// whose cached file read a path, which shows the registration is there, and for a
+    /// per-machine pairing whose registration the registry shows gone
+    /// (<see cref="RegistrationHasGone"/>); for a per-user pairing whose cached file did not
+    /// read it passes false. <see cref="FoldRecoveredPatchSet"/> does not call this function:
+    /// it asks <see cref="RegistryAnswersFor"/> and <see cref="RecordGoneWhileAdvertised"/>
+    /// itself, and for a per-user pairing reads the cached file once
+    /// <see cref="RecordGoneWhileAdvertised"/> answers yes. A caller passing
+    /// <paramref name="applied"/> for a per-user pairing shows its registration is there first.
     /// </summary>
     internal static bool RegistryShowsNotRemovable(
         FallbackRead fallback,
@@ -5715,7 +5729,9 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// pairing's account, the listing leaves <paramref name="patchCode"/> out, and the
     /// advertised key <see cref="AdvertisedPatchesSourceFor"/> names for the installation
     /// was read and lists it. True only where the installation and the pairing are in one
-    /// context and the registry holds the pairing's record (<see cref="RegistryValueIsTheSource"/>).
+    /// context and the pairing is one whose Uninstallable Windows Installer answers from the
+    /// registry value under the pairing's account, the local system's for a per-machine
+    /// pairing (<see cref="RegistryValueIsTheSource"/>).
     ///
     /// WINDOWS INSTALLER REFUSES TO UNINSTALL AN APPLIED PATCH WHOSE RECORD IS GONE: it says
     /// the patch was not applied with Windows Installer 3.0, and a repair of the program
