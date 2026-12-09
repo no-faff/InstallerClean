@@ -197,6 +197,9 @@ internal static class Ntdll
     /// <summary>Create the object, and fail where one already has the name.</summary>
     public const uint FILE_CREATE = 0x00000002;
 
+    /// <summary>Open the object where it exists, and create it where it does not.</summary>
+    public const uint FILE_OPEN_IF = 0x00000003;
+
     /// <summary>Open the object as itself where it is a reparse point, never its target.</summary>
     public const uint FILE_OPEN_REPARSE_POINT = 0x00200000;
 

@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Text;
 using InstallerClean.Helpers;
+using InstallerClean.Interop.Native;
+using Microsoft.Win32.SafeHandles;
 using Step = InstallerClean.Helpers.AppDataFolder.SettleStep;
 
 namespace InstallerClean.Tests.Helpers.Integration;
@@ -369,6 +371,48 @@ public class AppDataFolderMoveTests : IDisposable
         {
             File.SetAttributes(copy, FileAttributes.Normal);
         }
+    }
+
+    [Fact]
+    public void A_crash_log_another_handle_holds_to_rename_it_is_not_claimed()
+    {
+        // A second process claiming the same log holds it open for delete.
+        if (!OperatingSystem.IsWindows()) return;
+        Write(_earlier, "crash.log", Header + "earlier\n");
+        Write(_current, "crash.log", Header + "kept\n");
+
+        AppDataFolder.Settled settled;
+        using (var held = HoldForDelete(Path.Combine(_earlier, "crash.log")))
+            settled = AppDataFolder.Settle(_root);
+
+        Assert.IsType<IOException>(settled.Failure);
+        Assert.Equal(Header + "kept\n", Read(_current, "crash.log"));
+        Assert.Equal(["crash.log"], Names(_earlier));
+    }
+
+    /// <summary>A handle on <paramref name="path"/> with delete access, sharing everything.</summary>
+    private static SafeFileHandle HoldForDelete(string path)
+    {
+        var held = Kernel32.CreateFile(
+            path, Ntdll.DELETE, Kernel32.FILE_SHARE_ALL, IntPtr.Zero, Kernel32.OPEN_EXISTING, 0, IntPtr.Zero);
+        Assert.False(held.IsInvalid);
+        return held;
+    }
+
+    [Fact]
+    public void A_file_another_handle_holds_to_rename_it_is_still_moved()
+    {
+        // A second process moving the same file holds it open for delete, sharing delete.
+        if (!OperatingSystem.IsWindows()) return;
+        Write(_earlier, "only.txt", "earlier only");
+        Directory.CreateDirectory(_current);
+
+        AppDataFolder.Settled settled;
+        using (var held = HoldForDelete(Path.Combine(_earlier, "only.txt")))
+            settled = AppDataFolder.Settle(_root);
+
+        Assert.Null(settled.Failure);
+        Assert.Equal("earlier only", Read(_current, "only.txt"));
     }
 
     [Theory]

@@ -1,4 +1,6 @@
 using System.Text;
+using InstallerClean.Interop.Native;
+using Microsoft.Win32.SafeHandles;
 
 namespace InstallerClean.Helpers;
 
@@ -31,6 +33,8 @@ internal static class AppDataFolder
     // Twice CrashLog.MaxBytes, the size at which a write first moves the log aside to its
     // archive. An earlier log past this is not added to the kept one.
     private const long MaxMergedLogBytes = 2 * CrashLog.MaxBytes;
+
+    private static readonly string[] NoFaffNames = [EarlierParentName];
 
     private static readonly Lazy<Settled> First = new(
         () => Settle(KnownFolders.GetPath(Environment.SpecialFolder.LocalApplicationData)));
@@ -150,13 +154,19 @@ internal static class AppDataFolder
     /// the kept log. The kept settings.json and last-run.json are a pair: the settings
     /// record whether that report has been sent.</para>
     ///
-    /// <para>Nothing is moved or deleted through a junction or a symbolic link. This
-    /// process runs elevated and the folders are writable by the account's unelevated
-    /// processes, so a link in either folder's place would point the moves and deletes
+    /// <para>Settle moves, deletes and writes nothing through a junction or a symbolic
+    /// link. This process runs elevated and the folders are writable by the account's
+    /// unelevated processes, so a link in either folder's place would point the moves and deletes
     /// somewhere else. Where NoFaff or either folder is a link, or its attributes cannot
     /// be read, nothing is touched and the answer is the earlier folder wherever there
     /// is one. A link or a subfolder inside the earlier folder stays where it is, and so
     /// does the earlier folder around it.</para>
+    ///
+    /// <para>A link can be put in a folder's place after it has been checked, so the checks
+    /// only choose the answer. Every act is made through handles: the local application data
+    /// folder is opened by its path, following a link, and each folder and file below it
+    /// through the handle on the folder above, without following one
+    /// (<see cref="DirectoryGuard"/>).</para>
     ///
     /// <para>Two processes can run this at once, and each step is a rename that only
     /// one of them can make. The loser of the whole-folder rename finds the earlier
@@ -187,7 +197,7 @@ internal static class AppDataFolder
 
             if (!FrameworkDirectory.Exists(earlier))
             {
-                RemoveIfEmpty(parent, beforeStepForTests);
+                RemoveIfEmpty(localAppData, NoFaffNames, beforeStepForTests);
                 return Answer(current, failures);
             }
 
@@ -199,8 +209,8 @@ internal static class AppDataFolder
                 try
                 {
                     beforeStepForTests?.Invoke(SettleStep.Rename, earlier);
-                    FrameworkDirectory.Move(earlier, current);
-                    RemoveIfEmpty(parent, beforeStepForTests);
+                    RenameEarlierFolder(localAppData, parent, earlier, current);
+                    RemoveIfEmpty(localAppData, NoFaffNames, beforeStepForTests);
                     return Answer(current, failures);
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -222,9 +232,23 @@ internal static class AppDataFolder
             }
 
             beforeStepForTests?.Invoke(SettleStep.Merge, earlier);
-            Merge(earlier, current, failures, beforeStepForTests);
-            RemoveIfEmpty(earlier, beforeStepForTests);
-            RemoveIfEmpty(parent, beforeStepForTests);
+            try
+            {
+                Merge(localAppData, parent, earlier, current, failures, beforeStepForTests);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // A folder that has become a link since the checks above is answered for as
+                // one they find: nothing more is touched.
+                if (IsPlainFolder(parent, failures) && IsPlainFolder(earlier, failures)
+                    && IsPlainFolder(current, failures))
+                    throw;
+                failures.Add(ex);
+                return Answer(earlier, failures);
+            }
+
+            RemoveIfEmpty(localAppData, [EarlierParentName, FolderName], beforeStepForTests);
+            RemoveIfEmpty(localAppData, NoFaffNames, beforeStepForTests);
             return Answer(current, failures);
         }
         catch (Exception ex)
@@ -260,44 +284,126 @@ internal static class AppDataFolder
         return check == StorageHelpers.ReparseCheck.No;
     }
 
-    private static void Merge(
-        string earlier, string current, List<Exception> failures, Action<SettleStep, string>? beforeStepForTests)
+    private static SafeFileHandle OpenLocalAppData(string localAppData) =>
+        DirectoryGuard.OpenDirectoryFollow(localAppData, out var failureCode)
+        ?? throw Win32Marshal.GetExceptionForWin32Error(failureCode, localAppData);
+
+    /// <summary>
+    /// The folder at <paramref name="path"/>, opened by its name inside
+    /// <paramref name="above"/>, the folder holding it, with <paramref name="access"/> and
+    /// without following a link. Throws where it is not there as a plain folder or cannot be
+    /// opened.
+    /// </summary>
+    private static SafeFileHandle OpenFolder(
+        SafeFileHandle above, string path, uint access = Ntdll.FILE_GENERIC_READ)
     {
-        foreach (var entry in FrameworkDirectory.EnumerateFileSystemEntries(earlier))
+        var folder = DirectoryGuard.OpenChildFolderNoFollow(
+            above, PathText.GetFileName(path), access, out var status);
+        if (folder is not null) return folder;
+        if (status < 0)
         {
-            var name = PathText.GetFileName(entry);
-            if (StorageHelpers.CheckReparsePoint(entry, out var error) != StorageHelpers.ReparseCheck.No)
-            {
-                if (error is not null) failures.Add(error);
-                continue;
-            }
-            if (FrameworkDirectory.Exists(entry))
+            // A folder that is not there is a DirectoryNotFoundException.
+            var code = (int)Ntdll.RtlNtStatusToDosError(status);
+            throw Win32Marshal.GetExceptionForWin32Error(
+                code == Kernel32.ERROR_FILE_NOT_FOUND ? Kernel32.ERROR_PATH_NOT_FOUND : code, path);
+        }
+        throw new IOException($"The folder '{path}' is a link, or its attributes could not be read.");
+    }
+
+    private static void RenameEarlierFolder(string localAppData, string parent, string earlier, string current)
+    {
+        using var root = OpenLocalAppData(localAppData);
+        using var noFaff = OpenFolder(root, parent);
+        using var folder = OpenFolder(noFaff, earlier, Ntdll.DELETE | Kernel32.FILE_READ_ATTRIBUTES);
+        if (DirectoryGuard.RenameByHandle(folder, root, FolderName, out var failureCode))
+            return;
+
+        // The exceptions .NET 10's Directory.Move gives: access denied is an IOException
+        // naming the folder, and a name already taken names the destination.
+        if (failureCode == Kernel32.ERROR_ACCESS_DENIED)
+            throw new IOException(
+                $"Access to the path '{earlier}' is denied.", Win32Marshal.MakeHRFromErrorCode(failureCode));
+        throw Win32Marshal.GetExceptionForWin32Error(
+            failureCode, failureCode == Kernel32.ERROR_ALREADY_EXISTS ? current : earlier);
+    }
+
+    /// <summary>
+    /// Renames the file <paramref name="name"/> in <paramref name="from"/> to
+    /// <paramref name="newName"/> in <paramref name="into"/>, replacing nothing, through a
+    /// handle sharing <paramref name="share"/>.
+    /// </summary>
+    private static bool TryMoveFile(
+        SafeFileHandle from, string name, SafeFileHandle into, string newName, uint share,
+        out int failureCode)
+    {
+        using var file = DirectoryGuard.OpenChildFileNoFollow(
+            from, name, Ntdll.DELETE, share, Ntdll.FILE_OPEN, out failureCode);
+        return file is not null && DirectoryGuard.RenameByHandle(file, into, newName, out failureCode);
+    }
+
+    /// <summary>
+    /// Deletes the file <paramref name="name"/> in <paramref name="folder"/>, where it is
+    /// there. Throws where Windows refuses, naming <paramref name="path"/>.
+    /// </summary>
+    private static void DeleteFile(SafeFileHandle folder, string name, string path)
+    {
+        using var file = DirectoryGuard.OpenChildFileNoFollow(
+            folder, name, Ntdll.DELETE, Kernel32.FILE_SHARE_ALL, Ntdll.FILE_OPEN, out var failureCode);
+        if (file is not null && DirectoryGuard.TryDeleteFile(file, out failureCode)) return;
+        if (failureCode is Kernel32.ERROR_FILE_NOT_FOUND or Kernel32.ERROR_PATH_NOT_FOUND) return;
+        throw Win32Marshal.GetExceptionForWin32Error(failureCode, path);
+    }
+
+    private static void Merge(
+        string localAppData, string parent, string earlier, string current, List<Exception> failures,
+        Action<SettleStep, string>? beforeStepForTests)
+    {
+        using var root = OpenLocalAppData(localAppData);
+        using var noFaff = OpenFolder(root, parent);
+        using var from = OpenFolder(noFaff, earlier);
+        using var into = OpenFolder(root, current);
+
+        // The whole folder is listed before the first file in it is renamed, so a name
+        // given to a file on the way is not met again.
+        var entries = DirectoryGuard.ListChildren(from, out var listFailure)
+            ?? throw Win32Marshal.GetExceptionForWin32Error(listFailure, earlier);
+
+        foreach (var entry in entries)
+        {
+            if ((entry.Attributes & Kernel32.FILE_ATTRIBUTE_REPARSE_POINT) != 0 || entry.IsFolder)
                 continue;
 
-            var target = PathText.Combine(current, name);
-            beforeStepForTests?.Invoke(SettleStep.Entry, entry);
-            try
-            {
-                File.Move(entry, target, overwrite: false);
+            var name = entry.Name;
+            var path = PathText.Combine(earlier, name);
+            beforeStepForTests?.Invoke(SettleStep.Entry, path);
+
+            // The open shares delete, as File.Move's does, so a second process moving the
+            // same file at the same time is not refused it and finds the file in the new
+            // folder by the time it answers.
+            if (TryMoveFile(from, name, into, name, Kernel32.FILE_SHARE_ALL, out var failureCode))
                 continue;
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+
+            // A file of this name already in the new folder is the clash handled
+            // below; anything else leaves this one where it is for the next start.
+            if (!DirectoryGuard.HasChildFile(into, name))
             {
-                // A file of this name already in the new folder is the clash handled
-                // below; anything else leaves this one where it is for the next start.
-                if (!FrameworkFile.Exists(target))
+                if (DirectoryGuard.HasChildFile(from, name))
                 {
-                    if (FrameworkFile.Exists(entry)) failures.Add(ex);
-                    continue;
+                    failures.Add(Win32Marshal.GetExceptionForWin32Error(
+                        failureCode,
+                        failureCode == Kernel32.ERROR_ALREADY_EXISTS
+                            ? PathText.Combine(current, name)
+                            : path));
                 }
+                continue;
             }
 
             try
             {
                 if (name.Equals(CrashLog.FileName, StringComparison.OrdinalIgnoreCase))
-                    AppendEarlierLog(entry, target, failures, beforeStepForTests);
+                    AppendEarlierLog(from, into, name, path, failures, beforeStepForTests);
                 else
-                    FrameworkFile.Delete(entry);
+                    DeleteFile(from, name, path);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -315,23 +421,28 @@ internal static class AppDataFolder
     /// of its own.
     /// </summary>
     private static void AppendEarlierLog(
-        string earlierLog, string log, List<Exception> failures, Action<SettleStep, string>? beforeStepForTests)
+        SafeFileHandle from, SafeFileHandle into, string name, string earlierLog,
+        List<Exception> failures, Action<SettleStep, string>? beforeStepForTests)
     {
-        var claimed = earlierLog + "." + Path.GetRandomFileName() + ".merging";
-        try
-        {
-            File.Move(earlierLog, claimed, overwrite: false);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        var suffix = "." + Path.GetRandomFileName() + ".merging";
+        var claimed = name + suffix;
+
+        // The claim's handle shares no delete, so while one process holds it no other can
+        // open the log to claim it too.
+        if (!TryMoveFile(
+                from, name, from, claimed, Kernel32.FILE_SHARE_READ | Kernel32.FILE_SHARE_WRITE,
+                out var failureCode))
         {
             // Another process claimed it, or it went; either way it is not this one's.
-            if (FrameworkFile.Exists(earlierLog)) failures.Add(ex);
+            if (DirectoryGuard.HasChildFile(from, name))
+                failures.Add(Win32Marshal.GetExceptionForWin32Error(failureCode, earlierLog));
             return;
         }
 
-        beforeStepForTests?.Invoke(SettleStep.Append, claimed);
+        beforeStepForTests?.Invoke(SettleStep.Append, earlierLog + suffix);
         string text;
-        using (var read = StorageHelpers.OpenAtomic(claimed, FileAccess.Read, StorageHelpers.AtomicOpenMode.OpenExisting))
+        using (var read = DirectoryGuard.OpenChildFileNoFollow(
+                   from, claimed, Ntdll.FILE_GENERIC_READ, Kernel32.FILE_SHARE_ALL, Ntdll.FILE_OPEN, out _))
         {
             if (read is null)
             {
@@ -349,7 +460,10 @@ internal static class AppDataFolder
             text = reader.ReadToEnd();
         }
 
-        using (var write = StorageHelpers.OpenAtomicAppend(log))
+        // Append access without write access, so each write lands at the end of the file
+        // as one step (StorageHelpers.OpenAtomicAppend).
+        using (var write = DirectoryGuard.OpenChildFileNoFollow(
+                   into, name, Kernel32.FILE_APPEND_DATA, Kernel32.FILE_SHARE_ALL, Ntdll.FILE_OPEN_IF, out _))
         {
             if (write is null)
             {
@@ -366,7 +480,7 @@ internal static class AppDataFolder
             fs.Write(payload, 0, payload.Length);
         }
 
-        FrameworkFile.Delete(claimed);
+        DeleteFile(from, claimed, earlierLog + suffix);
     }
 
     /// <summary>
@@ -390,22 +504,18 @@ internal static class AppDataFolder
     }
 
     /// <summary>
-    /// Removes <paramref name="folder"/> where it is a real folder with nothing in it.
-    /// The delete is not recursive, so a folder anything has been put in since stays.
+    /// Removes the folder <paramref name="names"/> lead to below
+    /// <paramref name="localAppData"/>, where it is a real folder with nothing in it,
+    /// reached without following a link. The delete is not recursive, so a folder anything
+    /// has been put in since stays, until a later start finds it empty.
     /// </summary>
-    private static void RemoveIfEmpty(string folder, Action<SettleStep, string>? beforeStepForTests)
+    private static void RemoveIfEmpty(
+        string localAppData, string[] names, Action<SettleStep, string>? beforeStepForTests)
     {
-        try
-        {
-            if (StorageHelpers.CheckReparsePoint(folder, out _) != StorageHelpers.ReparseCheck.No)
-                return;
-            beforeStepForTests?.Invoke(SettleStep.Remove, folder);
-            if (FrameworkDirectory.Exists(folder) && !FrameworkDirectory.EnumerateFileSystemEntries(folder).Any())
-                FrameworkDirectory.Delete(folder);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // Left for the next start, which removes it once it is empty.
-        }
+        beforeStepForTests?.Invoke(
+            SettleStep.Remove, names.Aggregate(localAppData, PathText.Combine));
+        using var root = DirectoryGuard.OpenDirectoryFollow(localAppData, out _);
+        if (root is not null)
+            DirectoryGuard.TryRemoveEmptyDescendantFolder(root, names);
     }
 }
