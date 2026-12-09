@@ -178,7 +178,7 @@ public class DeleteFilesServiceStepsTests
             return PendingRebootResult.Clean;
         });
 
-        var result = await new DeleteFilesService(_fs, signals, _checks, _hand, null)
+        var result = await new DeleteFilesService(_fs, signals, _checks, _hand, installerFolderOverride: null)
             .DeleteFilesAsync(StandingChecks.Of([A], _watch));
 
         Assert.Equal(1, result.DeletedCount);

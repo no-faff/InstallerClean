@@ -28,7 +28,7 @@ public class DeleteFilesServiceUnitTests
     }
 
     private static DeleteFilesService ServiceWith(MockFileSystem fs, ScriptedInHandFolder hand) =>
-        new(fs, null, null, hand, null);
+        new(fs, null, null, hand, installerFolderOverride: null);
 
     [Fact]
     public async Task Deletes_all_files_in_a_clean_batch()

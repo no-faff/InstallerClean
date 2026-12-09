@@ -56,8 +56,12 @@
   </ItemGroup>
   <PropertyGroup Condition="'$(MSBuildProjectName)' != 'InstallerClean.Tests'">
     <!-- RS0030 is the analyzer's report of a banned call, a warning unless
-         raised here, and nothing else in the build fails on a warning. -->
+         raised here. -->
     <WarningsAsErrors>$(WarningsAsErrors);RS0030</WarningsAsErrors>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- A new nullable warning fails the build, the tests included. -->
+    <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
   </PropertyGroup>
   <!-- The tool that merges each exe with the assemblies it references into one
        file (the MergeToOneFile target in Directory.Build.targets). A build-time

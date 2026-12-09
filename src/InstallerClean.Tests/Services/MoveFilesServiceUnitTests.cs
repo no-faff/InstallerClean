@@ -404,7 +404,7 @@ public class MoveFilesServiceUnitTests
         fs.AddFile(source, new MockFileData("payload"));
         var hand = new Helpers.ScriptedInHandFolder(fs).Refuse("delete", source, windowsError);
 
-        var svc = new MoveFilesService(fs, null, null, hand, null, null);
+        var svc = new MoveFilesService(fs, null, null, hand, null, installerFolderOverride: null);
         var result = await svc.MoveFilesAsync(Helpers.StandingChecks.Of(source), DestDir);
 
         // The one IO failure with a cause the user can act on, so it must not
@@ -426,7 +426,7 @@ public class MoveFilesServiceUnitTests
         fs.AddFile(source, new MockFileData("payload"));
         var hand = new Helpers.ScriptedInHandFolder(fs).InUse(source, times: 2);
 
-        var svc = new MoveFilesService(fs, null, null, hand, null, null);
+        var svc = new MoveFilesService(fs, null, null, hand, null, installerFolderOverride: null);
         var result = await svc.MoveFilesAsync(Helpers.StandingChecks.Of(source), DestDir);
 
         Assert.IsType<FileInUse>(Assert.Single(result.Errors));
@@ -445,7 +445,7 @@ public class MoveFilesServiceUnitTests
         fs.AddFile(source, new MockFileData("payload"));
         var hand = new Helpers.ScriptedInHandFolder(fs).InUse(source, times: 1);
 
-        var svc = new MoveFilesService(fs, null, null, hand, null, null);
+        var svc = new MoveFilesService(fs, null, null, hand, null, installerFolderOverride: null);
         var result = await svc.MoveFilesAsync(Helpers.StandingChecks.Of(source), DestDir);
 
         Assert.Equal(1, result.MovedCount);
@@ -463,7 +463,7 @@ public class MoveFilesServiceUnitTests
         // ERROR_DISK_FULL: real, and nothing to do with the file being held.
         var hand = new Helpers.ScriptedInHandFolder(fs).Refuse("delete", source, 112);
 
-        var svc = new MoveFilesService(fs, null, null, hand, null, null);
+        var svc = new MoveFilesService(fs, null, null, hand, null, installerFolderOverride: null);
         var result = await svc.MoveFilesAsync(Helpers.StandingChecks.Of(source), DestDir);
 
         var error = Assert.Single(result.Errors);
@@ -482,7 +482,7 @@ public class MoveFilesServiceUnitTests
         fs.AddFile(source, new MockFileData("payload"));
         var hand = new Helpers.ScriptedInHandFolder(fs).Refuse("delete", source, 5);
 
-        var svc = new MoveFilesService(fs, null, null, hand, null, null);
+        var svc = new MoveFilesService(fs, null, null, hand, null, installerFolderOverride: null);
         var result = await svc.MoveFilesAsync(Helpers.StandingChecks.Of(source), DestDir);
 
         Assert.IsType<AccessDenied>(Assert.Single(result.Errors));
@@ -509,7 +509,7 @@ public class MoveFilesServiceUnitTests
             if (step == "hold" && path == source) fs.RemoveFile(source);
         };
 
-        var svc = new MoveFilesService(fs, null, null, hand, null, null);
+        var svc = new MoveFilesService(fs, null, null, hand, null, installerFolderOverride: null);
         var result = await svc.MoveFilesAsync(Helpers.StandingChecks.Of(source), DestDir);
 
         Assert.IsType<MissingSourceFile>(Assert.Single(result.Errors));
@@ -528,7 +528,7 @@ public class MoveFilesServiceUnitTests
         fs.AddFile(source, new MockFileData("payload"));
         var hand = new Helpers.ScriptedInHandFolder(fs);
 
-        var svc = new MoveFilesService(fs, null, null, hand, null, null);
+        var svc = new MoveFilesService(fs, null, null, hand, null, installerFolderOverride: null);
         var result = await svc.MoveFilesAsync(Helpers.StandingChecks.Of(source), sameDrive);
 
         Assert.Equal(1, result.MovedCount);
@@ -549,7 +549,7 @@ public class MoveFilesServiceUnitTests
         fs.AddFile(source, new MockFileData("payload"));
         var hand = new Helpers.ScriptedInHandFolder(fs);
 
-        var svc = new MoveFilesService(fs, null, null, hand, null, null);
+        var svc = new MoveFilesService(fs, null, null, hand, null, installerFolderOverride: null);
         var result = await svc.MoveFilesAsync(Helpers.StandingChecks.Of(source), DestDir);
 
         Assert.Equal(1, result.MovedCount);
@@ -674,7 +674,7 @@ public class MoveFilesServiceUnitTests
                 return false;
             });
 
-        var svc = new MoveFilesService(fs, null, null, null, guard, null);
+        var svc = new MoveFilesService(fs, null, null, null, guard, installerFolderOverride: null);
         var ex = await Assert.ThrowsAsync<LocalisedAccessException>(() =>
             svc.MoveFilesAsync(Helpers.StandingChecks.Of(new[] { source }), DestDir));
 
@@ -715,7 +715,7 @@ public class MoveFilesServiceUnitTests
         var source = $@"{SourceDir}\a.msi";
         fs.AddFile(source, new MockFileData("payload"));
         var svc = new MoveFilesService(
-            fs, null, null, null, GuardRefusingTheWriteTest(fs), null);
+            fs, null, null, null, GuardRefusingTheWriteTest(fs), installerFolderOverride: null);
 
         await Assert.ThrowsAsync<LocalisedAccessException>(() =>
             svc.MoveFilesAsync(Helpers.StandingChecks.Of(new[] { source }), DestDir));
@@ -757,7 +757,7 @@ public class MoveFilesServiceUnitTests
         guard.TryRemoveEmptyFolder(Arg.Any<string>(), Arg.Any<string>())
             .Returns(call => removal.TryRemoveEmptyFolder(call.ArgAt<string>(0), call.ArgAt<string>(1)));
         var svc = new MoveFilesService(
-            fs, null, null, null, guard, null);
+            fs, null, null, null, guard, installerFolderOverride: null);
 
         await Assert.ThrowsAsync<IOException>(() =>
             svc.MoveFilesAsync(Helpers.StandingChecks.Of(new[] { source }), DestDir));
@@ -775,7 +775,7 @@ public class MoveFilesServiceUnitTests
         fs.AddFile(source, new MockFileData("payload"));
         fs.AddDirectory(@"D:\backup");
         var svc = new MoveFilesService(
-            fs, null, null, null, GuardRefusingTheWriteTest(fs), null);
+            fs, null, null, null, GuardRefusingTheWriteTest(fs), installerFolderOverride: null);
 
         await Assert.ThrowsAsync<LocalisedAccessException>(() =>
             svc.MoveFilesAsync(Helpers.StandingChecks.Of(new[] { source }), DestDir));
@@ -792,7 +792,7 @@ public class MoveFilesServiceUnitTests
         fs.AddFile(source, new MockFileData("payload"));
         fs.AddDirectory(DestDir);
         var svc = new MoveFilesService(
-            fs, null, null, null, GuardRefusingTheWriteTest(fs), null);
+            fs, null, null, null, GuardRefusingTheWriteTest(fs), installerFolderOverride: null);
 
         await Assert.ThrowsAsync<LocalisedAccessException>(() =>
             svc.MoveFilesAsync(Helpers.StandingChecks.Of(new[] { source }), DestDir));
