@@ -144,9 +144,10 @@ public static class CrashLog
             // purpose than to write.
             //
             // Returns null where the log file is a symlink; drop the entry rather than
-            // append into the symlink's target.
+            // append into the symlink's target. A log that is a hard link is another
+            // file under this name, so an entry for it is dropped too.
             using var handle = StorageHelpers.OpenAtomicAppend(path);
-            if (handle is null) return new CrashLogEntry(path, false);
+            if (handle is null || StorageHelpers.HasOtherNames(handle)) return new CrashLogEntry(path, false);
 
             // No buffering layer (StorageHelpers.UnbufferedWriter), so the single
             // Write below is a single write to the file. A StreamWriter over a

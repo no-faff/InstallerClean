@@ -134,6 +134,9 @@ internal static class AppDataFolder
 
         /// <summary>A folder is about to be removed where it is empty.</summary>
         Remove,
+
+        /// <summary>A log's open, refused for another handle on the file, is about to be tried again.</summary>
+        Retry,
     }
 
     /// <summary>
@@ -161,6 +164,10 @@ internal static class AppDataFolder
     /// be read, nothing is touched and the answer is the earlier folder wherever there
     /// is one. A link or a subfolder inside the earlier folder stays where it is, and so
     /// does the earlier folder around it.</para>
+    ///
+    /// <para>Nothing is added where either log is a hard link, and an earlier log that is
+    /// one is not read. Both are held sharing no delete while that is asked and acted on,
+    /// so neither can lose a name in between.</para>
     ///
     /// <para>A link can be put in a folder's place after it has been checked, so the checks
     /// only choose the answer. Every act is made through handles: the local application data
@@ -441,12 +448,21 @@ internal static class AppDataFolder
 
         beforeStepForTests?.Invoke(SettleStep.Append, earlierLog + suffix);
         string text;
-        using (var read = DirectoryGuard.OpenChildFileNoFollow(
-                   from, claimed, Ntdll.FILE_GENERIC_READ, Kernel32.FILE_SHARE_ALL, Ntdll.FILE_OPEN, out _))
+        using (var read = StorageHelpers.OpenWhenFree(
+                   (out int error) => DirectoryGuard.OpenChildFileNoFollow(
+                       from, claimed, Ntdll.FILE_GENERIC_READ,
+                       Kernel32.FILE_SHARE_READ | Kernel32.FILE_SHARE_WRITE, Ntdll.FILE_OPEN, out error),
+                   () => beforeStepForTests?.Invoke(SettleStep.Retry, earlierLog + suffix)))
         {
             if (read is null)
             {
                 failures.Add(new IOException("The earlier crash log could not be opened to add to the kept one."));
+                return;
+            }
+            if (StorageHelpers.HasOtherNames(read))
+            {
+                failures.Add(new IOException(
+                    "The earlier crash log is a hard link and was not added to the kept one."));
                 return;
             }
             using var fs = new FileStream(read, FileAccess.Read);
@@ -462,12 +478,21 @@ internal static class AppDataFolder
 
         // Append access without write access, so each write lands at the end of the file
         // as one step (StorageHelpers.OpenAtomicAppend).
-        using (var write = DirectoryGuard.OpenChildFileNoFollow(
-                   into, name, Kernel32.FILE_APPEND_DATA, Kernel32.FILE_SHARE_ALL, Ntdll.FILE_OPEN_IF, out _))
+        using (var write = StorageHelpers.OpenWhenFree(
+                   (out int error) => DirectoryGuard.OpenChildFileNoFollow(
+                       into, name, Kernel32.FILE_APPEND_DATA,
+                       Kernel32.FILE_SHARE_READ | Kernel32.FILE_SHARE_WRITE, Ntdll.FILE_OPEN_IF, out error),
+                   () => beforeStepForTests?.Invoke(SettleStep.Retry, earlierLog)))
         {
             if (write is null)
             {
                 failures.Add(new IOException("The kept crash log could not be opened to add the earlier one's entries."));
+                return;
+            }
+            if (StorageHelpers.HasOtherNames(write))
+            {
+                failures.Add(new IOException(
+                    "The kept crash log is a hard link, so the earlier one's entries were not added to it."));
                 return;
             }
             using var fs = StorageHelpers.UnbufferedWriter(write);

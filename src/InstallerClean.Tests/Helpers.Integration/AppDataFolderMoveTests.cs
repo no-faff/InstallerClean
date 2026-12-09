@@ -427,6 +427,43 @@ public class AppDataFolderMoveTests : IDisposable
         Assert.Equal("other", Read(_decoy, "other.txt"));
     }
 
+    [Fact]
+    public void A_kept_log_another_handle_has_for_a_rename_is_added_to_once_it_is_free()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        Write(_earlier, "crash.log", Header + "earlier\n");
+        Write(_current, "crash.log", Header + "kept\n");
+
+        using var held = HoldForDelete(Path.Combine(_current, "crash.log"));
+        var settled = SettleChangingAt(Step.Retry, _ => held.Dispose());
+
+        Assert.Null(settled.Failure);
+        Assert.Equal(Header + "kept\nearlier\n", Read(_current, "crash.log"));
+    }
+
+    [Fact]
+    public void A_claimed_log_another_handle_has_for_a_rename_is_read_once_it_is_free()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        Write(_earlier, "crash.log", Header + "earlier\n");
+        Write(_current, "crash.log", Header + "kept\n");
+        SafeFileHandle? held = null;
+        var retried = false;
+
+        var settled = AppDataFolder.Settle(_root, (step, path) =>
+        {
+            if (step == Step.Append) held = HoldForDelete(path);
+            if (step != Step.Retry) return;
+            retried = true;
+            held?.Dispose();
+        });
+
+        held?.Dispose();
+        Assert.True(retried);
+        Assert.Null(settled.Failure);
+        Assert.Equal(Header + "kept\nearlier\n", Read(_current, "crash.log"));
+    }
+
     /// <summary>A handle on <paramref name="path"/> with delete access, sharing everything.</summary>
     private static SafeFileHandle HoldForDelete(string path)
     {

@@ -1,5 +1,6 @@
 using System.Globalization;
 using InstallerClean.Helpers;
+using InstallerClean.Interop.Native;
 using InstallerClean.Models;
 using InstallerClean.Resources;
 
@@ -284,6 +285,36 @@ public class CrashLogTests
             Assert.NotNull(held);
             Assert.NotNull(second);
             Assert.Throws<IOException>(() => File.Delete(log));
+        }
+        finally
+        {
+            TestCrashLog.TryDelete(folder);
+        }
+    }
+
+    [Fact]
+    public void A_log_another_handle_has_for_a_rename_is_opened_once_it_is_free()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var folder = Path.Combine(Path.GetTempPath(), "InstallerClean.Tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        var log = Path.Combine(folder, "crash.log");
+        File.WriteAllText(log, "kept");
+        try
+        {
+            using var renaming = Kernel32.CreateFile(
+                log, Ntdll.DELETE, Kernel32.FILE_SHARE_ALL, IntPtr.Zero, Kernel32.OPEN_EXISTING, 0, IntPtr.Zero);
+            Assert.False(renaming.IsInvalid);
+            var retries = 0;
+
+            using var handle = StorageHelpers.OpenAtomicAppend(log, () =>
+            {
+                retries++;
+                renaming.Dispose();
+            });
+
+            Assert.NotNull(handle);
+            Assert.Equal(1, retries);
         }
         finally
         {

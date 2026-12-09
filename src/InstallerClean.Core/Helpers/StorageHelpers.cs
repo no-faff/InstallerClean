@@ -55,11 +55,51 @@ internal static class StorageHelpers
     /// other's calls both write at the same offset, so the second silently
     /// overwrites the first. The length can still be read (FILE_READ_ATTRIBUTES),
     /// which is what an append-only log needs to know whether it is fresh.
+    ///
+    /// The handle shares reading and writing and not delete, so while it is held the
+    /// file can be neither renamed nor removed under any of its names, and
+    /// <see cref="HasOtherNames"/> answers for the file the write goes to. An open
+    /// refused because another handle is renaming or removing the file is tried again
+    /// for a moment (<see cref="OpenWhenFree"/>).
     /// </summary>
-    internal static SafeFileHandle? OpenAtomicAppend(string path) =>
-        Open(path,
-            Kernel32.FILE_APPEND_DATA | Kernel32.FILE_READ_ATTRIBUTES,
-            Kernel32.OPEN_ALWAYS);
+    /// <param name="path">The file to append to.</param>
+    /// <param name="beforeRetryForTests">Called before each retry. Null in the app.</param>
+    internal static SafeFileHandle? OpenAtomicAppend(string path, Action? beforeRetryForTests = null) =>
+        OpenWhenFree(
+            (out int error) => Open(path,
+                Kernel32.FILE_APPEND_DATA | Kernel32.FILE_READ_ATTRIBUTES,
+                Kernel32.OPEN_ALWAYS, out error,
+                Kernel32.FILE_SHARE_READ | Kernel32.FILE_SHARE_WRITE),
+            beforeRetryForTests);
+
+    /// <summary>One open of a file, with the Win32 error in <paramref name="error"/> where it is refused.</summary>
+    internal delegate SafeFileHandle? OpenAttempt(out int error);
+
+    /// <summary>
+    /// What <paramref name="open"/> answers, asked up to ten times with a short wait between
+    /// while it is refused with a sharing violation. For an open sharing no delete, which another
+    /// handle renaming the file refuses for as long as that rename takes.
+    /// </summary>
+    internal static SafeFileHandle? OpenWhenFree(OpenAttempt open, Action? beforeRetryForTests = null)
+    {
+        const int Attempts = 10, WaitMilliseconds = 10;
+        for (var attempt = 1; ; attempt++)
+        {
+            var handle = open(out var error);
+            if (handle is not null || error != Kernel32.ERROR_SHARING_VIOLATION || attempt == Attempts)
+                return handle;
+            beforeRetryForTests?.Invoke();
+            Thread.Sleep(WaitMilliseconds);
+        }
+    }
+
+    /// <summary>
+    /// Whether the file <paramref name="handle"/> names is also at another name, as a hard
+    /// link, so that what is written to it or read from it is that other file's too. True
+    /// where that cannot be read.
+    /// </summary>
+    internal static bool HasOtherNames(SafeFileHandle handle) =>
+        !Kernel32.GetFileInformationByHandle(handle, out var info) || info.nNumberOfLinks > 1;
 
     /// <summary>
     /// A stream that writes to <paramref name="handle"/> with no buffer of its own, so each
