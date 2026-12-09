@@ -49,11 +49,10 @@ public partial class MainWindow : Window
     private bool _footnotesToAnnounce;
 
     /// <summary>
-    /// Whether the notice saying a newer version is available waits to be read, first, at
-    /// the next point the window is in front, as the two warnings above do. The constructor
-    /// and <see cref="OnNewerVersionFound"/> set it. The constructor leaves it unset where
-    /// the window opens with the card saying a newer version is available, which says the
-    /// same two lines.
+    /// Whether the notice saying a newer version is available waits to be read at the next
+    /// point the window is in front. The constructor and <see cref="OnNewerVersionFound"/>
+    /// set it. The constructor leaves it unset where the window opens with the card saying a
+    /// newer version is available, which says the same two lines.
     /// </summary>
     private bool _updateNoticeToAnnounce;
 
@@ -698,7 +697,7 @@ public partial class MainWindow : Window
     /// Reads out the notice each time a check finds a newer version, which the
     /// automatic check does unprompted and the manual check as the answer to a click,
     /// the notice already showing included. Read at once where nothing stands in front
-    /// of it; otherwise marked, and read first at the next point the window is in front.
+    /// of it; otherwise marked, and read at the next point the window is in front.
     /// </summary>
     private void OnNewerVersionFound(object? sender, EventArgs e)
     {
@@ -994,6 +993,12 @@ public partial class MainWindow : Window
                 else
                     AnnounceCancelWithNoResult();
             }
+
+            // A scan that was cancelled or failed raises no ScanCompleted, so a notice
+            // marked while it ran is read here, after any lines of the cancel.
+            if ((_vm.Scan.LastScanWasCancelled || _vm.Scan.LastScanError.Length > 0)
+                && !_vm.Completion.IsComplete && TakeMark(ref _updateNoticeToAnnounce))
+                AnnounceUpdateNotice();
         }
 
         // THE PENDING-REBOOT WARNING AND THE WARNING FOR FILES MISSING FROM DISK ARE
