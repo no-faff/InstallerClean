@@ -5481,6 +5481,24 @@ public class MainViewModelTests : IDisposable
         _windowService.Received(1).RelaunchForLanguageChange();
     }
 
+    [Fact]
+    public void A_language_that_cannot_be_saved_keeps_the_window_and_says_so()
+    {
+        // The window opened again would read the settings file as it was, in the old language.
+        var vm = CreateViewModel();
+        _settingsService.Update(Arg.Any<Action<AppSettings>>()).Returns(false);
+        var active = InstallerClean.Helpers.SupportedLanguages.Active(
+            InstallerClean.Helpers.Localisation.UiCulture);
+        var different = string.Equals(active, "fr", StringComparison.OrdinalIgnoreCase) ? "de" : "fr";
+
+        vm.Chrome.SetLanguageCommand.Execute(different);
+
+        _windowService.DidNotReceive().RelaunchForLanguageChange();
+        _dialogService.Received(1).ShowWarning(
+            "The language wasn't changed, because InstallerClean couldn't save the setting.",
+            Strings.Error_SettingNotSavedTitle);
+    }
+
     // ---- The card saying a newer version is available ----
 
     /// <summary>
