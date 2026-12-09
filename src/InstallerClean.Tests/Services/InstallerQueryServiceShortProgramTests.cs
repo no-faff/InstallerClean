@@ -860,6 +860,104 @@ public class InstallerQueryServiceShortProgramTests
     }
 
     /// <summary>
+    /// How a recovered program's applied patch answers when Windows Installer is asked for
+    /// its cached file, in the scans below that leave the patch's record gone.
+    /// </summary>
+    public enum CachedFileRead { ReadsAPath, HoldsNoRecord, ReadsEmpty, FailsToRead }
+
+    /// <summary>
+    /// A recovered per-user program's applied patch answers its Uninstallable with an empty
+    /// value, its record is gone, and the program's advertised key still names it. The patch
+    /// is taken as one Windows Installer will not uninstall only where its cached file
+    /// reads, which is the case the product loop takes a per-user pairing to. Where Windows
+    /// Installer holds no record of the cached file, reads it empty or fails to read it,
+    /// the program's superseded patch is held.
+    /// </summary>
+    [Theory]
+    [InlineData(MsiInstallContext.UserManaged, CachedFileRead.ReadsAPath, false)]
+    [InlineData(MsiInstallContext.UserManaged, CachedFileRead.HoldsNoRecord, true)]
+    [InlineData(MsiInstallContext.UserManaged, CachedFileRead.ReadsEmpty, true)]
+    [InlineData(MsiInstallContext.UserManaged, CachedFileRead.FailsToRead, true)]
+    [InlineData(MsiInstallContext.UserUnmanaged, CachedFileRead.ReadsAPath, false)]
+    [InlineData(MsiInstallContext.UserUnmanaged, CachedFileRead.HoldsNoRecord, true)]
+    [InlineData(MsiInstallContext.UserUnmanaged, CachedFileRead.ReadsEmpty, true)]
+    [InlineData(MsiInstallContext.UserUnmanaged, CachedFileRead.FailsToRead, true)]
+    public async Task A_recovered_per_user_programs_patch_whose_record_is_gone_is_answered_only_where_its_cached_file_reads(
+        MsiInstallContext context, CachedFileRead cachedFile, bool withheld)
+    {
+        var msi = RecoveredHolder(otherPatchUninstallable: "");
+        msi.KeyedInstances[Recovered] = [(OwnerAccount, context)];
+        ReadOtherPatchesCachedFile(msi, cachedFile);
+        var source = context == MsiInstallContext.UserManaged
+            ? AdvertisedPatchesSource.Managed
+            : AdvertisedPatchesSource.RunningAccountHive;
+
+        var result = await Scan(msi, Fallback(
+            registryCodes: [Listed, Short, Recovered],
+            listings: new() { [new AccountCode(OwnerAccount, Recovered)] = [Superseded] },
+            productEntries: [new(OwnerAccount, Recovered, [Superseded])],
+            heldCodes: new() { [Recovered] = [Superseded] },
+            advertised: new()
+            {
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Listed)] = [],
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Short)] = [],
+                [new AdvertisedListKey(source, OwnerAccount, Recovered)] = [OtherPatch],
+            },
+            runningAccount: OwnerAccount));
+
+        Assert.Equal(withheld ? 1 : 0, result.Census.RecoveredPatchSetUnestablishedCount);
+        AssertOfferedOrWithheld(Row(result), withheld);
+    }
+
+    /// <summary>
+    /// A recovered per-machine program's applied patch is answered by its record being gone
+    /// and its advertised key naming it, whatever its cached file reads: Windows Installer
+    /// answers the same whether the patch's registration is there or gone.
+    /// </summary>
+    [Theory]
+    [InlineData(CachedFileRead.ReadsAPath)]
+    [InlineData(CachedFileRead.HoldsNoRecord)]
+    [InlineData(CachedFileRead.ReadsEmpty)]
+    [InlineData(CachedFileRead.FailsToRead)]
+    public async Task A_recovered_per_machine_programs_patch_whose_record_is_gone_is_answered_whatever_its_cached_file_reads(
+        CachedFileRead cachedFile)
+    {
+        var msi = RecoveredHolder(otherPatchUninstallable: "");
+        ReadOtherPatchesCachedFile(msi, cachedFile);
+
+        var result = await Scan(msi, Fallback(
+            registryCodes: [Listed, Short, Recovered],
+            listings: new() { [new AccountCode(MachineAccount, Recovered)] = [Superseded] },
+            productEntries: [new(MachineAccount, Recovered, [Superseded])],
+            heldCodes: new() { [Recovered] = [Superseded] },
+            advertised: new()
+            {
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Listed)] = [],
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Short)] = [],
+                [new AdvertisedListKey(AdvertisedPatchesSource.Machine, MachineAccount, Recovered)] = [OtherPatch],
+            }));
+
+        Assert.Equal(0, result.Census.RecoveredPatchSetUnestablishedCount);
+        AssertOffered(Row(result));
+    }
+
+    private static void ReadOtherPatchesCachedFile(FakeMsiApi msi, CachedFileRead cachedFile)
+    {
+        switch (cachedFile)
+        {
+            case CachedFileRead.HoldsNoRecord:
+                msi.PatchPropertyResult[(OtherPatch, Recovered, "LocalPackage")] = UnknownPatch;
+                break;
+            case CachedFileRead.ReadsEmpty:
+                msi.SetPatchProperty(OtherPatch, Recovered, "LocalPackage", "");
+                break;
+            case CachedFileRead.FailsToRead:
+                msi.PatchPropertyResult[(OtherPatch, Recovered, "LocalPackage")] = BadConfiguration;
+                break;
+        }
+    }
+
+    /// <summary>
     /// Which installations' advertised keys can show a patch's record gone: the machine's
     /// for a per-machine pairing, the running account's own hive for its own per-user
     /// program, and the machine's <c>Managed</c> key for a managed one. Another account's

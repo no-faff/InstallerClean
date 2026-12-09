@@ -1193,7 +1193,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
                         // A per-user pairing is not taken to it.
                         if (verdict is null && RegistryMayStandIn(uninstallable))
                         {
-                            var applied = patchContext == MsiInstallContext.Machine && patchUserSid is null
+                            var applied = IsPerMachine(patchUserSid, patchContext)
                                 && AnsweredEmpty(uninstallable)
                                 && AnsweredApplied(GetPatchProperty(_msi, patchCode, productCode, patchUserSid,
                                     patchContext, MsiInstallProperty.State, restarts,
@@ -5159,8 +5159,14 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// whose State reads applied, where the patch's record is gone while the advertised key
     /// still names it (<see cref="RecordGoneWhileAdvertised"/>). Both take only a pairing in
     /// the installation's own context whose record the registry holds
-    /// (<see cref="RegistryValueIsTheSource"/>). Everywhere else the patch marks the product
-    /// Unestablished, as an answer that the record is not there does.
+    /// (<see cref="RegistryValueIsTheSource"/>). For the second, a per-machine pairing is
+    /// answered whatever its cached file reads, because Windows Installer answers the same
+    /// whether the patch's registration is there or gone. A per-user pairing is answered
+    /// where Windows Installer answers a path for the patch's cached file, which shows the
+    /// registration is there; where that read fails, answers that the installation holds no
+    /// record of the patch or answers empty, the patch marks the product Unestablished.
+    /// Everywhere else the patch marks the product Unestablished, as an answer that the
+    /// record is not there does.
     ///
     /// A WALK THAT IS NOT WHOLE LEAVES THE REGISTRY'S VERDICT STANDING ONLY FOR AN
     /// INSTALLATION WHOSE OWN LISTING NAMES EVERY ROW WINDOWS RETURNED AND IS ALL WINDOWS
@@ -5251,7 +5257,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
             if (PatchSetAnswer(uninstallable) is { } answer)
                 Fold(answer);
             // The record's value answers first; State is read only where it does not, and
-            // only for an empty answer, the reads sharing one pause budget.
+            // only for an empty answer, and the cached file only for a per-user pairing
+            // whose record is gone, the reads sharing one pause budget.
             else if (!RegistryMayStandIn(uninstallable)
                      || !(RegistryAnswersFor(fallback.PatchesReadAsNotRemovable, productCode, context,
                               patchCode, patchSid, patchContext)
@@ -5260,7 +5267,11 @@ public sealed class InstallerQueryService : IInstallerQueryService
                                   patchContext, MsiInstallProperty.State, reads,
                                   PropertyRead.StandsWhereListedAsHeld))
                               && RecordGoneWhileAdvertised(fallback, productCode, context,
-                                  patchCode, patchSid, patchContext))))
+                                  patchCode, patchSid, patchContext)
+                              && (IsPerMachine(patchSid, patchContext)
+                                  || AnsweredAPath(GetPatchProperty(_msi, patchCode, productCode, patchSid,
+                                      patchContext, MsiInstallProperty.LocalPackage, reads,
+                                      PropertyRead.StandsWhereListedAsHeld))))))
                 Fold(ProductPatchSet.Unestablished);
         }
 
@@ -5589,6 +5600,19 @@ public sealed class InstallerQueryService : IInstallerQueryService
     internal static bool AnsweredApplied(PropertyRead state) => !state.Unreadable && state.Value == "1";
 
     /// <summary>
+    /// Whether a patch's <c>LocalPackage</c> read answered a path, which is Windows
+    /// Installer's answer that the patch's registration is there.
+    /// </summary>
+    internal static bool AnsweredAPath(PropertyRead localPackage) =>
+        !localPackage.Unreadable && localPackage.Value.Length > 0;
+
+    /// <summary>
+    /// Whether a pairing is per machine: in the per-machine context, with no account.
+    /// </summary>
+    internal static bool IsPerMachine(string? sid, MsiInstallContext context) =>
+        context == MsiInstallContext.Machine && sid is null;
+
+    /// <summary>
     /// Whether a property read answered, with an empty value. A read that failed carries an
     /// empty value too, and answers false.
     /// </summary>
@@ -5725,7 +5749,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// ask this.
     /// </summary>
     internal static bool RegistryValueIsTheSource(string? patchSid, MsiInstallContext patchContext) =>
-        (patchContext == MsiInstallContext.Machine && patchSid is null)
+        IsPerMachine(patchSid, patchContext)
         || ((patchContext is MsiInstallContext.UserUnmanaged or MsiInstallContext.UserManaged)
             && IsAccount(patchSid)
             && !string.Equals(patchSid, LocalSystemAccount, StringComparison.OrdinalIgnoreCase));
