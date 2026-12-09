@@ -93,7 +93,7 @@ public sealed class PutBackTasksIntegrationTests : IDisposable
 
             var document = System.Xml.Linq.XDocument.Parse(xml);
             System.Xml.Linq.XElement One(string local) =>
-                Assert.Single(document.Descendants().Where(e => e.Name.LocalName == local));
+                Assert.Single(document.Descendants(), e => e.Name.LocalName == local);
             One("BootTrigger");
             One("LogonTrigger");
             var user = One("UserId").Value;

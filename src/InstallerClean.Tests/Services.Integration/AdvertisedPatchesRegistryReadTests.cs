@@ -223,8 +223,8 @@ public class AdvertisedPatchesRegistryReadTests
 
             Assert.Equal(new[] { PatchCode },
                 lists[new InstallerQueryService.AdvertisedListKey(InstallerQueryService.AdvertisedPatchesSource.Machine, "S-1-5-18", ProductCode)]);
-            Assert.False(lists.Keys.Any(key => key.Source != InstallerQueryService.AdvertisedPatchesSource.Managed
-                && string.Equals(key.Product.Account, other, StringComparison.OrdinalIgnoreCase)));
+            Assert.DoesNotContain(lists.Keys, key => key.Source != InstallerQueryService.AdvertisedPatchesSource.Managed
+                && string.Equals(key.Product.Account, other, StringComparison.OrdinalIgnoreCase));
             if (readsTheRunningAccounts)
                 Assert.Equal(new[] { otherPatch },
                     lists[new InstallerQueryService.AdvertisedListKey(InstallerQueryService.AdvertisedPatchesSource.RunningAccountHive, RunningAs, ProductCode)]);

@@ -248,14 +248,14 @@ public sealed class InHandRecoveryTests : IDisposable
     }
 
     [Fact]
-    public void A_put_back_passes_what_it_is_told_of_the_wait_for_its_turn_to_the_caller()
+    public async Task A_put_back_passes_what_it_is_told_of_the_wait_for_its_turn_to_the_caller()
     {
         _turn.Waits = true;
         _hand.Batch(BatchA, ("a.msi", 5));
         var told = new List<bool>();
 
-        var result = new InHandRecovery(_hand, null, turn: _turn, isGone: _ => !_hand.HasInHandFolder)
-            .RecoverAsync(Installer, CancellationToken.None, told.Add).GetAwaiter().GetResult();
+        var result = await new InHandRecovery(_hand, null, turn: _turn, isGone: _ => !_hand.HasInHandFolder)
+            .RecoverAsync(Installer, CancellationToken.None, told.Add);
 
         Assert.Equal([true, false], told);
         Assert.Equal([Installer + @"\a.msi"], result.PutBack);
@@ -748,12 +748,12 @@ public sealed class InHandRecoveryTests : IDisposable
     // A batch that has just ended removes the temporary folder, so the folder can be there
     // when the put-back asks whether it is gone and be on its way out when it opens it.
     [Fact]
-    public void A_temporary_folder_being_removed_as_it_is_opened_does_not_stop_it_part_way()
+    public async Task A_temporary_folder_being_removed_as_it_is_opened_does_not_stop_it_part_way()
     {
         _hand.HasInHandFolder = false;
 
-        var result = new InHandRecovery(_hand, turn: _turn, isGone: _ => false)
-            .RecoverAsync(Installer, default).GetAwaiter().GetResult();
+        var result = await new InHandRecovery(_hand, turn: _turn, isGone: _ => false)
+            .RecoverAsync(Installer, default);
 
         Assert.Same(InHandRecoveryResult.None, result);
     }
@@ -901,10 +901,10 @@ public sealed class InHandRecoveryTests : IDisposable
     }
 
     [Fact]
-    public void A_recovery_stopped_by_an_exception_before_the_listing_reached_nothing()
+    public async Task A_recovery_stopped_by_an_exception_before_the_listing_reached_nothing()
     {
-        var result = new InHandRecovery(_hand, turn: _turn, isGone: _ => throw new IOException("no"))
-            .RecoverAsync(Installer, default).GetAwaiter().GetResult();
+        var result = await new InHandRecovery(_hand, turn: _turn, isGone: _ => throw new IOException("no"))
+            .RecoverAsync(Installer, default);
 
         Assert.True(result.StoppedPartWay);
         Assert.Equal([InHand], result.Unreached);
@@ -931,11 +931,11 @@ public sealed class InHandRecoveryTests : IDisposable
     [Theory]
     [InlineData(InHandRecoveryRun.Scan, "Scan: ")]
     [InlineData(InHandRecoveryRun.PutBack, "Put-back: ")]
-    public void Each_Application_log_entry_names_the_run_the_put_back_is_part_of(InHandRecoveryRun run, string opening)
+    public async Task Each_Application_log_entry_names_the_run_the_put_back_is_part_of(InHandRecoveryRun run, string opening)
     {
         _hand.Batch(BatchA, ("a.msi", 5)).Batch(BatchB, ("b.msp", 7)).PutBackRefused("b.msp", 5);
 
-        new InHandRecovery(_hand, run: run, turn: _turn, isGone: _ => !_hand.HasInHandFolder).RecoverAsync(Installer, default).GetAwaiter().GetResult();
+        await new InHandRecovery(_hand, run: run, turn: _turn, isGone: _ => !_hand.HasInHandFolder).RecoverAsync(Installer, default);
 
         Assert.Equal(
             [CliEventClass.ScanPutBackNotice, CliEventClass.ScanLeftInHandNotice],

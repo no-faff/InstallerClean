@@ -159,7 +159,7 @@ public sealed class PutBackTurnTests
     }
 
     [Fact]
-    public void A_turn_that_comes_before_the_wait_is_told_of_is_had_without_a_word_to_the_caller()
+    public async Task A_turn_that_comes_before_the_wait_is_told_of_is_had_without_a_word_to_the_caller()
     {
         using var release = new ManualResetEventSlim();
         var holder = Holder(release);
@@ -176,13 +176,13 @@ public sealed class PutBackTurnTests
         Thread.Sleep(200);
         release.Set();
 
-        Assert.True(waiting.GetAwaiter().GetResult());
+        Assert.True(await waiting);
         Assert.Empty(told);
         Assert.True(holder.Join(TimeSpan.FromSeconds(10)));
     }
 
     [Fact]
-    public void A_turn_that_comes_after_the_wait_is_told_of_is_had_and_the_caller_is_told_it_has_stopped_waiting()
+    public async Task A_turn_that_comes_after_the_wait_is_told_of_is_had_and_the_caller_is_told_it_has_stopped_waiting()
     {
         using var release = new ManualResetEventSlim();
         var holder = Holder(release);
@@ -203,7 +203,7 @@ public sealed class PutBackTurnTests
         Assert.True(toldWaiting.Wait(TimeSpan.FromSeconds(10)), "The caller was never told of the wait.");
         release.Set();
 
-        Assert.True(waiting.GetAwaiter().GetResult());
+        Assert.True(await waiting);
         Assert.Equal([true, false], told);
         Assert.True(holder.Join(TimeSpan.FromSeconds(10)));
     }
@@ -230,7 +230,7 @@ public sealed class PutBackTurnTests
     }
 
     [Fact]
-    public void A_caller_that_throws_when_told_costs_the_turn_nothing()
+    public async Task A_caller_that_throws_when_told_costs_the_turn_nothing()
     {
         using var crashLog = TestCrashLog.OwnFolder();
         using var release = new ManualResetEventSlim();
@@ -251,7 +251,7 @@ public sealed class PutBackTurnTests
         Assert.True(toldWaiting.Wait(TimeSpan.FromSeconds(10)), "The caller was never told of the wait.");
         release.Set();
 
-        Assert.True(waiting.GetAwaiter().GetResult());
+        Assert.True(await waiting);
         Assert.True(holder.Join(TimeSpan.FromSeconds(10)));
         Assert.Contains("the console is closed", TestCrashLog.Text(), StringComparison.Ordinal);
     }
