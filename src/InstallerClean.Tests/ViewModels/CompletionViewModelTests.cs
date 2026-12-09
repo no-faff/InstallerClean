@@ -1677,6 +1677,20 @@ public class CompletionViewModelTests
     }
 
     [Fact]
+    public async Task A_waiting_first_report_whose_file_is_gone_is_dropped_at_start()
+    {
+        var card = new FollowUpCard(dueFor: false) { Body = null };
+        card.State.HasSentResultLog = false;
+        card.State.ReportSendPending = true;
+
+        card.Vm.StartSavedReportRetry();
+        await card.Vm.ReportWork;
+
+        Assert.False(card.State.ReportSendPending);
+        Assert.Null(card.Sent);
+    }
+
+    [Fact]
     public async Task A_follow_up_is_not_taken_while_the_card_with_a_box_is_still_up()
     {
         var card = new FollowUpCard();
