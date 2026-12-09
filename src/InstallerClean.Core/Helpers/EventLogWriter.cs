@@ -3,19 +3,21 @@ using System.Diagnostics;
 namespace InstallerClean.Helpers;
 
 /// <summary>
-/// Writes Application-channel entries for a CLI run, so sysadmins running
-/// InstallerClean under Task Scheduler can audit what happened without trawling
-/// stdout redirects. A run writes at most one summary entry: /? and --version write
+/// Writes InstallerClean's Application-channel entries, so sysadmins running it
+/// under Task Scheduler can audit what happened without trawling stdout redirects.
+/// A command line run writes at most one summary entry: /? and --version write
 /// none, an argless or malformed invocation writes one, and a scan, delete or move
-/// run writes one for its outcome. Beside that last kind a run may also write
-/// notices the scan's own findings call for. Every one of them comes through here.
+/// run writes one for its outcome. Notices for conditions met are written beside
+/// those, by the window as by the command line. Every entry either process writes
+/// comes through here.
 /// </summary>
 /// <remarks>
 /// The entries can disclose two kinds of path to the Application log, which is
 /// readable by every authenticated user on the machine. Some summary lines carry
 /// the user's own typed destination path. The hard-error entry additionally
-/// carries the crash-log path, which is derived from <c>%LOCALAPPDATA%</c> and so
-/// embeds the elevating account's profile name, not user-typed input. Both are an
+/// carries the crash-log path, and the notice for a linked app folder the linked
+/// folder's path; each is derived from <c>%LOCALAPPDATA%</c> and so embeds the
+/// elevating account's profile name, not user-typed input. Both kinds are an
 /// accepted trade: on an unattended Task Scheduler run stdout is discarded, so
 /// this entry is the only audit trail back to what happened and to the crash log
 /// that holds the detail, and a Windows account name is a weak secret on a machine
