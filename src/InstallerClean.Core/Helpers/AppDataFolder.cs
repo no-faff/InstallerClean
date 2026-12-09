@@ -111,6 +111,28 @@ internal static class AppDataFolder
     internal readonly record struct Settled(string Folder, Exception? Failure);
 
     /// <summary>
+    /// The acts <see cref="Settle"/> makes on files and folders. A test is told which one
+    /// is about to be made, to change what is on disk after the checks ahead of it.
+    /// </summary>
+    internal enum SettleStep
+    {
+        /// <summary>The earlier folder is about to be renamed whole.</summary>
+        Rename,
+
+        /// <summary>The two folders are about to be merged.</summary>
+        Merge,
+
+        /// <summary>One file of the earlier folder is about to be moved or deleted.</summary>
+        Entry,
+
+        /// <summary>The claimed crash.log is about to be read and added to the kept one.</summary>
+        Append,
+
+        /// <summary>A folder is about to be removed where it is empty.</summary>
+        Remove,
+    }
+
+    /// <summary>
     /// Moves <c>NoFaff\InstallerClean</c> under <paramref name="localAppData"/> to
     /// <c>InstallerClean</c> under it and answers with the folder the files are in.
     /// Never throws.
@@ -141,7 +163,10 @@ internal static class AppDataFolder
     /// folder gone and answers with the new one, and a crash.log is renamed to a name
     /// of its own before its entries are added, so the entries are added once.</para>
     /// </remarks>
-    internal static Settled Settle(string localAppData)
+    /// <param name="localAppData">The account's local application data folder.</param>
+    /// <param name="beforeStepForTests">Called before each act with the path it is on. Null in the app.</param>
+    internal static Settled Settle(
+        string localAppData, Action<SettleStep, string>? beforeStepForTests = null)
     {
         var current = PathText.Combine(localAppData, FolderName);
 
@@ -162,7 +187,7 @@ internal static class AppDataFolder
 
             if (!FrameworkDirectory.Exists(earlier))
             {
-                RemoveIfEmpty(parent);
+                RemoveIfEmpty(parent, beforeStepForTests);
                 return Answer(current, failures);
             }
 
@@ -173,8 +198,9 @@ internal static class AppDataFolder
             {
                 try
                 {
+                    beforeStepForTests?.Invoke(SettleStep.Rename, earlier);
                     FrameworkDirectory.Move(earlier, current);
-                    RemoveIfEmpty(parent);
+                    RemoveIfEmpty(parent, beforeStepForTests);
                     return Answer(current, failures);
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -195,9 +221,10 @@ internal static class AppDataFolder
                 }
             }
 
-            Merge(earlier, current, failures);
-            RemoveIfEmpty(earlier);
-            RemoveIfEmpty(parent);
+            beforeStepForTests?.Invoke(SettleStep.Merge, earlier);
+            Merge(earlier, current, failures, beforeStepForTests);
+            RemoveIfEmpty(earlier, beforeStepForTests);
+            RemoveIfEmpty(parent, beforeStepForTests);
             return Answer(current, failures);
         }
         catch (Exception ex)
@@ -233,7 +260,8 @@ internal static class AppDataFolder
         return check == StorageHelpers.ReparseCheck.No;
     }
 
-    private static void Merge(string earlier, string current, List<Exception> failures)
+    private static void Merge(
+        string earlier, string current, List<Exception> failures, Action<SettleStep, string>? beforeStepForTests)
     {
         foreach (var entry in FrameworkDirectory.EnumerateFileSystemEntries(earlier))
         {
@@ -247,6 +275,7 @@ internal static class AppDataFolder
                 continue;
 
             var target = PathText.Combine(current, name);
+            beforeStepForTests?.Invoke(SettleStep.Entry, entry);
             try
             {
                 File.Move(entry, target, overwrite: false);
@@ -266,7 +295,7 @@ internal static class AppDataFolder
             try
             {
                 if (name.Equals(CrashLog.FileName, StringComparison.OrdinalIgnoreCase))
-                    AppendEarlierLog(entry, target, failures);
+                    AppendEarlierLog(entry, target, failures, beforeStepForTests);
                 else
                     FrameworkFile.Delete(entry);
             }
@@ -285,7 +314,8 @@ internal static class AppDataFolder
     /// file stays in the earlier folder and the next start moves it across as a file
     /// of its own.
     /// </summary>
-    private static void AppendEarlierLog(string earlierLog, string log, List<Exception> failures)
+    private static void AppendEarlierLog(
+        string earlierLog, string log, List<Exception> failures, Action<SettleStep, string>? beforeStepForTests)
     {
         var claimed = earlierLog + "." + Path.GetRandomFileName() + ".merging";
         try
@@ -299,6 +329,7 @@ internal static class AppDataFolder
             return;
         }
 
+        beforeStepForTests?.Invoke(SettleStep.Append, claimed);
         string text;
         using (var read = StorageHelpers.OpenAtomic(claimed, FileAccess.Read, StorageHelpers.AtomicOpenMode.OpenExisting))
         {
@@ -362,12 +393,13 @@ internal static class AppDataFolder
     /// Removes <paramref name="folder"/> where it is a real folder with nothing in it.
     /// The delete is not recursive, so a folder anything has been put in since stays.
     /// </summary>
-    private static void RemoveIfEmpty(string folder)
+    private static void RemoveIfEmpty(string folder, Action<SettleStep, string>? beforeStepForTests)
     {
         try
         {
             if (StorageHelpers.CheckReparsePoint(folder, out _) != StorageHelpers.ReparseCheck.No)
                 return;
+            beforeStepForTests?.Invoke(SettleStep.Remove, folder);
             if (FrameworkDirectory.Exists(folder) && !FrameworkDirectory.EnumerateFileSystemEntries(folder).Any())
                 FrameworkDirectory.Delete(folder);
         }
