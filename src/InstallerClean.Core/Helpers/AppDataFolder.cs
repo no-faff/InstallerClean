@@ -5,10 +5,11 @@ namespace InstallerClean.Helpers;
 /// <summary>
 /// The app's own folder for the Windows account it runs as,
 /// <c>%LOCALAPPDATA%\InstallerClean</c>, which holds settings.json, last-run.json and
-/// crash.log. The first time a process asks for
+/// crash.log. Version 3.8.0 also keeps newest-version-run.txt here, which
+/// <see cref="RemoveNewestVersionRecord()"/> deletes. The first time a process asks for
 /// <see cref="Location"/>, <c>%LOCALAPPDATA%\NoFaff\InstallerClean</c>, where earlier
-/// versions keep the same files, is moved here, so every caller is answered with the
-/// folder its files are actually in.
+/// versions keep their files, is moved here, so every caller is answered with the folder
+/// its files are actually in.
 /// </summary>
 /// <remarks>
 /// The move happens inside the first ask rather than in either host's startup, so it
@@ -25,6 +26,7 @@ internal static class AppDataFolder
 {
     internal const string FolderName = "InstallerClean";
     internal const string EarlierParentName = "NoFaff";
+    internal const string NewestVersionRunFileName = "newest-version-run.txt";
 
     // Twice CrashLog.MaxBytes, the size at which a write first moves the log aside to its
     // archive. An earlier log past this is not added to the kept one.
@@ -52,6 +54,52 @@ internal static class AppDataFolder
                 CrashLog.TryWrite(failure);
 
             return settled.Folder;
+        }
+    }
+
+    /// <summary>
+    /// Deletes 3.8.0's newest-version-run.txt from <see cref="Location"/> where it is
+    /// there. Never throws. A file that cannot be deleted stays for the next start.
+    /// </summary>
+    internal static void RemoveNewestVersionRecord() => RemoveNewestVersionRecord(Location);
+
+    /// <summary>
+    /// <see cref="RemoveNewestVersionRecord()"/> with <paramref name="folder"/> as the
+    /// app's folder.
+    /// </summary>
+    /// <remarks>
+    /// Nothing is deleted through a junction or a symbolic link. This process runs
+    /// elevated and the folder is writable by the account's unelevated processes, so
+    /// the folder, a NoFaff folder holding it and the file are each opened through the
+    /// handle on the folder above without following a link, and the file is deleted
+    /// through its own handle. A relative folder, which is what <see cref="Settle"/>
+    /// answers with where there is no profile folder, is left alone.
+    /// </remarks>
+    internal static void RemoveNewestVersionRecord(string folder)
+    {
+        try
+        {
+            if (!PathText.IsPathRooted(folder)) return;
+            var above = PathText.GetDirectoryName(folder);
+            var underNoFaff = above is { Length: > 0 }
+                && PathText.GetFileName(above).Equals(EarlierParentName, StringComparison.OrdinalIgnoreCase);
+            var root = underNoFaff ? PathText.GetDirectoryName(above!) : above;
+            if (root is not { Length: > 0 }) return;
+
+            using var top = DirectoryGuard.OpenDirectoryFollow(root, out _);
+            if (top is null) return;
+            using var noFaff = underNoFaff
+                ? DirectoryGuard.OpenChildFolderNoFollow(top, EarlierParentName)
+                : null;
+            if (underNoFaff && noFaff is null) return;
+            using var own = DirectoryGuard.OpenChildFolderNoFollow(noFaff ?? top, PathText.GetFileName(folder));
+            if (own is null) return;
+
+            DirectoryGuard.TryRemoveChildFile(own, NewestVersionRunFileName);
+        }
+        catch (Exception)
+        {
+            // Left for the next start.
         }
     }
 

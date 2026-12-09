@@ -517,6 +517,7 @@ public partial class App : Application
             // version's own code is running, so a newer version that never starts never
             // deletes the older one kept beside it.
             _ = Task.Run(RemoveUpdateLeftoversAsync);
+            AppDataFolder.RemoveNewestVersionRecord();
 
             // Started before the startup scan, so it runs beside it and has usually
             // answered by the time the scan ends. What the scan finds is held until it

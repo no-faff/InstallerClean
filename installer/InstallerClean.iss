@@ -95,7 +95,8 @@ CloseApplications=no
 ; %LOCALAPPDATA%\InstallerClean\ user data (settings.json,
 ; last-run.json, settings.json.bad on a corrupt-and-recovered run,
 ; crash.log, crash.log.old once the log has rotated, and
-; newest-version-run.txt, which only 3.8.0 writes) survives uninstall by
+; newest-version-run.txt, which 3.8.0 writes and later versions delete as they
+; start) survives uninstall by
 ; design: the saved move destination, and settings.json's record of whether
 ; this account's report has gone or is still waiting to go, carry across
 ; upgrades.

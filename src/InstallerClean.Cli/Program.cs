@@ -582,6 +582,10 @@ internal static class Program
             UpdateStagingFolder.RemoveLeftovers(UpdateStagingFolder.DefaultRoot);
         }
 
+        // 3.8.0's newest-version-run.txt. A run standing for another copy leaves it, as that
+        // copy stays where the replace fails, and 3.8.0 reads the file.
+        if (s_standsFor is null) AppDataFolder.RemoveNewestVersionRecord();
+
         var update = cts.IsCancellationRequested
             ? UpdateConclusion.GoesOn
             : RunUpdate(arg, args, invocation, updateHost, cts.Token);

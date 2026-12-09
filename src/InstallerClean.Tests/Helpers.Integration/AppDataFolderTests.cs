@@ -239,6 +239,80 @@ public class AppDataFolderTests : IDisposable
         Directory.Delete(_current);
     }
 
+    private const string VersionRun = "newest-version-run.txt";
+
+    [Fact]
+    public void The_newest_version_record_is_deleted_and_the_other_files_stay()
+    {
+        Write(_current, VersionRun, "3.8.0");
+        Write(_current, "settings.json", "kept");
+
+        AppDataFolder.RemoveNewestVersionRecord(_current);
+
+        Assert.False(File.Exists(Path.Combine(_current, VersionRun)));
+        Assert.Equal("kept", Read(_current, "settings.json"));
+    }
+
+    [Fact]
+    public void The_newest_version_record_is_deleted_from_the_earlier_folder_too()
+    {
+        Write(_earlier, VersionRun, "3.8.0");
+        Write(_earlier, "settings.json", "kept");
+
+        AppDataFolder.RemoveNewestVersionRecord(_earlier);
+
+        Assert.False(File.Exists(Path.Combine(_earlier, VersionRun)));
+        Assert.Equal("kept", Read(_earlier, "settings.json"));
+    }
+
+    [Fact]
+    public void With_no_newest_version_record_nothing_is_made_or_thrown()
+    {
+        AppDataFolder.RemoveNewestVersionRecord(_current);
+        Assert.False(Directory.Exists(_current));
+
+        Directory.CreateDirectory(_current);
+        AppDataFolder.RemoveNewestVersionRecord(_current);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(_current));
+    }
+
+    [Fact]
+    public void A_newest_version_record_held_open_stays_and_nothing_is_thrown()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        Write(_current, VersionRun, "3.8.0");
+
+        using (new FileStream(Path.Combine(_current, VersionRun), FileMode.Open, FileAccess.Read, FileShare.None))
+            AppDataFolder.RemoveNewestVersionRecord(_current);
+
+        Assert.Equal("3.8.0", Read(_current, VersionRun));
+    }
+
+    [Fact]
+    public void A_newest_version_record_in_a_folder_that_is_a_link_stays()
+    {
+        var decoy = Path.Combine(_root, "decoy");
+        Write(decoy, VersionRun, "decoy");
+        if (!TryLink(_current, decoy)) return; // this host cannot create a directory symlink
+
+        AppDataFolder.RemoveNewestVersionRecord(_current);
+
+        Assert.Equal("decoy", Read(decoy, VersionRun));
+        Directory.Delete(_current);
+    }
+
+    [Fact]
+    public void A_newest_version_record_under_a_NoFaff_folder_that_is_a_link_stays()
+    {
+        var decoy = Path.Combine(_root, "decoy");
+        Write(Path.Combine(decoy, "InstallerClean"), VersionRun, "decoy");
+        if (!TryLink(_parent, decoy)) return; // this host cannot create a directory symlink
+
+        AppDataFolder.RemoveNewestVersionRecord(_earlier);
+
+        Assert.Equal("decoy", Read(Path.Combine(decoy, "InstallerClean"), VersionRun));
+    }
+
     [Fact]
     public void With_no_profile_folder_the_answer_is_relative_and_nothing_is_moved()
     {
