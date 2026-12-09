@@ -317,6 +317,23 @@ public class ConsoleReportOfferTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_waiting_report_is_not_sent_where_the_settings_will_not_save(bool followUp)
+    {
+        // A send that could not be recorded would be made again at every run.
+        var rig = new Rig();
+        rig.Settings.State.ReportSendPending = !followUp;
+        rig.Settings.State.FollowUpSendPending = followUp;
+        rig.Settings.Saves = false;
+
+        Assert.Equal(ReportOfferOutcome.NotOffered, rig.SendWaiting());
+
+        Assert.Empty(rig.Console.Lines);
+        rig.Log.DidNotReceive().SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
     [InlineData(false, false)]
     [InlineData(true, true)]
     [InlineData(false, true)]
@@ -556,6 +573,7 @@ public class ConsoleReportOfferTests
     {
         public AppSettings State { get; } = new();
         public bool Readable { get; set; } = true;
+        public bool Saves { get; set; } = true;
 
         public AppSettings Load() => State;
 
@@ -565,10 +583,11 @@ public class ConsoleReportOfferTests
             return Readable;
         }
 
-        public bool TrySave(AppSettings settings) => true;
+        public bool TrySave(AppSettings settings) => Saves;
 
         public bool Update(Action<AppSettings> mutate)
         {
+            if (!Saves) return false;
             mutate(State);
             return true;
         }

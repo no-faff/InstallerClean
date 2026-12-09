@@ -1506,6 +1506,7 @@ public class CompletionViewModelTests
             });
             Settings.Update(Arg.Any<Action<AppSettings>>()).Returns(call =>
             {
+                if (!Saves) return false;
                 call.Arg<Action<AppSettings>>()(State);
                 return true;
             });
@@ -1521,6 +1522,7 @@ public class CompletionViewModelTests
         }
 
         public AppSettings State { get; }
+        public bool Saves { get; init; } = true;
         public IResultLogService ResultLog { get; } = Substitute.For<IResultLogService>();
         public ISettingsService Settings { get; } = Substitute.For<ISettingsService>();
         public IFirstRunMark Mark { get; } = FirstRunMarks.Claiming();
@@ -1642,6 +1644,23 @@ public class CompletionViewModelTests
         await card.Vm.ReportWork;
 
         Assert.False(card.State.FollowUpSendPending);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_waiting_report_is_not_sent_at_start_where_the_settings_will_not_save(bool followUp)
+    {
+        // A send that could not be recorded would be made again at every start.
+        var card = new FollowUpCard(dueFor: false) { Saves = false };
+        card.State.HasSentResultLog = followUp;
+        card.State.ReportSendPending = !followUp;
+        card.State.FollowUpSendPending = followUp;
+
+        card.Vm.StartSavedReportRetry();
+        await card.Vm.ReportWork;
+
+        Assert.Null(card.Sent);
     }
 
     [Fact]

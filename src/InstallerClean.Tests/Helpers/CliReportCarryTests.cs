@@ -339,6 +339,7 @@ public class CliReportCarryTests
             call[0] = new AppSettings { ReportSendPending = true };
             return true;
         });
+        settings.Update(Arg.Any<Action<AppSettings>>()).Returns(true);
         var log = Substitute.For<IResultLogService>();
         log.LastLogExists().Returns(true);
         log.ReadLastLogAsync(Arg.Any<CancellationToken>()).Returns("{}");
