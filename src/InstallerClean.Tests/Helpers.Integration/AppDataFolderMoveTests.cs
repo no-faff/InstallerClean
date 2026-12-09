@@ -65,7 +65,12 @@ public class AppDataFolderMoveTests : IDisposable
     private void SwapForJunction(string folder, string target)
     {
         Directory.Move(folder, _aside);
+        MakeLink("/J", folder, target);
+    }
 
+    /// <summary>Makes a junction (/J) or a hard link (/H) at <paramref name="link"/> through cmd's mklink.</summary>
+    internal static void MakeLink(string kind, string link, string target)
+    {
         var start = new ProcessStartInfo("cmd.exe")
         {
             RedirectStandardOutput = true,
@@ -73,13 +78,13 @@ public class AppDataFolderMoveTests : IDisposable
             UseShellExecute = false,
             CreateNoWindow = true,
         };
-        start.Arguments = CommandLineArguments.Join(new[] { "/d", "/c", "mklink", "/J", folder, target });
+        start.Arguments = CommandLineArguments.Join(new[] { "/d", "/c", "mklink", kind, link, target });
         using var cmd = Process.Start(start)
             ?? throw new InvalidOperationException("cmd.exe did not start.");
         var output = cmd.StandardOutput.ReadToEnd() + cmd.StandardError.ReadToEnd();
         cmd.WaitForExit();
         if (cmd.ExitCode != 0)
-            throw new InvalidOperationException($"mklink /J exited with {cmd.ExitCode}: {output}");
+            throw new InvalidOperationException($"mklink {kind} exited with {cmd.ExitCode}: {output}");
     }
 
     /// <summary>
@@ -388,6 +393,38 @@ public class AppDataFolderMoveTests : IDisposable
         Assert.IsType<IOException>(settled.Failure);
         Assert.Equal(Header + "kept\n", Read(_current, "crash.log"));
         Assert.Equal(["crash.log"], Names(_earlier));
+    }
+
+    [Fact]
+    public void A_kept_log_that_is_a_hard_link_is_not_written_to()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        Write(_decoy, "other.txt", "other");
+        Write(_earlier, "crash.log", Header + "earlier\n");
+        Directory.CreateDirectory(_current);
+        MakeLink("/H", Path.Combine(_current, "crash.log"), Path.Combine(_decoy, "other.txt"));
+
+        var settled = AppDataFolder.Settle(_root);
+
+        Assert.IsType<IOException>(settled.Failure);
+        Assert.Equal("other", Read(_decoy, "other.txt"));
+        Assert.Equal(Header + "earlier\n", Read(_earlier, Assert.Single(Names(_earlier))));
+    }
+
+    [Fact]
+    public void An_earlier_log_that_is_a_hard_link_is_not_read_into_the_kept_one()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        Write(_decoy, "other.txt", "other");
+        Write(_current, "crash.log", "kept");
+        Directory.CreateDirectory(_earlier);
+        MakeLink("/H", Path.Combine(_earlier, "crash.log"), Path.Combine(_decoy, "other.txt"));
+
+        var settled = AppDataFolder.Settle(_root);
+
+        Assert.IsType<IOException>(settled.Failure);
+        Assert.Equal("kept", Read(_current, "crash.log"));
+        Assert.Equal("other", Read(_decoy, "other.txt"));
     }
 
     /// <summary>A handle on <paramref name="path"/> with delete access, sharing everything.</summary>

@@ -242,6 +242,56 @@ public class CrashLogTests
     private static string FirstLine(string text) => text.Split('\n')[0].TrimEnd('\r');
 
     [Fact]
+    public void A_log_that_is_a_hard_link_is_not_written_to()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var folder = Path.Combine(Path.GetTempPath(), "InstallerClean.Tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        var other = Path.Combine(folder, "other.txt");
+        File.WriteAllText(other, "other");
+        AppDataFolderMoveTests.MakeLink("/H", Path.Combine(folder, "crash.log"), other);
+        var suite = CrashLog.FolderForTests;
+        CrashLog.FolderForTests = folder;
+        try
+        {
+            var entry = CrashLog.TryWrite(new InvalidOperationException("not for the other file"));
+
+            Assert.False(entry.Written);
+            Assert.Equal("other", File.ReadAllText(other));
+        }
+        finally
+        {
+            CrashLog.FolderForTests = suite;
+            TestCrashLog.TryDelete(folder);
+        }
+    }
+
+    [Fact]
+    public void A_log_held_for_a_write_cannot_have_its_name_removed()
+    {
+        // The link count is read through the handle the write goes through, so the name it
+        // was opened by has to stay while that handle is held. A second writer is let in.
+        if (!OperatingSystem.IsWindows()) return;
+        var folder = Path.Combine(Path.GetTempPath(), "InstallerClean.Tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        var log = Path.Combine(folder, "crash.log");
+        File.WriteAllText(log, "kept");
+        try
+        {
+            using var held = StorageHelpers.OpenAtomicAppend(log);
+            using var second = StorageHelpers.OpenAtomicAppend(log);
+
+            Assert.NotNull(held);
+            Assert.NotNull(second);
+            Assert.Throws<IOException>(() => File.Delete(log));
+        }
+        finally
+        {
+            TestCrashLog.TryDelete(folder);
+        }
+    }
+
+    [Fact]
     public void TryWrite_never_throws_even_when_exception_serialisation_is_unusual()
     {
         var nested = new Exception("outer", new Exception("inner", new Exception("innermost")));
