@@ -1700,6 +1700,82 @@ public class CompletionViewModelTests
         Assert.True(card.State.FollowUpSendPending);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_send_the_close_does_not_wait_out_hands_its_claim_back(bool atStart)
+    {
+        // The process ends with the send, so the next start may send at once.
+        using var crashLog = TestCrashLog.OwnFolder();
+        var card = new FollowUpCard(dueFor: !atStart);
+        var neverAnswered = new TaskCompletionSource<ResultLogSendOutcome>();
+        var sending = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        card.ResultLog.SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            sending.TrySetResult(true);
+            return neverAnswered.Task;
+        });
+        if (atStart)
+        {
+            card.State.FollowUpSendPending = true;
+            card.Vm.StartSavedReportRetry();
+        }
+        else
+        {
+            await card.Vm.ReportIsFreeAsync();
+            card.Vm.TakeReport(AnyEntry);
+            card.Vm.ShowAllClear(scannedFileCount: 5, scanDurationMs: 10);
+            await card.Vm.WriteReportAsync(AnyEntry());
+            card.Vm.DismissCommand.Execute(null);
+        }
+        try
+        {
+            await sending.Task.WaitAsync(TimeSpan.FromSeconds(30));
+            Assert.NotNull(card.State.ReportSendClaimedUtc);
+
+            card.Vm.SettleReportOnExit();
+
+            Assert.Null(card.State.ReportSendClaimedUtc);
+            Assert.True(card.State.FollowUpSendPending);
+        }
+        finally
+        {
+            neverAnswered.SetResult(ResultLogSendOutcome.NetworkUnavailable);
+        }
+        await card.Vm.ReportWork.WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
+    [Fact]
+    public async Task A_close_leaves_a_claim_another_copy_made_since()
+    {
+        using var crashLog = TestCrashLog.OwnFolder();
+        var card = new FollowUpCard(dueFor: false);
+        var neverAnswered = new TaskCompletionSource<ResultLogSendOutcome>();
+        var sending = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        card.ResultLog.SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            sending.TrySetResult(true);
+            return neverAnswered.Task;
+        });
+        card.State.FollowUpSendPending = true;
+        card.Vm.StartSavedReportRetry();
+        try
+        {
+            await sending.Task.WaitAsync(TimeSpan.FromSeconds(30));
+            var theirs = card.State.ReportSendClaimedUtc!.Value.AddMinutes(2);
+            card.State.ReportSendClaimedUtc = theirs;
+
+            card.Vm.SettleReportOnExit();
+
+            Assert.Equal(theirs, card.State.ReportSendClaimedUtc);
+        }
+        finally
+        {
+            neverAnswered.SetResult(ResultLogSendOutcome.NetworkUnavailable);
+        }
+        await card.Vm.ReportWork.WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
     [Fact]
     public async Task A_waiting_follow_up_whose_file_is_gone_is_dropped_at_start()
     {
