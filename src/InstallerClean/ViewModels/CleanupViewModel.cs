@@ -520,8 +520,8 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         //
         // Flushing here is safe: the debounced save's own continuation is
         // posted to a dispatcher that is about to stop pumping, so it would not
-        // run anyway, and SettingsService.Update takes its own lock, reloads,
-        // applies and saves atomically, so it cannot race the write just
+        // run anyway, and SettingsService.Update holds settings.json's lock while it
+        // reloads, applies and saves, so it cannot race the write just
         // cancelled. Update touches no view-model state, so a late write
         // landing after this VM is gone is not a hazard either.
         if (saveCts is not null)
@@ -728,7 +728,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         }
 
         // Reload-then-merge happens off the dispatcher because Load()
-        // and TrySave() are disk hops (OneDrive-redirected or network-
+        // and the save are disk hops (OneDrive-redirected or network-
         // roaming profiles bite hardest). The current MoveDestination
         // is captured on the dispatcher BEFORE the worker starts, so a
         // keystroke landing during the disk hop writes into
@@ -738,13 +738,13 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         // instance orphans the one the dispatcher is writing into, losing any
         // keystroke that landed between the worker's snapshot read and the
         // swap. SettingsService.Update reloads, applies the captured destination
-        // and saves atomically under its own lock, so this thread-pool debounce
+        // and saves under settings.json's lock, so this thread-pool debounce
         // cannot lose the language pick made on the dispatcher, or the report's
         // own saves, to a last-writer-wins rename.
         //
         // No token on this Task.Run, deliberately. The debounce is the
         // cancellable part and it is already over; the body has nothing to
-        // interrupt (one Update call, which serialises on its own lock) and
+        // interrupt (one Update call, which waits its turn on that lock) and
         // nothing to gain by being skipped.
         var destinationSnapshot = _settings.MoveDestination;
         await Task.Run(() =>

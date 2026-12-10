@@ -583,8 +583,6 @@ public class ConsoleReportOfferTests
             return Readable;
         }
 
-        public bool TrySave(AppSettings settings) => Saves;
-
         public bool Update(Action<AppSettings> mutate)
         {
             if (!Saves) return false;

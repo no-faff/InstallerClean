@@ -28,23 +28,20 @@ public sealed class SettingsService : ISettingsService
 
     private readonly string _settingsFile;
 
-    // Serialises Update's read-modify-write, and every read with it, so no read
-    // in this process lands while a save is renaming the file into place.
-    // SettingsService is a DI singleton (CoreComposition), so one gate covers
-    // every settings writer in the process: the debounced MoveDestination save
-    // and the report's saves on thread-pool threads, and the language pick and
-    // the update-check opt-out on the dispatcher.
-    private readonly object _ioGate = new();
-
     /// <summary>The settings' file name in the app's folder (<see cref="AppDataFolder"/>).</summary>
     internal const string FileName = "settings.json";
 
-    /// <summary>The name of settings.json's mutex.</summary>
+    /// <summary>
+    /// The name of the mutex a load and a save of settings.json take, so that the window, the
+    /// command line and the threads of each take the file in turn (<see cref="SharedMutex"/>).
+    /// <see cref="Update"/> holds it from its load to its save, and a load holds it so that
+    /// no save is refused for the load's open handle on the file.
+    /// </summary>
     internal const string LockName = @"Global\InstallerClean_Settings";
 
     /// <summary>
-    /// The wait for the mutex. The window's thread loads and saves settings, so this stays
-    /// well short of the five seconds after which Windows marks a window as not
+    /// How long a load or a save waits for the mutex. The window's thread makes some of them,
+    /// so this stays well short of the five seconds after which Windows marks a window as not
     /// responding (<see cref="HandleWait"/>).
     /// </summary>
     internal static readonly TimeSpan LockWait = Durations.FromSeconds(2);
@@ -70,8 +67,50 @@ public sealed class SettingsService : ISettingsService
 
     public bool TryLoad(out AppSettings settings)
     {
-        lock (_ioGate)
-            return TryLoadCore(out settings);
+        // A load that cannot have the mutex still reads: the file is replaced whole, so
+        // what is read is one save or another. It renames nothing.
+        var held = TakeLock(out _);
+        try
+        {
+            return TryLoadCore(out settings, mayRenameAside: held is not null);
+        }
+        finally
+        {
+            Release(held);
+        }
+    }
+
+    /// <summary>
+    /// The mutex, held by this thread, or null where it was not had within the wait or could
+    /// not be opened or waited on, with the exception in <paramref name="failure"/> for the
+    /// last two. The caller hands it to <see cref="Release"/> on the same thread, so nothing
+    /// between the two may await. The wait dispatches nothing meanwhile
+    /// (<see cref="HandleWait"/>). A mutex its last holder ended without releasing is taken.
+    /// </summary>
+    private Mutex? TakeLock(out Exception? failure)
+    {
+        failure = null;
+        Mutex? mutex = null;
+        try
+        {
+            mutex = SharedMutex.Open(_lockName);
+            if (HandleWait.One(mutex.SafeWaitHandle, _lockWait) is not HandleWaitResult.TimedOut)
+                return mutex;
+        }
+        catch (Exception ex)
+        {
+            failure = ex;
+        }
+        mutex?.Dispose();
+        return null;
+    }
+
+    private static void Release(Mutex? held)
+    {
+        if (held is null) return;
+        try { held.ReleaseMutex(); }
+        catch (Exception ex) { CrashLog.TryWrite(ex); }
+        held.Dispose();
     }
 
     /// <summary>
@@ -90,7 +129,14 @@ public sealed class SettingsService : ISettingsService
     /// has already answered. Only a file that parsed as something other than
     /// this schema is corrupt, and only that is renamed aside.
     /// </summary>
-    private bool TryLoadCore(out AppSettings settings)
+    /// <param name="settings">What was read, or the defaults.</param>
+    /// <param name="mayRenameAside">
+    /// True where this thread holds the mutex. A corrupt file is renamed aside only then:
+    /// without it another process may have replaced the file with a good one since it was
+    /// read, and the rename would take that one away. A corrupt file left in place answers
+    /// false, so nothing writes over it.
+    /// </param>
+    private bool TryLoadCore(out AppSettings settings, bool mayRenameAside)
     {
         try
         {
@@ -120,9 +166,9 @@ public sealed class SettingsService : ISettingsService
             // Other types (OutOfMemoryException, StackOverflow) propagate:
             // renaming on those would destroy a recoverable file in response to
             // a system-wide problem.
-            RenameAside();
+            if (mayRenameAside) RenameAside();
             settings = new AppSettings();
-            return true;
+            return mayRenameAside;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -172,8 +218,10 @@ public sealed class SettingsService : ISettingsService
 
     /// <summary>Persists settings via write-temp-then-rename. Returns true on
     /// success. Never throws (disk full / OneDrive lock / read-only profile /
-    /// a linked folder all return false).</summary>
-    public bool TrySave(AppSettings settings)
+    /// a linked folder all return false). It takes no mutex: in the app only
+    /// <see cref="Update"/> calls it, holding one, and a save of settings loaded
+    /// earlier would write over what has been saved since.</summary>
+    internal bool TrySave(AppSettings settings)
     {
         try
         {
@@ -181,8 +229,7 @@ public sealed class SettingsService : ISettingsService
             if (folder is null) return false;
 
             // Written under a random name and renamed onto the settings file in one step,
-            // which replaces a symlink at that name rather than following it. The
-            // single-instance mutex already prevents GUI and CLI /d|/m racing this file.
+            // which replaces a symlink at that name rather than following it.
             using var replacement = ReplacementFile.Create(folder, _settingsFile);
             JsonSerializer.Serialize(replacement.Stream, settings, JsonOptions);
             replacement.Commit();
@@ -194,18 +241,39 @@ public sealed class SettingsService : ISettingsService
         }
     }
 
+    /// <remarks>
+    /// <paramref name="mutate"/> runs with the mutex held, so it only sets fields: a slow one
+    /// keeps every other load and save waiting, and a load or save made from inside it would
+    /// not wait, the mutex being this thread's already.
+    /// </remarks>
     public bool Update(Action<AppSettings> mutate)
     {
-        lock (_ioGate)
+        var held = TakeLock(out var failure);
+        if (held is null)
+        {
+            CrashLog.TryWrite(failure ?? new TimeoutException(
+                "settings.json was not saved: its lock was held past the wait."));
+            return false;
+        }
+        try
         {
             // A read that failed makes this a read-modify-write with no read in
             // it: every field but the one being set would be written back at its
             // default, which is the same loss as deleting the file and is why
             // the load's success is asked for here. Reporting the save as failed
             // is the truth and every caller already handles it.
-            if (!TryLoadCore(out var settings)) return false;
+            if (!TryLoadCore(out var settings, mayRenameAside: true)) return false;
             mutate(settings);
             return TrySave(settings);
+        }
+        catch (Exception ex)
+        {
+            CrashLog.TryWrite(ex);
+            return false;
+        }
+        finally
+        {
+            Release(held);
         }
     }
 }

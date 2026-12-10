@@ -272,9 +272,12 @@ public class SettingsServiceTests : IDisposable
     public void Update_answers_false_where_the_lock_is_held_past_the_wait()
     {
         Assert.True(Service(_tempFile).TrySave(new AppSettings { Language = "it" }));
+        using var log = TestCrashLog.OwnFolder();
 
         using (HoldLockElsewhere())
             Assert.False(Service(_tempFile, TimeSpan.FromMilliseconds(200)).Update(s => s.Language = "fr"));
+
+        Assert.Contains("settings.json was not saved", TestCrashLog.Text());
 
         Assert.Equal("it", Service(_tempFile).Load().Language);
     }
