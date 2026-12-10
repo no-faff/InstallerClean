@@ -491,6 +491,99 @@ public class ConsoleReportOfferTests
         Assert.False(ConsoleReportOffer.IsWaiting(new AppSettings { HasSentResultLog = true }));
     }
 
+    // The claim on a waiting report: the window and the command line each ask for it
+    // before they send, and only one of them is given it.
+
+    private static readonly DateTime Now = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public void A_waiting_report_is_claimed_once()
+    {
+        var settings = new MemorySettings();
+        settings.State.ReportSendPending = true;
+
+        Assert.Equal(ReportClaim.Claimed, ConsoleReportOffer.TryClaimSend(settings, Now));
+        Assert.Equal(ReportClaim.NothingToSend, ConsoleReportOffer.TryClaimSend(settings, Now.AddSeconds(30)));
+        Assert.True(settings.State.ReportSendPending);
+    }
+
+    [Theory]
+    [InlineData(-61)]
+    [InlineData(61)]
+    public void A_claim_more_than_a_minute_from_now_either_way_is_taken_over(int seconds)
+    {
+        var settings = new MemorySettings();
+        settings.State.FollowUpSendPending = true;
+        settings.State.ReportSendClaimedUtc = Now.AddSeconds(seconds);
+
+        Assert.Equal(ReportClaim.Claimed, ConsoleReportOffer.TryClaimSend(settings, Now));
+        Assert.Equal(Now, settings.State.ReportSendClaimedUtc);
+    }
+
+    [Fact]
+    public void A_claim_that_cannot_be_saved_is_not_given()
+    {
+        var settings = new MemorySettings { Saves = false };
+        settings.State.ReportSendPending = true;
+
+        Assert.Equal(ReportClaim.NotSaved, ConsoleReportOffer.TryClaimSend(settings, Now));
+    }
+
+    [Fact]
+    public void A_waiting_report_another_copy_has_claimed_is_not_sent()
+    {
+        var rig = new Rig();
+        rig.Settings.State.ReportSendPending = true;
+        rig.Settings.State.ReportSendClaimedUtc = DateTime.UtcNow;
+
+        Assert.Equal(ReportOfferOutcome.NotOffered, rig.SendWaiting());
+
+        Assert.Empty(rig.Console.Lines);
+        rig.Log.DidNotReceive().SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+        Assert.True(rig.Settings.State.ReportSendPending);
+    }
+
+    [Fact]
+    public void A_yes_claims_the_report_before_it_is_sent_and_frees_it_once_accepted()
+    {
+        var rig = new Rig("y");
+        DateTime? claimWhenSent = null;
+        rig.OnSend = () => claimWhenSent = rig.Settings.State.ReportSendClaimedUtc;
+
+        Assert.Equal(ReportOfferOutcome.Sent, rig.Offer());
+
+        Assert.NotNull(claimWhenSent);
+        Assert.Null(rig.Settings.State.ReportSendClaimedUtc);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_send_that_is_not_accepted_frees_the_claim_and_leaves_the_report_waiting(bool waiting)
+    {
+        var rig = new Rig("y") { SendOutcome = ResultLogSendOutcome.NetworkUnavailable };
+        if (waiting) rig.Settings.State.ReportSendPending = true;
+
+        Assert.Equal(ReportOfferOutcome.NotSent, waiting ? rig.SendWaiting() : rig.Offer());
+
+        Assert.True(rig.Settings.State.ReportSendPending);
+        Assert.Null(rig.Settings.State.ReportSendClaimedUtc);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Ctrl_C_while_sending_frees_the_claim(bool waiting)
+    {
+        var rig = new Rig("y") { SendThrowsCancelled = true };
+        if (waiting) rig.Settings.State.ReportSendPending = true;
+
+        Assert.Equal(ReportOfferOutcome.Cancelled, waiting ? rig.SendWaiting() : rig.Offer());
+
+        Assert.Equal(waiting, rig.Settings.State.ReportSendPending);
+        Assert.Null(rig.Settings.State.ReportSendClaimedUtc);
+    }
+
     /// <summary>The offer over a scripted console, a substitute log and in-memory settings.</summary>
     private sealed class Rig
     {

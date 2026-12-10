@@ -1664,6 +1664,43 @@ public class CompletionViewModelTests
     }
 
     [Fact]
+    public async Task A_waiting_report_another_copy_has_claimed_is_not_sent_at_start()
+    {
+        var card = new FollowUpCard(dueFor: false);
+        card.State.FollowUpSendPending = true;
+        card.State.ReportSendClaimedUtc = DateTime.UtcNow;
+
+        card.Vm.StartSavedReportRetry();
+        await card.Vm.ReportWork;
+
+        Assert.Null(card.Sent);
+        Assert.True(card.State.FollowUpSendPending);
+    }
+
+    [Fact]
+    public async Task A_card_closed_claims_its_report_before_it_is_sent()
+    {
+        var card = new FollowUpCard();
+        await card.Vm.ReportIsFreeAsync();
+        card.Vm.TakeReport(AnyEntry);
+        card.Vm.ShowAllClear(scannedFileCount: 5, scanDurationMs: 10);
+        await card.Vm.WriteReportAsync(AnyEntry());
+        DateTime? claimAtSend = null;
+        card.ResultLog.SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            claimAtSend = card.State.ReportSendClaimedUtc;
+            return ResultLogSendOutcome.NetworkUnavailable;
+        });
+
+        card.Vm.DismissCommand.Execute(null);
+        await card.Vm.ReportWork;
+
+        Assert.NotNull(claimAtSend);
+        Assert.Null(card.State.ReportSendClaimedUtc);
+        Assert.True(card.State.FollowUpSendPending);
+    }
+
+    [Fact]
     public async Task A_waiting_follow_up_whose_file_is_gone_is_dropped_at_start()
     {
         var card = new FollowUpCard(dueFor: false) { Body = null };

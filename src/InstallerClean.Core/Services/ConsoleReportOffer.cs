@@ -26,6 +26,19 @@ internal enum ReportOfferOutcome
     Cancelled,
 }
 
+/// <summary>How <see cref="ConsoleReportOffer.TryClaimSend"/> ended.</summary>
+internal enum ReportClaim
+{
+    /// <summary>The waiting report is this caller's to send.</summary>
+    Claimed,
+
+    /// <summary>No report is waiting, or another copy has the claim on it.</summary>
+    NothingToSend,
+
+    /// <summary>The settings would not save, so nothing is to be sent.</summary>
+    NotSaved,
+}
+
 /// <summary>
 /// The command line's offer to send the anonymous report of a run: the report is saved
 /// as <c>last-run.json</c>, the person is asked, and the report goes only on a yes. Also
@@ -134,6 +147,9 @@ internal sealed class ConsoleReportOffer(
     /// </summary>
     internal static bool IsWaiting(AppSettings current) =>
         (current.ReportSendPending && !current.HasSentResultLog) || current.FollowUpSendPending;
+
+    /// <summary>Claims the waiting report for one send.</summary>
+    internal static ReportClaim TryClaimSend(ISettingsService settings, DateTime utcNow) => ReportClaim.Claimed;
 
     /// <summary>
     /// Whether the settings holding a report as waiting save as they stand. A report left

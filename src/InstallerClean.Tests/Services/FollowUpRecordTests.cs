@@ -81,6 +81,16 @@ public class FollowUpRecordTests
     }
 
     [Fact]
+    public void An_accepted_report_leaves_no_claim_on_it()
+    {
+        var settings = new AppSettings { ReportSendPending = true, ReportSendClaimedUtc = DateTime.UtcNow };
+
+        FollowUpRecord.Accepted(settings, Report(0, "none"));
+
+        Assert.Null(settings.ReportSendClaimedUtc);
+    }
+
+    [Fact]
     public void An_accepted_report_of_either_kind_leaves_no_follow_up_waiting_to_be_sent()
     {
         var settings = new AppSettings { FollowUpSendPending = true };

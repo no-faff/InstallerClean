@@ -77,6 +77,9 @@ public sealed class AppSettings
     /// </summary>
     public bool FollowUpSendPending { get; set; }
 
+    /// <summary>The claim on the report that is waiting to be sent, as the time it was made (UTC).</summary>
+    public DateTime? ReportSendClaimedUtc { get; set; }
+
     /// <summary>
     /// Whether the app asks GitHub for a newer version once per session,
     /// started at launch. Defaults to true (absent from
