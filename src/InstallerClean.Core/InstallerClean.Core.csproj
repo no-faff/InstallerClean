@@ -48,7 +48,7 @@
     <PackageReference Include="System.Memory" Version="4.6.3" />
     <!-- The JSON reader and writer for the report, the settings and
          update.json. -->
-    <PackageReference Include="System.Text.Json" Version="11.0.0" />
+    <PackageReference Include="System.Text.Json" Version="11.0.1" />
     <!-- TimeProvider, which .NET Framework 4.8 does not carry. -->
     <PackageReference Include="Microsoft.Bcl.TimeProvider" Version="11.0.0" />
     <!-- System.HashCode, for HashCode.Combine. -->
