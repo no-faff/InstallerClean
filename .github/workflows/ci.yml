@@ -1302,6 +1302,17 @@ jobs:
           $answer = if ($after.Count) { $after -join ', ' } elseif ($lookupError) { "no address ($($lookupError.SocketErrorCode))" } else { 'no address' }
           "  first-run mark set; $receiver resolved to $($before -join ', ') before the hosts entry and to $answer after it"
 
+      # get-procmon.ps1 holds the Process Monitor the job runs to one version. This warns
+      # where Sysinternals serves a later one than the unsigned release.
+      - name: Look for a new Process Monitor
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 1
+        shell: pwsh
+        run: |
+          . (Join-Path $env:GITHUB_WORKSPACE 'scripts/get-procmon.ps1')
+          Show-NewProcmon
+
       # The steps after this one that record or judge a build dot-source native.ps1,
       # which defines the builds and then dot-sources scripts/native-libraries.ps1.
       - name: Get Process Monitor and name the builds the later steps run
