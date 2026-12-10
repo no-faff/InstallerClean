@@ -206,7 +206,7 @@ public class CreatedFoldersTests
             (Folder("a"), FolderCreation.Made), (Folder("a", "b"), FolderCreation.Failed));
         var made = new MadeFolders();
 
-        CreatedFolders.Create(_fs, guard, Folder("a", "b", "c"), made);
+        Assert.Throws<IOException>(() => CreatedFolders.Create(_fs, guard, Folder("a", "b", "c"), made));
 
         Assert.Equal([Folder("a")], made.Folders);
         Creating(guard.DidNotReceive(), Folder("a", "b", "c"));
@@ -218,7 +218,7 @@ public class CreatedFoldersTests
         var guard = GuardAnswering((Folder("a"), FolderCreation.Failed));
         var made = new MadeFolders();
 
-        CreatedFolders.Create(_fs, guard, Folder("a", "b"), made);
+        Assert.Throws<IOException>(() => CreatedFolders.Create(_fs, guard, Folder("a", "b"), made));
 
         Assert.Empty(made.Folders);
     }
