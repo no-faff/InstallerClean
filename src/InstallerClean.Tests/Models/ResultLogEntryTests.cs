@@ -243,7 +243,8 @@ public class ResultLogEntryTests
         SupersededHeldOnlyByPatchListingCount: 0,
         SupersededHeldOnlyByPatchListingBytes: 0,
         SupersededHeldForRecoveredListingCount: 0,
-        SupersededHeldForRecoveredListingBytes: 0);
+        SupersededHeldForRecoveredListingBytes: 0,
+        SupersededBytes: 0);
 
     private static MachineInfo SampleMachine() => new(
         ShortNameCreation: ShortNameCreationLabels.NoVolumes,
@@ -711,6 +712,7 @@ public class ResultLogEntryTests
                 "supersededHeldOnlyByPatchListingBytes",
                 "supersededHeldForRecoveredListingCount",
                 "supersededHeldForRecoveredListingBytes",
+                "supersededBytes",
             ],
             root.GetProperty("scan").EnumerateObject().Select(p => p.Name));
 
@@ -1677,6 +1679,29 @@ public class ResultLogEntryTests
         Assert.Equal(3, info.SupersededCount);
         Assert.Equal(1, info.ObsoletedCount);
         Assert.Equal(500, info.DurationMs);
+    }
+
+    [Fact]
+    public void ScanInfo_From_sizes_the_superseded_files_offered_apart_from_the_orphans()
+    {
+        var offered = new List<OrphanedFile>
+        {
+            new(@"C:\a.msi", 100, false, IsRemovablePatch: false, IsObsoleted: false, "Orphaned"),
+            new(@"C:\b.msp", 200, true,  IsRemovablePatch: false, IsObsoleted: false, "Orphaned"),
+            new(@"C:\c.msp", 4_000, true, IsRemovablePatch: true, IsObsoleted: false, "Superseded"),
+            new(@"C:\d.msp", 50_000, true, IsRemovablePatch: true, IsObsoleted: false, "Superseded"),
+            new(@"C:\e.msp", 600_000, true, IsRemovablePatch: true, IsObsoleted: true, "Obsoleted"),
+        };
+
+        var info = ScanInfo.From(new ScanResult(offered, Array.Empty<RegisteredPackage>(), 0), 500);
+
+        Assert.Equal(54_000, info.SupersededBytes);
+        Assert.Equal(654_300, info.RemovableBytes);
+
+        var orphansOnly = ScanInfo.From(
+            new ScanResult(offered.GetRange(0, 2), Array.Empty<RegisteredPackage>(), 0), 500);
+
+        Assert.Equal(0, orphansOnly.SupersededBytes);
     }
 
     [Fact]

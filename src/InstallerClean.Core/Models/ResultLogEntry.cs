@@ -226,7 +226,8 @@ public sealed record ResultLogEntry(
     /// <see cref="ScanInfo.UndeclaredPackageCodeRecordLessCount"/>); and the superseded files held only
     /// by a patch listing, scan-wide and then for an installation found by name, each with their bytes
     /// (<see cref="ScanInfo.SupersededHeldOnlyByPatchListingCount"/> to
-    /// <see cref="ScanInfo.SupersededHeldForRecoveredListingBytes"/>). Under <c>app</c>, last: the
+    /// <see cref="ScanInfo.SupersededHeldForRecoveredListingBytes"/>); then the size of the
+    /// superseded files offered (<see cref="ScanInfo.SupersededBytes"/>). Under <c>app</c>, last: the
     /// Windows build number and its update revision (<see cref="AppInfo.WindowsBuild"/> and
     /// <see cref="AppInfo.WindowsUpdateRevision"/>). Under <c>operation</c>, last: the sixth
     /// cause of a file held back, the full checks and waits of the whole batch, the batch's
@@ -2000,6 +2001,10 @@ public sealed record MachineInfo(
 /// later check may still hold some of them for a reason of its own.
 /// </param>
 /// <param name="SupersededHeldForRecoveredListingBytes">BYTES: the sizes of those files, summed.</param>
+/// <param name="SupersededBytes">
+/// BYTES: the sizes of the files <paramref name="SupersededCount"/> counts, summed. Part of
+/// <paramref name="RemovableBytes"/>, never added to it.
+/// </param>
 /// <param name="SourcesDifferAtSourceListKeyCount">
 /// FILES, of those kept as <see cref="DeclaredInstalledSourcesRegistryDiffersCount"/>: those kept
 /// because the <c>SourceList</c> key is absent where Windows Installer answers the package name.
@@ -2213,7 +2218,8 @@ public sealed record ScanInfo(
     int SupersededHeldOnlyByPatchListingCount,
     long SupersededHeldOnlyByPatchListingBytes,
     int SupersededHeldForRecoveredListingCount,
-    long SupersededHeldForRecoveredListingBytes)
+    long SupersededHeldForRecoveredListingBytes,
+    long SupersededBytes)
 {
     public static ScanInfo From(ScanResult scan, long durationMs)
     {
@@ -2433,7 +2439,10 @@ public sealed record ScanInfo(
             scan.SupersededHeldOnlyByPatchListingCount,
             scan.SupersededHeldOnlyByPatchListingBytes,
             scan.SupersededHeldForRecoveredListingCount,
-            scan.SupersededHeldForRecoveredListingBytes);
+            scan.SupersededHeldForRecoveredListingBytes,
+            // The size of the rows supersededCount counts. removableBytes less this is the
+            // size of the orphans and of any obsoleted rows.
+            scan.RemovableFiles.Where(f => f.IsRemovablePatch && !f.IsObsoleted).Sum(f => f.SizeBytes));
     }
 }
 
