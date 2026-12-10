@@ -33,11 +33,11 @@
 # A step of its own set-up that fails stops it with the reason, after the teardown. A
 # comparison with one side unread prints UNREAD and is counted apart from SAME and DIFFERENT.
 #
-# Run as an administrator in 64-bit PowerShell 7:
+# Run as an administrator in 64-bit PowerShell 7.4 or later:
 #   pwsh scripts/scan-comparison/probe-patch-records.ps1 -OutDir <folder>
 # -Packages names a folder of packages a run elsewhere built, to install the same files;
 # without it the script builds them and needs wix.exe on PATH. -Procmon names Procmon64.exe;
-# without it the script downloads Process Monitor from Sysinternals and runs it only where
+# without it the script downloads the one get-procmon.ps1 names. Either is run only where
 # its signature is valid and Microsoft's. The result is patch-records.txt in -OutDir.
 param(
     [Parameter(Mandatory)][string]$OutDir,
@@ -663,10 +663,8 @@ function Resolve-Procmon {
         $exe = $Procmon
     }
     else {
-        $zip = Join-Path $capture 'ProcessMonitor.zip'
-        Invoke-WebRequest -Uri 'https://download.sysinternals.com/files/ProcessMonitor.zip' -OutFile $zip
-        Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $capture 'procmon') -Force
-        $exe = Join-Path $capture 'procmon\Procmon64.exe'
+        . (Join-Path $PSScriptRoot '..\get-procmon.ps1')
+        $exe = Get-Procmon (Join-Path $capture 'procmon')
     }
     $signature = Get-AuthenticodeSignature -LiteralPath $exe
     $signer = if ($signature.SignerCertificate) { $signature.SignerCertificate.Subject } else { 'nobody' }

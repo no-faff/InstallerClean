@@ -15,6 +15,7 @@
 # directory.
 
 $repository = Split-Path $PSScriptRoot
+. (Join-Path $PSScriptRoot 'get-procmon.ps1')
 
 $procmon = $env:PROCMON
 $failures = [System.Collections.Generic.List[string]]::new()
@@ -490,19 +491,6 @@ function Exit-IfFailed {
   Write-Host "$($failures.Count) checks failed:"
   $failures | ForEach-Object { Write-Host "  $_" }
   exit 1
-}
-
-# Downloads Process Monitor into $folder and answers its path. It stops where the file
-# is not validly signed by Microsoft.
-function Get-Procmon([string]$folder) {
-  New-Item -ItemType Directory -Force -Path $folder | Out-Null
-  $path = Join-Path $folder 'Procmon64.exe'
-  Invoke-WebRequest https://live.sysinternals.com/Procmon64.exe -OutFile $path -ConnectionTimeoutSeconds 60 -OperationTimeoutSeconds 60
-  $sig = Get-AuthenticodeSignature $path
-  if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
-    throw "Procmon64.exe is not validly signed by Microsoft: $($sig.Status), $($sig.SignerCertificate.Subject)"
-  }
-  $path
 }
 
 # The label of the replace a run of $label starts once its command has ended
