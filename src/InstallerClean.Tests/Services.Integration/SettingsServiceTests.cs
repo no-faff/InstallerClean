@@ -1,3 +1,4 @@
+using System.Security.Principal;
 using InstallerClean.Helpers;
 using InstallerClean.Models;
 using InstallerClean.Services;
@@ -278,6 +279,39 @@ public class SettingsServiceTests : IDisposable
             Assert.False(Service(_tempFile, TimeSpan.FromMilliseconds(200)).Update(s => s.Language = "fr"));
 
         Assert.Contains("settings.json was not saved", TestCrashLog.Text());
+
+        Assert.Equal("it", Service(_tempFile).Load().Language);
+    }
+
+    [Fact]
+    public void The_lock_is_named_for_the_account_the_process_runs_as()
+    {
+        // Each account has its own settings.json, so each takes a mutex of its own.
+        using var identity = WindowsIdentity.GetCurrent();
+
+        Assert.Equal(
+            @"Global\InstallerClean_Settings_" + identity.User!.Value, SettingsService.AccountLockName());
+    }
+
+    [Fact]
+    public void A_service_given_no_name_takes_the_account_s_lock()
+    {
+        // Constructing it takes nothing: the mutex is opened by a load or a save.
+        Assert.Equal(SettingsService.AccountLockName(), new SettingsService(_tempFile).MutexName);
+        using var identity = WindowsIdentity.GetCurrent();
+        Assert.EndsWith("_" + identity.User!.Value, new SettingsService(_tempFile).MutexName);
+    }
+
+    [Fact]
+    public void A_save_does_not_wait_for_a_lock_of_another_name()
+    {
+        using (HoldLockElsewhere())
+        {
+            var other = new SettingsService(
+                _tempFile, _lockName + "_other", TimeSpan.FromMilliseconds(200));
+
+            Assert.True(other.Update(s => s.Language = "it"));
+        }
 
         Assert.Equal("it", Service(_tempFile).Load().Language);
     }

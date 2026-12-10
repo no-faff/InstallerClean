@@ -39,6 +39,9 @@ public sealed class SettingsService : ISettingsService
     /// </summary>
     internal const string LockName = @"Global\InstallerClean_Settings";
 
+    /// <summary>The name settings.json's mutex is taken by.</summary>
+    internal static string AccountLockName() => LockName;
+
     /// <summary>
     /// How long a load or a save waits for the mutex. The window's thread makes some of them,
     /// so this stays well short of the five seconds after which Windows marks a window as not
@@ -49,8 +52,13 @@ public sealed class SettingsService : ISettingsService
     private readonly string _lockName;
     private readonly TimeSpan _lockWait;
 
-    public SettingsService()
-        : this(PathText.Combine(AppDataFolder.Location, FileName), LockName, LockWait) { }
+    public SettingsService() : this(PathText.Combine(AppDataFolder.Location, FileName)) { }
+
+    /// <summary>The app's own mutex and wait, over <paramref name="settingsFile"/>.</summary>
+    internal SettingsService(string settingsFile) : this(settingsFile, LockName, LockWait) { }
+
+    /// <summary>The name of the mutex this service takes.</summary>
+    internal string MutexName => _lockName;
 
     internal SettingsService(string settingsFile, string lockName, TimeSpan lockWait)
     {
