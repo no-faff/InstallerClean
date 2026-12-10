@@ -1303,7 +1303,8 @@ jobs:
           "  first-run mark set; $receiver resolved to $($before -join ', ') before the hosts entry and to $answer after it"
 
       # get-procmon.ps1 holds the Process Monitor the job runs to one version. This warns
-      # where Sysinternals serves a later one than the unsigned release.
+      # where the one Sysinternals serves is of another size than the unsigned release or
+      # dated later.
       - name: Look for a new Process Monitor
         if: ${{ !cancelled() }}
         continue-on-error: true
