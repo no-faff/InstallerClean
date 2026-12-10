@@ -5,7 +5,12 @@
 # since Sysinternals serves only its newest. Version 4.2, the one after 4.13, ships its
 # capture driver unsigned, which 64-bit Windows refuses to load: it records nothing and
 # exits 0. A move to a later version sets $url to a copy that does not change and $sha256
-# to its hash.
+# to its hash, and removes Show-NewProcmon and the step in ci.yml that calls it.
+#
+# Version 4.2's Procmon64.exe has SHA-256
+# C4ADC09941FF7DC3ECAA3ADEB9AC989A0C88402517B091249F61C0A9E5C0A0A9, and Sysinternals dates
+# it 9 December 2026, before midnight GMT. Show-NewProcmon warns once the live file is
+# dated later, so that it can be tried here.
 
 # Downloads Process Monitor into $folder and answers its path, trying five times. It
 # stops where what it downloads is not the file named by $sha256, or is not validly signed
@@ -40,4 +45,25 @@ function Get-Procmon([string]$folder) {
   }
   Move-Item -LiteralPath $unchecked -Destination $path -Force
   $path
+}
+
+# Asks Sysinternals for the date of the Procmon64.exe it serves, with a HEAD request that
+# is given five seconds. It prints a GitHub warning where the file is dated later than
+# version 4.2's, and a plain line where it is not or where the date cannot be read. It
+# never throws.
+function Show-NewProcmon {
+  try {
+    $r = Invoke-WebRequest https://live.sysinternals.com/Procmon64.exe -Method Head -ConnectionTimeoutSeconds 5 -OperationTimeoutSeconds 5 -ErrorAction Stop
+    $header = if ($r.Headers.ContainsKey('Last-Modified')) { $r.Headers['Last-Modified'] | Select-Object -First 1 }
+    if (-not $header) { throw 'The answer carries no Last-Modified.' }
+    $dated = [DateTimeOffset]::Parse($header, [Globalization.CultureInfo]::InvariantCulture)
+    $when = $dated.UtcDateTime.ToString('yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture)
+    if ($dated -gt [DateTimeOffset]::new(2026, 12, 10, 0, 0, 0, [TimeSpan]::Zero)) {
+      Write-Host "::warning::Sysinternals serves a Procmon64.exe dated $when GMT, later than version 4.2's. get-procmon.ps1 can try it."
+    }
+    else { Write-Host "Sysinternals serves a Procmon64.exe dated $when GMT, not later than version 4.2's." }
+  }
+  catch {
+    Write-Host "Whether Sysinternals serves a new Process Monitor is not known: $($_.Exception.Message)"
+  }
 }
