@@ -1804,6 +1804,45 @@ public class CompletionViewModelTests
     }
 
     [Fact]
+    public async Task An_accepted_send_at_start_leaves_another_copys_claim_and_wait()
+    {
+        var card = new FollowUpCard(dueFor: false);
+        card.State.FollowUpSendPending = true;
+        var theirs = DateTime.UtcNow.AddMinutes(2);
+        card.ResultLog.SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            card.State.ReportSendClaimedUtc = theirs;
+            return ResultLogSendOutcome.Sent;
+        });
+
+        card.Vm.StartSavedReportRetry();
+        await card.Vm.ReportWork;
+
+        Assert.True(card.State.FollowUpSendPending);
+        Assert.Equal(theirs, card.State.ReportSendClaimedUtc);
+    }
+
+    [Fact]
+    public async Task A_missing_file_leaves_a_claim_another_copy_made_since_and_its_wait()
+    {
+        var card = new FollowUpCard(dueFor: false);
+        card.State.FollowUpSendPending = true;
+        var theirs = DateTime.UtcNow.AddMinutes(2);
+        card.ResultLog.ReadLastLogAsync(Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            card.State.ReportSendClaimedUtc = theirs;
+            return (string?)null;
+        });
+        card.Body = null;
+
+        card.Vm.StartSavedReportRetry();
+        await card.Vm.ReportWork;
+
+        Assert.True(card.State.FollowUpSendPending);
+        Assert.Equal(theirs, card.State.ReportSendClaimedUtc);
+    }
+
+    [Fact]
     public async Task A_follow_up_is_not_taken_while_the_card_with_a_box_is_still_up()
     {
         var card = new FollowUpCard();

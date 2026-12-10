@@ -58,21 +58,30 @@ internal static class FollowUpRecord
     }
 
     /// <summary>
-    /// Records, in <paramref name="settings"/>, that the server accepted <paramref name="body"/>. A
-    /// follow-up report ends its own wait and makes no record. A first report sets
+    /// Records, in <paramref name="settings"/>, that the server accepted <paramref name="body"/>,
+    /// sent under the claim made at <paramref name="claim"/>. A follow-up report ends its own
+    /// wait and makes no record. A first report sets
     /// <see cref="AppSettings.HasSentResultLog"/>, ends its wait, and where a signal held its scan
-    /// keeps the follow-up record.
+    /// keeps the follow-up record, once: a first report accepted again keeps none, so its
+    /// follow-up is offered once. Where another copy has claimed the report since
+    /// (<see cref="ConsoleReportOffer.NoOtherClaim"/>), that copy's claim and the waits are left
+    /// as they are.
     /// </summary>
-    internal static void Accepted(AppSettings settings, string body)
+    internal static void Accepted(AppSettings settings, string body, DateTime claim)
     {
-        // Whatever the server accepted is what last-run.json held, so no follow-up is left
-        // waiting to be sent after it.
-        settings.FollowUpSendPending = false;
-        settings.ReportSendClaimedUtc = null;
+        var ownsWait = ConsoleReportOffer.NoOtherClaim(settings, claim);
+        // Whatever the server accepted is what last-run.json held, so with no other copy's
+        // claim on it no follow-up is left waiting to be sent after it.
+        if (ownsWait)
+        {
+            settings.FollowUpSendPending = false;
+            settings.ReportSendClaimedUtc = null;
+        }
         if (IsFollowUp(body)) return;
+        var acceptedBefore = settings.HasSentResultLog;
         settings.HasSentResultLog = true;
-        settings.ReportSendPending = false;
-        if (From(body) is { } record)
+        if (ownsWait) settings.ReportSendPending = false;
+        if (!acceptedBefore && From(body) is { } record)
         {
             settings.FollowUpEarlierHeldCount = record.HeldCount;
             settings.FollowUpEarlierReason = record.Reason;

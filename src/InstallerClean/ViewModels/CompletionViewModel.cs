@@ -1094,7 +1094,8 @@ public partial class CompletionViewModel : ObservableObject
             {
                 if (written is null || !await written.ConfigureAwait(false)) return;
                 // Claimed in the save that records the report as waiting, so no other copy
-                // takes it between the two.
+                // takes it between the two. The save replaces any claim already there, and a
+                // copy still sending under that one leaves this wait alone.
                 var claim = DateTime.UtcNow;
                 lock (_reportWorkGate) _sendClaim = claim;
                 if (!_settingsService.Update(s =>
@@ -1140,14 +1141,8 @@ public partial class CompletionViewModel : ObservableObject
         if (body is null)
         {
             // A report whose file is gone has nothing to send and nothing to wait for.
-            if (_settingsService.TryLoad(out var waiting) && ConsoleReportOffer.IsWaiting(waiting)
-                && !_resultLogService.LastLogExists())
-                _settingsService.Update(s =>
-                {
-                    s.ReportSendPending = false;
-                    s.FollowUpSendPending = false;
-                    s.ReportSendClaimedUtc = null;
-                });
+            if (!_resultLogService.LastLogExists())
+                ConsoleReportOffer.DropWait(_settingsService, claim);
             else
                 ConsoleReportOffer.ReleaseClaim(_settingsService, claim);
             return;
@@ -1160,7 +1155,7 @@ public partial class CompletionViewModel : ObservableObject
             return;
         }
 
-        if (!_settingsService.Update(s => FollowUpRecord.Accepted(s, body)))
+        if (!_settingsService.Update(s => FollowUpRecord.Accepted(s, body, claim)))
             CrashLog.TryWrite(new InvalidOperationException(
                 "The report was sent and settings.json could not record it."));
     }

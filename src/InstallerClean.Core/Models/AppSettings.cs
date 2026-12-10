@@ -44,7 +44,9 @@ public sealed class AppSettings
     /// accepted: set as the first finished card closes with its box ticked, which
     /// closing the window with the card up does too, and as the command line's
     /// question is answered yes. It is set false once the report is accepted, and
-    /// where the command line's send is cancelled. A start that finds it true with
+    /// where the command line's send is cancelled; a send that ends either way
+    /// leaves it as it is where another copy has claimed the report since
+    /// (<see cref="ReportSendClaimedUtc"/>). A start that finds it true with
     /// <see cref="HasSentResultLog"/> false sends <c>last-run.json</c>, and every
     /// later start tries again until one is accepted, each only where it can claim the
     /// report (<see cref="ReportSendClaimedUtc"/>), which takes a settings save, so that
@@ -82,9 +84,10 @@ public sealed class AppSettings
     /// When a copy of the app claimed the saved report to send it (UTC), or null where none
     /// has it. The window and the command line each claim a report before they send it, so a
     /// report waiting under <see cref="ReportSendPending"/> or <see cref="FollowUpSendPending"/>
-    /// is sent by one of them (<see cref="Services.ConsoleReportOffer.TryClaimSend"/>). It is
-    /// cleared as the send ends, and one more than a minute from the present time is taken
-    /// over, so a copy that ended with the claim leaves the report to a later start.
+    /// is sent by one of them (<see cref="Services.ConsoleReportOffer.TryClaimSend"/>). The copy
+    /// that made it clears it as its send ends, a claim another copy has made since staying,
+    /// and one more than a minute from the present time is taken over, so a copy that ended
+    /// with the claim leaves the report to a later start.
     /// </summary>
     public DateTime? ReportSendClaimedUtc { get; set; }
 

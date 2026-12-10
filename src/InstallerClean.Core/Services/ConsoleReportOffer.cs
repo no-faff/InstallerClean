@@ -115,22 +115,15 @@ internal sealed class ConsoleReportOffer(
         {
             if (!settings.TryLoad(out var current) || !IsWaiting(current))
                 return ReportOfferOutcome.NotOffered;
-            // A report whose file is no longer there has nothing to send or to be kept.
-            if (!resultLog.LastLogExists())
-            {
-                if (!settings.Update(s =>
-                    {
-                        s.ReportSendPending = false;
-                        s.FollowUpSendPending = false;
-                        s.ReportSendClaimedUtc = null;
-                    }))
-                    CrashLog.TryWrite(new InvalidOperationException(
-                        "settings.json could not record that no report is waiting to be sent."));
-                return ReportOfferOutcome.NotOffered;
-            }
             var claim = DateTime.UtcNow;
             if (TryClaimSend(settings, claim) != ReportClaim.Claimed)
                 return ReportOfferOutcome.NotOffered;
+            // A report whose file is no longer there has nothing to send or to be kept.
+            if (!resultLog.LastLogExists())
+            {
+                DropWait(settings, claim);
+                return ReportOfferOutcome.NotOffered;
+            }
             console.WriteLine(Strings.Cli_ReportWaiting);
             return Send(waiting: true, followUp: false, claim, token);
         }
@@ -162,7 +155,8 @@ internal sealed class ConsoleReportOffer(
     /// from <paramref name="utcNow"/>, before or after it, is taken over: a send is over long
     /// before then, and a clock set back cannot hold a claim. A caller given the claim sends
     /// the report and then either records it accepted (<see cref="FollowUpRecord.Accepted"/>)
-    /// or hands the claim back (<see cref="ReleaseClaim"/>). Writes crash.log a line where the
+    /// or hands the claim back (<see cref="ReleaseClaim"/>), and one that finds the report's
+    /// file gone drops the wait (<see cref="DropWait"/>). Writes crash.log a line where the
     /// settings will not save, as a send that could not be recorded would be made again at
     /// every start.
     /// </summary>
@@ -196,6 +190,32 @@ internal sealed class ConsoleReportOffer(
             }))
             CrashLog.TryWrite(new InvalidOperationException(
                 "settings.json could not record that the report is no longer being sent."));
+    }
+
+    /// <summary>
+    /// Whether the settings carry no claim but the one made at <paramref name="claim"/>. A
+    /// send changes what is waiting only where this answers true: a claim another copy has
+    /// made since stands over that copy's send, and the wait is left to it.
+    /// </summary>
+    internal static bool NoOtherClaim(AppSettings current, DateTime claim) =>
+        current.ReportSendClaimedUtc is not { } other || other == claim;
+
+    /// <summary>
+    /// Records that no report is waiting, for the holder of the claim made at
+    /// <paramref name="claim"/> that has found <c>last-run.json</c> gone. Where another copy
+    /// has claimed the report since (<see cref="NoOtherClaim"/>) nothing is changed.
+    /// </summary>
+    internal static void DropWait(ISettingsService settings, DateTime claim)
+    {
+        if (!settings.Update(s =>
+            {
+                if (!NoOtherClaim(s, claim)) return;
+                s.ReportSendPending = false;
+                s.FollowUpSendPending = false;
+                s.ReportSendClaimedUtc = null;
+            }))
+            CrashLog.TryWrite(new InvalidOperationException(
+                "settings.json could not record that no report is waiting to be sent."));
     }
 
     /// <summary>
@@ -242,7 +262,10 @@ internal sealed class ConsoleReportOffer(
     /// <see cref="AppSettings.ReportSendPending"/>. <paramref name="claim"/> is the time this
     /// send's claim carries (<see cref="AppSettings.ReportSendClaimedUtc"/>): a report an
     /// earlier run left is claimed already, and one just answered yes is claimed in the save
-    /// that records it as waiting, so no other copy takes it between the two.
+    /// that records it as waiting, so no other copy takes it between the two. That save
+    /// replaces any claim already there, <c>last-run.json</c> by then holding this report,
+    /// and a copy still sending under the replaced claim leaves the wait as it finds it
+    /// (<see cref="NoOtherClaim"/>).
     /// </summary>
     private ReportOfferOutcome Send(bool waiting, bool followUp, DateTime claim, CancellationToken token)
     {
@@ -279,8 +302,9 @@ internal sealed class ConsoleReportOffer(
                 ReleaseClaim(settings, claim);
             else if (!settings.Update(s =>
                 {
+                    if (!NoOtherClaim(s, claim)) return;
                     SetWaiting(s, false);
-                    if (s.ReportSendClaimedUtc == claim) s.ReportSendClaimedUtc = null;
+                    s.ReportSendClaimedUtc = null;
                 }))
                 CrashLog.TryWrite(new InvalidOperationException(
                     "settings.json could not record that the report is not waiting to be sent."));
@@ -295,7 +319,7 @@ internal sealed class ConsoleReportOffer(
             return ReportOfferOutcome.NotSent;
         }
 
-        if (!settings.Update(s => FollowUpRecord.Accepted(s, body!)))
+        if (!settings.Update(s => FollowUpRecord.Accepted(s, body!, claim)))
             CrashLog.TryWrite(new InvalidOperationException(
                 "The report was sent and settings.json could not record it."));
         console.WriteLine(Strings.Cli_ReportSent);

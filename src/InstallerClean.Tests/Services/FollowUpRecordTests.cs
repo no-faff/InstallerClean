@@ -11,6 +11,7 @@ namespace InstallerClean.Tests.Services;
 public class FollowUpRecordTests
 {
     private const string Id = "0b6e4d2a-91c3-4f58-a7e0-3d5c8b1f9a46";
+    private static readonly DateTime Claim = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
 
     private static string Report(int held, string reason, string id = Id, string extra = "") =>
         "{" + extra + "\"scan\":{\"withheldScanSignalCount\":" + held + ",\"scanSignalReason\":\"" + reason + "\"},"
@@ -60,7 +61,7 @@ public class FollowUpRecordTests
     {
         var settings = new AppSettings { ReportSendPending = true };
 
-        FollowUpRecord.Accepted(settings, Report(4, "installerInProgress"));
+        FollowUpRecord.Accepted(settings, Report(4, "installerInProgress"), Claim);
 
         Assert.True(settings.HasSentResultLog);
         Assert.False(settings.ReportSendPending);
@@ -74,7 +75,7 @@ public class FollowUpRecordTests
     {
         var settings = new AppSettings { ReportSendPending = true };
 
-        FollowUpRecord.Accepted(settings, Report(0, "none"));
+        FollowUpRecord.Accepted(settings, Report(0, "none"), Claim);
 
         Assert.True(settings.HasSentResultLog);
         Assert.Equal(0, settings.FollowUpEarlierHeldCount);
@@ -83,9 +84,9 @@ public class FollowUpRecordTests
     [Fact]
     public void An_accepted_report_leaves_no_claim_on_it()
     {
-        var settings = new AppSettings { ReportSendPending = true, ReportSendClaimedUtc = DateTime.UtcNow };
+        var settings = new AppSettings { ReportSendPending = true, ReportSendClaimedUtc = Claim };
 
-        FollowUpRecord.Accepted(settings, Report(0, "none"));
+        FollowUpRecord.Accepted(settings, Report(0, "none"), Claim);
 
         Assert.Null(settings.ReportSendClaimedUtc);
     }
@@ -95,7 +96,7 @@ public class FollowUpRecordTests
     {
         var settings = new AppSettings { FollowUpSendPending = true };
 
-        FollowUpRecord.Accepted(settings, Report(0, "none"));
+        FollowUpRecord.Accepted(settings, Report(0, "none"), Claim);
 
         Assert.False(settings.FollowUpSendPending);
     }
@@ -134,7 +135,7 @@ public class FollowUpRecordTests
     {
         var settings = new AppSettings { HasSentResultLog = true, FollowUpSendPending = true };
 
-        FollowUpRecord.Accepted(settings, Report(4, "installerInProgress", extra: "\"followUp\":{},"));
+        FollowUpRecord.Accepted(settings, Report(4, "installerInProgress", extra: "\"followUp\":{},"), Claim);
 
         Assert.False(settings.FollowUpSendPending);
         Assert.True(settings.HasSentResultLog);

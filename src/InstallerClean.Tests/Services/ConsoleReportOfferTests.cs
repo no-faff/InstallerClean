@@ -584,6 +584,78 @@ public class ConsoleReportOfferTests
         Assert.Null(rig.Settings.State.ReportSendClaimedUtc);
     }
 
+    // Another copy's claim on the report, made while this one was sending: its report is
+    // the one waiting, so this send leaves the wait and the claim where they are.
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void An_accepted_send_leaves_another_copys_claim_and_wait(bool waiting, bool followUp)
+    {
+        var rig = new Rig("y") { Body = followUp ? HeldFirstReport.Insert(1, "\"followUp\":{},") : HeldFirstReport };
+        rig.Settings.State.HasSentResultLog = followUp;
+        if (waiting)
+        {
+            rig.Settings.State.ReportSendPending = !followUp;
+            rig.Settings.State.FollowUpSendPending = followUp;
+        }
+        var theirs = Now;
+        rig.OnSend = () => rig.Settings.State.ReportSendClaimedUtc = theirs;
+
+        var outcome = waiting ? rig.SendWaiting() : rig.Offer(followUp ? FollowUpEntry : Entry);
+
+        Assert.Equal(ReportOfferOutcome.Sent, outcome);
+        Assert.Equal(theirs, rig.Settings.State.ReportSendClaimedUtc);
+        Assert.Equal(!followUp, rig.Settings.State.ReportSendPending);
+        Assert.Equal(followUp, rig.Settings.State.FollowUpSendPending);
+        Assert.True(rig.Settings.State.HasSentResultLog);
+    }
+
+    [Fact]
+    public void A_first_report_another_copy_has_already_recorded_accepted_makes_no_second_follow_up()
+    {
+        var rig = new Rig { Body = HeldFirstReport };
+        rig.Settings.State.ReportSendPending = true;
+        rig.OnSend = () => rig.Settings.State.HasSentResultLog = true;
+
+        Assert.Equal(ReportOfferOutcome.Sent, rig.SendWaiting());
+
+        Assert.Equal(0, rig.Settings.State.FollowUpEarlierHeldCount);
+        Assert.Null(rig.Settings.State.FollowUpEarlierReason);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Ctrl_C_leaves_another_copys_claim_and_wait(bool followUp)
+    {
+        var rig = new Rig("y") { SendThrowsCancelled = true };
+        var theirs = Now;
+        rig.OnSend = () => rig.Settings.State.ReportSendClaimedUtc = theirs;
+
+        Assert.Equal(ReportOfferOutcome.Cancelled, rig.Offer(followUp ? FollowUpEntry : Entry));
+
+        Assert.Equal(theirs, rig.Settings.State.ReportSendClaimedUtc);
+        Assert.Equal(!followUp, rig.Settings.State.ReportSendPending);
+        Assert.Equal(followUp, rig.Settings.State.FollowUpSendPending);
+    }
+
+    [Fact]
+    public void A_missing_file_leaves_a_report_another_copy_has_claimed_waiting()
+    {
+        var rig = new Rig { LogExists = false };
+        var theirs = Now;
+        rig.Settings.State.FollowUpSendPending = true;
+        rig.OnLogCheck = () => rig.Settings.State.ReportSendClaimedUtc = theirs;
+
+        Assert.Equal(ReportOfferOutcome.NotOffered, rig.SendWaiting());
+
+        Assert.True(rig.Settings.State.FollowUpSendPending);
+        Assert.Equal(theirs, rig.Settings.State.ReportSendClaimedUtc);
+    }
+
     /// <summary>The offer over a scripted console, a substitute log and in-memory settings.</summary>
     private sealed class Rig
     {
@@ -594,7 +666,11 @@ public class ConsoleReportOfferTests
             Log = Substitute.For<IResultLogService>();
             Log.WriteAsync(Arg.Any<ResultLogEntry>(), Arg.Any<CancellationToken>())
                 .Returns(_ => Task.FromResult(WriteSucceeds));
-            Log.LastLogExists().Returns(_ => LogExists);
+            Log.LastLogExists().Returns(_ =>
+            {
+                OnLogCheck?.Invoke();
+                return LogExists;
+            });
             Log.ReadLastLogAsync(Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult<string?>(Body));
             Log.SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
             {
@@ -615,6 +691,7 @@ public class ConsoleReportOfferTests
         public bool SendThrowsCancelled { get; set; }
         public bool Closing { get; set; }
         public Action? OnRead { get; set; }
+        public Action? OnLogCheck { get; set; }
         public Action? OnSend { get; set; }
 
         public ReportOfferOutcome Offer(CancellationToken token = default) => Make().Offer(Entry, token);
