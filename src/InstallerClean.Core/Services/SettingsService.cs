@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Security.Principal;
 using InstallerClean.Helpers;
 using InstallerClean.Interop.Native;
 using InstallerClean.Models;
@@ -32,15 +33,24 @@ public sealed class SettingsService : ISettingsService
     internal const string FileName = "settings.json";
 
     /// <summary>
+    /// What the name of an account's settings mutex starts with. Global, as one account's
+    /// window and its scheduled run can be in different sessions.
+    /// </summary>
+    private const string LockNamePrefix = @"Global\InstallerClean_Settings_";
+
+    /// <summary>
     /// The name of the mutex a load and a save of settings.json take, so that the window, the
     /// command line and the threads of each take the file in turn (<see cref="SharedMutex"/>).
+    /// It ends with the SID of the account this process runs as: each account has a
+    /// settings.json of its own, so a save held up in one account holds up no other's.
     /// <see cref="Update"/> holds it from its load to its save, and a load holds it so that
     /// no save is refused for the load's open handle on the file.
     /// </summary>
-    internal const string LockName = @"Global\InstallerClean_Settings";
-
-    /// <summary>The name settings.json's mutex is taken by.</summary>
-    internal static string AccountLockName() => LockName;
+    internal static string AccountLockName()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        return LockNamePrefix + identity.User!.Value;
+    }
 
     /// <summary>
     /// How long a load or a save waits for the mutex. The window's thread makes some of them,
@@ -49,18 +59,24 @@ public sealed class SettingsService : ISettingsService
     /// </summary>
     internal static readonly TimeSpan LockWait = Durations.FromSeconds(2);
 
-    private readonly string _lockName;
+    // Asked for as each lock is taken and not as the service is built. A token Windows will
+    // not open leaves that load or save without the lock: the save is not made, and the load
+    // reads and renames nothing.
+    private readonly Func<string> _lockName;
     private readonly TimeSpan _lockWait;
 
     public SettingsService() : this(PathText.Combine(AppDataFolder.Location, FileName)) { }
 
     /// <summary>The app's own mutex and wait, over <paramref name="settingsFile"/>.</summary>
-    internal SettingsService(string settingsFile) : this(settingsFile, LockName, LockWait) { }
+    internal SettingsService(string settingsFile) : this(settingsFile, AccountLockName, LockWait) { }
 
     /// <summary>The name of the mutex this service takes.</summary>
-    internal string MutexName => _lockName;
+    internal string MutexName => _lockName();
 
     internal SettingsService(string settingsFile, string lockName, TimeSpan lockWait)
+        : this(settingsFile, () => lockName, lockWait) { }
+
+    private SettingsService(string settingsFile, Func<string> lockName, TimeSpan lockWait)
     {
         _settingsFile = settingsFile;
         _lockName = lockName;
@@ -101,7 +117,7 @@ public sealed class SettingsService : ISettingsService
         Mutex? mutex = null;
         try
         {
-            mutex = SharedMutex.Open(_lockName);
+            mutex = SharedMutex.Open(_lockName());
             if (HandleWait.One(mutex.SafeWaitHandle, _lockWait) is not HandleWaitResult.TimedOut)
                 return mutex;
         }
