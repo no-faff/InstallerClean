@@ -930,8 +930,9 @@ public partial class App : Application
     /// MoveDestination edit still inside its 400 ms debounce (see
     /// CleanupViewModel.Dispose, which names the language switch as one of the
     /// paths it exists for) and waits, for no more than two seconds, for the
-    /// report's sends and saves still running. The child reads that same file
-    /// twice early, in OnStartup for the language and in CleanupViewModel's
+    /// report's sends and saves still running, then hands back the claim of a send
+    /// cut off there, which can wait its turn on settings.json's mutex. The child
+    /// reads that same file twice early, in OnStartup for the language and in CleanupViewModel's
     /// constructor for the destination, so the writes are settled before
     /// Process.Start rather than racing those reads. The bounded wait sitting
     /// before the launch is the right side of that trade: the bound is only

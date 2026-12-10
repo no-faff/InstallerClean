@@ -208,10 +208,10 @@ public partial class CompletionViewModel : ObservableObject
 
     /// <summary>
     /// How long closing the app waits for the report's send and its settings saves
-    /// before it lets the process go. A report cut off here is still waiting
-    /// (<see cref="AppSettings.ReportSendPending"/>), with the claim of the send that was cut
-    /// off (<see cref="AppSettings.ReportSendClaimedUtc"/>), and goes from a start made more
-    /// than a minute after that claim.
+    /// before it lets the process go. A send cut off here leaves the report waiting
+    /// (<see cref="AppSettings.ReportSendPending"/>) for a later start, with its claim
+    /// handed back (<see cref="SettleReportOnExit"/>), a save that can wait its turn on
+    /// settings.json's mutex after this wait.
     /// </summary>
     internal static readonly TimeSpan ExitWaitBound = Durations.FromSeconds(2);
 
@@ -259,6 +259,10 @@ public partial class CompletionViewModel : ObservableObject
     /// </summary>
     private Task _reportWork = Task.CompletedTask;
     private readonly object _reportWorkGate = new();
+
+    // The claim the latest send of this window took on the report, which closing the app
+    // hands back where it does not wait the send out. Read and set under _reportWorkGate.
+    private DateTime? _sendClaim;
 
     /// <summary>
     /// <paramref name="resultLogService"/> writes and sends the report and
@@ -1022,6 +1026,8 @@ public partial class CompletionViewModel : ObservableObject
                 return;
             // A report whose file is gone is claimed too, and the send below drops its wait.
             var claim = DateTime.UtcNow;
+            // Noted before it is saved, so a close that lands during the save hands it back.
+            lock (_reportWorkGate) _sendClaim = claim;
             if (ConsoleReportOffer.TryClaimSend(_settingsService, claim) != ReportClaim.Claimed)
                 return;
             await SendSavedReportAsync(claim).ConfigureAwait(false);
@@ -1039,7 +1045,9 @@ public partial class CompletionViewModel : ObservableObject
     /// <remarks>
     /// Runs on the window's thread as the app closes, an update's hand-over included. The
     /// wait dispatches nothing (<see cref="HandleWait"/>), so no message sent to the thread
-    /// is handled while it waits. Work still running at the bound is written to crash.log.
+    /// is handled while it waits. Work still running at the bound is written to crash.log,
+    /// and the claim on the report it was sending is handed back, the send ending with the
+    /// process, so the next start can send it at once.
     /// Where Windows refuses the wait, that is written instead and nothing is waited for.
     /// </remarks>
     public void SettleReportOnExit()
@@ -1051,8 +1059,14 @@ public partial class CompletionViewModel : ObservableObject
         try
         {
             if (HandleWait.One(((IAsyncResult)work).AsyncWaitHandle.SafeWaitHandle, ExitWaitBound) == HandleWaitResult.TimedOut)
+            {
                 CrashLog.TryWrite(new TimeoutException(
                     $"A send or save of the report was still running {ExitWaitBound.TotalSeconds:0} seconds after the app began to close, and was left."));
+                DateTime? claim;
+                lock (_reportWorkGate) claim = _sendClaim;
+                // Only the claim this window made: one another copy has made since stays.
+                if (claim is { } mine) ConsoleReportOffer.ReleaseClaim(_settingsService, mine);
+            }
         }
         catch (Exception ex) { CrashLog.TryWrite(ex); }
     }
@@ -1082,6 +1096,7 @@ public partial class CompletionViewModel : ObservableObject
                 // Claimed in the save that records the report as waiting, so no other copy
                 // takes it between the two.
                 var claim = DateTime.UtcNow;
+                lock (_reportWorkGate) _sendClaim = claim;
                 if (!_settingsService.Update(s =>
                     {
                         if (followUp) s.FollowUpSendPending = true;
@@ -1112,6 +1127,14 @@ public partial class CompletionViewModel : ObservableObject
     /// thread throughout, so the exit wait on the dispatcher cannot hold it up.
     /// </summary>
     private async Task SendSavedReportAsync(DateTime claim)
+    {
+        await SendClaimedReportAsync(claim).ConfigureAwait(false);
+        // The send has ended, so closing the app has no claim to hand back for it.
+        lock (_reportWorkGate)
+            if (_sendClaim == claim) _sendClaim = null;
+    }
+
+    private async Task SendClaimedReportAsync(DateTime claim)
     {
         var body = await _resultLogService.ReadLastLogAsync().ConfigureAwait(false);
         if (body is null)
