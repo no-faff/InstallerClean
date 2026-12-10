@@ -54,7 +54,8 @@ public class AppFolderLinkTests : IDisposable
             .OrderBy(n => n, StringComparer.Ordinal).ToArray();
 
     private static SettingsService Settings(string folder) =>
-        new(Path.Combine(folder, "settings.json"));
+        new(Path.Combine(folder, "settings.json"),
+            @"Global\InstallerClean_SettingsTest_" + Guid.NewGuid().ToString("N"), SettingsService.LockWait);
 
     private static ResultLogService Reports(string folder) =>
         new(Path.Combine(folder, "last-run.json"));
