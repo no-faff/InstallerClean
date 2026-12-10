@@ -295,6 +295,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Delete failed | Penghapusan gagal |
 | Setting not saved | Pengaturan tidak tersimpan |
 | The change could not be saved. InstallerClean will go back to the previous setting next time it starts. | Perubahan tidak dapat disimpan. Saat berikutnya dijalankan, InstallerClean akan kembali ke pengaturan sebelumnya. |
+| The language wasn't changed, because InstallerClean couldn't save the setting. | Bahasa tidak diubah karena InstallerClean tidak dapat menyimpan pengaturan. |
 | The destination cannot be inside the Windows Installer folder. | Tujuan tidak boleh berada di dalam folder Windows Installer. |
 | The destination {0} resolves under a Windows system folder. Pick a path outside %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% and %ProgramData%. | Tujuan {0} mengarah ke dalam folder sistem Windows. Pilih jalur di luar %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% dan %ProgramData%. |
 | Not enough space | Ruang tidak cukup |

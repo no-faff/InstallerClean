@@ -330,6 +330,7 @@ const MAP = {
   'Error.DeleteFailedTitle': `Échec de la suppression`,
   'Error.SettingNotSavedTitle': `Paramètre non enregistré`,
   'Error.SettingNotSavedBody': `La modification n'a pas pu être enregistrée. Au prochain démarrage, InstallerClean reviendra au paramètre précédent.`,
+  'Error.LanguageNotChangedBody': `La langue n'a pas été changée, car InstallerClean n'a pas pu enregistrer le paramètre.`,
   'Error.DestinationInsideInstaller': `La destination ne peut pas se trouver dans le dossier Windows Installer.`,
 
   // 0 = the destination path the user typed

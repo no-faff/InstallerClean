@@ -325,6 +325,7 @@ const MAP = {
   'Error.DeleteFailedTitle': `Falha na exclusão`,
   'Error.SettingNotSavedTitle': `Configuração não salva`,
   'Error.SettingNotSavedBody': `Não foi possível salvar a alteração. Na próxima vez que for iniciado, o InstallerClean voltará à configuração anterior.`,
+  'Error.LanguageNotChangedBody': `O idioma não foi alterado porque o InstallerClean não conseguiu salvar a configuração.`,
   'Error.DestinationInsideInstaller': `O destino não pode estar dentro da pasta do Windows Installer.`,
 
   // 0 = the destination path the user typed

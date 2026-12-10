@@ -1412,13 +1412,18 @@ InstallerClean уже был запущен от имени администра
   <data name="Error.DestinationWriteFailedTitle" xml:space="preserve"><value>Не удалось использовать эту папку резервных копий</value></data>
   <data name="Error.MoveFailedTitle" xml:space="preserve"><value>Сбой перемещения</value></data>
   <data name="Error.DeleteFailedTitle" xml:space="preserve"><value>Сбой удаления</value></data>
-  <!-- Shown when the automatic-update-check tick box in About cannot write its
-       new value to settings.json (a redirected or read-only profile). The box
-       has already been put back to what the file holds by the time this shows,
-       so the second sentence is what the user will see happen. No
-       placeholders. -->
+  <!-- The title heads two boxes, so word it for any setting: the one below it,
+       shown when the automatic-update-check tick box in About cannot write its
+       new value to settings.json (a redirected or read-only profile), and
+       Error.LanguageNotChangedBody. In the first, the tick box has already been
+       put back to what the file holds by the time it shows, so the second
+       sentence is what the user will see happen. No placeholders. -->
   <data name="Error.SettingNotSavedTitle" xml:space="preserve"><value>Настройка не сохранена</value></data>
   <data name="Error.SettingNotSavedBody" xml:space="preserve"><value>Не удалось сохранить изменение. При следующем запуске InstallerClean вернётся к прежней настройке.</value></data>
+  <!-- Shown when a language picked in the language menu cannot be written to
+       settings.json. The window is not restarted and stays in the language it is
+       in. The title is Error.SettingNotSavedTitle. No placeholders. -->
+  <data name="Error.LanguageNotChangedBody" xml:space="preserve"><value>Язык не был изменён, потому что InstallerClean не удалось сохранить настройку.</value></data>
   <data name="Error.DestinationInsideInstaller" xml:space="preserve"><value>Папка назначения не может находиться внутри папки Windows Installer.</value></data>
   <!-- 0 = the destination path the user typed -->
   <data name="Error.DestinationInSystemFolder" xml:space="preserve"><value>Назначение {0} разрешается внутри системной папки Windows. Выберите путь вне %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% и %ProgramData%.</value></data>

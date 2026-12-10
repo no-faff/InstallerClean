@@ -357,6 +357,7 @@ const MAP = {
   'Error.DeleteFailedTitle': `Usuwanie nie powiodło się`,
   'Error.SettingNotSavedTitle': `Ustawienie nie zostało zapisane`,
   'Error.SettingNotSavedBody': `Nie udało się zapisać zmiany. Przy następnym uruchomieniu InstallerClean wróci do poprzedniego ustawienia.`,
+  'Error.LanguageNotChangedBody': `Język nie został zmieniony, ponieważ InstallerClean nie mógł zapisać ustawienia.`,
   'Error.DestinationInsideInstaller': `Folder docelowy nie może znajdować się wewnątrz folderu Instalatora Windows.`,
 
   // 0 = the destination path the user typed

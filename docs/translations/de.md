@@ -297,6 +297,7 @@ Where German needs a different form of a line for some counts, the form is in a 
 | Delete failed | Löschen fehlgeschlagen |
 | Setting not saved | Einstellung nicht gespeichert |
 | The change could not be saved. InstallerClean will go back to the previous setting next time it starts. | Die Änderung konnte nicht gespeichert werden. Beim nächsten Start verwendet InstallerClean wieder die vorherige Einstellung. |
+| The language wasn't changed, because InstallerClean couldn't save the setting. | Die Sprache wurde nicht geändert, weil InstallerClean die Einstellung nicht speichern konnte. |
 | The destination cannot be inside the Windows Installer folder. | Das Ziel darf nicht im Windows-Installer-Ordner liegen. |
 | The destination {0} resolves under a Windows system folder. Pick a path outside %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% and %ProgramData%. | Das Ziel {0} liegt unterhalb eines Windows-Systemordners. Wähle einen Pfad außerhalb von %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% und %ProgramData%. |
 | Not enough space | Nicht genügend Speicherplatz |

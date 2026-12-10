@@ -295,6 +295,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Delete failed | Xóa thất bại |
 | Setting not saved | Không lưu được cài đặt |
 | The change could not be saved. InstallerClean will go back to the previous setting next time it starts. | Không thể lưu thay đổi. Lần chạy tiếp theo, InstallerClean sẽ quay lại cài đặt trước đó. |
+| The language wasn't changed, because InstallerClean couldn't save the setting. | Ngôn ngữ chưa được thay đổi vì InstallerClean không lưu được cài đặt. |
 | The destination cannot be inside the Windows Installer folder. | Đích không thể nằm bên trong thư mục Windows Installer. |
 | The destination {0} resolves under a Windows system folder. Pick a path outside %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% and %ProgramData%. | Đích {0} phân giải vào bên trong một thư mục hệ thống của Windows. Hãy chọn một đường dẫn ngoài %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% và %ProgramData%. |
 | Not enough space | Không đủ dung lượng |

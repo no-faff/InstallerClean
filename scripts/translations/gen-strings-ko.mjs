@@ -320,6 +320,7 @@ const MAP = {
   'Error.DeleteFailedTitle': `삭제 실패`,
   'Error.SettingNotSavedTitle': `설정 저장 실패`,
   'Error.SettingNotSavedBody': `변경 내용을 저장하지 못했습니다. 다음에 실행할 때 InstallerClean은 이전 설정으로 돌아갑니다.`,
+  'Error.LanguageNotChangedBody': `InstallerClean이 설정을 저장하지 못해 언어가 변경되지 않았습니다.`,
   'Error.DestinationInsideInstaller': `대상은 Windows Installer 폴더 안에 있을 수 없습니다.`,
 
   // 0 = the destination path the user typed

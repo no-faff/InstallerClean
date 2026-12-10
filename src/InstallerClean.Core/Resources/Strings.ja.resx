@@ -1412,13 +1412,18 @@ InstallerClean はすでに管理者として実行されていたため、同�
   <data name="Error.DestinationWriteFailedTitle" xml:space="preserve"><value>そのバックアップフォルダーは使えませんでした</value></data>
   <data name="Error.MoveFailedTitle" xml:space="preserve"><value>移動に失敗しました</value></data>
   <data name="Error.DeleteFailedTitle" xml:space="preserve"><value>削除に失敗しました</value></data>
-  <!-- Shown when the automatic-update-check tick box in About cannot write its
-       new value to settings.json (a redirected or read-only profile). The box
-       has already been put back to what the file holds by the time this shows,
-       so the second sentence is what the user will see happen. No
-       placeholders. -->
+  <!-- The title heads two boxes, so word it for any setting: the one below it,
+       shown when the automatic-update-check tick box in About cannot write its
+       new value to settings.json (a redirected or read-only profile), and
+       Error.LanguageNotChangedBody. In the first, the tick box has already been
+       put back to what the file holds by the time it shows, so the second
+       sentence is what the user will see happen. No placeholders. -->
   <data name="Error.SettingNotSavedTitle" xml:space="preserve"><value>設定の保存に失敗しました</value></data>
   <data name="Error.SettingNotSavedBody" xml:space="preserve"><value>変更を保存できませんでした。次回の起動時に、InstallerClean は以前の設定に戻ります。</value></data>
+  <!-- Shown when a language picked in the language menu cannot be written to
+       settings.json. The window is not restarted and stays in the language it is
+       in. The title is Error.SettingNotSavedTitle. No placeholders. -->
+  <data name="Error.LanguageNotChangedBody" xml:space="preserve"><value>InstallerClean が設定を保存できなかったため、言語は変更されませんでした。</value></data>
   <data name="Error.DestinationInsideInstaller" xml:space="preserve"><value>移動先を Windows Installer フォルダー内にすることはできません。</value></data>
   <!-- 0 = the destination path the user typed -->
   <data name="Error.DestinationInSystemFolder" xml:space="preserve"><value>移動先 {0} は Windows のシステムフォルダー配下に解決されます。%SystemRoot%、%ProgramFiles%、%ProgramFiles(x86)%、%ProgramData% の外にあるパスを選んでください。</value></data>

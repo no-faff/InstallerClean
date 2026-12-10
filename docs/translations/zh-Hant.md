@@ -295,6 +295,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Delete failed | 刪除失敗 |
 | Setting not saved | 設定未儲存 |
 | The change could not be saved. InstallerClean will go back to the previous setting next time it starts. | 無法儲存這項變更。InstallerClean 下次啟動時會回到先前的設定。 |
+| The language wasn't changed, because InstallerClean couldn't save the setting. | InstallerClean 無法儲存設定，因此語言未變更。 |
 | The destination cannot be inside the Windows Installer folder. | 目的地不能位於 Windows Installer 資料夾內。 |
 | The destination {0} resolves under a Windows system folder. Pick a path outside %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% and %ProgramData%. | 目的地 {0} 解析後位於 Windows 系統資料夾之下。請選擇 %SystemRoot%、%ProgramFiles%、%ProgramFiles(x86)% 和 %ProgramData% 以外的路徑。 |
 | Not enough space | 空間不足 |

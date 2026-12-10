@@ -304,6 +304,7 @@ Where Polish needs a different form of a line for some counts, the form is in a 
 | Delete failed | Usuwanie nie powiodło się |
 | Setting not saved | Ustawienie nie zostało zapisane |
 | The change could not be saved. InstallerClean will go back to the previous setting next time it starts. | Nie udało się zapisać zmiany. Przy następnym uruchomieniu InstallerClean wróci do poprzedniego ustawienia. |
+| The language wasn't changed, because InstallerClean couldn't save the setting. | Język nie został zmieniony, ponieważ InstallerClean nie mógł zapisać ustawienia. |
 | The destination cannot be inside the Windows Installer folder. | Folder docelowy nie może znajdować się wewnątrz folderu Instalatora Windows. |
 | The destination {0} resolves under a Windows system folder. Pick a path outside %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% and %ProgramData%. | Miejsce docelowe {0} rozwija się wewnątrz folderu systemowego Windows. Wybierz ścieżkę poza %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% i %ProgramData%. |
 | Not enough space | Za mało miejsca |

@@ -341,6 +341,7 @@ const MAP = {
   'Error.DeleteFailedTitle': `Не вдалося видалити`,
   'Error.SettingNotSavedTitle': `Налаштування не збережено`,
   'Error.SettingNotSavedBody': `Не вдалося зберегти зміну. Під час наступного запуску InstallerClean повернеться до попереднього налаштування.`,
+  'Error.LanguageNotChangedBody': `Мову не змінено, бо InstallerClean не вдалося зберегти налаштування.`,
   'Error.DestinationInsideInstaller': `Призначення не може бути всередині папки Windows Installer.`,
 
   // 0 = the destination path the user typed

@@ -396,6 +396,7 @@ const MAP = {
   'Error.DeleteFailedTitle': `Delete failed`,
   'Error.SettingNotSavedTitle': `Setting not saved`,
   'Error.SettingNotSavedBody': `The change could not be saved. InstallerClean will go back to the previous setting next time it starts.`,
+  'Error.LanguageNotChangedBody': `The language wasn't changed, because InstallerClean couldn't save the setting.`,
   'Error.DestinationInsideInstaller': `The destination cannot be inside the Windows Installer folder.`,
 
   // 0 = the destination path the user typed

@@ -295,6 +295,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Delete failed | 삭제 실패 |
 | Setting not saved | 설정 저장 실패 |
 | The change could not be saved. InstallerClean will go back to the previous setting next time it starts. | 변경 내용을 저장하지 못했습니다. 다음에 실행할 때 InstallerClean은 이전 설정으로 돌아갑니다. |
+| The language wasn't changed, because InstallerClean couldn't save the setting. | InstallerClean이 설정을 저장하지 못해 언어가 변경되지 않았습니다. |
 | The destination cannot be inside the Windows Installer folder. | 대상은 Windows Installer 폴더 안에 있을 수 없습니다. |
 | The destination {0} resolves under a Windows system folder. Pick a path outside %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% and %ProgramData%. | 대상 {0}이(가) Windows 시스템 폴더 아래를 가리킵니다. %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)%, %ProgramData% 바깥의 경로를 선택하세요. |
 | Not enough space | 공간 부족 |

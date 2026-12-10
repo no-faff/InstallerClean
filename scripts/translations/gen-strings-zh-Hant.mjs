@@ -268,6 +268,7 @@ const MAP = {
   'Error.DeleteFailedTitle': `刪除失敗`,
   'Error.SettingNotSavedTitle': `設定未儲存`,
   'Error.SettingNotSavedBody': `無法儲存這項變更。InstallerClean 下次啟動時會回到先前的設定。`,
+  'Error.LanguageNotChangedBody': `InstallerClean 無法儲存設定，因此語言未變更。`,
   'Error.DestinationInsideInstaller': `目的地不能位於 Windows Installer 資料夾內。`,
   'Error.DestinationInSystemFolder': `目的地 {0} 解析後位於 Windows 系統資料夾之下。請選擇 %SystemRoot%、%ProgramFiles%、%ProgramFiles(x86)% 和 %ProgramData% 以外的路徑。`,
   'Error.NotEnoughSpaceTitle': `空間不足`,

@@ -305,6 +305,7 @@ Where Russian needs a different form of a line for some counts, the form is in a
 | Delete failed | Сбой удаления |
 | Setting not saved | Настройка не сохранена |
 | The change could not be saved. InstallerClean will go back to the previous setting next time it starts. | Не удалось сохранить изменение. При следующем запуске InstallerClean вернётся к прежней настройке. |
+| The language wasn't changed, because InstallerClean couldn't save the setting. | Язык не был изменён, потому что InstallerClean не удалось сохранить настройку. |
 | The destination cannot be inside the Windows Installer folder. | Папка назначения не может находиться внутри папки Windows Installer. |
 | The destination {0} resolves under a Windows system folder. Pick a path outside %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% and %ProgramData%. | Назначение {0} разрешается внутри системной папки Windows. Выберите путь вне %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% и %ProgramData%. |
 | Not enough space | Недостаточно места |

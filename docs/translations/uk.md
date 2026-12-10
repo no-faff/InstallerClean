@@ -307,6 +307,7 @@ Where Ukrainian needs a different form of a line for some counts, the form is in
 | Delete failed | Не вдалося видалити |
 | Setting not saved | Налаштування не збережено |
 | The change could not be saved. InstallerClean will go back to the previous setting next time it starts. | Не вдалося зберегти зміну. Під час наступного запуску InstallerClean повернеться до попереднього налаштування. |
+| The language wasn't changed, because InstallerClean couldn't save the setting. | Мову не змінено, бо InstallerClean не вдалося зберегти налаштування. |
 | The destination cannot be inside the Windows Installer folder. | Призначення не може бути всередині папки Windows Installer. |
 | The destination {0} resolves under a Windows system folder. Pick a path outside %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% and %ProgramData%. | Призначення {0} вказує всередину системної папки Windows. Виберіть шлях поза %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% і %ProgramData%. |
 | Not enough space | Недостатньо місця |

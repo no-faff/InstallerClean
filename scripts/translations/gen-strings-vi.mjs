@@ -322,6 +322,7 @@ const MAP = {
   'Error.DeleteFailedTitle': `Xóa thất bại`,
   'Error.SettingNotSavedTitle': `Không lưu được cài đặt`,
   'Error.SettingNotSavedBody': `Không thể lưu thay đổi. Lần chạy tiếp theo, InstallerClean sẽ quay lại cài đặt trước đó.`,
+  'Error.LanguageNotChangedBody': `Ngôn ngữ chưa được thay đổi vì InstallerClean không lưu được cài đặt.`,
   'Error.DestinationInsideInstaller': `Đích không thể nằm bên trong thư mục Windows Installer.`,
 
   // 0 = the destination path the user typed

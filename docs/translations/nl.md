@@ -297,6 +297,7 @@ Where Dutch needs a different form of a line for some counts, the form is in a r
 | Delete failed | Verwijderen mislukt |
 | Setting not saved | Instelling niet opgeslagen |
 | The change could not be saved. InstallerClean will go back to the previous setting next time it starts. | De wijziging kon niet worden opgeslagen. InstallerClean gaat bij de volgende start terug naar de vorige instelling. |
+| The language wasn't changed, because InstallerClean couldn't save the setting. | De taal is niet gewijzigd, omdat InstallerClean de instelling niet kon opslaan. |
 | The destination cannot be inside the Windows Installer folder. | De bestemming mag niet in de Windows Installer-map liggen. |
 | The destination {0} resolves under a Windows system folder. Pick a path outside %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% and %ProgramData%. | De bestemming {0} verwijst naar een locatie onder een Windows-systeemmap. Kies een pad buiten %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% en %ProgramData%. |
 | Not enough space | Onvoldoende ruimte |

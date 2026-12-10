@@ -260,6 +260,7 @@ const MAP = {
   'Error.DeleteFailedTitle': `删除失败`,
   'Error.SettingNotSavedTitle': `设置未保存`,
   'Error.SettingNotSavedBody': `无法保存此更改。下次启动时，InstallerClean 将恢复为之前的设置。`,
+  'Error.LanguageNotChangedBody': `InstallerClean 无法保存设置，因此语言未更改。`,
   'Error.DestinationInsideInstaller': `目标不能位于 Windows Installer 文件夹内。`,
   'Error.DestinationInSystemFolder': `目标 {0} 解析到了 Windows 系统文件夹之下。请选择 %SystemRoot%、%ProgramFiles%、%ProgramFiles(x86)% 和 %ProgramData% 之外的路径。`,
   'Error.NotEnoughSpaceTitle': `空间不足`,

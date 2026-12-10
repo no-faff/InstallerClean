@@ -281,6 +281,7 @@ const MAP = {
   'Error.DeleteFailedTitle': `Eliminazione non riuscita`,
   'Error.SettingNotSavedTitle': `Impostazione non salvata`,
   'Error.SettingNotSavedBody': `Impossibile salvare la modifica. Al prossimo avvio InstallerClean tornerà all'impostazione precedente.`,
+  'Error.LanguageNotChangedBody': `La lingua non è stata cambiata perché InstallerClean non ha potuto salvare l'impostazione.`,
   'Error.DestinationInsideInstaller': `La destinazione non può trovarsi all'interno della cartella di Windows Installer.`,
   'Error.DestinationInSystemFolder': `La destinazione {0} si risolve dentro una cartella di sistema di Windows. Scegli un percorso fuori da %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% e %ProgramData%.`,
   'Error.NotEnoughSpaceTitle': `Spazio insufficiente`,

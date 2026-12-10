@@ -266,6 +266,7 @@ const MAP = {
   'Error.DeleteFailedTitle': `削除に失敗しました`,
   'Error.SettingNotSavedTitle': `設定の保存に失敗しました`,
   'Error.SettingNotSavedBody': `変更を保存できませんでした。次回の起動時に、InstallerClean は以前の設定に戻ります。`,
+  'Error.LanguageNotChangedBody': `InstallerClean が設定を保存できなかったため、言語は変更されませんでした。`,
   'Error.DestinationInsideInstaller': `移動先を Windows Installer フォルダー内にすることはできません。`,
   'Error.DestinationInSystemFolder': `移動先 {0} は Windows のシステムフォルダー配下に解決されます。%SystemRoot%、%ProgramFiles%、%ProgramFiles(x86)%、%ProgramData% の外にあるパスを選んでください。`,
   'Error.NotEnoughSpaceTitle': `空き容量が不足しています`,

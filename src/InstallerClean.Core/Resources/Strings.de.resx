@@ -1412,13 +1412,18 @@ InstallerClean lief bereits als Administrator, es noch einmal so zu starten hilf
   <data name="Error.DestinationWriteFailedTitle" xml:space="preserve"><value>Sicherungsordner nicht verwendbar</value></data>
   <data name="Error.MoveFailedTitle" xml:space="preserve"><value>Verschieben fehlgeschlagen</value></data>
   <data name="Error.DeleteFailedTitle" xml:space="preserve"><value>Löschen fehlgeschlagen</value></data>
-  <!-- Shown when the automatic-update-check tick box in About cannot write its
-       new value to settings.json (a redirected or read-only profile). The box
-       has already been put back to what the file holds by the time this shows,
-       so the second sentence is what the user will see happen. No
-       placeholders. -->
+  <!-- The title heads two boxes, so word it for any setting: the one below it,
+       shown when the automatic-update-check tick box in About cannot write its
+       new value to settings.json (a redirected or read-only profile), and
+       Error.LanguageNotChangedBody. In the first, the tick box has already been
+       put back to what the file holds by the time it shows, so the second
+       sentence is what the user will see happen. No placeholders. -->
   <data name="Error.SettingNotSavedTitle" xml:space="preserve"><value>Einstellung nicht gespeichert</value></data>
   <data name="Error.SettingNotSavedBody" xml:space="preserve"><value>Die Änderung konnte nicht gespeichert werden. Beim nächsten Start verwendet InstallerClean wieder die vorherige Einstellung.</value></data>
+  <!-- Shown when a language picked in the language menu cannot be written to
+       settings.json. The window is not restarted and stays in the language it is
+       in. The title is Error.SettingNotSavedTitle. No placeholders. -->
+  <data name="Error.LanguageNotChangedBody" xml:space="preserve"><value>Die Sprache wurde nicht geändert, weil InstallerClean die Einstellung nicht speichern konnte.</value></data>
   <data name="Error.DestinationInsideInstaller" xml:space="preserve"><value>Das Ziel darf nicht im Windows-Installer-Ordner liegen.</value></data>
   <!-- 0 = the destination path the user typed -->
   <data name="Error.DestinationInSystemFolder" xml:space="preserve"><value>Das Ziel {0} liegt unterhalb eines Windows-Systemordners. Wähle einen Pfad außerhalb von %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% und %ProgramData%.</value></data>

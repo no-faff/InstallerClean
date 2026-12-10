@@ -297,6 +297,7 @@ Where French needs a different form of a line for some counts, the form is in a 
 | Delete failed | Échec de la suppression |
 | Setting not saved | Paramètre non enregistré |
 | The change could not be saved. InstallerClean will go back to the previous setting next time it starts. | La modification n'a pas pu être enregistrée. Au prochain démarrage, InstallerClean reviendra au paramètre précédent. |
+| The language wasn't changed, because InstallerClean couldn't save the setting. | La langue n'a pas été changée, car InstallerClean n'a pas pu enregistrer le paramètre. |
 | The destination cannot be inside the Windows Installer folder. | La destination ne peut pas se trouver dans le dossier Windows Installer. |
 | The destination {0} resolves under a Windows system folder. Pick a path outside %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% and %ProgramData%. | La destination {0} se résout sous un dossier système de Windows. Choisissez un chemin en dehors de %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% et %ProgramData%. |
 | Not enough space | Espace insuffisant |

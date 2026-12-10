@@ -336,6 +336,7 @@ const MAP = {
   'Error.DeleteFailedTitle': `Verwijderen mislukt`,
   'Error.SettingNotSavedTitle': `Instelling niet opgeslagen`,
   'Error.SettingNotSavedBody': `De wijziging kon niet worden opgeslagen. InstallerClean gaat bij de volgende start terug naar de vorige instelling.`,
+  'Error.LanguageNotChangedBody': `De taal is niet gewijzigd, omdat InstallerClean de instelling niet kon opslaan.`,
   'Error.DestinationInsideInstaller': `De bestemming mag niet in de Windows Installer-map liggen.`,
   'Error.DestinationInSystemFolder': `De bestemming {0} verwijst naar een locatie onder een Windows-systeemmap. Kies een pad buiten %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% en %ProgramData%.`,
   'Error.NotEnoughSpaceTitle': `Onvoldoende ruimte`,

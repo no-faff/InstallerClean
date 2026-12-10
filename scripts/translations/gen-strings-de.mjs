@@ -339,6 +339,7 @@ const MAP = {
   'Error.DeleteFailedTitle': `Löschen fehlgeschlagen`,
   'Error.SettingNotSavedTitle': `Einstellung nicht gespeichert`,
   'Error.SettingNotSavedBody': `Die Änderung konnte nicht gespeichert werden. Beim nächsten Start verwendet InstallerClean wieder die vorherige Einstellung.`,
+  'Error.LanguageNotChangedBody': `Die Sprache wurde nicht geändert, weil InstallerClean die Einstellung nicht speichern konnte.`,
   'Error.DestinationInsideInstaller': `Das Ziel darf nicht im Windows-Installer-Ordner liegen.`,
 
   // 0 = the destination path the user typed

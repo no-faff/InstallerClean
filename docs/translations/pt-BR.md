@@ -297,6 +297,7 @@ Where Brazilian Portuguese needs a different form of a line for some counts, the
 | Delete failed | Falha na exclusão |
 | Setting not saved | Configuração não salva |
 | The change could not be saved. InstallerClean will go back to the previous setting next time it starts. | Não foi possível salvar a alteração. Na próxima vez que for iniciado, o InstallerClean voltará à configuração anterior. |
+| The language wasn't changed, because InstallerClean couldn't save the setting. | O idioma não foi alterado porque o InstallerClean não conseguiu salvar a configuração. |
 | The destination cannot be inside the Windows Installer folder. | O destino não pode estar dentro da pasta do Windows Installer. |
 | The destination {0} resolves under a Windows system folder. Pick a path outside %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% and %ProgramData%. | O destino {0} é resolvido dentro de uma pasta de sistema do Windows. Escolha um caminho fora de %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% e %ProgramData%. |
 | Not enough space | Espaço insuficiente |

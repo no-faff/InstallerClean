@@ -1412,13 +1412,18 @@ InstallerClean 本來就是以系統管理員身分執行，所以再用這種�
   <data name="Error.DestinationWriteFailedTitle" xml:space="preserve"><value>無法使用這個備份資料夾</value></data>
   <data name="Error.MoveFailedTitle" xml:space="preserve"><value>移動失敗</value></data>
   <data name="Error.DeleteFailedTitle" xml:space="preserve"><value>刪除失敗</value></data>
-  <!-- Shown when the automatic-update-check tick box in About cannot write its
-       new value to settings.json (a redirected or read-only profile). The box
-       has already been put back to what the file holds by the time this shows,
-       so the second sentence is what the user will see happen. No
-       placeholders. -->
+  <!-- The title heads two boxes, so word it for any setting: the one below it,
+       shown when the automatic-update-check tick box in About cannot write its
+       new value to settings.json (a redirected or read-only profile), and
+       Error.LanguageNotChangedBody. In the first, the tick box has already been
+       put back to what the file holds by the time it shows, so the second
+       sentence is what the user will see happen. No placeholders. -->
   <data name="Error.SettingNotSavedTitle" xml:space="preserve"><value>設定未儲存</value></data>
   <data name="Error.SettingNotSavedBody" xml:space="preserve"><value>無法儲存這項變更。InstallerClean 下次啟動時會回到先前的設定。</value></data>
+  <!-- Shown when a language picked in the language menu cannot be written to
+       settings.json. The window is not restarted and stays in the language it is
+       in. The title is Error.SettingNotSavedTitle. No placeholders. -->
+  <data name="Error.LanguageNotChangedBody" xml:space="preserve"><value>InstallerClean 無法儲存設定，因此語言未變更。</value></data>
   <data name="Error.DestinationInsideInstaller" xml:space="preserve"><value>目的地不能位於 Windows Installer 資料夾內。</value></data>
   <!-- 0 = the destination path the user typed -->
   <data name="Error.DestinationInSystemFolder" xml:space="preserve"><value>目的地 {0} 解析後位於 Windows 系統資料夾之下。請選擇 %SystemRoot%、%ProgramFiles%、%ProgramFiles(x86)% 和 %ProgramData% 以外的路徑。</value></data>

@@ -344,6 +344,7 @@ const MAP = {
   'Error.DeleteFailedTitle': `Penghapusan gagal`,
   'Error.SettingNotSavedTitle': `Pengaturan tidak tersimpan`,
   'Error.SettingNotSavedBody': `Perubahan tidak dapat disimpan. Saat berikutnya dijalankan, InstallerClean akan kembali ke pengaturan sebelumnya.`,
+  'Error.LanguageNotChangedBody': `Bahasa tidak diubah karena InstallerClean tidak dapat menyimpan pengaturan.`,
   'Error.DestinationInsideInstaller': `Tujuan tidak boleh berada di dalam folder Windows Installer.`,
 
   // 0 = the destination path the user typed

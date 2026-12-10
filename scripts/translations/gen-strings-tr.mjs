@@ -268,6 +268,7 @@ const MAP = {
   'Error.DeleteFailedTitle': `Silme başarısız`,
   'Error.SettingNotSavedTitle': `Ayar kaydedilmedi`,
   'Error.SettingNotSavedBody': `Değişiklik kaydedilemedi. Bir sonraki açılışta InstallerClean önceki ayara dönecek.`,
+  'Error.LanguageNotChangedBody': `InstallerClean ayarı kaydedemediği için dil değiştirilmedi.`,
   'Error.DestinationInsideInstaller': `Hedef, Windows Installer klasörünün içinde olamaz.`,
   'Error.DestinationInSystemFolder': `{0} hedefi bir Windows sistem klasörünün altına çözümleniyor. %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% ve %ProgramData% dışında bir yol seçin.`,
   'Error.NotEnoughSpaceTitle': `Yetersiz alan`,

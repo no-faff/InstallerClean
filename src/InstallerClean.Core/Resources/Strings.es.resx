@@ -1412,13 +1412,18 @@ InstallerClean ya se estaba ejecutando como administrador, así que volver a ini
   <data name="Error.DestinationWriteFailedTitle" xml:space="preserve"><value>No se pudo usar esa carpeta de copia de seguridad</value></data>
   <data name="Error.MoveFailedTitle" xml:space="preserve"><value>Movimiento fallido</value></data>
   <data name="Error.DeleteFailedTitle" xml:space="preserve"><value>Eliminación fallida</value></data>
-  <!-- Shown when the automatic-update-check tick box in About cannot write its
-       new value to settings.json (a redirected or read-only profile). The box
-       has already been put back to what the file holds by the time this shows,
-       so the second sentence is what the user will see happen. No
-       placeholders. -->
+  <!-- The title heads two boxes, so word it for any setting: the one below it,
+       shown when the automatic-update-check tick box in About cannot write its
+       new value to settings.json (a redirected or read-only profile), and
+       Error.LanguageNotChangedBody. In the first, the tick box has already been
+       put back to what the file holds by the time it shows, so the second
+       sentence is what the user will see happen. No placeholders. -->
   <data name="Error.SettingNotSavedTitle" xml:space="preserve"><value>Ajuste no guardado</value></data>
   <data name="Error.SettingNotSavedBody" xml:space="preserve"><value>No se pudo guardar el cambio. La próxima vez que se inicie, InstallerClean volverá al ajuste anterior.</value></data>
+  <!-- Shown when a language picked in the language menu cannot be written to
+       settings.json. The window is not restarted and stays in the language it is
+       in. The title is Error.SettingNotSavedTitle. No placeholders. -->
+  <data name="Error.LanguageNotChangedBody" xml:space="preserve"><value>No se cambió el idioma porque InstallerClean no pudo guardar el ajuste.</value></data>
   <data name="Error.DestinationInsideInstaller" xml:space="preserve"><value>El destino no puede estar dentro de la carpeta de Windows Installer.</value></data>
   <!-- 0 = the destination path the user typed -->
   <data name="Error.DestinationInSystemFolder" xml:space="preserve"><value>El destino {0} se resuelve dentro de una carpeta del sistema de Windows. Elige una ruta fuera de %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% y %ProgramData%.</value></data>
