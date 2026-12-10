@@ -145,6 +145,9 @@ internal static class Ntdll
         public byte AbandonedState;
     }
 
+    /// <summary>What a create that takes only a free name answers where something has the name.</summary>
+    public const int STATUS_OBJECT_NAME_COLLISION = unchecked((int)0xC0000035);
+
     /// <summary>The Win32 error a failing NTSTATUS maps to, so a handle open that an
     /// NTSTATUS refused is recorded with a cause the rest of the code reads.</summary>
     [DllImport(Library, EntryPoint = "RtlNtStatusToDosError", ExactSpelling = true)]

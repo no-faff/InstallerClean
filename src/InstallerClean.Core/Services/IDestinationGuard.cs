@@ -11,11 +11,12 @@ namespace InstallerClean.Services;
 /// test, the removal of a folder the Move created, the opening of the folder for the
 /// length of the batch, the creation of a copy in it, and the discarding of a copy
 /// whose original then stayed where it was. The creation of a folder says from the create itself whether it made the
-/// folder. The user may pick a folder another account can write, so the write test, the
-/// discard and the removal are each reached in a way that a folder swapped in under the
-/// same name part way through cannot redirect. The removal reaches the folder through
-/// every folder the Move made above it, each opened without following a link, so a link
-/// put in place of any of them refuses the removal.
+/// folder. The user may pick a folder another account can write, so the create, the write
+/// test, the discard and the removal are each reached in a way that a folder swapped in under
+/// the same name part way through cannot redirect. The create and the removal both work down
+/// from one handle on the folder that was there before the Move, through each folder the Move
+/// made, opened without following a link, so a link put in place of any of them refuses the
+/// act.
 /// <see cref="HandleDestinationGuard"/> is that way in the app;
 /// <see cref="ByPathDestinationGuard"/> is the one the test seams use, where the real
 /// filesystem is substituted.
@@ -23,11 +24,16 @@ namespace InstallerClean.Services;
 public interface IDestinationGuard
 {
     /// <summary>
-    /// Creates the one folder <paramref name="folder"/>, whose parent is there already,
-    /// and says from the create itself whether it made it: <see cref="FolderCreation.Made"/>
-    /// where this call made it, <see cref="FolderCreation.AlreadyThere"/> where the name
-    /// was taken before the call, and <see cref="FolderCreation.Failed"/> where the create
-    /// failed for any other reason. Never throws.
+    /// Creates the one folder <paramref name="folder"/>, whose parent is there already, and
+    /// says from the create itself whether it made it. Every folder between
+    /// <paramref name="made"/>'s existing ancestor and it is there already, and each is reached
+    /// from the one above without following a link. Nothing is made where the folder it would
+    /// be made in, or the new folder, is inside the Installer folder or a system folder
+    /// (<see cref="FolderCreation.InsideInstallerFolder"/>,
+    /// <see cref="FolderCreation.InsideSystemFolder"/>). The existing ancestor may be a volume
+    /// mount point or a directory junction and is followed to the directory it stands for.
+    /// Where the answer is <see cref="FolderCreation.Failed"/>, <paramref name="failure"/> is
+    /// what refused. Never throws.
     /// </summary>
     FolderCreation TryCreateFolder(string folder, MadeFolders made, out Exception? failure);
 
@@ -53,13 +59,12 @@ public interface IDestinationGuard
     bool TryDiscardCopy(DestinationFolder destination, string name, out int failureCode);
 
     /// <summary>
-    /// Removes <paramref name="folder"/> where it is empty. <paramref name="existingAncestor"/>
-    /// is the nearest folder above it that was there before the Move: the folder the user
-    /// chose, or the one the chosen path leads to, which may be a volume mount point or a
-    /// directory junction and is followed to the directory it stands for. Every folder
-    /// between it and <paramref name="folder"/> is one the Move made, and each is reached
-    /// from the one above without following a link, so a link in the place of any of them
-    /// answers false and removes nothing. Answers false too where the folder is not empty.
+    /// Removes <paramref name="folder"/>, which the Move made, where it is empty. It is reached
+    /// from the folder <paramref name="made"/> holds, each folder on the way opened without
+    /// following a link, so a link in the place of any of them answers false and removes
+    /// nothing. Where the handle was released, the folder is opened again by its path and used
+    /// only where it is still the one released (<see cref="MadeFolders.Release"/>). Answers
+    /// false too where the folder is not empty or nothing is held.
     /// </summary>
     bool TryRemoveEmptyFolder(string folder, MadeFolders made);
 
@@ -186,27 +191,97 @@ public enum FolderCreation
 internal sealed class HandleDestinationGuard : IDestinationGuard
 {
     /// <summary>
-    /// Makes the one folder through CreateDirectoryW, given its full path with <c>\\?\</c> in
-    /// front whatever its length, as .NET 10's own CreateDirectory gives it: without the
-    /// prefix, CreateDirectoryW's documented limit is 248 characters. A folder whose full path
-    /// cannot be made is <see cref="FolderCreation.Failed"/>.
+    /// The existing ancestor is opened on the first call and held in <paramref name="made"/>,
+    /// so every folder made while it is held lands in the folder that was opened then,
+    /// whatever its path names later. Each name is created relative to the handle above it, taking its
+    /// parent's permissions as a folder made by path does, and a single name has no limit of
+    /// 248 characters on the whole path. The gates are asked of the handle the folder is made
+    /// through (<see cref="InstallerCacheHelpers.GateOpenFolder"/>).
     /// </summary>
     public FolderCreation TryCreateFolder(string folder, MadeFolders made, out Exception? failure)
     {
         failure = null;
+        var held = new List<Microsoft.Win32.SafeHandles.SafeFileHandle>();
         try
         {
-            var attributes = Kernel32.SECURITY_ATTRIBUTES.With(IntPtr.Zero);
-            var path = PathText.EnsureExtendedPrefix(FullPaths.GetFullPath(folder));
-            if (Kernel32.CreateDirectory(path, in attributes)) return FolderCreation.Made;
-            return Marshal.GetLastWin32Error() == Kernel32.ERROR_ALREADY_EXISTS
+            if (!TryNamesBelow(made.ExistingAncestor, folder, out var ancestorPath, out var names))
+                return Failed(Kernel32.ERROR_INVALID_PARAMETER, folder, out failure);
+
+            if (made.Ancestor is null)
+            {
+                made.Ancestor = DirectoryGuard.OpenDirectoryFollow(
+                    ancestorPath, Kernel32.FILE_READ_ATTRIBUTES, out var openCode);
+                if (made.Ancestor is null)
+                    return Failed(openCode == 0 ? Kernel32.ERROR_PATH_NOT_FOUND : openCode, folder, out failure);
+            }
+
+            var parent = made.Ancestor;
+            var parentPath = ancestorPath;
+            for (var i = 0; i < names.Length - 1; i++)
+            {
+                var next = DirectoryGuard.OpenChildFolderNoFollow(
+                    parent, names[i], Kernel32.FILE_READ_ATTRIBUTES, out var openStatus);
+                if (next is null)
+                {
+                    // A status of success with no handle is a link at the name.
+                    return Failed(
+                        openStatus < 0
+                            ? (int)Ntdll.RtlNtStatusToDosError(openStatus)
+                            : Kernel32.ERROR_REPARSE_POINT_ENCOUNTERED,
+                        folder, out failure);
+                }
+                held.Add(next);
+                parent = next;
+                parentPath = PathText.Combine(parentPath, names[i]);
+            }
+
+            var leaf = names[names.Length - 1];
+            switch (InstallerCacheHelpers.GateOpenFolder(parent, parentPath, [leaf]))
+            {
+                case DestinationGate.InsideInstallerFolder: return FolderCreation.InsideInstallerFolder;
+                case DestinationGate.InsideSystemFolder: return FolderCreation.InsideSystemFolder;
+            }
+
+            using var created = DirectoryGuard.CreateChildFolderHeld(parent, leaf, IntPtr.Zero, out var status);
+            if (created is not null) return FolderCreation.Made;
+            return status == Ntdll.STATUS_OBJECT_NAME_COLLISION
                 ? FolderCreation.AlreadyThere
-                : FolderCreation.Failed;
+                : Failed((int)Ntdll.RtlNtStatusToDosError(status), folder, out failure);
         }
-        catch
+        catch (Exception ex)
         {
+            failure = ex;
             return FolderCreation.Failed;
         }
+        finally
+        {
+            foreach (var handle in held) handle.Dispose();
+        }
+    }
+
+    private static FolderCreation Failed(int code, string folder, out Exception failure)
+    {
+        failure = Win32Marshal.GetExceptionForWin32Error(code, folder);
+        return FolderCreation.Failed;
+    }
+
+    /// <summary>
+    /// The names from <paramref name="existingAncestor"/> down to <paramref name="folder"/>.
+    /// False where there is no ancestor or the folder is not below it.
+    /// </summary>
+    private static bool TryNamesBelow(
+        string? existingAncestor, string folder, out string ancestor, out string[] names)
+    {
+        ancestor = existingAncestor ?? string.Empty;
+        names = [];
+        if (string.IsNullOrEmpty(folder) || ancestor.Length == 0) return false;
+
+        var relative = FullPaths.GetRelativePath(ancestor, folder);
+        if (PathText.IsPathRooted(relative)) return false;
+        names = relative.Split(
+            [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
+            StringSplitOptions.RemoveEmptyEntries);
+        return names.Length > 0 && !names.Any(name => name is "." or "..");
     }
 
     public bool TryProbeWritable(string folder, out int failureCode, out WriteProbeRefusal refusal) =>
@@ -444,18 +519,19 @@ internal sealed class HandleDestinationGuard : IDestinationGuard
 
     public bool TryRemoveEmptyFolder(string folder, MadeFolders made)
     {
-        var existingAncestor = made.ExistingAncestor;
-        if (string.IsNullOrEmpty(folder) || existingAncestor is not { Length: > 0 }) return false;
+        if (!TryNamesBelow(made.ExistingAncestor, folder, out var ancestorPath, out var names)) return false;
+        if (made.Ancestor is null && made.Released) HoldReleased(made, ancestorPath);
+        return made.Ancestor is { } ancestor
+            && DirectoryGuard.TryRemoveEmptyDescendantFolder(ancestor, names);
+    }
 
-        var relative = FullPaths.GetRelativePath(existingAncestor, folder);
-        if (PathText.IsPathRooted(relative)) return false;
-        var names = relative.Split(
-            [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
-            StringSplitOptions.RemoveEmptyEntries);
-        if (names.Length == 0 || names.Any(name => name is "." or "..")) return false;
-
-        using var ancestor = DirectoryGuard.OpenDirectoryFollow(existingAncestor, out _);
-        return ancestor is not null && DirectoryGuard.TryRemoveEmptyDescendantFolder(ancestor, names);
+    /// <summary>Holds the released ancestor again, where its path still leads to it.</summary>
+    private static void HoldReleased(MadeFolders made, string ancestorPath)
+    {
+        var opened = DirectoryGuard.OpenDirectoryFollow(ancestorPath, Kernel32.FILE_READ_ATTRIBUTES, out _);
+        if (opened is null) return;
+        if (made.IsReleasedFolder(opened)) made.Ancestor = opened;
+        else opened.Dispose();
     }
 }
 

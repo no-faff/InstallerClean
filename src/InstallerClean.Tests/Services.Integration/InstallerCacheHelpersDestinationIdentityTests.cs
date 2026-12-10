@@ -1,4 +1,5 @@
 using InstallerClean.Helpers;
+using InstallerClean.Interop.Native;
 using InstallerClean.Services;
 using InstallerClean.Tests.Helpers;
 
@@ -109,6 +110,34 @@ public class InstallerCacheHelpersDestinationIdentityTests
         Assert.False(InstallerCacheHelpers.ResolvesInsideInstallerFolder(ThroughTheShare, proven: false, reader.Read));
         Assert.False(InstallerCacheHelpers.ResolvesInsideSystemFolder(ThroughTheShare, proven: false, reader.Read));
         Assert.Empty(reader.Asked);
+    }
+
+    [Theory]
+    [InlineData(@"{temp}", "Allowed")]
+    [InlineData(@"{windows}", "InsideSystemFolder")]
+    [InlineData(@"{windows}\Installer", "InsideInstallerFolder")]
+    [InlineData(@"\\localhost\{drive}$\{windowsBelow}", "InsideSystemFolder")]
+    [InlineData(@"\\localhost\{drive}$\{windowsBelow}\Installer", "InsideInstallerFolder")]
+    public void The_gate_of_an_open_folder_answers_as_the_path_gates_do(string spelled, string expected)
+    {
+        var windows = KnownFolders.GetPath(Environment.SpecialFolder.Windows);
+        var folder = spelled
+            .Replace("{temp}", TestTemp.Run)
+            .Replace("{windowsBelow}", windows.Substring(3))
+            .Replace("{windows}", windows)
+            .Replace("{drive}", windows.Substring(0, 1));
+        using var open = DirectoryGuard.OpenDirectoryFollow(folder, Kernel32.FILE_READ_ATTRIBUTES, out var code);
+        Assert.True(open is not null, $"{folder} did not open: {code}");
+
+        Assert.Equal(expected, InstallerCacheHelpers.GateOpenFolder(open!, folder, ["ic-not-there"]).ToString());
+
+        var path = Path.Combine(folder, "ic-not-there");
+        Assert.Equal(
+            expected == "InsideInstallerFolder",
+            InstallerCacheHelpers.IsInstallerFolderOrChild(path));
+        Assert.Equal(
+            expected != "Allowed",
+            InstallerCacheHelpers.IsSystemFolderOrChild(path));
     }
 
     [Fact]

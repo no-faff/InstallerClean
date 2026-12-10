@@ -703,8 +703,13 @@ public class CleanupPreFlightTests : IDisposable
             });
         guard.TryProbeWritable(Arg.Any<string>(), out Arg.Any<int>(), out Arg.Any<WriteProbeRefusal>())
             .Returns(true);
+        var heldAtTheDialog = true;
         _confirmationService.ConfirmMove(Arg.Any<int>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>())
-            .Returns(confirmed);
+            .Returns(_ =>
+            {
+                heldAtTheDialog = !held.IsClosed;
+                return confirmed;
+            });
         _moveService.MoveFilesAsync(
                 Arg.Any<StandingCheck>(), Arg.Any<string>(),
                 Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
@@ -715,7 +720,40 @@ public class CleanupPreFlightTests : IDisposable
 
         await vm.Cleanup.MoveAllCommand.ExecuteAsync(null);
 
+        Assert.False(heldAtTheDialog);
         Assert.True(held.IsClosed);
+    }
+
+    [Fact]
+    public async Task A_failed_write_test_leaves_no_handle_while_its_warning_is_up()
+    {
+        using var atCreate = new Microsoft.Win32.SafeHandles.SafeFileHandle(IntPtr.Zero, ownsHandle: false);
+        using var atRemoval = new Microsoft.Win32.SafeHandles.SafeFileHandle(IntPtr.Zero, ownsHandle: false);
+        var guard = Substitute.For<IDestinationGuard>();
+        guard.TryCreateFolder(Arg.Any<string>(), Arg.Any<MadeFolders>(), out Arg.Any<Exception?>())
+            .Returns(call =>
+            {
+                call.ArgAt<MadeFolders>(1).Ancestor = atCreate;
+                return FolderCreation.Made;
+            });
+        // The app's guard holds the folder again to remove from it.
+        guard.TryRemoveEmptyFolder(Arg.Any<string>(), Arg.Any<MadeFolders>())
+            .Returns(call =>
+            {
+                call.ArgAt<MadeFolders>(1).Ancestor = atRemoval;
+                return true;
+            });
+        var heldAtTheWarning = true;
+        _dialogService.When(d => d.ShowWarning(Arg.Any<string>(), Arg.Any<string>()))
+            .Do(_ => heldAtTheWarning = !atCreate.IsClosed || !atRemoval.IsClosed);
+        var vm = CreateViewModel(guard);
+        await vm.Scan.ScanWithProgressAsync(null);
+        vm.Cleanup.MoveDestination = _destination;
+
+        await vm.Cleanup.MoveAllCommand.ExecuteAsync(null);
+
+        guard.Received(1).TryRemoveEmptyFolder(_destination, Arg.Any<MadeFolders>());
+        Assert.False(heldAtTheWarning);
     }
 
     [Fact]

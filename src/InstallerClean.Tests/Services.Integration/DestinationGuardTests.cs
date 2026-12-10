@@ -417,6 +417,63 @@ public sealed class DestinationGuardTests : IDisposable
             new DirectoryInfo(guarded).GetAccessControl().GetSecurityDescriptorSddlForm(AccessControlSections.Access));
     }
 
+    [Fact]
+    public void A_released_ancestor_leaves_the_folder_above_it_free_to_rename_and_is_found_again_to_remove_from()
+    {
+        var above = Directory.CreateDirectory(Path.Combine(_root, "above")).FullName;
+        var ancestor = Directory.CreateDirectory(Path.Combine(above, "A")).FullName;
+        var folder = Path.Combine(ancestor, "one");
+        var moved = Path.Combine(_root, "above-moved");
+        using var made = new MadeFolders { ExistingAncestor = ancestor };
+        Assert.Equal(FolderCreation.Made, _guard.TryCreateFolder(folder, made, out _));
+
+        made.Release();
+        Directory.Move(above, moved);
+        Directory.Move(moved, above);
+
+        Assert.True(_guard.TryRemoveEmptyFolder(folder, made));
+        Assert.False(Directory.Exists(folder));
+    }
+
+    [Fact]
+    public void Nothing_is_removed_where_the_released_ancestors_path_leads_to_another_folder()
+    {
+        var ancestor = Directory.CreateDirectory(Path.Combine(_root, "A")).FullName;
+        var folder = Path.Combine(ancestor, "one");
+        var aside = Path.Combine(_root, "A-aside");
+        using var made = new MadeFolders { ExistingAncestor = ancestor };
+        Assert.Equal(FolderCreation.Made, _guard.TryCreateFolder(folder, made, out _));
+
+        made.Release();
+        Directory.Move(ancestor, aside);
+        Directory.CreateDirectory(folder);
+
+        Assert.False(_guard.TryRemoveEmptyFolder(folder, made));
+        Assert.True(Directory.Exists(folder));
+        Assert.True(Directory.Exists(Path.Combine(aside, "one")));
+    }
+
+    [Fact]
+    public void Nothing_is_removed_where_a_junction_on_the_released_ancestors_path_has_been_retargeted()
+    {
+        var first = Directory.CreateDirectory(Path.Combine(_root, "first")).FullName;
+        var second = Directory.CreateDirectory(Path.Combine(_root, "second")).FullName;
+        var chosen = Path.Combine(_root, "chosen");
+        MakeJunction(chosen, first);
+        var folder = Path.Combine(chosen, "one");
+        using var made = new MadeFolders { ExistingAncestor = chosen };
+        Assert.Equal(FolderCreation.Made, _guard.TryCreateFolder(folder, made, out _));
+
+        made.Release();
+        Directory.Delete(chosen);
+        MakeJunction(chosen, second);
+        var inSecond = Directory.CreateDirectory(Path.Combine(second, "one")).FullName;
+
+        Assert.False(_guard.TryRemoveEmptyFolder(folder, made));
+        Assert.True(Directory.Exists(inSecond));
+        Assert.True(Directory.Exists(Path.Combine(first, "one")));
+    }
+
     // A directory junction needs no privilege, which a symbolic link does, so these tests
     // always make one and fail where it cannot be made.
     private static void MakeJunction(string link, string target)

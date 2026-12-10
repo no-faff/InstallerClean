@@ -189,9 +189,9 @@ internal static class InstallerCacheHelpers
     /// <see cref="TryResolveFinalPath"/> answers it.
     /// </param>
     /// <param name="localPathOf">
-    /// Gives the local path of a folder reached through a share. Null in production
-    /// (<see cref="LocalPathThroughThisPCsVolumes"/>), which asks the real machine; only a test
-    /// passes one, through these two and never through the gates above them.
+    /// Gives the local path of a folder reached through a share. Null asks the real machine by
+    /// the path (<see cref="LocalPathThroughThisPCsVolumes"/>). <see cref="GateOpenFolder"/>
+    /// passes one that reads it off a folder it already holds open.
     /// </param>
     internal static bool ResolvesInsideInstallerFolder(
         string resolvedInput, bool proven, LocalPathReader? localPathOf = null)
@@ -274,6 +274,16 @@ internal static class InstallerCacheHelpers
             != PathResolution.Resolved)
             return null;
 
+        return IfNamesAgree(sharePath, local);
+    }
+
+    /// <summary>
+    /// <paramref name="local"/> where it ends in the folder names <paramref name="sharePath"/>
+    /// has below its share root, and null where it does not
+    /// (<see cref="LocalPathThroughThisPCsVolumes"/>).
+    /// </summary>
+    private static string? IfNamesAgree(string sharePath, string local)
+    {
         var trimmedShare = PathText.TrimEndingDirectorySeparator(sharePath);
         var shareRoot = PathText.GetPathRoot(trimmedShare) ?? string.Empty;
         var below = trimmedShare.Substring(shareRoot.Length)
@@ -284,6 +294,112 @@ internal static class InstallerCacheHelpers
             .EndsWith(Path.DirectorySeparatorChar + below, StringComparison.OrdinalIgnoreCase)
                 ? local
                 : null;
+    }
+
+    /// <summary>
+    /// The two destination gates, asked of a folder that is open, and of the folders
+    /// <paramref name="below"/> it that are not there yet: what
+    /// <see cref="IsInstallerFolderOrChild"/> and <see cref="IsSystemFolderOrChild"/> answer for
+    /// that path, with the folder read through <paramref name="folder"/> itself and not opened
+    /// again by name. So what is answered about is the folder a caller goes on to make
+    /// something in through the same handle.
+    /// </summary>
+    /// <param name="folderPath">
+    /// The path <paramref name="folder"/> was reached by, compared as text where its final path
+    /// cannot be read.
+    /// </param>
+    internal static DestinationGate GateOpenFolder(
+        SafeFileHandle folder, string folderPath, IReadOnlyList<string> below)
+    {
+        var proven = TryFinalPathOf(folder, Win32FinalPathKernel.Instance, out var final);
+        if (!proven)
+        {
+            try { final = ComparedSpelling(FullPaths.GetFullPath(folderPath)); }
+            catch { final = folderPath; }
+        }
+
+        var input = WithBelow(final, below);
+        LocalPathReader local = (_, roots) => LocalPathOfOpenFolder(folder, final, below, roots);
+
+        if (ResolvesInsideInstallerFolder(input, proven, local)) return DestinationGate.InsideInstallerFolder;
+        return ResolvesInsideSystemFolder(input, proven, local)
+            ? DestinationGate.InsideSystemFolder
+            : DestinationGate.Allowed;
+    }
+
+    private static string WithBelow(string folder, IReadOnlyList<string> below) =>
+        below.Count == 0
+            ? folder
+            : PathText.Combine(folder, string.Join(Path.DirectorySeparatorChar.ToString(), below));
+
+    /// <summary>
+    /// <see cref="LocalPathThroughThisPCsVolumes"/> for a folder already open: its file id is
+    /// read off <paramref name="folder"/> and opened on the volume of one of
+    /// <paramref name="roots"/>. Null where the local path is not established.
+    /// </summary>
+    private static string? LocalPathOfOpenFolder(
+        SafeFileHandle folder, string folderSharePath, IReadOnlyList<string> below, IReadOnlyList<string> roots)
+    {
+        try
+        {
+            if (DirectoryGuard.IdOf(folder) is not { } id) return null;
+            using var onTheVolume = ThroughThisPCsVolumesKernel.OpenById(id, roots);
+            if (onTheVolume.IsInvalid
+                || !TryFinalPathOf(onTheVolume, Win32FinalPathKernel.Instance, out var local))
+                return null;
+
+            return IfNamesAgree(folderSharePath, local) is { } agreed ? WithBelow(agreed, below) : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The final path of the folder <paramref name="handle"/> holds open, as the resolutions
+    /// spell it; false where Windows does not give it.
+    /// </summary>
+    internal static bool TryFinalPathOf(SafeFileHandle handle, out string final) =>
+        TryFinalPathOf(handle, Win32FinalPathKernel.Instance, out final);
+
+    /// <summary>
+    /// The final path of the file or folder <paramref name="handle"/> names, without the
+    /// <c>\\?\</c> in front; false where Windows does not give it.
+    /// </summary>
+    private static bool TryFinalPathOf(SafeFileHandle handle, IFinalPathKernel kernel, out string final)
+    {
+        final = string.Empty;
+
+        // Rented, not allocated: this runs once per candidate over a folder that
+        // reaches 800,000 files, and a fresh 520-char array each time was the
+        // single largest thing the containment guard put through gen0.
+        var buffer = ArrayPool<char>.Shared.Rent(PathBufferLength);
+        try
+        {
+            var length = kernel.GetFinalName(handle, buffer, (uint)buffer.Length);
+            if (length == 0) return false;
+            if (length >= buffer.Length)
+            {
+                // Buffer too small. The returned length includes the
+                // null terminator in the required-size case, so ask for
+                // exactly that many chars and retry. A rented array can come
+                // back larger than the request, which is why the retry passes
+                // the array's own length rather than the requested one.
+                var larger = ArrayPool<char>.Shared.Rent((int)length);
+                ArrayPool<char>.Shared.Return(buffer);
+                buffer = larger;
+                length = kernel.GetFinalName(handle, buffer, (uint)buffer.Length);
+                if (length == 0) return false;
+            }
+
+            final = StripLongPathPrefix(new string(buffer, 0, (int)length));
+            return true;
+        }
+        finally
+        {
+            ArrayPool<char>.Shared.Return(buffer);
+        }
     }
 
     /// <summary>
@@ -473,9 +589,9 @@ internal static class InstallerCacheHelpers
     /// <see cref="TryResolveFinalPath"/> answers it.
     /// </param>
     /// <param name="localPathOf">
-    /// Gives the local path of a folder reached through a share. Null in production
-    /// (<see cref="LocalPathThroughThisPCsVolumes"/>), which asks the real machine; only a test
-    /// passes one, through these two and never through the gates above them.
+    /// Gives the local path of a folder reached through a share. Null asks the real machine by
+    /// the path (<see cref="LocalPathThroughThisPCsVolumes"/>). <see cref="GateOpenFolder"/>
+    /// passes one that reads it off a folder it already holds open.
     /// </param>
     internal static bool ResolvesInsideSystemFolder(
         string resolvedInput, bool proven, LocalPathReader? localPathOf = null)
@@ -604,33 +720,13 @@ internal static class InstallerCacheHelpers
             probe = parent;
         }
 
-        // Rented, not allocated: this runs once per candidate over a folder that
-        // reaches 800,000 files, and a fresh 520-char array each time was the
-        // single largest thing the containment guard put through gen0.
-        var buffer = ArrayPool<char>.Shared.Rent(PathBufferLength);
         try
         {
             using var handle = kernel.Open(probe);
 
             if (handle.IsInvalid) return PathResolution.OpenRefused;
 
-            var length = kernel.GetFinalName(handle, buffer, (uint)buffer.Length);
-            if (length == 0) return PathResolution.FinalNameUnavailable;
-            if (length >= buffer.Length)
-            {
-                // Buffer too small. The returned length includes the
-                // null terminator in the required-size case, so ask for
-                // exactly that many chars and retry. A rented array can come
-                // back larger than the request, which is why the retry passes
-                // the array's own length rather than the requested one.
-                var larger = ArrayPool<char>.Shared.Rent((int)length);
-                ArrayPool<char>.Shared.Return(buffer);
-                buffer = larger;
-                length = kernel.GetFinalName(handle, buffer, (uint)buffer.Length);
-                if (length == 0) return PathResolution.FinalNameUnavailable;
-            }
-
-            var final = StripLongPathPrefix(new string(buffer, 0, (int)length));
+            if (!TryFinalPathOf(handle, kernel, out var final)) return PathResolution.FinalNameUnavailable;
 
             // Reattach the not-yet-created suffix to the resolved root.
             // PathText.Combine handles the separator boundary; probe = "C:\"
@@ -649,10 +745,6 @@ internal static class InstallerCacheHelpers
         {
             resolved = normalised;
             return PathResolution.Faulted;
-        }
-        finally
-        {
-            ArrayPool<char>.Shared.Return(buffer);
         }
     }
 
@@ -734,6 +826,14 @@ internal static class InstallerCacheHelpers
     private const int PathBufferLength = 520;
 }
 
+/// <summary>What <see cref="InstallerCacheHelpers.GateOpenFolder"/> answers.</summary>
+internal enum DestinationGate
+{
+    Allowed,
+    InsideInstallerFolder,
+    InsideSystemFolder,
+}
+
 /// <summary>
 /// Gives the local path of the folder a share path reaches, given the forbidden roots whose
 /// volumes it may be on, or null where that is not established
@@ -807,6 +907,16 @@ internal sealed class ThroughThisPCsVolumesKernel(IReadOnlyList<string> roots) :
             reached = id;
         }
 
+        return OpenById(reached, roots);
+    }
+
+    /// <summary>
+    /// Opens the folder <paramref name="reached"/> names on the volume of the first of
+    /// <paramref name="roots"/> that carries its serial number; an invalid handle where none
+    /// does or the open is refused.
+    /// </summary>
+    internal static SafeFileHandle OpenById(FileIdentity reached, IReadOnlyList<string> roots)
+    {
         // The roots are usually all on one volume, so the first whose serial number matches
         // is the volume asked; a second root on it would answer the same.
         foreach (var root in roots)

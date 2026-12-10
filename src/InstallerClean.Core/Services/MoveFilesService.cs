@@ -188,16 +188,26 @@ public sealed class MoveFilesService : IMoveFilesService
         // each only while it is empty. The gates between the two leave them: a
         // destination that has just been shown to resolve into the installer
         // cache or a system folder is not a place to remove a folder from.
+        // The create asks the gates again of each folder it is about to make
+        // something in, through the handle it makes it through.
         using var createdFolders = new MadeFolders();
+        FolderCreation destinationMade;
         try
         {
-            CreateDestinationFolder(destinationFolder, createdFolders);
+            destinationMade = CreateDestinationFolder(destinationFolder, createdFolders);
         }
         catch
         {
             CreatedFolders.RemoveWhileEmpty(_fs, _destinationGuard, createdFolders);
             throw;
         }
+
+        if (destinationMade == FolderCreation.InsideInstallerFolder)
+            throw new LocalisedInvalidOperationException(
+                string.Format(Strings.Error_MoveIntoInstaller, destinationFolder));
+        if (destinationMade == FolderCreation.InsideSystemFolder)
+            throw new LocalisedInvalidOperationException(
+                string.Format(Strings.Error_DestinationInSystemFolder, destinationFolder));
 
         // Re-check after the create closes the TOCTOU window
         // where a junction could be swapped into the leaf.
@@ -986,11 +996,11 @@ public sealed class MoveFilesService : IMoveFilesService
     /// path-bearing message is preserved on InnerException for crash
     /// log consumers but never reaches the displayed UI.
     /// </summary>
-    private void CreateDestinationFolder(string folder, MadeFolders createdFolders)
+    private FolderCreation CreateDestinationFolder(string folder, MadeFolders createdFolders)
     {
         try
         {
-            CreatedFolders.Create(_fs, _destinationGuard, folder, createdFolders);
+            return CreatedFolders.Create(_fs, _destinationGuard, folder, createdFolders);
         }
         catch (UnauthorizedAccessException ex)
         {

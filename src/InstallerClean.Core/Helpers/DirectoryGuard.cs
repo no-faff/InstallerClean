@@ -71,13 +71,21 @@ internal static class DirectoryGuard
     /// what opened is not a directory, with the Win32 cause in
     /// <paramref name="failureCode"/>.
     /// </summary>
-    internal static SafeFileHandle? OpenDirectoryFollow(string path, out int failureCode)
+    internal static SafeFileHandle? OpenDirectoryFollow(string path, out int failureCode) =>
+        OpenDirectoryFollow(path, Kernel32.GENERIC_READ, out failureCode);
+
+    /// <summary>
+    /// The same, asking for <paramref name="access"/>. A handle that is only made folders
+    /// through asks for no more than <c>FILE_READ_ATTRIBUTES</c>, so a folder that takes new
+    /// folders and will not be listed opens too.
+    /// </summary>
+    internal static SafeFileHandle? OpenDirectoryFollow(string path, uint access, out int failureCode)
     {
         failureCode = 0;
         if (string.IsNullOrEmpty(path)) return null;
 
         var handle = Kernel32.CreateFile(
-            FullPaths.ForWindowsCall(path), Kernel32.GENERIC_READ, Kernel32.FILE_SHARE_ALL, IntPtr.Zero,
+            FullPaths.ForWindowsCall(path), access, Kernel32.FILE_SHARE_ALL, IntPtr.Zero,
             Kernel32.OPEN_EXISTING, Kernel32.FILE_FLAG_BACKUP_SEMANTICS, IntPtr.Zero);
         if (handle.IsInvalid)
         {

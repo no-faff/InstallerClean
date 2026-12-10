@@ -1018,9 +1018,9 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         // gone away, and any of them on the dispatcher freezes the window.
         // The operation's source is installed first so the overlay's Cancel
         // button can interrupt the wait. The folders are created through the
-        // injected destination guard, as is the write probe, with IFileSystem
-        // making whatever the guard leaves, so a test that substitutes both
-        // creates and probes nothing on the real disk. The gates and the
+        // injected destination guard, as is the write probe, so a test that
+        // substitutes it and the filesystem creates and probes nothing on the real
+        // disk. The gates and the
         // free-space query read the real disk, so a mock cannot talk its way
         // past a safety check.
         //
@@ -1065,8 +1065,26 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             // above it, and a move that then never happens should leave none of
             // them behind; a folder that was already there is the user's and is
             // never touched. The create says which folders it made, and the list
-            // holds them when a later create throws.
-            CreatedFolders.Create(_fs, _destinationGuard, dest, createdFolders);
+            // holds them when a later create throws. The create asks the gates again
+            // of each folder it is about to make something in.
+            // Nothing more is made after it and the person may be asked something
+            // further on, so the handle on the folder above is not kept open.
+            FolderCreation destinationMade;
+            try
+            {
+                destinationMade = CreatedFolders.Create(_fs, _destinationGuard, dest, createdFolders);
+            }
+            finally
+            {
+                createdFolders.Release();
+            }
+            switch (destinationMade)
+            {
+                case FolderCreation.InsideInstallerFolder:
+                    return DestinationPreFlight.Rejected(insideInstallerCache: true);
+                case FolderCreation.InsideSystemFolder:
+                    return DestinationPreFlight.Rejected(insideSystemFolder: true);
+            }
             probeToken.ThrowIfCancellationRequested();
             // The guard writes a write-test file through a handle opened on the
             // folder, opens it again to read it, and removes it, so a folder
@@ -2078,12 +2096,18 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         createdFolders.Folders.Count == 0
             ? Task.CompletedTask
             // Through the guard, which walks down from the folder that was there
-            // before the create, opening each folder the create made from the one
+            // before the create, where its path still leads to it, opening each folder
+            // the create made from the one
             // above without following a link, and removes the folder where it is
             // empty. Nothing depends on a folder being gone, so a folder that is
             // not empty any more, is gone already or is refused ends the removal
             // without a word.
-            : Task.Run(() => CreatedFolders.RemoveWhileEmpty(_fs, _destinationGuard, createdFolders));
+            : Task.Run(() =>
+            {
+                CreatedFolders.RemoveWhileEmpty(_fs, _destinationGuard, createdFolders);
+                // A dialog may follow, so nothing stays held for it.
+                createdFolders.Release();
+            });
 
     /// <summary>
     /// The dialog a Move or Delete ends in when it fails in a way none of its own

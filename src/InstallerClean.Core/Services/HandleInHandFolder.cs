@@ -12,7 +12,6 @@ namespace InstallerClean.Services;
 /// </summary>
 internal sealed class HandleInHandFolder : IInHandFolder
 {
-    private const int STATUS_OBJECT_NAME_COLLISION = unchecked((int)0xC0000035);
 
     // The answers Windows gives while a folder is being removed, or once it has gone.
     private const int STATUS_OBJECT_NAME_NOT_FOUND = unchecked((int)0xC0000034);
@@ -84,7 +83,7 @@ internal sealed class HandleInHandFolder : IInHandFolder
         using (var made = DirectoryGuard.CreateChildFolderHeld(
                    installer, InHandFolders.FolderName, IntPtr.Zero, out var status))
         {
-            if (made is null && status != STATUS_OBJECT_NAME_COLLISION)
+            if (made is null && status != Ntdll.STATUS_OBJECT_NAME_COLLISION)
             {
                 removedMeanwhile = IsBeingRemoved(status);
                 failureCode = (int)Ntdll.RtlNtStatusToDosError(status);

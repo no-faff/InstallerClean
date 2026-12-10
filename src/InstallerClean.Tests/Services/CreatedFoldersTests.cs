@@ -270,6 +270,20 @@ public class CreatedFoldersTests
         directory.DidNotReceive().CreateDirectory(Arg.Any<string>());
     }
 
+    [Fact]
+    public void A_drive_root_that_is_not_there_throws_what_the_filesystem_says_of_it()
+    {
+        var root = @"E:\";
+        var directory = Substitute.For<IDirectory>();
+        directory.When(d => d.CreateDirectory(root)).Do(_ => throw new DirectoryNotFoundException("no drive"));
+        var fileSystem = Substitute.For<IFileSystem>();
+        fileSystem.Directory.Returns(directory);
+        fileSystem.Path.Returns(_fs.Path);
+
+        Assert.Throws<DirectoryNotFoundException>(() => CreatedFolders.Create(
+            fileSystem, Substitute.For<IDestinationGuard>(), root, new MadeFolders()));
+    }
+
     [Theory]
     [InlineData(FolderCreation.InsideSystemFolder)]
     [InlineData(FolderCreation.InsideInstallerFolder)]
