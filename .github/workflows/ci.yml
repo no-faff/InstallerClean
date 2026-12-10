@@ -2379,6 +2379,11 @@ jobs:
           Expect-Entries $update 3005 $updatedLike 3006
           Expect-File $update $latest
           Expect-Logged $update @() @('did not say it had started', 'before it said it had started')
+          # The replace puts the exe at the path and leaves the config beside it, which
+          # here is the plain build's, with the binding redirects its assemblies take, and
+          # a merged exe refuses to start beside one. The command line download carries no
+          # config, so it is taken away before the new exe runs again.
+          if ((Version3 $update.Exe) -eq $latest) { Remove-Item -LiteralPath "$($update.Exe).config" }
           Expect-ExitCode $update
 
           $update = Update 'exits' $standIn 'exit'
