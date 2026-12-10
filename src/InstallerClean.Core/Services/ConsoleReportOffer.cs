@@ -9,7 +9,7 @@ internal enum ReportOfferOutcome
 {
     /// <summary>
     /// Nothing was asked and nothing sent: the report could not be saved, none was waiting,
-    /// or the one waiting could not have its send recorded.
+    /// another copy is sending the one that was, or its send could not be recorded.
     /// </summary>
     NotOffered,
 
@@ -85,7 +85,7 @@ internal sealed class ConsoleReportOffer(
                         reportPath, yes, no),
                     token, controlCBound, answerBound, out var answer))
                 {
-                    case ConsoleAnswer.Yes: return Send(waiting: false, entry.FollowUp is not null, token);
+                    case ConsoleAnswer.Yes: return Send(waiting: false, entry.FollowUp is not null, DateTime.UtcNow, token);
                     case ConsoleAnswer.No: return Declined();
                     case ConsoleAnswer.TimedOut:
                         console.WriteLine(Strings.Cli_ReportNoAnswer);
@@ -105,8 +105,9 @@ internal sealed class ConsoleReportOffer(
     /// <summary>
     /// Sends the report an earlier run left waiting, a first report or a follow-up
     /// (<see cref="IsWaiting"/>), after a line saying what is being sent. Asks nothing. Sends
-    /// and prints nothing where the send could not be recorded (<see cref="CanRecordTheSend"/>).
-    /// Never throws.
+    /// and prints nothing where it is not given the claim on the report
+    /// (<see cref="TryClaimSend"/>): another copy is sending it, or the send could not be
+    /// recorded. Never throws.
     /// </summary>
     public ReportOfferOutcome SendWaiting(CancellationToken token)
     {
@@ -121,15 +122,17 @@ internal sealed class ConsoleReportOffer(
                     {
                         s.ReportSendPending = false;
                         s.FollowUpSendPending = false;
+                        s.ReportSendClaimedUtc = null;
                     }))
                     CrashLog.TryWrite(new InvalidOperationException(
                         "settings.json could not record that no report is waiting to be sent."));
                 return ReportOfferOutcome.NotOffered;
             }
-            if (!CanRecordTheSend(settings))
+            var claim = DateTime.UtcNow;
+            if (TryClaimSend(settings, claim) != ReportClaim.Claimed)
                 return ReportOfferOutcome.NotOffered;
             console.WriteLine(Strings.Cli_ReportWaiting);
-            return Send(waiting: true, followUp: false, token);
+            return Send(waiting: true, followUp: false, claim, token);
         }
         catch (Exception ex)
         {
@@ -148,20 +151,51 @@ internal sealed class ConsoleReportOffer(
     internal static bool IsWaiting(AppSettings current) =>
         (current.ReportSendPending && !current.HasSentResultLog) || current.FollowUpSendPending;
 
-    /// <summary>Claims the waiting report for one send.</summary>
-    internal static ReportClaim TryClaimSend(ISettingsService settings, DateTime utcNow) => ReportClaim.Claimed;
+    /// <summary>How far from the present time a claim has to be to be taken over.</summary>
+    private static readonly TimeSpan ClaimStaleAfter = Durations.FromSeconds(60);
 
     /// <summary>
-    /// Whether the settings holding a report as waiting save as they stand. A report left
-    /// waiting is sent only where this answers true, since a send that could not be recorded
-    /// would be made again at every start. Writes crash.log a line where they will not save.
+    /// Claims the report waiting to be sent (<see cref="IsWaiting"/>) for one send, made at
+    /// <paramref name="utcNow"/> (<see cref="AppSettings.ReportSendClaimedUtc"/>). The settings
+    /// are read and the claim saved in one <see cref="ISettingsService.Update"/>, so of two
+    /// copies asking at once one is given it. A claim more than <see cref="ClaimStaleAfter"/>
+    /// from <paramref name="utcNow"/>, before or after it, is taken over: a send is over long
+    /// before then, and a clock set back cannot hold a claim. A caller given the claim sends
+    /// the report and then either records it accepted (<see cref="FollowUpRecord.Accepted"/>)
+    /// or hands the claim back (<see cref="ReleaseClaim"/>). Writes crash.log a line where the
+    /// settings will not save, as a send that could not be recorded would be made again at
+    /// every start.
     /// </summary>
-    internal static bool CanRecordTheSend(ISettingsService settings)
+    internal static ReportClaim TryClaimSend(ISettingsService settings, DateTime utcNow)
     {
-        if (settings.Update(_ => { })) return true;
-        CrashLog.TryWrite(new InvalidOperationException(
-            "settings.json could not be saved, so the report waiting to be sent was not sent."));
-        return false;
+        var claimed = false;
+        if (!settings.Update(s =>
+            {
+                if (!IsWaiting(s)) return;
+                if (s.ReportSendClaimedUtc is { } other && (utcNow - other).Duration() <= ClaimStaleAfter) return;
+                s.ReportSendClaimedUtc = utcNow;
+                claimed = true;
+            }))
+        {
+            CrashLog.TryWrite(new InvalidOperationException(
+                "settings.json could not be saved, so the report waiting to be sent was not sent."));
+            return ReportClaim.NotSaved;
+        }
+        return claimed ? ReportClaim.Claimed : ReportClaim.NothingToSend;
+    }
+
+    /// <summary>
+    /// Hands back the claim made at <paramref name="claim"/> where the send was not accepted,
+    /// leaving the report waiting as it was. A claim another copy has taken over since stays.
+    /// </summary>
+    internal static void ReleaseClaim(ISettingsService settings, DateTime claim)
+    {
+        if (!settings.Update(s =>
+            {
+                if (s.ReportSendClaimedUtc == claim) s.ReportSendClaimedUtc = null;
+            }))
+            CrashLog.TryWrite(new InvalidOperationException(
+                "settings.json could not record that the report is no longer being sent."));
     }
 
     /// <summary>
@@ -205,9 +239,12 @@ internal sealed class ConsoleReportOffer(
     /// <paramref name="waiting"/> is a report an earlier run left, which is already
     /// recorded as waiting. <paramref name="followUp"/> is the follow-up, which waits under
     /// <see cref="AppSettings.FollowUpSendPending"/> instead of
-    /// <see cref="AppSettings.ReportSendPending"/>.
+    /// <see cref="AppSettings.ReportSendPending"/>. <paramref name="claim"/> is the time this
+    /// send's claim carries (<see cref="AppSettings.ReportSendClaimedUtc"/>): a report an
+    /// earlier run left is claimed already, and one just answered yes is claimed in the save
+    /// that records it as waiting, so no other copy takes it between the two.
     /// </summary>
-    private ReportOfferOutcome Send(bool waiting, bool followUp, CancellationToken token)
+    private ReportOfferOutcome Send(bool waiting, bool followUp, DateTime claim, CancellationToken token)
     {
         void SetWaiting(AppSettings s, bool value)
         {
@@ -215,7 +252,11 @@ internal sealed class ConsoleReportOffer(
             else s.ReportSendPending = value;
         }
 
-        if (!waiting && !settings.Update(s => SetWaiting(s, true)))
+        if (!waiting && !settings.Update(s =>
+            {
+                SetWaiting(s, true);
+                s.ReportSendClaimedUtc = claim;
+            }))
             CrashLog.TryWrite(new InvalidOperationException(
                 "settings.json could not record that the report is waiting to be sent."));
 
@@ -234,7 +275,13 @@ internal sealed class ConsoleReportOffer(
             // waiting, so it is not sent again. Where the request had already reached the
             // server before the Ctrl+C, the server may have stored it all the same. A report
             // an earlier run left stays waiting for the next.
-            if (!waiting && !settings.Update(s => SetWaiting(s, false)))
+            if (waiting)
+                ReleaseClaim(settings, claim);
+            else if (!settings.Update(s =>
+                {
+                    SetWaiting(s, false);
+                    if (s.ReportSendClaimedUtc == claim) s.ReportSendClaimedUtc = null;
+                }))
                 CrashLog.TryWrite(new InvalidOperationException(
                     "settings.json could not record that the report is not waiting to be sent."));
             if (!consoleClosing()) console.WriteLine(Strings.Cli_ReportCancelledWhileSending);
@@ -243,6 +290,7 @@ internal sealed class ConsoleReportOffer(
 
         if (outcome != ResultLogSendOutcome.Sent)
         {
+            ReleaseClaim(settings, claim);
             console.WriteLine(string.Format(Strings.Cli_ReportCouldNotBeSent, reportPath));
             return ReportOfferOutcome.NotSent;
         }

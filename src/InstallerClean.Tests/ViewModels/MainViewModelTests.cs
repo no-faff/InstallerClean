@@ -4490,10 +4490,17 @@ public class MainViewModelTests : IDisposable
         // The second row is a last-run.json from an older version, which never has
         // ReportSendPending beside it; the last is a settings file that could not be read.
         var vm = CreateViewModel();
+        var state = new AppSettings { ReportSendPending = reportSendPending, HasSentResultLog = hasSent };
         _settingsService.TryLoad(out _).ReturnsForAnyArgs(ci =>
         {
-            ci[0] = new AppSettings { ReportSendPending = reportSendPending, HasSentResultLog = hasSent };
+            ci[0] = state;
             return read;
+        });
+        // The send is claimed in a change to the settings, so the change is made.
+        _settingsService.Update(Arg.Any<Action<AppSettings>>()).Returns(ci =>
+        {
+            ci.Arg<Action<AppSettings>>()(state);
+            return true;
         });
         _resultLogService.ReadLastLogAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<string?>("{\"schemaVersion\":5}"));

@@ -232,6 +232,21 @@ public class SettingsServiceTests : IDisposable
         Assert.Equal("it", loaded.Language);
     }
 
+    [Fact]
+    public void A_claim_read_back_from_the_file_is_the_one_that_was_made()
+    {
+        // A claim is handed back by the time it carries, so the time has to come back from
+        // the file to the tick.
+        Assert.True(Service(_tempFile).Update(s => s.ReportSendPending = true));
+        var claim = DateTime.UtcNow;
+        Assert.Equal(ReportClaim.Claimed, ConsoleReportOffer.TryClaimSend(Service(_tempFile), claim));
+        Assert.Equal(claim, Service(_tempFile).Load().ReportSendClaimedUtc);
+
+        ConsoleReportOffer.ReleaseClaim(Service(_tempFile), claim);
+
+        Assert.Null(Service(_tempFile).Load().ReportSendClaimedUtc);
+    }
+
     // The window and the command line are separate processes, each with its own service.
     // Two services here stand for the two, and each runs on a thread of its own.
 

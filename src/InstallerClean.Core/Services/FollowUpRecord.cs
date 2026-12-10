@@ -68,6 +68,7 @@ internal static class FollowUpRecord
         // Whatever the server accepted is what last-run.json held, so no follow-up is left
         // waiting to be sent after it.
         settings.FollowUpSendPending = false;
+        settings.ReportSendClaimedUtc = null;
         if (IsFollowUp(body)) return;
         settings.HasSentResultLog = true;
         settings.ReportSendPending = false;

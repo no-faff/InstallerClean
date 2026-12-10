@@ -329,17 +329,28 @@ public class CliReportCarryTests
         log.DidNotReceive().SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
+    /// <summary>Settings that read as <paramref name="state"/> and make every change to it.</summary>
+    private static ISettingsService SettingsHolding(AppSettings state)
+    {
+        var settings = Substitute.For<ISettingsService>();
+        settings.TryLoad(out Arg.Any<AppSettings>()).Returns(call =>
+        {
+            call[0] = state;
+            return true;
+        });
+        settings.Update(Arg.Any<Action<AppSettings>>()).Returns(call =>
+        {
+            call.Arg<Action<AppSettings>>()(state);
+            return true;
+        });
+        return settings;
+    }
+
     [Fact]
     public void A_run_with_no_report_looks_for_one_an_earlier_run_left()
     {
         var report = new RunReport(canAsk: true);
-        var settings = Substitute.For<ISettingsService>();
-        settings.TryLoad(out Arg.Any<AppSettings>()).Returns(call =>
-        {
-            call[0] = new AppSettings { ReportSendPending = true };
-            return true;
-        });
-        settings.Update(Arg.Any<Action<AppSettings>>()).Returns(true);
+        var settings = SettingsHolding(new AppSettings { ReportSendPending = true });
         var log = Substitute.For<IResultLogService>();
         log.LastLogExists().Returns(true);
         log.ReadLastLogAsync(Arg.Any<CancellationToken>()).Returns("{}");
@@ -593,13 +604,7 @@ public class CliReportCarryTests
         log.LastLogExists().Returns(true);
         log.ReadLastLogAsync(Arg.Any<CancellationToken>()).Returns("{}");
         log.SendAsync("{}", Arg.Any<CancellationToken>()).Returns(sendOutcome);
-        var settings = Substitute.For<ISettingsService>();
-        settings.Update(Arg.Any<Action<AppSettings>>()).Returns(true);
-        settings.TryLoad(out Arg.Any<AppSettings>()).Returns(call =>
-        {
-            call[0] = new AppSettings { ReportSendPending = reportWaiting };
-            return true;
-        });
+        var settings = SettingsHolding(new AppSettings { ReportSendPending = reportWaiting });
 
         var original = Console.Out;
         using var buffer = new StringWriter();

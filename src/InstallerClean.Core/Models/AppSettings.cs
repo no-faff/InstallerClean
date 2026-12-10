@@ -46,8 +46,9 @@ public sealed class AppSettings
     /// question is answered yes. It is set false once the report is accepted, and
     /// where the command line's send is cancelled. A start that finds it true with
     /// <see cref="HasSentResultLog"/> false sends <c>last-run.json</c>, and every
-    /// later start tries again until one is accepted, each only where the settings
-    /// save, so that the send can be recorded. A <c>last-run.json</c> with no
+    /// later start tries again until one is accepted, each only where it can claim the
+    /// report (<see cref="ReportSendClaimedUtc"/>), which takes a settings save, so that
+    /// the send can be recorded. A <c>last-run.json</c> with no
     /// true beside it is never sent: a box left unticked, a question answered no, a
     /// process that crashed or was ended while its card was still up.
     /// </summary>
@@ -77,7 +78,14 @@ public sealed class AppSettings
     /// </summary>
     public bool FollowUpSendPending { get; set; }
 
-    /// <summary>The claim on the report that is waiting to be sent, as the time it was made (UTC).</summary>
+    /// <summary>
+    /// When a copy of the app claimed the saved report to send it (UTC), or null where none
+    /// has it. The window and the command line each claim a report before they send it, so a
+    /// report waiting under <see cref="ReportSendPending"/> or <see cref="FollowUpSendPending"/>
+    /// is sent by one of them (<see cref="Services.ConsoleReportOffer.TryClaimSend"/>). It is
+    /// cleared as the send ends, and one more than a minute from the present time is taken
+    /// over, so a copy that ended with the claim leaves the report to a later start.
+    /// </summary>
     public DateTime? ReportSendClaimedUtc { get; set; }
 
     /// <summary>

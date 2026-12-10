@@ -209,7 +209,9 @@ public partial class CompletionViewModel : ObservableObject
     /// <summary>
     /// How long closing the app waits for the report's send and its settings saves
     /// before it lets the process go. A report cut off here is still waiting
-    /// (<see cref="AppSettings.ReportSendPending"/>) and goes from a later start.
+    /// (<see cref="AppSettings.ReportSendPending"/>), with the claim of the send that was cut
+    /// off (<see cref="AppSettings.ReportSendClaimedUtc"/>), and goes from a start made more
+    /// than a minute after that claim.
     /// </summary>
     internal static readonly TimeSpan ExitWaitBound = Durations.FromSeconds(2);
 
@@ -1007,17 +1009,22 @@ public partial class CompletionViewModel : ObservableObject
     /// <see cref="AppSettings.FollowUpSendPending"/> is true. Runs in the background and
     /// waits for the window's start check first, so its settings read and save never
     /// meet the check's read. Every start tries until one send is accepted, and sends nothing
-    /// where the send could not be recorded (<see cref="ConsoleReportOffer.CanRecordTheSend"/>).
+    /// where it is not given the claim on the report
+    /// (<see cref="ConsoleReportOffer.TryClaimSend"/>): another copy is sending it, or the
+    /// send could not be recorded.
     /// </summary>
     public void StartSavedReportRetry() => Track(Task.Run(async () =>
     {
         try
         {
             await _earlierRunCheck.ShowsAnEarlierRunAsync().ConfigureAwait(false);
-            if (!_settingsService.TryLoad(out var settings) || !ConsoleReportOffer.IsWaiting(settings)
-                || !ConsoleReportOffer.CanRecordTheSend(_settingsService))
+            if (!_settingsService.TryLoad(out var settings) || !ConsoleReportOffer.IsWaiting(settings))
                 return;
-            await SendSavedReportAsync().ConfigureAwait(false);
+            // A report whose file is gone is claimed too, and the send below drops its wait.
+            var claim = DateTime.UtcNow;
+            if (ConsoleReportOffer.TryClaimSend(_settingsService, claim) != ReportClaim.Claimed)
+                return;
+            await SendSavedReportAsync(claim).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -1072,14 +1079,18 @@ public partial class CompletionViewModel : ObservableObject
             try
             {
                 if (written is null || !await written.ConfigureAwait(false)) return;
+                // Claimed in the save that records the report as waiting, so no other copy
+                // takes it between the two.
+                var claim = DateTime.UtcNow;
                 if (!_settingsService.Update(s =>
                     {
                         if (followUp) s.FollowUpSendPending = true;
                         else s.ReportSendPending = true;
+                        s.ReportSendClaimedUtc = claim;
                     }))
                     CrashLog.TryWrite(new InvalidOperationException(
                         "settings.json could not record that the report is waiting to be sent."));
-                await SendSavedReportAsync().ConfigureAwait(false);
+                await SendSavedReportAsync(claim).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -1096,10 +1107,11 @@ public partial class CompletionViewModel : ObservableObject
 
     /// <summary>
     /// Reads <c>last-run.json</c> and sends it, and where the send is accepted records
-    /// that this account's report has gone. On a thread-pool thread throughout, so the
-    /// exit wait on the dispatcher cannot hold it up.
+    /// that this account's report has gone. <paramref name="claim"/> is the claim this send
+    /// holds on the report, handed back where the report is not accepted. On a thread-pool
+    /// thread throughout, so the exit wait on the dispatcher cannot hold it up.
     /// </summary>
-    private async Task SendSavedReportAsync()
+    private async Task SendSavedReportAsync(DateTime claim)
     {
         var body = await _resultLogService.ReadLastLogAsync().ConfigureAwait(false);
         if (body is null)
@@ -1111,12 +1123,19 @@ public partial class CompletionViewModel : ObservableObject
                 {
                     s.ReportSendPending = false;
                     s.FollowUpSendPending = false;
+                    s.ReportSendClaimedUtc = null;
                 });
+            else
+                ConsoleReportOffer.ReleaseClaim(_settingsService, claim);
             return;
         }
 
         var outcome = await _resultLogService.SendAsync(body).ConfigureAwait(false);
-        if (outcome != ResultLogSendOutcome.Sent) return;
+        if (outcome != ResultLogSendOutcome.Sent)
+        {
+            ConsoleReportOffer.ReleaseClaim(_settingsService, claim);
+            return;
+        }
 
         if (!_settingsService.Update(s => FollowUpRecord.Accepted(s, body)))
             CrashLog.TryWrite(new InvalidOperationException(
