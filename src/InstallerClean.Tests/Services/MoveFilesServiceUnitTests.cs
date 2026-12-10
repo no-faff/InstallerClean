@@ -689,6 +689,44 @@ public class MoveFilesServiceUnitTests
         Assert.False(fs.File.Exists($@"{DestDir}\a.msi"));
     }
 
+    /// <summary>Has <paramref name="guard"/> create and remove folders as <paramref name="inner"/> does.</summary>
+    private static void ForwardTheFolderActs(IDestinationGuard guard, IDestinationGuard inner)
+    {
+        guard.TryCreateFolder(Arg.Any<string>(), Arg.Any<MadeFolders>(), out Arg.Any<Exception?>())
+            .Returns(call =>
+            {
+                var answer = inner.TryCreateFolder(call.ArgAt<string>(0), call.ArgAt<MadeFolders>(1), out var failure);
+                call[2] = failure;
+                return answer;
+            });
+        guard.TryRemoveEmptyFolder(Arg.Any<string>(), Arg.Any<MadeFolders>())
+            .Returns(call => inner.TryRemoveEmptyFolder(call.ArgAt<string>(0), call.ArgAt<MadeFolders>(1)));
+    }
+
+    [Theory]
+    [InlineData(FolderCreation.InsideSystemFolder)]
+    [InlineData(FolderCreation.InsideInstallerFolder)]
+    public async Task A_create_the_guard_refuses_as_inside_a_forbidden_folder_stops_the_Move(FolderCreation refused)
+    {
+        var fs = new MockFileSystem();
+        var source = $@"{SourceDir}\a.msi";
+        fs.AddFile(source, new MockFileData("payload"));
+        var guard = Substitute.For<IDestinationGuard>();
+        guard.TryCreateFolder(Arg.Any<string>(), Arg.Any<MadeFolders>(), out Arg.Any<Exception?>())
+            .Returns(refused);
+        var svc = new MoveFilesService(fs, null, null, null, guard, installerFolderOverride: null);
+
+        var ex = await Assert.ThrowsAsync<LocalisedInvalidOperationException>(() =>
+            svc.MoveFilesAsync(Helpers.StandingChecks.Of(new[] { source }), DestDir));
+
+        var expected = refused == FolderCreation.InsideSystemFolder
+            ? InstallerClean.Resources.Strings.Error_DestinationInSystemFolder
+            : InstallerClean.Resources.Strings.Error_MoveIntoInstaller;
+        Assert.Equal(string.Format(expected, DestDir), ex.Message);
+        Assert.False(fs.Directory.Exists(DestDir));
+        Assert.True(fs.File.Exists(source));
+    }
+
     /// <summary>A guard whose write test is refused and whose folder removal acts on <paramref name="fs"/>.</summary>
     private static IDestinationGuard GuardRefusingTheWriteTest(IFileSystem fs)
     {
@@ -701,10 +739,7 @@ public class MoveFilesServiceUnitTests
                 call[2] = WriteProbeRefusal.CreateFailed;
                 return false;
             });
-        guard.TryCreateFolder(Arg.Any<string>())
-            .Returns(call => removal.TryCreateFolder(call.ArgAt<string>(0)));
-        guard.TryRemoveEmptyFolder(Arg.Any<string>(), Arg.Any<string>())
-            .Returns(call => removal.TryRemoveEmptyFolder(call.ArgAt<string>(0), call.ArgAt<string>(1)));
+        ForwardTheFolderActs(guard, removal);
         return guard;
     }
 
@@ -752,10 +787,7 @@ public class MoveFilesServiceUnitTests
         var guard = Substitute.For<IDestinationGuard>();
         guard.TryProbeWritable(Arg.Any<string>(), out Arg.Any<int>(), out Arg.Any<WriteProbeRefusal>())
             .Returns(_ => throw new IOException("the write test failed"));
-        guard.TryCreateFolder(Arg.Any<string>())
-            .Returns(call => removal.TryCreateFolder(call.ArgAt<string>(0)));
-        guard.TryRemoveEmptyFolder(Arg.Any<string>(), Arg.Any<string>())
-            .Returns(call => removal.TryRemoveEmptyFolder(call.ArgAt<string>(0), call.ArgAt<string>(1)));
+        ForwardTheFolderActs(guard, removal);
         var svc = new MoveFilesService(
             fs, null, null, null, guard, installerFolderOverride: null);
 

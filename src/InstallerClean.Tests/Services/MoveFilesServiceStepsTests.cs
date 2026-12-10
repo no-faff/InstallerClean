@@ -6,6 +6,8 @@ using InstallerClean.Resources;
 using InstallerClean.Services;
 using InstallerClean.Tests.Helpers;
 
+using Microsoft.Win32.SafeHandles;
+
 namespace InstallerClean.Tests.Services;
 
 /// <summary>
@@ -757,7 +759,8 @@ public class MoveFilesServiceStepsTests
     /// <summary>A destination guard that does everything the by-path one does and refuses the open for the batch.</summary>
     private sealed class GuardThatWillNotOpen(IDestinationGuard inner) : IDestinationGuard
     {
-        public FolderCreation TryCreateFolder(string folder) => inner.TryCreateFolder(folder);
+        public FolderCreation TryCreateFolder(string folder, MadeFolders made, out Exception? failure) =>
+            inner.TryCreateFolder(folder, made, out failure);
 
         public bool TryProbeWritable(string folder, out int failureCode, out WriteProbeRefusal refusal) =>
             inner.TryProbeWritable(folder, out failureCode, out refusal);
@@ -765,8 +768,8 @@ public class MoveFilesServiceStepsTests
         public bool TryDiscardCopy(DestinationFolder destination, string name, out int failureCode) =>
             inner.TryDiscardCopy(destination, name, out failureCode);
 
-        public bool TryRemoveEmptyFolder(string folder, string existingAncestor) =>
-            inner.TryRemoveEmptyFolder(folder, existingAncestor);
+        public bool TryRemoveEmptyFolder(string folder, MadeFolders made) =>
+            inner.TryRemoveEmptyFolder(folder, made);
 
         public DestinationFolder? Open(string folder, out int failureCode)
         {
@@ -783,7 +786,8 @@ public class MoveFilesServiceStepsTests
     /// <summary>A destination guard that does what the one it wraps does and adds each of its calls that matters to a shared list.</summary>
     private sealed class RecordingGuard(IDestinationGuard inner, List<string> order) : IDestinationGuard
     {
-        public FolderCreation TryCreateFolder(string folder) => inner.TryCreateFolder(folder);
+        public FolderCreation TryCreateFolder(string folder, MadeFolders made, out Exception? failure) =>
+            inner.TryCreateFolder(folder, made, out failure);
 
         public bool TryProbeWritable(string folder, out int failureCode, out WriteProbeRefusal refusal) =>
             inner.TryProbeWritable(folder, out failureCode, out refusal);
@@ -791,8 +795,8 @@ public class MoveFilesServiceStepsTests
         public bool TryDiscardCopy(DestinationFolder destination, string name, out int failureCode) =>
             inner.TryDiscardCopy(destination, name, out failureCode);
 
-        public bool TryRemoveEmptyFolder(string folder, string existingAncestor) =>
-            inner.TryRemoveEmptyFolder(folder, existingAncestor);
+        public bool TryRemoveEmptyFolder(string folder, MadeFolders made) =>
+            inner.TryRemoveEmptyFolder(folder, made);
 
         public DestinationFolder? Open(string folder, out int failureCode)
         {
@@ -813,6 +817,47 @@ public class MoveFilesServiceStepsTests
         }
     }
 
+    // The handle a Move holds on the folder its destination's folders are made in.
+
+    /// <summary>A destination guard that stands a handle in for the one the app's guard holds, so a test can ask whether it was closed.</summary>
+    private sealed class HandleHoldingGuard(IDestinationGuard inner) : IDestinationGuard
+    {
+        public SafeFileHandle Held { get; } = new(IntPtr.Zero, ownsHandle: false);
+
+        public FolderCreation TryCreateFolder(string folder, MadeFolders made, out Exception? failure)
+        {
+            made.Ancestor = Held;
+            return inner.TryCreateFolder(folder, made, out failure);
+        }
+
+        public bool TryProbeWritable(string folder, out int failureCode, out WriteProbeRefusal refusal) =>
+            inner.TryProbeWritable(folder, out failureCode, out refusal);
+
+        public bool TryDiscardCopy(DestinationFolder destination, string name, out int failureCode) =>
+            inner.TryDiscardCopy(destination, name, out failureCode);
+
+        public bool TryRemoveEmptyFolder(string folder, MadeFolders made) =>
+            inner.TryRemoveEmptyFolder(folder, made);
+
+        public DestinationFolder? Open(string folder, out int failureCode) => inner.Open(folder, out failureCode);
+
+        public ICopyTarget? CreateCopy(DestinationFolder destination, out int failureCode) =>
+            inner.CreateCopy(destination, out failureCode);
+
+        public void ClearLeftovers(DestinationFolder destination) => inner.ClearLeftovers(destination);
+    }
+
+    [Fact]
+    public async Task A_Move_that_makes_its_destination_leaves_no_handle_on_the_folder_above_it()
+    {
+        var guard = new HandleHoldingGuard(new ByPathDestinationGuard(_fs));
+
+        var result = await Move(OtherDrive, guard: guard);
+
+        Assert.Equal(3, result.MovedCount);
+        Assert.True(guard.Held.IsClosed);
+    }
+
     // A copy Windows will not let the app delete.
 
     private static readonly TimeSpan[] NoWait = [TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero];
@@ -823,7 +868,8 @@ public class MoveFilesServiceStepsTests
     {
         public int DiscardCalls { get; private set; }
 
-        public FolderCreation TryCreateFolder(string folder) => inner.TryCreateFolder(folder);
+        public FolderCreation TryCreateFolder(string folder, MadeFolders made, out Exception? failure) =>
+            inner.TryCreateFolder(folder, made, out failure);
 
         public bool TryProbeWritable(string folder, out int failureCode, out WriteProbeRefusal refusal) =>
             inner.TryProbeWritable(folder, out failureCode, out refusal);
@@ -840,8 +886,8 @@ public class MoveFilesServiceStepsTests
             return inner.TryDiscardCopy(destination, name, out failureCode);
         }
 
-        public bool TryRemoveEmptyFolder(string folder, string existingAncestor) =>
-            inner.TryRemoveEmptyFolder(folder, existingAncestor);
+        public bool TryRemoveEmptyFolder(string folder, MadeFolders made) =>
+            inner.TryRemoveEmptyFolder(folder, made);
 
         public DestinationFolder? Open(string folder, out int failureCode) => inner.Open(folder, out failureCode);
 

@@ -93,11 +93,28 @@ public class CreatedFoldersTests
         Assert.All(missing, folder => Assert.False(string.IsNullOrEmpty(Path.GetDirectoryName(folder))));
     }
 
+    private static FolderCreation Creating(IDestinationGuard guard, string folder) =>
+        guard.TryCreateFolder(folder, Arg.Any<MadeFolders>(), out Arg.Any<Exception?>());
+
+    private static FolderCreation CreatingAny(IDestinationGuard guard) =>
+        guard.TryCreateFolder(Arg.Any<string>(), Arg.Any<MadeFolders>(), out Arg.Any<Exception?>());
+
+    private static bool RemovingAny(IDestinationGuard guard) =>
+        guard.TryRemoveEmptyFolder(Arg.Any<string>(), Arg.Any<MadeFolders>());
+
+    /// <summary>What a Move that made <paramref name="folders"/> in the root holds, destination first.</summary>
+    private MadeFolders Having(params string[] folders)
+    {
+        var made = new MadeFolders { ExistingAncestor = _root };
+        made.Folders.AddRange(folders);
+        return made;
+    }
+
     private IDestinationGuard GuardAnswering(params (string Folder, FolderCreation Answer)[] answers)
     {
         var guard = Substitute.For<IDestinationGuard>();
         foreach (var (folder, answer) in answers)
-            guard.TryCreateFolder(folder).Returns(answer);
+            Creating(guard, folder).Returns(answer);
         return guard;
     }
 
@@ -107,11 +124,11 @@ public class CreatedFoldersTests
         var guard = GuardAnswering(
             (Folder("a"), FolderCreation.Made), (Folder("a", "b"), FolderCreation.Made),
             (Folder("a", "b", "c"), FolderCreation.Made));
-        var made = new List<string>();
+        var made = new MadeFolders();
 
         CreatedFolders.Create(_fs, guard, Folder("a", "b", "c"), made);
 
-        Assert.Equal([Folder("a", "b", "c"), Folder("a", "b"), Folder("a")], made);
+        Assert.Equal([Folder("a", "b", "c"), Folder("a", "b"), Folder("a")], made.Folders);
         Assert.False(_fs.Directory.Exists(Folder("a", "b", "c")));
     }
 
@@ -119,15 +136,15 @@ public class CreatedFoldersTests
     public void The_folders_are_created_top_most_first()
     {
         var guard = Substitute.For<IDestinationGuard>();
-        guard.TryCreateFolder(Arg.Any<string>()).Returns(FolderCreation.Made);
+        CreatingAny(guard).Returns(FolderCreation.Made);
 
-        CreatedFolders.Create(_fs, guard, Folder("a", "b", "c"), new List<string>());
+        CreatedFolders.Create(_fs, guard, Folder("a", "b", "c"), new MadeFolders());
 
         Received.InOrder(() =>
         {
-            guard.TryCreateFolder(Folder("a"));
-            guard.TryCreateFolder(Folder("a", "b"));
-            guard.TryCreateFolder(Folder("a", "b", "c"));
+            Creating(guard, Folder("a"));
+            Creating(guard, Folder("a", "b"));
+            Creating(guard, Folder("a", "b", "c"));
         });
     }
 
@@ -137,11 +154,11 @@ public class CreatedFoldersTests
         var guard = GuardAnswering(
             (Folder("a"), FolderCreation.Made), (Folder("a", "b"), FolderCreation.AlreadyThere),
             (Folder("a", "b", "c"), FolderCreation.Made));
-        var made = new List<string>();
+        var made = new MadeFolders();
 
         CreatedFolders.Create(_fs, guard, Folder("a", "b", "c"), made);
 
-        Assert.Equal([Folder("a", "b", "c")], made);
+        Assert.Equal([Folder("a", "b", "c")], made.Folders);
     }
 
     [Fact]
@@ -150,11 +167,11 @@ public class CreatedFoldersTests
         var guard = GuardAnswering(
             (Folder("a"), FolderCreation.AlreadyThere), (Folder("a", "b"), FolderCreation.Made),
             (Folder("a", "b", "c"), FolderCreation.Made));
-        var made = new List<string>();
+        var made = new MadeFolders();
 
         CreatedFolders.Create(_fs, guard, Folder("a", "b", "c"), made);
 
-        Assert.Equal([Folder("a", "b", "c"), Folder("a", "b")], made);
+        Assert.Equal([Folder("a", "b", "c"), Folder("a", "b")], made.Folders);
     }
 
     [Fact]
@@ -162,11 +179,11 @@ public class CreatedFoldersTests
     {
         var guard = GuardAnswering(
             (Folder("a"), FolderCreation.Made), (Folder("a", "b"), FolderCreation.AlreadyThere));
-        var made = new List<string>();
+        var made = new MadeFolders();
 
         CreatedFolders.Create(_fs, guard, Folder("a", "b"), made);
 
-        Assert.Empty(made);
+        Assert.Empty(made.Folders);
     }
 
     [Fact]
@@ -174,12 +191,12 @@ public class CreatedFoldersTests
     {
         _fs.AddDirectory(Folder("a", "b"));
         var guard = Substitute.For<IDestinationGuard>();
-        var made = new List<string>();
+        var made = new MadeFolders();
 
         CreatedFolders.Create(_fs, guard, Folder("a", "b"), made);
 
-        Assert.Empty(made);
-        guard.DidNotReceiveWithAnyArgs().TryCreateFolder(default!);
+        Assert.Empty(made.Folders);
+        CreatingAny(guard.DidNotReceive());
     }
 
     [Fact]
@@ -187,65 +204,113 @@ public class CreatedFoldersTests
     {
         var guard = GuardAnswering(
             (Folder("a"), FolderCreation.Made), (Folder("a", "b"), FolderCreation.Failed));
-        var made = new List<string>();
+        var made = new MadeFolders();
 
         CreatedFolders.Create(_fs, guard, Folder("a", "b", "c"), made);
 
-        Assert.Equal([Folder("a")], made);
-        guard.DidNotReceive().TryCreateFolder(Folder("a", "b", "c"));
+        Assert.Equal([Folder("a")], made.Folders);
+        Creating(guard.DidNotReceive(), Folder("a", "b", "c"));
     }
 
     [Fact]
     public void A_failed_create_of_the_top_most_folder_lists_nothing()
     {
         var guard = GuardAnswering((Folder("a"), FolderCreation.Failed));
-        var made = new List<string>();
+        var made = new MadeFolders();
 
         CreatedFolders.Create(_fs, guard, Folder("a", "b"), made);
 
-        Assert.Empty(made);
+        Assert.Empty(made.Folders);
     }
 
     [Fact]
-    public void A_failed_create_is_followed_by_the_destination_being_created_through_the_filesystem()
+    public void A_failed_create_throws_the_guards_failure_and_creates_nothing_through_the_filesystem()
     {
+        var refusal = new UnauthorizedAccessException("refused");
         var guard = Substitute.For<IDestinationGuard>();
-        guard.TryCreateFolder(Arg.Any<string>()).Returns(FolderCreation.Failed);
+        Creating(guard, Folder("a")).Returns(FolderCreation.Made);
+        Creating(guard, Folder("a", "b")).Returns(call =>
+        {
+            call[2] = refusal;
+            return FolderCreation.Failed;
+        });
+        var made = new MadeFolders();
 
-        CreatedFolders.Create(_fs, guard, Folder("a", "b"), new List<string>());
+        var thrown = Assert.Throws<UnauthorizedAccessException>(
+            () => CreatedFolders.Create(_fs, guard, Folder("a", "b"), made));
 
-        Assert.True(_fs.Directory.Exists(Folder("a", "b")));
+        Assert.Same(refusal, thrown);
+        Assert.False(_fs.Directory.Exists(Folder("a")));
+        Assert.Equal([Folder("a")], made.Folders);
     }
 
     [Fact]
-    public void A_failed_create_that_the_filesystem_also_refuses_throws_with_the_folders_made_listed()
+    public void A_failed_create_the_guard_gives_no_cause_for_throws_an_IOException()
     {
-        var guard = GuardAnswering(
-            (Folder("a"), FolderCreation.Made), (Folder("a", "b"), FolderCreation.Failed));
+        var guard = GuardAnswering((Folder("a"), FolderCreation.Failed));
+
+        Assert.Throws<IOException>(() => CreatedFolders.Create(_fs, guard, Folder("a", "b"), new MadeFolders()));
+
+        Assert.False(_fs.Directory.Exists(Folder("a")));
+    }
+
+    [Fact]
+    public void A_destination_that_is_there_creates_nothing_through_the_filesystem()
+    {
         var directory = Substitute.For<IDirectory>();
-        directory.Exists(_root).Returns(true);
-        directory.When(d => d.CreateDirectory(Arg.Any<string>())).Do(_ => throw new IOException("refused"));
+        directory.Exists(Arg.Any<string>()).Returns(true);
         var fileSystem = Substitute.For<IFileSystem>();
         fileSystem.Directory.Returns(directory);
         fileSystem.Path.Returns(_fs.Path);
-        var made = new List<string>();
 
-        Assert.Throws<IOException>(() => CreatedFolders.Create(fileSystem, guard, Folder("a", "b"), made));
+        var answer = CreatedFolders.Create(
+            fileSystem, Substitute.For<IDestinationGuard>(), Folder("a"), new MadeFolders());
 
-        Assert.Equal([Folder("a")], made);
+        Assert.Equal(FolderCreation.Made, answer);
+        directory.DidNotReceive().CreateDirectory(Arg.Any<string>());
+    }
+
+    [Theory]
+    [InlineData(FolderCreation.InsideSystemFolder)]
+    [InlineData(FolderCreation.InsideInstallerFolder)]
+    public void A_create_refused_as_inside_a_forbidden_folder_answers_it_and_takes_away_what_was_made_above(
+        FolderCreation refused)
+    {
+        var guard = GuardAnswering((Folder("a"), FolderCreation.Made), (Folder("a", "b"), refused));
+        RemovingAny(guard).Returns(true);
+        var made = new MadeFolders();
+
+        var answer = CreatedFolders.Create(_fs, guard, Folder("a", "b", "c"), made);
+
+        Assert.Equal(refused, answer);
+        guard.Received(1).TryRemoveEmptyFolder(Folder("a"), made);
+        Creating(guard.DidNotReceive(), Folder("a", "b", "c"));
+        Assert.False(_fs.Directory.Exists(Folder("a", "b")));
+    }
+
+    [Fact]
+    public void The_existing_ancestor_is_the_folder_that_was_there_before_the_create()
+    {
+        var guard = GuardAnswering(
+            (Folder("a"), FolderCreation.AlreadyThere), (Folder("a", "b"), FolderCreation.Made));
+        var made = new MadeFolders();
+
+        CreatedFolders.Create(_fs, guard, Folder("a", "b"), made);
+
+        Assert.Equal(_root, made.ExistingAncestor);
     }
 
     [Fact]
     public void A_guard_that_throws_leaves_the_folders_made_before_it_listed()
     {
         var guard = Substitute.For<IDestinationGuard>();
-        guard.TryCreateFolder(Folder("a")).Returns(FolderCreation.Made);
-        guard.TryCreateFolder(Folder("a", "b")).Returns(_ => throw new InvalidOperationException("refused"));
-        var made = new List<string>();
+        Creating(guard, Folder("a")).Returns(FolderCreation.Made);
+        Creating(guard, Folder("a", "b")).Returns(_ => throw new InvalidOperationException("refused"));
+        var made = new MadeFolders();
 
         Assert.Throws<InvalidOperationException>(() => CreatedFolders.Create(_fs, guard, Folder("a", "b"), made));
 
-        Assert.Equal([Folder("a")], made);
+        Assert.Equal([Folder("a")], made.Folders);
     }
 
     [Fact]
@@ -253,11 +318,12 @@ public class CreatedFoldersTests
     {
         var guard = GuardAnswering(
             (Folder("a"), FolderCreation.AlreadyThere), (Folder("a", "b"), FolderCreation.Made));
-        var made = new List<string> { "earlier" };
+        var made = new MadeFolders();
+        made.Folders.Add("earlier");
 
         CreatedFolders.Create(_fs, guard, Folder("a", "b"), made);
 
-        Assert.Equal(["earlier", Folder("a", "b")], made);
+        Assert.Equal(["earlier", Folder("a", "b")], made.Folders);
     }
 
     [Fact]
@@ -265,7 +331,7 @@ public class CreatedFoldersTests
     {
         _fs.AddDirectory(Folder("a", "b", "c"));
 
-        CreatedFolders.RemoveWhileEmpty(_fs, _guard, [Folder("a", "b", "c"), Folder("a", "b"), Folder("a")]);
+        CreatedFolders.RemoveWhileEmpty(_fs, _guard, Having(Folder("a", "b", "c"), Folder("a", "b"), Folder("a")));
 
         Assert.False(_fs.Directory.Exists(Folder("a")));
         Assert.True(_fs.Directory.Exists(_root));
@@ -277,7 +343,7 @@ public class CreatedFoldersTests
         _fs.AddDirectory(Folder("a", "b", "c"));
         _fs.AddFile(Path.Combine(Folder("a", "b"), "kept.txt"), new MockFileData("x"));
 
-        CreatedFolders.RemoveWhileEmpty(_fs, _guard, [Folder("a", "b", "c"), Folder("a", "b"), Folder("a")]);
+        CreatedFolders.RemoveWhileEmpty(_fs, _guard, Having(Folder("a", "b", "c"), Folder("a", "b"), Folder("a")));
 
         Assert.False(_fs.Directory.Exists(Folder("a", "b", "c")));
         Assert.True(_fs.File.Exists(Path.Combine(Folder("a", "b"), "kept.txt")));
@@ -289,7 +355,7 @@ public class CreatedFoldersTests
     {
         _fs.AddDirectory(Folder("a", "b"));
 
-        CreatedFolders.RemoveWhileEmpty(_fs, _guard, [Folder("a", "b", "c"), Folder("a", "b"), Folder("a")]);
+        CreatedFolders.RemoveWhileEmpty(_fs, _guard, Having(Folder("a", "b", "c"), Folder("a", "b"), Folder("a")));
 
         Assert.False(_fs.Directory.Exists(Folder("a")));
     }
@@ -298,9 +364,9 @@ public class CreatedFoldersTests
     public void A_removal_that_throws_ends_without_throwing()
     {
         var guard = Substitute.For<IDestinationGuard>();
-        guard.TryRemoveEmptyFolder(Arg.Any<string>(), Arg.Any<string>()).Returns(_ => throw new InvalidOperationException("refused"));
+        RemovingAny(guard).Returns(_ => throw new InvalidOperationException("refused"));
 
-        var thrown = Record.Exception(() => CreatedFolders.RemoveWhileEmpty(_fs, guard, [Folder("a")]));
+        var thrown = Record.Exception(() => CreatedFolders.RemoveWhileEmpty(_fs, guard, Having(Folder("a"))));
 
         Assert.Null(thrown);
     }
@@ -309,26 +375,28 @@ public class CreatedFoldersTests
     public void A_removal_that_throws_ends_the_removal_at_that_folder()
     {
         var guard = Substitute.For<IDestinationGuard>();
-        guard.TryRemoveEmptyFolder(Arg.Any<string>(), Arg.Any<string>()).Returns(_ => throw new InvalidOperationException("refused"));
+        RemovingAny(guard).Returns(_ => throw new InvalidOperationException("refused"));
 
-        CreatedFolders.RemoveWhileEmpty(_fs, guard, [Folder("a", "z"), Folder("a")]);
+        var made = Having(Folder("a", "z"), Folder("a"));
+        CreatedFolders.RemoveWhileEmpty(_fs, guard, made);
 
-        guard.Received(1).TryRemoveEmptyFolder(Arg.Any<string>(), Arg.Any<string>());
-        guard.Received(1).TryRemoveEmptyFolder(Folder("a", "z"), _root);
+        RemovingAny(guard.Received(1));
+        guard.Received(1).TryRemoveEmptyFolder(Folder("a", "z"), made);
     }
 
     [Fact]
-    public void Each_folder_is_removed_with_the_folder_above_the_top_most_as_the_existing_ancestor()
+    public void Each_folder_is_removed_through_the_guard_with_what_the_Move_made()
     {
         var guard = Substitute.For<IDestinationGuard>();
-        guard.TryRemoveEmptyFolder(Arg.Any<string>(), Arg.Any<string>()).Returns(true);
+        RemovingAny(guard).Returns(true);
+        var made = Having(Folder("a", "b", "c"), Folder("a", "b"), Folder("a"));
 
-        CreatedFolders.RemoveWhileEmpty(_fs, guard, [Folder("a", "b", "c"), Folder("a", "b"), Folder("a")]);
+        CreatedFolders.RemoveWhileEmpty(_fs, guard, made);
 
-        guard.Received(1).TryRemoveEmptyFolder(Folder("a", "b", "c"), _root);
-        guard.Received(1).TryRemoveEmptyFolder(Folder("a", "b"), _root);
-        guard.Received(1).TryRemoveEmptyFolder(Folder("a"), _root);
-        guard.ReceivedWithAnyArgs(3).TryRemoveEmptyFolder(default!, default!);
+        guard.Received(1).TryRemoveEmptyFolder(Folder("a", "b", "c"), made);
+        guard.Received(1).TryRemoveEmptyFolder(Folder("a", "b"), made);
+        guard.Received(1).TryRemoveEmptyFolder(Folder("a"), made);
+        RemovingAny(guard.Received(3));
     }
 
     [Fact]
@@ -336,8 +404,8 @@ public class CreatedFoldersTests
     {
         var guard = Substitute.For<IDestinationGuard>();
 
-        CreatedFolders.RemoveWhileEmpty(_fs, guard, []);
+        CreatedFolders.RemoveWhileEmpty(_fs, guard, new MadeFolders());
 
-        guard.DidNotReceiveWithAnyArgs().TryRemoveEmptyFolder(default!, default!);
+        RemovingAny(guard.DidNotReceive());
     }
 }

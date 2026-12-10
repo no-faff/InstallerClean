@@ -1,7 +1,27 @@
 using System.IO.Abstractions;
 using InstallerClean.Helpers;
+using Microsoft.Win32.SafeHandles;
 
 namespace InstallerClean.Services;
+
+/// <summary>
+/// What one Move has made on the way to its destination: the folders to take away again if
+/// the Move places nothing, and the folder that was there before it, which they are all
+/// made in or below.
+/// </summary>
+public sealed class MadeFolders : IDisposable
+{
+    /// <summary>The folders the Move made: the destination first, the top-most last.</summary>
+    internal List<string> Folders { get; } = [];
+
+    /// <summary>The nearest folder above the destination that was there before the Move, null where nothing was missing.</summary>
+    internal string? ExistingAncestor { get; set; }
+
+    /// <summary>The handle on <see cref="ExistingAncestor"/>, where the guard holds one.</summary>
+    internal SafeFileHandle? Ancestor { get; set; }
+
+    public void Dispose() => Ancestor?.Dispose();
+}
 
 /// <summary>
 /// The folders a Move makes on the way to the destination it was given. Creating the
@@ -56,17 +76,19 @@ internal static class CreatedFolders
     /// whatever is left or throws the failure, with the folders already made listed.
     /// </para>
     /// </summary>
-    internal static void Create(
-        IFileSystem fileSystem, IDestinationGuard guard, string destination, List<string> folders)
+    internal static FolderCreation Create(
+        IFileSystem fileSystem, IDestinationGuard guard, string destination, MadeFolders folders)
     {
         var candidates = MissingOnPath(fileSystem, destination);
+        if (candidates.Count > 0)
+            folders.ExistingAncestor = PathText.GetDirectoryName(candidates[candidates.Count - 1]);
         var made = new List<string>();
         var ended = false;
         try
         {
             for (var level = candidates.Count - 1; level >= 0; level--)
             {
-                var created = guard.TryCreateFolder(candidates[level]);
+                var created = guard.TryCreateFolder(candidates[level], folders, out _);
                 if (created == FolderCreation.Made)
                 {
                     made.Add(candidates[level]);
@@ -85,11 +107,12 @@ internal static class CreatedFolders
         finally
         {
             made.Reverse();
-            folders.AddRange(made);
+            folders.Folders.AddRange(made);
         }
 
         if (candidates.Count == 0 || ended)
             fileSystem.Directory.CreateDirectory(destination);
+        return FolderCreation.Made;
     }
 
     /// <summary>
@@ -103,17 +126,13 @@ internal static class CreatedFolders
     /// and is not thrown, so it never replaces the error a caller is about to report.
     /// </summary>
     internal static void RemoveWhileEmpty(
-        IFileSystem fileSystem, IDestinationGuard guard, IReadOnlyList<string> folders)
+        IFileSystem fileSystem, IDestinationGuard guard, MadeFolders made)
     {
         try
         {
-            if (folders.Count == 0) return;
-            var existingAncestor = PathText.GetDirectoryName(folders[^1]);
-            if (existingAncestor is not { Length: > 0 }) return;
-
-            foreach (var folder in folders)
+            foreach (var folder in made.Folders)
             {
-                if (guard.TryRemoveEmptyFolder(folder, existingAncestor)) continue;
+                if (guard.TryRemoveEmptyFolder(folder, made)) continue;
                 if (fileSystem.Directory.Exists(folder)) return;
             }
         }

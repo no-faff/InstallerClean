@@ -188,7 +188,7 @@ public sealed class MoveFilesService : IMoveFilesService
         // each only while it is empty. The gates between the two leave them: a
         // destination that has just been shown to resolve into the installer
         // cache or a system folder is not a place to remove a folder from.
-        var createdFolders = new List<string>();
+        using var createdFolders = new MadeFolders();
         try
         {
             CreateDestinationFolder(destinationFolder, createdFolders);
@@ -986,7 +986,7 @@ public sealed class MoveFilesService : IMoveFilesService
     /// path-bearing message is preserved on InnerException for crash
     /// log consumers but never reaches the displayed UI.
     /// </summary>
-    private void CreateDestinationFolder(string folder, List<string> createdFolders)
+    private void CreateDestinationFolder(string folder, MadeFolders createdFolders)
     {
         try
         {

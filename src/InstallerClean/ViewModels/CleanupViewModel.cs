@@ -1035,7 +1035,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         // way through the probe abandons the move with the folders already
         // created. The write happens before the first await, and the await is
         // the barrier, so the read after it sees it.
-        var createdFolders = new List<string>();
+        using var createdFolders = new MadeFolders();
         var batchPaths = preOpScan.RemovableFiles.Select(f => f.FullPath).ToList();
         var probeTask = Task.Run(() =>
         {
@@ -2074,8 +2074,8 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     /// guarantee, and a dialog about a folder the user chose to abandon would
     /// be noise at the end of an operation they cancelled.
     /// </summary>
-    private Task RemoveCreatedFoldersAsync(IReadOnlyList<string> createdFolders) =>
-        createdFolders.Count == 0
+    private Task RemoveCreatedFoldersAsync(MadeFolders createdFolders) =>
+        createdFolders.Folders.Count == 0
             ? Task.CompletedTask
             // Through the guard, which walks down from the folder that was there
             // before the create, opening each folder the create made from the one

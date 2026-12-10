@@ -83,7 +83,7 @@ public class ByPathDestinationGuardTests
     [Fact]
     public void A_folder_that_is_not_there_is_created_and_answers_made()
     {
-        Assert.Equal(FolderCreation.Made, _guard.TryCreateFolder("X"));
+        Assert.Equal(FolderCreation.Made, _guard.TryCreateFolder("X", new MadeFolders(), out _));
 
         _directory.Received(1).CreateDirectory("X");
     }
@@ -93,7 +93,7 @@ public class ByPathDestinationGuardTests
     {
         _directory.Exists("X").Returns(true);
 
-        Assert.Equal(FolderCreation.AlreadyThere, _guard.TryCreateFolder("X"));
+        Assert.Equal(FolderCreation.AlreadyThere, _guard.TryCreateFolder("X", new MadeFolders(), out _));
 
         _directory.DidNotReceive().CreateDirectory(Arg.Any<string>());
     }
@@ -105,13 +105,14 @@ public class ByPathDestinationGuardTests
         var refusal = NewRefusal(refusalName);
         _directory.When(d => d.CreateDirectory("X")).Do(_ => throw refusal);
 
-        Assert.Equal(FolderCreation.Failed, _guard.TryCreateFolder("X"));
+        Assert.Equal(FolderCreation.Failed, _guard.TryCreateFolder("X", new MadeFolders(), out var failure));
+        Assert.Same(refusal, failure);
     }
 
     [Fact]
     public void An_emptied_folder_is_removed_with_the_one_argument_Delete()
     {
-        Assert.True(_guard.TryRemoveEmptyFolder("X", "Y"));
+        Assert.True(_guard.TryRemoveEmptyFolder("X", new MadeFolders()));
 
         _directory.Received(1).Delete("X");
         _directory.DidNotReceive().Delete(Arg.Any<string>(), Arg.Any<bool>());
@@ -124,7 +125,7 @@ public class ByPathDestinationGuardTests
         var refusal = NewRefusal(refusalName);
         _directory.When(d => d.Delete("X")).Do(_ => throw refusal);
 
-        Assert.False(_guard.TryRemoveEmptyFolder("X", "Y"));
+        Assert.False(_guard.TryRemoveEmptyFolder("X", new MadeFolders()));
     }
 
     [Fact]

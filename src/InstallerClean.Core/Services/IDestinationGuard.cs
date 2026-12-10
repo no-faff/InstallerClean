@@ -29,7 +29,7 @@ public interface IDestinationGuard
     /// was taken before the call, and <see cref="FolderCreation.Failed"/> where the create
     /// failed for any other reason. Never throws.
     /// </summary>
-    FolderCreation TryCreateFolder(string folder);
+    FolderCreation TryCreateFolder(string folder, MadeFolders made, out Exception? failure);
 
     /// <summary>
     /// Whether the folder accepts a new file and lets it be read back, with the Win32
@@ -61,7 +61,7 @@ public interface IDestinationGuard
     /// from the one above without following a link, so a link in the place of any of them
     /// answers false and removes nothing. Answers false too where the folder is not empty.
     /// </summary>
-    bool TryRemoveEmptyFolder(string folder, string existingAncestor);
+    bool TryRemoveEmptyFolder(string folder, MadeFolders made);
 
     /// <summary>
     /// Opens <paramref name="folder"/> for the length of a Move, so that each file sent
@@ -170,6 +170,12 @@ public enum FolderCreation
 
     /// <summary>The folder was there before the create, as a folder or as anything else with that name.</summary>
     AlreadyThere,
+
+    /// <summary>The folder it was to be made in is inside the Installer folder, or the new one would be, so nothing was made.</summary>
+    InsideInstallerFolder,
+
+    /// <summary>The folder it was to be made in is inside a system folder, or the new one would be, so nothing was made.</summary>
+    InsideSystemFolder,
 }
 
 /// <summary>
@@ -185,8 +191,9 @@ internal sealed class HandleDestinationGuard : IDestinationGuard
     /// prefix, CreateDirectoryW's documented limit is 248 characters. A folder whose full path
     /// cannot be made is <see cref="FolderCreation.Failed"/>.
     /// </summary>
-    public FolderCreation TryCreateFolder(string folder)
+    public FolderCreation TryCreateFolder(string folder, MadeFolders made, out Exception? failure)
     {
+        failure = null;
         try
         {
             var attributes = Kernel32.SECURITY_ATTRIBUTES.With(IntPtr.Zero);
@@ -435,9 +442,10 @@ internal sealed class HandleDestinationGuard : IDestinationGuard
         }
     }
 
-    public bool TryRemoveEmptyFolder(string folder, string existingAncestor)
+    public bool TryRemoveEmptyFolder(string folder, MadeFolders made)
     {
-        if (string.IsNullOrEmpty(folder) || string.IsNullOrEmpty(existingAncestor)) return false;
+        var existingAncestor = made.ExistingAncestor;
+        if (string.IsNullOrEmpty(folder) || existingAncestor is not { Length: > 0 }) return false;
 
         var relative = FullPaths.GetRelativePath(existingAncestor, folder);
         if (PathText.IsPathRooted(relative)) return false;
@@ -465,16 +473,18 @@ internal sealed class ByPathDestinationGuard(IFileSystem fileSystem) : IDestinat
     /// rests on a read before the create, which a substituted filesystem cannot do
     /// otherwise. A create that throws is <see cref="FolderCreation.Failed"/>.
     /// </summary>
-    public FolderCreation TryCreateFolder(string folder)
+    public FolderCreation TryCreateFolder(string folder, MadeFolders made, out Exception? failure)
     {
+        failure = null;
         try
         {
             if (_fs.Directory.Exists(folder)) return FolderCreation.AlreadyThere;
             _fs.Directory.CreateDirectory(folder);
             return FolderCreation.Made;
         }
-        catch
+        catch (Exception ex)
         {
+            failure = ex;
             return FolderCreation.Failed;
         }
     }
@@ -691,7 +701,7 @@ internal sealed class ByPathDestinationGuard(IFileSystem fileSystem) : IDestinat
         }
     }
 
-    public bool TryRemoveEmptyFolder(string folder, string existingAncestor)
+    public bool TryRemoveEmptyFolder(string folder, MadeFolders made)
     {
         try
         {

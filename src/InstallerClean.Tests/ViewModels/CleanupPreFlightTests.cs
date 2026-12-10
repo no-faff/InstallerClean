@@ -79,13 +79,13 @@ public class CleanupPreFlightTests : IDisposable
                 Array.Empty<RegisteredPackage>(), 0));
     }
 
-    private MainViewModel CreateViewModel() =>
+    private MainViewModel CreateViewModel(IDestinationGuard? guard = null) =>
         _made.Add(new MainViewModel(_scanService, _moveService, _deleteService,
             _settingsService, _rebootService, _msiInfoService,
             _dialogService, _confirmationService, _windowService,
             _fileSystem, _resultLogService, _updateCheckService, _batchCheck,
             _earlierRunCheck, _firstRunMark, _windowsRegion,
-            destinationGuard: new ByPathDestinationGuard(_fileSystem)));
+            destinationGuard: guard ?? new ByPathDestinationGuard(_fileSystem)));
 
     /// <summary>The view models this class made, flushed after each test.</summary>
     private readonly MadeViewModels _made = new();
@@ -663,6 +663,59 @@ public class CleanupPreFlightTests : IDisposable
         // making the user navigate back to a path already on screen. Whether
         // that path still exists is the service's call, not the view-model's.
         _ = _confirmationService.Received(1).AskForMoveDestinationAsync(_destination, Arg.Any<Func<bool>?>());
+    }
+
+    [Theory]
+    [InlineData(FolderCreation.InsideSystemFolder)]
+    [InlineData(FolderCreation.InsideInstallerFolder)]
+    public async Task A_create_refused_as_inside_a_forbidden_folder_shows_that_refusal(FolderCreation refused)
+    {
+        var guard = Substitute.For<IDestinationGuard>();
+        guard.TryCreateFolder(Arg.Any<string>(), Arg.Any<MadeFolders>(), out Arg.Any<Exception?>())
+            .Returns(refused);
+        var vm = CreateViewModel(guard);
+        await vm.Scan.ScanWithProgressAsync(null);
+        vm.Cleanup.MoveDestination = _destination;
+
+        await vm.Cleanup.MoveAllCommand.ExecuteAsync(null);
+
+        var expected = refused == FolderCreation.InsideSystemFolder
+            ? string.Format(InstallerClean.Resources.Strings.Error_DestinationInSystemFolder, _destination)
+            : InstallerClean.Resources.Strings.Error_DestinationInsideInstaller;
+        _dialogService.Received(1).ShowWarning(expected, InstallerClean.Resources.Strings.Error_InvalidDestinationTitle);
+        _confirmationService.DidNotReceive().ConfirmMove(
+            Arg.Any<int>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_Move_confirmed_or_declined_leaves_no_handle_on_the_folder_above_its_destination(bool confirmed)
+    {
+        using var held = new Microsoft.Win32.SafeHandles.SafeFileHandle(IntPtr.Zero, ownsHandle: false);
+        var byPath = new ByPathDestinationGuard(_fileSystem);
+        var guard = Substitute.For<IDestinationGuard>();
+        guard.TryCreateFolder(Arg.Any<string>(), Arg.Any<MadeFolders>(), out Arg.Any<Exception?>())
+            .Returns(call =>
+            {
+                call.ArgAt<MadeFolders>(1).Ancestor = held;
+                return FolderCreation.Made;
+            });
+        guard.TryProbeWritable(Arg.Any<string>(), out Arg.Any<int>(), out Arg.Any<WriteProbeRefusal>())
+            .Returns(true);
+        _confirmationService.ConfirmMove(Arg.Any<int>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>())
+            .Returns(confirmed);
+        _moveService.MoveFilesAsync(
+                Arg.Any<StandingCheck>(), Arg.Any<string>(),
+                Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(new MoveResult(1, Array.Empty<FileOperationError>()));
+        var vm = CreateViewModel(guard);
+        await vm.Scan.ScanWithProgressAsync(null);
+        vm.Cleanup.MoveDestination = _destination;
+
+        await vm.Cleanup.MoveAllCommand.ExecuteAsync(null);
+
+        Assert.True(held.IsClosed);
     }
 
     [Fact]

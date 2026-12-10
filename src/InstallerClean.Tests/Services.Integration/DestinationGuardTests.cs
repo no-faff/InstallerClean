@@ -1,5 +1,8 @@
 using System.Diagnostics;
+using System.IO.Abstractions;
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using InstallerClean.Helpers;
 using InstallerClean.Interop.Native;
 using InstallerClean.Services;
@@ -25,6 +28,24 @@ public sealed class DestinationGuardTests : IDisposable
     public void Dispose()
     {
         TestTemp.Delete(_root);
+    }
+
+    /// <summary>Creates <paramref name="folder"/> as a Move whose existing ancestor is <paramref name="existingAncestor"/>, the test's own folder unless given.</summary>
+    private FolderCreation TryCreate(string folder, string? existingAncestor = null)
+    {
+        using var made = new MadeFolders { ExistingAncestor = existingAncestor ?? _root };
+        return _guard.TryCreateFolder(folder, made, out _);
+    }
+
+    /// <summary>Removes <paramref name="folder"/> for a Move holding <paramref name="existingAncestor"/>.</summary>
+    private bool TryRemove(string folder, string existingAncestor)
+    {
+        using var made = new MadeFolders
+        {
+            ExistingAncestor = existingAncestor,
+            Ancestor = DirectoryGuard.OpenDirectoryFollow(existingAncestor, out _),
+        };
+        return _guard.TryRemoveEmptyFolder(folder, made);
     }
 
     [Fact]
@@ -99,12 +120,12 @@ public sealed class DestinationGuardTests : IDisposable
     public void An_empty_created_folder_is_removed_and_a_folder_with_a_file_is_left()
     {
         var empty = Directory.CreateDirectory(Path.Combine(_root, "empty")).FullName;
-        Assert.True(_guard.TryRemoveEmptyFolder(empty, _root));
+        Assert.True(TryRemove(empty, _root));
         Assert.False(Directory.Exists(empty));
 
         var full = Directory.CreateDirectory(Path.Combine(_root, "full")).FullName;
         File.WriteAllText(Path.Combine(full, "keep.txt"), "x");
-        Assert.False(_guard.TryRemoveEmptyFolder(full, _root));
+        Assert.False(TryRemove(full, _root));
         Assert.True(Directory.Exists(full));
     }
 
@@ -113,7 +134,7 @@ public sealed class DestinationGuardTests : IDisposable
     {
         var folder = Path.Combine(_root, "new");
 
-        Assert.Equal(FolderCreation.Made, _guard.TryCreateFolder(folder));
+        Assert.Equal(FolderCreation.Made, TryCreate(folder));
 
         Assert.True(Directory.Exists(folder));
     }
@@ -124,7 +145,7 @@ public sealed class DestinationGuardTests : IDisposable
         var folder = Directory.CreateDirectory(Path.Combine(_root, "there")).FullName;
         File.WriteAllText(Path.Combine(folder, "keep.txt"), "x");
 
-        Assert.Equal(FolderCreation.AlreadyThere, _guard.TryCreateFolder(folder));
+        Assert.Equal(FolderCreation.AlreadyThere, TryCreate(folder));
 
         Assert.True(File.Exists(Path.Combine(folder, "keep.txt")));
     }
@@ -135,7 +156,7 @@ public sealed class DestinationGuardTests : IDisposable
         var file = Path.Combine(_root, "file");
         File.WriteAllText(file, "x");
 
-        Assert.Equal(FolderCreation.AlreadyThere, _guard.TryCreateFolder(file));
+        Assert.Equal(FolderCreation.AlreadyThere, TryCreate(file));
 
         Assert.True(File.Exists(file));
     }
@@ -145,7 +166,7 @@ public sealed class DestinationGuardTests : IDisposable
     {
         var parent = Path.Combine(_root, "missing");
 
-        Assert.Equal(FolderCreation.Failed, _guard.TryCreateFolder(Path.Combine(parent, "child")));
+        Assert.Equal(FolderCreation.Failed, TryCreate(Path.Combine(parent, "child"), parent));
 
         Assert.False(Directory.Exists(parent));
     }
@@ -159,7 +180,7 @@ public sealed class DestinationGuardTests : IDisposable
         var folder = _root + @"\" + new string('g', length - _root.Length - 1);
         try
         {
-            Assert.Equal(FolderCreation.Made, _guard.TryCreateFolder(folder));
+            Assert.Equal(FolderCreation.Made, TryCreate(folder));
 
             Assert.True(Directory.Exists(@"\\?\" + folder));
         }
@@ -174,7 +195,7 @@ public sealed class DestinationGuardTests : IDisposable
     {
         var plain = Path.Combine(_root, "n");
 
-        Assert.Equal(FolderCreation.Made, _guard.TryCreateFolder(plain + "\u00A0"));
+        Assert.Equal(FolderCreation.Made, TryCreate(plain + "\u00A0"));
 
         Assert.True(Directory.Exists(@"\\?\" + plain + "\u00A0"));
         Assert.False(Directory.Exists(@"\\?\" + plain));
@@ -187,9 +208,9 @@ public sealed class DestinationGuardTests : IDisposable
         var middle = Path.Combine(_root, "a", "b");
         var top = Path.Combine(_root, "a");
 
-        Assert.True(_guard.TryRemoveEmptyFolder(leaf, _root));
-        Assert.True(_guard.TryRemoveEmptyFolder(middle, _root));
-        Assert.True(_guard.TryRemoveEmptyFolder(top, _root));
+        Assert.True(TryRemove(leaf, _root));
+        Assert.True(TryRemove(middle, _root));
+        Assert.True(TryRemove(top, _root));
 
         Assert.False(Directory.Exists(top));
         Assert.True(Directory.Exists(_root));
@@ -201,8 +222,8 @@ public sealed class DestinationGuardTests : IDisposable
         var elsewhere = Directory.CreateDirectory(Path.Combine(_root, "elsewhere")).FullName;
         var other = Directory.CreateDirectory(Path.Combine(_root, "other")).FullName;
 
-        Assert.False(_guard.TryRemoveEmptyFolder(elsewhere, other));
-        Assert.False(_guard.TryRemoveEmptyFolder(elsewhere, elsewhere));
+        Assert.False(TryRemove(elsewhere, other));
+        Assert.False(TryRemove(elsewhere, elsewhere));
         Assert.True(Directory.Exists(elsewhere));
     }
 
@@ -217,7 +238,7 @@ public sealed class DestinationGuardTests : IDisposable
         var made = Path.Combine(_root, "made");
         MakeJunction(made, outside);
 
-        Assert.False(_guard.TryRemoveEmptyFolder(Path.Combine(made, "leaf"), _root));
+        Assert.False(TryRemove(Path.Combine(made, "leaf"), _root));
 
         Assert.True(Directory.Exists(protectedFolder));
     }
@@ -233,7 +254,7 @@ public sealed class DestinationGuardTests : IDisposable
         var top = Path.Combine(_root, "top");
         MakeJunction(top, outside);
 
-        Assert.False(_guard.TryRemoveEmptyFolder(Path.Combine(top, "middle", "leaf"), _root));
+        Assert.False(TryRemove(Path.Combine(top, "middle", "leaf"), _root));
 
         Assert.True(Directory.Exists(protectedFolder));
     }
@@ -248,11 +269,152 @@ public sealed class DestinationGuardTests : IDisposable
         MakeJunction(chosen, target);
         var leaf = Directory.CreateDirectory(Path.Combine(chosen, "new", "leaf")).FullName;
 
-        Assert.True(_guard.TryRemoveEmptyFolder(leaf, chosen));
-        Assert.True(_guard.TryRemoveEmptyFolder(Path.Combine(chosen, "new"), chosen));
+        Assert.True(TryRemove(leaf, chosen));
+        Assert.True(TryRemove(Path.Combine(chosen, "new"), chosen));
 
         Assert.False(Directory.Exists(Path.Combine(target, "new")));
         Assert.True(Directory.Exists(target));
+    }
+
+    [Fact]
+    public void Nothing_is_made_where_the_existing_ancestor_leads_into_a_system_folder()
+    {
+        var windowsTemp = Path.Combine(KnownFolders.GetPath(Environment.SpecialFolder.Windows), "Temp");
+        var name = "ic-" + Guid.NewGuid().ToString("N");
+        var link = Path.Combine(_root, "link");
+        MakeJunction(link, windowsTemp);
+        try
+        {
+            using var made = new MadeFolders();
+
+            var answer = CreatedFolders.Create(
+                new FileSystem(), _guard, Path.Combine(link, name, "Moved"), made);
+
+            Assert.Equal(FolderCreation.InsideSystemFolder, answer);
+            Assert.False(Directory.Exists(Path.Combine(windowsTemp, name)));
+        }
+        finally
+        {
+            try { Directory.Delete(Path.Combine(windowsTemp, name), recursive: true); } catch (IOException) { }
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_folder_is_not_made_in_a_forbidden_folder_reached_by_name_below_the_existing_ancestor(bool installer)
+    {
+        // The existing ancestor is not itself forbidden: the folder the new one would be
+        // made in is, some names below it.
+        var windows = KnownFolders.GetPath(Environment.SpecialFolder.Windows);
+        var parent = Path.Combine(windows, installer ? "Installer" : "Temp");
+        var folder = Path.Combine(parent, "ic-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Assert.Equal(
+                installer ? FolderCreation.InsideInstallerFolder : FolderCreation.InsideSystemFolder,
+                TryCreate(folder, Path.GetPathRoot(windows)!));
+
+            Assert.False(Directory.Exists(folder));
+        }
+        finally
+        {
+            try { Directory.Delete(folder); } catch (IOException) { }
+        }
+    }
+
+    [Fact]
+    public void A_later_folder_is_made_in_the_existing_ancestor_that_was_opened_and_not_in_one_put_in_its_place()
+    {
+        var ancestor = Directory.CreateDirectory(Path.Combine(_root, "A")).FullName;
+        var first = Path.Combine(ancestor, "one");
+        var aside = Path.Combine(_root, "A-aside");
+        using var made = new MadeFolders { ExistingAncestor = ancestor };
+        Assert.Equal(FolderCreation.Made, _guard.TryCreateFolder(first, made, out _));
+
+        Directory.Move(ancestor, aside);
+        Directory.CreateDirectory(first);
+
+        Assert.Equal(FolderCreation.Made, _guard.TryCreateFolder(Path.Combine(first, "two"), made, out _));
+        Assert.False(Directory.Exists(Path.Combine(first, "two")));
+        Assert.True(Directory.Exists(Path.Combine(aside, "one", "two")));
+    }
+
+    [Fact]
+    public void A_removal_acts_in_the_existing_ancestor_that_was_opened_and_not_in_one_put_in_its_place()
+    {
+        var ancestor = Directory.CreateDirectory(Path.Combine(_root, "A")).FullName;
+        var folder = Path.Combine(ancestor, "one");
+        var aside = Path.Combine(_root, "A-aside");
+        using var made = new MadeFolders { ExistingAncestor = ancestor };
+        Assert.Equal(FolderCreation.Made, _guard.TryCreateFolder(folder, made, out _));
+
+        Directory.Move(ancestor, aside);
+        Directory.CreateDirectory(folder);
+
+        Assert.True(_guard.TryRemoveEmptyFolder(folder, made));
+        Assert.True(Directory.Exists(folder));
+        Assert.False(Directory.Exists(Path.Combine(aside, "one")));
+    }
+
+    [Fact]
+    public void A_folder_is_not_made_through_a_link_put_where_the_folder_above_it_was()
+    {
+        var outside = Directory.CreateDirectory(Path.Combine(_root, "outside")).FullName;
+        var link = Path.Combine(_root, "one");
+        MakeJunction(link, outside);
+
+        Assert.Equal(FolderCreation.Failed, TryCreate(Path.Combine(link, "two")));
+
+        Assert.Empty(Directory.EnumerateFileSystemEntries(outside));
+    }
+
+    [Fact]
+    public void A_folder_is_made_where_the_existing_ancestor_is_a_junction()
+    {
+        var target = Directory.CreateDirectory(Path.Combine(_root, "target")).FullName;
+        var chosen = Path.Combine(_root, "chosen");
+        MakeJunction(chosen, target);
+
+        Assert.Equal(FolderCreation.Made, TryCreate(Path.Combine(chosen, "new"), chosen));
+
+        Assert.True(Directory.Exists(Path.Combine(target, "new")));
+    }
+
+    [Fact]
+    public void A_folder_is_made_in_a_folder_the_account_may_add_to_and_not_list()
+    {
+        var parent = Directory.CreateDirectory(Path.Combine(_root, "add-only"));
+        var user = WindowsIdentity.GetCurrent().User!;
+        var noListing = new FileSystemAccessRule(user, FileSystemRights.ListDirectory, AccessControlType.Deny);
+        var security = parent.GetAccessControl();
+        security.AddAccessRule(noListing);
+        parent.SetAccessControl(security);
+        try
+        {
+            Assert.ThrowsAny<UnauthorizedAccessException>(() => parent.GetFileSystemInfos());
+
+            Assert.Equal(FolderCreation.Made, TryCreate(Path.Combine(parent.FullName, "new"), parent.FullName));
+        }
+        finally
+        {
+            security.RemoveAccessRule(noListing);
+            parent.SetAccessControl(security);
+        }
+        Assert.True(Directory.Exists(Path.Combine(parent.FullName, "new")));
+    }
+
+    [Fact]
+    public void A_folder_the_guard_makes_takes_its_parents_permissions_as_any_new_folder_does()
+    {
+        var plain = Directory.CreateDirectory(Path.Combine(_root, "plain"));
+        var guarded = Path.Combine(_root, "guarded");
+
+        Assert.Equal(FolderCreation.Made, TryCreate(guarded));
+
+        Assert.Equal(
+            plain.GetAccessControl().GetSecurityDescriptorSddlForm(AccessControlSections.Access),
+            new DirectoryInfo(guarded).GetAccessControl().GetSecurityDescriptorSddlForm(AccessControlSections.Access));
     }
 
     // A directory junction needs no privilege, which a symbolic link does, so these tests
