@@ -912,8 +912,8 @@ jobs:
       # for a [Messages] entry, by turning that warning off at the source.
       #
       # The version is pinned for the same reason the runner is: an Inno release
-      # must not redden an unrelated push. 6.7.1 is the compiler that built the
-      # shipped 2.0.x setups, and it is the one the bundled "Inno Setup 6.5.0+"
+      # must not redden an unrelated push. 6.7.1 is the compiler the setups have been
+      # built with since 3.5.0, and it is the one the bundled "Inno Setup 6.5.0+"
       # community .isl files are known to compile against. Bump it deliberately.
       # Conditioned with the compile below rather than left to the default: ISCC
       # is not on the runner image, so a compile step that runs past a red Test
@@ -1894,6 +1894,21 @@ jobs:
 
           $waitedLine = 'Waited (\d+) ms for InstallerClean to close\.'
 
+          # The setup's log names what it did about RedirectionGuard, the Windows policy under
+          # which a process refuses every path through a link made without administrator rights.
+          # The script's RedirectionGuard=no is what makes Inno Setup 6.7 write "Not enabling";
+          # its default writes a line saying the policy was enabled. The log must carry exactly
+          # that one line, so a setup that turned the policy on, or one whose log says nothing
+          # of it, fails here.
+          function Test-NoRedirectionGuard([string]$label, $setupRun) {
+            $lines = @($setupRun.Log -split '\r?\n' | Where-Object { $_ -match 'RedirectionGuard' })
+            foreach ($line in $lines) { Write-Host "  log: $line" }
+            if (-not $lines) { Fail "The log of the $label setup has no RedirectionGuard line." }
+            elseif (@($lines | Where-Object { $_ -notmatch 'RedirectionGuard status for current process: Not enabling\s*$' }).Count -or $lines.Count -ne 1) {
+              Fail "The $label setup's log does not say, once and only, that it did not enable RedirectionGuard."
+            }
+          }
+
           "== With /UPDATEFROMCLI, the mutex held for 8 s"
           $holder = Start-Holder 'switch' 8
           try {
@@ -1910,6 +1925,7 @@ jobs:
             if ($run.Ended -lt $released) { Fail "The setup started with /UPDATEFROMCLI ended before the mutex was let go." }
           }
           if ($run.ExitCode -ne 0) { Fail "The setup started with /UPDATEFROMCLI exited with $($run.ExitCode)." }
+          Test-NoRedirectionGuard 'switch' $run
           $waited = [regex]::Match($run.Log, $waitedLine)
           if (-not $waited.Success) { Fail "The log of the setup started with /UPDATEFROMCLI has no line saying how long it waited." }
           else {
@@ -1935,6 +1951,7 @@ jobs:
           "== With /UPDATEFROMAPP, the mutex free: the look for the app must find it"
           $run = Invoke-Setup 'app' ($withoutSwitch + @('/UPDATEFROMAPP'))
           if ($run.ExitCode -ne 0) { Fail "The setup started with /UPDATEFROMAPP exited with $($run.ExitCode)." }
+          Test-NoRedirectionGuard 'app' $run
           $opened = @(Find-Opened 30)
           if (-not $opened) { Fail "The setup started with /UPDATEFROMAPP left no InstallerClean.exe running from $installed, so the look above cannot see one." }
           else {
