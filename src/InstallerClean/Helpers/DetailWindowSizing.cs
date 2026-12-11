@@ -417,6 +417,28 @@ internal static class DetailWindowSizing
         => start + length > workEnd ? Math.Max(workStart, workEnd - length) : start;
 
     /// <summary>
+    /// The heights two regions are laid out at, one under the other, in a room
+    /// <paramref name="room"/> high, asked for as <paramref name="firstWanted"/> and
+    /// <paramref name="secondWanted"/> (<see cref="Controls.ResultsFirstPanel"/>). Where
+    /// both fit, each gets what it asks for. Where they do not, the second gets its height
+    /// first and the first what is left, never less than <paramref name="floor"/>, its own
+    /// height or half the room, whichever is least, so neither is ever squeezed to nothing.
+    ///
+    /// Do not drop the floor: without it a second region that fills the room leaves the
+    /// first no height at all, and none of it can be read or scrolled to.
+    /// </summary>
+    internal static (double First, double Second) ResultsFirstHeights(
+        double room, double firstWanted, double secondWanted, double floor)
+    {
+        if (double.IsPositiveInfinity(room) || firstWanted + secondWanted <= room)
+            return (firstWanted, secondWanted);
+
+        var least = Math.Min(Math.Min(floor, firstWanted), room / 2);
+        var second = Math.Max(0, Math.Min(secondWanted, room - least));
+        return (Math.Min(firstWanted, room - second), second);
+    }
+
+    /// <summary>
     /// The widest a card may be in a room <paramref name="roomWidth"/> wide when it
     /// keeps <paramref name="margins"/> clear across its two sides, and never below
     /// zero.

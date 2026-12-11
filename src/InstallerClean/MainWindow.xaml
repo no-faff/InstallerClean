@@ -72,7 +72,7 @@
                  to its content like Auto would, but once this grid's
                  work-area MaxHeight (set in code-behind) binds at large
                  OS text scales the star row is what shrinks, engaging
-                 the scan panel's internal ScrollViewer, so the bottom
+                 the results page's scrolling regions, so the bottom
                  nav below never clips. The cap sits on the grid rather
                  than the window so it constrains the measure pass and
                  the ScrollViewer learns its real budget; a window-level
@@ -163,7 +163,7 @@
 
             <!-- A newer version than this one is available. Shown once a check has
                  found one, in every state of the window, above everything else and
-                 outside the region that scrolls, so it stays in view at any text
+                 outside the regions that scroll, so it stays in view at any text
                  size. Its Update now, Scoop's update command or its link is the first
                  Tab stop in the window's content, and What's new the notice's last. The code-behind
                  reads its lines out, ahead of the rest of the window as it is drawn. The
@@ -251,31 +251,34 @@
                 </DockPanel>
             </Border>
 
-            <!-- Context: scan results. The explanation and counts sit in
-                 a star row inside a ScrollViewer (NOT a StackPanel row: a
-                 vertical StackPanel measures children at infinite height,
-                 so an inner ScrollViewer never engages). In a window too short
-                 for them this is the block that scrolls; the separator, the
+            <!-- Context: scan results. The explanation, then the scan's result (the
+                 pending-reboot warning, the counts and every footnote), each in a
+                 scrolling region of its own, in a star row, in a panel that gives the
+                 result its height first and the explanation what is left, never less
+                 than its lead line, or half the room where that is less. Where the window holds both, they stand one under the
+                 other at their full height and nothing scrolls; the separator, the
                  action zone and the bottom nav keep their full height below it. -->
-            <!-- Negative right margin extends this region's viewport 4px past
-                 the content's right edge; the inner StackPanel's matching
-                 positive right margin holds the content back at that edge, and
-                 its bottom margin grows the content the same 4px below its last
-                 element. A ScrollContentPresenter owns an adorner layer clipped
-                 to its viewport, so a focus visual (drawn 2px outside its
-                 control by the *FocusVisual styles' Margin=-2) on a control
-                 flush against the viewport edge is clipped on that side. The
-                 left-alone row's "Details" pill sits flush right and, with no
-                 missing-from-disk banner below it, flush bottom, so
-                 its ring was cut on both; the 4px of viewport headroom clears it
-                 while the pill stays aligned with the orphaned row's "Details"
-                 and the action buttons at the content edge. -->
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+            <!-- Negative right margin extends each region's viewport 4px past the
+                 content's right edge; the inner StackPanel's matching positive right
+                 margin holds the content back at that edge, and the result's bottom
+                 margin grows its content the same 4px below its last element. A
+                 ScrollContentPresenter owns an adorner layer clipped to its viewport,
+                 so a focus visual (drawn 2px outside its control by the
+                 *FocusVisual styles' Margin=-2) on a control flush against the
+                 viewport edge is clipped on that side. The left-alone row's "Details"
+                 pill sits flush right and, with no missing-from-disk banner below it,
+                 flush bottom, so its ring was cut on both; the 4px of viewport
+                 headroom clears it while the pill stays aligned with the orphaned
+                 row's "Details" and the action buttons at the content edge. -->
+            <chrome:ResultsFirstPanel Grid.Row="1" FloorElement="{Binding ElementName=IntroLeadText}">
+            <!-- The explanation's region takes its spoken name from the lead line,
+                 its first line, the line it is read with. -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled"
                           Style="{StaticResource BodyScrollRegion}"
                           Margin="0,0,-4,0"
-                          AutomationProperties.Name="{loc:Translate Automation.Scroll.ScanResults}">
-            <StackPanel Margin="0,0,4,4">
+                          AutomationProperties.LabeledBy="{Binding ElementName=IntroLeadText}">
+            <StackPanel Margin="0,0,4,0">
 
                 <!-- Explanatory text in three tiers: the lead reassurance reads
                      prominent (heading tier), the "why" detail recedes (muted),
@@ -289,7 +292,7 @@
                      where it collapses. Its 8 plus the 8 on the last visible
                      line is the 16 under the intro. -->
                 <StackPanel Margin="{StaticResource GapBottom.Sm}">
-                    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Text.Heading}"
+                    <TextBlock x:Name="IntroLeadText" TextWrapping="Wrap" Foreground="{StaticResource Text.Heading}"
                                FontSize="{DynamicResource Type.Heading.Sm}" Margin="{StaticResource GapBottom.Sm}"
                                Text="{Binding IntroLead, Converter={StaticResource KeepInstallerPathWhole}}"/>
                     <!-- The converter prepares the line for layout. It binds the
@@ -345,6 +348,15 @@
                                Visibility="{Binding ShowMainAction, Converter={StaticResource BoolToVis}}"
                                Text="{loc:Translate Body.MainExplanation.Action}"/>
                 </StackPanel>
+
+            </StackPanel>
+            </ScrollViewer>
+            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          Style="{StaticResource BodyScrollRegion}"
+                          Margin="0,0,-4,0"
+                          AutomationProperties.Name="{loc:Translate Automation.Scroll.ScanResults}">
+            <StackPanel Margin="0,0,4,4">
 
                 <!-- Pending reboot warning (Phosphor fill, tweaked !). DockPanel
                      (not a horizontal StackPanel) so the message wraps: a
@@ -568,6 +580,7 @@
                 </DockPanel>
             </StackPanel>
             </ScrollViewer>
+            </chrome:ResultsFirstPanel>
 
             <!-- Separator. It carries the 16 above and 12 below in its own
                  margin so the spacing collapses with it; fixed spacer rows
