@@ -710,6 +710,19 @@ public sealed class InHandRecoveryTests : IDisposable
     }
 
     [Fact]
+    public void A_cancellation_nobody_asked_for_stops_it_part_way_and_keeps_what_was_put_back()
+    {
+        // An aborted read reaches the put-back as a cancellation.
+        _hand.Batch(BatchA, ("a.msi", 5)).Batch(BatchB, ("b.msp", 7))
+            .HoldThrows("b.msp", new OperationCanceledException());
+
+        var result = Recover();
+
+        Assert.Equal([Installer + @"\a.msi"], result.PutBack);
+        Assert.True(result.StoppedPartWay);
+    }
+
+    [Fact]
     public void A_batchs_folder_that_would_not_list_stops_it_part_way_and_the_others_are_still_put_back()
     {
         _hand.Batch(BatchA, ("a.msi", 5));

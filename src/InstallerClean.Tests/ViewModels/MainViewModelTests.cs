@@ -4815,6 +4815,42 @@ public class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task A_cancellation_nobody_asked_for_is_a_failed_Re_scan()
+    {
+        var vm = CreateViewModel();
+        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new OperationCanceledException());
+
+        await vm.Scan.ScanCommand.ExecuteAsync(null);
+
+        Assert.False(vm.Scan.LastScanWasCancelled);
+        Assert.True(vm.Scan.HasScanError);
+        _dialogService.Received(1).ShowError(Arg.Any<string>(), Strings.Error_ScanFailedTitle);
+    }
+
+    [Fact]
+    public async Task A_cancellation_nobody_asked_for_is_a_failed_scan_after_a_Delete()
+    {
+        var vm = CreateViewModel();
+        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
+            .Returns(
+                _ => Task.FromResult(ScanResultWithOrphans(1)),
+                _ => Task.FromException<ScanResult>(new OperationCanceledException()));
+        _deleteService.DeleteFilesAsync(
+                Arg.Any<StandingCheck>(),
+                Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(new DeleteResult(1, Array.Empty<FileOperationError>()));
+        _confirmationService.ConfirmDelete(Arg.Any<int>(), Arg.Any<string>()).Returns(true);
+
+        await vm.Scan.ScanWithProgressAsync(null);
+        await vm.Cleanup.DeleteAllCommand.ExecuteAsync(null);
+
+        Assert.False(vm.Scan.LastScanWasCancelled);
+        Assert.True(vm.Scan.HasUnfinishedRefresh);
+        Assert.False(vm.Scan.HasScanned);
+    }
+
+    [Fact]
     public async Task A_cancellation_nobody_asked_for_is_a_failed_startup_scan()
     {
         var vm = CreateViewModel();

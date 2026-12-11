@@ -1,5 +1,6 @@
 using InstallerClean.Cli;
 using InstallerClean.Helpers;
+using InstallerClean.Interop.Native;
 using InstallerClean.Resources;
 using InstallerClean.Services;
 
@@ -41,9 +42,22 @@ public class CliPutBackTests
         }
     }
 
+    // A put-back whose console is closed while it runs, which asks the run to stop, and
+    // which then stops with the cancel it was asked for.
+    private static (CancelKey Key, ScriptedRecovery Recovery) Closed(Exception cancel)
+    {
+        var key = new CancelKey(_ => null, _ => { });
+        return (key, new ScriptedRecovery(() =>
+        {
+            key.Control(Kernel32.CTRL_CLOSE_EVENT);
+            throw cancel;
+        }));
+    }
+
     // The app's folder as the run reads it once the put-back is over: there and empty unless a
     // test puts files in it.
-    private static (int Code, string Output) Run(IInHandRecovery recovery, ScriptedLeftInHand? folder = null)
+    private static (int Code, string Output) Run(
+        IInHandRecovery recovery, ScriptedLeftInHand? folder = null, CancelKey? cancelKey = null)
     {
         var hand = folder ?? new ScriptedLeftInHand();
         var original = Console.Out;
@@ -51,7 +65,7 @@ public class CliPutBackTests
         try
         {
             Console.SetOut(buffer);
-            var code = Program.RunPutBack(recovery, hand, Installer);
+            var code = Program.RunPutBack(recovery, hand, Installer, cancelKey);
             return (code, buffer.ToString());
         }
         finally
@@ -61,7 +75,8 @@ public class CliPutBackTests
     }
 
     private static (int Code, RecordingPutBackTasks Tasks) RunUninstall(
-        IInHandRecovery recovery, ScriptedLeftInHand? folder = null, bool keepAnswer = true)
+        IInHandRecovery recovery, ScriptedLeftInHand? folder = null, bool keepAnswer = true,
+        CancelKey? cancelKey = null)
     {
         var tasks = new RecordingPutBackTasks { KeepAnswer = keepAnswer };
         var original = Console.Out;
@@ -69,7 +84,8 @@ public class CliPutBackTests
         try
         {
             Console.SetOut(buffer);
-            return (Program.RunUninstallPutBack(recovery, folder ?? new ScriptedLeftInHand(), tasks, Installer), tasks);
+            return (Program.RunUninstallPutBack(
+                recovery, folder ?? new ScriptedLeftInHand(), tasks, Installer, cancelKey), tasks);
         }
         finally
         {
@@ -167,10 +183,21 @@ public class CliPutBackTests
     [Fact]
     public void A_recovery_cancelled_prints_the_cancelled_line_only_and_exits_cancelled()
     {
-        var (code, output) = Run(new ScriptedRecovery(() => throw new OperationCanceledException()));
+        var (key, recovery) = Closed(new OperationCanceledException());
+
+        var (code, output) = Run(recovery, cancelKey: key);
 
         Assert.Equal(Strings.Cli_Cancelled + Environment.NewLine, output);
         Assert.Equal(CliExitCode.Cancelled, code);
+    }
+
+    [Fact]
+    public void A_cancellation_nobody_asked_for_is_a_failed_put_back_and_not_a_cancelled_one()
+    {
+        // An aborted read reaches the put-back as a cancellation. It goes on to the run's
+        // last-resort handler (Program.Main).
+        Assert.Throws<OperationCanceledException>(
+            () => Run(new ScriptedRecovery(() => throw new OperationCanceledException())));
     }
 
     [Fact]
@@ -178,7 +205,9 @@ public class CliPutBackTests
     {
         var soFar = new InHandRecoveryResult([Installer + @"\a.msi"]);
 
-        var (code, output) = Run(new ScriptedRecovery(() => throw new InHandRecoveryCancelledException(soFar)));
+        var (key, recovery) = Closed(new InHandRecoveryCancelledException(soFar));
+
+        var (code, output) = Run(recovery, cancelKey: key);
 
         Assert.Equal(Lines(soFar) + Strings.Cli_Cancelled + Environment.NewLine, output);
         Assert.Equal(CliExitCode.Cancelled, code);
@@ -526,7 +555,9 @@ public class CliPutBackTests
     [Fact]
     public void An_uninstall_put_back_cancelled_exits_cancelled_and_keeps_no_task()
     {
-        var (code, tasks) = RunUninstall(new ScriptedRecovery(() => throw new OperationCanceledException()));
+        var (key, recovery) = Closed(new OperationCanceledException());
+
+        var (code, tasks) = RunUninstall(recovery, cancelKey: key);
 
         Assert.Equal(CliExitCode.Cancelled, code);
         Assert.Empty(tasks.Steps);

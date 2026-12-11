@@ -4,6 +4,7 @@ using InstallerClean.Tests.Helpers;
 using NSubstitute;
 using InstallerClean.Helpers;
 using InstallerClean.Models;
+using InstallerClean.Resources;
 using InstallerClean.Services;
 using InstallerClean.ViewModels;
 
@@ -1121,6 +1122,88 @@ public class CleanupPreFlightTests : IDisposable
         await _moveService.DidNotReceive().MoveFilesAsync(
             Arg.Any<StandingCheck>(), Arg.Any<string>(),
             Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_cancellation_nobody_asked_for_in_the_check_before_acting_is_a_failure(bool move)
+    {
+        // An aborted read reaches the check as a cancellation.
+        _confirmationService.ConfirmMove(Arg.Any<int>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>())
+            .Returns(true);
+        _confirmationService.ConfirmDelete(Arg.Any<int>(), Arg.Any<string>()).Returns(true);
+        _batchCheck.RunAsync(
+                Arg.Any<IReadOnlyList<string>>(), Arg.Any<TimeSpan?>(), Arg.Any<IProgress<BatchCheckProgress>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromException<BatchCheckResult>(new OperationCanceledException()));
+
+        var vm = CreateViewModel();
+        await vm.Scan.ScanWithProgressAsync(null);
+
+        if (move)
+        {
+            vm.Cleanup.MoveDestination = _destination;
+            await vm.Cleanup.MoveAllCommand.ExecuteAsync(null);
+        }
+        else
+        {
+            await vm.Cleanup.DeleteAllCommand.ExecuteAsync(null);
+        }
+
+        _dialogService.Received(1).ShowError(Arg.Any<string>(), Strings.Error_ScanFailedTitle);
+        await _moveService.DidNotReceive().MoveFilesAsync(
+            Arg.Any<StandingCheck>(), Arg.Any<string>(),
+            Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>());
+        await _deleteService.DidNotReceive().DeleteFilesAsync(
+            Arg.Any<StandingCheck>(), Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_cancellation_nobody_asked_for_in_the_Move_destination_check_is_a_failed_write()
+    {
+        _directory.When(d => d.CreateDirectory(Arg.Any<string>()))
+            .Do(_ => throw new OperationCanceledException());
+        var vm = CreateViewModel();
+        await vm.Scan.ScanWithProgressAsync(null);
+        vm.Cleanup.MoveDestination = _destination;
+
+        await vm.Cleanup.MoveAllCommand.ExecuteAsync(null);
+
+        _dialogService.Received(1).ShowWarning(Arg.Any<string>(), Strings.Error_DestinationWriteFailedTitle);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_cancellation_nobody_asked_for_from_the_batch_is_a_failure(bool move)
+    {
+        _confirmationService.ConfirmMove(Arg.Any<int>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>())
+            .Returns(true);
+        _confirmationService.ConfirmDelete(Arg.Any<int>(), Arg.Any<string>()).Returns(true);
+        _moveService.MoveFilesAsync(
+                Arg.Any<StandingCheck>(), Arg.Any<string>(),
+                Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromException<MoveResult>(new OperationCanceledException()));
+        _deleteService.DeleteFilesAsync(
+                Arg.Any<StandingCheck>(), Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromException<DeleteResult>(new OperationCanceledException()));
+
+        var vm = CreateViewModel();
+        await vm.Scan.ScanWithProgressAsync(null);
+
+        if (move)
+        {
+            vm.Cleanup.MoveDestination = _destination;
+            await vm.Cleanup.MoveAllCommand.ExecuteAsync(null);
+        }
+        else
+        {
+            await vm.Cleanup.DeleteAllCommand.ExecuteAsync(null);
+        }
+
+        _dialogService.Received(1).ShowWarning(
+            Arg.Any<string>(), move ? Strings.Error_MoveFailedTitle : Strings.Error_DeleteFailedTitle);
     }
 
     [Fact]

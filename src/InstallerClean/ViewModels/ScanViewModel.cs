@@ -789,7 +789,7 @@ public partial class ScanViewModel : ObservableObject
     /// two arms that write the crash log name its path in the message they return,
     /// and this is called once per failure, so neither writes twice.
     /// A cancellation somebody asked for is handled by its own catch. One nobody asked
-    /// for, which the startup scan sends here, is described as an unexpected failure.
+    /// for, an aborted read among them, is described as an unexpected failure.
     /// </summary>
     internal ScanFailure DescribeScanFailure(Exception ex) => ex switch
     {
@@ -896,7 +896,7 @@ public partial class ScanViewModel : ObservableObject
             ScanProgress = string.Format(Strings.Status_ScanComplete, DisplayHelpers.FormatElapsed(sw.Elapsed));
             ScanCompleted?.Invoke(this, EventArgs.Empty);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
             LastScanWasCancelled = true;
             SayWhatTheCancelledScanLeft();
@@ -1033,8 +1033,9 @@ public partial class ScanViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            // A cancellation nobody asked for lands here too, an aborted read among
-            // them (Windows error 995 becomes an OperationCanceledException).
+            // A cancellation nobody asked for lands here too, as in the other scans
+            // (DescribeScanFailure). Windows error 995, an aborted read, becomes an
+            // OperationCanceledException.
             //
             // A failed startup scan opens the main window in an error state rather
             // than exiting: record the tailored message through the one ladder,
@@ -1097,7 +1098,7 @@ public partial class ScanViewModel : ObservableObject
             await RunScanCoreAsync(progress, cancellationToken);
             ScanCompleted?.Invoke(this, EventArgs.Empty);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             // Not written to crash.log, unlike the failure below, because the
             // user asked for it. LastScanWasCancelled puts "Scan cancelled." under

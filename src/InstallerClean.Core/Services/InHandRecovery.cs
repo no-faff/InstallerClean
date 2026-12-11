@@ -405,7 +405,9 @@ internal sealed class InHandRecovery : IInHandRecovery
             if (toDeal is not null) unreached = NotDealtWith();
             throw new InHandRecoveryCancelledException(Result());
         }
-        catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException and not StackOverflowException)
+        // A cancel somebody asked for has been taken above. One nobody asked for, such as
+        // Windows aborting a read (error 995), is a stop part way like any other.
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
             // What was put back stays put back and is reported; whatever was not reached
             // lies where it lay, for the next scan.

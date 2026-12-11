@@ -983,10 +983,11 @@ internal static class Program
     /// (<see cref="PutBackTurn"/>), which another put-back holds only for its own run and
     /// which is waited for no longer than <see cref="PutBackTurn.Wait"/>.
     /// </summary>
-    internal static int RunPutBack(IInHandRecovery recovery, IInHandFolder hand, string installerFolder)
+    internal static int RunPutBack(
+        IInHandRecovery recovery, IInHandFolder hand, string installerFolder, CancelKey? cancelKey = null)
     {
         using var cts = new RunCancellation();
-        using var onCtrlC = CancelKey.Process.Answer(() =>
+        using var onCtrlC = (cancelKey ?? CancelKey.Process).Answer(() =>
         {
             try
             {
@@ -1005,7 +1006,7 @@ internal static class Program
             result = recovery.RecoverAsync(installerFolder, cts.Token,
                 waiting => { if (waiting) Console.WriteLine(Strings.Cli_WaitingForAPutBack); }).GetAwaiter().GetResult();
         }
-        catch (OperationCanceledException ex)
+        catch (OperationCanceledException ex) when (cts.IsCancellationRequested)
         {
             if (ex is InHandRecoveryCancelledException cancelled)
                 foreach (var line in PutBackReport.PutBackRunLines(cancelled.SoFar)) Console.WriteLine(line);
@@ -1039,9 +1040,11 @@ internal static class Program
     /// need nothing the uninstall removes, whatever the put-back holding the turn then does with
     /// it, or deleted where Windows PowerShell may not be named in a task.
     /// </summary>
-    internal static int RunUninstallPutBack(IInHandRecovery recovery, IInHandFolder hand, IPutBackTasks tasks, string installerFolder)
+    internal static int RunUninstallPutBack(
+        IInHandRecovery recovery, IInHandFolder hand, IPutBackTasks tasks, string installerFolder,
+        CancelKey? cancelKey = null)
     {
-        var putBack = RunPutBack(recovery, hand, installerFolder);
+        var putBack = RunPutBack(recovery, hand, installerFolder, cancelKey);
         if (putBack == ExitCancelled) return putBack;
 
         var batches = BatchesWithFilesLeft(hand, installerFolder);
@@ -2022,7 +2025,7 @@ internal static class Program
                         ? Task.FromResult(new DeleteResult(0, Array.Empty<FileOperationError>()))
                         : deleteService.DeleteFilesAsync(
                             standing, progress: progress, cancellationToken: workToken, mayAct: mayAct),
-                    r => r.DeletedCount);
+                    r => r.DeletedCount, workToken);
                 var operationDurationMs = operationTimer.ElapsedMilliseconds;
 
                 // A batch that ended with nothing deleted and nothing failed prints no
@@ -2209,7 +2212,7 @@ internal static class Program
                     () => filePaths.Count == 0
                         ? Task.FromResult(new MoveResult(0, Array.Empty<FileOperationError>()))
                         : moveService.MoveFilesAsync(standing, moveDest, progress, workToken, mayAct),
-                    r => r.MovedCount);
+                    r => r.MovedCount, workToken);
             }
             catch (MoveAbortedException ex)
             {
@@ -2376,7 +2379,7 @@ internal static class Program
                     DisplayHelpers.PluraliseError(moveResult.Errors.Count)));
             return moveOutcome.ExitCode;
         }
-        catch (Exception ex) when (Classify(ex) == WorkFailure.Cancelled
+        catch (Exception ex) when (Classify(ex, workToken) == WorkFailure.Cancelled
             && cover is not null && workSource is { IsCancellationRequested: true } && !token.IsCancellationRequested)
         {
             // The run stopped because the cover no longer covered it: before its next file, or
@@ -2406,7 +2409,7 @@ internal static class Program
                     arg, committedCount, totalToProcess, DisplayHelpers.PluraliseFile(totalToProcess)));
             return ExitPartial;
         }
-        catch (Exception ex) when (Classify(ex) == WorkFailure.Cancelled)
+        catch (Exception ex) when (Classify(ex, workToken) == WorkFailure.Cancelled)
         {
             // EventLog the cancellation so a Task Scheduler audit can see how far the run
             // got, and pick ExitPartial when work committed before the cancellation
@@ -2443,7 +2446,7 @@ internal static class Program
             if (!closing) WriteEntry();
             return committedCount > 0 ? ExitPartial : ExitCancelled;
         }
-        catch (Exception ex) when (Classify(ex) == WorkFailure.Localised)
+        catch (Exception ex) when (Classify(ex, workToken) == WorkFailure.Localised)
         {
             // LocalisedAccessException and LocalisedInvalidOperationException
             // are the contract: services that raise them have built the
@@ -2554,7 +2557,9 @@ internal static class Program
     private enum WorkFailure { Cancelled, Localised, Unforeseen }
 
     /// <summary>
-    /// Which of <see cref="DoWorkAsync"/>'s catches reports a failure: a cancellation; a
+    /// Which of <see cref="DoWorkAsync"/>'s catches reports a failure: a cancellation, which
+    /// is an <see cref="OperationCanceledException"/> while <paramref name="run"/> has been
+    /// asked to stop, and otherwise unforeseen, as an aborted read (Windows error 995) is; a
     /// localised exception, whose message the app built from its own strings and which is
     /// safe to echo; or anything else, which the last catch reports without its message.
     /// <see cref="HandOverBatchAsync{TResult}"/> reads the same answer to decide whether a
@@ -2567,9 +2572,9 @@ internal static class Program
     /// the catches run it as an exception filter, ahead of the finally blocks between
     /// the throw and the catch, so it must not log, write or read a service.
     /// </summary>
-    private static WorkFailure Classify(Exception ex) => ex switch
+    private static WorkFailure Classify(Exception ex, CancellationToken run) => ex switch
     {
-        OperationCanceledException => WorkFailure.Cancelled,
+        OperationCanceledException when run.IsCancellationRequested => WorkFailure.Cancelled,
         LocalisedAccessException or LocalisedInvalidOperationException => WorkFailure.Localised,
         _ => WorkFailure.Unforeseen,
     };
@@ -2593,14 +2598,14 @@ internal static class Program
     /// this filter without setting the mark.
     /// </summary>
     private static async Task<TResult> HandOverBatchAsync<TResult>(
-        IFirstRunMark mark, Func<Task<TResult>> batch, Func<TResult, int> actedOn)
+        IFirstRunMark mark, Func<Task<TResult>> batch, Func<TResult, int> actedOn, CancellationToken run)
     {
         TResult result;
         try
         {
             result = await batch();
         }
-        catch (Exception ex) when (Classify(ex) == WorkFailure.Unforeseen)
+        catch (Exception ex) when (Classify(ex, run) == WorkFailure.Unforeseen)
         {
             mark.Set();
             throw;
@@ -3154,8 +3159,9 @@ internal static class Program
         if (ended.Reason == BatchEndReason.CheckFailed && ended.Failure is { } thrown)
         {
             // A cancellation that reached here is not the run's own, which the batch
-            // reports as a cancelled run and not as a check that failed. Raised as it
-            // is, it would be reported as the run being cancelled.
+            // reports as a cancelled run and not as a check that failed. It goes on as
+            // another type: raised as it is while the run has also been asked to stop, it
+            // would be reported as the run being cancelled.
             if (committed == 0)
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(
                     thrown is OperationCanceledException
@@ -3167,7 +3173,8 @@ internal static class Program
             // printed as the run prints a failure met anywhere else: its own sentence
             // where it carries one written for a person, and otherwise its type and
             // where the detail was written, never its message.
-            if (Classify(thrown) == WorkFailure.Localised)
+            // A cancellation is never the localised kind, so the token is not asked for.
+            if (Classify(thrown, CancellationToken.None) == WorkFailure.Localised)
             {
                 Console.WriteLine(thrown.Message);
             }

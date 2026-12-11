@@ -1153,7 +1153,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             // move that follows fails on the already-cancelled token.
             probeToken.ThrowIfCancellationRequested();
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (probeToken.IsCancellationRequested)
         {
             IsOperating = false;
             OperationProgress = string.Empty;
@@ -1349,7 +1349,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                 firstCheck = await _batchCheck.RunAsync(
                     filePaths, waitBound: null, CheckStagesInTheHeading(), OperationSource!.Token);
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (probeToken.IsCancellationRequested)
             {
                 throw;
             }
@@ -1628,7 +1628,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             // bottom-row pill stays blank once the overlay dismisses.
             OperationProgress = string.Empty;
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (probeToken.IsCancellationRequested)
         {
             // A cancel before the worker starts (the token was cancelled between
             // the confirmation and Task.Run) moves nothing; a mid-batch cancel
@@ -1746,6 +1746,8 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     private async Task RunDeleteAsync(DeleteContext ctx)
     {
         OperationSource = new CancellationTokenSource();
+        // Read by the catches below, which treat only a cancel somebody asked for as one.
+        var operationToken = OperationSource.Token;
         IsOperationInFlight = true;
 
         // A close asked for during the confirmation ends the Delete here, with nothing
@@ -1781,7 +1783,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                 firstCheck = await _batchCheck.RunAsync(
                     ctx.FilePaths, waitBound: null, CheckStagesInTheHeading(), OperationSource.Token);
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (operationToken.IsCancellationRequested)
             {
                 throw;
             }
@@ -1953,7 +1955,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             OperationProgress = string.Empty;
             return;
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (operationToken.IsCancellationRequested)
         {
             // A cancel before the worker starts deletes nothing; a mid-batch
             // cancel returns as result.Cancelled above and is reported on the

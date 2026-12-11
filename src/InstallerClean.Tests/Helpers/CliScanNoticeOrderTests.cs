@@ -156,10 +156,23 @@ public class CliScanNoticeOrderTests
     [Fact]
     public async Task A_scan_that_is_cancelled_after_putting_files_back_has_still_named_them()
     {
+        using var stop = new CancellationTokenSource();
+
         var run = await Run("/s", OffersNothing(),
-            putBack: [@"C:\Windows\Installer\a.msi"], scanFails: new OperationCanceledException());
+            putBack: [@"C:\Windows\Installer\a.msi"], scanFails: new OperationCanceledException(), stop: stop);
 
         Assert.Equal(string.Format(Strings.Cli_ScanPutBack, "a.msi"), run.Stdout.Split(Environment.NewLine)[1]);
+        Assert.Equal(CliExitCode.Cancelled, run.ExitCode);
+    }
+
+    [Fact]
+    public async Task A_scan_that_throws_a_cancellation_nobody_asked_for_ends_as_a_failure()
+    {
+        // An aborted read reaches the run as a cancellation.
+        var run = await Run("/s", OffersNothing(), scanFails: new OperationCanceledException());
+
+        Assert.Equal(CliExitCode.Error, run.ExitCode);
+        Assert.DoesNotContain(Strings.Cli_Cancelled, run.Stdout, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -413,7 +426,7 @@ public class CliScanNoticeOrderTests
     private static async Task<RunResult> Run(
         string arg, ScanResult result, StringWriter? console = null,
         string[]? putBack = null, Exception? scanFails = null, InHandRecoveryResult? recovery = null,
-        bool waits = false)
+        bool waits = false, CancellationTokenSource? stop = null)
     {
         var scan = Substitute.For<IFileSystemScanService>();
         scan.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
@@ -428,6 +441,7 @@ public class CliScanNoticeOrderTests
                 var reported = recovery ?? (putBack is null ? null : new InHandRecoveryResult(putBack));
                 if (reported is not null)
                     call.Arg<IProgress<ScanProgressUpdate>?>()?.Report(ScanProgressUpdate.ForPutBack(reported));
+                stop?.Cancel();
                 return scanFails is null ? Task.FromResult(result) : Task.FromException<ScanResult>(scanFails);
             });
 
@@ -457,7 +471,7 @@ public class CliScanNoticeOrderTests
             Console.SetOut(guard ?? (TextWriter)buffer);
             EventLogRecorder.Clear();
             var exitCode = await Program.RunWorkAsync(
-                arg, invocation, CancellationToken.None, services, output: guard);
+                arg, invocation, stop?.Token ?? CancellationToken.None, services, output: guard);
             return new RunResult(exitCode, buffer.ToString(), EventLogRecorder.Entries, guard?.FirstFailure);
         }
         finally

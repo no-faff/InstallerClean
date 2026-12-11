@@ -196,11 +196,13 @@ public class CliFirstRunMarkTests
     /// Failures no named catch reports, among them the base types of the app's own
     /// refusals, raised the way the framework raises them.
     /// </summary>
-    public static TheoryData<string> UnforeseenFailures => new() { "invalid operation", "access refused" };
+    public static TheoryData<string> UnforeseenFailures =>
+        new() { "invalid operation", "access refused", "a cancellation nobody asked for" };
 
     private static Exception Unforeseen(string failure) => failure switch
     {
         "invalid operation" => new InvalidOperationException("planted"),
+        "a cancellation nobody asked for" => new OperationCanceledException(),
         _ => new UnauthorizedAccessException("planted"),
     };
 
@@ -260,17 +262,29 @@ public class CliFirstRunMarkTests
             "cancelled" => new OperationCanceledException(),
             _ => new TaskCanceledException(),
         };
+        // A cancellation is one the run was asked to make.
+        using var stop = new CancellationTokenSource();
+        DeleteResult Cancelled()
+        {
+            if (thrown is OperationCanceledException) stop.Cancel();
+            throw thrown;
+        }
+
         var mark = Substitute.For<IFirstRunMark>();
         var delete = Substitute.For<IDeleteFilesService>();
         delete.DeleteFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
-            .Returns<DeleteResult>(_ => throw thrown);
+            .Returns<DeleteResult>(_ => Cancelled());
         var move = Substitute.For<IMoveFilesService>();
         move.MoveFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<string>(),
                 Arg.Any<IProgress<OperationProgress>?>(),
                 Arg.Any<CancellationToken>())
-            .Returns<MoveResult>(_ => throw thrown);
+            .Returns<MoveResult>(_ =>
+            {
+                if (thrown is OperationCanceledException) stop.Cancel();
+                throw thrown;
+            });
 
-        await Run(arg, arg == "/m" ? Destination : null, Services(mark, delete: delete, move: move));
+        await Run(arg, arg == "/m" ? Destination : null, Services(mark, delete: delete, move: move), stop.Token);
 
         mark.DidNotReceive().Set();
         AssertTheLogRecordsIt(actedOnFiles: false);
