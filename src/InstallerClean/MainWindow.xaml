@@ -1558,7 +1558,9 @@
              carries the line saying what failed and the link under Update now. The same
              dim and card as the scanning overlay; a click on the dim does nothing. The
              code-behind puts the card's lines in the window's spoken name while the card
-             is up, and the focus on the card's first step. Esc is Continue
+             is up, and the focus on the card's first step, or on Continue without
+             updating where the card came by itself over an open window
+             (ChromeViewModel.IsOfferUnprompted). Esc is Continue
              (MainViewModel.HandleEscape). -->
         <Grid x:Name="UpdateOfferOverlay" Grid.RowSpan="3"
               Visibility="{Binding Chrome.IsOfferingUpdate, Converter={StaticResource BoolToVis}}"

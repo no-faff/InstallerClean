@@ -43,8 +43,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private readonly IWindowService _windowService;
 
-    // A newer version found whose card has not been shown yet.
+    // A newer version found whose card has not been shown yet, and whether the automatic
+    // check alone has found it (ChromeViewModel.IsOfferUnprompted).
     private bool _offerPending;
+    private bool _offerUnprompted;
 
     // Set by the startup decision (ShowStartupScan). Before it, that decision offers the
     // card for a find; after it, each find does.
@@ -455,6 +457,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (!_startupDecided || Chrome.IsOfferingUpdate) return;
         if (origin == UpdateCheckOrigin.Automatic && !_offersAutomaticFinds) return;
+        // Check for updates among the finds a held card answers makes it one asked for.
+        _offerUnprompted = origin == UpdateCheckOrigin.Automatic && (!_offerPending || _offerUnprompted);
         _offerPending = true;
         _ = OfferWhenNothingIsInFrontAsync();
     }
@@ -497,7 +501,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     return;
 
                 _offerPending = false;
-                Chrome.OfferUpdate();
+                Chrome.OfferUpdate(_offerUnprompted);
             }
         }
         catch (Exception ex)

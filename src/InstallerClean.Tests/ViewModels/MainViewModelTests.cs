@@ -5672,6 +5672,64 @@ public class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task A_card_raised_by_the_automatic_check_s_late_answer_is_unprompted()
+    {
+        var vm = await StartedThenFoundNewerAsync();
+
+        await vm.Chrome.RunAutomaticUpdateCheckAsync();
+
+        Assert.True(vm.Chrome.IsOfferUnprompted);
+    }
+
+    [Fact]
+    public async Task A_card_raised_by_Check_for_updates_is_not_unprompted()
+    {
+        var vm = await StartedThenFoundNewerAsync();
+        await vm.Chrome.RunAutomaticUpdateCheckAsync();
+        vm.Chrome.ContinueWithoutUpdatingCommand.Execute(null);
+
+        await vm.Chrome.CheckForUpdatesCommand.ExecuteAsync(null);
+
+        Assert.True(vm.Chrome.IsOfferingUpdate);
+        Assert.False(vm.Chrome.IsOfferUnprompted);
+    }
+
+    [Fact]
+    public async Task The_card_the_window_opens_with_is_not_unprompted()
+    {
+        var vm = CreateViewModel();
+        ScanFinds(ScanResultWithOrphans(1));
+        CheckAnswers(new UpdateAvailable("2.1.0", "9.9.9"));
+
+        await StartAsync(vm);
+
+        Assert.True(vm.Chrome.IsOfferingUpdate);
+        Assert.False(vm.Chrome.IsOfferUnprompted);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_held_card_that_Check_for_updates_also_found_is_not_unprompted(bool automaticFirst)
+    {
+        var vm = await StartedThenFoundNewerAsync();
+        var scanning = new TaskCompletionSource<ScanResult>();
+        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
+            .Returns(scanning.Task);
+        var rescan = vm.Scan.ScanCommand.ExecuteAsync(null);
+
+        if (automaticFirst) await vm.Chrome.RunAutomaticUpdateCheckAsync();
+        await vm.Chrome.CheckForUpdatesCommand.ExecuteAsync(null);
+        if (!automaticFirst) await vm.Chrome.RunAutomaticUpdateCheckAsync();
+
+        scanning.SetResult(ScanResultWithOrphans(1));
+        await rescan;
+
+        Assert.True(vm.Chrome.IsOfferingUpdate);
+        Assert.False(vm.Chrome.IsOfferUnprompted);
+    }
+
+    [Fact]
     public async Task After_a_language_change_only_Check_for_updates_puts_the_card_up()
     {
         var vm = await StartedThenFoundNewerAsync(mayOfferUpdate: false);

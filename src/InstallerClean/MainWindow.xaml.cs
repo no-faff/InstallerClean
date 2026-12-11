@@ -216,14 +216,15 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// The card put up over the open window: the focus goes to its first step and its lines
-    /// are read as live regions, a window already open being announced no further by its
-    /// name.
+    /// The card put up over the open window: the focus goes to its first step, or to
+    /// Continue without updating where the card came by itself
+    /// (<see cref="ViewModels.ChromeViewModel.IsOfferUnprompted"/>), and its lines are read
+    /// as live regions, a window already open being announced no further by its name.
     /// </summary>
     private void RaiseUpdateOffer()
     {
         if (!_vm.Chrome.IsOfferingUpdate) return;
-        FocusUpdateOffer();
+        FocusUpdateOfferStep(_vm.Chrome.IsOfferUnprompted);
         AnnounceLiveRegion(UpdateOfferHeading, () => _vm.Chrome.IsOfferingUpdate);
         AnnounceLiveRegion(UpdateOfferDetail, () => _vm.Chrome.IsOfferingUpdate);
         AnnounceLiveRegion(UpdateOfferFailure, () => _vm.Chrome.HasUpdateFailure);
@@ -241,12 +242,15 @@ public partial class MainWindow : Window
     /// where the card has no Update now, or the link where it has neither, or Continue
     /// without updating where it has none of them.
     /// </summary>
-    private void FocusUpdateOffer()
-    {
-        if (!UpdateOfferUpdateNowButton.Focus() && !UpdateOfferScoopBox.FocusCopy()
-            && !UpdateOfferDownloadLink.Focus() && !UpdateOfferNetFrameworkLink.Focus())
-            UpdateOfferContinueButton.Focus();
-    }
+    private void FocusUpdateOffer() => FocusUpdateOfferStep(unprompted: false);
+
+    /// <summary><see cref="UpdateOfferFocus.ToFirstStep"/> over the card's buttons.</summary>
+    private void FocusUpdateOfferStep(bool unprompted) => UpdateOfferFocus.ToFirstStep(unprompted,
+        () => UpdateOfferUpdateNowButton.Focus(),
+        () => UpdateOfferScoopBox.FocusCopy(),
+        () => UpdateOfferDownloadLink.Focus(),
+        () => UpdateOfferNetFrameworkLink.Focus(),
+        () => UpdateOfferContinueButton.Focus());
 
     /// <summary>
     /// Names this window, for a screen reader, by <paramref name="name"/> in place of its

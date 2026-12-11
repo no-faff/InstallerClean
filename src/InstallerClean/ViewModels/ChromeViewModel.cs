@@ -400,6 +400,14 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
     private bool _isOfferingUpdate;
 
     /// <summary>
+    /// Whether the card up came by itself, over a window already open: put up for the
+    /// automatic check's answer alone, with no Check for updates among the finds it
+    /// answers. The window then focuses Continue without updating, so that a Space or Enter
+    /// meant for what the person was doing starts no update.
+    /// </summary>
+    public bool IsOfferUnprompted { get; private set; }
+
+    /// <summary>
     /// Raised each time a check finds a newer version, a version already found included,
     /// carrying which check found it, so the card can be shown for each find
     /// (<see cref="MainViewModel"/>).
@@ -454,12 +462,14 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// Puts up the card saying a newer version is available, where a check has found
-    /// one.
+    /// one. <paramref name="unprompted"/> is <see cref="IsOfferUnprompted"/>, set before
+    /// the card is announced.
     /// </summary>
-    public void OfferUpdate()
+    public void OfferUpdate(bool unprompted = false)
     {
-        if (HasNewerVersion)
-            IsOfferingUpdate = true;
+        if (!HasNewerVersion) return;
+        IsOfferUnprompted = unprompted;
+        IsOfferingUpdate = true;
     }
 
     /// <summary>
