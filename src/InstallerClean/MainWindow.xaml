@@ -220,9 +220,11 @@
                         </TextBlock.Style>
                     </TextBlock>
                     <!-- "Scan cancelled.", shown only in the not-yet-scanned
-                         state. No LiveSetting: the code-behind reads it out
-                         through ScanResultAnnouncer as the scan's cancel shows,
-                         under the intro's lines above it. -->
+                         state, and below it the line saying the saved settings
+                         could not be read, which stays for as long as the window
+                         is open. No LiveSetting: the code-behind reads the
+                         cancelled-scan line out through ScanResultAnnouncer as the
+                         scan's cancel shows, under the intro's lines above it. -->
                     <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Text.Body}"
                                FontSize="{DynamicResource Type.Body}" Margin="{StaticResource GapBottom.Sm}"
                                Text="{Binding IntroNotice}">

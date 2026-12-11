@@ -729,6 +729,7 @@ const MAP = {
   'Error.DestinationLinkRefusedNoFolder': `{0} melewati sebuah tautan, dan Windows saat ini tidak mengizinkan InstallerClean memakai tautan seperti ini. Tutup InstallerClean, buka lagi lalu pilih foldernya lagi, atau pilih folder yang tidak berada di balik tautan.`,
   'Cli.DestinationLinkRefused': `Tidak bisa memakai {0} sebagai folder cadangan: folder itu mengarah ke {1} melalui tautan yang saat ini tidak diizinkan Windows untuk dipakai InstallerClean. Pakai {1} saja.`,
   'Cli.DestinationLinkRefusedNoFolder': `Tidak bisa memakai {0} sebagai folder cadangan: folder itu melewati tautan yang saat ini tidak diizinkan Windows untuk dipakai InstallerClean. Jalankan InstallerClean lagi, atau pakai folder yang tidak berada di balik tautan.`,
+  'Status.SettingsNotRead': `InstallerClean tidak dapat membaca pengaturannya yang tersimpan kali ini, sehingga folder cadangan dan pilihan Anda yang lain tidak ditampilkan. Tutup InstallerClean lalu buka lagi untuk mengembalikannya.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

@@ -125,6 +125,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Access denied. Windows refused the scan. | 存取被拒。Windows 拒絕了這次掃描。 |
 | Scan stopped. | 掃描已停止。 |
 | Scan cancelled. | 掃描已取消。 |
+| InstallerClean couldn't read its saved settings this time, so your backup folder and other choices aren't shown. Close InstallerClean and open it again to get them back. | 這次 InstallerClean 無法讀取已儲存的設定，因此沒有顯示您的備份資料夾和其他選擇。請關閉 InstallerClean 並重新開啟，即可恢復它們。 |
 | Ready | 就緒 |
 | Scan failed ({0}). Details in {1}. | 掃描失敗（{0}）。詳細資料請見 {1}。 |
 | Scan failed ({0}). The crash log could not be written. | 掃描失敗（{0}）。無法寫入當機記錄檔。 |

@@ -125,6 +125,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Access denied. Windows refused the scan. | 액세스가 거부되었습니다. Windows가 검사를 거부했습니다. |
 | Scan stopped. | 검사가 중지되었습니다. |
 | Scan cancelled. | 검사가 취소되었습니다. |
+| InstallerClean couldn't read its saved settings this time, so your backup folder and other choices aren't shown. Close InstallerClean and open it again to get them back. | 이번에는 InstallerClean이 저장된 설정을 읽지 못해 백업 폴더와 다른 선택 사항이 표시되지 않습니다. InstallerClean을 닫았다가 다시 열면 되돌아옵니다. |
 | Ready | 준비됨 |
 | Scan failed ({0}). Details in {1}. | 검사 실패 ({0}). 자세한 내용은 {1}에 있습니다. |
 | Scan failed ({0}). The crash log could not be written. | 검사 실패 ({0}). 크래시 로그를 기록할 수 없었습니다. |

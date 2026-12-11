@@ -754,6 +754,10 @@
        names none. -->
   <data name="Status.ScanStopped" xml:space="preserve"><value>Сканування зупинено.</value></data>
   <data name="Status.ScanCancelled" xml:space="preserve"><value>Сканування скасовано.</value></data>
+  <!-- Under the main window's intro where settings.json could not be read because Windows
+       refused the path behind a link made without administrator rights. The backup folder
+       box is empty then, and nothing saved is lost. -->
+  <data name="Status.SettingsNotRead" xml:space="preserve"><value>Цього разу InstallerClean не зміг прочитати збережені налаштування, тому папка резервних копій та інші ваші вибори не показано. Закрийте InstallerClean і відкрийте його знову, щоб повернути їх.</value></data>
   <data name="Status.Ready" xml:space="preserve"><value>Готово</value></data>
   <!-- 0 = exception type name. Full message + stack trace go only to
        the crash log because exception messages from elevated framework

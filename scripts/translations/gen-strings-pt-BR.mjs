@@ -709,6 +709,7 @@ const MAP = {
   'Error.DestinationLinkRefusedNoFolder': `{0} passa por um link, e o Windows não permite que o InstallerClean use links como este no momento. Feche o InstallerClean, abra-o de novo e escolha a pasta outra vez, ou escolha uma pasta que não esteja atrás de um link.`,
   'Cli.DestinationLinkRefused': `Não é possível usar {0} como pasta de backup: ela leva a {1} por meio de um link que o Windows não permite que o InstallerClean use no momento. Use {1} no lugar.`,
   'Cli.DestinationLinkRefusedNoFolder': `Não é possível usar {0} como pasta de backup: ela passa por um link que o Windows não permite que o InstallerClean use no momento. Execute o InstallerClean de novo ou use uma pasta que não esteja atrás de um link.`,
+  'Status.SettingsNotRead': `Desta vez o InstallerClean não conseguiu ler as configurações salvas, então sua pasta de backup e suas outras escolhas não aparecem. Feche o InstallerClean e abra-o de novo para recuperá-las.`,
 };
 
 // Satellite-only .One override(s). NOT in the neutral; appended before </root>.

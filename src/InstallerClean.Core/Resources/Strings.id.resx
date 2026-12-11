@@ -754,6 +754,10 @@ Untuk mengembalikannya, Anda butuh pemasang versi yang sudah Anda miliki. Dapatk
        names none. -->
   <data name="Status.ScanStopped" xml:space="preserve"><value>Pemindaian dihentikan.</value></data>
   <data name="Status.ScanCancelled" xml:space="preserve"><value>Pemindaian dibatalkan.</value></data>
+  <!-- Under the main window's intro where settings.json could not be read because Windows
+       refused the path behind a link made without administrator rights. The backup folder
+       box is empty then, and nothing saved is lost. -->
+  <data name="Status.SettingsNotRead" xml:space="preserve"><value>InstallerClean tidak dapat membaca pengaturannya yang tersimpan kali ini, sehingga folder cadangan dan pilihan Anda yang lain tidak ditampilkan. Tutup InstallerClean lalu buka lagi untuk mengembalikannya.</value></data>
   <data name="Status.Ready" xml:space="preserve"><value>Siap</value></data>
   <!-- 0 = exception type name. Full message + stack trace go only to
        the crash log because exception messages from elevated framework

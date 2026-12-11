@@ -125,6 +125,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Access denied. Windows refused the scan. | アクセスが拒否されました。Windows がスキャンを拒否しました。 |
 | Scan stopped. | スキャンを中止しました。 |
 | Scan cancelled. | スキャンがキャンセルされました。 |
+| InstallerClean couldn't read its saved settings this time, so your backup folder and other choices aren't shown. Close InstallerClean and open it again to get them back. | 今回は保存済みの設定を InstallerClean が読み取れなかったため、バックアップフォルダーなどの選択内容が表示されていません。InstallerClean を閉じてもう一度開くと、元に戻ります。 |
 | Ready | 準備完了 |
 | Scan failed ({0}). Details in {1}. | スキャンに失敗しました ({0})。詳細は {1} をご覧ください。 |
 | Scan failed ({0}). The crash log could not be written. | スキャンに失敗しました ({0})。クラッシュログを書き込めませんでした。 |

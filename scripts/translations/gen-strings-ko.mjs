@@ -705,6 +705,7 @@ const MAP = {
   'Error.DestinationLinkRefusedNoFolder': `{0}은(는) 링크를 거치며, 현재 Windows가 InstallerClean의 이런 링크 사용을 허용하지 않습니다. InstallerClean을 닫았다가 다시 열어 폴더를 다시 선택하거나, 링크 뒤에 있지 않은 폴더를 선택하세요.`,
   'Cli.DestinationLinkRefused': `{0}을(를) 백업 폴더로 사용할 수 없습니다. 이 폴더는 링크를 통해 {1}(으)로 연결되며, 현재 Windows가 InstallerClean의 해당 링크 사용을 허용하지 않습니다. 대신 {1}을(를) 사용하세요.`,
   'Cli.DestinationLinkRefusedNoFolder': `{0}을(를) 백업 폴더로 사용할 수 없습니다. 이 폴더는 링크를 거치며, 현재 Windows가 InstallerClean의 해당 링크 사용을 허용하지 않습니다. InstallerClean을 다시 실행하거나, 링크 뒤에 있지 않은 폴더를 사용하세요.`,
+  'Status.SettingsNotRead': `이번에는 InstallerClean이 저장된 설정을 읽지 못해 백업 폴더와 다른 선택 사항이 표시되지 않습니다. InstallerClean을 닫았다가 다시 열면 되돌아옵니다.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

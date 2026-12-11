@@ -72,6 +72,13 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     private AppSettings _settings;
 
     /// <summary>
+    /// Whether the settings this window started with could not be read because Windows refused
+    /// the path behind a link made without administrator rights, so the backup folder box
+    /// starts empty and saved settings are not written over (the main window says so).
+    /// </summary>
+    internal bool SettingsRefusedByLink { get; }
+
+    /// <summary>
     /// Debounce window for write-back of MoveDestination edits. Each
     /// keystroke cancels the previous pending save; the save runs only
     /// if the user stops typing for this long. 400ms is roughly half a
@@ -484,7 +491,11 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         _resolveIsOnCacheVolume = resolveIsOnCacheVolume ?? MoveDestinationClassifier.AskWhetherOnCacheVolume;
         _instanceLockLost = instanceLockLost ?? (() => false);
 
-        _settings = settingsService.Load();
+        // One read: a load that answers false still gives the defaults to start with. A
+        // service that gives nothing takes the loader that does.
+        settingsService.TryLoad(out var loaded, out var failure);
+        _settings = loaded ?? settingsService.Load();
+        SettingsRefusedByLink = failure == SettingsLoadFailure.RefusedLink;
         MoveDestination = _settings.MoveDestination;
 
         // Re-evaluate Move/Delete CanExecute when the upstream scan

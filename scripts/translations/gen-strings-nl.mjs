@@ -684,6 +684,7 @@ const MAP = {
   'Error.DestinationLinkRefusedNoFolder': `{0} loopt via een koppeling, en Windows laat InstallerClean dit soort koppelingen op dit moment niet gebruiken. Sluit InstallerClean, open het opnieuw en kies de map nog een keer, of kies een map die niet achter een koppeling ligt.`,
   'Cli.DestinationLinkRefused': `Kan {0} niet als back-upmap gebruiken: de map leidt via een koppeling naar {1}, en Windows laat InstallerClean die koppeling op dit moment niet gebruiken. Gebruik in plaats daarvan {1}.`,
   'Cli.DestinationLinkRefusedNoFolder': `Kan {0} niet als back-upmap gebruiken: de map loopt via een koppeling die Windows InstallerClean op dit moment niet laat gebruiken. Start InstallerClean opnieuw of gebruik een map die niet achter een koppeling ligt.`,
+  'Status.SettingsNotRead': `InstallerClean kon zijn opgeslagen instellingen deze keer niet lezen, daarom worden je back-upmap en je andere keuzes niet getoond. Sluit InstallerClean en open het opnieuw om ze terug te krijgen.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

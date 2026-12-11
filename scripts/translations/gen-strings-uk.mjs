@@ -723,6 +723,7 @@ const MAP = {
   'Error.DestinationLinkRefusedNoFolder': `{0} проходить через посилання, а Windows наразі не дозволяє InstallerClean використовувати такі посилання. Закрийте InstallerClean, відкрийте його знову й виберіть папку ще раз або виберіть папку, яка не розташована за посиланням.`,
   'Cli.DestinationLinkRefused': `Не вдається використати {0} як папку резервних копій: вона веде до {1} через посилання, яке Windows наразі не дозволяє InstallerClean використовувати. Натомість використайте {1}.`,
   'Cli.DestinationLinkRefusedNoFolder': `Не вдається використати {0} як папку резервних копій: вона проходить через посилання, яке Windows наразі не дозволяє InstallerClean використовувати. Запустіть InstallerClean знову або використайте папку, яка не розташована за посиланням.`,
+  'Status.SettingsNotRead': `Цього разу InstallerClean не зміг прочитати збережені налаштування, тому папка резервних копій та інші ваші вибори не показано. Закрийте InstallerClean і відкрийте його знову, щоб повернути їх.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

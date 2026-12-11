@@ -754,6 +754,10 @@ Para recolocá-lo, você precisa do instalador da versão que já tem. Consiga-o
        names none. -->
   <data name="Status.ScanStopped" xml:space="preserve"><value>Análise interrompida.</value></data>
   <data name="Status.ScanCancelled" xml:space="preserve"><value>Análise cancelada.</value></data>
+  <!-- Under the main window's intro where settings.json could not be read because Windows
+       refused the path behind a link made without administrator rights. The backup folder
+       box is empty then, and nothing saved is lost. -->
+  <data name="Status.SettingsNotRead" xml:space="preserve"><value>Desta vez o InstallerClean não conseguiu ler as configurações salvas, então sua pasta de backup e suas outras escolhas não aparecem. Feche o InstallerClean e abra-o de novo para recuperá-las.</value></data>
   <data name="Status.Ready" xml:space="preserve"><value>Pronto</value></data>
   <!-- 0 = exception type name. Full message + stack trace go only to
        the crash log because exception messages from elevated framework

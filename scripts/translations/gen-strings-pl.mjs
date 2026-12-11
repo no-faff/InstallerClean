@@ -745,6 +745,7 @@ const MAP = {
   'Error.DestinationLinkRefusedNoFolder': `{0} przechodzi przez łącze, a Windows na razie nie pozwala programowi InstallerClean używać takich łączy. Zamknij InstallerClean, otwórz go ponownie i wybierz folder jeszcze raz albo wybierz folder, który nie jest za łączem.`,
   'Cli.DestinationLinkRefused': `Nie można użyć {0} jako folderu kopii zapasowej: prowadzi on do {1} przez łącze, którego Windows na razie nie pozwala programowi InstallerClean używać. Użyj zamiast tego {1}.`,
   'Cli.DestinationLinkRefusedNoFolder': `Nie można użyć {0} jako folderu kopii zapasowej: przechodzi on przez łącze, którego Windows na razie nie pozwala programowi InstallerClean używać. Uruchom InstallerClean ponownie albo użyj folderu, który nie jest za łączem.`,
+  'Status.SettingsNotRead': `InstallerClean nie mógł tym razem odczytać zapisanych ustawień, więc Twój folder kopii zapasowej i inne wybory nie są pokazane. Zamknij InstallerClean i otwórz go ponownie, aby je odzyskać.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

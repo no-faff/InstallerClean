@@ -5244,6 +5244,57 @@ public class MainViewModelTests : IDisposable
         Assert.Equal(Strings.Status_ScanCancelled, vm.IntroNotice);
     }
 
+    private void SettingsLoadAnswers(bool read, SettingsLoadFailure failure) =>
+        _settingsService.TryLoad(out Arg.Any<AppSettings>(), out Arg.Any<SettingsLoadFailure>())
+            .Returns(call =>
+            {
+                call[0] = new AppSettings();
+                call[1] = failure;
+                return read;
+            });
+
+    [Fact]
+    public void The_window_says_its_settings_could_not_be_read_where_Windows_refused_the_path_to_them()
+    {
+        SettingsLoadAnswers(read: false, SettingsLoadFailure.RefusedLink);
+
+        var vm = CreateViewModel();
+
+        Assert.Equal(Strings.Status_SettingsNotRead, vm.IntroNotice);
+        Assert.Equal(string.Empty, vm.Cleanup.MoveDestination);
+    }
+
+    [Theory]
+    [InlineData(false, SettingsLoadFailure.Unreadable)]
+    [InlineData(true, SettingsLoadFailure.None)]
+    public void The_window_says_nothing_of_settings_for_any_other_answer(bool read, SettingsLoadFailure failure)
+    {
+        SettingsLoadAnswers(read, failure);
+
+        var vm = CreateViewModel();
+
+        Assert.Equal(string.Empty, vm.IntroNotice);
+    }
+
+    [Fact]
+    public async Task The_settings_line_stays_when_a_scan_is_cancelled_and_follows_the_scan_cancelled_line()
+    {
+        SettingsLoadAnswers(read: false, SettingsLoadFailure.RefusedLink);
+        var vm = CreateViewModel();
+        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
+            .Returns(ci =>
+            {
+                vm.Scan.CancelScanCommand.Execute(null);
+                ci.Arg<CancellationToken>().ThrowIfCancellationRequested();
+                return ScanResultWithOrphans(1);
+            });
+
+        await vm.Scan.ScanCommand.ExecuteAsync(null);
+
+        Assert.Equal(
+            Strings.Status_ScanCancelled + Environment.NewLine + Strings.Status_SettingsNotRead, vm.IntroNotice);
+    }
+
     /// <summary>
     /// The crash log as it stands, or empty where there is none or it will not
     /// read. Compared before and after a run to show the run wrote nothing.

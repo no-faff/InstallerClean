@@ -630,6 +630,7 @@ const MAP = {
   'Error.DestinationLinkRefusedNoFolder': `{0} passa attraverso un collegamento, e Windows al momento non consente a InstallerClean di usare collegamenti come questo. Chiudi InstallerClean, riaprilo e scegli di nuovo la cartella, oppure scegli una cartella che non sia dietro un collegamento.`,
   'Cli.DestinationLinkRefused': `Impossibile usare {0} come cartella di backup: porta a {1} tramite un collegamento che Windows al momento non consente a InstallerClean di usare. Usa invece {1}.`,
   'Cli.DestinationLinkRefusedNoFolder': `Impossibile usare {0} come cartella di backup: passa attraverso un collegamento che Windows al momento non consente a InstallerClean di usare. Esegui di nuovo InstallerClean, oppure usa una cartella che non sia dietro un collegamento.`,
+  'Status.SettingsNotRead': `Questa volta InstallerClean non è riuscito a leggere le impostazioni salvate, quindi la tua cartella di backup e le altre scelte non vengono mostrate. Chiudi InstallerClean e riaprilo per ritrovarle.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

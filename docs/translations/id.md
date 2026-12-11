@@ -125,6 +125,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Access denied. Windows refused the scan. | Akses ditolak. Windows menolak pemindaian. |
 | Scan stopped. | Pemindaian dihentikan. |
 | Scan cancelled. | Pemindaian dibatalkan. |
+| InstallerClean couldn't read its saved settings this time, so your backup folder and other choices aren't shown. Close InstallerClean and open it again to get them back. | InstallerClean tidak dapat membaca pengaturannya yang tersimpan kali ini, sehingga folder cadangan dan pilihan Anda yang lain tidak ditampilkan. Tutup InstallerClean lalu buka lagi untuk mengembalikannya. |
 | Ready | Siap |
 | Scan failed ({0}). Details in {1}. | Pemindaian gagal ({0}). Detail di {1}. |
 | Scan failed ({0}). The crash log could not be written. | Pemindaian gagal ({0}). Log kerusakan tidak bisa ditulis. |

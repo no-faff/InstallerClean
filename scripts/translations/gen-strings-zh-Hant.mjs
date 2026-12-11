@@ -617,6 +617,7 @@ const MAP = {
   'Error.DestinationLinkRefusedNoFolder': `{0} 會經過一個連結，而 Windows 目前不允許 InstallerClean 使用這類連結。請關閉 InstallerClean，重新開啟後再次選擇該資料夾，或選擇不在連結之後的資料夾。`,
   'Cli.DestinationLinkRefused': `無法將 {0} 用作備份資料夾：它透過連結指向 {1}，而 Windows 目前不允許 InstallerClean 使用該連結。請改用 {1}。`,
   'Cli.DestinationLinkRefusedNoFolder': `無法將 {0} 用作備份資料夾：它會經過一個連結，而 Windows 目前不允許 InstallerClean 使用該連結。請重新執行 InstallerClean，或使用不在連結之後的資料夾。`,
+  'Status.SettingsNotRead': `這次 InstallerClean 無法讀取已儲存的設定，因此沒有顯示您的備份資料夾和其他選擇。請關閉 InstallerClean 並重新開啟，即可恢復它們。`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

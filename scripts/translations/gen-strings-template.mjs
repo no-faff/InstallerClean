@@ -768,6 +768,7 @@ const MAP = {
   'Error.DestinationLinkRefusedNoFolder': `{0} goes through a link, and Windows won't let InstallerClean use links like this one at the moment. Close InstallerClean, open it again and choose the folder again, or choose a folder that isn't behind a link.`,
   'Cli.DestinationLinkRefused': `Cannot use {0} as the backup folder: it leads to {1} through a link that Windows won't let InstallerClean use at the moment. Use {1} instead.`,
   'Cli.DestinationLinkRefusedNoFolder': `Cannot use {0} as the backup folder: it goes through a link that Windows won't let InstallerClean use at the moment. Run InstallerClean again, or use a folder that isn't behind a link.`,
+  'Status.SettingsNotRead': `InstallerClean couldn't read its saved settings this time, so your backup folder and other choices aren't shown. Close InstallerClean and open it again to get them back.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

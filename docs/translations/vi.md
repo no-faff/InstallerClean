@@ -125,6 +125,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Access denied. Windows refused the scan. | Truy cập bị từ chối. Windows đã từ chối lần quét. |
 | Scan stopped. | Đã dừng quét. |
 | Scan cancelled. | Đã hủy quét. |
+| InstallerClean couldn't read its saved settings this time, so your backup folder and other choices aren't shown. Close InstallerClean and open it again to get them back. | Lần này InstallerClean không đọc được các cài đặt đã lưu, nên thư mục sao lưu và các lựa chọn khác của bạn không được hiển thị. Hãy đóng InstallerClean rồi mở lại để lấy chúng trở lại. |
 | Ready | Sẵn sàng |
 | Scan failed ({0}). Details in {1}. | Quét thất bại ({0}). Chi tiết trong {1}. |
 | Scan failed ({0}). The crash log could not be written. | Quét thất bại ({0}). Không thể ghi nhật ký sự cố. |

@@ -712,6 +712,7 @@ const MAP = {
   'Error.DestinationLinkRefusedNoFolder': `{0} passe par un lien, et Windows ne laisse pas InstallerClean utiliser ce type de lien pour le moment. Fermez InstallerClean, rouvrez-le et choisissez de nouveau le dossier, ou choisissez un dossier qui n'est pas derrière un lien.`,
   'Cli.DestinationLinkRefused': `Impossible d'utiliser {0} comme dossier de sauvegarde : il mène à {1} par un lien que Windows ne laisse pas InstallerClean utiliser pour le moment. Utilisez plutôt {1}.`,
   'Cli.DestinationLinkRefusedNoFolder': `Impossible d'utiliser {0} comme dossier de sauvegarde : il passe par un lien que Windows ne laisse pas InstallerClean utiliser pour le moment. Relancez InstallerClean ou utilisez un dossier qui n'est pas derrière un lien.`,
+  'Status.SettingsNotRead': `InstallerClean n'a pas pu lire ses paramètres enregistrés cette fois, donc votre dossier de sauvegarde et vos autres choix ne sont pas affichés. Fermez InstallerClean et rouvrez-le pour les retrouver.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

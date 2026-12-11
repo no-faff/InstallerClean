@@ -630,6 +630,7 @@ Ayrıntılar şuraya yazıldı:
   'Error.DestinationLinkRefusedNoFolder': `{0}, bir bağlantıdan geçiyor ve Windows şu anda InstallerClean'in bu tür bağlantıları kullanmasına izin vermiyor. InstallerClean'i kapatıp yeniden açın ve klasörü yeniden seçin ya da bir bağlantının arkasında olmayan bir klasör seçin.`,
   'Cli.DestinationLinkRefused': `{0} yedek klasörü olarak kullanılamıyor: bir bağlantı üzerinden {1} konumuna gidiyor ve Windows şu anda InstallerClean'in bu bağlantıyı kullanmasına izin vermiyor. Bunun yerine {1} konumunu kullanın.`,
   'Cli.DestinationLinkRefusedNoFolder': `{0} yedek klasörü olarak kullanılamıyor: Windows'un şu anda InstallerClean'in kullanmasına izin vermediği bir bağlantıdan geçiyor. InstallerClean'i yeniden çalıştırın ya da bir bağlantının arkasında olmayan bir klasör kullanın.`,
+  'Status.SettingsNotRead': `InstallerClean bu kez kayıtlı ayarlarını okuyamadı, bu yüzden yedek klasörünüz ve diğer seçimleriniz gösterilmiyor. Geri getirmek için InstallerClean'i kapatıp yeniden açın.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

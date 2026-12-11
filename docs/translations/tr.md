@@ -125,6 +125,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Access denied. Windows refused the scan. | Erişim reddedildi. Windows taramayı reddetti. |
 | Scan stopped. | Tarama durduruldu. |
 | Scan cancelled. | Tarama iptal edildi. |
+| InstallerClean couldn't read its saved settings this time, so your backup folder and other choices aren't shown. Close InstallerClean and open it again to get them back. | InstallerClean bu kez kayıtlı ayarlarını okuyamadı, bu yüzden yedek klasörünüz ve diğer seçimleriniz gösterilmiyor. Geri getirmek için InstallerClean'i kapatıp yeniden açın. |
 | Ready | Hazır |
 | Scan failed ({0}). Details in {1}. | Tarama başarısız oldu ({0}). Ayrıntılar {1} içinde. |
 | Scan failed ({0}). The crash log could not be written. | Tarama başarısız oldu ({0}). Çökme günlüğü yazılamadı. |

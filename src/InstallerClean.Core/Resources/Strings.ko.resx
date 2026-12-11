@@ -754,6 +754,10 @@
        names none. -->
   <data name="Status.ScanStopped" xml:space="preserve"><value>검사가 중지되었습니다.</value></data>
   <data name="Status.ScanCancelled" xml:space="preserve"><value>검사가 취소되었습니다.</value></data>
+  <!-- Under the main window's intro where settings.json could not be read because Windows
+       refused the path behind a link made without administrator rights. The backup folder
+       box is empty then, and nothing saved is lost. -->
+  <data name="Status.SettingsNotRead" xml:space="preserve"><value>이번에는 InstallerClean이 저장된 설정을 읽지 못해 백업 폴더와 다른 선택 사항이 표시되지 않습니다. InstallerClean을 닫았다가 다시 열면 되돌아옵니다.</value></data>
   <data name="Status.Ready" xml:space="preserve"><value>준비됨</value></data>
   <!-- 0 = exception type name. Full message + stack trace go only to
        the crash log because exception messages from elevated framework

@@ -127,6 +127,7 @@ Where Russian needs a different form of a line for some counts, the form is in a
 | Access denied. Windows refused the scan. | Доступ запрещён. Windows отклонил сканирование. |
 | Scan stopped. | Сканирование остановлено. |
 | Scan cancelled. | Сканирование отменено. |
+| InstallerClean couldn't read its saved settings this time, so your backup folder and other choices aren't shown. Close InstallerClean and open it again to get them back. | На этот раз InstallerClean не смог прочитать сохранённые настройки, поэтому папка резервных копий и другие ваши выборы не показаны. Закройте InstallerClean и откройте его снова, чтобы вернуть их. |
 | Ready | Готово |
 | Scan failed ({0}). Details in {1}. | Сбой сканирования ({0}). Подробности в {1}. |
 | Scan failed ({0}). The crash log could not be written. | Сбой сканирования ({0}). Не удалось записать журнал сбоев. |

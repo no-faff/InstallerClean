@@ -127,6 +127,7 @@ Where Dutch needs a different form of a line for some counts, the form is in a r
 | Access denied. Windows refused the scan. | Toegang geweigerd. Windows heeft de scan geweigerd. |
 | Scan stopped. | Scan gestopt. |
 | Scan cancelled. | Scan geannuleerd. |
+| InstallerClean couldn't read its saved settings this time, so your backup folder and other choices aren't shown. Close InstallerClean and open it again to get them back. | InstallerClean kon zijn opgeslagen instellingen deze keer niet lezen, daarom worden je back-upmap en je andere keuzes niet getoond. Sluit InstallerClean en open het opnieuw om ze terug te krijgen. |
 | Ready | Klaar |
 | Scan failed ({0}). Details in {1}. | Scan mislukt ({0}). Details in {1}. |
 | Scan failed ({0}). The crash log could not be written. | Scan mislukt ({0}). Het crashlog kon niet worden weggeschreven. |

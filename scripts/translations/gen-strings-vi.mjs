@@ -704,6 +704,7 @@ const MAP = {
   'Error.DestinationLinkRefusedNoFolder': `{0} đi qua một liên kết, và hiện tại Windows không cho InstallerClean dùng các liên kết như thế này. Hãy đóng InstallerClean, mở lại rồi chọn lại thư mục, hoặc chọn một thư mục không nằm sau liên kết.`,
   'Cli.DestinationLinkRefused': `Không thể dùng {0} làm thư mục sao lưu: thư mục này dẫn đến {1} qua một liên kết mà hiện tại Windows không cho InstallerClean dùng. Hãy dùng {1}.`,
   'Cli.DestinationLinkRefusedNoFolder': `Không thể dùng {0} làm thư mục sao lưu: thư mục này đi qua một liên kết mà hiện tại Windows không cho InstallerClean dùng. Hãy chạy lại InstallerClean, hoặc dùng một thư mục không nằm sau liên kết.`,
+  'Status.SettingsNotRead': `Lần này InstallerClean không đọc được các cài đặt đã lưu, nên thư mục sao lưu và các lựa chọn khác của bạn không được hiển thị. Hãy đóng InstallerClean rồi mở lại để lấy chúng trở lại.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

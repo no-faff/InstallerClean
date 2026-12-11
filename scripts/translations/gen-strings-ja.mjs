@@ -629,6 +629,7 @@ const MAP = {
   'Error.DestinationLinkRefusedNoFolder': `{0} はリンクを経由していますが、現時点では Windows が InstallerClean によるこのようなリンクの使用を許可していません。InstallerClean を閉じてもう一度開き、フォルダーを選び直すか、リンクの先にないフォルダーを選んでください。`,
   'Cli.DestinationLinkRefused': `{0} をバックアップフォルダーとして使用できません。このフォルダーはリンクを経由して {1} に至りますが、現時点では Windows が InstallerClean によるそのリンクの使用を許可していません。代わりに {1} を使用してください。`,
   'Cli.DestinationLinkRefusedNoFolder': `{0} をバックアップフォルダーとして使用できません。このフォルダーはリンクを経由していますが、現時点では Windows が InstallerClean によるそのリンクの使用を許可していません。InstallerClean をもう一度実行するか、リンクの先にないフォルダーを使用してください。`,
+  'Status.SettingsNotRead': `今回は保存済みの設定を InstallerClean が読み取れなかったため、バックアップフォルダーなどの選択内容が表示されていません。InstallerClean を閉じてもう一度開くと、元に戻ります。`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

@@ -127,6 +127,7 @@ Where Ukrainian needs a different form of a line for some counts, the form is in
 | Access denied. Windows refused the scan. | Відмовлено в доступі. Windows відхилив сканування. |
 | Scan stopped. | Сканування зупинено. |
 | Scan cancelled. | Сканування скасовано. |
+| InstallerClean couldn't read its saved settings this time, so your backup folder and other choices aren't shown. Close InstallerClean and open it again to get them back. | Цього разу InstallerClean не зміг прочитати збережені налаштування, тому папка резервних копій та інші ваші вибори не показано. Закрийте InstallerClean і відкрийте його знову, щоб повернути їх. |
 | Ready | Готово |
 | Scan failed ({0}). Details in {1}. | Збій сканування ({0}). Деталі у {1}. |
 | Scan failed ({0}). The crash log could not be written. | Збій сканування ({0}). Не вдалося записати журнал збоїв. |

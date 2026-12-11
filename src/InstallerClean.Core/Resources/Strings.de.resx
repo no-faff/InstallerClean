@@ -754,6 +754,10 @@ Um sie zurückzuholen, brauchst du das Installationsprogramm genau der Version, 
        names none. -->
   <data name="Status.ScanStopped" xml:space="preserve"><value>Scan gestoppt.</value></data>
   <data name="Status.ScanCancelled" xml:space="preserve"><value>Scan abgebrochen.</value></data>
+  <!-- Under the main window's intro where settings.json could not be read because Windows
+       refused the path behind a link made without administrator rights. The backup folder
+       box is empty then, and nothing saved is lost. -->
+  <data name="Status.SettingsNotRead" xml:space="preserve"><value>InstallerClean konnte seine gespeicherten Einstellungen diesmal nicht lesen, deshalb werden dein Sicherungsordner und deine anderen Auswahlen nicht angezeigt. Schließe InstallerClean und öffne es erneut, um sie zurückzubekommen.</value></data>
   <data name="Status.Ready" xml:space="preserve"><value>Bereit</value></data>
   <!-- 0 = exception type name. Full message + stack trace go only to
        the crash log because exception messages from elevated framework

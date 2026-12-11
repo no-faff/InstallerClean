@@ -754,6 +754,10 @@ Geri koymak için, halihazırda sahip olduğunuz sürümün kurulum programına 
        names none. -->
   <data name="Status.ScanStopped" xml:space="preserve"><value>Tarama durduruldu.</value></data>
   <data name="Status.ScanCancelled" xml:space="preserve"><value>Tarama iptal edildi.</value></data>
+  <!-- Under the main window's intro where settings.json could not be read because Windows
+       refused the path behind a link made without administrator rights. The backup folder
+       box is empty then, and nothing saved is lost. -->
+  <data name="Status.SettingsNotRead" xml:space="preserve"><value>InstallerClean bu kez kayıtlı ayarlarını okuyamadı, bu yüzden yedek klasörünüz ve diğer seçimleriniz gösterilmiyor. Geri getirmek için InstallerClean'i kapatıp yeniden açın.</value></data>
   <data name="Status.Ready" xml:space="preserve"><value>Hazır</value></data>
   <!-- 0 = exception type name. Full message + stack trace go only to
        the crash log because exception messages from elevated framework

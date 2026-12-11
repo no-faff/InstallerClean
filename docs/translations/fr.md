@@ -127,6 +127,7 @@ Where French needs a different form of a line for some counts, the form is in a 
 | Access denied. Windows refused the scan. | Accès refusé. Windows a refusé l'analyse. |
 | Scan stopped. | Analyse arrêtée. |
 | Scan cancelled. | Analyse annulée. |
+| InstallerClean couldn't read its saved settings this time, so your backup folder and other choices aren't shown. Close InstallerClean and open it again to get them back. | InstallerClean n'a pas pu lire ses paramètres enregistrés cette fois, donc votre dossier de sauvegarde et vos autres choix ne sont pas affichés. Fermez InstallerClean et rouvrez-le pour les retrouver. |
 | Ready | Prêt |
 | Scan failed ({0}). Details in {1}. | Échec de l'analyse ({0}). Détails dans {1}. |
 | Scan failed ({0}). The crash log could not be written. | Échec de l'analyse ({0}). Le crash.log n'a pas pu être écrit. |

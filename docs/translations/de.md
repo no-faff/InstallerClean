@@ -127,6 +127,7 @@ Where German needs a different form of a line for some counts, the form is in a 
 | Access denied. Windows refused the scan. | Zugriff verweigert. Windows hat den Scan abgelehnt. |
 | Scan stopped. | Scan gestoppt. |
 | Scan cancelled. | Scan abgebrochen. |
+| InstallerClean couldn't read its saved settings this time, so your backup folder and other choices aren't shown. Close InstallerClean and open it again to get them back. | InstallerClean konnte seine gespeicherten Einstellungen diesmal nicht lesen, deshalb werden dein Sicherungsordner und deine anderen Auswahlen nicht angezeigt. Schließe InstallerClean und öffne es erneut, um sie zurückzubekommen. |
 | Ready | Bereit |
 | Scan failed ({0}). Details in {1}. | Scan fehlgeschlagen ({0}). Details in {1}. |
 | Scan failed ({0}). The crash log could not be written. | Scan fehlgeschlagen ({0}). Das Absturzprotokoll konnte nicht geschrieben werden. |

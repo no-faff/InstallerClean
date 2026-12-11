@@ -584,6 +584,7 @@ public static class Strings
     public static string Status_ScanStopped => Get("Status.ScanStopped");
     public static string Status_Scanning => Get("Status.Scanning");
     public static string Status_ScanningCache => Get("Status.ScanningCache");
+    public static string Status_SettingsNotRead => Get("Status.SettingsNotRead");
     public static string Status_StartingScan => Get("Status.StartingScan");
     public static string Status_StopWaitingLeavesAlone => Get("Status.StopWaitingLeavesAlone");
     public static string Status_WaitingForAPutBack => Get("Status.WaitingForAPutBack");

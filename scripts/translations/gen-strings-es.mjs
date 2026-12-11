@@ -631,6 +631,7 @@ const MAP = {
   'Error.DestinationLinkRefusedNoFolder': `{0} pasa por un vínculo, y Windows no permite que InstallerClean use vínculos como este por el momento. Cierra InstallerClean, ábrelo de nuevo y vuelve a elegir la carpeta, o elige una carpeta que no esté detrás de un vínculo.`,
   'Cli.DestinationLinkRefused': `No se puede usar {0} como carpeta de copia de seguridad: lleva a {1} a través de un vínculo que Windows no permite que InstallerClean use por el momento. Usa {1} en su lugar.`,
   'Cli.DestinationLinkRefusedNoFolder': `No se puede usar {0} como carpeta de copia de seguridad: pasa por un vínculo que Windows no permite que InstallerClean use por el momento. Ejecuta InstallerClean de nuevo o usa una carpeta que no esté detrás de un vínculo.`,
+  'Status.SettingsNotRead': `InstallerClean no pudo leer su configuración guardada esta vez, así que no se muestran tu carpeta de copia de seguridad ni tus demás opciones. Cierra InstallerClean y ábrelo de nuevo para recuperarlas.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

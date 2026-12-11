@@ -127,6 +127,7 @@ Where Brazilian Portuguese needs a different form of a line for some counts, the
 | Access denied. Windows refused the scan. | Acesso negado. O Windows recusou a análise. |
 | Scan stopped. | Análise interrompida. |
 | Scan cancelled. | Análise cancelada. |
+| InstallerClean couldn't read its saved settings this time, so your backup folder and other choices aren't shown. Close InstallerClean and open it again to get them back. | Desta vez o InstallerClean não conseguiu ler as configurações salvas, então sua pasta de backup e suas outras escolhas não aparecem. Feche o InstallerClean e abra-o de novo para recuperá-las. |
 | Ready | Pronto |
 | Scan failed ({0}). Details in {1}. | Falha na análise ({0}). Detalhes em {1}. |
 | Scan failed ({0}). The crash log could not be written. | Falha na análise ({0}). Não foi possível gravar o crash.log. |

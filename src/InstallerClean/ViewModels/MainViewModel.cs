@@ -362,11 +362,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// no result is on screen: the scan after a Move or Delete, or a Re-scan over a
     /// window that already had none. The user is told why
     /// the window is empty rather than being shown what looks like a clean
-    /// machine. Empty (and collapsed) in every other state: while a completed
-    /// scan's result is on screen, that result is the answer.
+    /// machine. Below it, for as long as the window is open, the line saying the
+    /// saved settings could not be read where Windows refused the path to them
+    /// (<see cref="CleanupViewModel.SettingsRefusedByLink"/>). Empty (and collapsed) in every
+    /// other state: while a completed scan's result is on screen, that result is the answer.
     /// </summary>
-    public string IntroNotice =>
-        !Scan.HasScanned && Scan.LastScanWasCancelled ? Strings.Status_ScanCancelled : string.Empty;
+    public string IntroNotice => string.Join(
+        Environment.NewLine,
+        new[]
+        {
+            !Scan.HasScanned && Scan.LastScanWasCancelled ? Strings.Status_ScanCancelled : string.Empty,
+            Cleanup.SettingsRefusedByLink ? Strings.Status_SettingsNotRead : string.Empty,
+        }.Where(line => line.Length > 0));
 
     /// <summary>
     /// The middle ("why") sentence of the main-window intro. The intro is three

@@ -570,6 +570,7 @@ const MAP = {
   'UpdateNotice.UpdateNowNote': `InstallerClean закроется, обновится, снова откроется и повторит сканирование.`,
   'Error.DestinationLinkRefused': `{0} ведёт в {1} через ссылку, а Windows сейчас не разрешает InstallerClean использовать такие ссылки. Выберите {1} в качестве папки резервных копий.`,
   'Error.DestinationLinkRefusedNoFolder': `{0} проходит через ссылку, а Windows сейчас не разрешает InstallerClean использовать такие ссылки. Закройте InstallerClean, откройте его снова и выберите папку ещё раз либо выберите папку, которая находится не за ссылкой.`,
+  'Status.SettingsNotRead': `На этот раз InstallerClean не смог прочитать сохранённые настройки, поэтому папка резервных копий и другие ваши выборы не показаны. Закройте InstallerClean и откройте его снова, чтобы вернуть их.`,
 };
 
 // Russian CLDR-category overrides beyond the neutral one/other split. They do NOT
