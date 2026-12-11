@@ -256,10 +256,11 @@ internal static class DetailWindowSizing
     /// <see cref="NudgeMemory"/>. A shown window that sizes to its content grows down and right
     /// from a fixed top-left, which can carry its bottom or right edge out of the work area; it
     /// is moved back inside, and moved to where the person had it once a later size lets it be
-    /// there. A window minimised or maximised is left alone, and so is the memory, and so is a
-    /// window the person brings back from minimised: as it comes back, WPF has not yet set its
-    /// WindowState back to Normal when this hook sees the size. A window the app itself brings
-    /// back has its WindowState set to Normal first, and is placed once it is back.
+    /// there. A window minimised or maximised is left alone, and so is the memory. A window
+    /// brought back from minimised by the person at a size other than the one it went with, as
+    /// one whose text size changed while it was minimised has, is placed once it is back; one
+    /// brought back at the same size is not moved. A window the app brings back, whose
+    /// WindowState it sets to Normal first, is placed once it is back at any size.
     ///
     /// A window the person is moving is left alone too, from WM_ENTERSIZEMOVE to
     /// WM_EXITSIZEMOVE. Dragged onto a monitor with another display scale, the window is given
@@ -273,9 +274,14 @@ internal static class DetailWindowSizing
     /// device-independent units could stand a pixel past the work area's edge. Placed from its
     /// rectangle, its edge lands on the work area's.
     ///
-    /// WM_SIZE decides whether a size is one to act on, and the move comes after WPF has
-    /// finished with that size, in an operation queued at Normal priority, which runs before
-    /// the window is next drawn. HwndSource's own WM_SIZE handling, which lays the window out
+    /// WM_SIZE decides whether a size is one to act on: one for a window that reads Normal, or
+    /// a restored size that differs from the last restored size seen. The second is for a
+    /// window coming back from minimised by the person's hand: WPF's own handling of WM_SIZE,
+    /// which runs after this hook, is what sets its WindowState back to Normal, and no later
+    /// WM_SIZE follows, so WindowState does not yet say it is back. The move, which asks for a
+    /// Normal and not minimised window, comes after WPF has finished with that size, in an
+    /// operation queued at Normal priority, which runs before the window is next drawn.
+    /// HwndSource's own WM_SIZE handling, which lays the window out
     /// at its new size and fits it to its content, runs after this hook, and while a window
     /// that sizes to its content is moved, HwndSource's WM_WINDOWPOSCHANGING handling gives it
     /// the size of its last layout wherever that differs from the size it has. A move made
@@ -296,6 +302,7 @@ internal static class DetailWindowSizing
         var shown = false;
         var moving = false;
         var waiting = false;
+        long restoredSize = -1;
 
         void MoveIfStillOutside()
         {
@@ -323,11 +330,15 @@ internal static class DetailWindowSizing
             {
                 moving = msg == User32.WM_ENTERSIZEMOVE;
             }
-            else if (msg == User32.WM_SIZE && shown && !moving && !waiting
-                && wParam.ToInt64() == User32.SIZE_RESTORED && window.WindowState == WindowState.Normal)
+            else if (msg == User32.WM_SIZE && wParam.ToInt64() == User32.SIZE_RESTORED)
             {
-                waiting = true;
-                window.Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(MoveIfStillOutside));
+                var changed = lParam.ToInt64() != restoredSize;
+                restoredSize = lParam.ToInt64();
+                if ((changed || window.WindowState == WindowState.Normal) && shown && !moving && !waiting)
+                {
+                    waiting = true;
+                    window.Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(MoveIfStillOutside));
+                }
             }
             return IntPtr.Zero;
         }

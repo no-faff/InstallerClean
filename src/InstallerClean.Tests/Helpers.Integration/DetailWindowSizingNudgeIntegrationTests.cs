@@ -62,6 +62,102 @@ public class DetailWindowSizingNudgeIntegrationTests
     }
 
     [Fact]
+    public void A_window_widened_while_minimised_and_brought_back_from_the_taskbar_is_moved_back_inside()
+    {
+        LooseXaml.OnStaThread(() =>
+        {
+            var window = NearTheRightEdge();
+            try
+            {
+                window.Show();
+                RunUntilIdle();
+                var hwnd = new WindowInteropHelper(window).Handle;
+                SystemCommand(hwnd, SC_MINIMIZE);
+                Assert.Equal(WindowState.Minimized, window.WindowState);
+
+                window.Width = 500;
+                RunUntilIdle();
+
+                SystemCommand(hwnd, SC_RESTORE);
+                Assert.Equal(WindowState.Normal, window.WindowState);
+
+                var (now, work) = RectangleAndWorkArea(window);
+                Assert.Equal(500.0, window.ActualWidth);
+                Assert.True(now.Right <= work.Right && now.Left >= work.Left, Describe(now, work));
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public void A_window_widened_while_minimised_and_brought_back_by_the_app_is_moved_back_inside()
+    {
+        LooseXaml.OnStaThread(() =>
+        {
+            var window = NearTheRightEdge();
+            try
+            {
+                window.Show();
+                RunUntilIdle();
+                var hwnd = new WindowInteropHelper(window).Handle;
+                SystemCommand(hwnd, SC_MINIMIZE);
+                Assert.Equal(WindowState.Minimized, window.WindowState);
+
+                window.Width = 500;
+                RunUntilIdle();
+
+                window.WindowState = WindowState.Normal;
+                RunUntilIdle();
+
+                var (now, work) = RectangleAndWorkArea(window);
+                Assert.True(now.Right <= work.Right && now.Left >= work.Left, Describe(now, work));
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public void A_window_brought_back_at_the_size_it_went_with_is_not_moved()
+    {
+        LooseXaml.OnStaThread(() =>
+        {
+            var window = NearTheRightEdge();
+            try
+            {
+                window.Show();
+                RunUntilIdle();
+                var hwnd = new WindowInteropHelper(window).Handle;
+
+                // Put past the work area's edge by hand, where it stands as long as it keeps
+                // its size.
+                window.Left = SystemParameters.WorkArea.Right - 100;
+                RunUntilIdle();
+                var (before, work) = RectangleAndWorkArea(window);
+                Assert.True(before.Right > work.Right, Describe(before, work));
+
+                SystemCommand(hwnd, SC_MINIMIZE);
+                Assert.Equal(WindowState.Minimized, window.WindowState);
+                SystemCommand(hwnd, SC_RESTORE);
+                Assert.Equal(WindowState.Normal, window.WindowState);
+
+                var (after, _) = RectangleAndWorkArea(window);
+                Assert.Equal(before.Left, after.Left);
+                Assert.Equal(before.Top, after.Top);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
     public void A_shown_window_whose_content_grows_follows_it_and_ends_inside_the_work_area()
     {
         LooseXaml.OnStaThread(() =>
@@ -111,6 +207,53 @@ public class DetailWindowSizingNudgeIntegrationTests
             }
         });
     }
+
+    // The system commands the taskbar button and the title bar's Minimise send.
+    private const int SC_MINIMIZE = 0xF020;
+    private const int SC_RESTORE = 0xF120;
+
+    private static void SystemCommand(IntPtr hwnd, int command)
+    {
+        Assert.True(User32.PostMessage(hwnd, User32.WM_SYSCOMMAND, (IntPtr)command, IntPtr.Zero));
+        RunUntilIdle();
+    }
+
+    /// <summary>
+    /// A window 300 wide that sizes its height to its content, its right edge 20 units inside
+    /// the primary work area's, with the nudge hooked up.
+    /// </summary>
+    private static Window NearTheRightEdge()
+    {
+        var work = SystemParameters.WorkArea;
+        var window = new Window
+        {
+            SizeToContent = SizeToContent.Height,
+            Width = 300,
+            WindowStyle = WindowStyle.None,
+            ResizeMode = ResizeMode.NoResize,
+            ShowInTaskbar = false,
+            ShowActivated = false,
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = work.Right - 320,
+            Top = work.Top + 20,
+            Content = new Border { Height = 150 },
+        };
+        window.NudgeIntoWorkAreaWhenResized();
+        return window;
+    }
+
+    private static (User32.RECT Window, User32.RECT Work) RectangleAndWorkArea(Window window)
+    {
+        var hwnd = new WindowInteropHelper(window).Handle;
+        Assert.True(User32.GetWindowRect(hwnd, out var now));
+        var monitor = User32.MonitorFromWindow(hwnd, User32.MONITOR_DEFAULTTONEAREST);
+        var info = new User32.MONITORINFO { cbSize = System.Runtime.CompilerServices.Unsafe.SizeOf<User32.MONITORINFO>() };
+        Assert.True(User32.GetMonitorInfo(monitor, ref info));
+        return (now, info.rcWork);
+    }
+
+    private static string Describe(User32.RECT window, User32.RECT work) =>
+        $"window ({window.Left},{window.Top})-({window.Right},{window.Bottom}), work area ({work.Left},{work.Top})-({work.Right},{work.Bottom})";
 
     /// <summary>Runs the thread's dispatcher until everything queued above idle has run.</summary>
     private static void RunUntilIdle()
