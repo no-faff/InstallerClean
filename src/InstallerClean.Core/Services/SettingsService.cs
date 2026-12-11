@@ -89,14 +89,16 @@ public sealed class SettingsService : ISettingsService
         return settings;
     }
 
-    public bool TryLoad(out AppSettings settings)
+    public bool TryLoad(out AppSettings settings) => TryLoad(out settings, out _);
+
+    public bool TryLoad(out AppSettings settings, out SettingsLoadFailure failure)
     {
         // A load that cannot have the mutex still reads: the file is replaced whole, so
         // what is read is one save or another. It renames nothing.
         var held = TakeLock(out _);
         try
         {
-            return TryLoadCore(out settings, mayRenameAside: held is not null);
+            return TryLoadCore(out settings, out failure, mayRenameAside: held is not null);
         }
         finally
         {
@@ -160,16 +162,18 @@ public sealed class SettingsService : ISettingsService
     /// read, and the rename would take that one away. A corrupt file left in place answers
     /// false, so nothing writes over it.
     /// </param>
-    private bool TryLoadCore(out AppSettings settings, bool mayRenameAside)
+    private bool TryLoadCore(out AppSettings settings, out SettingsLoadFailure failure, bool mayRenameAside)
     {
+        failure = SettingsLoadFailure.None;
         try
         {
             using var handle = StorageHelpers.OpenAtomic(
-                _settingsFile, FileAccess.Read, StorageHelpers.AtomicOpenMode.OpenExisting);
+                _settingsFile, FileAccess.Read, StorageHelpers.AtomicOpenMode.OpenExisting, out var openError);
             if (handle is null)
             {
                 settings = new AppSettings();
-                return !RefusedRatherThanAbsent(_settingsFile);
+                failure = WhyNotRead(_settingsFile, openError);
+                return failure == SettingsLoadFailure.None;
             }
 
             using var fs = new FileStream(handle, FileAccess.Read);
@@ -192,11 +196,13 @@ public sealed class SettingsService : ISettingsService
             // a system-wide problem.
             if (mayRenameAside) RenameAside();
             settings = new AppSettings();
+            if (!mayRenameAside) failure = SettingsLoadFailure.Unreadable;
             return mayRenameAside;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             settings = new AppSettings();
+            failure = SettingsLoadFailure.Unreadable;
             return false;
         }
     }
@@ -224,21 +230,61 @@ public sealed class SettingsService : ISettingsService
     }
 
     /// <summary>
-    /// Whether an open that came back null was refused rather than answering
-    /// that there is nothing there.
+    /// What an open of settings.json that came back null establishes.
     ///
-    /// <see cref="StorageHelpers.OpenAtomic"/> returns null for three states and
-    /// only one of them is a read failure: the file is missing, so defaults ARE
-    /// the settings; a reparse point sits at the name, which
-    /// <see cref="TrySave"/> deliberately replaces rather than follows, so a
-    /// save must still go ahead; or the open was refused, which is the
-    /// transient case a save would write over. Attributes that cannot be read
-    /// answer the same way as a refusal, a question that could not be put
-    /// having no better answer than the cautious one.
+    /// <see cref="StorageHelpers.OpenAtomic(string, FileAccess, StorageHelpers.AtomicOpenMode, out int)"/>
+    /// returns null for three states and only one of them is a read failure: the file is
+    /// missing, so defaults ARE the settings (<see cref="SettingsLoadFailure.None"/>); a
+    /// reparse point sits at the name, which <see cref="TrySave"/> deliberately replaces
+    /// rather than follows, so a save must still go ahead
+    /// (<see cref="SettingsLoadFailure.None"/>); or the open was refused, which is the
+    /// transient case a save would write over.
+    ///
+    /// Only an open that answered file-not-found or path-not-found, or an attribute read
+    /// that does, says the file is absent. An attribute read that fails for any other
+    /// reason is a refusal like the open's own, since a question that could not be put has
+    /// no better answer than the cautious one. Nothing here opens the file or follows a
+    /// link at the name.
     /// </summary>
-    private static bool RefusedRatherThanAbsent(string path) =>
-        FrameworkFile.Exists(path)
-        && StorageHelpers.CheckReparsePoint(path, out _) != StorageHelpers.ReparseCheck.Yes;
+    /// <param name="openError">The Win32 error the open gave, or 0 for a reparse point at the name.</param>
+    private static SettingsLoadFailure WhyNotRead(string path, int openError) =>
+        WhyNotRead(openError, () => FrameworkFile.GetAttributes(path));
+
+    /// <summary><see cref="WhyNotRead(string, int)"/> over any read of the attributes.</summary>
+    internal static SettingsLoadFailure WhyNotRead(int openError, Func<FileAttributes> readAttributes)
+    {
+        const int FileNotFound = 2;
+        const int PathNotFound = 3;
+        if (openError == 0) return SettingsLoadFailure.None;
+        if (openError is FileNotFound or PathNotFound) return SettingsLoadFailure.None;
+        // The refusal is the answer however the attributes read: a path below the link is
+        // refused the same way, so a folder or a missing file there says nothing.
+        if (UntrustedMountPoint.IsError(openError)) return SettingsLoadFailure.RefusedLink;
+
+        FileAttributes attributes;
+        try
+        {
+            attributes = readAttributes();
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return SettingsLoadFailure.None;
+        }
+        catch (Exception ex)
+        {
+            return RefusalFor(openError, ex);
+        }
+
+        // A folder at the name is no settings file, as a name with nothing at it is not.
+        if ((attributes & (FileAttributes.ReparsePoint | FileAttributes.Directory)) != 0)
+            return SettingsLoadFailure.None;
+        return RefusalFor(openError, null);
+    }
+
+    private static SettingsLoadFailure RefusalFor(int openError, Exception? attributeError) =>
+        UntrustedMountPoint.IsError(openError) || UntrustedMountPoint.IsRefusal(attributeError)
+            ? SettingsLoadFailure.RefusedLink
+            : SettingsLoadFailure.Unreadable;
 
     /// <summary>Persists settings via write-temp-then-rename. Returns true on
     /// success. Never throws (disk full / OneDrive lock / read-only profile /
@@ -286,7 +332,7 @@ public sealed class SettingsService : ISettingsService
             // default, which is the same loss as deleting the file and is why
             // the load's success is asked for here. Reporting the save as failed
             // is the truth and every caller already handles it.
-            if (!TryLoadCore(out var settings, mayRenameAside: true)) return false;
+            if (!TryLoadCore(out var settings, out _, mayRenameAside: true)) return false;
             mutate(settings);
             return TrySave(settings);
         }

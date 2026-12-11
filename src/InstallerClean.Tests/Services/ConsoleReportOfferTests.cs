@@ -753,6 +753,13 @@ public class ConsoleReportOfferTests
             return Readable;
         }
 
+        public bool TryLoad(out AppSettings settings, out SettingsLoadFailure failure)
+        {
+            settings = State;
+            failure = Readable ? SettingsLoadFailure.None : SettingsLoadFailure.Unreadable;
+            return Readable;
+        }
+
         public bool Update(Action<AppSettings> mutate)
         {
             if (!Saves) return false;

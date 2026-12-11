@@ -23,7 +23,16 @@ internal static class StorageHelpers
     /// </list>
     /// </param>
     internal static SafeFileHandle? OpenAtomic(
-        string path, FileAccess access, AtomicOpenMode mode)
+        string path, FileAccess access, AtomicOpenMode mode) =>
+        OpenAtomic(path, access, mode, out _);
+
+    /// <summary>
+    /// <see cref="OpenAtomic(string, FileAccess, AtomicOpenMode)"/>, with the Win32 error
+    /// Windows gave in <paramref name="error"/> where the open is refused, or 0 where the
+    /// final component is a reparse point (a handle is never returned for one).
+    /// </summary>
+    internal static SafeFileHandle? OpenAtomic(
+        string path, FileAccess access, AtomicOpenMode mode, out int error)
     {
         uint desired = access switch
         {
@@ -39,7 +48,7 @@ internal static class StorageHelpers
             AtomicOpenMode.CreateNew => Kernel32.CREATE_NEW,
             _ => Kernel32.OPEN_EXISTING,
         };
-        return Open(path, desired, disposition);
+        return Open(path, desired, disposition, out error);
     }
 
     /// <summary>

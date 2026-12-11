@@ -27,6 +27,15 @@ public interface ISettingsService
     bool TryLoad(out AppSettings settings);
 
     /// <summary>
+    /// <see cref="TryLoad(out AppSettings)"/>, and where it answers false, why:
+    /// <see cref="SettingsLoadFailure.RefusedLink"/> where Windows refused the path because
+    /// it goes through a link made without administrator rights, otherwise
+    /// <see cref="SettingsLoadFailure.Unreadable"/>. <see cref="SettingsLoadFailure.None"/>
+    /// where it answers true.
+    /// </summary>
+    bool TryLoad(out AppSettings settings, out SettingsLoadFailure failure);
+
+    /// <summary>
     /// Loads, applies <paramref name="mutate"/> and saves, with no other save in
     /// between from this process or another, so that no writer loses another's
     /// change: the window and the command line are separate processes, and each saves
