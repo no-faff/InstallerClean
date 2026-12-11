@@ -332,6 +332,8 @@ Where Brazilian Portuguese needs a different form of a line for some counts, the
 | InstallerClean could no longer confirm the backup folder, so it went no further. Check {0}, then Re-scan and try again. | O InstallerClean não pôde mais confirmar a pasta de backup, então parou. Verifique {0}, depois Reanalisar e tente de novo. |
 | Cannot write to {0}. | Não é possível gravar em {0}. |
 | You can save files in {0} but not open them again, so InstallerClean won't move files there. | Você pode salvar arquivos em {0}, mas não pode abri-los de novo, então o InstallerClean não vai mover arquivos para lá. |
+| {0} leads to {1} through a link, and Windows won't let InstallerClean use links like this one at the moment. Choose {1} as the backup folder instead. | {0} leva a {1} por meio de um link, e o Windows não permite que o InstallerClean use links como este no momento. Escolha {1} como pasta de backup. |
+| {0} goes through a link, and Windows won't let InstallerClean use links like this one at the moment. Close InstallerClean, open it again and choose the folder again, or choose a folder that isn't behind a link. | {0} passa por um link, e o Windows não permite que o InstallerClean use links como este no momento. Feche o InstallerClean, abra-o de novo e escolha a pasta outra vez, ou escolha uma pasta que não esteja atrás de um link. |
 | A file called '{0}' is already in the backup folder. | Já existe um arquivo chamado '{0}' na pasta de backup. |
 
 ## Update check
@@ -521,6 +523,8 @@ Where Brazilian Portuguese needs a different form of a line for some counts, the
 
 | English | Português (Brasil) |
 | --- | --- |
+| Cannot use {0} as the backup folder: it leads to {1} through a link that Windows won't let InstallerClean use at the moment. Use {1} instead. | Não é possível usar {0} como pasta de backup: ela leva a {1} por meio de um link que o Windows não permite que o InstallerClean use no momento. Use {1} no lugar. |
+| Cannot use {0} as the backup folder: it goes through a link that Windows won't let InstallerClean use at the moment. Run InstallerClean again, or use a folder that isn't behind a link. | Não é possível usar {0} como pasta de backup: ela passa por um link que o Windows não permite que o InstallerClean use no momento. Execute o InstallerClean de novo ou use uma pasta que não esteja atrás de um link. |
 | InstallerClean needs .NET Framework 4.8. Install it from Microsoft, restart the PC, then run InstallerClean again. | O InstallerClean precisa do .NET Framework 4.8. Instale-o pelo site da Microsoft, reinicie o PC e depois execute o InstallerClean de novo. |
 | Error: unknown argument '{0}' | Erro: argumento desconhecido '{0}' |
 | Error: unexpected extra argument '{0}'. If your move folder has a space in it, put quotes around the whole path: /m "D:\My Backup" | Erro: argumento extra inesperado '{0}'. Se a sua pasta de destino tiver um espaço no nome, coloque aspas em todo o caminho: /m "D:\My Backup" |

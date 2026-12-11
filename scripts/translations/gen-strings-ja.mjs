@@ -625,6 +625,10 @@ const MAP = {
   'Cli.WaitingForInstallerService': `Windows Installer の停止を待っています。通常は数分以内に自然に停止し、その後 InstallerClean が続行します。プログラムのセットアップ画面が開いている場合は、セットアップを完了するか、画面を閉じてください。または、Ctrl+C を押してキャンセルし、後でもう一度お試しください。`,
   'Cli.WaitingForUnfinishedInstall': `完了していないインストールを待っています。何もインストールしていない場合は、Ctrl+C を押して Windows を再起動してください。`,
   'UpdateNotice.UpdateNowNote': `InstallerClean を閉じて更新し、再び開いて再スキャンします。`,
+  'Error.DestinationLinkRefused': `{0} はリンクを経由して {1} に至りますが、現時点では Windows が InstallerClean によるこのようなリンクの使用を許可していません。代わりに {1} をバックアップフォルダーとして選んでください。`,
+  'Error.DestinationLinkRefusedNoFolder': `{0} はリンクを経由していますが、現時点では Windows が InstallerClean によるこのようなリンクの使用を許可していません。InstallerClean を閉じてもう一度開き、フォルダーを選び直すか、リンクの先にないフォルダーを選んでください。`,
+  'Cli.DestinationLinkRefused': `{0} をバックアップフォルダーとして使用できません。このフォルダーはリンクを経由して {1} に至りますが、現時点では Windows が InstallerClean によるそのリンクの使用を許可していません。代わりに {1} を使用してください。`,
+  'Cli.DestinationLinkRefusedNoFolder': `{0} をバックアップフォルダーとして使用できません。このフォルダーはリンクを経由していますが、現時点では Windows が InstallerClean によるそのリンクの使用を許可していません。InstallerClean をもう一度実行するか、リンクの先にないフォルダーを使用してください。`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

@@ -332,6 +332,8 @@ Where French needs a different form of a line for some counts, the form is in a 
 | InstallerClean could no longer confirm the backup folder, so it went no further. Check {0}, then Re-scan and try again. | InstallerClean n'a plus pu confirmer le dossier de sauvegarde, il s'est donc arrêté. Vérifiez {0}, puis Réanalyser et réessayez. |
 | Cannot write to {0}. | Impossible d'écrire dans {0}. |
 | You can save files in {0} but not open them again, so InstallerClean won't move files there. | Vous pouvez enregistrer des fichiers dans {0}, mais pas les rouvrir, donc InstallerClean n'y déplacera pas de fichiers. |
+| {0} leads to {1} through a link, and Windows won't let InstallerClean use links like this one at the moment. Choose {1} as the backup folder instead. | {0} mène à {1} par un lien, et Windows ne laisse pas InstallerClean utiliser ce type de lien pour le moment. Choisissez plutôt {1} comme dossier de sauvegarde. |
+| {0} goes through a link, and Windows won't let InstallerClean use links like this one at the moment. Close InstallerClean, open it again and choose the folder again, or choose a folder that isn't behind a link. | {0} passe par un lien, et Windows ne laisse pas InstallerClean utiliser ce type de lien pour le moment. Fermez InstallerClean, rouvrez-le et choisissez de nouveau le dossier, ou choisissez un dossier qui n'est pas derrière un lien. |
 | A file called '{0}' is already in the backup folder. | Un fichier nommé « {0} » est déjà dans le dossier de sauvegarde. |
 
 ## Update check
@@ -521,6 +523,8 @@ Where French needs a different form of a line for some counts, the form is in a 
 
 | English | Français |
 | --- | --- |
+| Cannot use {0} as the backup folder: it leads to {1} through a link that Windows won't let InstallerClean use at the moment. Use {1} instead. | Impossible d'utiliser {0} comme dossier de sauvegarde : il mène à {1} par un lien que Windows ne laisse pas InstallerClean utiliser pour le moment. Utilisez plutôt {1}. |
+| Cannot use {0} as the backup folder: it goes through a link that Windows won't let InstallerClean use at the moment. Run InstallerClean again, or use a folder that isn't behind a link. | Impossible d'utiliser {0} comme dossier de sauvegarde : il passe par un lien que Windows ne laisse pas InstallerClean utiliser pour le moment. Relancez InstallerClean ou utilisez un dossier qui n'est pas derrière un lien. |
 | InstallerClean needs .NET Framework 4.8. Install it from Microsoft, restart the PC, then run InstallerClean again. | InstallerClean nécessite .NET Framework 4.8. Installez-le depuis le site de Microsoft, redémarrez le PC, puis exécutez à nouveau InstallerClean. |
 | Error: unknown argument '{0}' | Erreur : argument inconnu '{0}' |
 | Error: unexpected extra argument '{0}'. If your move folder has a space in it, put quotes around the whole path: /m "D:\My Backup" | Erreur : argument supplémentaire inattendu « {0} ». Si votre dossier de destination contient un espace, mettez le chemin entier entre guillemets : /m "D:\My Backup" |

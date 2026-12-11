@@ -332,6 +332,8 @@ Where Spanish needs a different form of a line for some counts, the form is in a
 | InstallerClean could no longer confirm the backup folder, so it went no further. Check {0}, then Re-scan and try again. | InstallerClean ya no pudo confirmar la carpeta de copia de seguridad, así que se detuvo. Comprueba {0}, luego Volver a analizar e inténtalo de nuevo. |
 | Cannot write to {0}. | No se puede escribir en {0}. |
 | You can save files in {0} but not open them again, so InstallerClean won't move files there. | Puedes guardar archivos en {0}, pero no volver a abrirlos, así que InstallerClean no moverá archivos allí. |
+| {0} leads to {1} through a link, and Windows won't let InstallerClean use links like this one at the moment. Choose {1} as the backup folder instead. | {0} lleva a {1} a través de un vínculo, y Windows no permite que InstallerClean use vínculos como este por el momento. Elige {1} como carpeta de copia de seguridad. |
+| {0} goes through a link, and Windows won't let InstallerClean use links like this one at the moment. Close InstallerClean, open it again and choose the folder again, or choose a folder that isn't behind a link. | {0} pasa por un vínculo, y Windows no permite que InstallerClean use vínculos como este por el momento. Cierra InstallerClean, ábrelo de nuevo y vuelve a elegir la carpeta, o elige una carpeta que no esté detrás de un vínculo. |
 | A file called '{0}' is already in the backup folder. | Ya hay un archivo llamado '{0}' en la carpeta de copia de seguridad. |
 
 ## Update check
@@ -521,6 +523,8 @@ Where Spanish needs a different form of a line for some counts, the form is in a
 
 | English | Español |
 | --- | --- |
+| Cannot use {0} as the backup folder: it leads to {1} through a link that Windows won't let InstallerClean use at the moment. Use {1} instead. | No se puede usar {0} como carpeta de copia de seguridad: lleva a {1} a través de un vínculo que Windows no permite que InstallerClean use por el momento. Usa {1} en su lugar. |
+| Cannot use {0} as the backup folder: it goes through a link that Windows won't let InstallerClean use at the moment. Run InstallerClean again, or use a folder that isn't behind a link. | No se puede usar {0} como carpeta de copia de seguridad: pasa por un vínculo que Windows no permite que InstallerClean use por el momento. Ejecuta InstallerClean de nuevo o usa una carpeta que no esté detrás de un vínculo. |
 | InstallerClean needs .NET Framework 4.8. Install it from Microsoft, restart the PC, then run InstallerClean again. | InstallerClean necesita .NET Framework 4.8. Instálalo desde Microsoft, reinicia el PC y luego vuelve a ejecutar InstallerClean. |
 | Error: unknown argument '{0}' | Error: argumento desconocido '{0}' |
 | Error: unexpected extra argument '{0}'. If your move folder has a space in it, put quotes around the whole path: /m "D:\My Backup" | Error: argumento extra inesperado '{0}'. Si la carpeta de destino tiene un espacio, escribe toda la ruta entre comillas: /m "D:\My Backup" |

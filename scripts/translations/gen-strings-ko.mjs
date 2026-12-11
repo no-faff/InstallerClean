@@ -701,6 +701,10 @@ const MAP = {
   'Cli.WaitingForInstallerService': `Windows Installer가 멈추기를 기다리는 중입니다. 보통 몇 분 안에 스스로 멈추며, 그러면 InstallerClean이 계속 진행합니다. 프로그램의 설치 창이 열려 있다면 설치를 마치거나 창을 닫으세요. 또는 Ctrl+C를 눌러 취소하고 나중에 다시 시도하세요.`,
   'Cli.WaitingForUnfinishedInstall': `끝나지 않은 설치를 기다리는 중입니다. 설치 중인 것이 없다면 Ctrl+C를 누르고 Windows를 다시 시작하세요.`,
   'UpdateNotice.UpdateNowNote': `InstallerClean이 닫히고 업데이트된 다음, 다시 열려 다시 검사합니다.`,
+  'Error.DestinationLinkRefused': `{0}은(는) 링크를 통해 {1}(으)로 연결되며, 현재 Windows가 InstallerClean의 이런 링크 사용을 허용하지 않습니다. 대신 {1}을(를) 백업 폴더로 선택하세요.`,
+  'Error.DestinationLinkRefusedNoFolder': `{0}은(는) 링크를 거치며, 현재 Windows가 InstallerClean의 이런 링크 사용을 허용하지 않습니다. InstallerClean을 닫았다가 다시 열어 폴더를 다시 선택하거나, 링크 뒤에 있지 않은 폴더를 선택하세요.`,
+  'Cli.DestinationLinkRefused': `{0}을(를) 백업 폴더로 사용할 수 없습니다. 이 폴더는 링크를 통해 {1}(으)로 연결되며, 현재 Windows가 InstallerClean의 해당 링크 사용을 허용하지 않습니다. 대신 {1}을(를) 사용하세요.`,
+  'Cli.DestinationLinkRefusedNoFolder': `{0}을(를) 백업 폴더로 사용할 수 없습니다. 이 폴더는 링크를 거치며, 현재 Windows가 InstallerClean의 해당 링크 사용을 허용하지 않습니다. InstallerClean을 다시 실행하거나, 링크 뒤에 있지 않은 폴더를 사용하세요.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

@@ -1634,6 +1634,19 @@ InstallerClean はすでに管理者として実行されていたため、同�
   <!-- 0 = folder, and nothing else, as above. Shown where the folder took the
        write test's file and would not let it be read back. -->
   <data name="Error.FolderWillNotGiveFilesBack" xml:space="preserve"><value>{0} にはファイルを保存できますが、もう一度開くことはできないため、InstallerClean はそこへファイルを移動しません。</value></data>
+  <!-- 0 = the folder the person chose, 1 = the folder the link leads to. Shown under
+       "Couldn't use that backup folder" where Windows refused a folder behind a junction
+       or symbolic link made without administrator rights. It names no cause for the
+       refusal, because the copy of InstallerClean got it from whatever started it. -->
+  <data name="Error.DestinationLinkRefused" xml:space="preserve"><value>{0} はリンクを経由して {1} に至りますが、現時点では Windows が InstallerClean によるこのようなリンクの使用を許可していません。代わりに {1} をバックアップフォルダーとして選んでください。</value></data>
+  <!-- 0 = the folder the person chose. As above where the link's target is not a folder
+       that can be named. -->
+  <data name="Error.DestinationLinkRefusedNoFolder" xml:space="preserve"><value>{0} はリンクを経由していますが、現時点では Windows が InstallerClean によるこのようなリンクの使用を許可していません。InstallerClean を閉じてもう一度開き、フォルダーを選び直すか、リンクの先にないフォルダーを選んでください。</value></data>
+  <!-- 0 = the folder given, 1 = the folder the link leads to. The command line's form of
+       Error.DestinationLinkRefused, printed with no heading above it. -->
+  <data name="Cli.DestinationLinkRefused" xml:space="preserve"><value>{0} をバックアップフォルダーとして使用できません。このフォルダーはリンクを経由して {1} に至りますが、現時点では Windows が InstallerClean によるそのリンクの使用を許可していません。代わりに {1} を使用してください。</value></data>
+  <!-- 0 = the folder given. The command line's form of Error.DestinationLinkRefusedNoFolder. -->
+  <data name="Cli.DestinationLinkRefusedNoFolder" xml:space="preserve"><value>{0} をバックアップフォルダーとして使用できません。このフォルダーはリンクを経由していますが、現時点では Windows が InstallerClean によるそのリンクの使用を許可していません。InstallerClean をもう一度実行するか、リンクの先にないフォルダーを使用してください。</value></data>
   <!-- 0 = file name -->
   <data name="Error.DestinationCollision" xml:space="preserve"><value>'{0}' という名前のファイルはすでにバックアップフォルダーにあります。</value></data>
 

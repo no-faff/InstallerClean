@@ -340,6 +340,8 @@ Where Russian needs a different form of a line for some counts, the form is in a
 | InstallerClean could no longer confirm the backup folder, so it went no further. Check {0}, then Re-scan and try again. | InstallerClean больше не смог подтвердить папку резервных копий и остановился. Проверьте {0}, затем «Повторить сканирование» и попробуйте снова. |
 | Cannot write to {0}. | Не удаётся выполнить запись в {0}. |
 | You can save files in {0} but not open them again, so InstallerClean won't move files there. | Вы можете сохранять файлы в {0}, но не можете снова открыть их, поэтому InstallerClean не будет перемещать туда файлы. |
+| {0} leads to {1} through a link, and Windows won't let InstallerClean use links like this one at the moment. Choose {1} as the backup folder instead. | {0} ведёт в {1} через ссылку, а Windows сейчас не разрешает InstallerClean использовать такие ссылки. Выберите {1} в качестве папки резервных копий. |
+| {0} goes through a link, and Windows won't let InstallerClean use links like this one at the moment. Close InstallerClean, open it again and choose the folder again, or choose a folder that isn't behind a link. | {0} проходит через ссылку, а Windows сейчас не разрешает InstallerClean использовать такие ссылки. Закройте InstallerClean, откройте его снова и выберите папку ещё раз либо выберите папку, которая находится не за ссылкой. |
 | A file called '{0}' is already in the backup folder. | Файл с именем «{0}» уже есть в папке резервных копий. |
 
 ## Update check
@@ -534,6 +536,8 @@ Where Russian needs a different form of a line for some counts, the form is in a
 
 | English | Русский |
 | --- | --- |
+| Cannot use {0} as the backup folder: it leads to {1} through a link that Windows won't let InstallerClean use at the moment. Use {1} instead. | Не удаётся использовать {0} как папку резервных копий: она ведёт в {1} через ссылку, которую Windows сейчас не разрешает использовать InstallerClean. Используйте {1}. |
+| Cannot use {0} as the backup folder: it goes through a link that Windows won't let InstallerClean use at the moment. Run InstallerClean again, or use a folder that isn't behind a link. | Не удаётся использовать {0} как папку резервных копий: она проходит через ссылку, которую Windows сейчас не разрешает использовать InstallerClean. Запустите InstallerClean снова или используйте папку, которая находится не за ссылкой. |
 | InstallerClean needs .NET Framework 4.8. Install it from Microsoft, restart the PC, then run InstallerClean again. | Для InstallerClean нужен .NET Framework 4.8. Установите его с сайта Microsoft, перезагрузите компьютер, а затем снова запустите InstallerClean. |
 | Error: unknown argument '{0}' | Ошибка: неизвестный аргумент «{0}» |
 | Error: unexpected extra argument '{0}'. If your move folder has a space in it, put quotes around the whole path: /m "D:\My Backup" | Ошибка: неожиданный лишний аргумент «{0}». Если в пути к папке назначения есть пробел, возьмите весь путь в кавычки: /m "D:\My Backup" |

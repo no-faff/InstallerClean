@@ -1634,6 +1634,19 @@ Details in {1}.</value></data>
   <!-- 0 = folder, and nothing else, as above. Shown where the folder took the
        write test's file and would not let it be read back. -->
   <data name="Error.FolderWillNotGiveFilesBack" xml:space="preserve"><value>Je kunt bestanden opslaan in {0}, maar ze niet opnieuw openen, dus InstallerClean verplaatst er geen bestanden naartoe.</value></data>
+  <!-- 0 = the folder the person chose, 1 = the folder the link leads to. Shown under
+       "Couldn't use that backup folder" where Windows refused a folder behind a junction
+       or symbolic link made without administrator rights. It names no cause for the
+       refusal, because the copy of InstallerClean got it from whatever started it. -->
+  <data name="Error.DestinationLinkRefused" xml:space="preserve"><value>{0} leidt via een koppeling naar {1}, en Windows laat InstallerClean dit soort koppelingen op dit moment niet gebruiken. Kies in plaats daarvan {1} als back-upmap.</value></data>
+  <!-- 0 = the folder the person chose. As above where the link's target is not a folder
+       that can be named. -->
+  <data name="Error.DestinationLinkRefusedNoFolder" xml:space="preserve"><value>{0} loopt via een koppeling, en Windows laat InstallerClean dit soort koppelingen op dit moment niet gebruiken. Sluit InstallerClean, open het opnieuw en kies de map nog een keer, of kies een map die niet achter een koppeling ligt.</value></data>
+  <!-- 0 = the folder given, 1 = the folder the link leads to. The command line's form of
+       Error.DestinationLinkRefused, printed with no heading above it. -->
+  <data name="Cli.DestinationLinkRefused" xml:space="preserve"><value>Kan {0} niet als back-upmap gebruiken: de map leidt via een koppeling naar {1}, en Windows laat InstallerClean die koppeling op dit moment niet gebruiken. Gebruik in plaats daarvan {1}.</value></data>
+  <!-- 0 = the folder given. The command line's form of Error.DestinationLinkRefusedNoFolder. -->
+  <data name="Cli.DestinationLinkRefusedNoFolder" xml:space="preserve"><value>Kan {0} niet als back-upmap gebruiken: de map loopt via een koppeling die Windows InstallerClean op dit moment niet laat gebruiken. Start InstallerClean opnieuw of gebruik een map die niet achter een koppeling ligt.</value></data>
   <!-- 0 = file name -->
   <data name="Error.DestinationCollision" xml:space="preserve"><value>Er staat al een bestand met de naam '{0}' in de back-upmap.</value></data>
 

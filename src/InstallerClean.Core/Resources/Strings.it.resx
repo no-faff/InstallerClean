@@ -1634,6 +1634,19 @@ Dettagli in {1}.</value></data>
   <!-- 0 = folder, and nothing else, as above. Shown where the folder took the
        write test's file and would not let it be read back. -->
   <data name="Error.FolderWillNotGiveFilesBack" xml:space="preserve"><value>Puoi salvare file in {0} ma non riaprirli, quindi InstallerClean non sposterà file lì.</value></data>
+  <!-- 0 = the folder the person chose, 1 = the folder the link leads to. Shown under
+       "Couldn't use that backup folder" where Windows refused a folder behind a junction
+       or symbolic link made without administrator rights. It names no cause for the
+       refusal, because the copy of InstallerClean got it from whatever started it. -->
+  <data name="Error.DestinationLinkRefused" xml:space="preserve"><value>{0} porta a {1} tramite un collegamento, e Windows al momento non consente a InstallerClean di usare collegamenti come questo. Scegli invece {1} come cartella di backup.</value></data>
+  <!-- 0 = the folder the person chose. As above where the link's target is not a folder
+       that can be named. -->
+  <data name="Error.DestinationLinkRefusedNoFolder" xml:space="preserve"><value>{0} passa attraverso un collegamento, e Windows al momento non consente a InstallerClean di usare collegamenti come questo. Chiudi InstallerClean, riaprilo e scegli di nuovo la cartella, oppure scegli una cartella che non sia dietro un collegamento.</value></data>
+  <!-- 0 = the folder given, 1 = the folder the link leads to. The command line's form of
+       Error.DestinationLinkRefused, printed with no heading above it. -->
+  <data name="Cli.DestinationLinkRefused" xml:space="preserve"><value>Impossibile usare {0} come cartella di backup: porta a {1} tramite un collegamento che Windows al momento non consente a InstallerClean di usare. Usa invece {1}.</value></data>
+  <!-- 0 = the folder given. The command line's form of Error.DestinationLinkRefusedNoFolder. -->
+  <data name="Cli.DestinationLinkRefusedNoFolder" xml:space="preserve"><value>Impossibile usare {0} come cartella di backup: passa attraverso un collegamento che Windows al momento non consente a InstallerClean di usare. Esegui di nuovo InstallerClean, oppure usa una cartella che non sia dietro un collegamento.</value></data>
   <!-- 0 = file name -->
   <data name="Error.DestinationCollision" xml:space="preserve"><value>Un file di nome '{0}' è già nella cartella di backup.</value></data>
 

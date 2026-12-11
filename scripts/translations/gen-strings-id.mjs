@@ -725,6 +725,10 @@ const MAP = {
   'Cli.WaitingForInstallerService': `Menunggu Windows Installer berhenti. Biasanya ia berhenti sendiri dalam beberapa menit, lalu InstallerClean melanjutkan. Kalau ada jendela pemasangan program yang terbuka, selesaikan pemasangannya atau tutup jendela itu. Atau tekan Ctrl+C untuk membatalkan, lalu coba lagi nanti.`,
   'Cli.WaitingForUnfinishedInstall': `Menunggu pemasangan yang belum selesai. Kalau tidak ada yang sedang dipasang, tekan Ctrl+C lalu mulai ulang Windows.`,
   'UpdateNotice.UpdateNowNote': `InstallerClean akan ditutup, diperbarui, lalu dibuka kembali dan memindai ulang.`,
+  'Error.DestinationLinkRefused': `{0} mengarah ke {1} melalui tautan, dan Windows saat ini tidak mengizinkan InstallerClean memakai tautan seperti ini. Pilih {1} sebagai folder cadangan.`,
+  'Error.DestinationLinkRefusedNoFolder': `{0} melewati sebuah tautan, dan Windows saat ini tidak mengizinkan InstallerClean memakai tautan seperti ini. Tutup InstallerClean, buka lagi lalu pilih foldernya lagi, atau pilih folder yang tidak berada di balik tautan.`,
+  'Cli.DestinationLinkRefused': `Tidak bisa memakai {0} sebagai folder cadangan: folder itu mengarah ke {1} melalui tautan yang saat ini tidak diizinkan Windows untuk dipakai InstallerClean. Pakai {1} saja.`,
+  'Cli.DestinationLinkRefusedNoFolder': `Tidak bisa memakai {0} sebagai folder cadangan: folder itu melewati tautan yang saat ini tidak diizinkan Windows untuk dipakai InstallerClean. Jalankan InstallerClean lagi, atau pakai folder yang tidak berada di balik tautan.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

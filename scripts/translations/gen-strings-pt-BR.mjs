@@ -705,6 +705,10 @@ const MAP = {
   'Cli.WaitingForInstallerService': `Aguardando o Windows Installer parar. Normalmente ele para sozinho em poucos minutos, e então o InstallerClean continua. Se a janela de instalação de algum programa estiver aberta, conclua a instalação ou feche a janela. Ou pressione Ctrl+C para cancelar e tente mais tarde.`,
   'Cli.WaitingForUnfinishedInstall': `Aguardando uma instalação que não terminou. Se nada estiver sendo instalado, pressione Ctrl+C e reinicie o Windows.`,
   'UpdateNotice.UpdateNowNote': `O InstallerClean será fechado, atualizado, aberto novamente e fará uma nova análise.`,
+  'Error.DestinationLinkRefused': `{0} leva a {1} por meio de um link, e o Windows não permite que o InstallerClean use links como este no momento. Escolha {1} como pasta de backup.`,
+  'Error.DestinationLinkRefusedNoFolder': `{0} passa por um link, e o Windows não permite que o InstallerClean use links como este no momento. Feche o InstallerClean, abra-o de novo e escolha a pasta outra vez, ou escolha uma pasta que não esteja atrás de um link.`,
+  'Cli.DestinationLinkRefused': `Não é possível usar {0} como pasta de backup: ela leva a {1} por meio de um link que o Windows não permite que o InstallerClean use no momento. Use {1} no lugar.`,
+  'Cli.DestinationLinkRefusedNoFolder': `Não é possível usar {0} como pasta de backup: ela passa por um link que o Windows não permite que o InstallerClean use no momento. Execute o InstallerClean de novo ou use uma pasta que não esteja atrás de um link.`,
 };
 
 // Satellite-only .One override(s). NOT in the neutral; appended before </root>.

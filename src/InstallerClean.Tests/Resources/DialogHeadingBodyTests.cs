@@ -38,6 +38,8 @@ public class DialogHeadingBodyTests
         { Strings.Error_DestinationWriteFailedTitle, Strings.Error_WriteDestination_NoLog },
         { Strings.Error_DestinationWriteFailedTitle, Strings.Error_CannotWriteFolder },
         { Strings.Error_DestinationWriteFailedTitle, Strings.Error_FolderWillNotGiveFilesBack },
+        { Strings.Error_DestinationWriteFailedTitle, Strings.Error_DestinationLinkRefused },
+        { Strings.Error_DestinationWriteFailedTitle, Strings.Error_DestinationLinkRefusedNoFolder },
         { Strings.Error_MoveFailedTitle, Strings.Status_MoveFailed },
         { Strings.Error_MoveFailedTitle, Strings.Status_MoveFailed_NoLog },
         { Strings.Error_DeleteFailedTitle, Strings.Status_DeleteFailed },

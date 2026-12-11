@@ -627,6 +627,10 @@ const MAP = {
   'Cli.WaitingForInstallerService': `Esperando a que Windows Installer se detenga. Normalmente se detiene solo en unos minutos, y entonces InstallerClean continúa. Si hay abierta una ventana de instalación de algún programa, termina la instalación o ciérrala. O pulsa Ctrl+C para cancelar e inténtalo más tarde.`,
   'Cli.WaitingForUnfinishedInstall': `Esperando a una instalación que no ha terminado. Si no se está instalando nada, pulsa Ctrl+C y reinicia Windows.`,
   'UpdateNotice.UpdateNowNote': `InstallerClean se cerrará, se actualizará, se abrirá de nuevo y volverá a analizar.`,
+  'Error.DestinationLinkRefused': `{0} lleva a {1} a través de un vínculo, y Windows no permite que InstallerClean use vínculos como este por el momento. Elige {1} como carpeta de copia de seguridad.`,
+  'Error.DestinationLinkRefusedNoFolder': `{0} pasa por un vínculo, y Windows no permite que InstallerClean use vínculos como este por el momento. Cierra InstallerClean, ábrelo de nuevo y vuelve a elegir la carpeta, o elige una carpeta que no esté detrás de un vínculo.`,
+  'Cli.DestinationLinkRefused': `No se puede usar {0} como carpeta de copia de seguridad: lleva a {1} a través de un vínculo que Windows no permite que InstallerClean use por el momento. Usa {1} en su lugar.`,
+  'Cli.DestinationLinkRefusedNoFolder': `No se puede usar {0} como carpeta de copia de seguridad: pasa por un vínculo que Windows no permite que InstallerClean use por el momento. Ejecuta InstallerClean de nuevo o usa una carpeta que no esté detrás de un vínculo.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

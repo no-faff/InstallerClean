@@ -134,7 +134,8 @@ internal sealed class LinkFinder : ILinkFinder
     }
 
     // The root (C:\ or \\server\share\) and the parts after it, empty parts dropped. False for a
-    // path that is not rooted at a drive or a share, which no link can be found in.
+    // path that is not rooted at a drive or a share, or that has a . or .. part, which no link
+    // is looked for in.
     private static bool TryParts(string path, out string root, out List<string> parts)
     {
         root = "";
@@ -158,7 +159,12 @@ internal sealed class LinkFinder : ILinkFinder
         root = text.Substring(0, rootLength);
         if (root.Length == 2) root += "\\";
         foreach (var part in text.Substring(rootLength).Split(['\\'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            // A path with . or .. in it is not walked: the folder it comes to is not the parts
+            // below the link joined to the target.
+            if (part is "." or "..") return false;
             parts.Add(part);
+        }
         return true;
     }
 
@@ -177,8 +183,9 @@ internal sealed class LinkFinder : ILinkFinder
 
     private static bool OpenedThroughLinkIsRefused(string linkPath)
     {
+        // No access is asked for: the open is only to see whether Windows lets the path through.
         using var handle = Kernel32.CreateFile(
-            FullPaths.ForWindowsCall(linkPath), Kernel32.FILE_READ_ATTRIBUTES, Kernel32.FILE_SHARE_ALL,
+            FullPaths.ForWindowsCall(linkPath), 0, Kernel32.FILE_SHARE_ALL,
             IntPtr.Zero, Kernel32.OPEN_EXISTING, Kernel32.FILE_FLAG_BACKUP_SEMANTICS, IntPtr.Zero);
         if (!handle.IsInvalid) return false;
         return UntrustedMountPoint.IsError(System.Runtime.InteropServices.Marshal.GetLastWin32Error());

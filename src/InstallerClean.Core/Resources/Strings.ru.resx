@@ -1634,6 +1634,17 @@ InstallerClean уже был запущен от имени администра
   <!-- 0 = folder, and nothing else, as above. Shown where the folder took the
        write test's file and would not let it be read back. -->
   <data name="Error.FolderWillNotGiveFilesBack" xml:space="preserve"><value>Вы можете сохранять файлы в {0}, но не можете снова открыть их, поэтому InstallerClean не будет перемещать туда файлы.</value></data>
+  <!-- 0 = the folder the person chose, 1 = the folder the link leads to. Shown under
+       "Couldn't use that backup folder" where Windows refused a folder behind a junction
+       or symbolic link made without administrator rights. It names no cause for the
+       refusal, because the copy of InstallerClean got it from whatever started it. -->
+  <data name="Error.DestinationLinkRefused" xml:space="preserve"><value>{0} ведёт в {1} через ссылку, а Windows сейчас не разрешает InstallerClean использовать такие ссылки. Выберите {1} в качестве папки резервных копий.</value></data>
+  <!-- 0 = the folder the person chose. As above where the link's target is not a folder
+       that can be named. -->
+  <data name="Error.DestinationLinkRefusedNoFolder" xml:space="preserve"><value>{0} проходит через ссылку, а Windows сейчас не разрешает InstallerClean использовать такие ссылки. Закройте InstallerClean, откройте его снова и выберите папку ещё раз либо выберите папку, которая находится не за ссылкой.</value></data>
+  <!-- 0 = the folder given, 1 = the folder the link leads to. The command line's form of
+       Error.DestinationLinkRefused, printed with no heading above it. -->
+  <!-- 0 = the folder given. The command line's form of Error.DestinationLinkRefusedNoFolder. -->
   <!-- 0 = file name -->
   <data name="Error.DestinationCollision" xml:space="preserve"><value>Файл с именем «{0}» уже есть в папке резервных копий.</value></data>
 
@@ -2613,4 +2624,6 @@ InstallerClean уже был запущен от имени администра
   <data name="Cli.FollowUpReportPrompt" xml:space="preserve"><value>Отправить анонимный дополнительный отчёт к первому отчёту этого компьютера? В тот первый запуск некоторые файлы пришлось оставить без изменений, потому что Windows Installer, возможно, был занят или у него были задачи, ожидающие перезагрузки. Этот отчёт показывает, как прошёл сегодняшний запуск. Он сохранён в {0}. Введите ?, чтобы увидеть, что в нём. [{1}/{2}/?]</value></data>
   <data name="Cli.WaitingForInstallerService" xml:space="preserve"><value>Ожидание остановки Windows Installer. Обычно он сам останавливается в течение нескольких минут, и тогда InstallerClean продолжает. Если открыто окно установки какой-либо программы, завершите установку или закройте окно. Или нажмите Ctrl+C для отмены и попробуйте позже.</value></data>
   <data name="Cli.WaitingForUnfinishedInstall" xml:space="preserve"><value>Ожидание незавершённой установки. Если ничего не устанавливается, нажмите Ctrl+C и перезагрузите Windows.</value></data>
+  <data name="Cli.DestinationLinkRefused" xml:space="preserve"><value>Не удаётся использовать {0} как папку резервных копий: она ведёт в {1} через ссылку, которую Windows сейчас не разрешает использовать InstallerClean. Используйте {1}.</value></data>
+  <data name="Cli.DestinationLinkRefusedNoFolder" xml:space="preserve"><value>Не удаётся использовать {0} как папку резервных копий: она проходит через ссылку, которую Windows сейчас не разрешает использовать InstallerClean. Запустите InstallerClean снова или используйте папку, которая находится не за ссылкой.</value></data>
 </root>

@@ -1634,6 +1634,19 @@ Chi tiết trong {1}.</value></data>
   <!-- 0 = folder, and nothing else, as above. Shown where the folder took the
        write test's file and would not let it be read back. -->
   <data name="Error.FolderWillNotGiveFilesBack" xml:space="preserve"><value>Bạn có thể lưu tệp vào {0} nhưng không thể mở lại chúng, nên InstallerClean sẽ không chuyển tệp vào đó.</value></data>
+  <!-- 0 = the folder the person chose, 1 = the folder the link leads to. Shown under
+       "Couldn't use that backup folder" where Windows refused a folder behind a junction
+       or symbolic link made without administrator rights. It names no cause for the
+       refusal, because the copy of InstallerClean got it from whatever started it. -->
+  <data name="Error.DestinationLinkRefused" xml:space="preserve"><value>{0} dẫn đến {1} qua một liên kết, và hiện tại Windows không cho InstallerClean dùng các liên kết như thế này. Hãy chọn {1} làm thư mục sao lưu.</value></data>
+  <!-- 0 = the folder the person chose. As above where the link's target is not a folder
+       that can be named. -->
+  <data name="Error.DestinationLinkRefusedNoFolder" xml:space="preserve"><value>{0} đi qua một liên kết, và hiện tại Windows không cho InstallerClean dùng các liên kết như thế này. Hãy đóng InstallerClean, mở lại rồi chọn lại thư mục, hoặc chọn một thư mục không nằm sau liên kết.</value></data>
+  <!-- 0 = the folder given, 1 = the folder the link leads to. The command line's form of
+       Error.DestinationLinkRefused, printed with no heading above it. -->
+  <data name="Cli.DestinationLinkRefused" xml:space="preserve"><value>Không thể dùng {0} làm thư mục sao lưu: thư mục này dẫn đến {1} qua một liên kết mà hiện tại Windows không cho InstallerClean dùng. Hãy dùng {1}.</value></data>
+  <!-- 0 = the folder given. The command line's form of Error.DestinationLinkRefusedNoFolder. -->
+  <data name="Cli.DestinationLinkRefusedNoFolder" xml:space="preserve"><value>Không thể dùng {0} làm thư mục sao lưu: thư mục này đi qua một liên kết mà hiện tại Windows không cho InstallerClean dùng. Hãy chạy lại InstallerClean, hoặc dùng một thư mục không nằm sau liên kết.</value></data>
   <!-- 0 = file name -->
   <data name="Error.DestinationCollision" xml:space="preserve"><value>Đã có một tệp tên '{0}' trong thư mục sao lưu.</value></data>
 

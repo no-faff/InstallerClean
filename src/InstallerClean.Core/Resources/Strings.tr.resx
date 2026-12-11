@@ -1634,6 +1634,19 @@ Ayrıntılar {1} içinde.</value></data>
   <!-- 0 = folder, and nothing else, as above. Shown where the folder took the
        write test's file and would not let it be read back. -->
   <data name="Error.FolderWillNotGiveFilesBack" xml:space="preserve"><value>{0} konumuna dosya kaydedebilirsiniz ama onları yeniden açamazsınız, bu yüzden InstallerClean oraya dosya taşımaz.</value></data>
+  <!-- 0 = the folder the person chose, 1 = the folder the link leads to. Shown under
+       "Couldn't use that backup folder" where Windows refused a folder behind a junction
+       or symbolic link made without administrator rights. It names no cause for the
+       refusal, because the copy of InstallerClean got it from whatever started it. -->
+  <data name="Error.DestinationLinkRefused" xml:space="preserve"><value>{0}, bir bağlantı üzerinden {1} konumuna gidiyor ve Windows şu anda InstallerClean'in bu tür bağlantıları kullanmasına izin vermiyor. Bunun yerine yedek klasörü olarak {1} konumunu seçin.</value></data>
+  <!-- 0 = the folder the person chose. As above where the link's target is not a folder
+       that can be named. -->
+  <data name="Error.DestinationLinkRefusedNoFolder" xml:space="preserve"><value>{0}, bir bağlantıdan geçiyor ve Windows şu anda InstallerClean'in bu tür bağlantıları kullanmasına izin vermiyor. InstallerClean'i kapatıp yeniden açın ve klasörü yeniden seçin ya da bir bağlantının arkasında olmayan bir klasör seçin.</value></data>
+  <!-- 0 = the folder given, 1 = the folder the link leads to. The command line's form of
+       Error.DestinationLinkRefused, printed with no heading above it. -->
+  <data name="Cli.DestinationLinkRefused" xml:space="preserve"><value>{0} yedek klasörü olarak kullanılamıyor: bir bağlantı üzerinden {1} konumuna gidiyor ve Windows şu anda InstallerClean'in bu bağlantıyı kullanmasına izin vermiyor. Bunun yerine {1} konumunu kullanın.</value></data>
+  <!-- 0 = the folder given. The command line's form of Error.DestinationLinkRefusedNoFolder. -->
+  <data name="Cli.DestinationLinkRefusedNoFolder" xml:space="preserve"><value>{0} yedek klasörü olarak kullanılamıyor: Windows'un şu anda InstallerClean'in kullanmasına izin vermediği bir bağlantıdan geçiyor. InstallerClean'i yeniden çalıştırın ya da bir bağlantının arkasında olmayan bir klasör kullanın.</value></data>
   <!-- 0 = file name -->
   <data name="Error.DestinationCollision" xml:space="preserve"><value>'{0}' adlı bir dosya yedek klasöründe zaten var.</value></data>
 

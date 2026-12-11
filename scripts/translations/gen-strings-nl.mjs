@@ -680,6 +680,10 @@ const MAP = {
   'Cli.WaitingForInstallerService': `Wachten tot Windows Installer stopt. Meestal stopt het binnen een paar minuten vanzelf, en dan gaat InstallerClean verder. Als er een installatievenster van een programma openstaat, rond de installatie dan af of sluit het venster. Of druk op Ctrl+C om te annuleren en probeer het later opnieuw.`,
   'Cli.WaitingForUnfinishedInstall': `Wachten op een installatie die niet is afgerond. Als er niets wordt geïnstalleerd, druk dan op Ctrl+C en herstart Windows.`,
   'UpdateNotice.UpdateNowNote': `InstallerClean sluit, werkt zichzelf bij, opent weer en scant opnieuw.`,
+  'Error.DestinationLinkRefused': `{0} leidt via een koppeling naar {1}, en Windows laat InstallerClean dit soort koppelingen op dit moment niet gebruiken. Kies in plaats daarvan {1} als back-upmap.`,
+  'Error.DestinationLinkRefusedNoFolder': `{0} loopt via een koppeling, en Windows laat InstallerClean dit soort koppelingen op dit moment niet gebruiken. Sluit InstallerClean, open het opnieuw en kies de map nog een keer, of kies een map die niet achter een koppeling ligt.`,
+  'Cli.DestinationLinkRefused': `Kan {0} niet als back-upmap gebruiken: de map leidt via een koppeling naar {1}, en Windows laat InstallerClean die koppeling op dit moment niet gebruiken. Gebruik in plaats daarvan {1}.`,
+  'Cli.DestinationLinkRefusedNoFolder': `Kan {0} niet als back-upmap gebruiken: de map loopt via een koppeling die Windows InstallerClean op dit moment niet laat gebruiken. Start InstallerClean opnieuw of gebruik een map die niet achter een koppeling ligt.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

@@ -330,6 +330,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | InstallerClean could no longer confirm the backup folder, so it went no further. Check {0}, then Re-scan and try again. | InstallerClean 已无法确认备份文件夹，因此停了下来。请检查 {0}，然后重新扫描并再试一次。 |
 | Cannot write to {0}. | 无法写入 {0}。 |
 | You can save files in {0} but not open them again, so InstallerClean won't move files there. | 您可以在 {0} 中保存文件，但无法再次打开它们，因此 InstallerClean 不会将文件移动到那里。 |
+| {0} leads to {1} through a link, and Windows won't let InstallerClean use links like this one at the moment. Choose {1} as the backup folder instead. | {0} 通过链接指向 {1}，而 Windows 目前不允许 InstallerClean 使用这类链接。请改为选择 {1} 作为备份文件夹。 |
+| {0} goes through a link, and Windows won't let InstallerClean use links like this one at the moment. Close InstallerClean, open it again and choose the folder again, or choose a folder that isn't behind a link. | {0} 经过一个链接，而 Windows 目前不允许 InstallerClean 使用这类链接。请关闭 InstallerClean，重新打开后再次选择该文件夹，或者选择一个不在链接之后的文件夹。 |
 | A file called '{0}' is already in the backup folder. | 备份文件夹中已经有一个名为“{0}”的文件。 |
 
 ## Update check
@@ -519,6 +521,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 
 | English | 简体中文 |
 | --- | --- |
+| Cannot use {0} as the backup folder: it leads to {1} through a link that Windows won't let InstallerClean use at the moment. Use {1} instead. | 无法将 {0} 用作备份文件夹：它通过链接指向 {1}，而 Windows 目前不允许 InstallerClean 使用该链接。请改用 {1}。 |
+| Cannot use {0} as the backup folder: it goes through a link that Windows won't let InstallerClean use at the moment. Run InstallerClean again, or use a folder that isn't behind a link. | 无法将 {0} 用作备份文件夹：它经过一个链接，而 Windows 目前不允许 InstallerClean 使用该链接。请重新运行 InstallerClean，或使用不在链接之后的文件夹。 |
 | InstallerClean needs .NET Framework 4.8. Install it from Microsoft, restart the PC, then run InstallerClean again. | InstallerClean 需要 .NET Framework 4.8。请从 Microsoft 安装它，重启电脑，然后再次运行 InstallerClean。 |
 | Error: unknown argument '{0}' | 错误：未知参数“{0}” |
 | Error: unexpected extra argument '{0}'. If your move folder has a space in it, put quotes around the whole path: /m "D:\My Backup" | 错误：出现意外的多余参数“{0}”。如果目标文件夹的路径中含有空格，请给整个路径加上引号：/m "D:\My Backup" |

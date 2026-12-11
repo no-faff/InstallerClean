@@ -1,4 +1,5 @@
 using InstallerClean.Helpers;
+using InstallerClean.Models;
 
 namespace InstallerClean.Tests.Helpers;
 
@@ -35,6 +36,27 @@ public class LinkFinderPathTests
         Assert.Null(LinkFinder.RealFolder(@"C:\a\k\b", @"C:\a\j", @"D:\x"));
         Assert.Null(LinkFinder.RealFolder(@"C:\a", @"C:\a\j", @"D:\x"));
         Assert.Null(LinkFinder.RealFolder(@"E:\a\j", @"C:\a\j", @"D:\x"));
+    }
+
+    [Fact]
+    public void A_path_with_a_dot_part_has_no_real_folder_to_name()
+    {
+        Assert.Null(LinkFinder.RealFolder(@"C:\a\j\..\b", @"C:\a\j", @"D:\x"));
+        Assert.Null(LinkFinder.RealFolder(@"C:\a\j\.\b", @"C:\a\j", @"D:\x"));
+    }
+
+    [Fact]
+    public void A_search_that_throws_leaves_a_notice_with_no_folder_to_name()
+    {
+        var notice = RefusedLinkNotice.For(@"C:\a\j", new ThrowingFinder());
+
+        Assert.Equal(@"C:\a\j", notice.Folder);
+        Assert.Null(notice.RealFolder);
+    }
+
+    private sealed class ThrowingFinder : ILinkFinder
+    {
+        public FoundLink? Find(string destination) => throw new NotSupportedException();
     }
 
     [Fact]

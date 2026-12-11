@@ -330,6 +330,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | InstallerClean could no longer confirm the backup folder, so it went no further. Check {0}, then Re-scan and try again. | InstallerClean yedek klasörünü artık doğrulayamadı, bu yüzden durdu. {0} konumunu denetleyin, sonra Yeniden tara deyip tekrar deneyin. |
 | Cannot write to {0}. | {0} konumuna yazılamıyor. |
 | You can save files in {0} but not open them again, so InstallerClean won't move files there. | {0} konumuna dosya kaydedebilirsiniz ama onları yeniden açamazsınız, bu yüzden InstallerClean oraya dosya taşımaz. |
+| {0} leads to {1} through a link, and Windows won't let InstallerClean use links like this one at the moment. Choose {1} as the backup folder instead. | {0}, bir bağlantı üzerinden {1} konumuna gidiyor ve Windows şu anda InstallerClean'in bu tür bağlantıları kullanmasına izin vermiyor. Bunun yerine yedek klasörü olarak {1} konumunu seçin. |
+| {0} goes through a link, and Windows won't let InstallerClean use links like this one at the moment. Close InstallerClean, open it again and choose the folder again, or choose a folder that isn't behind a link. | {0}, bir bağlantıdan geçiyor ve Windows şu anda InstallerClean'in bu tür bağlantıları kullanmasına izin vermiyor. InstallerClean'i kapatıp yeniden açın ve klasörü yeniden seçin ya da bir bağlantının arkasında olmayan bir klasör seçin. |
 | A file called '{0}' is already in the backup folder. | '{0}' adlı bir dosya yedek klasöründe zaten var. |
 
 ## Update check
@@ -519,6 +521,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 
 | English | Türkçe |
 | --- | --- |
+| Cannot use {0} as the backup folder: it leads to {1} through a link that Windows won't let InstallerClean use at the moment. Use {1} instead. | {0} yedek klasörü olarak kullanılamıyor: bir bağlantı üzerinden {1} konumuna gidiyor ve Windows şu anda InstallerClean'in bu bağlantıyı kullanmasına izin vermiyor. Bunun yerine {1} konumunu kullanın. |
+| Cannot use {0} as the backup folder: it goes through a link that Windows won't let InstallerClean use at the moment. Run InstallerClean again, or use a folder that isn't behind a link. | {0} yedek klasörü olarak kullanılamıyor: Windows'un şu anda InstallerClean'in kullanmasına izin vermediği bir bağlantıdan geçiyor. InstallerClean'i yeniden çalıştırın ya da bir bağlantının arkasında olmayan bir klasör kullanın. |
 | InstallerClean needs .NET Framework 4.8. Install it from Microsoft, restart the PC, then run InstallerClean again. | InstallerClean için .NET Framework 4.8 gerekiyor. Microsoft'tan yükleyin, bilgisayarı yeniden başlatın, ardından InstallerClean'i yeniden çalıştırın. |
 | Error: unknown argument '{0}' | Hata: bilinmeyen argüman '{0}' |
 | Error: unexpected extra argument '{0}'. If your move folder has a space in it, put quotes around the whole path: /m "D:\My Backup" | Hata: beklenmeyen fazladan argüman '{0}'. Hedef klasörünüzün adında boşluk varsa tüm yolu tırnak içine alın: /m "D:\My Backup" |

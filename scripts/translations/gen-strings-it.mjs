@@ -626,6 +626,10 @@ const MAP = {
   'Cli.WaitingForInstallerService': `In attesa che Windows Installer si arresti. Di solito si arresta da solo entro pochi minuti, e allora InstallerClean prosegue. Se è aperta la finestra di installazione di un programma, completa l'installazione o chiudila. Oppure premi Ctrl+C per annullare e riprova più tardi.`,
   'Cli.WaitingForUnfinishedInstall': `In attesa di un'installazione non ancora terminata. Se non si sta installando nulla, premi Ctrl+C e riavvia Windows.`,
   'UpdateNotice.UpdateNowNote': `InstallerClean verrà chiuso, aggiornato, quindi riaperto e ripeterà la scansione.`,
+  'Error.DestinationLinkRefused': `{0} porta a {1} tramite un collegamento, e Windows al momento non consente a InstallerClean di usare collegamenti come questo. Scegli invece {1} come cartella di backup.`,
+  'Error.DestinationLinkRefusedNoFolder': `{0} passa attraverso un collegamento, e Windows al momento non consente a InstallerClean di usare collegamenti come questo. Chiudi InstallerClean, riaprilo e scegli di nuovo la cartella, oppure scegli una cartella che non sia dietro un collegamento.`,
+  'Cli.DestinationLinkRefused': `Impossibile usare {0} come cartella di backup: porta a {1} tramite un collegamento che Windows al momento non consente a InstallerClean di usare. Usa invece {1}.`,
+  'Cli.DestinationLinkRefusedNoFolder': `Impossibile usare {0} come cartella di backup: passa attraverso un collegamento che Windows al momento non consente a InstallerClean di usare. Esegui di nuovo InstallerClean, oppure usa una cartella che non sia dietro un collegamento.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

@@ -568,6 +568,8 @@ const MAP = {
   'Status.InstallerService.OrCancel': `Или нажмите «Отмена» и попробуйте позже.`,
   'Status.WaitingSoFar': `Ожидание длится уже: {0}`,
   'UpdateNotice.UpdateNowNote': `InstallerClean закроется, обновится, снова откроется и повторит сканирование.`,
+  'Error.DestinationLinkRefused': `{0} ведёт в {1} через ссылку, а Windows сейчас не разрешает InstallerClean использовать такие ссылки. Выберите {1} в качестве папки резервных копий.`,
+  'Error.DestinationLinkRefusedNoFolder': `{0} проходит через ссылку, а Windows сейчас не разрешает InstallerClean использовать такие ссылки. Закройте InstallerClean, откройте его снова и выберите папку ещё раз либо выберите папку, которая находится не за ссылкой.`,
 };
 
 // Russian CLDR-category overrides beyond the neutral one/other split. They do NOT
@@ -771,6 +773,8 @@ const CLI = {
   'Cli.FollowUpReportPrompt': `Отправить анонимный дополнительный отчёт к первому отчёту этого компьютера? В тот первый запуск некоторые файлы пришлось оставить без изменений, потому что Windows Installer, возможно, был занят или у него были задачи, ожидающие перезагрузки. Этот отчёт показывает, как прошёл сегодняшний запуск. Он сохранён в {0}. Введите ?, чтобы увидеть, что в нём. [{1}/{2}/?]`,
   'Cli.WaitingForInstallerService': `Ожидание остановки Windows Installer. Обычно он сам останавливается в течение нескольких минут, и тогда InstallerClean продолжает. Если открыто окно установки какой-либо программы, завершите установку или закройте окно. Или нажмите Ctrl+C для отмены и попробуйте позже.`,
   'Cli.WaitingForUnfinishedInstall': `Ожидание незавершённой установки. Если ничего не устанавливается, нажмите Ctrl+C и перезагрузите Windows.`,
+  'Cli.DestinationLinkRefused': `Не удаётся использовать {0} как папку резервных копий: она ведёт в {1} через ссылку, которую Windows сейчас не разрешает использовать InstallerClean. Используйте {1}.`,
+  'Cli.DestinationLinkRefusedNoFolder': `Не удаётся использовать {0} как папку резервных копий: она проходит через ссылку, которую Windows сейчас не разрешает использовать InstallerClean. Запустите InstallerClean снова или используйте папку, которая находится не за ссылкой.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

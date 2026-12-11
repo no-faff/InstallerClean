@@ -741,6 +741,10 @@ const MAP = {
   'Cli.WaitingForInstallerService': `Oczekiwanie na zatrzymanie Instalatora Windows. Zwykle sam zatrzymuje się w ciągu kilku minut i wtedy InstallerClean kontynuuje. Jeśli otwarte jest okno instalacji jakiegoś programu, dokończ instalację albo zamknij okno. Albo naciśnij Ctrl+C, aby anulować, i spróbuj później.`,
   'Cli.WaitingForUnfinishedInstall': `Oczekiwanie na instalację, która nie została dokończona. Jeśli nic nie jest instalowane, naciśnij Ctrl+C i uruchom Windows ponownie.`,
   'UpdateNotice.UpdateNowNote': `InstallerClean zamknie się, zaktualizuje się, otworzy ponownie i znowu zeskanuje.`,
+  'Error.DestinationLinkRefused': `{0} prowadzi do {1} przez łącze, a Windows na razie nie pozwala programowi InstallerClean używać takich łączy. Wybierz zamiast tego {1} jako folder kopii zapasowej.`,
+  'Error.DestinationLinkRefusedNoFolder': `{0} przechodzi przez łącze, a Windows na razie nie pozwala programowi InstallerClean używać takich łączy. Zamknij InstallerClean, otwórz go ponownie i wybierz folder jeszcze raz albo wybierz folder, który nie jest za łączem.`,
+  'Cli.DestinationLinkRefused': `Nie można użyć {0} jako folderu kopii zapasowej: prowadzi on do {1} przez łącze, którego Windows na razie nie pozwala programowi InstallerClean używać. Użyj zamiast tego {1}.`,
+  'Cli.DestinationLinkRefusedNoFolder': `Nie można użyć {0} jako folderu kopii zapasowej: przechodzi on przez łącze, którego Windows na razie nie pozwala programowi InstallerClean używać. Uruchom InstallerClean ponownie albo użyj folderu, który nie jest za łączem.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

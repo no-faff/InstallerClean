@@ -719,6 +719,10 @@ const MAP = {
   'Cli.WaitingForInstallerService': `Очікування, доки Windows Installer зупиниться. Зазвичай він сам зупиняється за кілька хвилин, і тоді InstallerClean продовжує. Якщо відкрито вікно встановлення якоїсь програми, завершіть встановлення або закрийте вікно. Або натисніть Ctrl+C, щоб скасувати, і спробуйте пізніше.`,
   'Cli.WaitingForUnfinishedInstall': `Очікування встановлення, яке не завершилося. Якщо нічого не встановлюється, натисніть Ctrl+C і перезавантажте Windows.`,
   'UpdateNotice.UpdateNowNote': `InstallerClean закриється, оновиться, знову відкриється і повторить сканування.`,
+  'Error.DestinationLinkRefused': `{0} веде до {1} через посилання, а Windows наразі не дозволяє InstallerClean використовувати такі посилання. Натомість виберіть {1} як папку резервних копій.`,
+  'Error.DestinationLinkRefusedNoFolder': `{0} проходить через посилання, а Windows наразі не дозволяє InstallerClean використовувати такі посилання. Закрийте InstallerClean, відкрийте його знову й виберіть папку ще раз або виберіть папку, яка не розташована за посиланням.`,
+  'Cli.DestinationLinkRefused': `Не вдається використати {0} як папку резервних копій: вона веде до {1} через посилання, яке Windows наразі не дозволяє InstallerClean використовувати. Натомість використайте {1}.`,
+  'Cli.DestinationLinkRefusedNoFolder': `Не вдається використати {0} як папку резервних копій: вона проходить через посилання, яке Windows наразі не дозволяє InstallerClean використовувати. Запустіть InstallerClean знову або використайте папку, яка не розташована за посиланням.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

@@ -764,6 +764,10 @@ const MAP = {
   'Cli.WaitingForInstallerService': `Waiting for Windows Installer to stop. It usually stops by itself within a few minutes, and InstallerClean then carries on. If a program's setup window is open, finish it or close it. Or press Ctrl+C to cancel, and try again later.`,
   'Cli.WaitingForUnfinishedInstall': `Waiting for an installation that has not finished. If nothing is being installed, press Ctrl+C and restart Windows.`,
   'UpdateNotice.UpdateNowNote': `InstallerClean will close, update, then open and scan again.`,
+  'Error.DestinationLinkRefused': `{0} leads to {1} through a link, and Windows won't let InstallerClean use links like this one at the moment. Choose {1} as the backup folder instead.`,
+  'Error.DestinationLinkRefusedNoFolder': `{0} goes through a link, and Windows won't let InstallerClean use links like this one at the moment. Close InstallerClean, open it again and choose the folder again, or choose a folder that isn't behind a link.`,
+  'Cli.DestinationLinkRefused': `Cannot use {0} as the backup folder: it leads to {1} through a link that Windows won't let InstallerClean use at the moment. Use {1} instead.`,
+  'Cli.DestinationLinkRefusedNoFolder': `Cannot use {0} as the backup folder: it goes through a link that Windows won't let InstallerClean use at the moment. Run InstallerClean again, or use a folder that isn't behind a link.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

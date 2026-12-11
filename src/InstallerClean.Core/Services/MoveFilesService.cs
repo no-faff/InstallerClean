@@ -79,6 +79,12 @@ public sealed class MoveFilesService : IMoveFilesService
     private readonly IDestinationGuard _destinationGuard;
 
     /// <summary>
+    /// Finds the link a destination Windows refused goes through, for the message that names
+    /// the real folder. A test replaces it, since a link made on a runner is trusted.
+    /// </summary>
+    internal ILinkFinder LinkFinder { get; set; } = new Helpers.LinkFinder();
+
+    /// <summary>
     /// Test-only real-folder override for the Installer folder (null in production, which
     /// uses the real <c>C:\Windows\Installer</c>). Lets the real-filesystem integration
     /// tests treat a %TEMP% sandbox as the cache so a legitimately in-bounds source is not
@@ -359,9 +365,7 @@ public sealed class MoveFilesService : IMoveFilesService
         // above and not in one put in its place under the same name.
         using var destination = _destinationGuard.Open(destinationFolder, out var openError);
         if (destination is null)
-            throw new LocalisedAccessException(
-                string.Format(Strings.Error_CannotWriteFolder, destinationFolder),
-                new Win32Exception(openError));
+            throw CannotWrite(destinationFolder, new Win32Exception(openError), Strings.Error_CannotWriteFolder);
 
         // What a Move into this folder left when it was cut short goes before this one sends
         // anything: a part-made copy can be as large as the file it was a copy of.
@@ -1004,14 +1008,30 @@ public sealed class MoveFilesService : IMoveFilesService
         }
         catch (UnauthorizedAccessException ex)
         {
-            throw new LocalisedAccessException(
-                string.Format(Strings.Error_CannotWriteFolder, folder), ex);
+            throw CannotWrite(folder, ex, Strings.Error_CannotWriteFolder);
         }
         catch (IOException ex)
         {
-            throw new LocalisedAccessException(
-                string.Format(Strings.Error_CannotWriteFolder, folder), ex);
+            throw CannotWrite(folder, ex, Strings.Error_CannotWriteFolder);
         }
+    }
+
+    /// <summary>
+    /// The exception for a destination that would not take a file. Where Windows refused the
+    /// folder because it is behind a link made without administrator rights
+    /// (<see cref="UntrustedMountPoint"/>), its message is the command line's, naming the real
+    /// folder where it can be found, and <see cref="LocalisedAccessException.RefusedLink"/>
+    /// lets the window word it for itself. Otherwise the message is
+    /// <paramref name="template"/> over <paramref name="folder"/>.
+    /// </summary>
+    private LocalisedAccessException CannotWrite(string folder, Exception cause, string template)
+    {
+        if (UntrustedMountPoint.IsRefusal(cause))
+        {
+            var notice = RefusedLinkNotice.For(folder, LinkFinder);
+            return new LocalisedAccessException(notice.ForCommandLine(), cause, notice);
+        }
+        return new LocalisedAccessException(string.Format(template, folder), cause);
     }
 
     private void ProbeDestinationWriteable(string folder)
@@ -1023,12 +1043,11 @@ public sealed class MoveFilesService : IMoveFilesService
         // the test to a file in another folder. A folder that takes the file and will
         // not let it be read back is refused with its own message.
         if (!_destinationGuard.TryProbeWritable(folder, out var failureCode, out var refusal))
-            throw new LocalisedAccessException(
-                string.Format(
-                    refusal == WriteProbeRefusal.ReadBackRefusedAccess
-                        ? Strings.Error_FolderWillNotGiveFilesBack
-                        : Strings.Error_CannotWriteFolder,
-                    folder),
-                new System.ComponentModel.Win32Exception(failureCode));
+            throw CannotWrite(
+                folder,
+                new System.ComponentModel.Win32Exception(failureCode),
+                refusal == WriteProbeRefusal.ReadBackRefusedAccess
+                    ? Strings.Error_FolderWillNotGiveFilesBack
+                    : Strings.Error_CannotWriteFolder);
     }
 }

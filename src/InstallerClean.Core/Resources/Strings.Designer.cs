@@ -188,6 +188,8 @@ public static class Strings
     public static string Cli_DeletedFiles => Get("Cli.DeletedFiles");
     public static string Cli_DeletingFiles => Get("Cli.DeletingFiles");
     public static string Cli_DestinationChangedMidBatch => Get("Cli.DestinationChangedMidBatch");
+    public static string Cli_DestinationLinkRefused => Get("Cli.DestinationLinkRefused");
+    public static string Cli_DestinationLinkRefusedNoFolder => Get("Cli.DestinationLinkRefusedNoFolder");
     public static string Cli_DonateAsk => Get("Cli.DonateAsk");
     public static string Cli_EventLogAdminRightsNeeded => Get("Cli.EventLogAdminRightsNeeded");
     public static string Cli_EventLogAppFolderLinked => Get("Cli.EventLogAppFolderLinked");
@@ -454,6 +456,8 @@ public static class Strings
     public static string Error_DestinationCollision => Get("Error.DestinationCollision");
     public static string Error_DestinationInSystemFolder => Get("Error.DestinationInSystemFolder");
     public static string Error_DestinationInsideInstaller => Get("Error.DestinationInsideInstaller");
+    public static string Error_DestinationLinkRefused => Get("Error.DestinationLinkRefused");
+    public static string Error_DestinationLinkRefusedNoFolder => Get("Error.DestinationLinkRefusedNoFolder");
     public static string Error_DestinationMissing => Get("Error.DestinationMissing");
     public static string Error_DestinationNotFullyQualified => Get("Error.DestinationNotFullyQualified");
     public static string Error_DestinationWriteFailedTitle => Get("Error.DestinationWriteFailedTitle");

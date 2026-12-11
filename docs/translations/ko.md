@@ -330,6 +330,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | InstallerClean could no longer confirm the backup folder, so it went no further. Check {0}, then Re-scan and try again. | InstallerClean이 백업 폴더를 더 이상 확인할 수 없어서, 중단했습니다. {0}을(를) 확인한 다음 다시 검사하고 다시 시도하세요. |
 | Cannot write to {0}. | {0}에 쓸 수 없습니다. |
 | You can save files in {0} but not open them again, so InstallerClean won't move files there. | {0}에 파일을 저장할 수는 있지만 다시 열 수는 없으므로 InstallerClean은 그곳으로 파일을 이동하지 않습니다. |
+| {0} leads to {1} through a link, and Windows won't let InstallerClean use links like this one at the moment. Choose {1} as the backup folder instead. | {0}은(는) 링크를 통해 {1}(으)로 연결되며, 현재 Windows가 InstallerClean의 이런 링크 사용을 허용하지 않습니다. 대신 {1}을(를) 백업 폴더로 선택하세요. |
+| {0} goes through a link, and Windows won't let InstallerClean use links like this one at the moment. Close InstallerClean, open it again and choose the folder again, or choose a folder that isn't behind a link. | {0}은(는) 링크를 거치며, 현재 Windows가 InstallerClean의 이런 링크 사용을 허용하지 않습니다. InstallerClean을 닫았다가 다시 열어 폴더를 다시 선택하거나, 링크 뒤에 있지 않은 폴더를 선택하세요. |
 | A file called '{0}' is already in the backup folder. | '{0}'(이)라는 이름의 파일이 이미 백업 폴더에 있습니다. |
 
 ## Update check
@@ -519,6 +521,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 
 | English | 한국어 |
 | --- | --- |
+| Cannot use {0} as the backup folder: it leads to {1} through a link that Windows won't let InstallerClean use at the moment. Use {1} instead. | {0}을(를) 백업 폴더로 사용할 수 없습니다. 이 폴더는 링크를 통해 {1}(으)로 연결되며, 현재 Windows가 InstallerClean의 해당 링크 사용을 허용하지 않습니다. 대신 {1}을(를) 사용하세요. |
+| Cannot use {0} as the backup folder: it goes through a link that Windows won't let InstallerClean use at the moment. Run InstallerClean again, or use a folder that isn't behind a link. | {0}을(를) 백업 폴더로 사용할 수 없습니다. 이 폴더는 링크를 거치며, 현재 Windows가 InstallerClean의 해당 링크 사용을 허용하지 않습니다. InstallerClean을 다시 실행하거나, 링크 뒤에 있지 않은 폴더를 사용하세요. |
 | InstallerClean needs .NET Framework 4.8. Install it from Microsoft, restart the PC, then run InstallerClean again. | InstallerClean에는 .NET Framework 4.8이 필요합니다. Microsoft에서 설치하고 PC를 다시 시작한 다음 InstallerClean을 다시 실행하세요. |
 | Error: unknown argument '{0}' | 오류: 알 수 없는 인수 '{0}' |
 | Error: unexpected extra argument '{0}'. If your move folder has a space in it, put quotes around the whole path: /m "D:\My Backup" | 오류: 예상치 못한 추가 인수 '{0}'. 대상 폴더 경로에 공백이 있으면 전체 경로를 큰따옴표로 묶으세요: /m "D:\My Backup" |

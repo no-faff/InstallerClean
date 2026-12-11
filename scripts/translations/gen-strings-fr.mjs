@@ -708,6 +708,10 @@ const MAP = {
   'Cli.WaitingForInstallerService': `En attente de l'arrêt de Windows Installer. Il s'arrête généralement de lui-même en quelques minutes, et InstallerClean continue alors. Si la fenêtre d'installation d'un programme est ouverte, terminez l'installation ou fermez-la. Ou appuyez sur Ctrl+C pour annuler et réessayez plus tard.`,
   'Cli.WaitingForUnfinishedInstall': `En attente d'une installation qui n'est pas terminée. Si rien n'est en cours d'installation, appuyez sur Ctrl+C et redémarrez Windows.`,
   'UpdateNotice.UpdateNowNote': `InstallerClean va se fermer, se mettre à jour, puis se rouvrir et réanalyser.`,
+  'Error.DestinationLinkRefused': `{0} mène à {1} par un lien, et Windows ne laisse pas InstallerClean utiliser ce type de lien pour le moment. Choisissez plutôt {1} comme dossier de sauvegarde.`,
+  'Error.DestinationLinkRefusedNoFolder': `{0} passe par un lien, et Windows ne laisse pas InstallerClean utiliser ce type de lien pour le moment. Fermez InstallerClean, rouvrez-le et choisissez de nouveau le dossier, ou choisissez un dossier qui n'est pas derrière un lien.`,
+  'Cli.DestinationLinkRefused': `Impossible d'utiliser {0} comme dossier de sauvegarde : il mène à {1} par un lien que Windows ne laisse pas InstallerClean utiliser pour le moment. Utilisez plutôt {1}.`,
+  'Cli.DestinationLinkRefusedNoFolder': `Impossible d'utiliser {0} comme dossier de sauvegarde : il passe par un lien que Windows ne laisse pas InstallerClean utiliser pour le moment. Relancez InstallerClean ou utilisez un dossier qui n'est pas derrière un lien.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

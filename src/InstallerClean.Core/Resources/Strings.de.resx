@@ -1634,6 +1634,19 @@ Details in {1}.</value></data>
   <!-- 0 = folder, and nothing else, as above. Shown where the folder took the
        write test's file and would not let it be read back. -->
   <data name="Error.FolderWillNotGiveFilesBack" xml:space="preserve"><value>Du kannst Dateien in {0} speichern, aber nicht wieder öffnen, deshalb verschiebt InstallerClean keine Dateien dorthin.</value></data>
+  <!-- 0 = the folder the person chose, 1 = the folder the link leads to. Shown under
+       "Couldn't use that backup folder" where Windows refused a folder behind a junction
+       or symbolic link made without administrator rights. It names no cause for the
+       refusal, because the copy of InstallerClean got it from whatever started it. -->
+  <data name="Error.DestinationLinkRefused" xml:space="preserve"><value>{0} führt über einen Link zu {1}, und Windows lässt InstallerClean solche Links im Moment nicht verwenden. Wähle stattdessen {1} als Sicherungsordner.</value></data>
+  <!-- 0 = the folder the person chose. As above where the link's target is not a folder
+       that can be named. -->
+  <data name="Error.DestinationLinkRefusedNoFolder" xml:space="preserve"><value>{0} verläuft über einen Link, und Windows lässt InstallerClean solche Links im Moment nicht verwenden. Schließe InstallerClean, öffne es erneut und wähle den Ordner noch einmal, oder wähle einen Ordner, der nicht hinter einem Link liegt.</value></data>
+  <!-- 0 = the folder given, 1 = the folder the link leads to. The command line's form of
+       Error.DestinationLinkRefused, printed with no heading above it. -->
+  <data name="Cli.DestinationLinkRefused" xml:space="preserve"><value>{0} kann nicht als Sicherungsordner verwendet werden: Er führt über einen Link zu {1}, den Windows InstallerClean im Moment nicht verwenden lässt. Verwende stattdessen {1}.</value></data>
+  <!-- 0 = the folder given. The command line's form of Error.DestinationLinkRefusedNoFolder. -->
+  <data name="Cli.DestinationLinkRefusedNoFolder" xml:space="preserve"><value>{0} kann nicht als Sicherungsordner verwendet werden: Er verläuft über einen Link, den Windows InstallerClean im Moment nicht verwenden lässt. Starte InstallerClean erneut oder verwende einen Ordner, der nicht hinter einem Link liegt.</value></data>
   <!-- 0 = file name -->
   <data name="Error.DestinationCollision" xml:space="preserve"><value>Eine Datei namens '{0}' liegt bereits im Sicherungsordner.</value></data>
 

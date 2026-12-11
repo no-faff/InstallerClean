@@ -613,6 +613,10 @@ const MAP = {
   'Cli.WaitingForInstallerService': `正在等候 Windows Installer 停止。它通常會在幾分鐘內自行停止，然後 InstallerClean 會繼續。如果某個程式的安裝視窗開著，請完成安裝或關閉該視窗。或者按 Ctrl+C 取消，稍後再試。`,
   'Cli.WaitingForUnfinishedInstall': `正在等候一次尚未完成的安裝。如果並沒有在安裝任何東西，請按 Ctrl+C 並重新啟動 Windows。`,
   'UpdateNotice.UpdateNowNote': `InstallerClean 將關閉並更新，然後重新開啟並重新掃描。`,
+  'Error.DestinationLinkRefused': `{0} 透過連結指向 {1}，而 Windows 目前不允許 InstallerClean 使用這類連結。請改為選擇 {1} 作為備份資料夾。`,
+  'Error.DestinationLinkRefusedNoFolder': `{0} 會經過一個連結，而 Windows 目前不允許 InstallerClean 使用這類連結。請關閉 InstallerClean，重新開啟後再次選擇該資料夾，或選擇不在連結之後的資料夾。`,
+  'Cli.DestinationLinkRefused': `無法將 {0} 用作備份資料夾：它透過連結指向 {1}，而 Windows 目前不允許 InstallerClean 使用該連結。請改用 {1}。`,
+  'Cli.DestinationLinkRefusedNoFolder': `無法將 {0} 用作備份資料夾：它會經過一個連結，而 Windows 目前不允許 InstallerClean 使用該連結。請重新執行 InstallerClean，或使用不在連結之後的資料夾。`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

@@ -718,6 +718,10 @@ const MAP = {
   'Cli.WaitingForInstallerService': `Warten, bis Windows Installer beendet ist. Meist beendet er sich innerhalb weniger Minuten von selbst, und InstallerClean macht dann weiter. Wenn ein Setup-Fenster eines Programms geöffnet ist, führe die Installation zu Ende oder schließe das Fenster. Oder drücke Strg+C, um abzubrechen, und versuche es später erneut.`,
   'Cli.WaitingForUnfinishedInstall': `Warten auf eine Installation, die nicht abgeschlossen wurde. Wenn gerade nichts installiert wird, drücke Strg+C und starte Windows neu.`,
   'UpdateNotice.UpdateNowNote': `InstallerClean wird geschlossen, aktualisiert, wieder geöffnet und scannt dann erneut.`,
+  'Error.DestinationLinkRefused': `{0} führt über einen Link zu {1}, und Windows lässt InstallerClean solche Links im Moment nicht verwenden. Wähle stattdessen {1} als Sicherungsordner.`,
+  'Error.DestinationLinkRefusedNoFolder': `{0} verläuft über einen Link, und Windows lässt InstallerClean solche Links im Moment nicht verwenden. Schließe InstallerClean, öffne es erneut und wähle den Ordner noch einmal, oder wähle einen Ordner, der nicht hinter einem Link liegt.`,
+  'Cli.DestinationLinkRefused': `{0} kann nicht als Sicherungsordner verwendet werden: Er führt über einen Link zu {1}, den Windows InstallerClean im Moment nicht verwenden lässt. Verwende stattdessen {1}.`,
+  'Cli.DestinationLinkRefusedNoFolder': `{0} kann nicht als Sicherungsordner verwendet werden: Er verläuft über einen Link, den Windows InstallerClean im Moment nicht verwenden lässt. Starte InstallerClean erneut oder verwende einen Ordner, der nicht hinter einem Link liegt.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

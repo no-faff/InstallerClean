@@ -700,6 +700,10 @@ const MAP = {
   'Cli.WaitingForInstallerService': `Đang chờ Windows Installer dừng. Thường thì nó tự dừng trong vài phút, rồi InstallerClean tiếp tục. Nếu đang mở cửa sổ cài đặt của một chương trình, hãy hoàn tất việc cài đặt hoặc đóng cửa sổ đó. Hoặc nhấn Ctrl+C để hủy, rồi thử lại sau.`,
   'Cli.WaitingForUnfinishedInstall': `Đang chờ một lần cài đặt chưa hoàn tất. Nếu không có gì đang được cài đặt, hãy nhấn Ctrl+C rồi khởi động lại Windows.`,
   'UpdateNotice.UpdateNowNote': `InstallerClean sẽ đóng, cập nhật, rồi mở lại và quét lại.`,
+  'Error.DestinationLinkRefused': `{0} dẫn đến {1} qua một liên kết, và hiện tại Windows không cho InstallerClean dùng các liên kết như thế này. Hãy chọn {1} làm thư mục sao lưu.`,
+  'Error.DestinationLinkRefusedNoFolder': `{0} đi qua một liên kết, và hiện tại Windows không cho InstallerClean dùng các liên kết như thế này. Hãy đóng InstallerClean, mở lại rồi chọn lại thư mục, hoặc chọn một thư mục không nằm sau liên kết.`,
+  'Cli.DestinationLinkRefused': `Không thể dùng {0} làm thư mục sao lưu: thư mục này dẫn đến {1} qua một liên kết mà hiện tại Windows không cho InstallerClean dùng. Hãy dùng {1}.`,
+  'Cli.DestinationLinkRefusedNoFolder': `Không thể dùng {0} làm thư mục sao lưu: thư mục này đi qua một liên kết mà hiện tại Windows không cho InstallerClean dùng. Hãy chạy lại InstallerClean, hoặc dùng một thư mục không nằm sau liên kết.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

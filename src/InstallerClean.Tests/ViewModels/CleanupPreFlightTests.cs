@@ -943,6 +943,74 @@ public class CleanupPreFlightTests : IDisposable
     }
 
     [Fact]
+    public async Task A_destination_refused_with_448_shows_the_real_folder_and_writes_no_crash_log()
+    {
+        // The refusal Windows gives for a folder behind a link made without administrator
+        // rights, as the write test's own failure carries it.
+        _file.When(f => f.WriteAllBytes(Arg.Any<string>(), Arg.Any<byte[]>()))
+            .Do(_ => throw new IOException("refused", unchecked((int)0x800701C0)));
+
+        var vm = CreateViewModel();
+        vm.Cleanup.LinkFinder = new FixedLinkFinder(@"E:\real\place");
+        await vm.Scan.ScanWithProgressAsync(null);
+        vm.Cleanup.MoveDestination = _destination;
+
+        await vm.Cleanup.MoveAllCommand.ExecuteAsync(null);
+
+        _dialogService.Received(1).ShowWarning(
+            string.Format(InstallerClean.Resources.Strings.Error_DestinationLinkRefused, _destination, @"E:\real\place"),
+            InstallerClean.Resources.Strings.Error_DestinationWriteFailedTitle);
+        AssertFolderRemoved();
+        _confirmationService.DidNotReceive().ConfirmMove(
+            Arg.Any<int>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>());
+        var log = TestCrashLog.Text();
+        Assert.DoesNotContain(_destination, log, StringComparison.Ordinal);
+        Assert.DoesNotContain("refused", log, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_destination_refused_with_448_with_no_real_folder_to_name_says_so()
+    {
+        _file.When(f => f.WriteAllBytes(Arg.Any<string>(), Arg.Any<byte[]>()))
+            .Do(_ => throw new IOException("refused", unchecked((int)0x800701C0)));
+
+        var vm = CreateViewModel();
+        vm.Cleanup.LinkFinder = FixedLinkFinder.FindingNothing();
+        await vm.Scan.ScanWithProgressAsync(null);
+        vm.Cleanup.MoveDestination = _destination;
+
+        await vm.Cleanup.MoveAllCommand.ExecuteAsync(null);
+
+        _dialogService.Received(1).ShowWarning(
+            string.Format(InstallerClean.Resources.Strings.Error_DestinationLinkRefusedNoFolder, _destination),
+            InstallerClean.Resources.Strings.Error_DestinationWriteFailedTitle);
+    }
+
+    [Fact]
+    public async Task A_batch_refused_with_448_shows_the_real_folder_in_the_windows_words()
+    {
+        _confirmationService.ConfirmMove(Arg.Any<int>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>())
+            .Returns(true);
+        var notice = new RefusedLinkNotice(_destination, @"E:\real\place");
+        _moveService.MoveFilesAsync(
+                Arg.Any<StandingCheck>(), Arg.Any<string>(),
+                Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns<Task<MoveResult>>(_ => throw new LocalisedAccessException(
+                notice.ForCommandLine(), new System.ComponentModel.Win32Exception(448), notice));
+
+        var vm = CreateViewModel();
+        await vm.Scan.ScanWithProgressAsync(null);
+        vm.Cleanup.MoveDestination = _destination;
+
+        await vm.Cleanup.MoveAllCommand.ExecuteAsync(null);
+
+        _dialogService.Received(1).ShowWarning(
+            string.Format(InstallerClean.Resources.Strings.Error_DestinationLinkRefused, _destination, @"E:\real\place"),
+            InstallerClean.Resources.Strings.Error_DestinationWriteFailedTitle);
+        Assert.DoesNotContain(_destination, TestCrashLog.Text(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_folder_the_account_is_refused_when_creating_it_shows_the_access_denied_message_and_no_crash_log()
     {
         _directory.When(d => d.CreateDirectory(Arg.Any<string>()))

@@ -25,6 +25,20 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     private readonly IConfirmationService _confirmationService;
     private readonly IFileSystem _fs;
     private readonly IDestinationGuard _destinationGuard;
+
+    /// <summary>
+    /// Finds the link a folder Windows refused goes through, for the message that names the
+    /// real folder. A test replaces it, since a link made on a runner is trusted.
+    /// </summary>
+    internal ILinkFinder LinkFinder { get; set; } = new Helpers.LinkFinder();
+
+    /// <summary>
+    /// The window's message for <paramref name="dest"/>, a folder Windows refused for being
+    /// behind a link. The search for the real folder opens each part of the path, which a
+    /// stalled share can hold up, so it runs off the window's thread.
+    /// </summary>
+    private async Task<string> RefusedLinkMessageAsync(string dest) =>
+        (await Task.Run(() => RefusedLinkNotice.For(dest, LinkFinder))).ForWindow();
     private readonly ScanViewModel _scan;
     private readonly CompletionViewModel _completion;
     private readonly IBatchCheck _batchCheck;
@@ -1171,15 +1185,20 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             OperationProgress = string.Empty;
             EndOperation();
             await RemoveCreatedFoldersAsync(createdFolders);
-            _dialogService.ShowWarning(ex.Message, Strings.Error_DestinationWriteFailedTitle);
+            _dialogService.ShowWarning(
+                UntrustedMountPoint.IsRefusal(ex) ? await RefusedLinkMessageAsync(dest) : ex.Message,
+                Strings.Error_DestinationWriteFailedTitle);
             return;
         }
         catch (Exception ex)
         {
             IsOperating = false;
             OperationProgress = string.Empty;
-            // ex.Message stays out of the dialog: path-leak risk under elevation.
-            var message = DescribeWriteFailure(dest, ex, () => CrashLog.TryWrite(ex));
+            // ex.Message stays out of the dialog: path-leak risk under elevation. A folder
+            // Windows refused for being behind a link is no fault, so it writes no crash log.
+            var message = UntrustedMountPoint.IsRefusal(ex)
+                ? await RefusedLinkMessageAsync(dest)
+                : DescribeWriteFailure(dest, ex, () => CrashLog.TryWrite(ex));
             EndOperation();
             await RemoveCreatedFoldersAsync(createdFolders);
             _dialogService.ShowWarning(message, Strings.Error_DestinationWriteFailedTitle);
@@ -1662,14 +1681,17 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         catch (LocalisedAccessException ex)
         {
             // No refresh here, and that asymmetry is deliberate: every
-            // LocalisedAccessException comes from CreateDestinationFolder or
-            // ProbeDestinationWriteable, both of which run before the per-file
-            // loop starts, so no file has moved and the counts on screen are
-            // still correct. That same ordering is why the created folders can
+            // LocalisedAccessException comes from CreateDestinationFolder,
+            // ProbeDestinationWriteable or the open of the destination for the
+            // batch, all of which run before the per-file loop starts, so no
+            // file has moved and the counts on screen are still correct. That same ordering is why the created folders can
             // be removed here: nothing was placed in them.
             OperationProgress = string.Empty;
             await RemoveCreatedFoldersAsync(createdFolders);
-            _dialogService.ShowWarning(ex.Message, Strings.Error_DestinationWriteFailedTitle);
+            // A folder Windows refused for being behind a link is worded for the window; the
+            // exception's own message is the command line's.
+            _dialogService.ShowWarning(
+                ex.RefusedLink?.ForWindow() ?? ex.Message, Strings.Error_DestinationWriteFailedTitle);
         }
         catch (Exception ex)
         {
@@ -2640,6 +2662,8 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     /// message carries the path it returns, or says the log could not be written. A
     /// refusal of access, a path too long and a folder that is not there are explained
     /// whole by their messages, so <paramref name="writeCrashLog"/> is not called for them.
+    /// A folder behind a link Windows refuses (<see cref="UntrustedMountPoint"/>) is worded by
+    /// <see cref="RefusedLinkMessageAsync"/> and never reaches this method.
     /// A path too long and a folder that is not there derive from IOException, so their
     /// arms stay ahead of it.
     /// </para>
