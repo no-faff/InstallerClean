@@ -113,7 +113,8 @@ public class ScanViewModelPutBackTests
     private async Task CancelledStartUpScanAsync(ScanViewModel vm)
     {
         var scan = Task.CompletedTask;
-        await _dispatcher.RunAsync(() => scan = vm.ScanWithProgressAsync(null));
+        await _dispatcher.RunAsync(
+            () => scan = vm.ScanWithProgressAsync(null, new CancellationToken(canceled: true)));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => scan);
     }
 

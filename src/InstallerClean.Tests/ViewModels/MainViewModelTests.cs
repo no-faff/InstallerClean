@@ -4807,11 +4807,27 @@ public class MainViewModelTests : IDisposable
             .Throws(new OperationCanceledException());
 
         await Assert.ThrowsAsync<OperationCanceledException>(
-            () => vm.Scan.ScanWithProgressAsync(null));
+            () => vm.Scan.ScanWithProgressAsync(null, new CancellationToken(canceled: true)));
 
         // The cancellation reaches App.OnStartup, which closes the app on it.
         Assert.False(vm.Scan.HasScanned);
         Assert.True(vm.Scan.LastScanWasCancelled);
+    }
+
+    [Fact]
+    public async Task A_cancellation_nobody_asked_for_is_a_failed_startup_scan()
+    {
+        var vm = CreateViewModel();
+        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new OperationCanceledException());
+
+        // An aborted read reaches the scan as a cancellation. App.OnStartup closes the
+        // app on a cancellation that reaches it, so this one must not.
+        await vm.Scan.ScanWithProgressAsync(null);
+
+        Assert.True(vm.Scan.HasScanError);
+        Assert.False(vm.Scan.LastScanWasCancelled);
+        Assert.False(vm.Scan.HasScanned);
     }
 
     [Fact]

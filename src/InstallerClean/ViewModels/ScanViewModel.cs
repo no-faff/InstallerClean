@@ -788,8 +788,8 @@ public partial class ScanViewModel : ObservableObject
     /// diagnose a failure the same way instead of each inventing its own. The
     /// two arms that write the crash log name its path in the message they return,
     /// and this is called once per failure, so neither writes twice.
-    /// <see cref="OperationCanceledException"/> is handled by its own catch and
-    /// never reaches here.
+    /// A cancellation somebody asked for is handled by its own catch. One nobody asked
+    /// for, which the startup scan sends here, is described as an unexpected failure.
     /// </summary>
     internal ScanFailure DescribeScanFailure(Exception ex) => ex switch
     {
@@ -1023,7 +1023,7 @@ public partial class ScanViewModel : ObservableObject
         {
             await RunScanCoreAsync(progress, cancellationToken);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             // A cancel leaves the same account as a cancelled Re-scan's, and the
             // cancellation goes on to the caller.
@@ -1033,6 +1033,9 @@ public partial class ScanViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            // A cancellation nobody asked for lands here too, an aborted read among
+            // them (Windows error 995 becomes an OperationCanceledException).
+            //
             // A failed startup scan opens the main window in an error state rather
             // than exiting: record the tailored message through the one ladder,
             // shared with the Scan command, so the window's not-yet-scanned state
