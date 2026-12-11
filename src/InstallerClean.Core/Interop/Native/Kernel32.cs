@@ -794,6 +794,29 @@ internal static class Kernel32
         IntPtr lpOverlapped);
 
     /// <summary>
+    /// FSCTL_GET_REPARSE_POINT: the reparse data of the junction, symbolic link or other reparse
+    /// point behind a handle opened with <see cref="FILE_FLAG_OPEN_REPARSE_POINT"/>, written as a
+    /// REPARSE_DATA_BUFFER. The data is read from the link itself, so no folder below it is opened.
+    /// </summary>
+    public const uint FSCTL_GET_REPARSE_POINT = 0x000900A8;
+
+    /// <summary>The largest REPARSE_DATA_BUFFER Windows writes (MAXIMUM_REPARSE_DATA_BUFFER_SIZE).</summary>
+    public const int MaximumReparseDataBufferSize = 16 * 1024;
+
+    /// <summary>The form of DeviceIoControl for <see cref="FSCTL_GET_REPARSE_POINT"/>.</summary>
+    [DllImport(Library, EntryPoint = "DeviceIoControl", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool GetReparsePoint(
+        SafeFileHandle hDevice,
+        uint dwIoControlCode,
+        IntPtr lpInBuffer,
+        uint nInBufferSize,
+        [Out] byte[] lpOutBuffer,
+        uint nOutBufferSize,
+        out uint lpBytesReturned,
+        IntPtr lpOverlapped);
+
+    /// <summary>
     /// A file's four times and its attributes. Each time is a FILETIME count of
     /// 100-nanosecond intervals since 1601, UTC, carried as a signed 64-bit value
     /// because the API declares LARGE_INTEGER.
