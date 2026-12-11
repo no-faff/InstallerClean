@@ -532,7 +532,7 @@
   </data>
   <data name="Body.NotScanned.Lead" xml:space="preserve">
     <value>Henüz tarama yapılmadı.</value>
-    <comment>Main window intro (heading tier) before any scan has completed, which the user reaches by cancelling the scan the app runs at startup. It replaces the three-key intro above, which describes files a scan found. Keep it one short clause.</comment>
+    <comment>Main window intro (heading tier) while there is no scan result and no message about a failed or unfinished scan. It replaces the three-key intro above, which describes files a scan found. Keep it one short clause.</comment>
   </data>
   <data name="Body.NotScanned.Why" xml:space="preserve">
     <value>Hiçbir programın hâlâ ihtiyaç duymadığı yükleyici dosyaları için {InstallerFolder} klasörüne bakmak üzere Yeniden tara'ya basın.</value>

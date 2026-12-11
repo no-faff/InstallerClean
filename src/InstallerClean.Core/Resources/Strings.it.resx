@@ -532,7 +532,7 @@
   </data>
   <data name="Body.NotScanned.Lead" xml:space="preserve">
     <value>Ancora nessuna scansione.</value>
-    <comment>Main window intro (heading tier) before any scan has completed, which the user reaches by cancelling the scan the app runs at startup. It replaces the three-key intro above, which describes files a scan found. Keep it one short clause.</comment>
+    <comment>Main window intro (heading tier) while there is no scan result and no message about a failed or unfinished scan. It replaces the three-key intro above, which describes files a scan found. Keep it one short clause.</comment>
   </data>
   <data name="Body.NotScanned.Why" xml:space="preserve">
     <value>Premi Ripeti scansione per cercare in {InstallerFolder} i file di installazione che nessun programma usa più.</value>

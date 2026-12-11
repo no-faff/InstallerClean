@@ -4800,7 +4800,7 @@ public class MainViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task A_cancelled_startup_scan_leaves_the_window_saying_it_was_cancelled()
+    public async Task A_cancelled_startup_scan_passes_the_cancellation_on_and_leaves_no_result()
     {
         var vm = CreateViewModel();
         _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
@@ -4809,14 +4809,9 @@ public class MainViewModelTests : IDisposable
         await Assert.ThrowsAsync<OperationCanceledException>(
             () => vm.Scan.ScanWithProgressAsync(null));
 
-        // The cancellation reaches App.OnStartup, which opens the main window
-        // anyway. HasScanned is what stops that window painting "0 unneeded
-        // files to clean up" and "0 files left alone": a clean bill of health
-        // for a scan that never ran.
+        // The cancellation reaches App.OnStartup, which closes the app on it.
         Assert.False(vm.Scan.HasScanned);
         Assert.True(vm.Scan.LastScanWasCancelled);
-        Assert.Equal(Strings.Body_NotScanned_Lead, vm.IntroLead);
-        Assert.Equal(Strings.Status_ScanCancelled, vm.IntroNotice);
     }
 
     [Fact]

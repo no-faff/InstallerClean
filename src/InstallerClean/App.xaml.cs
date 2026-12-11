@@ -561,25 +561,30 @@ public partial class App : Application
             // to the dispatcher at all.
             var splashProgress = new ThrottledScanProgress(
                 new Progress<ScanProgressUpdate>(splash.OnScanProgress));
-            var cancelled = false;
             var sinceScanStart = Stopwatch.StartNew();
+            var cancelled = false;
             try
             {
                 await viewModel.Scan.ScanWithProgressAsync(splashProgress, startupCts.Token);
             }
             catch (OperationCanceledException)
             {
-                // Cancelled startup scan falls through to the main
-                // window in its empty pre-scan state. The user clicked
-                // Cancel intentionally; a silent process exit at this
-                // point is indistinguishable from a crash to the user.
                 cancelled = true;
             }
 
-            // A cancelled startup scan has nothing to hold, so the window opens at once
-            // and the notice at the top shows whenever the check finds a newer version.
-            //
-            // Otherwise, once the scan has finished, Cancel has nothing left to stop and
+            // Cancel at the start closes the app: closing is the ordinary answer to
+            // cancelling the only window there is. The token is asked as well as the
+            // exception, because a press in the scan's last step, which does not stop
+            // for it, and a scan that fails both return normally.
+            if (cancelled || startupCts.IsCancellationRequested)
+            {
+                _splashClosedByApp = true;
+                splash.Close();
+                Shutdown();
+                return;
+            }
+
+            // Once the scan has finished, Cancel has nothing left to stop and
             // the splash takes it out of use. The splash stays up until the update check
             // has answered or given up, which its own timeout bounds, and only then says
             // "Ready". The wait here is held to that timeout and a second more, counted
@@ -593,26 +598,18 @@ public partial class App : Application
             // check's own bound at most. Where the window opens with the card saying a
             // newer version is available there is nothing to wait for: the scan's card
             // waits for Continue without updating, and the window waits on it then.
-            if (cancelled)
-            {
-                viewModel.ShowStartupScan(mayOfferUpdate: false);
-                await viewModel.ScanCardDecided;
-            }
-            else
-            {
-                splash.ShowScanEnded();
-                var checkLeft = UpdateCheckService.RequestTimeout + UpdateCheckGrace - sinceCheckStart.Elapsed;
-                if (checkLeft > TimeSpan.Zero)
-                    await Task.WhenAny(viewModel.Chrome.AutomaticCheck, Task.Delay(checkLeft));
-                viewModel.ShowStartupScan(mayOfferUpdate: !StartedAfterLanguageChange(e.Args));
+            splash.ShowScanEnded();
+            var checkLeft = UpdateCheckService.RequestTimeout + UpdateCheckGrace - sinceCheckStart.Elapsed;
+            if (checkLeft > TimeSpan.Zero)
+                await Task.WhenAny(viewModel.Chrome.AutomaticCheck, Task.Delay(checkLeft));
+            viewModel.ShowStartupScan(mayOfferUpdate: !StartedAfterLanguageChange(e.Args));
 
-                var floorLeft = splashFloor - sinceScanStart.Elapsed;
-                var ease = (floorLeft > TimeSpan.Zero ? floorLeft : TimeSpan.Zero) + splashClose;
-                splash.ShowReady(ease);
-                await Task.WhenAll(
-                    viewModel.Chrome.IsOfferingUpdate ? Task.CompletedTask : viewModel.ScanCardDecided,
-                    Task.Delay(ease));
-            }
+            var floorLeft = splashFloor - sinceScanStart.Elapsed;
+            var ease = (floorLeft > TimeSpan.Zero ? floorLeft : TimeSpan.Zero) + splashClose;
+            splash.ShowReady(ease);
+            await Task.WhenAll(
+                viewModel.Chrome.IsOfferingUpdate ? Task.CompletedTask : viewModel.ScanCardDecided,
+                Task.Delay(ease));
 
             var window = new MainWindow(viewModel, _services.GetRequiredService<ISettingsService>());
             Application.Current.MainWindow = window;

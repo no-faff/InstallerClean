@@ -84,8 +84,8 @@ public partial class MainWindow : Window
 
         // The startup scan's two warnings appeared before this window existed, so they
         // are marked to be read here: on closing the card where the scan ended on one,
-        // otherwise around the headline the replay below reads. A startup scan that was
-        // cancelled or failed has no result, so neither shows.
+        // otherwise around the headline the replay below reads. A failed startup
+        // scan has no result, so neither shows.
         _pendingRebootToAnnounce = _vm.Scan.HasPendingReboot;
         _missingFromDiskToAnnounce = _vm.Scan.HasMissingFromDisk;
         // So are its footnotes, where it offered nothing and so ends on a card, which
@@ -188,13 +188,6 @@ public partial class MainWindow : Window
             // replay the result announcement the same way the all-clear
             // branch replays its raises.
             OnScanCompleted(this, EventArgs.Empty);
-
-            // Cancelled at the splash: there is no scan to announce, and the
-            // scanning overlay this window normally re-announces the cancel from
-            // was never up inside its lifetime. Say what the empty window says, and
-            // then what the cancelled scan put back and left, where it did either.
-            if (!_vm.Scan.HasScanned && _vm.Scan.LastScanWasCancelled)
-                AnnounceCancelWithNoResult();
 
             // A failed startup scan opens the window with the tailored error in the
             // intro instead of exiting. A newly shown window speaks only its title

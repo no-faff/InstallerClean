@@ -411,8 +411,8 @@
                      so position agrees with the existing emphasis. Both count
                      rows hang off HasScanned: "0 unneeded files" and "0 files
                      left alone" are a scan result, and printing them before
-                     any scan has run tells a user who cancelled the startup scan
-                     that their machine is clean. -->
+                     any scan has run tells a user who cancelled a Re-scan with no
+                     result that their machine is clean. -->
                 <Grid Visibility="{Binding Scan.HasScanned, Converter={StaticResource BoolToVis}}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>

@@ -53,16 +53,9 @@ public partial class SplashWindow : Window
 
     public event EventHandler? CancelRequested;
 
-    // What the XAML gives Cancel to show and to be called, which a press replaces and
-    // the end of the scan puts back (ShowScanEnded).
-    private readonly object _cancelContent;
-    private readonly string _cancelName;
-
     public SplashWindow()
     {
         InitializeComponent();
-        _cancelContent = CancelButton.Content;
-        _cancelName = AutomationProperties.GetName(CancelButton);
         _liveRegions = new LiveRegionRaises(Dispatcher);
         ShowStep(Strings.Status_Scanning);
         _stepWait = new WaitLine(() => AutomationProperties.GetName(StepText), ShowStep);
@@ -136,29 +129,10 @@ public partial class SplashWindow : Window
         AnimateProgress(_fill.AtTicker(update.Position, update.Total));
     }
 
-    // The startup scan has finished, so Cancel has nothing left to stop: it goes out
-    // of use, and Esc with it, a disabled IsCancel button taking no access key. The
-    // step line stays as the scan left it until ShowReady.
-    //
-    // The scan can return after Cancel has been pressed: the press can land during its
-    // last step, which does not stop for it, and a scan that fails returns too. What
-    // the press changed is undone here. The button gets back its label and its name
-    // and loses its tooltip and help text, and the bar shows a position again, so
-    // nothing on the splash says it is stopping. The press stays recorded
-    // (_cancelling), which keeps any progress arriving late off the step text.
-    public void ShowScanEnded()
-    {
-        CancelButton.IsEnabled = false;
-        if (_cancelling)
-        {
-            CancelButton.Content = _cancelContent;
-            AutomationProperties.SetName(CancelButton, _cancelName);
-            CancelButton.ClearValue(FrameworkElement.ToolTipProperty);
-            CancelButton.ClearValue(ToolTipService.ShowOnDisabledProperty);
-            CancelButton.ClearValue(AutomationProperties.HelpTextProperty);
-            SplashProgress.IsIndeterminate = false;
-        }
-    }
+    // The startup scan has finished and was not cancelled, so Cancel has nothing left to
+    // stop: it goes out of use, and Esc with it, a disabled IsCancel button taking no
+    // access key. The step line stays as the scan left it until ShowReady.
+    public void ShowScanEnded() => CancelButton.IsEnabled = false;
 
     // The scan has ended and the update check beside it has answered or given up: the
     // step says "Ready" and the bar eases to full over the time the splash has left.

@@ -633,10 +633,9 @@ public partial class ScanViewModel : ObservableObject
     /// (<see cref="DropResultWithoutRescan"/>) or runs as the close lands
     /// (<see cref="ClearCancelAsTheWindowCloses"/>).
     ///
-    /// Observable, not a plain property: the startup scan is the one that gets
-    /// cancelled in practice, and it sets this without ever setting
-    /// <see cref="HasScanned"/>, so nothing else raises for the window to
-    /// re-read it.
+    /// Observable, not a plain property: a cancel with no result on screen sets this
+    /// without setting <see cref="HasScanned"/>, so nothing else raises for the window
+    /// to re-read it.
     /// </summary>
     public bool LastScanWasCancelled
     {
@@ -1026,11 +1025,8 @@ public partial class ScanViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
-            // Cancelling the splash leaves the app with no scan at all, and the
-            // main window says so. Recording it here (the caller lets the
-            // cancellation through to close the splash) is what lets that window
-            // say why, rather than showing a bare "nothing scanned yet" to a user
-            // who knows perfectly well they pressed Cancel.
+            // A cancel leaves the same account as a cancelled Re-scan's, and the
+            // cancellation goes on to the caller.
             LastScanWasCancelled = true;
             SayWhatTheCancelledScanLeft();
             throw;
@@ -1102,8 +1098,7 @@ public partial class ScanViewModel : ObservableObject
         {
             // Not written to crash.log, unlike the failure below, because the
             // user asked for it. LastScanWasCancelled puts "Scan cancelled." under
-            // the message, as it does in the window a cancelled startup scan
-            // leaves, except where the window is closing
+            // the message, except where the window is closing
             // (ClearCancelAsTheWindowCloses).
             UnfinishedRefreshMessage = Strings.Body_RescanNotFinished_Why;
             LastScanWasCancelled = true;

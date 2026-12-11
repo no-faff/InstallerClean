@@ -184,8 +184,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// waits behind it for Continue without updating. Otherwise the scan is shown now.
     /// </summary>
     /// <param name="mayOfferUpdate">
-    /// False where the startup scan was cancelled, there being nothing to hold, and on
-    /// the start that follows a language change, which carries on the session before it.
+    /// False on the start that follows a language change, which carries on the session
+    /// before it.
     /// </param>
     public void ShowStartupScan(bool mayOfferUpdate)
     {
@@ -270,7 +270,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     ///   - a scan FAILED (the startup scan, or a Re-scan): the tailored error
     ///     under the heading its dialog carries on a Re-scan, with Re-scan
     ///     focused, instead of exiting,
-    ///   - nothing scanned yet (the startup scan was cancelled),
+    ///   - nothing scanned yet: no result, and no message about a failed or
+    ///     unfinished scan,
     ///   - a scan found files but a Windows Installer operation is in progress, so
     ///     Move and Delete are held: the copy explains the hold rather than telling
     ///     the user to press the dead buttons,
@@ -331,8 +332,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// "Scan cancelled." under the intro when the latest scan was cancelled and
-    /// no result is on screen: the startup scan, the scan after a Move or Delete,
-    /// or a Re-scan over a window that already had none. The user is told why
+    /// no result is on screen: the scan after a Move or Delete, or a Re-scan over a
+    /// window that already had none. The user is told why
     /// the window is empty rather than being shown what looks like a clean
     /// machine. Empty (and collapsed) in every other state: while a completed
     /// scan's result is on screen, that result is the answer.
