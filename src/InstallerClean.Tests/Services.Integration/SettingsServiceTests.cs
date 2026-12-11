@@ -59,21 +59,17 @@ public class SettingsServiceTests : IDisposable
     }
 
     [Fact]
-    public void The_main_windows_place_round_trips_and_is_absent_from_an_older_file()
+    public void A_settings_file_carrying_a_key_this_build_does_not_have_loads_and_drops_it_at_the_next_save()
     {
         var svc = Service(_tempFile);
-        File.WriteAllText(_tempFile, "{ \"moveDestination\": \"D:\\\\Backup\" }");
-        Assert.Null(svc.Load().MainWindowPlacement);
+        File.WriteAllText(_tempFile,
+            "{ \"moveDestination\": \"D:\\\\Backup\", \"mainWindowPlacement\": { \"left\": 10, \"top\": 10 } }");
 
-        svc.TrySave(new AppSettings
-        {
-            MainWindowPlacement = new WindowPlacement { Left = -1500, Top = 40, Right = -300, Bottom = 800, Maximised = true },
-        });
-        var loaded = svc.Load().MainWindowPlacement;
+        var loaded = svc.Load();
 
-        Assert.NotNull(loaded);
-        Assert.Equal((-1500, 40, -300, 800, true),
-            (loaded!.Left, loaded.Top, loaded.Right, loaded.Bottom, loaded.Maximised));
+        Assert.Equal(@"D:\Backup", loaded.MoveDestination);
+        svc.TrySave(loaded);
+        Assert.DoesNotContain("mainWindowPlacement", File.ReadAllText(_tempFile));
     }
 
     [Fact]

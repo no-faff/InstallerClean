@@ -5,7 +5,7 @@
         xmlns:chrome="clr-namespace:InstallerClean.Controls"
         xmlns:a11y="clr-namespace:InstallerClean.Helpers"
         Title="{loc:Translate Window.Main.Title}"
-        ResizeMode="CanResize"
+        ResizeMode="NoResize"
         SizeToContent="Height"
         WindowStartupLocation="CenterScreen"
         FontFamily="{DynamicResource Type.FontFamily}"
@@ -13,7 +13,7 @@
 
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="32" GlassFrameThickness="-1"
-                      ResizeBorderThickness="6"/>
+                      ResizeBorderThickness="0"/>
     </WindowChrome.WindowChrome>
 
     <Window.InputBindings>
@@ -68,9 +68,15 @@
     <Grid x:Name="RootLayout">
         <Grid.RowDefinitions>
             <RowDefinition Height="32"/>
-            <!-- Star: the scan results take the height the window has left after
-                 the title bar and the bottom row, and their ScrollViewer scrolls
-                 within it. -->
+            <!-- Star, not Auto: under SizeToContent the star row measures
+                 to its content like Auto would, but once this grid's
+                 work-area MaxHeight (set in code-behind) binds at large
+                 OS text scales the star row is what shrinks, engaging
+                 the scan panel's internal ScrollViewer, so the bottom
+                 nav below never clips. The cap sits on the grid rather
+                 than the window so it constrains the measure pass and
+                 the ScrollViewer learns its real budget; a window-level
+                 MaxHeight only clamps the arrange. -->
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
@@ -91,25 +97,6 @@
             <Button Style="{StaticResource CaptionButton}" Content="&#xE921;"
                     Click="MinimizeClick" AutomationProperties.Name="{loc:Translate Automation.Minimise}"
                     ToolTip="{loc:Translate Tooltip.Minimise}"/>
-            <!-- Maximise while the window is not maximised, Restore Down while it is:
-                 the glyph, the spoken name and the tooltip follow the window's state. -->
-            <chrome:CaptionMaximiseButton x:Name="MaximiseButton" Click="MaximiseClick">
-                <chrome:CaptionMaximiseButton.Style>
-                    <Style TargetType="chrome:CaptionMaximiseButton" BasedOn="{StaticResource CaptionMaximiseButton}">
-                        <Setter Property="Content" Value="&#xE922;"/>
-                        <Setter Property="AutomationProperties.Name" Value="{loc:Translate Automation.Maximise}"/>
-                        <Setter Property="ToolTip" Value="{loc:Translate Tooltip.Maximise}"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}"
-                                         Value="Maximized">
-                                <Setter Property="Content" Value="&#xE923;"/>
-                                <Setter Property="AutomationProperties.Name" Value="{loc:Translate Automation.Restore}"/>
-                                <Setter Property="ToolTip" Value="{loc:Translate Tooltip.Restore}"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </chrome:CaptionMaximiseButton.Style>
-            </chrome:CaptionMaximiseButton>
             <Button Style="{StaticResource CaptionCloseButton}" Content="&#xE8BB;"
                     Click="CloseClick" AutomationProperties.Name="{loc:Translate Automation.Close}"
                     ToolTip="{loc:Translate Tooltip.Close}"/>
@@ -132,8 +119,7 @@
 
         <!-- Row 1: the scan-result panel. The MaxWidth is the content width
              the window's designed 828 gives at 100% text scale, growing with
-             the OS text-size factor, so in a wider or maximised window the
-             column keeps that width, centred.
+             the OS text-size factor.
 
              Stretch, never Center: a centred column sizes to its
              content, and in the states that collapse the wide elements
@@ -148,7 +134,7 @@
              is up: the dim over it is half-transparent, so the scan would read through
              it. A hidden element is out of the tab order and out of what a screen reader
              can reach. -->
-        <Grid x:Name="MainContent" Grid.Row="1" Margin="{StaticResource Margin.MainContent}"
+        <Grid Grid.Row="1" Margin="{StaticResource Margin.MainContent}"
               MaxWidth="{a11y:TextScaled 780}" HorizontalAlignment="Stretch"
               IsEnabled="{Binding IsMainContentInteractive}">
             <Grid.Style>
@@ -676,7 +662,7 @@
                      property because its tooltip has three states, and the
                      state a screen reader needs most is the one that warns a
                      folder browser opens first. -->
-                <DockPanel x:Name="ActionButtons" Grid.Row="4" KeyboardNavigation.TabNavigation="Local">
+                <DockPanel Grid.Row="4" KeyboardNavigation.TabNavigation="Local">
                     <Button DockPanel.Dock="Right" Style="{StaticResource AccentPill}"
                             KeyboardNavigation.TabIndex="0"
                             Content="{loc:Translate Action.Move}" Command="{Binding Cleanup.MoveAllCommand}"
@@ -710,7 +696,7 @@
              24 right for clearance between the right-anchored chrome
              icons and the window-close hit area above. One-off;
              a literal Thickness rather than a Gap token. -->
-        <DockPanel x:Name="BottomBar" Grid.Row="2" LastChildFill="False" Margin="4,8,24,8"
+        <DockPanel Grid.Row="2" LastChildFill="False" Margin="4,8,24,8"
                    KeyboardNavigation.TabNavigation="Local"
                    IsEnabled="{Binding IsMainContentInteractive}">
             <Button x:Name="RescanButton" DockPanel.Dock="Left" Style="{StaticResource GhostPill}"

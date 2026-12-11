@@ -502,7 +502,7 @@ internal static class DetailWindowSizing
     /// The work area of the monitor the window <paramref name="hwnd"/> is on, in device pixels.
     /// False for no handle, or when Windows names no monitor for it.
     /// </summary>
-    internal static bool TryWorkAreaInPixels(IntPtr hwnd, out User32.RECT work)
+    private static bool TryWorkAreaInPixels(IntPtr hwnd, out User32.RECT work)
     {
         work = default;
         if (hwnd == IntPtr.Zero)

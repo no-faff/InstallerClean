@@ -412,8 +412,6 @@ Where Russian needs a different form of a line for some counts, the form is in a
 | I really should charge for InstallerClean - because it's been a huge amount of work - but I want to keep it free so it helps as many people as possible. Your donation makes it worthwhile and is very much appreciated. | Вообще-то за InstallerClean стоило бы брать деньги: на него ушло огромное количество труда. Но я хочу, чтобы он оставался бесплатным и помогал как можно большему числу людей. Ваша поддержка придаёт всему этому смысл, и я очень за неё благодарен. |
 | A star helps other people find it | Звезда помогает другим найти InstallerClean |
 | Minimise | Свернуть |
-| Maximise | Развернуть |
-| Restore Down | Восстановить размер |
 | Move the unneeded files to the backup folder | Перемещает ненужные файлы в папку резервных копий |
 | Move the unneeded files to a backup folder. You'll choose it next. | Перемещает ненужные файлы в папку резервных копий. Вы выберете её следующим шагом. |
 | Move the unneeded files to the backup folder. It's on the same drive, so you won't reclaim the space until you delete that folder. | Перемещает ненужные файлы в папку резервных копий. Она на том же диске, поэтому место освободится только после того, как вы удалите эту папку. |
@@ -438,8 +436,6 @@ Where Russian needs a different form of a line for some counts, the form is in a
 | Close result and return to main window | Закрыть результат и вернуться в главное окно |
 | Leave a star on github | Поставить звезду на github |
 | Minimise | Свернуть |
-| Maximise | Развернуть |
-| Restore Down | Восстановить размер |
 | Delete permanently removes the unneeded files. Cancel closes without deleting. | «Удалить безвозвратно» убирает ненужные файлы. «Отмена» закрывает окно, ничего не удаляя. |
 | Move puts the unneeded files in the chosen destination folder. Cancel leaves them where they are. | «Переместить» помещает ненужные файлы в выбранную папку назначения. «Отмена» оставляет их на месте. |
 | Say thanks | Поблагодарить |

@@ -402,8 +402,6 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | I really should charge for InstallerClean - because it's been a huge amount of work - but I want to keep it free so it helps as many people as possible. Your donation makes it worthwhile and is very much appreciated. | 我本该为 InstallerClean 收费，因为它花费了大量心血，但我希望它保持免费，好帮助尽可能多的人。您的捐赠让这一切变得值得，我非常感激。 |
 | A star helps other people find it | 点个星有助于更多人发现 InstallerClean |
 | Minimise | 最小化 |
-| Maximise | 最大化 |
-| Restore Down | 向下还原 |
 | Move the unneeded files to the backup folder | 把不需要的文件移动到备份文件夹 |
 | Move the unneeded files to a backup folder. You'll choose it next. | 把不需要的文件移动到一个备份文件夹。您接下来会选择它。 |
 | Move the unneeded files to the backup folder. It's on the same drive, so you won't reclaim the space until you delete that folder. | 把不需要的文件移动到备份文件夹。它在同一个驱动器上，所以要等您删除那个文件夹后才会释放空间。 |
@@ -428,8 +426,6 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Close result and return to main window | 关闭结果并返回主窗口 |
 | Leave a star on github | 在 github 上点个星 |
 | Minimise | 最小化 |
-| Maximise | 最大化 |
-| Restore Down | 向下还原 |
 | Delete permanently removes the unneeded files. Cancel closes without deleting. | 永久删除会移除这些不需要的文件。取消则不删除任何内容并关闭。 |
 | Move puts the unneeded files in the chosen destination folder. Cancel leaves them where they are. | 移动会将不需要的文件放入所选的目标文件夹。取消则让它们留在原处。 |
 | Say thanks | 道声谢 |

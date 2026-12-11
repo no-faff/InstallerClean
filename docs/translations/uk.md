@@ -414,8 +414,6 @@ Where Ukrainian needs a different form of a line for some counts, the form is in
 | I really should charge for InstallerClean - because it's been a huge amount of work - but I want to keep it free so it helps as many people as possible. Your donation makes it worthwhile and is very much appreciated. | Насправді за InstallerClean варто було б брати гроші: на нього пішло дуже багато праці. Але я хочу, щоб він залишався безкоштовним і допомагав якомога більшій кількості людей. Ваша підтримка надає всьому цьому сенсу, і я дуже за неї вдячний. |
 | A star helps other people find it | Зірка допомагає іншим знайти InstallerClean |
 | Minimise | Згорнути |
-| Maximise | Розгорнути |
-| Restore Down | Відновити після розгортання |
 | Move the unneeded files to the backup folder | Переміщує непотрібні файли до папки резервних копій |
 | Move the unneeded files to a backup folder. You'll choose it next. | Переміщує непотрібні файли до папки резервних копій. Ви оберете її наступним кроком. |
 | Move the unneeded files to the backup folder. It's on the same drive, so you won't reclaim the space until you delete that folder. | Переміщує непотрібні файли до папки резервних копій. Вона на тому самому диску, тож місце звільниться лише після того, як ви видалите цю папку. |
@@ -440,8 +438,6 @@ Where Ukrainian needs a different form of a line for some counts, the form is in
 | Close result and return to main window | Закрити результат і повернутися до головного вікна |
 | Leave a star on github | Лишити зірку на github |
 | Minimise | Згорнути |
-| Maximise | Розгорнути |
-| Restore Down | Відновити після розгортання |
 | Delete permanently removes the unneeded files. Cancel closes without deleting. | «Видалити назавжди» прибирає непотрібні файли. «Скасувати» закриває вікно, нічого не видаляючи. |
 | Move puts the unneeded files in the chosen destination folder. Cancel leaves them where they are. | «Перемістити» кладе непотрібні файли до обраної папки призначення. «Скасувати» лишає їх там, де вони є. |
 | Say thanks | Подякувати |

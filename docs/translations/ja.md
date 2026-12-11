@@ -402,8 +402,6 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | I really should charge for InstallerClean - because it's been a huge amount of work - but I want to keep it free so it helps as many people as possible. Your donation makes it worthwhile and is very much appreciated. | 膨大な手間がかかっているので、本当は InstallerClean を有料にすべきなのですが、できるだけ多くの人の役に立つよう無料のままにしたいと思っています。ご寄付をいただけると報われますし、とてもありがたく思います。 |
 | A star helps other people find it | スターを付けると、InstallerClean を見つけてもらいやすくなります |
 | Minimise | 最小化 |
-| Maximise | 最大化 |
-| Restore Down | 元に戻す |
 | Move the unneeded files to the backup folder | 不要ファイルをバックアップフォルダーへ移します |
 | Move the unneeded files to a backup folder. You'll choose it next. | 不要ファイルをバックアップフォルダーへ移します。フォルダーはこの後で選びます。 |
 | Move the unneeded files to the backup folder. It's on the same drive, so you won't reclaim the space until you delete that folder. | 不要ファイルをバックアップフォルダーへ移します。同じドライブ上にあるため、そのフォルダーを削除するまで空き容量は戻りません。 |
@@ -428,8 +426,6 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Close result and return to main window | 結果を閉じてメインウィンドウに戻る |
 | Leave a star on github | github でスターを付ける |
 | Minimise | 最小化 |
-| Maximise | 最大化 |
-| Restore Down | 元に戻す |
 | Delete permanently removes the unneeded files. Cancel closes without deleting. | 完全に削除すると不要ファイルが取り除かれます。キャンセルすると何も削除せずに閉じます。 |
 | Move puts the unneeded files in the chosen destination folder. Cancel leaves them where they are. | 移動を実行すると不要ファイルが選択した移動先フォルダーに移動されます。キャンセルはそのままの場所に残します。 |
 | Say thanks | 謝意を伝える |

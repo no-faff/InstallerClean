@@ -404,8 +404,6 @@ Where Dutch needs a different form of a line for some counts, the form is in a r
 | I really should charge for InstallerClean - because it's been a huge amount of work - but I want to keep it free so it helps as many people as possible. Your donation makes it worthwhile and is very much appreciated. | Eigenlijk zou ik geld moeten vragen voor InstallerClean, want het is ontzettend veel werk geweest, maar ik wil het gratis houden zodat het zoveel mogelijk mensen helpt. Jouw donatie maakt het de moeite waard en wordt zeer gewaardeerd. |
 | A star helps other people find it | Een ster helpt anderen het te vinden |
 | Minimise | Minimaliseren |
-| Maximise | Maximaliseren |
-| Restore Down | Herstellen |
 | Move the unneeded files to the backup folder | De overbodige bestanden naar de back-upmap verplaatsen |
 | Move the unneeded files to a backup folder. You'll choose it next. | De overbodige bestanden naar een back-upmap verplaatsen. Die kies je hierna. |
 | Move the unneeded files to the backup folder. It's on the same drive, so you won't reclaim the space until you delete that folder. | De overbodige bestanden naar de back-upmap verplaatsen. Die staat op dezelfde schijf, dus de ruimte komt pas vrij als je die map verwijdert. |
@@ -430,8 +428,6 @@ Where Dutch needs a different form of a line for some counts, the form is in a r
 | Close result and return to main window | Resultaat sluiten en terug naar het hoofdvenster |
 | Leave a star on github | Geef een ster op github |
 | Minimise | Minimaliseren |
-| Maximise | Maximaliseren |
-| Restore Down | Herstellen |
 | Delete permanently removes the unneeded files. Cancel closes without deleting. | Definitief verwijderen haalt de overbodige bestanden weg. Annuleren sluit het venster zonder iets te verwijderen. |
 | Move puts the unneeded files in the chosen destination folder. Cancel leaves them where they are. | Verplaatsen zet de overbodige bestanden in de gekozen doelmap. Annuleren laat ze waar ze zijn. |
 | Say thanks | Zeg bedankt |

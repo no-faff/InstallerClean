@@ -404,8 +404,6 @@ Where French needs a different form of a line for some counts, the form is in a 
 | I really should charge for InstallerClean - because it's been a huge amount of work - but I want to keep it free so it helps as many people as possible. Your donation makes it worthwhile and is very much appreciated. | Je devrais vraiment faire payer InstallerClean, car il m'a demandé énormément de travail, mais je veux qu'il reste gratuit pour aider le plus de monde possible. Votre don fait que cela en vaut la peine, et il est très apprécié. |
 | A star helps other people find it | Une étoile aide les autres à découvrir InstallerClean |
 | Minimise | Réduire |
-| Maximise | Agrandir |
-| Restore Down | Niveau inférieur |
 | Move the unneeded files to the backup folder | Déplace les fichiers inutiles vers le dossier de sauvegarde |
 | Move the unneeded files to a backup folder. You'll choose it next. | Déplace les fichiers inutiles vers un dossier de sauvegarde. Vous le choisirez juste après. |
 | Move the unneeded files to the backup folder. It's on the same drive, so you won't reclaim the space until you delete that folder. | Déplace les fichiers inutiles vers le dossier de sauvegarde. Il est sur le même disque, vous ne récupérerez donc l'espace qu'après avoir supprimé ce dossier. |
@@ -430,8 +428,6 @@ Where French needs a different form of a line for some counts, the form is in a 
 | Close result and return to main window | Fermer le résultat et revenir à la fenêtre principale |
 | Leave a star on github | Laisser une étoile sur github |
 | Minimise | Réduire |
-| Maximise | Agrandir |
-| Restore Down | Niveau inférieur |
 | Delete permanently removes the unneeded files. Cancel closes without deleting. | Supprimer définitivement retire les fichiers inutiles. Annuler ferme sans rien supprimer. |
 | Move puts the unneeded files in the chosen destination folder. Cancel leaves them where they are. | Déplacer place les fichiers inutiles dans le dossier de destination choisi. Annuler les laisse où ils sont. |
 | Say thanks | Dire merci |

@@ -15,8 +15,7 @@ public class FocusVisualStyleTests
     // The types the app's XAML uses that take keyboard focus unless told not to.
     private static readonly HashSet<string> FocusableTypes = new(StringComparer.Ordinal)
     {
-        "Button", "ToggleButton", "RepeatButton", "DisclosureButton", "CaptionMaximiseButton",
-        "CheckBox", "TextBox",
+        "Button", "ToggleButton", "RepeatButton", "DisclosureButton", "CheckBox", "TextBox",
         "ListView", "ListBox", "ListViewItem", "ListBoxItem", "GridViewColumnHeader",
         "MenuItem", "Hyperlink", "ScrollViewer", "ItemsControl",
     };

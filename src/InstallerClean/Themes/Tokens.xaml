@@ -63,7 +63,7 @@
     <SolidColorBrush x:Key="Action.Danger.Hover"      Color="{StaticResource Primitive.Red.900}"/>
     <SolidColorBrush x:Key="Action.Danger.Pressed"    Color="{StaticResource Primitive.Red.900.Pressed}"/>
 
-    <!-- Caption-button: the title-bar minimise and maximise fill. Only
+    <!-- Caption-button: the title-bar minimise fill. Only
          the pressed state needs a step of its own; the hover state takes
          Action.Standard.Background, so there is no matching
          Action.CaptionButton.Hover to reach for. -->

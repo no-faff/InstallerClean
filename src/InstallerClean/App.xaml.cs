@@ -611,7 +611,7 @@ public partial class App : Application
                 viewModel.Chrome.IsOfferingUpdate ? Task.CompletedTask : viewModel.ScanCardDecided,
                 Task.Delay(ease));
 
-            var window = new MainWindow(viewModel, _services.GetRequiredService<ISettingsService>());
+            var window = new MainWindow(viewModel);
             Application.Current.MainWindow = window;
             window.Show();
             ShutdownMode = ShutdownMode.OnLastWindowClose;

@@ -404,8 +404,6 @@ Where Italian needs a different form of a line for some counts, the form is in a
 | I really should charge for InstallerClean - because it's been a huge amount of work - but I want to keep it free so it helps as many people as possible. Your donation makes it worthwhile and is very much appreciated. | Dovrei proprio far pagare InstallerClean, perché mi è costato un'enorme quantità di lavoro, ma voglio mantenerlo gratuito perché aiuti quante più persone possibile. La tua donazione ripaga lo sforzo ed è molto apprezzata. |
 | A star helps other people find it | Una stella aiuta altre persone a trovare InstallerClean |
 | Minimise | Riduci a icona |
-| Maximise | Ingrandisci |
-| Restore Down | Ripristina in basso |
 | Move the unneeded files to the backup folder | Sposta i file non necessari nella cartella di backup |
 | Move the unneeded files to a backup folder. You'll choose it next. | Sposta i file non necessari in una cartella di backup. La scegli subito dopo. |
 | Move the unneeded files to the backup folder. It's on the same drive, so you won't reclaim the space until you delete that folder. | Sposta i file non necessari nella cartella di backup. È sullo stesso disco, quindi non recuperi lo spazio finché non elimini quella cartella. |
@@ -430,8 +428,6 @@ Where Italian needs a different form of a line for some counts, the form is in a
 | Close result and return to main window | Chiudi finestra risultato e torna alla finestra principale |
 | Leave a star on github | Lascia una stella su github |
 | Minimise | Riduci a icona |
-| Maximise | Ingrandisci |
-| Restore Down | Ripristina in basso |
 | Delete permanently removes the unneeded files. Cancel closes without deleting. | Elimina definitivamente rimuove i file non necessari. Annulla chiude senza eliminare nulla. |
 | Move puts the unneeded files in the chosen destination folder. Cancel leaves them where they are. | 'Sposta' colloca i file non necessari nella cartella destinazione scelta. 'Annulla' li lascia dove sono. |
 | Say thanks | Per ringraziarmi |

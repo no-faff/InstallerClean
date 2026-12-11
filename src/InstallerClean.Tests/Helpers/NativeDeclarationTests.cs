@@ -196,8 +196,6 @@ public class NativeDeclarationTests
         [typeof(User32.MONITORINFO)] = 40,
         [typeof(User32.POINT)] = 8,
         [typeof(User32.RECT)] = 16,
-        [typeof(User32.TRACKMOUSEEVENT)] = 24,
-        [typeof(User32.WINDOWPLACEMENT)] = 44,
         [typeof(User32.USEROBJECTFLAGS)] = 12,
         [typeof(VARIANT)] = 24,
         [typeof(Guid)] = 16,

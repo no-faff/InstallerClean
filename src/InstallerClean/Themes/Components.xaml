@@ -1096,14 +1096,13 @@
         </Style.Triggers>
     </Style>
 
-    <!-- Caption buttons. Title-bar minimise / maximise / close. The
+    <!-- Caption buttons. Title-bar minimise / close. The
          CaptionClose style is distinct because the close button uses
          Action.CaptionClose.* on hover (red, matching the Windows
          convention) where the others use the Action.Standard
          background. -->
 
-    <!-- The chrome glyphs (E921 minimise, E922 maximise, E923 restore,
-         E8BB close) live in Segoe MDL2 Assets, the canonical Windows
+    <!-- The chrome glyphs (E921 minimise, E8BB close) live in Segoe MDL2 Assets, the canonical Windows
          chrome font that ships with every Windows 10+ install. The
          template paints them with an explicit TextBlock rather than
          a ContentPresenter because the application-wide implicit
@@ -1143,48 +1142,6 @@
                             <Setter Property="Foreground" Value="{StaticResource Text.Heading}"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bg" Property="Background" Value="{StaticResource Action.CaptionButton.Pressed}"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <!-- The caption button that maximises and restores. It looks as CaptionButton
-         does, and takes the hover and pressed looks from IsPointerOver and IsHeld
-         as well as from the mouse events: over the part of the window Windows treats
-         as the maximise box, the pointer's messages are the frame's and WPF raises no
-         mouse events (CaptionMaximiseButton). -->
-    <Style x:Key="CaptionMaximiseButton" TargetType="chrome:CaptionMaximiseButton">
-        <Setter Property="Foreground" Value="{StaticResource Text.Muted}"/>
-        <Setter Property="Width" Value="46"/>
-        <Setter Property="Height" Value="32"/>
-        <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
-        <Setter Property="Focusable" Value="False"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="chrome:CaptionMaximiseButton">
-                    <Border x:Name="Bg" Background="Transparent">
-                        <TextBlock Text="{TemplateBinding Content}"
-                                   FontFamily="Segoe MDL2 Assets" FontSize="12"
-                                   Foreground="{TemplateBinding Foreground}"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bg" Property="Background" Value="{StaticResource Action.Standard.Background}"/>
-                            <Setter Property="Foreground" Value="{StaticResource Text.Heading}"/>
-                        </Trigger>
-                        <Trigger Property="IsPointerOver" Value="True">
-                            <Setter TargetName="Bg" Property="Background" Value="{StaticResource Action.Standard.Background}"/>
-                            <Setter Property="Foreground" Value="{StaticResource Text.Heading}"/>
-                        </Trigger>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bg" Property="Background" Value="{StaticResource Action.CaptionButton.Pressed}"/>
-                        </Trigger>
-                        <Trigger Property="IsHeld" Value="True">
                             <Setter TargetName="Bg" Property="Background" Value="{StaticResource Action.CaptionButton.Pressed}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>

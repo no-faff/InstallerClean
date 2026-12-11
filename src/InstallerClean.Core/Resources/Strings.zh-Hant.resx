@@ -285,11 +285,6 @@
     visible label keeps the proper capitalisation.</comment>
   </data>
   <data name="Automation.Minimise" xml:space="preserve"><value>最小化</value></data>
-  <!-- The main window's Maximise caption button, named by the window's state. In every
-       language the words are Microsoft's own for a WinUI title bar's maximise and restore
-       buttons, Microsoft.UI.Xaml strings 5593 and 5595. -->
-  <data name="Automation.Maximise" xml:space="preserve"><value>最大化</value></data>
-  <data name="Automation.Restore" xml:space="preserve"><value>往下還原</value></data>
   <!-- Help texts on the confirmation dialogs' focused Cancel buttons.
        They describe the dialog's choice, worded to read correctly
        straight after "Cancel, button": the window-level alternative is
@@ -456,8 +451,6 @@
     <comment>Tooltip and screen-reader help on the About window's star pill. The button it hangs on already names GitHub (Action.LeaveStarOnGitHub, "Leave a star on GitHub"), so naming it again here says the same word twice in one glance; keep the tooltip to what the star does. "It" is InstallerClean, which most languages will want to say outright. The tooltip is one sentence and carries no closing full stop.</comment>
   </data>
   <data name="Tooltip.Minimise" xml:space="preserve"><value>最小化</value></data>
-  <data name="Tooltip.Maximise" xml:space="preserve"><value>最大化</value></data>
-  <data name="Tooltip.Restore" xml:space="preserve"><value>往下還原</value></data>
   <!-- The Move button's three tooltip states, chosen by whether the backup
        folder is set and whether it sits on the drive the files are already
        on. Each is also the button's screen-reader help text, one value
