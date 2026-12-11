@@ -922,6 +922,9 @@ jobs:
       - name: Install Inno Setup
         if: success() || failure()
         run: choco install innosetup --version=6.7.1 --no-progress -y
+      - name: Which Inno Setup versions Chocolatey lists
+        if: success() || failure()
+        run: choco search innosetup --exact --all-versions
 
       - name: Compile the installer
         if: success() || failure()
