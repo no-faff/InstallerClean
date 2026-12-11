@@ -129,7 +129,7 @@ internal static class StorageHelpers
 
     /// <summary>
     /// Creates <paramref name="path"/> as a new file, with the same reparse-point refusal as
-    /// <see cref="OpenAtomic"/>, shared with nothing, and deleted by Windows as the handle
+    /// <see cref="OpenAtomic(string, FileAccess, StorageHelpers.AtomicOpenMode)"/>, shared with nothing, and deleted by Windows as the handle
     /// closes, however the process holding it ends. Returns null on any failure, a file
     /// already at the name among them, with the error Windows gave in
     /// <paramref name="error"/>, or 0 where the name is a reparse point.
@@ -142,7 +142,7 @@ internal static class StorageHelpers
 
     /// <summary>
     /// Opens the existing file <paramref name="path"/> to read it, with the same reparse-point
-    /// refusal as <see cref="OpenAtomic"/>, shared only for reading, so nobody else can write,
+    /// refusal as <see cref="OpenAtomic(string, FileAccess, StorageHelpers.AtomicOpenMode)"/>, shared only for reading, so nobody else can write,
     /// rename or delete it while the handle is held. Returns null on any failure, another
     /// handle already open to write or delete it among them, with the error Windows gave in
     /// <paramref name="error"/>, or 0 where the name is a reparse point.
@@ -600,7 +600,7 @@ internal static class StorageHelpers
     /// and not the target, and refuses on the plainer ground that a link is not
     /// the file the app was told about.
     ///
-    /// The check is best-effort against a TOCTOU swap; <see cref="OpenAtomic"/>
+    /// The check is best-effort against a TOCTOU swap; <see cref="OpenAtomic(string, FileAccess, StorageHelpers.AtomicOpenMode)"/>
     /// is the race-free path for the write side.
     ///
     /// A path with nothing at it is <see cref="ReparseCheck.No"/> rather than

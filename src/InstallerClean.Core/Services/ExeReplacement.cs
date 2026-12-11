@@ -556,7 +556,7 @@ internal static class ExeReplacement
 
     /// <summary>
     /// Copies <paramref name="source"/> to <paramref name="path"/>, a file created new
-    /// through <see cref="StorageHelpers.OpenAtomic"/> in the exe's folder, so it takes
+    /// through <see cref="StorageHelpers.OpenAtomic(string, FileAccess, StorageHelpers.AtomicOpenMode)"/> in the exe's folder, so it takes
     /// that folder's inherited permissions, and flushed to the disk. A plain file left at
     /// that name is deleted first; a reparse point there is refused and never followed.
     /// Answers whether it was written, with what failed in <paramref name="failure"/>,
