@@ -5,7 +5,7 @@ using InstallerClean.Controls;
 namespace InstallerClean.Tests.Themes;
 
 // The panel holding the main window's explanation and the scan's result: one under the
-// other at their full heights where there is room, and where there is not, the result
+// other at their full heights where there is room and, where there is not, the result
 // (the second) gets its height first and the explanation (the first) what is left, never
 // less than its lead line or half the room, whichever is less.
 public class ResultsFirstPanelTests

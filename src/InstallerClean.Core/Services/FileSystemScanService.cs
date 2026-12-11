@@ -1713,7 +1713,7 @@ public sealed class FileSystemScanService : IFileSystemScanService
     /// Both lists keep walk order.
     ///
     /// WHAT IT IS FOR. Windows Installer writes a package's new copy into this folder
-    /// before any record names it, and until a record does, no comparison with the
+    /// before any record names it and, until a record does, no comparison with the
     /// records can tell that copy from a spare: it declares its product like any other
     /// copy, and where the product is already installed its records name a different
     /// file that is present. So a file here is offered only where the in-progress

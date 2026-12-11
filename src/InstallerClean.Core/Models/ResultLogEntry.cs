@@ -391,7 +391,7 @@ public sealed record ResultLogEntry(
 /// <see cref="SupportedLanguages.Active"/> resolves it from
 /// <see cref="Localisation.UiCulture"/>, the culture the app's strings are looked up
 /// in, which is the same answer the language menu ticks. It follows a language picked
-/// in the app, and on Automatic, the Windows display language resolved the way the app's
+/// in the app and, on Automatic, the Windows display language resolved the way the app's
 /// own strings resolve, so a display language the app has no translation for reports
 /// <see cref="SupportedLanguages.Neutral"/>, the English the user saw.
 ///

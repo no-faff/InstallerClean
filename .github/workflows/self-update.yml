@@ -124,7 +124,7 @@ jobs:
           if ([version]$version -le [version]$env:OLD_VERSION) { throw "This commit builds $version, which is not newer than $env:OLD_VERSION, so there is nothing to update to." }
           "  This commit builds $version; the old copy is $env:OLD_VERSION."
           "NEWER_VERSION=$version" | Add-Content $env:GITHUB_ENV
-          # The version the old window is offered and takes: this commit's, or on the legs
+          # The version the old window is offered and takes: this commit's or, on the legs
           # whose old window is this commit's, the next patch version, which the newer
           # window is built as.
           $target = if ('${{ matrix.current }}' -eq 'true') { $v = [version]$version; "$($v.Major).$($v.Minor).$([Math]::Max($v.Build, 0) + 1)" } else { $version }

@@ -106,7 +106,7 @@ internal static class EventLogWriter
 
     /// <summary>
     /// What the most recent failed <see cref="Write"/> met, set with
-    /// <see cref="EventLogUnavailable"/>: the step that refused, and where it threw, the
+    /// <see cref="EventLogUnavailable"/>: the step that refused and, where it threw, the
     /// exception's type, HResult and message. Null until a write fails. The first failed
     /// write in a process writes it to crash.log, and the Application-log integration test
     /// prints it when its write fails.

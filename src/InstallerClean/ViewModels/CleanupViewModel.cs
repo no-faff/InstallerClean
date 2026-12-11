@@ -257,7 +257,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     /// What a screen reader speaks for <see cref="OperationProgress"/>: the heading itself.
     /// While it is a wait the card's button can stop, the heading is followed by the key
     /// that presses the button and what that leaves alone
-    /// (<see cref="DisplayHelpers.WaitingLineWithStopKey"/>), and while it is the wait for
+    /// (<see cref="DisplayHelpers.WaitingLineWithStopKey"/>) and, while it is the wait for
     /// the Windows Installer service, by the three lines shown under it. The time waited is
     /// left out: it changes every second.
     /// </summary>
@@ -884,7 +884,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     private void CancelOperation()
     {
         IsCancellationRequested = true;
-        // Every holder takes the source off before it disposes it, so in the app,
+        // Every holder takes the source off before it disposes it so, in the app,
         // where all of them run on the dispatcher as this does, this finds a live
         // source or none. Where this read and a holder run on different threads,
         // the source can be disposed between the read and the Cancel, and the

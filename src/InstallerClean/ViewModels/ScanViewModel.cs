@@ -80,7 +80,7 @@ public partial class ScanViewModel : ObservableObject
     }
 
     /// <summary>
-    /// What a screen reader speaks for <see cref="ScanProgress"/>: the line itself, and
+    /// What a screen reader speaks for <see cref="ScanProgress"/>: the line itself and,
     /// while it is a wait the scanning card's button can stop, the line followed by the key
     /// that presses the button and what that leaves alone
     /// (<see cref="DisplayHelpers.WaitingLineWithStopKey"/>).

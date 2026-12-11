@@ -88,7 +88,7 @@ internal static class ExeReplacement
     /// <summary>
     /// Carries out <paramref name="request"/> and answers how it ended. Where
     /// <paramref name="startAtPath"/>, the exe at the path is started once the newer
-    /// version is there and waited for until it says its own code is running, and where it
+    /// version is there and waited for until it says its own code is running and, where it
     /// does not, the old file is put back. Every failure is written to crash.log. Never throws.
     /// A command <paramref name="request"/> carries is not run here: the caller runs it, or
     /// refuses the request.
@@ -589,7 +589,7 @@ internal static class ExeReplacement
 
     /// <summary>
     /// Gives the exe at <paramref name="exePath"/> the second name <paramref name="backup"/>
-    /// through <paramref name="hardLink"/>, or where the volume will not link it, a copy
+    /// through <paramref name="hardLink"/> or, where the volume will not link it, a copy
     /// written the way <see cref="TryWriteNew"/> writes one, with the link's error code in
     /// <paramref name="linkError"/> (0 where the link was made). A plain file left at that
     /// name is deleted first.
@@ -776,7 +776,7 @@ internal static class ExeReplacement
     private static bool TryDeletePlainFile(string path) => TryDelete(path, out _);
 
     /// <summary>
-    /// Deletes <paramref name="path"/> where it is a plain file, and where something is left
+    /// Deletes <paramref name="path"/> where it is a plain file and, where something is left
     /// there, writes to crash.log that it is left and the error Windows gave.
     /// </summary>
     private static void DeleteOrSayWhy(string path)
@@ -848,7 +848,7 @@ internal enum ReplaceOutcome
     /// </summary>
     NothingAtPath,
 
-    /// <summary>The newer version is at the path, and where it was started, said it had started.</summary>
+    /// <summary>The newer version is at the path and, where it was started, said it had started.</summary>
     Replaced,
 
     /// <summary>The newer version at the path did not start, and the older version is back there.</summary>

@@ -1754,7 +1754,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
         // and not its patch (the API documents its output buffers for ERROR_SUCCESS and
         // ERROR_MORE_DATA only, and the loop clears the buffer per iteration), and a
         // failed LocalPackage read names its product but not the path it would have
-        // claimed. So neither says which file the lost claim was on, and where the
+        // claimed. So neither says which file the lost claim was on and, where the
         // registry does not hold the record either, nothing does. Where it does, the
         // fallback has claimed that record's path, WithholdOnRegistryPackageRecords reads
         // it against every superseded patch, and the product itself is asked by each
@@ -1766,7 +1766,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
         // the reason it withholds the walk-derived offer: nothing says which file the
         // claim it came from names. Claims meet on a row by their normalised path, so
         // a claim kept in a spelling nothing resolves need not land on the row for the
-        // file it means, and where it does not, the claim never reaches that row. That
+        // file it means and, where it does not, the claim never reaches that row. That
         // claim can be a second registration of a superseded patch, holding it applied
         // under another product, or any other registration aimed at the patch's file.
         // The per-pairing pass asks every installation it knows of about the patch
@@ -3591,7 +3591,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
 
     /// <summary>
     /// One walk of a patch list from index 0: of <paramref name="productCode"/>'s patches in
-    /// <paramref name="userSid"/> and <paramref name="context"/>, or with no product code, of
+    /// <paramref name="userSid"/> and <paramref name="context"/> or, with no product code, of
     /// every program's in them. <c>Holders</c> is the map, or null where the walk did not run
     /// to the end of the list, and <c>Read</c> the rows read before it ended either way.
     /// <c>StoppedAtARow</c> is true where a row ended it, refused access included, and false
@@ -6119,7 +6119,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
             // THE OFFER DOES NOT MOVE BY ONE ROW, and that is why this is safe to do here
             // rather than only at the consumer. The caller already downgrades every
             // removable path when route A returns null, so a removable row is kept either
-            // way, and where no product's removable patch claims it, it arrives at the
+            // way and, where no product's removable patch claims it, it arrives at the
             // split carrying the same flags whichever pass got there first. What it DOES
             // change is the row that was never removable, chiefly an obsoleted
             // registration, which the caller's downgrade cannot touch because Downgrade
@@ -6836,7 +6836,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// scan then refuses.
     ///
     /// The per-machine list is walked alone. Each per-user context is walked across every
-    /// account, and where that walk stops, once per account. A walk that reaches the end of
+    /// account and, where that walk stops, once per account. A walk that reaches the end of
     /// its list gives its rows. A walk that stops at an entry that did not read is settled
     /// against the list it walked (<see cref="SettleAgainstList"/>). Any other stop refuses.
     ///

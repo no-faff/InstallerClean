@@ -17,7 +17,7 @@ namespace InstallerClean.ViewModels;
 /// automatic check behind <c>AppSettings.AutoUpdateCheck</c>), the card the
 /// window opens with where that automatic check finds a newer version, the
 /// update from inside the app that Update now starts, the reason in Update now's place
-/// where the newer version's release rules this copy out, and on a copy installed by
+/// where the newer version's release rules this copy out and, on a copy installed by
 /// Scoop, Scoop's update command and its Copy button in Update now's place.
 ///
 /// Reads <see cref="ScanViewModel.LastScanResult"/> for the details

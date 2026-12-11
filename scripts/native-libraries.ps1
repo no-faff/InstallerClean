@@ -292,7 +292,7 @@ function Read-Record([string]$csv, [object[]]$runs, [System.Collections.Generic.
   $byProcess
 }
 
-# The key Read-Record gives $run's rows under: its process ID, or where another run in the
+# The key Read-Record gives $run's rows under: its process ID or, where another run in the
 # same record had that ID, the ID with its label.
 function Get-RunKey($run) { if ($run.PSObject.Properties['RecordKey']) { $run.RecordKey } else { [string]$run.Id } }
 

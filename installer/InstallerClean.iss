@@ -496,7 +496,7 @@ begin
 end;
 
 // Moves each file held aside back to its name. Whatever Setup left at the name is
-// deleted, or where it is running, renamed aside itself, since the name is free only
+// deleted or, where it is running, renamed aside itself, since the name is free only
 // once it moves. Every failure is written to the setup log with the error Windows gave.
 procedure PutHeldBack;
 var
@@ -969,7 +969,7 @@ end;
 // name (QueueLeftoversForRestart), and a command line a reinstall writes before then is
 // left alone. Where the uninstall stops before it has removed every file, the command
 // line gets its own name back (DeinitializeUninstall). Where the rename fails, the
-// put-back runs the command line under its own name, and where the config is not copied,
+// put-back runs the command line under its own name and, where the config is not copied,
 // the renamed copy still runs: the config names only the runtime this setup already
 // requires.
 //

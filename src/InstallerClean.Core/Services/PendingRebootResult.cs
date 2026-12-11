@@ -1,6 +1,6 @@
 namespace InstallerClean.Services;
 
-/// <summary>Result of a pending-reboot check: a verdict, and when blocking, the specific reason.</summary>
+/// <summary>Result of a pending-reboot check: a verdict and, when blocking, the specific reason.</summary>
 public sealed record PendingRebootResult
 {
     public PendingRebootVerdict Verdict { get; }

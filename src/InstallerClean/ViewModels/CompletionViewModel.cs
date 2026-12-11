@@ -475,7 +475,7 @@ public partial class CompletionViewModel : ObservableObject
     }
 
     /// <summary>
-    /// The line under a Move summary: when to delete the backup folder, and for
+    /// The line under a Move summary: when to delete the backup folder and, for
     /// a move that stayed on the drive the files came from, why the space has
     /// not come back yet. Picks between two strings on the one thing that
     /// varies.

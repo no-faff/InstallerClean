@@ -8,8 +8,8 @@ namespace InstallerClean.Services;
 
 /// <summary>
 /// Starts a program that outlives the process starting it and holds nothing of that
-/// process's: no console, no Ctrl+C, no standard handle and no other inherited handle,
-/// and where the job that process is in allows it, outside that job.
+/// process's: no console, no Ctrl+C, no standard handle and no other inherited handle
+/// and, where the job that process is in allows it, outside that job.
 /// </summary>
 /// <remarks>
 /// A program started with standard handles holds them for as long as it runs. Task

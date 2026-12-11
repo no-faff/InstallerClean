@@ -1284,7 +1284,7 @@ public class InstallerQueryServiceShortProgramTests
             RunningAccount = runningAs,
         });
 
-        // The key and the listing answer for every row the walk returned, so where the
+        // The key and the listing answer for every row the walk returned so, where the
         // superseded patch is held, the listing alone holds it.
         AssertOfferedOrWithheld(Row(result), withheld, onRecoveredListingAlone: withheld);
         Assert.Equal(withheld ? 1 : 0, result.Census.RecoveredPatchSetUnestablishedCount);

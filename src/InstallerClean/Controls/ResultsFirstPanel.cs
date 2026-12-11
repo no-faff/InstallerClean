@@ -5,7 +5,7 @@ using InstallerClean.Helpers;
 namespace InstallerClean.Controls;
 
 /// <summary>
-/// Lays out two children one under the other, as a vertical StackPanel does, and where the
+/// Lays out two children one under the other, as a vertical StackPanel does, and, where the
 /// height it is given cannot hold both, gives the second its height first: the main window's
 /// explanation over the scan's result. The first keeps at least the height of
 /// <see cref="FloorElement"/>, the explanation's lead line, or half the panel's height where

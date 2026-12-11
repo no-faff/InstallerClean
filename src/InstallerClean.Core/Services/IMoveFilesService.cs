@@ -36,7 +36,7 @@ public interface IMoveFilesService
     /// <param name="check">
     /// The check the host made just before the call (<see cref="IBatchCheck"/>), with its
     /// watch armed. Its files are the batch. The service owns it from the call on and
-    /// disposes of it, and where a look finds the records changed or Windows Installer
+    /// disposes of it and, where a look finds the records changed or Windows Installer
     /// busy, makes the check again over the files not yet done, under the same bound.
     /// </param>
     /// <param name="progress">

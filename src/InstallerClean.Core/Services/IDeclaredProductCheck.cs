@@ -140,7 +140,7 @@ namespace InstallerClean.Services;
 /// installation, or it records no cached package and has no package to open at all. A
 /// per-user installation keeps that record under its owner's account, and it is read only
 /// where the owner is the account this process runs as. One that records no cached package
-/// and has a package to open is judged by its sources, so where its <c>InstallProperties</c>
+/// and has a package to open is judged by its sources so, where its <c>InstallProperties</c>
 /// key records none as well and every package they name can be seen, every installation
 /// package is compared with those packages instead, as with the installations below.
 ///
@@ -619,7 +619,7 @@ public enum DeclaredProductOutcome
     /// that none of those names is not a package any installation of the product
     /// opens.
     ///
-    /// AN INSTALLATION RECORDING NO CACHED PACKAGE OPENS WHAT ITS SOURCES NAME, so where its
+    /// AN INSTALLATION RECORDING NO CACHED PACKAGE OPENS WHAT ITS SOURCES NAME so, where its
     /// <c>InstallProperties</c> key records none as well, its sources are read as above and no
     /// cached package is asked of it.
     ///

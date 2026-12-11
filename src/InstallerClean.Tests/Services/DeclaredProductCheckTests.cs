@@ -7180,7 +7180,7 @@ public class DeclaredProductCheckTests
     // Office Click-to-Run can register Office's features with Windows Installer as a product
     // of its own, per machine, recording no cached package, no package code and no source
     // list. Windows Installer has nothing to open for it, so it sets no hold. Where any one
-    // of the answers that show it changes, its sources are read instead, and as they cannot be
+    // of the answers that show it changes, its sources are read instead and, as they cannot be
     // ruled out, it keeps every installation package.
     // The tests after the first change those answers one at a time, or set the registration
     // beside a copy declaring its own code, beside other installations, or beside a source

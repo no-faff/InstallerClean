@@ -9,7 +9,7 @@ namespace InstallerClean.Tests.Helpers.Integration;
 /// The folder picker's COM declarations, called on the shell's real Common Item Dialog
 /// without showing it, and the wrapping its driver and the link launcher rest on. A method
 /// declared in the wrong slot calls a different method of the object, which crashes or
-/// answers something else, so where the dialog can read a value back, a test sets it
+/// answers something else so, where the dialog can read a value back, a test sets it
 /// through one method and reads it back through another. The title cannot be read back,
 /// and Show and GetResult need a dialog the user closes, so they are not called here.
 /// Windows only: the dialog is the shell's.

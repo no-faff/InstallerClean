@@ -41,7 +41,7 @@ public static class MoveDestinationClassifier
     /// THE DESTINATION'S VOLUME IS ASKED AGAIN BELOW, ON PURPOSE. The same-drive answer
     /// comes from MoveSpaceCheck so that this window and the command line cannot
     /// answer it differently, which is the reason that decision lives in Core at all.
-    /// It asks for the cache folder's mount point and the destination's, and for a
+    /// It asks for the cache folder's mount point and the destination's and, for a
     /// drive mapped onto a share, the destination's drive kind and its folder's file
     /// id as well; threading those out of it to save the repeat below would buy back
     /// a call or two per Move and put that back at risk. This runs once per

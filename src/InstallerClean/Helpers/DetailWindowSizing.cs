@@ -282,7 +282,7 @@ internal static class DetailWindowSizing
     /// Normal and not minimised window, comes after WPF has finished with that size, in an
     /// operation queued at Normal priority, which runs before the window is next drawn.
     /// HwndSource's own WM_SIZE handling, which lays the window out
-    /// at its new size and fits it to its content, runs after this hook, and while a window
+    /// at its new size and fits it to its content, runs after this hook and, while a window
     /// that sizes to its content is moved, HwndSource's WM_WINDOWPOSCHANGING handling gives it
     /// the size of its last layout wherever that differs from the size it has. A move made
     /// inside WM_SIZE would put back a size WPF has not yet laid out, such as a wider Width

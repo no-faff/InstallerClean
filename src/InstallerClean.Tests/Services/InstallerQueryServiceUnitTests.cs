@@ -1726,7 +1726,7 @@ public class InstallerQueryServiceUnitTests
     // ---- A recorded path the scan could not settle withholds the removable class too ----
     //
     // Claims meet on a row by their normalised path, so a registration kept in a spelling
-    // nothing resolves need not land on the row for the file it means, and where it does
+    // nothing resolves need not land on the row for the file it means and, where it does
     // not, its claim never reaches that row. Which file such a claim names cannot be
     // established, so the scan-wide withholding takes every superseded row still carrying
     // its removable verdict off the offer, as it does on a scan that could not account for

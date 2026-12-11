@@ -187,7 +187,7 @@ public class StaticResourceOrderTests
         => root.DescendantsAndSelf().Select(KeyOf).OfType<string>().ToHashSet(StringComparer.Ordinal);
 
     /// <summary>
-    /// An element's resource key: its x:Key, or for a Style with none, the type it
+    /// An element's resource key: its x:Key or, for a Style with none, the type it
     /// targets, written as the {x:Type} a reference to it names.
     /// </summary>
     private static string? KeyOf(XElement element)

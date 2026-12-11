@@ -36,8 +36,8 @@ namespace InstallerClean.Services;
 /// open for it; one of those with no <c>InstallProperties</c> key keeps a candidate carrying the
 /// package code its record holds, its lost cached package, and every candidate where a package code
 /// it records does not read. An ordinary one is linked by the package code its record holds instead: a candidate
-/// carrying that code is kept, and where the API or the product key gives no package code, its
-/// sources are read, and where they cannot be ruled out either, every candidate installation
+/// carrying that code is kept and, where the API or the product key gives no package code, its
+/// sources are read and, where they cannot be ruled out either, every candidate installation
 /// package is kept. An installation that records no cached package and has a package to open is
 /// judged by its sources, and every candidate is compared with the packages they name where its
 /// <c>InstallProperties</c> key records no cached package either and they can all be seen. An
@@ -947,8 +947,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     ///
     /// AN ORDINARY ONE IS LINKED BY THE PACKAGE CODE IT RECORDS instead, and a candidate
     /// carrying that code is kept (<see cref="KeptByItsPackageCode"/>,
-    /// <see cref="AsAnUndeclaredPackage"/>), and where the API and the product key give two
-    /// different package codes, by both. Where either gives none, its sources are read, and
+    /// <see cref="AsAnUndeclaredPackage"/>) and, where the API and the product key give two
+    /// different package codes, by both. Where either gives none, its sources are read and,
     /// where they cannot be ruled out either, it keeps every file as above.
     ///
     /// AN INSTALLATION RECORDING NO CACHED PACKAGE OPENS WHAT ITS SOURCES NAME. Where it has a
@@ -3425,7 +3425,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     ///
     /// WHILE IT ANSWERS TRUE, A PACKAGE ON THE NETWORK IS READ FOR EVERY CANDIDATE. A
     /// symbolic link on a share can carry a program's package name and point at a file in
-    /// this PC's Installer folder, and where Windows follows it, that file is the package
+    /// this PC's Installer folder and, where Windows follows it, that file is the package
     /// whatever its own name.
     /// </summary>
     private static bool RemoteLinksCanBeFollowed(IRegistryReader registry, PassAnswers pass)
@@ -5186,7 +5186,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// one the caller's enumeration listed, and an installation that would not answer
     /// the keyed read each leave registrations unfound, and the answer is
     /// <see cref="DeclaredProductOutcome.DeclaredPatchUnestablished"/>. The enumeration
-    /// is made once per pass, so where it fails, every patch copy the pass asks about
+    /// is made once per pass so, where it fails, every patch copy the pass asks about
     /// is kept.
     /// </summary>
     private DeclarationAnswer AskAboutPatch(string code, IReadOnlyList<string> targets, PassAnswers pass)

@@ -1455,7 +1455,7 @@ public class InstallerQueryServicePatchTruncationTests
     /// as well against a run that withholds unconditionally.
     ///
     /// One field of the machine differs: no product is unaccounted for. Everything
-    /// else is the same fixture, so if the row comes back offered here and withheld
+    /// else is the same fixture so, if the row comes back offered here and withheld
     /// there, the unaccounted product is what did it and nothing else can be.
     /// </summary>
     [Fact]

@@ -370,7 +370,7 @@ public class FileSystemScanServiceTests
         Assert.Single(result.RemovableFiles);
     }
 
-    // The proportional clause reduces to 19P < M with P floored at one, so for
+    // The proportional clause reduces to 19P < M with P floored at one so, for
     // each P the absolute bound admits, the answer changes between M = 19P and
     // one more than it, and no survivors answers on one survivor's threshold.
     // Both sides of each are pinned here because the clause is written as

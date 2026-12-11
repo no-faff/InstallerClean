@@ -34,7 +34,7 @@ jobs:
   # behaviour.
   #
   # And Dependabot stops rebasing a PR once a commit it did not write lands on the
-  # branch, so if such a PR later goes stale against main, close it and let
+  # branch so, if such a PR later goes stale against main, close it and let
   # Dependabot raise a fresh one rather than waiting for a rebase.
   relock:
     if: |

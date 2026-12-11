@@ -832,7 +832,7 @@ internal static class DirectoryGuard
     private static unsafe void SetAttributesByHandle(SafeFileHandle handle, uint attributes)
     {
         // Only the attributes SetFileAttributes can set are written. A FILE_BASIC_INFO
-        // FileAttributes of zero leaves the attributes unchanged, so where nothing is
+        // FileAttributes of zero leaves the attributes unchanged so, where nothing is
         // left to set, the file is marked normal instead.
         attributes &= FILE_ATTRIBUTE_VALID_SET_FLAGS;
         if (attributes == 0) attributes = FILE_ATTRIBUTE_NORMAL;

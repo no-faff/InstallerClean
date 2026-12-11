@@ -62,7 +62,7 @@ const SETS = {
   'MainWindow-pendingReboot': ['Action.Details', 'Action.Browse', 'Action.Rescan',
     'Action.About', 'Action.CheckForUpdates', 'UpdateNotice.UpdateNow'],
   // Overlays. The bar behind each is disabled, so each set is only its own
-  // controls. The scanning and operating overlays carry Cancel, and while a line
+  // controls. The scanning and operating overlays carry Cancel and, while a line
   // on them names a drive or share the app is waiting for, the button that stops
   // that wait.
   'MainWindow-scanning': ['Action.Cancel', 'Action.StopWaiting'],

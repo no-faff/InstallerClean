@@ -11,7 +11,7 @@
 // an unsigned executable.
 //
 // This belongs on every push, not in the release scripts. The manifests live
-// under src/, so once a release has built its binaries, correcting the version
+// under src/ so, once a release has built its binaries, correcting the version
 // invalidates the build-provenance check, requires a rebuild, and changes every
 // hash the release was scanned and cleared under. Before a build the same drift
 // costs one bump-version.sh run.

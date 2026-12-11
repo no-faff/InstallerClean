@@ -93,7 +93,7 @@ internal sealed class WalkRestarts(Action<TimeSpan> pause, TimeSpan? keyedPauseL
     /// One read of one property of the installation, patch or source list that
     /// <paramref name="key"/> names, made again where its answer does not stand, with the
     /// pauses keyed walks make and sharing the keyed pause limit with them.
-    /// <paramref name="stands"/> says which answers stand on the first read, and where none
+    /// <paramref name="stands"/> says which answers stand on the first read and, where none
     /// stands, the first read is the answer.
     ///
     /// A READ MADE AFTER ONE THAT DID NOT STAND IS TAKEN ONLY WHERE THE READ AFTER IT, MADE
