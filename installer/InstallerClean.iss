@@ -163,6 +163,12 @@ MinVersion=10.0.14393
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
+; The setup does not turn on RedirectionGuard, the Windows policy under which a process
+; refuses every path through a junction or symbolic link made without administrator
+; rights. Inno Setup 6.7 turns it on by default, and it then holds for every program the
+; setup starts, the copy of InstallerClean it opens among them, and stops the setup
+; making its own temporary folder where TEMP is behind such a link (error 448).
+RedirectionGuard=no
 ; The uninstall keeps a log, which says whether its put-back left any file in
 ; InstallerClean's temporary folder inside the Installer folder (CurUninstallStepChanged).
 UninstallLogging=yes
