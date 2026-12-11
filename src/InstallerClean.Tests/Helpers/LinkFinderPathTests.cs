@@ -39,6 +39,13 @@ public class LinkFinderPathTests
     }
 
     [Fact]
+    public void The_extended_length_spelling_is_read_as_the_plain_one()
+    {
+        Assert.Equal(@"D:\x\b", LinkFinder.RealFolder(@"\\?\C:\a\j\b", @"C:\a\j", @"D:\x"));
+        Assert.Equal(@"D:\x\b", LinkFinder.RealFolder(@"\\?\UNC\srv\share\j\b", @"\\srv\share\j", @"D:\x"));
+    }
+
+    [Fact]
     public void A_path_with_a_dot_part_has_no_real_folder_to_name()
     {
         Assert.Null(LinkFinder.RealFolder(@"C:\a\j\..\b", @"C:\a\j", @"D:\x"));

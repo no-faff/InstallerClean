@@ -67,8 +67,9 @@ internal sealed class LinkFinder : ILinkFinder
         {
             return Walk(destination);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception)
         {
+            // A search that fails any way at all leaves no folder to name.
             return null;
         }
     }
@@ -78,6 +79,10 @@ internal sealed class LinkFinder : ILinkFinder
         if (!TryParts(destination, out var root, out var parts)) return null;
 
         var current = root;
+        // Whether a part above the one being read was a link Windows followed. The folder
+        // holding a link is then spelt as the destination spells it and not as it is, so a
+        // relative link's target cannot be worked out from it.
+        var passedALink = false;
         for (var i = 0; i < parts.Count; i++)
         {
             current = current.TrimEnd('\\') + "\\" + parts[i];
@@ -92,17 +97,26 @@ internal sealed class LinkFinder : ILinkFinder
             if ((info.dwFileAttributes & Kernel32.FILE_ATTRIBUTE_REPARSE_POINT) == 0) continue;
 
             var data = new byte[Kernel32.MaximumReparseDataBufferSize];
-            if (!Kernel32.GetReparsePoint(
-                    handle, Kernel32.FSCTL_GET_REPARSE_POINT, IntPtr.Zero, 0, data, (uint)data.Length,
-                    out var written, IntPtr.Zero))
+            var read = Kernel32.GetReparsePoint(
+                handle, Kernel32.FSCTL_GET_REPARSE_POINT, IntPtr.Zero, 0, data, (uint)data.Length,
+                out var written, IntPtr.Zero);
+            // A reparse point that is not a junction or symbolic link (a cloud file's, say) is
+            // walked past. One whose data cannot be read is asked about all the same.
+            if (read && (written < 4 || !ReparseTarget.IsLinkTag(BitConverter.ToUInt32(data, 0)))) continue;
+            if (!_isRefused(current))
+            {
+                passedALink = true;
                 continue;
-            if (written < 4 || !ReparseTarget.IsLinkTag(BitConverter.ToUInt32(data, 0))) continue;
-            if (!_isRefused(current)) continue;
+            }
 
-            var parent = current.Substring(0, current.LastIndexOf('\\'));
-            var target = ReparseTarget.Read(data, (int)written, parent.Length == 2 ? parent + "\\" : parent);
-            var below = parts.GetRange(i + 1, parts.Count - i - 1);
-            return new FoundLink(current, target, target is null ? null : Join(target, below));
+            string? target = null;
+            if (read)
+            {
+                var parent = current.Substring(0, current.LastIndexOf('\\'));
+                target = ReparseTarget.Read(
+                    data, (int)written, passedALink ? null : parent.Length == 2 ? parent + "\\" : parent);
+            }
+            return new FoundLink(current, target, target is null ? null : RealFolder(destination, current, target));
         }
         return null;
     }
@@ -143,6 +157,10 @@ internal sealed class LinkFinder : ILinkFinder
         if (string.IsNullOrWhiteSpace(path)) return false;
 
         var text = path.Replace('/', '\\');
+        // The extended-length spelling of a drive path or a share path is read as the plain one.
+        if (text.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase)) text = @"\\" + text.Substring(8);
+        else if (text.StartsWith(@"\\?\", StringComparison.Ordinal) && text.Length >= 7
+                 && IsDriveLetter(text[4]) && text[5] == ':' && text[6] == '\\') text = text.Substring(4);
         int rootLength;
         if (text.Length >= 3 && IsDriveLetter(text[0]) && text[1] == ':' && text[2] == '\\') rootLength = 3;
         else if (text.Length == 2 && IsDriveLetter(text[0]) && text[1] == ':') rootLength = 2;

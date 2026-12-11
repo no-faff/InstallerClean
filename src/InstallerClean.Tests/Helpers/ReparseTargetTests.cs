@@ -76,6 +76,15 @@ public class ReparseTargetTests
     }
 
     [Fact]
+    public void A_relative_symbolic_link_whose_folder_is_not_known_has_no_folder_but_an_absolute_one_still_has()
+    {
+        var relative = Buffer(ReparseTarget.SymbolicLinkTag, @"..\other", @"..\other", flags: 1);
+        var absolute = Buffer(ReparseTarget.SymbolicLinkTag, @"\??\E:\data\b", @"E:\data\b");
+        Assert.Null(ReparseTarget.Read(relative, relative.Length, null));
+        Assert.Equal(@"E:\data\b", ReparseTarget.Read(absolute, absolute.Length, null));
+    }
+
+    [Fact]
     public void A_volume_without_a_drive_letter_has_no_folder_to_name()
     {
         var bytes = Buffer(ReparseTarget.MountPointTag,

@@ -38,9 +38,10 @@ internal static class ReparseTarget
     /// <param name="length">How many of them it wrote.</param>
     /// <param name="linkParent">
     /// The folder holding the link, as text. A relative symbolic link is resolved against it,
-    /// collapsing <c>.</c> and <c>..</c>, with no call to Windows.
+    /// collapsing <c>.</c> and <c>..</c>, with no call to Windows. Null where that folder is not
+    /// known as it is, in which case a relative link has no folder to name.
     /// </param>
-    internal static string? Read(byte[] buffer, int length, string linkParent)
+    internal static string? Read(byte[] buffer, int length, string? linkParent)
     {
         if (length > buffer.Length) length = buffer.Length;
         if (length < HeaderLength + 8) return null;
@@ -87,8 +88,9 @@ internal static class ReparseTarget
         return TrimTrailingSeparator(text);
     }
 
-    private static string? ResolveRelative(string relative, string linkParent)
+    private static string? ResolveRelative(string relative, string? linkParent)
     {
+        if (linkParent is null) return null;
         if (relative.Length == 0 || relative[0] == '\\' || relative[0] == '/') return null;
         if (relative.Length >= 2 && relative[1] == ':') return null;
 
