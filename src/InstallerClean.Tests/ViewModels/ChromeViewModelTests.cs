@@ -13,7 +13,7 @@ namespace InstallerClean.Tests.ViewModels;
 /// entirely in what they are allowed to say: the automatic check runs
 /// unasked at every launch, so it reports a newer version and nothing else,
 /// while the manual check is a click that must always answer. A newer version
-/// either finds shows the notice.
+/// either finds is raised for the card to be put up.
 /// </summary>
 public class ChromeViewModelTests
 {
@@ -189,11 +189,11 @@ public class ChromeViewModelTests
     }
 
     /// <summary>
-    /// A click that finds the version the notice already names changes nothing on
-    /// screen, so the event is the only answer the window can read out for it.
+    /// A click that finds the version already found changes nothing in the view model, so
+    /// the event is what puts the card up for it.
     /// </summary>
     [Fact]
-    public async Task Manual_check_answers_a_click_that_finds_the_version_the_notice_names()
+    public async Task Manual_check_raises_a_find_of_the_version_already_found()
     {
         CheckAnswers(new UpdateAvailable("2.1.0", "9.9.9"), new UpdateAvailable("2.1.0", "9.9.9"));
         var vm = CreateViewModel();
@@ -295,15 +295,16 @@ public class ChromeViewModelTests
     {
         var vm = CreateViewModel();
 
-        vm.OpenReleasePageCommand.Execute(null);
+        vm.OfferUpdate();
+        vm.OpenReleasePageOnCardCommand.Execute(null);
 
         _windowService.DidNotReceive().OpenUrl(Arg.Any<string>());
     }
 
     /// <summary>
     /// The CanExecute coupling is what keeps the hidden link out of the main
-    /// window's Tab order while there is no notice (the why is on
-    /// OpenReleasePage itself), and the CanExecuteChanged raise is how the link
+    /// window's Tab order while there is no card (the why is on
+    /// OpenReleasePageOnCard itself), and the CanExecuteChanged raise is how the link
     /// learns to re-query it, so both are contract rather than convenience.
     /// </summary>
     [Fact]
@@ -312,13 +313,15 @@ public class ChromeViewModelTests
         CheckAnswers(new UpdateAvailable("2.1.0", "9.9.9"));
         var vm = CreateViewModel();
         var raised = 0;
-        vm.OpenReleasePageCommand.CanExecuteChanged += (_, _) => raised++;
+        vm.OpenReleasePageOnCardCommand.CanExecuteChanged += (_, _) => raised++;
 
-        Assert.False(vm.OpenReleasePageCommand.CanExecute(null));
+        vm.OfferUpdate();
+        Assert.False(vm.OpenReleasePageOnCardCommand.CanExecute(null));
 
         await vm.RunAutomaticUpdateCheckAsync();
+        vm.OfferUpdate();
 
-        Assert.True(vm.OpenReleasePageCommand.CanExecute(null));
+        Assert.True(vm.OpenReleasePageOnCardCommand.CanExecute(null));
         Assert.True(raised > 0);
     }
 
@@ -326,8 +329,7 @@ public class ChromeViewModelTests
     public async Task The_card_s_release_link_is_in_use_only_while_the_card_is_up()
     {
         // Continue without updating takes the card away and leaves the link's conditions as
-        // they were, so the card's link is disabled then and is no Tab stop, while the
-        // notice's opens.
+        // they were, so the card's link is disabled then and is no Tab stop.
         CheckAnswers(new UpdateAvailable("2.1.0", "9.9.9"));
         var vm = CreateViewModel();
         await vm.RunAutomaticUpdateCheckAsync();
@@ -348,7 +350,6 @@ public class ChromeViewModelTests
         Assert.False(vm.OpenReleasePageOnCardCommand.CanExecute(null));
         vm.OpenReleasePageOnCardCommand.Execute(null);
         _windowService.Received(1).OpenUrl(ReleasesPage);
-        Assert.True(vm.OpenReleasePageCommand.CanExecute(null));
     }
 
     [Fact]
@@ -357,8 +358,9 @@ public class ChromeViewModelTests
         CheckAnswers(new UpdateAvailable("2.1.0", "9.9.9"));
         var vm = CreateViewModel();
         await vm.RunAutomaticUpdateCheckAsync();
+        vm.OfferUpdate();
 
-        vm.OpenReleasePageCommand.Execute(null);
+        vm.OpenReleasePageOnCardCommand.Execute(null);
 
         _windowService.Received(1).OpenUrl(ReleasesPage);
     }
@@ -366,43 +368,43 @@ public class ChromeViewModelTests
     // Where What's new goes: every release, newest first, written out rather than built.
     private const string ReleasesList = "https://github.com/no-faff/InstallerClean/releases";
 
-    // ---- What's new on the card and the notice ----
+    // ---- What's new on the card ----
 
     [Fact]
-    public async Task What_s_new_on_the_notice_opens_the_releases_once_a_newer_version_is_found()
+    public async Task What_s_new_on_the_card_opens_the_releases_once_a_newer_version_is_found()
     {
         CheckAnswers(new UpdateAvailable("2.1.0", "9.9.9"));
         var vm = CreateViewModel();
         var raised = 0;
-        vm.OpenWhatsNewCommand.CanExecuteChanged += (_, _) => raised++;
-        Assert.False(vm.OpenWhatsNewCommand.CanExecute(null));
-        vm.OpenWhatsNewCommand.Execute(null);
+        vm.OpenWhatsNewOnCardCommand.CanExecuteChanged += (_, _) => raised++;
+        vm.OfferUpdate();
+        Assert.False(vm.OpenWhatsNewOnCardCommand.CanExecute(null));
+        vm.OpenWhatsNewOnCardCommand.Execute(null);
         _windowService.DidNotReceive().OpenUrl(Arg.Any<string>());
 
         await vm.RunAutomaticUpdateCheckAsync();
+        vm.OfferUpdate();
 
-        Assert.True(vm.OpenWhatsNewCommand.CanExecute(null));
+        Assert.True(vm.OpenWhatsNewOnCardCommand.CanExecute(null));
         Assert.True(raised > 0);
-        vm.OpenWhatsNewCommand.Execute(null);
+        vm.OpenWhatsNewOnCardCommand.Execute(null);
         _windowService.Received(1).OpenUrl(ReleasesList);
     }
 
     [Fact]
-    public async Task What_s_new_on_the_card_and_the_notice_goes_with_them_when_this_build_is_found_current()
+    public async Task What_s_new_on_the_card_goes_when_this_build_is_found_current()
     {
         CheckAnswers(new UpdateAvailable("2.1.0", "9.9.9"), new UpToDate("2.1.0"));
         var vm = CreateViewModel();
         await vm.RunAutomaticUpdateCheckAsync();
         vm.OfferUpdate();
-        Assert.True(vm.OpenWhatsNewCommand.CanExecute(null));
         Assert.True(vm.OpenWhatsNewOnCardCommand.CanExecute(null));
 
         await vm.CheckForUpdatesCommand.ExecuteAsync(null);
 
         Assert.False(vm.HasNewerVersion);
-        Assert.False(vm.OpenWhatsNewCommand.CanExecute(null));
         Assert.False(vm.OpenWhatsNewOnCardCommand.CanExecute(null));
-        vm.OpenWhatsNewCommand.Execute(null);
+        vm.OpenWhatsNewOnCardCommand.Execute(null);
         _windowService.DidNotReceive().OpenUrl(Arg.Any<string>());
     }
 
@@ -410,7 +412,7 @@ public class ChromeViewModelTests
     public async Task What_s_new_on_the_card_is_in_use_only_while_the_card_is_up()
     {
         // Continue without updating takes the card away and leaves the newer version found,
-        // so the card's link is disabled then and is no Tab stop, while the notice's opens.
+        // so the card's link is disabled then and is no Tab stop.
         CheckAnswers(new UpdateAvailable("2.1.0", "9.9.9"));
         var vm = CreateViewModel();
         await vm.RunAutomaticUpdateCheckAsync();
@@ -430,7 +432,6 @@ public class ChromeViewModelTests
         Assert.False(vm.OpenWhatsNewOnCardCommand.CanExecute(null));
         vm.OpenWhatsNewOnCardCommand.Execute(null);
         _windowService.Received(1).OpenUrl(ReleasesList);
-        Assert.True(vm.OpenWhatsNewCommand.CanExecute(null));
     }
 
     // ---- Update now ----
@@ -468,7 +469,8 @@ public class ChromeViewModelTests
         Assert.True(vm.ShowsUpdateNow);
         Assert.False(vm.ShowsReleaseLink);
         Assert.True(vm.UpdateNowCommand.CanExecute(null));
-        Assert.False(vm.OpenReleasePageCommand.CanExecute(null));
+        vm.OfferUpdate();
+        Assert.False(vm.OpenReleasePageOnCardCommand.CanExecute(null));
     }
 
     [Fact]
@@ -575,7 +577,8 @@ public class ChromeViewModelTests
         // Update now stays, so the person can try again, and the link joins it.
         Assert.True(vm.ShowsUpdateNow);
         Assert.True(vm.ShowsReleaseLink);
-        Assert.True(vm.OpenReleasePageCommand.CanExecute(null));
+        vm.OfferUpdate();
+        Assert.True(vm.OpenReleasePageOnCardCommand.CanExecute(null));
     }
 
     [Fact]
@@ -849,13 +852,14 @@ public class ChromeViewModelTests
             : string.Format(Strings.UpdateNotice_CannotInstallAutomatically, "9.9.9");
 
     /// <summary>
-    /// The card and the notice as a refusal leaves them: the reason in the second line, no
+    /// The card as a refusal leaves it: the reason in the second line, no
     /// Update now, and one link, Microsoft's .NET Framework 4.8 installer where that is the
     /// reason and the release page otherwise.
     /// </summary>
     private static void AssertRefused(ChromeViewModel vm, UpdateRefusal refusal)
     {
         var needsNetFramework = refusal == UpdateRefusal.NeedsNetFramework48;
+        vm.OfferUpdate();
         Assert.True(vm.HasNewerVersion);
         Assert.True(vm.IsUpdateRefused);
         Assert.Equal(string.Format(Strings.UpdateNotice_Available, "9.9.9", "2.1.0"), vm.UpdateNoticeText);
@@ -863,9 +867,9 @@ public class ChromeViewModelTests
         Assert.False(vm.ShowsUpdateNow);
         Assert.False(vm.UpdateNowCommand.CanExecute(null));
         Assert.Equal(!needsNetFramework, vm.ShowsReleaseLink);
-        Assert.Equal(!needsNetFramework, vm.OpenReleasePageCommand.CanExecute(null));
+        Assert.Equal(!needsNetFramework, vm.OpenReleasePageOnCardCommand.CanExecute(null));
         Assert.Equal(needsNetFramework, vm.ShowsNetFrameworkLink);
-        Assert.Equal(needsNetFramework, vm.OpenNetFrameworkDownloadCommand.CanExecute(null));
+        Assert.Equal(needsNetFramework, vm.OpenNetFrameworkDownloadOnCardCommand.CanExecute(null));
         Assert.False(vm.HasUpdateFailure);
     }
 
@@ -1120,8 +1124,9 @@ public class ChromeViewModelTests
         var vm = CreateRequirementsViewModel();
         RequirementsAnswer(UpdateRefusal.NeedsNetFramework48);
         await vm.RunAutomaticUpdateCheckAsync();
+        vm.OfferUpdate();
 
-        vm.OpenNetFrameworkDownloadCommand.Execute(null);
+        vm.OpenNetFrameworkDownloadOnCardCommand.Execute(null);
 
         _windowService.Received(1).OpenUrl("https://go.microsoft.com/fwlink/?linkid=2088631");
         _windowService.DidNotReceive().OpenUrl(ReleasesPage);
@@ -1150,21 +1155,22 @@ public class ChromeViewModelTests
         Assert.False(vm.OpenNetFrameworkDownloadOnCardCommand.CanExecute(null));
         vm.OpenNetFrameworkDownloadOnCardCommand.Execute(null);
         _windowService.Received(1).OpenUrl("https://go.microsoft.com/fwlink/?linkid=2088631");
-        Assert.True(vm.OpenNetFrameworkDownloadCommand.CanExecute(null));
     }
 
     [Fact]
     public async Task The_NET_Framework_link_waits_for_that_reason_and_shows_for_no_other()
     {
         var vm = CreateRequirementsViewModel();
-        Assert.False(vm.OpenNetFrameworkDownloadCommand.CanExecute(null));
-        vm.OpenNetFrameworkDownloadCommand.Execute(null);
+        vm.OfferUpdate();
+        Assert.False(vm.OpenNetFrameworkDownloadOnCardCommand.CanExecute(null));
+        vm.OpenNetFrameworkDownloadOnCardCommand.Execute(null);
         RequirementsAnswer(UpdateRefusal.CannotInstallFromThisCopy);
         await vm.RunAutomaticUpdateCheckAsync();
+        vm.OfferUpdate();
 
         Assert.False(vm.ShowsNetFrameworkLink);
-        Assert.False(vm.OpenNetFrameworkDownloadCommand.CanExecute(null));
-        vm.OpenNetFrameworkDownloadCommand.Execute(null);
+        Assert.False(vm.OpenNetFrameworkDownloadOnCardCommand.CanExecute(null));
+        vm.OpenNetFrameworkDownloadOnCardCommand.Execute(null);
         _windowService.DidNotReceive().OpenUrl(Arg.Any<string>());
     }
 
@@ -1247,7 +1253,8 @@ public class ChromeViewModelTests
         Assert.False(vm.ShowsUpdateNow);
         Assert.False(vm.UpdateNowCommand.CanExecute(null));
         Assert.True(vm.ShowsReleaseLink);
-        Assert.True(vm.OpenReleasePageCommand.CanExecute(null));
+        vm.OfferUpdate();
+        Assert.True(vm.OpenReleasePageOnCardCommand.CanExecute(null));
         Assert.Equal(Strings.Action_Copy, vm.CopyScoopUpdateText);
         Assert.False(vm.HasScoopUpdateCopyFailed);
     }

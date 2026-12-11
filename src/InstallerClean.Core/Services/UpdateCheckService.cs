@@ -77,8 +77,7 @@ public sealed class UpdateCheckService : IUpdateCheckService
 
     /// <summary>
     /// The release page of <paramref name="version"/>, where its downloads are, which
-    /// every link to download a newer version opens: the card's and the notice's, and the
-    /// command line's. The check
+    /// every link to download a newer version opens: the card's and the command line's. The check
     /// holds a version as its three numbers and the project's tags are "v" and those
     /// numbers, as the downloads' addresses are (<see cref="AppCopy.DownloadAddress"/>).
     /// The page names the version the card names, where the /latest redirect would move
@@ -97,8 +96,8 @@ public sealed class UpdateCheckService : IUpdateCheckService
             Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0))));
 
     /// <summary>
-    /// Every release, newest first, each with its notes: what What's new opens on the card,
-    /// the notice and the command line.
+    /// Every release, newest first, each with its notes: what What's new opens on the card
+    /// and the command line.
     /// Somebody several releases behind finds every release since theirs on it, and
     /// somebody one behind finds that one at the top.
     /// </summary>

@@ -31,6 +31,27 @@ public sealed class WindowService : IWindowService
         _windowsRegion = windowsRegion;
     }
 
+    private int _openDialogs;
+
+    public bool IsDialogOpen => _openDialogs > 0;
+
+    public event EventHandler? DialogsClosed;
+
+    /// <summary>Shows <paramref name="window"/> modally, counted while it is open.</summary>
+    private void ShowCounted(Window window)
+    {
+        _openDialogs++;
+        try
+        {
+            window.ShowDialog();
+        }
+        finally
+        {
+            if (--_openDialogs == 0)
+                DialogsClosed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     public void ShowOrphanedDetails(OrphanedFilesViewModel viewModel)
     {
         if (Application.Current is null) return;
@@ -38,7 +59,7 @@ public sealed class WindowService : IWindowService
         {
             Owner = Application.Current.MainWindow,
         };
-        window.ShowDialog();
+        ShowCounted(window);
     }
 
     public void ShowRegisteredDetails(RegisteredFilesViewModel viewModel)
@@ -48,7 +69,7 @@ public sealed class WindowService : IWindowService
         {
             Owner = Application.Current.MainWindow,
         };
-        window.ShowDialog();
+        ShowCounted(window);
     }
 
     public void ShowAbout()
@@ -58,7 +79,7 @@ public sealed class WindowService : IWindowService
         {
             Owner = Application.Current.MainWindow,
         };
-        window.ShowDialog();
+        ShowCounted(window);
     }
 
     public void ShowReport(string? report)
@@ -68,7 +89,7 @@ public sealed class WindowService : IWindowService
         {
             Owner = Application.Current.MainWindow,
         };
-        window.ShowDialog();
+        ShowCounted(window);
     }
 
     public void CloseMainWindow()

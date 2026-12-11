@@ -36,15 +36,6 @@
         <DataTemplate x:Key="WrappingLabel">
             <AccessText Text="{Binding}" TextWrapping="Wrap"/>
         </DataTemplate>
-        <!-- The panel the notice saying a newer version is available sits in, at the
-             top of the main window: the card surface, edged in the accent. -->
-        <Style x:Key="UpdateNoticePanel" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource Surface.Card}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource Action.Accent.Background}"/>
-            <Setter Property="BorderThickness" Value="{StaticResource BorderThickness.Hairline}"/>
-            <Setter Property="CornerRadius" Value="{StaticResource Radius.Panel}"/>
-            <Setter Property="Padding" Value="16,12"/>
-        </Style>
         <!-- The focus ring of the scrolling region on the scanning card and on the
              Move or Delete card, each of which reaches 4 up into the gap under the
              line above it. The ring is drawn 2 inside the region's top edge and 2
@@ -146,110 +137,18 @@
                     </Style.Triggers>
                 </Style>
             </Grid.Style>
-            <!-- The notice saying a newer version is available, the scan results,
-                 the separator and the action zone, with no fixed spacer rows between
+            <!-- The scan results, the separator and the action zone, with no fixed spacer rows between
                  them: the separator and the action zone collapse together when
                  there is nothing to move or delete, and a fixed spacer row
                  holds its height whatever sits in it, so the collapsed pair
                  would leave 28 pixels of dead space above the bottom nav. The
                  separator carries that spacing in its own margin instead, which
-                 goes with it, and the notice carries the gap under it the same way. -->
+                 goes with it. -->
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
-
-            <!-- A newer version than this one is available. Shown once a check has
-                 found one, in every state of the window, above everything else and
-                 outside the regions that scroll, so it stays in view at any text
-                 size. Its Update now, Scoop's update command or its link is the first
-                 Tab stop in the window's content, and What's new the notice's last. The code-behind
-                 reads its lines out, ahead of the rest of the window as it is drawn. The
-                 release link's spoken name is its own words cased for speech; What's new
-                 says where it goes in its help text. -->
-            <Border Grid.Row="0" Style="{StaticResource UpdateNoticePanel}"
-                    Margin="{StaticResource GapBottom.Lg}"
-                    Visibility="{Binding Chrome.HasNewerVersion, Converter={StaticResource BoolToVis}}">
-                <DockPanel>
-                    <Path DockPanel.Dock="Left" Data="{StaticResource Icon.Update}"
-                          Stroke="{StaticResource Link.Rest}" StrokeThickness="2" Fill="{x:Null}"
-                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                          Width="{a11y:TextScaled 20}" Height="{a11y:TextScaled 20}" Stretch="Uniform"
-                          VerticalAlignment="Top" Margin="{StaticResource GapRight.Sm}"/>
-                    <StackPanel>
-                        <TextBlock x:Name="UpdateNoticeLead" Text="{Binding Chrome.UpdateNoticeText}"
-                                   Foreground="{StaticResource Text.Heading}" FontSize="{DynamicResource Type.Heading.Sm}"
-                                   TextWrapping="Wrap"
-                                   AutomationProperties.LiveSetting="Polite"/>
-                        <TextBlock x:Name="UpdateNoticeDetail" Text="{Binding Chrome.UpdateNoticeDetailText}"
-                                   Foreground="{StaticResource Text.Body}" FontSize="{DynamicResource Type.Body}"
-                                   TextWrapping="Wrap" Margin="{StaticResource GapTop.Sm}"
-                                   AutomationProperties.LiveSetting="Polite"/>
-                        <!-- After an update that failed: what failed, in the warning colour,
-                             read out as it appears. -->
-                        <TextBlock x:Name="UpdateNoticeFailure" Text="{Binding Chrome.UpdateFailureText}"
-                                   Foreground="{StaticResource Status.Warning}" FontSize="{DynamicResource Type.Body}"
-                                   TextWrapping="Wrap" Margin="{StaticResource GapTop.Sm}"
-                                   Visibility="{Binding Chrome.HasUpdateFailure, Converter={StaticResource BoolToVis}}"
-                                   AutomationProperties.LiveSetting="Polite"/>
-                        <!-- On a copy installed by Scoop, in place of Update now: the line
-                             saying how to update it, Scoop's command in a box it can be
-                             selected and copied from, Copy, and the line saying the copy
-                             failed where the clipboard refused it. The line's spoken name
-                             carries the command, so reading the line out reads the command
-                             too. The box's spoken name says what it holds, and a screen
-                             reader reads the command after it. -->
-                        <TextBlock x:Name="UpdateNoticeScoop" Text="{Binding Chrome.ScoopUpdateLine, Mode=OneWay}"
-                                   Foreground="{StaticResource Text.Body}" FontSize="{DynamicResource Type.Body}"
-                                   TextWrapping="Wrap" Margin="{StaticResource GapTop.Sm}"
-                                   Visibility="{Binding Chrome.ShowsScoopCommand, Converter={StaticResource BoolToVis}}"
-                                   AutomationProperties.Name="{Binding Chrome.ScoopUpdateSpoken}"
-                                   AutomationProperties.LiveSetting="Polite"/>
-                        <chrome:ScoopCommandBox x:Name="UpdateNoticeScoopBox" DataContext="{Binding Chrome}"
-                                                AutomationIdPrefix="UpdateNotice"
-                                                CopyButtonStyle="{StaticResource CompactAccentPill}"/>
-                        <!-- Update now wherever the app can update itself; the link where it
-                             cannot or the newer version's release rules this copy out, and
-                             beside Update now after an update that failed; the link to
-                             Microsoft's .NET Framework 4.8 installer in place of both where the
-                             release says this copy's download needs it and the PC does not have
-                             it. What's new comes last in every case, opening the list of every
-                             release, newest first. -->
-                        <WrapPanel Margin="{StaticResource GapTop.Sm}">
-                            <Button x:Name="UpdateNowButton" Style="{StaticResource CompactAccentPill}"
-                                    Content="{loc:Translate UpdateNotice.UpdateNow}"
-                                    Command="{Binding Chrome.UpdateNowCommand}"
-                                    Margin="0,4,16,0" VerticalAlignment="Center"
-                                    Visibility="{Binding Chrome.ShowsUpdateNow, Converter={StaticResource BoolToVis}}"/>
-                            <TextBlock FontSize="{DynamicResource Type.Body}" TextWrapping="Wrap"
-                                       Margin="0,4,16,0" VerticalAlignment="Center"
-                                       Visibility="{Binding Chrome.ShowsReleaseLink, Converter={StaticResource BoolToVis}}">
-                                <Hyperlink x:Name="UpdateNoticeDownloadLink"
-                                           Command="{Binding Chrome.OpenReleasePageCommand}"
-                                           Style="{StaticResource SubtleLink}"
-                                           AutomationProperties.Name="{loc:Translate Automation.UpdateNotice.Download}"><Run Text="{loc:Translate UpdateNotice.Download}"/></Hyperlink>
-                            </TextBlock>
-                            <TextBlock FontSize="{DynamicResource Type.Body}" TextWrapping="Wrap"
-                                       Margin="0,4,16,0" VerticalAlignment="Center"
-                                       Visibility="{Binding Chrome.ShowsNetFrameworkLink, Converter={StaticResource BoolToVis}}">
-                                <Hyperlink x:Name="UpdateNoticeNetFrameworkLink"
-                                           Command="{Binding Chrome.OpenNetFrameworkDownloadCommand}"
-                                           Style="{StaticResource SubtleLink}"
-                                           AutomationProperties.Name="{loc:Translate Automation.UpdateNotice.DownloadNetFramework48}"><Run Text="{loc:Translate UpdateNotice.DownloadNetFramework48}"/></Hyperlink>
-                            </TextBlock>
-                            <TextBlock FontSize="{DynamicResource Type.Body}" TextWrapping="Wrap"
-                                       Margin="0,4,0,0" VerticalAlignment="Center">
-                                <Hyperlink x:Name="UpdateNoticeWhatsNewLink"
-                                           Command="{Binding Chrome.OpenWhatsNewCommand}"
-                                           Style="{StaticResource SubtleLink}"
-                                           AutomationProperties.HelpText="{loc:Translate Automation.UpdateNotice.WhatsNew.HelpText}"><Run Text="{loc:Translate UpdateNotice.WhatsNew}"/></Hyperlink>
-                            </TextBlock>
-                        </WrapPanel>
-                    </StackPanel>
-                </DockPanel>
-            </Border>
 
             <!-- Context: scan results. The explanation, then the scan's result (the
                  pending-reboot warning, the counts and every footnote), each in a
@@ -270,7 +169,7 @@
                  flush bottom, so its ring was cut on both; the 4px of viewport
                  headroom clears it while the pill stays aligned with the orphaned
                  row's "Details" and the action buttons at the content edge. -->
-            <chrome:ResultsFirstPanel Grid.Row="1" FloorElement="{Binding ElementName=IntroLeadText}">
+            <chrome:ResultsFirstPanel Grid.Row="0" FloorElement="{Binding ElementName=IntroLeadText}">
             <!-- The explanation's region takes its spoken name from the lead line,
                  its first line, the line it is read with. -->
             <ScrollViewer VerticalScrollBarVisibility="Auto"
@@ -585,12 +484,12 @@
             <!-- Separator. It carries the 16 above and 12 below in its own
                  margin so the spacing collapses with it; fixed spacer rows
                  hold their height whatever sits in them. -->
-            <chrome:DecorativeBorder Grid.Row="2" BorderBrush="{StaticResource Action.Standard.Background}" BorderThickness="0,1,0,0"
+            <chrome:DecorativeBorder Grid.Row="1" BorderBrush="{StaticResource Action.Standard.Background}" BorderThickness="0,1,0,0"
                                      Margin="0,16,0,12"
                                      Visibility="{Binding ShowActionZone, Converter={StaticResource BoolToVis}}"/>
 
             <!-- Action zone: move/delete -->
-            <Grid Grid.Row="3"
+            <Grid Grid.Row="2"
                   Visibility="{Binding ShowActionZone, Converter={StaticResource BoolToVis}}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -724,8 +623,7 @@
                  who wants to ask again, and it is the only control that
                  reports an up-to-date result or a failure, because the
                  automatic path is deliberately silent on both. A newer version
-                 either check finds shows as the notice at the top of the
-                 window. Its own execution covers the cooldown, so the pill's
+                 either check finds puts up the card saying so. Its own execution covers the cooldown, so the pill's
                  disabled paint is the feedback while it runs. -->
             <Button x:Name="UpdateCheckButton" DockPanel.Dock="Left" Style="{StaticResource GhostPill}"
                     KeyboardNavigation.TabIndex="2"
@@ -1647,9 +1545,10 @@
             </Border>
         </Grid>
 
-        <!-- The card the window opens with where the check made as the app starts finds
-             a newer version, in front of a window showing nothing of the scan: the two
-             lines of the notice, Update now or the link where the app cannot update
+        <!-- The card saying a newer version is available, in front of a window showing
+             nothing of the page behind it: the window opens with it where the check made as the
+             app starts finds a newer version, and a later find puts it up over the open
+             window. It carries the version found and the version running, Update now or the link where the app cannot update
              itself or the newer version's release rules this copy out, the second line
              then saying why, or in place of both the link to Microsoft's .NET Framework
              4.8 installer where that is why. What's new ends the second line in every case,
@@ -1680,9 +1579,10 @@
                           StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                           Width="{a11y:TextScaled 32}" Height="{a11y:TextScaled 32}" Stretch="Uniform"
                           HorizontalAlignment="Center" Margin="{StaticResource GapBottom.Md}"/>
-                    <TextBlock Text="{Binding Chrome.UpdateNoticeText}"
+                    <TextBlock x:Name="UpdateOfferHeading" Text="{Binding Chrome.UpdateNoticeText}"
                                Foreground="{StaticResource Text.Heading}" FontSize="{DynamicResource Type.Heading.Sm}"
-                               TextWrapping="Wrap" TextAlignment="Center"/>
+                               TextWrapping="Wrap" TextAlignment="Center"
+                               AutomationProperties.LiveSetting="Polite"/>
                     <!-- The second line, with What's new at its end. Its spoken name is the line
                          alone, the link being read as a link of its own. -->
                     <TextBlock x:Name="UpdateOfferDetail"
@@ -1702,10 +1602,14 @@
                                TextWrapping="Wrap" TextAlignment="Center" Margin="{StaticResource GapTop.Sm}"
                                Visibility="{Binding Chrome.HasUpdateFailure, Converter={StaticResource BoolToVis}}"
                                AutomationProperties.LiveSetting="Polite"/>
-                    <TextBlock Text="{Binding Chrome.ScoopUpdateLine, Mode=OneWay}"
+                    <!-- The line's spoken name carries the command, so reading the line out
+                         reads the command too. -->
+                    <TextBlock x:Name="UpdateOfferScoop" Text="{Binding Chrome.ScoopUpdateLine, Mode=OneWay}"
                                Foreground="{StaticResource Text.Body}" FontSize="{DynamicResource Type.Body}"
                                TextWrapping="Wrap" TextAlignment="Center" Margin="{StaticResource GapTop.Sm}"
-                               Visibility="{Binding Chrome.ShowsScoopCommand, Converter={StaticResource BoolToVis}}"/>
+                               Visibility="{Binding Chrome.ShowsScoopCommand, Converter={StaticResource BoolToVis}}"
+                               AutomationProperties.Name="{Binding Chrome.ScoopUpdateSpoken}"
+                               AutomationProperties.LiveSetting="Polite"/>
                     <!-- The steps one under another, each centred on the card: Update now,
                          the accent marking it as the step the card recommends, or on a copy
                          installed by Scoop, Scoop's update command and Copy, which takes the

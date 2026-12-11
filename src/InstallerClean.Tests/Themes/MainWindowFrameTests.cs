@@ -57,14 +57,16 @@ public class MainWindowFrameTests
     }
 
     [Fact]
-    public void The_page_holds_one_notice_the_one_saying_a_newer_version_is_available()
+    public void Nothing_on_the_page_announces_a_newer_version_the_card_over_it_doing_that()
     {
-        // A panel above the results takes its height from them.
-        var notices = MainWindow.Descendants(ThemeXaml.Presentation + "Border")
-            .Where(e => (string?)e.Attribute("Style") == "{StaticResource UpdateNoticePanel}")
-            .Select(e => (string?)e.Attribute("Visibility"));
+        var page = MainWindow.Descendants(ThemeXaml.Presentation + "Grid")
+            .Single(e => (string?)e.Attribute("IsEnabled") == "{Binding IsMainContentInteractive}"
+                && (string?)e.Attribute("Margin") == "{StaticResource Margin.MainContent}");
 
-        Assert.Equal(
-            ["{Binding Chrome.HasNewerVersion, Converter={StaticResource BoolToVis}}"], notices);
+        var bound = page.DescendantsAndSelf().Attributes()
+            .Where(a => a.Value.Contains("HasNewerVersion") || a.Value.Contains("UpdateNotice"));
+
+        Assert.Empty(bound);
     }
+
 }

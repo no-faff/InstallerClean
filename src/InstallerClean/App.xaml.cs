@@ -669,7 +669,7 @@ public partial class App : Application
 
     /// <summary>
     /// Once the automatic check has answered or its time is up, shows a dialog saying the
-    /// update couldn't be installed where no card or notice carries that line: where the
+    /// update couldn't be installed where no card carries that line: where the
     /// check has not found the newer version, or found one its release rules this copy out
     /// of, which takes the line off. Not where <paramref name="window"/> has closed
     /// meanwhile. A failure is written to crash.log and goes no further.
@@ -966,8 +966,8 @@ public partial class App : Application
     /// <summary>
     /// What the language relaunch passes the new process. That start carries on the
     /// session that changed the language, so it opens without the card saying a newer
-    /// version is available, and the notice at the top of the main window shows instead
-    /// where its check finds one. It changes nothing else.
+    /// version is available, and the automatic check puts none up later; Check for updates
+    /// still does. It changes nothing else.
     /// </summary>
     private const string LanguageChangedArgument = "/languagechanged";
 

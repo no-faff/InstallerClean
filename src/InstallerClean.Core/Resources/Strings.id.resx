@@ -350,7 +350,7 @@
   </data>
   <data name="Automation.UpdateNotice.Download" xml:space="preserve">
     <value>Unduh dari github</value>
-    <comment>Screen-reader name of the link on the card and the notice saying a newer version is
+    <comment>Screen-reader name of the link on the card saying a newer version is
     available, the visible UpdateNotice.Download cased for speech for the reason
     Automation.CheckForUpdates.HelpText carries. The same words as the link.</comment>
   </data>
@@ -365,13 +365,13 @@
   </data>
   <data name="Automation.UpdateNotice.CopyCommand" xml:space="preserve">
     <value>Salin perintah</value>
-    <comment>Screen-reader name of the Copy button beside Scoop's update command on the card and the
-    notice, on a copy installed by Scoop. It stays the same while the button reads UpdateNotice.CommandCopied.</comment>
+    <comment>Screen-reader name of the Copy button beside Scoop's update command on the
+    card, on a copy installed by Scoop. It stays the same while the button reads UpdateNotice.CommandCopied.</comment>
   </data>
   <data name="Automation.UpdateNotice.ScoopCommand" xml:space="preserve">
     <value>Perintah pembaruan Scoop</value>
     <comment>Screen-reader name of the box holding Scoop's update command (scoop update followed by the app's
-    name, and --global after that on an install for all users) on the card and the notice, on a copy
+    name, and --global after that on an install for all users) on the card, on a copy
     installed by Scoop. A screen reader reads this, then the command.</comment>
   </data>
   <data name="Automation.Licence.HelpText" xml:space="preserve"><value>Membuka file lisensi di github.com melalui browser Anda.</value></data>
@@ -1497,27 +1497,27 @@ Detail di {1}.</value></data>
   <data name="UpdateCheck.Status.Checking" xml:space="preserve"><value>Memeriksa...</value></data>
   <data name="UpdateCheck.Status.UpToDate" xml:space="preserve"><value>Sudah versi terbaru.</value></data>
   <!-- The card the main window opens with when the check made as the app starts
-       finds a newer version, and the notice at the top of the main window once a
-       check has found one. -->
+       finds a newer version, and once a check
+       has found one. -->
   <data name="UpdateNotice.Available" xml:space="preserve">
     <value>InstallerClean {0} tersedia. Anda memakai versi {1}.</value>
-    <comment>The first line of the card and of the notice, and the command line's first line where a newer version is found. {0} = the newer version number, as 3.9.0. {1} = the version of the copy running, as 3.8.0.</comment>
+    <comment>The first line of the card, and the command line's first line where a newer version is found. {0} = the newer version number, as 3.9.0. {1} = the version of the copy running, as 3.8.0.</comment>
   </data>
   <data name="UpdateNotice.Recommended" xml:space="preserve">
     <value>Sangat disarankan untuk memakai versi terbaru.</value>
-    <comment>The second line of the card and of the notice, under UpdateNotice.Available. UpdateNotice.NeedsNetFramework48, UpdateNotice.CannotInstallAutomatically or UpdateNotice.CopyCannotTell takes its place where it applies.</comment>
+    <comment>The second line of the card, under UpdateNotice.Available. UpdateNotice.NeedsNetFramework48, UpdateNotice.CannotInstallAutomatically or UpdateNotice.CopyCannotTell takes its place where it applies.</comment>
   </data>
   <data name="UpdateNotice.Download" xml:space="preserve">
     <value>Unduh dari GitHub</value>
-    <comment>The link on the card and on the notice, which opens the newer version's release page on GitHub in the browser. Shown where the app cannot update itself or the newer version's release rules this copy out for any reason but .NET Framework 4.8, and after an update that failed. The command line prints it before the page's address (Cli.UpdateDownloadLink).</comment>
+    <comment>The link on the card, which opens the newer version's release page on GitHub in the browser. Shown where the app cannot update itself or the newer version's release rules this copy out for any reason but .NET Framework 4.8, and after an update that failed. The command line prints it before the page's address (Cli.UpdateDownloadLink).</comment>
   </data>
   <data name="UpdateNotice.DownloadNetFramework48" xml:space="preserve">
     <value>Unduh .NET Framework 4.8 dari Microsoft</value>
-    <comment>The link on the card and on the notice under UpdateNotice.NeedsNetFramework48, in place of UpdateNotice.UpdateNow and UpdateNotice.Download. It downloads Microsoft's .NET Framework 4.8 installer in the browser. The command line prints it before the installer's address (Cli.UpdateDownloadLink). ".NET Framework 4.8" and "Microsoft" are names and are not translated.</comment>
+    <comment>The link on the card under UpdateNotice.NeedsNetFramework48, in place of UpdateNotice.UpdateNow and UpdateNotice.Download. It downloads Microsoft's .NET Framework 4.8 installer in the browser. The command line prints it before the installer's address (Cli.UpdateDownloadLink). ".NET Framework 4.8" and "Microsoft" are names and are not translated.</comment>
   </data>
   <data name="UpdateNotice.UpdateNow" xml:space="preserve">
     <value>Perbarui sekarang</value>
-    <comment>The button on the card and on the notice, which downloads the newer version, closes the app and opens the newer version in its place.</comment>
+    <comment>The button on the card, which downloads the newer version, closes the app and opens the newer version in its place.</comment>
   </data>
   <data name="UpdateNotice.UpdateNowNote" xml:space="preserve">
     <value>InstallerClean akan ditutup, diperbarui, lalu dibuka kembali dan memindai ulang.</value>
@@ -1525,7 +1525,7 @@ Detail di {1}.</value></data>
   </data>
   <data name="UpdateNotice.Scoop" xml:space="preserve">
     <value>Salinan ini dipasang oleh Scoop. Untuk memperbaruinya, tutup InstallerClean lalu jalankan:</value>
-    <comment>A third line on the card and in the notice, under UpdateNotice.Recommended, on a copy installed by Scoop, which shows in place of UpdateNotice.UpdateNow. Scoop's update command (scoop update followed by the app's name, never translated) follows it in a box with a Copy button (Action.Copy). Scoop is the name of a program and is not translated.</comment>
+    <comment>A third line on the card, under UpdateNotice.Recommended, on a copy installed by Scoop, which shows in place of UpdateNotice.UpdateNow. Scoop's update command (scoop update followed by the app's name, never translated) follows it in a box with a Copy button (Action.Copy). Scoop is the name of a program and is not translated.</comment>
   </data>
   <data name="UpdateNotice.ScoopGlobal" xml:space="preserve">
     <value>Salinan ini dipasang oleh Scoop untuk semua pengguna. Untuk memperbaruinya, tutup InstallerClean, buka terminal sebagai administrator, lalu jalankan:</value>
@@ -1533,15 +1533,15 @@ Detail di {1}.</value></data>
   </data>
   <data name="UpdateNotice.NeedsNetFramework48" xml:space="preserve">
     <value>Versi ini memerlukan .NET Framework 4.8. Pasang dari Microsoft, mulai ulang PC, lalu buka InstallerClean untuk memperbarui.</value>
-    <comment>The second line of the card and of the notice, under UpdateNotice.Available and in place of UpdateNotice.Recommended, where the newer version's release says its download for this kind of copy needs .NET Framework 4.8 and the PC does not have it. "It" is the newer version UpdateNotice.Available names. Neither Update now nor the release link is shown; the link UpdateNotice.DownloadNetFramework48 is. "Open InstallerClean" means start the app again, after the restart. ".NET Framework 4.8" and "Microsoft" are names and are not translated.</comment>
+    <comment>The second line of the card, under UpdateNotice.Available and in place of UpdateNotice.Recommended, where the newer version's release says its download for this kind of copy needs .NET Framework 4.8 and the PC does not have it. "It" is the newer version UpdateNotice.Available names. Neither Update now nor the release link is shown; the link UpdateNotice.DownloadNetFramework48 is. "Open InstallerClean" means start the app again, after the restart. ".NET Framework 4.8" and "Microsoft" are names and are not translated.</comment>
   </data>
   <data name="UpdateNotice.CannotInstallAutomatically" xml:space="preserve">
     <value>InstallerClean {0} tidak dapat dipasang secara otomatis.</value>
-    <comment>The second line of the card and of the notice, in place of UpdateNotice.Recommended, where the newer version's release rules out installing it from this copy for any other reason. Update now is not shown; the release link (UpdateNotice.Download) is, and the command line prints Cli.UpdateDownloadLink after it. {0} = the newer version number, as 3.6.0.</comment>
+    <comment>The second line of the card, in place of UpdateNotice.Recommended, where the newer version's release rules out installing it from this copy for any other reason. Update now is not shown; the release link (UpdateNotice.Download) is, and the command line prints Cli.UpdateDownloadLink after it. {0} = the newer version number, as 3.6.0.</comment>
   </data>
   <data name="UpdateNotice.CopyCannotTell" xml:space="preserve">
     <value>InstallerClean tidak dapat memastikan apakah dirinya dipasang oleh program penyiapannya, jadi tidak dapat memperbarui dirinya sendiri.</value>
-    <comment>The second line of the card and of the notice, in place of UpdateNotice.Recommended, on a copy that cannot tell from the setup's record in the registry whether the setup installed it. Update now is not shown; the release link (UpdateNotice.Download) is, and the command line prints Cli.UpdateDownloadLink after it.</comment>
+    <comment>The second line of the card, in place of UpdateNotice.Recommended, on a copy that cannot tell from the setup's record in the registry whether the setup installed it. Update now is not shown; the release link (UpdateNotice.Download) is, and the command line prints Cli.UpdateDownloadLink after it.</comment>
   </data>
   <data name="UpdateNotice.CommandCopied" xml:space="preserve">
     <value>Tersalin</value>
@@ -1565,15 +1565,15 @@ Detail di {1}.</value></data>
   </data>
   <data name="UpdateNotice.DownloadFailed" xml:space="preserve">
     <value>Pembaruan tidak dapat diunduh.</value>
-    <comment>A third line on the card and in the notice, under UpdateNotice.Recommended, after the newer version could not be downloaded. Update now and the link show under it.</comment>
+    <comment>A third line on the card, under UpdateNotice.Recommended, after the newer version could not be downloaded. Update now and the link show under it.</comment>
   </data>
   <data name="UpdateNotice.InstallFailed" xml:space="preserve">
     <value>Pembaruan tidak dapat dipasang.</value>
-    <comment>A third line on the card and in the notice, under UpdateNotice.Recommended, after the newer version downloaded but could not be put in place or started. Update now and the link show under it.</comment>
+    <comment>A third line on the card, under UpdateNotice.Recommended, after the newer version downloaded but could not be put in place or started. Update now and the link show under it.</comment>
   </data>
   <data name="UpdateNotice.WhatsNew" xml:space="preserve">
     <value>Yang baru</value>
-    <comment>A link that opens InstallerClean's releases on GitHub in the browser, every release newest first with what each one changed. On the card saying a newer version is available it ends the second line, after that line's last sentence; on the notice it comes after the other steps. On the command line it is the label in Cli.UpdateDownloadLink, before the address. Keep it short, as a link label.</comment>
+    <comment>A link that opens InstallerClean's releases on GitHub in the browser, every release newest first with what each one changed. On the card saying a newer version is available it ends the second line, after that line's last sentence. On the command line it is the label in Cli.UpdateDownloadLink, before the address. Keep it short, as a link label.</comment>
   </data>
   <data name="UpdateCheck.Failed.NetworkUnavailable" xml:space="preserve"><value>Tidak bisa menjangkau GitHub. Periksa koneksi internet Anda dan coba lagi.</value></data>
   <!-- The next two are shown in the update check's warning box. The phrase in

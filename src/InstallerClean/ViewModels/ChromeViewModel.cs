@@ -50,7 +50,7 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// How long a check that has found a newer version waits for that release's
-    /// update.json before it shows the notice. Past it, the notice offers Update now,
+    /// update.json before it shows what it found. Past it, the card offers Update now,
     /// whose own read decides.
     /// </summary>
     private static readonly TimeSpan RequirementsBound = Durations.FromSeconds(3);
@@ -61,7 +61,7 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
     /// <see cref="UpdateCheckService.RequestTimeout"/> and a second from the check's start
     /// (App.UpdateCheckGrace), so the read after a slow answer gets only what is left of
     /// this, and none once it has gone, and the window still opens with the card. Do not
-    /// lengthen it past that wait: a find shown after it puts up the notice alone.
+    /// lengthen it past that wait: a find shown after it puts the card up over the window.
     /// </summary>
     private static readonly TimeSpan AutomaticCheckWindow = UpdateCheckService.RequestTimeout;
 
@@ -188,15 +188,15 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _updateStatusText = string.Empty;
 
     /// <summary>
-    /// The first line of the card and of the notice, naming the newer version a check
-    /// found and the version running. Set before <see cref="HasNewerVersion"/>, so the
-    /// line is whole by the time the notice shows.
+    /// The first line of the card, naming the newer version a check found and the version
+    /// running. Set before <see cref="HasNewerVersion"/>, so the line is whole by the time
+    /// the card shows.
     /// </summary>
     [ObservableProperty] private string _updateNoticeText = string.Empty;
 
     /// <summary>
-    /// Set once a check has found a newer version, and held for the session. It
-    /// shows the notice at the top of the main window. A later check failing leaves
+    /// Set once a check has found a newer version, and held for the session, so the card
+    /// can be shown for it (<see cref="OfferUpdate"/>). A later check failing leaves
     /// it set; only a check answering that this build is the newest clears it. A bool
     /// because the bindings need the positive form of the test: a XAML DataTrigger
     /// tests equality only.
@@ -206,11 +206,8 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(ShowsReleaseLink))]
     [NotifyPropertyChangedFor(nameof(ShowsScoopCommand))]
     [NotifyPropertyChangedFor(nameof(ShowsNetFrameworkLink))]
-    [NotifyCanExecuteChangedFor(nameof(OpenReleasePageCommand))]
-    [NotifyCanExecuteChangedFor(nameof(OpenWhatsNewCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenWhatsNewOnCardCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenReleasePageOnCardCommand))]
-    [NotifyCanExecuteChangedFor(nameof(OpenNetFrameworkDownloadCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenNetFrameworkDownloadOnCardCommand))]
     [NotifyCanExecuteChangedFor(nameof(UpdateNowCommand))]
     private bool _hasNewerVersion;
@@ -228,9 +225,7 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(ShowsUpdateNow))]
     [NotifyPropertyChangedFor(nameof(ShowsReleaseLink))]
     [NotifyPropertyChangedFor(nameof(ShowsNetFrameworkLink))]
-    [NotifyCanExecuteChangedFor(nameof(OpenReleasePageCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenReleasePageOnCardCommand))]
-    [NotifyCanExecuteChangedFor(nameof(OpenNetFrameworkDownloadCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenNetFrameworkDownloadOnCardCommand))]
     [NotifyCanExecuteChangedFor(nameof(UpdateNowCommand))]
     private UpdateRefusal? _newerVersionRefusal;
@@ -239,7 +234,7 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
     public bool IsUpdateRefused => NewerVersionRefusal is not null;
 
     /// <summary>
-    /// The second line of the card and of the notice: on a copy that cannot tell whether
+    /// The second line of the card: on a copy that cannot tell whether
     /// the setup installed it, that; where the newer version's release rules this copy
     /// out, why; otherwise that the latest version is strongly recommended.
     /// </summary>
@@ -267,13 +262,13 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
     public bool CanUpdateItself => _updater is not null && AppCopy.CanUpdateItself(_updater.Kind);
 
     /// <summary>
-    /// Whether the notice carries Update now: where this copy can update itself and the
+    /// Whether the card carries Update now: where this copy can update itself and the
     /// newer version's release does not rule it out.
     /// </summary>
     public bool ShowsUpdateNow => HasNewerVersion && CanUpdateItself && !IsUpdateRefused;
 
     /// <summary>
-    /// Whether the notice carries the link to the release page: where this copy cannot
+    /// Whether the card carries the link to the release page: where this copy cannot
     /// update itself or the newer version's release rules it out for any reason but
     /// .NET Framework 4.8, and after an update that failed, beside Update now.
     /// </summary>
@@ -281,7 +276,7 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
         HasNewerVersion && !ShowsNetFrameworkLink && (!CanUpdateItself || IsUpdateRefused || HasUpdateFailure);
 
     /// <summary>
-    /// Whether the notice carries the link that downloads Microsoft's .NET Framework 4.8
+    /// Whether the card carries the link that downloads Microsoft's .NET Framework 4.8
     /// installer, in place of Update now and the release page: where the newer version's
     /// release says its download for this copy needs .NET Framework 4.8 and this PC does
     /// not have it.
@@ -290,7 +285,7 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
         HasNewerVersion && NewerVersionRefusal == UpdateRefusal.NeedsNetFramework48;
 
     /// <summary>
-    /// Whether the card and the notice give Scoop's update command, with its Copy
+    /// Whether the card gives Scoop's update command, with its Copy
     /// button, in place of Update now: on a copy installed by Scoop, once a check has
     /// found a newer version. The link to the release page shows under it.
     /// </summary>
@@ -347,17 +342,16 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
     public event EventHandler<bool>? ScoopUpdateCopyAnswered;
 
     /// <summary>
-    /// The notice's line saying an update failed, under its first two lines, and empty
+    /// The card's line saying an update failed, under its first two lines, and empty
     /// until one does. A press of Update now clears it.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasUpdateFailure))]
     [NotifyPropertyChangedFor(nameof(ShowsReleaseLink))]
-    [NotifyCanExecuteChangedFor(nameof(OpenReleasePageCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenReleasePageOnCardCommand))]
     private string _updateFailureText = string.Empty;
 
-    /// <summary>Whether the notice shows the line saying an update failed.</summary>
+    /// <summary>Whether the card shows the line saying an update failed.</summary>
     public bool HasUpdateFailure => UpdateFailureText.Length > 0;
 
     /// <summary>
@@ -406,11 +400,11 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
     private bool _isOfferingUpdate;
 
     /// <summary>
-    /// Raised each time a check finds a newer version, whether or not the notice
-    /// was already showing, so the window can read the notice out as the answer to
-    /// a click that found the version it already names.
+    /// Raised each time a check finds a newer version, a version already found included,
+    /// carrying which check found it, so the card can be shown for each find
+    /// (<see cref="MainViewModel"/>).
     /// </summary>
-    public event EventHandler? NewerVersionFound;
+    public event EventHandler<UpdateCheckOrigin>? NewerVersionFound;
 
     /// <summary>
     /// Starts the once-per-session automatic check. Called by the App as
@@ -430,34 +424,19 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
     /// <summary>
     /// Sets the line saying the update couldn't be installed, on a start that follows an
     /// update which left this version in place. Called before
-    /// <see cref="StartAutomaticUpdateCheck"/>, so the card and the notice carry the line
+    /// <see cref="StartAutomaticUpdateCheck"/>, so the card carries the line
     /// where the check finds the newer version.
     /// </summary>
     public void ShowUpdateFailedAtStart() => UpdateFailureText = Strings.UpdateNotice_InstallFailed;
-
-    /// <summary>
-    /// What's new on the notice at the top of the main window: opens the list of every
-    /// release, newest first, in the browser, after whatever else the notice offers.
-    /// Enabled wherever a check has found a newer version, which is where the notice
-    /// shows, for the reason <see cref="OpenReleasePage"/> gives. It stays enabled while the
-    /// card stands over the notice: the main window's content is hidden then, and Tab
-    /// cycles inside the card.
-    /// </summary>
-    [RelayCommand(CanExecute = nameof(HasNewerVersion))]
-    private void OpenWhatsNew()
-    {
-        if (HasNewerVersion)
-            _windowService.OpenUrl(UpdateCheckService.ReleasesListUrl);
-    }
 
     /// <summary>Whether the card saying a newer version is available is up, with its What's new.</summary>
     private bool ShowsWhatsNewOnCard => IsOfferingUpdate && HasNewerVersion;
 
     /// <summary>
-    /// What's new on the card saying a newer version is available: the same list as
-    /// <see cref="OpenWhatsNew"/>. Enabled only while the card is up, for the reason
-    /// <see cref="OpenReleasePage"/> gives, since Continue without updating takes the card
-    /// away and leaves the newer version found.
+    /// What's new on the card saying a newer version is available: opens the list of every
+    /// release, newest first, in the browser. Enabled only while the card is up, for the
+    /// reason <see cref="OpenReleasePageOnCard"/> gives, since Continue without updating
+    /// takes the card away and leaves the newer version found.
     /// </summary>
     [RelayCommand(CanExecute = nameof(ShowsWhatsNewOnCard))]
     private void OpenWhatsNewOnCard()
@@ -485,9 +464,9 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// The card's Continue without updating, and Esc while the card is up: the card goes
-    /// and the main window shows the scan. The notice at the top stays, and whatever Copy
-    /// last answered beside Scoop's update command is cleared, so the notice's button
-    /// reads Copy and its line saying the copy failed is gone.
+    /// and the main window shows its page. Whatever Copy last answered beside Scoop's
+    /// update command is cleared, so a card shown again reads Copy and has no line saying
+    /// the copy failed.
     /// </summary>
     [RelayCommand(CanExecute = nameof(IsOfferingUpdate))]
     private void ContinueWithoutUpdating()
@@ -508,9 +487,9 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// The notice appearing, and going when a check finds this build current, each start
-    /// Copy's answer afresh. A check that finds a newer version while the notice is
-    /// already up leaves it as it is.
+    /// A newer version being found, and a check finding this build current, each start
+    /// Copy's answer afresh. A check that finds a newer version while one is already found
+    /// leaves it as it is.
     /// </summary>
     partial void OnHasNewerVersionChanged(bool value) => ClearScoopCopyAnswer();
 
@@ -538,7 +517,7 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
                     : _requirementsBound;
                 var requirements = await RequirementsAsync(available.LatestVersion, within, token);
                 token.ThrowIfCancellationRequested();
-                ShowUpdateFound(available, requirements);
+                ShowUpdateFound(available, requirements, UpdateCheckOrigin.Automatic);
             }
             // UpToDate and CheckFailed both end in silence: an automatic
             // check the user never asked to watch has nothing to report
@@ -559,7 +538,7 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
     /// <summary>
     /// The manual check. Same service call as the automatic path, but
     /// every outcome is shown: the status line while checking and on
-    /// up-to-date, the notice on a find, a warning dialog on a failure. The
+    /// up-to-date, the card on a find, a warning dialog on a failure. The
     /// command's own execution covers the cooldown, so the button stays
     /// disabled for the spacing window.
     /// </summary>
@@ -596,7 +575,7 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
 
             case UpdateAvailable available:
                 UpdateStatusText = string.Empty;
-                ShowUpdateFound(available, requirements);
+                ShowUpdateFound(available, requirements, UpdateCheckOrigin.Manual);
                 break;
 
             case CheckFailed failed:
@@ -620,28 +599,9 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
         {
             return;
         }
-        // "Up to date." clears once read; the notice a find shows stays.
+        // "Up to date." clears once read; the newer version a find keeps stays.
         if (UpdateStatusText == Strings.UpdateCheck_Status_UpToDate)
             UpdateStatusText = string.Empty;
-    }
-
-    /// <summary>
-    /// Opens the newer version's release page; bound to the link on the notice at the top of the
-    /// main window (the card's has <see cref="OpenReleasePageOnCard"/>). The
-    /// CanExecute is the link's tab-order gate, not politeness: WPF's keyboard navigation descends into a collapsed TextBlock
-    /// regardless of visibility (a TextBlock is an IContentHost) and admits a
-    /// content element on Focusable, IsTabStop and IsEnabled alone, content
-    /// elements having no IsVisible to test, so an always-executable command
-    /// leaves the hidden link an invisible extra Tab stop. Disabled wherever the
-    /// link is not shown, it drops out of the walk; where it shows it is enabled
-    /// and a real stop. The body's guard stays because ICommand.Execute does not
-    /// consult CanExecute.
-    /// </summary>
-    [RelayCommand(CanExecute = nameof(ShowsReleaseLink))]
-    private void OpenReleasePage()
-    {
-        if (ShowsReleaseLink && NewerVersion is { } version)
-            _windowService.OpenUrl(UpdateCheckService.ReleasePageUrl(version));
     }
 
     /// <summary>Whether the card saying a newer version is available is up, with the link to the release page.</summary>
@@ -649,10 +609,14 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// The link to the newer version's release page on the card saying a newer version is
-    /// available: the same page as <see cref="OpenReleasePage"/>, which the notice's link
-    /// opens. Enabled only while the card is up, for the reason <see cref="OpenReleasePage"/>
-    /// gives, since Continue without updating takes the card away and leaves the link's
-    /// conditions as they were.
+    /// available. The CanExecute is the link's tab-order gate, not politeness: WPF's
+    /// keyboard navigation descends into a collapsed TextBlock regardless of visibility (a
+    /// TextBlock is an IContentHost) and admits a content element on Focusable, IsTabStop
+    /// and IsEnabled alone, content elements having no IsVisible to test, so an
+    /// always-executable command leaves a hidden link an invisible extra Tab stop.
+    /// Disabled wherever the link is not shown, and while the card is down, since Continue
+    /// without updating takes the card away and leaves the link's conditions as they were.
+    /// The body's guard stays because ICommand.Execute does not consult CanExecute.
     /// </summary>
     [RelayCommand(CanExecute = nameof(ShowsReleaseLinkOnCard))]
     private void OpenReleasePageOnCard()
@@ -694,27 +658,14 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>
-    /// Downloads Microsoft's .NET Framework 4.8 installer in the browser; bound to the link
-    /// on the notice (the card's has <see cref="OpenNetFrameworkDownloadOnCard"/>). Disabled
-    /// wherever the link is not shown, for the reason
-    /// <see cref="OpenReleasePage"/> gives.
-    /// </summary>
-    [RelayCommand(CanExecute = nameof(ShowsNetFrameworkLink))]
-    private void OpenNetFrameworkDownload()
-    {
-        if (ShowsNetFrameworkLink)
-            _windowService.OpenUrl(UpdateManifest.NetFramework48DownloadUrl);
-    }
-
     /// <summary>Whether the card saying a newer version is available is up, with the link to Microsoft's installer.</summary>
     private bool ShowsNetFrameworkLinkOnCard => IsOfferingUpdate && ShowsNetFrameworkLink;
 
     /// <summary>
     /// The link to Microsoft's .NET Framework 4.8 installer on the card saying a newer
-    /// version is available: the same download as <see cref="OpenNetFrameworkDownload"/>.
-    /// Enabled only while the card is up, for the reason <see cref="OpenReleasePageOnCard"/>
-    /// gives.
+    /// version is available, which it downloads in the browser. Disabled wherever the link
+    /// is not shown, and while the card is down, for the reason
+    /// <see cref="OpenReleasePageOnCard"/> gives.
     /// </summary>
     [RelayCommand(CanExecute = nameof(ShowsNetFrameworkLinkOnCard))]
     private void OpenNetFrameworkDownloadOnCard()
@@ -724,12 +675,12 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Shows the notice for <paramref name="available"/>, with what its release says of this
+    /// Keeps the newer version of <paramref name="available"/>, with what its release says of this
     /// copy. A read that was not made leaves a refusal already read for the same version in
     /// place, so a check that cannot reach the file does not bring back Update now for a
     /// version this copy is known not to install.
     /// </summary>
-    private void ShowUpdateFound(UpdateAvailable available, Requirements requirements)
+    private void ShowUpdateFound(UpdateAvailable available, Requirements requirements, UpdateCheckOrigin origin)
     {
         var refusal = requirements.Read || available.LatestVersion != NewerVersion
             ? requirements.Refusal
@@ -740,14 +691,14 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
             UpdateFailureText = string.Empty;
         UpdateNoticeText = string.Format(Strings.UpdateNotice_Available, available.LatestVersion, available.CurrentVersion);
         HasNewerVersion = true;
-        NewerVersionFound?.Invoke(this, EventArgs.Empty);
+        NewerVersionFound?.Invoke(this, origin);
     }
 
     private bool CanUpdateNow() =>
         HasNewerVersion && CanUpdateItself && !IsUpdateRefused && !IsUpdating && !_isBusy();
 
     /// <summary>
-    /// Update now, on the card saying a newer version is available and on the notice:
+    /// Update now, on the card saying a newer version is available:
     /// downloads the newer version as the same kind of copy, and hands over to it. The
     /// setup's copy runs the newer setup, which starts the app again once it has
     /// installed; the other copies start the newer version, which puts itself at their own
@@ -755,12 +706,11 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
     /// and the newer version scans as it opens, as every start does.
     ///
     /// Anything that fails while this app is still open takes the download card away
-    /// and puts the line for what failed on the card and the notice, with the link
-    /// beside Update now, having changed nothing on disk. Cancel takes the download card
+    /// and puts the line for what failed on the card, with the link beside Update now, having changed nothing on disk. Cancel takes the download card
     /// away and says nothing. What failed goes to crash.log; the screen names only which
     /// of the two things it was. Where the newer version's release rules this copy out,
     /// which the download reads before it fetches anything, the download card goes and
-    /// the card and the notice say why in place of Update now, with the link; that is not
+    /// the card says why in place of Update now, with the link; that is not
     /// a failure, and nothing is written. That holds where Cancel is pressed as the
     /// refusal arrives as well, since it is what the release says of this copy.
     /// </summary>
@@ -806,7 +756,7 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
-            // Cancel: the card goes and the notice stays as it was.
+            // Cancel: the download card goes and the card behind it stays as it was.
         }
         catch (UpdateRefusedException ex)
         {
@@ -842,7 +792,7 @@ public partial class ChromeViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Copy, beside Scoop's update command on the card and the notice: puts the command on
+    /// Copy, beside Scoop's update command on the card: puts the command on
     /// the clipboard, and the button reads "Copied" for <see cref="ScoopUpdateCopiedFor"/>.
     /// A press while it reads "Copied" starts that time again. Where the clipboard refuses,
     /// the button reads Copy and the line saying so shows. Presses are never refused, so

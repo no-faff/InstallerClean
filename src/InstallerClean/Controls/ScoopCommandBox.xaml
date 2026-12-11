@@ -6,9 +6,8 @@
              xmlns:chrome="clr-namespace:InstallerClean.Controls">
     <!-- Scoop's update command in a box it can be selected and copied from, the Copy button
          beside it, and the line saying the copy failed where the clipboard refused it. The
-         notice at the top of the window and the update card each hold one, with the
-         ChromeViewModel as the DataContext. OnCard centres the row and the failure line and
-         takes the card's spacing; the notice's are the defaults. Copy's text is the
+         update card holds one, with the ChromeViewModel as the DataContext. OnCard centres
+         the row and the failure line and takes the card's spacing. Copy's text is the
          view model's, and the two texts it can read are laid over it hidden, so the button
          is as wide as the wider of them and does not change width when it reads Copied. -->
     <UserControl.Resources>

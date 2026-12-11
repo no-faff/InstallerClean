@@ -20,6 +20,8 @@ namespace InstallerClean.ViewModels;
 ///   - The startup scan is shown only once the update check made as the app
 ///     starts has answered, and behind the card saying a newer version is
 ///     available where it found one, until Continue without updating.
+///   - A newer version found after that puts the same card up once nothing is
+///     in front of the main window.
 ///   - The Scan command, behind Re-scan and F5, is refused while a Move
 ///     or a Delete is in flight and while a card is up.
 ///   - Esc goes to the overlay in front (<see cref="HandleEscape"/>).
@@ -38,6 +40,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public ChromeViewModel Chrome { get; }
 
     private readonly EventHandler _scanCompletedHandler;
+
+    private readonly IWindowService _windowService;
+
+    // A newer version found whose card has not been shown yet.
+    private bool _offerPending;
+
+    // Set by the startup decision (ShowStartupScan). Before it, that decision offers the
+    // card for a find; after it, each find does.
+    private bool _startupDecided;
+    private bool _offersAutomaticFinds;
 
     /// <summary>
     /// Completes once the latest scan that finished has put its card up or settled
@@ -128,6 +140,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _scanCompletedHandler = OnScanCompleted;
         Scan.ScanCompleted += _scanCompletedHandler;
 
+        _windowService = windowService;
+        Chrome.NewerVersionFound += OnNewerVersionFound;
+        // A Re-scan's command outlasts its scan: its card is put up and a failure's dialog
+        // shown after IsScanInFlight has gone false.
+        Scan.ScanCommand.PropertyChanged += OnScanCommandPropertyChanged;
+        windowService.DialogsClosed += OnDialogsClosed;
+
         // Drive IsMainContentInteractive off the overlay states.
         // The caption buttons themselves remain IsEnabled=true. The
         // window's overlays all span the three grid rows and are drawn
@@ -151,6 +170,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Completion.PropertyChanged -= OnChildPropertyChanged;
         Chrome.PropertyChanged -= OnChildPropertyChanged;
         Scan.ScanCompleted -= _scanCompletedHandler;
+        Chrome.NewerVersionFound -= OnNewerVersionFound;
+        Scan.ScanCommand.PropertyChanged -= OnScanCommandPropertyChanged;
+        _windowService.DialogsClosed -= OnDialogsClosed;
         Chrome.Dispose();
         Cleanup.Dispose();
 
@@ -185,10 +207,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     /// <param name="mayOfferUpdate">
     /// False on the start that follows a language change, which carries on the session
-    /// before it.
+    /// before it: no card is offered then, nor later for what the automatic check finds.
+    /// Check for updates still offers it.
     /// </param>
     public void ShowStartupScan(bool mayOfferUpdate)
     {
+        _startupDecided = true;
+        _offersAutomaticFinds = mayOfferUpdate;
         if (mayOfferUpdate)
             Chrome.OfferUpdate();
         if (!Chrome.IsOfferingUpdate)
@@ -393,6 +418,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             e.PropertyName == nameof(CleanupViewModel.IsOperating) ||
             e.PropertyName == nameof(CleanupViewModel.IsOperationInFlight) ||
             e.PropertyName == nameof(CleanupViewModel.IsChoosingDestination) ||
+            e.PropertyName == nameof(CleanupViewModel.IsMoveOrDeleteRunning) ||
             e.PropertyName == nameof(CompletionViewModel.IsComplete) ||
             e.PropertyName == nameof(ChromeViewModel.IsOfferingUpdate) ||
             e.PropertyName == nameof(ChromeViewModel.IsUpdating))
@@ -415,6 +441,69 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // Continue without updating: the scan the card stood in front of is shown.
         if (e.PropertyName == nameof(ChromeViewModel.IsOfferingUpdate) && !Chrome.IsOfferingUpdate)
             _resultsMayShow.TrySetResult();
+
+        // A card going up, by whichever route, answers any find still waiting for one.
+        if (e.PropertyName == nameof(ChromeViewModel.IsOfferingUpdate) && Chrome.IsOfferingUpdate)
+            _offerPending = false;
+
+        // Something in front of the window may have gone.
+        if (_offerPending)
+            _ = OfferWhenNothingIsInFrontAsync();
+    }
+
+    private void OnNewerVersionFound(object? sender, UpdateCheckOrigin origin)
+    {
+        if (!_startupDecided || Chrome.IsOfferingUpdate) return;
+        if (origin == UpdateCheckOrigin.Automatic && !_offersAutomaticFinds) return;
+        _offerPending = true;
+        _ = OfferWhenNothingIsInFrontAsync();
+    }
+
+    private void OnScanCommandPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_offerPending && !Scan.ScanCommand.IsRunning)
+            _ = OfferWhenNothingIsInFrontAsync();
+    }
+
+    private void OnDialogsClosed(object? sender, EventArgs e)
+    {
+        if (_offerPending)
+            _ = OfferWhenNothingIsInFrontAsync();
+    }
+
+    /// <summary>
+    /// Puts up the card for a newer version found while the window is open, once nothing is
+    /// in front of it: no scan and no Move or Delete running, their confirmations and the
+    /// choice of a folder included, no card that a scan or a Move or Delete put up, no
+    /// update downloading and no window of the app's own open over the main one. Where
+    /// something is, this returns and is asked again as it goes. A scan's card is waited
+    /// for, being put up after the scan has ended (<see cref="ScanCardDecided"/>). Never
+    /// throws.
+    /// </summary>
+    private async Task OfferWhenNothingIsInFrontAsync()
+    {
+        try
+        {
+            while (_offerPending)
+            {
+                var decided = ScanCardDecided;
+                await decided;
+                // A later scan has its own card to settle.
+                if (decided != ScanCardDecided) continue;
+
+                if (Completion.IsComplete || IsBusy || Scan.ScanCommand.IsRunning
+                    || Cleanup.IsMoveOrDeleteRunning || Cleanup.IsChoosingDestination
+                    || Cleanup.CloseRequested || Chrome.IsUpdating || _windowService.IsDialogOpen)
+                    return;
+
+                _offerPending = false;
+                Chrome.OfferUpdate();
+            }
+        }
+        catch (Exception ex)
+        {
+            CrashLog.TryWrite(ex);
+        }
     }
 
     private void OnScanCompleted(object? sender, EventArgs e)

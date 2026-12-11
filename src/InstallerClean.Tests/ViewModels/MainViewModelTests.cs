@@ -5620,7 +5620,7 @@ public class MainViewModelTests : IDisposable
         Assert.Equal(Strings.Completion_AllClean, vm.Completion.Heading);
         Assert.True(vm.Completion.OffersReport);
         _firstRunMark.Received(1).TryClaim();
-        // The notice at the top stays for the session.
+        // The newer version stays found for the session.
         Assert.True(vm.Chrome.HasNewerVersion);
     }
 
@@ -5637,6 +5637,162 @@ public class MainViewModelTests : IDisposable
         Assert.False(vm.Chrome.IsOfferingUpdate);
         Assert.True(vm.IsMainContentInteractive);
         Assert.True(vm.Scan.ScanCommand.CanExecute(null));
+    }
+
+    /// <summary>A start that found nothing newer, and then a check that does.</summary>
+    private async Task<MainViewModel> StartedThenFoundNewerAsync(bool mayOfferUpdate = true)
+    {
+        var vm = CreateViewModel();
+        ScanFinds(ScanResultWithOrphans(1));
+        CheckAnswers(new UpToDate("2.1.0"));
+        await StartAsync(vm, mayOfferUpdate);
+        CheckAnswers(new UpdateAvailable("2.1.0", "9.9.9"));
+        return vm;
+    }
+
+    [Fact]
+    public async Task A_newer_version_found_by_Check_for_updates_puts_the_card_up_over_the_window()
+    {
+        var vm = await StartedThenFoundNewerAsync();
+
+        await vm.Chrome.CheckForUpdatesCommand.ExecuteAsync(null);
+
+        Assert.True(vm.Chrome.IsOfferingUpdate);
+        Assert.False(vm.IsMainContentInteractive);
+    }
+
+    [Fact]
+    public async Task A_newer_version_found_late_by_the_automatic_check_puts_the_card_up()
+    {
+        var vm = await StartedThenFoundNewerAsync();
+
+        await vm.Chrome.RunAutomaticUpdateCheckAsync();
+
+        Assert.True(vm.Chrome.IsOfferingUpdate);
+    }
+
+    [Fact]
+    public async Task After_a_language_change_only_Check_for_updates_puts_the_card_up()
+    {
+        var vm = await StartedThenFoundNewerAsync(mayOfferUpdate: false);
+
+        await vm.Chrome.RunAutomaticUpdateCheckAsync();
+        Assert.False(vm.Chrome.IsOfferingUpdate);
+
+        await vm.Chrome.CheckForUpdatesCommand.ExecuteAsync(null);
+        Assert.True(vm.Chrome.IsOfferingUpdate);
+    }
+
+    [Fact]
+    public async Task A_newer_version_found_during_a_scan_waits_for_it_and_is_offered_once()
+    {
+        var vm = await StartedThenFoundNewerAsync();
+        var scanning = new TaskCompletionSource<ScanResult>();
+        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
+            .Returns(scanning.Task);
+        var rescan = vm.Scan.ScanCommand.ExecuteAsync(null);
+
+        await vm.Chrome.RunAutomaticUpdateCheckAsync();
+        Assert.False(vm.Chrome.IsOfferingUpdate);
+
+        scanning.SetResult(ScanResultWithOrphans(1));
+        await rescan;
+        Assert.True(vm.Chrome.IsOfferingUpdate);
+
+        vm.Chrome.ContinueWithoutUpdatingCommand.Execute(null);
+        Assert.False(vm.Chrome.IsOfferingUpdate);
+    }
+
+    [Fact]
+    public async Task A_newer_version_found_during_a_scan_that_ends_on_a_card_waits_for_the_card()
+    {
+        var vm = await StartedThenFoundNewerAsync();
+        var scanning = new TaskCompletionSource<ScanResult>();
+        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
+            .Returns(scanning.Task);
+        var rescan = vm.Scan.ScanCommand.ExecuteAsync(null);
+        await vm.Chrome.RunAutomaticUpdateCheckAsync();
+
+        scanning.SetResult(EmptyScanResult());
+        await rescan;
+        await vm.ScanCardDecided;
+
+        Assert.True(vm.Completion.IsComplete);
+        Assert.False(vm.Chrome.IsOfferingUpdate);
+        vm.Completion.DismissCommand.Execute(null);
+        Assert.True(vm.Chrome.IsOfferingUpdate);
+    }
+
+    [Fact]
+    public async Task A_newer_version_found_during_a_scan_that_fails_waits_for_its_error_box()
+    {
+        var vm = await StartedThenFoundNewerAsync();
+        var scanning = new TaskCompletionSource<ScanResult>();
+        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
+            .Returns(scanning.Task);
+        var upBehindTheBox = false;
+        _dialogService.When(d => d.ShowError(Arg.Any<string>(), Arg.Any<string>()))
+            .Do(_ => upBehindTheBox = vm.Chrome.IsOfferingUpdate);
+        var rescan = vm.Scan.ScanCommand.ExecuteAsync(null);
+        await vm.Chrome.RunAutomaticUpdateCheckAsync();
+
+        scanning.SetException(new InvalidOperationException("no"));
+        await rescan;
+
+        _dialogService.Received(1).ShowError(Arg.Any<string>(), Arg.Any<string>());
+        Assert.False(upBehindTheBox);
+        Assert.True(vm.Chrome.IsOfferingUpdate);
+    }
+
+    [Fact]
+    public async Task A_newer_version_found_while_a_Delete_is_being_confirmed_waits_for_the_answer()
+    {
+        var vm = await StartedThenFoundNewerAsync();
+        var upDuringTheQuestion = false;
+        _confirmationService.ConfirmDelete(Arg.Any<int>(), Arg.Any<string>()).Returns(_ =>
+        {
+            vm.Chrome.RunAutomaticUpdateCheckAsync().GetAwaiter().GetResult();
+            upDuringTheQuestion = vm.Chrome.IsOfferingUpdate;
+            return false;
+        });
+
+        await vm.Cleanup.DeleteAllCommand.ExecuteAsync(null);
+
+        Assert.False(upDuringTheQuestion);
+        Assert.True(vm.Chrome.IsOfferingUpdate);
+    }
+
+    [Fact]
+    public async Task A_newer_version_found_with_a_window_open_over_the_main_one_waits_for_it_to_close()
+    {
+        var vm = await StartedThenFoundNewerAsync();
+        _windowService.IsDialogOpen.Returns(true);
+
+        await vm.Chrome.RunAutomaticUpdateCheckAsync();
+        Assert.False(vm.Chrome.IsOfferingUpdate);
+
+        _windowService.IsDialogOpen.Returns(false);
+        _windowService.DialogsClosed += Raise.Event();
+        Assert.True(vm.Chrome.IsOfferingUpdate);
+    }
+
+    [Fact]
+    public async Task A_newer_version_found_behind_a_finished_card_is_offered_as_the_card_closes()
+    {
+        var vm = await StartedThenFoundNewerAsync();
+        _deleteService.DeleteFilesAsync(
+                Arg.Any<StandingCheck>(),
+                Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(new DeleteResult(1, Array.Empty<FileOperationError>()));
+        _confirmationService.ConfirmDelete(Arg.Any<int>(), Arg.Any<string>()).Returns(true);
+        await vm.Cleanup.DeleteAllCommand.ExecuteAsync(null);
+        Assert.True(vm.Completion.IsComplete);
+
+        await vm.Chrome.RunAutomaticUpdateCheckAsync();
+        Assert.False(vm.Chrome.IsOfferingUpdate);
+
+        vm.Completion.DismissCommand.Execute(null);
+        Assert.True(vm.Chrome.IsOfferingUpdate);
     }
 
     [Theory]
@@ -5678,7 +5834,7 @@ public class MainViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task Where_the_card_may_not_be_offered_a_newer_version_shows_the_notice_and_the_scan()
+    public async Task Where_the_card_may_not_be_offered_the_scan_is_shown_and_no_card()
     {
         var vm = CreateViewModel();
         ScanFinds(EmptyScanResult());

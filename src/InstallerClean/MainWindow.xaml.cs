@@ -40,12 +40,11 @@ public partial class MainWindow : Window
     private bool _footnotesToAnnounce;
 
     /// <summary>
-    /// Whether the notice saying a newer version is available waits to be read at the next
-    /// point the window is in front. The constructor and <see cref="OnNewerVersionFound"/>
-    /// set it. The constructor leaves it unset where the window opens with the card saying a
-    /// newer version is available, which says the same two lines.
+    /// True where the window opened with the card saying a newer version is available, until
+    /// that card goes: the startup scan behind it is then shown for the first time
+    /// (<see cref="ShowScanAfterUpdateOfferAsync"/>).
     /// </summary>
-    private bool _updateNoticeToAnnounce;
+    private bool _openedWithUpdateCard;
 
     public MainWindow(MainViewModel viewModel)
     {
@@ -59,7 +58,6 @@ public partial class MainWindow : Window
         _vm.Cleanup.PropertyChanged += OnCleanupPropertyChanged;
         _vm.Scan.PropertyChanged += OnScanPropertyChanged;
         _vm.Chrome.PropertyChanged += OnChromePropertyChanged;
-        _vm.Chrome.NewerVersionFound += OnNewerVersionFound;
         _vm.Chrome.ScoopUpdateCopyAnswered += OnScoopUpdateCopyAnswered;
         _vm.Scan.ScanCompleted += OnScanCompleted;
         PreviewKeyDown += OnPreviewKeyDown;
@@ -82,11 +80,9 @@ public partial class MainWindow : Window
         // comes up with the window or after the card offering an update.
         _footnotesToAnnounce = _vm.Scan.HasScanned && _vm.Scan.OrphanedFileCount == 0;
         // Where the automatic update check has found a newer version by now, the window
-        // opens with the card saying so, which says the same two lines, or with the notice
-        // at the top alone, which is read first, ahead of the replay below, or as the
-        // startup card closes where one is up. A newer version found later arrives through
-        // OnNewerVersionFound.
-        _updateNoticeToAnnounce = _vm.Chrome.HasNewerVersion && !_vm.Chrome.IsOfferingUpdate;
+        // opens with the card saying so. A newer version found later puts the same card up
+        // over the open window (MainViewModel).
+        _openedWithUpdateCard = _vm.Chrome.IsOfferingUpdate;
         if (_vm.Chrome.IsOfferingUpdate)
             ShowUpdateOffer();
         else
@@ -219,6 +215,21 @@ public partial class MainWindow : Window
         Dispatcher.BeginInvoke(DispatcherPriority.Input, FocusUpdateOffer);
     }
 
+    /// <summary>
+    /// The card put up over the open window: the focus goes to its first step and its lines
+    /// are read as live regions, a window already open being announced no further by its
+    /// name.
+    /// </summary>
+    private void RaiseUpdateOffer()
+    {
+        if (!_vm.Chrome.IsOfferingUpdate) return;
+        FocusUpdateOffer();
+        AnnounceLiveRegion(UpdateOfferHeading, () => _vm.Chrome.IsOfferingUpdate);
+        AnnounceLiveRegion(UpdateOfferDetail, () => _vm.Chrome.IsOfferingUpdate);
+        AnnounceLiveRegion(UpdateOfferFailure, () => _vm.Chrome.HasUpdateFailure);
+        AnnounceLiveRegion(UpdateOfferScoop, () => _vm.Chrome.ShowsScoopCommand);
+    }
+
     /// <summary>The offer card's lines as the window's spoken name, as the card stands.</summary>
     private string SpokenUpdateOffer() => DisplayHelpers.SpokenSentences(
         _vm.Chrome.UpdateNoticeText, _vm.Chrome.UpdateNoticeDetailText,
@@ -247,18 +258,28 @@ public partial class MainWindow : Window
     private void SpeakWindowAsItsTitle() => ClearValue(AutomationProperties.NameProperty);
 
     /// <summary>
-    /// Continue without updating: the scan the card stood in front of is shown. Where it
-    /// offered nothing, its card goes up once the report box has been settled and is read
-    /// as any card is (<see cref="OnCompletionPropertyChanged"/>); otherwise what the
-    /// window shows is replayed as at the window's opening. The notice at the top is not
-    /// read again, the card having just said the same. Never throws.
+    /// Continue without updating. Where the window opened with the card, the scan it stood in
+    /// front of is shown: where that offered nothing, its card goes up once the report box
+    /// has been settled and is read as any card is
+    /// (<see cref="OnCompletionPropertyChanged"/>); otherwise what the window shows is
+    /// replayed as at the window's opening. A card put up over the open window leaves the
+    /// page as it was, and the focus goes to the results with any warning marked behind the
+    /// card read. Never throws.
     /// </summary>
     private async Task ShowScanAfterUpdateOfferAsync()
     {
         try
         {
             SpeakWindowAsItsTitle();
-            _updateNoticeToAnnounce = false;
+            if (!_openedWithUpdateCard)
+            {
+                _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => FocusResultsDefault());
+                AnnounceUnfinishedRefresh();
+                AnnounceMarkedWarnings();
+                return;
+            }
+
+            _openedWithUpdateCard = false;
             await _vm.ScanCardDecided;
             if (!_vm.Completion.IsComplete)
                 ShowStartupScan();
@@ -338,7 +359,6 @@ public partial class MainWindow : Window
         _vm.Cleanup.PropertyChanged -= OnCleanupPropertyChanged;
         _vm.Scan.PropertyChanged -= OnScanPropertyChanged;
         _vm.Chrome.PropertyChanged -= OnChromePropertyChanged;
-        _vm.Chrome.NewerVersionFound -= OnNewerVersionFound;
         _vm.Chrome.ScoopUpdateCopyAnswered -= OnScoopUpdateCopyAnswered;
         _vm.Scan.ScanCompleted -= OnScanCompleted;
         PreviewKeyDown -= OnPreviewKeyDown;
@@ -354,15 +374,14 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Reads out what a scan the user can see has put on the main window, in the
-    /// order it is drawn: the notice saying a newer version is available and the
-    /// pending-reboot line, each where it has just appeared, the headline ("12
+    /// order it is drawn: the pending-reboot line, where it has just appeared, the headline ("12
     /// unneeded files to clean up (3.2 GB)"), the line naming any drive or share the
     /// scan carried on without, and the line for files missing from disk where it has
     /// just appeared. A scan that offered nothing announces through the completion
     /// card instead, and the silent post-operation refresh must stay silent because
     /// the completion outcome is about to speak. In both the two warnings stay marked,
     /// and are read as the card is closed, or as the Move or Delete card goes where no
-    /// card follows it. So does the notice, and so do the footnotes under the results.
+    /// card follows it. So do the footnotes under the results.
     ///
     /// The headline, and the line naming the drives and shares, are read after every
     /// scan that shows them rather than only when they change, so a Re-scan that
@@ -386,11 +405,6 @@ public partial class MainWindow : Window
             return;
         }
 
-        // A completed scan that offered nothing puts its card up after this runs, and
-        // the notice is read as that card closes, with the two warnings.
-        if (!(_vm.Scan.HasScanned && _vm.Scan.OrphanedFileCount == 0)
-            && TakeMark(ref _updateNoticeToAnnounce))
-            AnnounceUpdateNotice();
         if (TakeMark(ref _pendingRebootToAnnounce))
             AnnounceLiveRegion(PendingRebootBannerText, () => _vm.Scan.HasPendingReboot);
         if (_vm.Scan.OrphanedFileCount == 0)
@@ -422,16 +436,17 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Reads out the notice saying a newer version is available, and the two warnings and
-    /// the footnotes still marked from the last scan, in the order they are drawn, at a point where
+    /// Reads out the two warnings and the footnotes still marked from the last scan, in the
+    /// order they are drawn, at a point where
     /// the main window is in front again with no headline to put them around: a card
     /// closing, or the Move or Delete card going with no card after it. A line gone by
     /// the time its raise runs is not read.
     /// </summary>
     private void AnnounceMarkedWarnings()
     {
-        if (TakeMark(ref _updateNoticeToAnnounce))
-            AnnounceUpdateNotice();
+        // The card saying a newer version is available, which can go up as another card
+        // closes, hides the page. The marks stay, and are read as that card goes.
+        if (_vm.Chrome.IsOfferingUpdate) return;
         if (TakeMark(ref _pendingRebootToAnnounce))
             AnnounceLiveRegion(PendingRebootBannerText, () => _vm.Scan.HasPendingReboot);
         if (TakeMark(ref _footnotesToAnnounce))
@@ -459,7 +474,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void AnnounceUnfinishedRefresh()
     {
-        if (!_vm.Scan.HasUnfinishedRefresh) return;
+        if (!_vm.Scan.HasUnfinishedRefresh || _vm.Chrome.IsOfferingUpdate) return;
         // Read in the order the window draws them: the intro's lead line, which nothing else
         // reads out, the message under it, and, where the scan was cancelled, the rest
         // AnnounceCancelWithNoResult reads.
@@ -594,19 +609,24 @@ public partial class MainWindow : Window
         if (e.PropertyName == nameof(ChromeViewModel.UpdatingText) && _vm.Chrome.IsUpdating)
             AnnounceLiveRegion(UpdatingText, () => _vm.Chrome.IsUpdating);
 
-        if (e.PropertyName == nameof(ChromeViewModel.IsOfferingUpdate) && !_vm.Chrome.IsOfferingUpdate)
-            _ = ShowScanAfterUpdateOfferAsync();
+        // The card put up over the open window is shown, read and focused once the moves of
+        // focus queued by what was in front of it have run.
+        if (e.PropertyName == nameof(ChromeViewModel.IsOfferingUpdate))
+        {
+            if (_vm.Chrome.IsOfferingUpdate)
+                Dispatcher.BeginInvoke(DispatcherPriority.Background, RaiseUpdateOffer);
+            else
+                _ = ShowScanAfterUpdateOfferAsync();
+        }
     }
 
     /// <summary>
-    /// The card shown while an update downloads. As it appears, the focus moves to its
+    /// The card shown while an update downloads, which is started from the card saying a
+    /// newer version is available and covers it. As it appears, the focus moves to its
     /// Cancel and its line is read. As it goes, which it does only where the update was
-    /// cancelled, failed or was ruled out by the newer version's release, the focus moves
-    /// to Update now, or to the link where Update now has gone, and the line saying what
-    /// failed or why the release rules this copy out is read: on the card saying a newer
-    /// version is available where that card is behind it, with nothing else read until
-    /// that card goes; otherwise on the notice, followed by any warning marked while the
-    /// card was up.
+    /// cancelled, failed or was ruled out by the newer version's release, the focus moves to
+    /// Update now, or to the link where Update now has gone, and the line saying what failed
+    /// or why the release rules this copy out is read.
     /// </summary>
     private void OnUpdatingChanged()
     {
@@ -617,77 +637,31 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (_vm.Chrome.IsOfferingUpdate)
-        {
-            // The download can find that the newer version rules this copy out, which
-            // changes the card's lines. The name is the card's only while it has one.
-            if (!string.IsNullOrEmpty(AutomationProperties.GetName(this)))
-                SpeakWindowAs(SpokenUpdateOffer());
-            Dispatcher.BeginInvoke(DispatcherPriority.Input, FocusUpdateOffer);
-            if (_vm.Chrome.HasUpdateFailure)
-                AnnounceLiveRegion(UpdateOfferFailure, () => _vm.Chrome.HasUpdateFailure);
-            else if (_vm.Chrome.IsUpdateRefused)
-                AnnounceLiveRegion(UpdateOfferDetail, () => _vm.Chrome.IsUpdateRefused);
-            return;
-        }
+        if (!_vm.Chrome.IsOfferingUpdate) return;
 
-        Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
-        {
-            if (!UpdateNowButton.Focus() && !UpdateNoticeDownloadLink.Focus()
-                && !UpdateNoticeNetFrameworkLink.Focus())
-                RescanButton.Focus();
-        });
+        // The download can find that the newer version rules this copy out, which
+        // changes the card's lines. The name is the card's only while it has one.
+        if (!string.IsNullOrEmpty(AutomationProperties.GetName(this)))
+            SpeakWindowAs(SpokenUpdateOffer());
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, FocusUpdateOffer);
         if (_vm.Chrome.HasUpdateFailure)
-            AnnounceLiveRegion(UpdateNoticeFailure, () => _vm.Chrome.HasUpdateFailure);
+            AnnounceLiveRegion(UpdateOfferFailure, () => _vm.Chrome.HasUpdateFailure);
         else if (_vm.Chrome.IsUpdateRefused)
-            AnnounceLiveRegion(UpdateNoticeDetail, () => _vm.Chrome.IsUpdateRefused);
-        if (!_vm.Cleanup.IsOperating && !_vm.Completion.IsComplete)
-            AnnounceMarkedWarnings();
-    }
-
-    /// <summary>
-    /// Reads out the notice each time a check finds a newer version, which the
-    /// automatic check does unprompted and the manual check as the answer to a click,
-    /// the notice already showing included. Read at once where nothing stands in front
-    /// of it; otherwise marked, and read at the next point the window is in front.
-    /// </summary>
-    private void OnNewerVersionFound(object? sender, EventArgs e)
-    {
-        if (_vm.Completion.IsComplete || _vm.Cleanup.IsOperating || _vm.Scan.IsScanning
-            || _vm.Chrome.IsUpdating)
-            _updateNoticeToAnnounce = true;
-        else
-            AnnounceUpdateNotice();
-    }
-
-    /// <summary>
-    /// Reads out the notice's lines at the top of the main window: its two lines, then on
-    /// a copy installed by Scoop the line saying how to update it, whose spoken name
-    /// carries the command.
-    /// </summary>
-    private void AnnounceUpdateNotice()
-    {
-        AnnounceLiveRegion(UpdateNoticeLead, () => _vm.Chrome.HasNewerVersion);
-        AnnounceLiveRegion(UpdateNoticeDetail, () => _vm.Chrome.HasNewerVersion);
-        if (_vm.Chrome.ShowsScoopCommand)
-            AnnounceLiveRegion(UpdateNoticeScoop, () => _vm.Chrome.ShowsScoopCommand);
+            AnnounceLiveRegion(UpdateOfferDetail, () => _vm.Chrome.IsUpdateRefused);
     }
 
     /// <summary>
     /// Answers each press of Copy beside Scoop's update command: "Copied" through the
-    /// invisible announcer, which reads a repeat of the same word too, or the line saying
-    /// the copy failed, on the card where the card is up and on the notice otherwise. The
-    /// button's spoken name stays the same throughout, so its text turning back to Copy
-    /// reads nothing.
+    /// invisible announcer, which reads a repeat of the same word too, or the line on the
+    /// card saying the copy failed. The button's spoken name stays the same throughout, so
+    /// its text turning back to Copy reads nothing.
     /// </summary>
     private void OnScoopUpdateCopyAnswered(object? sender, bool copied)
     {
         if (copied)
             Announce(Strings.UpdateNotice_CommandCopied);
-        else if (_vm.Chrome.IsOfferingUpdate)
-            AnnounceLiveRegion(UpdateOfferScoopBox.CopyFailureLine, () => _vm.Chrome.HasScoopUpdateCopyFailed);
         else
-            AnnounceLiveRegion(UpdateNoticeScoopBox.CopyFailureLine, () => _vm.Chrome.HasScoopUpdateCopyFailed);
+            AnnounceLiveRegion(UpdateOfferScoopBox.CopyFailureLine, () => _vm.Chrome.HasScoopUpdateCopyFailed);
     }
 
     /// <summary>
@@ -945,12 +919,6 @@ public partial class MainWindow : Window
                 else
                     AnnounceCancelWithNoResult();
             }
-
-            // A scan that was cancelled or failed raises no ScanCompleted, so a notice
-            // marked while it ran is read here, after any lines of the cancel.
-            if ((_vm.Scan.LastScanWasCancelled || _vm.Scan.LastScanError.Length > 0)
-                && !_vm.Completion.IsComplete && TakeMark(ref _updateNoticeToAnnounce))
-                AnnounceUpdateNotice();
         }
 
         // THE PENDING-REBOOT WARNING AND THE WARNING FOR FILES MISSING FROM DISK ARE
