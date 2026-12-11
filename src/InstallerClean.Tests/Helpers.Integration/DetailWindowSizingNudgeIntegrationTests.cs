@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -12,7 +13,8 @@ namespace InstallerClean.Tests.Helpers.Integration;
 /// <see cref="DetailWindowSizing.NudgeIntoWorkAreaWhenResized"/> on real windows that size
 /// to their content, shown on the primary monitor: a wider Width, or taller content, set
 /// while one is shown carries it past the work area, and it takes the new size and is moved
-/// back inside. Windows only: it shows windows.
+/// back inside. The same where the size Windows restores a minimised window to has grown.
+/// Windows only: it shows windows.
 /// </summary>
 public class DetailWindowSizingNudgeIntegrationTests
 {
@@ -72,17 +74,17 @@ public class DetailWindowSizingNudgeIntegrationTests
                 window.Show();
                 RunUntilIdle();
                 var hwnd = new WindowInteropHelper(window).Handle;
+                var (before, _) = RectangleAndWorkArea(window);
                 SystemCommand(hwnd, SC_MINIMIZE);
                 Assert.Equal(WindowState.Minimized, window.WindowState);
 
-                window.Width = 500;
-                RunUntilIdle();
+                WidenRestoreSize(hwnd, Widening);
 
                 SystemCommand(hwnd, SC_RESTORE);
                 Assert.Equal(WindowState.Normal, window.WindowState);
 
                 var (now, work) = RectangleAndWorkArea(window);
-                Assert.Equal(500.0, window.ActualWidth);
+                AssertCameBackWider(before, now);
                 Assert.True(now.Right <= work.Right && now.Left >= work.Left, Describe(now, work));
             }
             finally
@@ -103,16 +105,17 @@ public class DetailWindowSizingNudgeIntegrationTests
                 window.Show();
                 RunUntilIdle();
                 var hwnd = new WindowInteropHelper(window).Handle;
+                var (before, _) = RectangleAndWorkArea(window);
                 SystemCommand(hwnd, SC_MINIMIZE);
                 Assert.Equal(WindowState.Minimized, window.WindowState);
 
-                window.Width = 500;
-                RunUntilIdle();
+                WidenRestoreSize(hwnd, Widening);
 
                 window.WindowState = WindowState.Normal;
                 RunUntilIdle();
 
                 var (now, work) = RectangleAndWorkArea(window);
+                AssertCameBackWider(before, now);
                 Assert.True(now.Right <= work.Right && now.Left >= work.Left, Describe(now, work));
             }
             finally
@@ -207,6 +210,52 @@ public class DetailWindowSizingNudgeIntegrationTests
             }
         });
     }
+
+    // Further than the 20 units the window stands inside the work area's right edge.
+    private const int Widening = 200;
+
+    private const uint SW_SHOWMINNOACTIVE = 7;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WINDOWPLACEMENT
+    {
+        public uint length;
+        public uint flags;
+        public uint showCmd;
+        public User32.POINT ptMinPosition;
+        public User32.POINT ptMaxPosition;
+        public User32.RECT rcNormalPosition;
+    }
+
+    [DllImport("user32.dll", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetWindowPlacement(IntPtr hWnd, ref WINDOWPLACEMENT lpwndpl);
+
+    [DllImport("user32.dll", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowPlacement(IntPtr hWnd, ref WINDOWPLACEMENT lpwndpl);
+
+    /// <summary>
+    /// Makes the rectangle Windows restores a minimised window to <paramref name="pixels"/>
+    /// wider, and leaves the window minimised.
+    /// </summary>
+    private static void WidenRestoreSize(IntPtr hwnd, int pixels)
+    {
+        var placement = new WINDOWPLACEMENT { length = (uint)Marshal.SizeOf<WINDOWPLACEMENT>() };
+        Assert.True(GetWindowPlacement(hwnd, ref placement));
+        placement.showCmd = SW_SHOWMINNOACTIVE;
+        placement.rcNormalPosition.Right += pixels;
+        Assert.True(SetWindowPlacement(hwnd, ref placement));
+        RunUntilIdle();
+    }
+
+    /// <summary>
+    /// That the window did come back <see cref="Widening"/> pixels wider than it went. Without
+    /// it a window restored at the width it had would sit inside the work area with nothing
+    /// having moved it.
+    /// </summary>
+    private static void AssertCameBackWider(User32.RECT before, User32.RECT after) =>
+        Assert.Equal(before.Right - before.Left + Widening, after.Right - after.Left);
 
     // The system commands the taskbar button and the title bar's Minimise send.
     private const int SC_MINIMIZE = 0xF020;
