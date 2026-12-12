@@ -78,6 +78,7 @@
   - [Checking the download itself](#checking-the-download-itself)
 - [FAQ](#faq)
 - [Command line](#command-line)
+  - [If you manage PCs through WSUS or a shared install point](#sysadmins)
 - [Accessibility](#accessibility)
 - [Code signing policy](#code-signing-policy)
 - [Privacy](#privacy)
