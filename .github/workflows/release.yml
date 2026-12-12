@@ -159,7 +159,7 @@ jobs:
       # exe; the portable and the slim download are that same file under two
       # names, so no separate slim build. The merge has no compression setting,
       # and a plain net48 exe is not a self-extracting one.
-      - name: Merge the command-line tool into one file
+      - name: Merge the command line into one file
         run: dotnet build src/InstallerClean.Cli/InstallerClean.Cli.csproj -c Release -p:RestoreLockedMode=true -p:OneFile=true --nologo
 
       - name: Merge the window into one file
@@ -187,13 +187,19 @@ jobs:
       - name: Check the built artefacts carry every satellite assembly and ask for administrator
         run: node scripts/verify-shipped-artefacts.mjs
 
-      # ISCC is not on the runner image. The version is pinned for the same
-      # reason the runner is, and it is the compiler the bundled community
-      # language files are known to compile against. It is installed before the
-      # first signing round because that round signs an uninstaller the compiler
-      # writes out.
+      # The version the commit builds, which the later steps name the setup by.
+      - name: Read the version this commit builds
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version |
+                     Where-Object { $_ } | Select-Object -First 1
+          if (-not $version) { throw "Could not read <Version> from Directory.Build.props." }
+          "APP_VERSION=$version" | Add-Content $env:GITHUB_ENV
+
+      # ISCC is not on the runner image. It is installed before the first signing
+      # round because that round signs an uninstaller the compiler writes out.
       - name: Install Inno Setup
-        run: choco install innosetup --version=6.7.1 --no-progress -y
+        run: ./scripts/install-inno-setup.ps1
 
       # Unsigned, the setup is compiled once around the merged exes, with
       # UninstallerSignatureDir left undefined, so it embeds an unsigned
@@ -236,9 +242,7 @@ jobs:
           $iscc = Get-ChildItem "${env:ProgramFiles(x86)}" -Filter ISCC.exe -Recurse -Depth 1 -ErrorAction SilentlyContinue |
                   Select-Object -First 1 -ExpandProperty FullName
           if (-not $iscc) { throw "ISCC.exe not found under ${env:ProgramFiles(x86)} after installing Inno Setup." }
-          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version |
-                     Where-Object { $_ } | Select-Object -First 1
-          if (-not $version) { throw "Could not read <Version> from Directory.Build.props." }
+          $version = $env:APP_VERSION
           $commitTime = ./scripts/compile-setup.ps1 -PrintCommitTime
           $dir = Join-Path $env:GITHUB_WORKSPACE 'signing\uninstaller'
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
@@ -333,8 +337,7 @@ jobs:
       - name: Stage the setup for signing
         if: inputs.signing_policy != 'unsigned'
         run: |
-          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version |
-                     Where-Object { $_ } | Select-Object -First 1
+          $version = $env:APP_VERSION
           New-Item -ItemType Directory -Force -Path signing/setup | Out-Null
           Copy-Item "publish/InstallerClean-$version-setup.exe" signing/setup/
 
@@ -399,8 +402,7 @@ jobs:
       # under two names, and the setup is where the compile wrote it.
       - name: Collect the four downloads
         run: |
-          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version |
-                     Where-Object { $_ } | Select-Object -First 1
+          $version = $env:APP_VERSION
           $signed = '${{ inputs.signing_policy }}' -ne 'unsigned'
           if ($signed) {
             Copy-Item "signing/signed-setup/InstallerClean-$version-setup.exe" "publish/InstallerClean-$version-setup.exe" -Force
@@ -433,8 +435,7 @@ jobs:
       # and, unsigned, that the setup installs and its uninstaller carries none.
       - name: Install the setup and ask the installed uninstaller for its signer
         run: |
-          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version |
-                     Where-Object { $_ } | Select-Object -First 1
+          $version = $env:APP_VERSION
           $setup = (Resolve-Path "publish/InstallerClean-$version-setup.exe").Path
           $dir = Join-Path $env:RUNNER_TEMP 'installed'
           $log = Join-Path $env:RUNNER_TEMP 'setup-install.log'
@@ -468,12 +469,10 @@ jobs:
       # never a working tree.
       - name: Record what was built
         run: |
-          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version |
-                     Where-Object { $_ } | Select-Object -First 1
+          $version = $env:APP_VERSION
           $iscc = Get-ChildItem "${env:ProgramFiles(x86)}" -Filter ISCC.exe -Recurse -Depth 1 -ErrorAction SilentlyContinue |
                   Select-Object -First 1 -ExpandProperty FullName
-          $guiShape = 'net48, one file (ILRepack)'
-          $cliShape = 'net48, one file (ILRepack)'
+          $shape = 'net48, one file (ILRepack)'
           $artefacts = [ordered]@{
             setup    = "InstallerClean-$version-setup.exe"
             portable = 'InstallerClean-portable.exe'
@@ -484,9 +483,9 @@ jobs:
             "commit=${{ github.sha }}",
             "iscc_sha256=$((Get-FileHash -Algorithm SHA256 $iscc).Hash.ToLowerInvariant())",
             "dotnet_sdk=$((& dotnet --version).Trim())",
-            "publish_portable=$guiShape",
-            "publish_cli=$cliShape",
-            "publish_slim=net48, one file (ILRepack), the portable exe under the slim name",
+            "publish_portable=$shape",
+            "publish_cli=$shape",
+            "publish_slim=$shape, the portable exe under the slim name",
             "signing_policy=${{ inputs.signing_policy }}",
             "build_run=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           )
