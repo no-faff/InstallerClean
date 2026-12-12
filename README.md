@@ -23,22 +23,18 @@
   <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-156k-brightgreen" alt="Total downloads"></a>
 </p>
 
-- **Worth a couple of minutes:** If you can spare a couple of minutes, you might as well run it, above all if a disk-space tool such as [WinDirStat](https://github.com/windirstat/windirstat), WizTree or TreeSize has shown you that `C:\Windows\Installer` is big, or you just need more space on C:. It scans by itself as it opens, usually in seconds, and shows how much it can free. Deleting the files is one click and one more to confirm. Try it and see: most PCs have some space to free, and you don't need to know what any of the files are.
+- **What:** `C:\Windows\Installer` is a hidden folder where Windows keeps the installers and updates of programs installed from an `.msi` package, such as Adobe Acrobat Reader and LibreOffice, or the Visual C++ runtimes that other software brings with it. Over time it collects files that nothing on the PC needs any more. Disk Cleanup and Storage Sense, which come with Windows, leave it alone, and so do third-party cleaners such as CCleaner and BleachBit. InstallerClean does that one job: it finds those files, and deletes them or moves them to a backup.
 
-> ### "Wow, just freed up nearly 200GB of disk space - I spent hours trying to work out where my disk space was going on my near 10 year old rig - now I know and can correct it, thanks loads"
-> Legally_Alienated, on YouTube
+- **Worth a couple of minutes:** If you can spare a couple of minutes, you might as well run it, above all if a disk-space tool such as [WinDirStat](https://github.com/windirstat/windirstat), WizTree or TreeSize has shown you that `C:\Windows\Installer` is big, or you just need more space on your C: drive. It scans by itself as it opens, usually in seconds, and shows how much it can free. Deleting the files is one click and one more to confirm. Try it and see: most PCs have some space to free, and you don't need to know what any of the files are.
 
-> **"Saved me 12 GB in 1 minute."** A kind donor
->
-> **"Thanks for the app! Now I can keep using my laptop!"** A kind donor
->
-> **"i recovered 4 gb using this. not much, but every bit helps."** leehelck4606, on YouTube
->
-> **"Easy to install and use and the instructions are clear. Well done!"** A kind donor
->
-> **"it has a CLI option only (or portable if you want a gui) that you can just script via a scheduled task"** BSRider, on [r/sysadmin](https://www.reddit.com/r/sysadmin/comments/1ucp6kd/adobe_updates_in_cwindowsinstaller/)
-
-- **What:** `C:\Windows\Installer` is a hidden folder where Windows keeps the installers and updates of programs installed from an `.msi` package, such as Adobe Acrobat Reader and LibreOffice, or the Visual C++ runtimes that other software brings with it. Over time it collects files that nothing on the PC needs any more, and neither Disk Cleanup and Storage Sense, built into Windows, nor cleaners such as CCleaner and BleachBit touch it. InstallerClean does that one job: it finds those files, and deletes them or moves them to a backup.
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/en-1-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/en-1-light.svg"><img src="docs/quotes/en-1-light.svg" width="400" alt="Legally_Alienated, YouTube: Wow, just freed up nearly 200GB of disk space - I spent hours trying to work out where my disk space was going on my near 10 year old rig - now I know and can correct it, thanks loads"></picture></a>
+  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/en-2-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/en-2-light.svg"><img src="docs/quotes/en-2-light.svg" width="400" alt="A kind donor: Easy to install and use and the instructions are clear. Well done!"></picture></a>
+  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/en-3-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/en-3-light.svg"><img src="docs/quotes/en-3-light.svg" width="400" alt="A kind donor: Saved me 12 GB in 1 minute. Based."></picture></a>
+  <a href="https://www.reddit.com/r/sysadmin/comments/1ucp6kd/adobe_updates_in_cwindowsinstaller/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/en-4-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/en-4-light.svg"><img src="docs/quotes/en-4-light.svg" width="400" alt="BSRider, r/sysadmin: I&#x27;d suggest using InstallerClean [...] as it has a CLI option only (or portable if you want a gui) that you can just script via a scheduled task [...]"></picture></a>
+  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/en-5-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/en-5-light.svg"><img src="docs/quotes/en-5-light.svg" width="400" alt="leehelck4606, YouTube: i recovered 4 gb using this. not much, but every bit helps."></picture></a>
+  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/en-6-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/en-6-light.svg"><img src="docs/quotes/en-6-light.svg" width="400" alt="A kind donor: Thanks for the app! Now I can keep using my laptop!"></picture></a>
+</p>
 
 <a id="reports-stats"></a>
 
