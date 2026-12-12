@@ -299,7 +299,7 @@ InstallerClean is unsigned. Here's what you can check before you run it:
 
 ## Command line
 
-`installerclean-cli.exe` is the command-line version: one file, downloaded on its own, with nothing to install. (The setup puts a copy in the app's folder too.) Same scan, same move, same delete, no window. It blocks the prompt until it finishes, so a script or a scheduled task can wait on it.
+`installerclean-cli.exe` is the command-line version of the app. Same scan, same move, same delete, no window. It blocks the prompt until it finishes, so a script or a scheduled task can wait on it.
 
 ### Flags
 
