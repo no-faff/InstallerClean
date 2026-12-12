@@ -299,26 +299,6 @@ InstallerClean is unsigned. Here's what you can check before you run it:
 
 ## Command line
 
-<a id="sysadmins"></a>
-### If you manage PCs through WSUS or a shared install point
-
-**What could happen.** InstallerClean checks the programs on the PC when it scans. A program installed or reinstalled after that, if it is then given an old update that a newer one had replaced, could fail to install, because the copy Windows kept of that old update has gone. Only files listed as Superseded are involved. It has only been made to happen with test programs built for it, and nobody has reported it.
-
-**Whether it's you.** It is, if new installs on your PCs get their updates from somewhere that still holds older, replaced ones:
-
-- a shared install point with an Updates folder (Office 2007, 2010 and 2013 can be set up this way);
-- WSUS or Configuration Manager, with replaced updates still approved;
-- a script or package that installs a fixed list of `.msp` updates;
-- an old update file applied by hand to a program installed after the clean-up.
-
-If your PCs get their updates only from Windows Update or the programs' own updaters, this isn't you: they give a program the newest update, and the newest one works.
-
-**What to do.** InstallerClean moves or deletes every file it lists, and has no way to leave the Superseded ones out. So on those PCs, either:
-
-- first clear the old, replaced updates out of the install folder, WSUS approvals or update list, keeping only the current ones, then run InstallerClean;
-- or use Move, and keep the backup: if an install then fails, put the files back into `C:\Windows\Installer`. To leave the Superseded files in place, move just those back straight away: the Details window lists each file's name and reason;
-- or don't run InstallerClean on them.
-
 `installerclean-cli.exe` is a separate console executable, installed beside the GUI. Same scan, same move, same delete, no window. It blocks the prompt until it finishes, so a script or a scheduled task can wait on it.
 
 ### Flags
@@ -407,6 +387,7 @@ switch ($LASTEXITCODE) {
 
 ### Before you script it
 
+- **Old updates handed to new installs.** If your PCs get updates through WSUS or a shared install point, read [this note](#sysadmins) first.
 - **It needs elevation.** All of it does, `/s` included. From a prompt that isn't elevated, Windows refuses to start it and hands your shell `740`.
 - **The GUI's saved folder is per-user.** A task running as SYSTEM or a service account won't see it, so those runs have to pass `/m PATH`.
 - **SYSTEM reaches the network as the machine account**, so a `\\server\share` destination needs rights given to that account.
@@ -422,6 +403,26 @@ switch ($LASTEXITCODE) {
 ### Why `installerclean-cli` and not `installerclean.exe`
 
 `InstallerClean.exe` is the window and ignores command-line arguments. `installerclean-cli.exe` is a real console process, so it blocks the prompt until it finishes and redirects and pipes like anything else. The setup installs both. The portable download is the GUI only; download `installerclean-cli.exe` on its own from the [releases page](../../releases/latest) if you want the command line without the window.
+
+<a id="sysadmins"></a>
+### If you manage PCs through WSUS or a shared install point
+
+If your PCs get their updates only from Windows Update or the programs' own updaters, this isn't you: they give a program the newest update, and the newest one works.
+
+**What could happen.** InstallerClean checks the programs on the PC when it scans. A program installed or reinstalled after that, if it is then given an old update that a newer one had replaced, could fail to install, because the copy Windows kept of that old update has gone. Only files listed as Superseded are involved. It has only been made to happen with test programs built for it, and nobody has reported it.
+
+**Whether it's you.** It is, if new installs on your PCs get their updates from somewhere that still holds older, replaced ones:
+
+- a shared install point with an Updates folder (Office 2007, 2010 and 2013 can be set up this way);
+- WSUS or Configuration Manager, with replaced updates still approved;
+- a script or package that installs a fixed list of `.msp` updates;
+- an old update file applied by hand to a program installed after the clean-up.
+
+**What to do.** InstallerClean moves or deletes every file it lists, and has no way to leave the Superseded ones out. So on those PCs, either:
+
+- first clear the old, replaced updates out of the install folder, WSUS approvals or update list, keeping only the current ones, then run InstallerClean;
+- or use Move, and keep the backup: if an install then fails, put the files back into `C:\Windows\Installer`. To leave the Superseded files in place, move just those back straight away: the Details window lists each file's name and reason;
+- or don't run InstallerClean on them.
 
 ## Accessibility
 
