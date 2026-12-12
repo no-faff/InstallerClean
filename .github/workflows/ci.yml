@@ -1495,7 +1495,7 @@ jobs:
       # that a build going on would scan, and the step fails where a build has not ended
       # within 60 s, ends with any other exit code, or, for the command line, prints anything.
       - name: Check each build says it has started
-        if: ${{ !cancelled() }}
+        if: '!cancelled()'
         shell: pwsh
         run: |
           . (Join-Path $env:GITHUB_WORKSPACE 'scripts/native-libraries.ps1')
@@ -1554,7 +1554,7 @@ jobs:
           if ($failed.Count) { exit 1 }
 
       - name: Check no window left a report
-        if: ${{ !cancelled() }}
+        if: '!cancelled()'
         shell: pwsh
         run: |
           $left = @()
@@ -1993,7 +1993,7 @@ jobs:
   # No exe the job runs makes a request of the network: the old copy's check is answered
   # by the Debug switch, and the 9.9.9 build is started with /noupdate.
   start-check:
-    name: The start check (Windows)
+    name: Start check (Windows)
     runs-on: windows-2025
     timeout-minutes: 30
 
@@ -2513,7 +2513,7 @@ jobs:
   # .NET Framework from Microsoft through winetricks, which can fail for reasons of its
   # own, so each leg records its result and fails nothing else.
   wine:
-    name: The start checks under Wine (${{ matrix.framework }})
+    name: Start checks under Wine (${{ matrix.framework }})
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     continue-on-error: true
@@ -2655,7 +2655,7 @@ jobs:
       # then makes the refusal's own calls, printing each failure whole. Where a leg does not
       # refuse, this names the member the PC's .NET Framework lacks.
       - name: Compile and call the refusal path one member at a time
-        if: ${{ !cancelled() }}
+        if: '!cancelled()'
         env:
           WINEPREFIX: ${{ runner.temp }}/prefix
           WINEDEBUG: -all
@@ -2747,7 +2747,7 @@ jobs:
       # helper run beside it finds the box by its title, prints the text it holds and presses
       # OK; the window then has to end with exit code 1 having shown the expected sentence.
       - name: Run the window under Windows 10 and under Windows 7
-        if: ${{ !cancelled() }}
+        if: '!cancelled()'
         env:
           WINEPREFIX: ${{ runner.temp }}/prefix
           WINEDEBUG: -all
