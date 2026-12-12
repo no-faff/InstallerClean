@@ -42,7 +42,7 @@ jobs:
       startsWith(github.head_ref, 'dependabot/nuget/') &&
       github.event.pull_request.head.repo.full_name == github.repository
     # Linux with EnableWindowsTargeting, which is the shape the four committed
-    # locks are in and the restore the owner's own machine performs, so the
+    # locks are in and the restore a developer's machine performs, so the
     # file this job writes is the file a restore there writes.
     runs-on: ubuntu-latest
     concurrency:

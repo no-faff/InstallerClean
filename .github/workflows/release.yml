@@ -1,7 +1,6 @@
 # Builds the four release downloads on GitHub's Windows runner, unsigned, or
 # signed by SignPath when the signing_policy input asks for it.
 #
-# WHY THIS EXISTS AT ALL, because it looks like a duplicate of ci.yml and is not.
 # It is the one build of the release: the merged net48 exes CI builds on every
 # push, the setup compiled around them, and build-provenance.txt recording the
 # commit, the SDK, the shape and the hash of each download. SignPath's release
@@ -9,32 +8,30 @@
 # on a binary that a named CI run produced from a named commit in this
 # repository, so a signed release can only be built here.
 #
-# UNSIGNED IS THE DEFAULT. signing_policy=unsigned skips both signing rounds and
+# Unsigned is the default. signing_policy=unsigned skips both signing rounds and
 # compiles the setup as CI does, with an unsigned uninstaller. release-signing
 # needs a release certificate in SignPath; test-signing proves the signing
 # plumbing and what it produces is never published. The release script accepts
 # release-signing and unsigned, and reads each download's signature against the
 # policy recorded here.
 #
-# WHAT IT DELIBERATELY DOES NOT DO. It publishes nothing: no tag, no release, no
-# upload to any channel. It leaves a `publish/` folder as a workflow artifact,
-# the four downloads and build-provenance.txt, laid out as the release script
-# reads it. The release is still cut by hand from that folder, so
-# every gate that sits between building and publishing stays where it is and
-# still has to be passed. The one that matters most is the malware scan, which
-# runs on the files in this artifact. A signed release is scanned on its SIGNED
-# bytes: a signature changes the file, and a scan of the unsigned build says
-# nothing about what people will download.
+# It publishes nothing: no tag, no release, no upload to any channel. It leaves
+# a `publish/` folder as a workflow artifact, the four downloads and
+# build-provenance.txt, laid out as the release script reads it. The release is
+# still cut by hand from that folder, so every gate that sits between building
+# and publishing stays where it is and still has to be passed. The one that
+# matters most is the malware scan, which runs on the files in this artifact. A
+# signed release is scanned on its SIGNED bytes: a signature changes the file,
+# and a scan of the unsigned build says nothing about what people will download.
 #
-# WHEN IT SIGNS, THE TWO SIGNING ROUNDS ARE NOT AN ACCIDENT OF LAYOUT. The setup carries the
-# portable GUI, the command-line tool and Inno Setup's own uninstaller inside it,
-# so those three are signed first, the setup is compiled around the signed
-# copies, and the setup is then signed in its own right. Signing only the setup
-# would install an unsigned InstallerClean.exe and leave the app people actually
-# run showing an unknown publisher, which is the whole thing signing is for, and
-# an unsigned uninstaller shows an unknown publisher when uninstalling asks for
-# administrator rights. Each round is one signing request and each request is
-# approved separately, so a release asks for two approvals rather than one.
+# When it signs, there are two signing rounds. The setup carries the portable
+# GUI, the command-line tool and Inno Setup's own uninstaller inside it, so
+# those three are signed first, the setup is compiled around the signed copies,
+# and the setup is then signed in its own right. A copy left unsigned inside the
+# setup would install showing an unknown publisher, the app people run included
+# and the uninstaller when uninstalling asks for administrator rights. Each
+# round is one signing request and each request is approved separately, so a
+# release asks for two approvals rather than one.
 
 name: Release build
 
@@ -77,30 +74,28 @@ jobs:
         with:
           fetch-depth: 0
 
-      # THE GUARDS RUN HERE, BEFORE ANYTHING IS BUILT OR SIGNED, AND THE WHOLE
-      # SET RUNS. A release is cut by hand from this workflow's artifact, so
+      # The guards run here, before anything is built or signed, and the whole
+      # set runs. A release is cut by hand from this workflow's artifact, so
       # without this step a release can be built, signed twice and published off
       # a commit no guard has ever read. Finding that out afterwards is not a
       # cheap rebuild: the fix edits a file under src/, so the binaries change,
       # both signing rounds have to be requested and approved again, and any
       # malware scan bound to the old hashes says nothing about the new ones.
       #
-      # THE SET IS A GLOB AND NOT A LIST, which is how the release script's own
+      # The set is a glob and not a list, which is how the release script's own
       # guard loop names it. The two therefore run the identical set by
       # construction, and a new guard is gated by the release path on the day it
       # is written with nothing here to keep in step.
       #
-      # EVERY GUARD RUNS EVEN AFTER ONE HAS GONE RED, for the reason CI gives at
+      # Every guard runs even after one has gone red, for the reason CI gives at
       # its first guard: none of them is a premise for any other, so a red one
       # reports its own verdict and decides nothing about the rest. An empty set
       # is a failure rather than a pass, because a glob that matched nothing
       # would otherwise report a clean run having read no file at all.
       #
-      # THERE IS NO BYPASS AND THAT IS DELIBERATE. The translation guards are red
-      # for the stretch between the English being reworded and the translation
-      # round catching up, and in that stretch this workflow does not run. That is
-      # the gate working rather than a case to be excepted: a run allowed to skip
-      # the guards is a release path with a hole in it, whatever it was for.
+      # There is no bypass. The translation guards are red from when the English
+      # is reworded until the translations catch up, and this workflow does not
+      # run while any guard is red.
       #
       # No setup-node step, for the same reason CI has none: node is on the
       # runner image and both workflows are pinned to the same one.
@@ -159,12 +154,11 @@ jobs:
       # reproducible across runs.
       #
       # .NET Framework has no single-file publish, so each copy is one exe the
-      # OneFile merge makes (Directory.Build.targets): a Release build with every
-      # assembly it references folded in by ILRepack. There is one window exe; the
-      # portable and the slim download are that same file under two names, so no
-      # separate slim build. The merge has no compression knob, and a plain net48
-      # exe is not the self-extracting shape a scan might flag, so the compression
-      # inputs are gone.
+      # OneFile merge makes (Directory.Build.targets): a Release build with
+      # every assembly it references folded in by ILRepack. There is one window
+      # exe; the portable and the slim download are that same file under two
+      # names, so no separate slim build. The merge has no compression setting,
+      # and a plain net48 exe is not a self-extracting one.
       - name: Merge the command-line tool into one file
         run: dotnet build src/InstallerClean.Cli/InstallerClean.Cli.csproj -c Release -p:RestoreLockedMode=true -p:OneFile=true --nologo
 
@@ -184,12 +178,12 @@ jobs:
         shell: pwsh
         run: ./scripts/check-architecture.ps1
 
-      # THE GUARDS ABOVE READ SOURCES AND THIS ONE READS WHAT WAS JUST BUILT, so
-      # it runs here rather than in the glob, which is why it is invoked by name.
-      # scripts/check-guard-wiring.mjs, which IS in the glob, fails when this
-      # line is gone. Before the signing rounds deliberately: a satellite missing
-      # from a bundle is a rebuild, and a rebuild after signing is two more
-      # approvals and a scan of hashes nothing has cleared.
+      # The guards in the glob read sources and this one reads what was just
+      # built, so it runs here rather than in the glob, which is why it is
+      # invoked by name. scripts/check-guard-wiring.mjs, which IS in the glob,
+      # fails when this line is gone. Before the signing rounds deliberately: a
+      # satellite missing from a bundle is a rebuild, and a rebuild after
+      # signing is two more approvals and a scan of hashes nothing has cleared.
       - name: Check the built artefacts carry every satellite assembly and ask for administrator
         run: node scripts/verify-shipped-artefacts.mjs
 
@@ -211,12 +205,12 @@ jobs:
         shell: pwsh
         run: ./scripts/compile-setup.ps1
 
-      # THE FIRST SIGNING ROUND. The three exes go up under distinct names
-      # because two of them are called InstallerClean.exe, and they come back
-      # into the folders the compile step reads from. The portable and the slim
-      # are the same merged window exe under two names, staged and signed both,
-      # so 3.5.0+ copies updating from either download get a signed exe; two
-      # signatures of the same bytes differ only by timestamp.
+      # First signing round. The three exes go up under distinct names because
+      # two of them are called InstallerClean.exe, and they come back into the
+      # folders the compile step reads from. The portable and the slim are the
+      # same merged window exe under two names, staged and signed both, so a
+      # copy updating from either download gets a signed exe; two signatures of
+      # the same bytes differ only by timestamp.
       - name: Stage the executables for signing
         if: inputs.signing_policy != 'unsigned'
         run: |
@@ -225,7 +219,7 @@ jobs:
           Copy-Item publish/window/InstallerClean.exe  signing/executables/InstallerClean-slim.exe
           Copy-Item publish/cli/installerclean-cli.exe signing/executables/installerclean-cli.exe
 
-      # THE UNINSTALLER GOES UP IN THE SAME ROUND. Defining
+      # The uninstaller goes up in the same round. Defining
       # UninstallerSignatureDir tells the script to embed a signed uninstaller,
       # and on this first compile no signed copy exists yet, so the compiler
       # writes the unsigned one into that folder and stops before it writes a
@@ -294,13 +288,13 @@ jobs:
           wait-for-completion-timeout-in-seconds: '3600'
           output-artifact-directory: signing/signed-executables
 
-      # THE SETUP IS COMPILED AROUND THESE, so each one is opened and asked for
-      # its signer before it goes anywhere: what these downloads carry has to be
-      # established here rather than assumed from a request that reported
-      # success. The test is that a signature EXISTS rather than that it
-      # validates, because a test certificate chains to nothing this runner
-      # trusts and a status check would refuse the artefacts the test policy
-      # exists to produce.
+      # The setup is compiled around the signed executables, so each one is
+      # opened and asked for its signer before it goes anywhere: what these
+      # downloads carry has to be established here rather than assumed from a
+      # request that reported success. The test is that a signature EXISTS
+      # rather than that it validates, because a test certificate chains to
+      # nothing this runner trusts and a status check would refuse the artefacts
+      # the test policy exists to produce.
       #
       # The signed uninstaller goes back over the unsigned file of the same
       # name, which is where the compiler looks for it. The compiler accepts it
@@ -333,7 +327,7 @@ jobs:
         shell: pwsh
         run: ./scripts/compile-setup.ps1 -UninstallerSignatureDir (Join-Path $env:GITHUB_WORKSPACE 'signing\uninstaller')
 
-      # THE SECOND SIGNING ROUND, the setup on its own.
+      # Second signing round, the setup on its own.
       - name: Stage the setup for signing
         if: inputs.signing_policy != 'unsigned'
         run: |
@@ -366,10 +360,11 @@ jobs:
           wait-for-completion-timeout-in-seconds: '3600'
           output-artifact-directory: signing/signed-setup
 
-      # A SIGNING REQUEST EXPLAINS ITSELF ON ITS OWN PAGE RATHER THAN IN THIS LOG,
-      # so both links are printed whatever the outcome: the failing case is the
-      # one that needs them. The action sets the link when the request is
-      # submitted, so a request that is accepted and then fails still carries one.
+      # A signing request explains itself on its own page rather than in this
+      # log, so both links are printed whatever the outcome: the failing case is
+      # the one that needs them. The action sets the link when the request is
+      # submitted, so a request that is accepted and then fails still carries
+      # one.
       - name: Link the signing requests
         if: always()
         run: |
@@ -427,7 +422,7 @@ jobs:
             Write-Host "  $(Split-Path $f -Leaf): $(if ($sig.SignerCertificate) { $sig.SignerCertificate.Subject } else { 'unsigned' })"
           }
 
-      # AN INSTALLED UNINSTALLER ONLY EXISTS ONCE THE SETUP HAS RUN, so the
+      # An installed uninstaller only exists once the setup has run, so the
       # setup that will be published is installed here, silently and into a
       # folder of the runner's own, and the uninstaller it leaves is asked for
       # its signer. The compiler refuses a signed file that is not the

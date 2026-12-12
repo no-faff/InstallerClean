@@ -40,15 +40,15 @@ jobs:
         with:
           fetch-depth: 0
 
-      # EVERY STEP IN THIS JOB RUNS WHETHER OR NOT THE ONE BEFORE IT WENT RED, AND
-      # THAT IS A DECISION RATHER THAN BOILERPLATE. Each guard below reads a
-      # different part of the tree and none is a premise for any other: the resx
-      # contract says nothing about XAML resource keys, and neither says anything
-      # about whether the app builds. Without the condition the first red step
-      # decides what the rest of the job is allowed to measure, so one guard going
-      # red takes every verdict behind it with it and a run carrying several
-      # faults reports one. A red step still fails the job. It just no longer
-      # speaks for the steps it happens to stand in front of.
+      # Every step in this job runs whether or not the one before it went red.
+      # Each guard below reads a different part of the tree and none is a
+      # premise for any other: the resx contract says nothing about XAML
+      # resource keys, and neither says anything about whether the app builds.
+      # Without the condition the first red step decides what the rest of the
+      # job is allowed to measure, so one guard going red takes every verdict
+      # behind it with it and a run carrying several faults reports one. A red
+      # step still fails the job. It just no longer speaks for the steps it
+      # happens to stand in front of.
 
       # Source-level satellite contract: key presence, stray keys and {N}
       # placeholder arity across every Strings.<code>.resx. The compiled-
@@ -126,10 +126,11 @@ jobs:
         if: success() || failure()
         run: node scripts/check-extension-member-access.mjs
 
-      # Some guards cannot be picked up with the check-*.mjs glob that runs before
-      # the build: most read built files, and one runs on Windows PowerShell. Each
-      # is invoked by name instead, in this workflow and, for some, in release.yml.
-      # This is what holds those lines in place.
+      # Some guards read built files and one runs on Windows PowerShell, so each
+      # of those is a step of its own that comes after the build, in this
+      # workflow and, for some, in release.yml. release.yml runs the guards that
+      # read only sources as a glob, scripts/check-*.mjs. The step below fails
+      # if one of those steps is removed or no longer fails its run.
       - name: Check the guards invoked by name are still wired in
         if: success() || failure()
         run: node scripts/check-guard-wiring.mjs
@@ -459,20 +460,20 @@ jobs:
         if: success() || failure()
         run: dotnet build src/InstallerClean.sln --no-incremental -p:RestoreLockedMode=true -p:GenerateDocumentationFile=true -warnaserror:CS0419,CS1570,CS1571,CS1572,CS1574,CS1580,CS1581,CS1584,CS1587,CS1589,CS1590,CS1592,CS1658,CS1710,CS1711,CS1723,CS1734,CS1735,CS8018 -nowarn:CS1591,CS1573,CS1712
 
-      # Everything from here to the setup compile depends on the BUILD having
-      # succeeded, not on the tests having passed, and a red test run is precisely
-      # when somebody wants to know that the downloads still publish and that the
-      # .iss still compiles. Carrying no condition, all of them were skipped by a
-      # red Test, which is how a reorder that put the language gates last still left
-      # the .iss having never been compiled anywhere.
+      # Everything from here to the setup compile depends on the build having
+      # succeeded, not on the tests having passed, so each step runs after a red
+      # Test and still reports whether the downloads publish and the .iss
+      # compiles.
+      #
       # .NET Framework has no single-file publish, so each copy is one exe the
       # OneFile merge makes (Directory.Build.targets): a Release build of the
-      # project with every assembly it references folded into the exe by ILRepack.
-      # The window merge writes publish/window/InstallerClean.exe and the command
-      # line's writes publish/cli/installerclean-cli.exe, each with its .exe.config
-      # beside it, which is the shape the release builds and the shape the setup
-      # embeds. There is one window exe: the portable and the slim download are
-      # that same file under two names, so no separate framework-dependent build.
+      # project with every assembly it references folded into the exe by
+      # ILRepack. The window merge writes publish/window/InstallerClean.exe and
+      # the command line's writes publish/cli/installerclean-cli.exe, each with
+      # its .exe.config beside it, which is the shape the release builds and the
+      # shape the setup embeds. There is one window exe: the portable and the
+      # slim download are that same file under two names, so no separate
+      # framework-dependent build.
       - name: Merge the window into one file
         if: success() || failure()
         run: dotnet build src/InstallerClean/InstallerClean.csproj -c Release -p:RestoreLockedMode=true -p:OneFile=true
@@ -938,26 +939,27 @@ jobs:
         shell: pwsh
         run: ./scripts/check-reproducible-build.ps1 -Setup
 
-      # The seven language gates run last, and each runs even when one before it
-      # has failed. Every one is named below, because a gate left out of the list
+      # The language gates run last, and each runs even when one before it has
+      # failed. Every one is named below, because a gate left out of the list
       # gets read as deliberate by default.
       #
-      # FOUR HOLD THE SATELLITES IN STEP WITH THE ENGLISH, so each goes red when
-      # a string in the neutral resx moves and the satellites, or the pages built
-      # from them, have not yet followed: check-still-english, on a satellite
-      # value that is still the English neutral; check-translation-freshness, on
-      # a ledger entry recording a translation made against an English the
-      # neutral has since replaced, or standing on a key the satellite or the
-      # neutral no longer holds; the generator reproduction check, whose diff
-      # catches a satellite the generators would now write differently and whose
-      # TEMPLATE OK holds a template the reworded neutral has left behind; and
-      # gen-translation-table --check, whose pages are generated from the resx.
+      # Some hold the satellites in step with the English, so each goes red when
+      # a string in the neutral resx moves and the satellites, or the pages
+      # built from them, have not yet followed: check-still-english, on a
+      # satellite value that is still the English neutral;
+      # check-translation-freshness, on a ledger entry recording a translation
+      # made against an English the neutral has since replaced, or standing on a
+      # key the satellite or the neutral no longer holds; the generator
+      # reproduction check, whose diff catches a satellite the generators would
+      # now write differently and whose TEMPLATE OK holds a template the
+      # reworded neutral has left behind; and gen-translation-table --check,
+      # whose pages are generated from the resx.
       #
-      # THREE ARE EXPECTED GREEN AT ALL TIMES and their red means a mistake:
-      # check-accelerators, check-cross-key-rules and check-superseded-english.
-      # The last reads the satellites too, but a satellite holding a wording the
-      # English has ABANDONED is never a state a translation is on its way to
-      # producing.
+      # The others are expected green at all times and their red means a
+      # mistake: check-accelerators, check-cross-key-rules and
+      # check-superseded-english. The last reads the satellites too, but a
+      # satellite holding a wording the English has ABANDONED is never a state a
+      # translation is on its way to producing.
       #
       # They sit after the build and the test run, so a red language gate never
       # stops either of those from running. Each runs under !cancelled(), so one
@@ -966,12 +968,13 @@ jobs:
       # Nothing is softened by the position: a failure here fails the job exactly
       # as one at the top does.
 
-      # The premise every resx guard in this job rests on: each Strings.<code>.resx
-      # is a byte-reproducible artefact of its generator in scripts/translations/.
-      # All of them read the resx, so a value hand-edited there and not into its
-      # generator passes every one and is reverted by whoever next runs the loop.
-      # That has happened once. The generators are tracked now and CONTRIBUTING.md
-      # sends translators straight at them.
+      # Every other resx guard in this job reads the resx and assumes each
+      # Strings.<code>.resx is a byte-reproducible output of its generator in
+      # scripts/translations/, so a value hand-edited there and not into its
+      # generator passes all of them and is overwritten the next time the
+      # generator runs. The step below is the one that catches it. The
+      # generators are tracked, and CONTRIBUTING.md sends translators straight
+      # at them.
       #
       # The diff holds reproducibility. TEMPLATE OK holds the template, which
       # writes no satellite for a diff to catch and which flag-retranslation.mjs
@@ -1047,14 +1050,12 @@ jobs:
               ;;
           esac
 
+      # Two controls on one window at the same moment must not share an Alt
+      # access key: WPF answers a duplicate by cycling focus between the matches
+      # instead of invoking either, so a clash silently retires both, in one
+      # language, on the route only a keyboard or screen-reader user takes.
       - name: Check the access-key sets for a clash
         if: '!cancelled()'
-        # Two controls live on one window at one moment must not share an Alt
-        # access key: WPF answers a duplicate by cycling focus between the
-        # matches instead of invoking either, so a clash silently retires BOTH,
-        # in one language, on the route only a keyboard or screen-reader user
-        # takes. An eye-verify pass runs in a single language and reads the
-        # English accelerator, so nothing but this sees it.
         run: node scripts/check-accelerators.mjs
 
       # The rules that live BETWEEN two strings, or between a string and the
@@ -1106,11 +1107,11 @@ jobs:
       # of the previous English of a rewritten key matches nothing any of them
       # compares it against.
       #
-      # IT ANSWERS FROM A LEDGER, so what it can say depends on what the ledger
-      # carries. A key-slot the ledger holds is reported and fails the build once
-      # the English has moved past it. So does an entry the English gives
-      # nothing to measure against, such as one for a key taken out of it, and
-      # so does one for a language with no satellite. A key-slot outside the
+      # The check answers from a ledger, so what it can say depends on what the
+      # ledger carries. A key-slot the ledger holds is reported and fails the
+      # build once the English has moved past it. So does an entry the English
+      # gives nothing to measure against, such as one for a key taken out of it,
+      # and so does one for a language with no satellite. A key-slot outside the
       # ledger is named in a NOTE line and is one the run makes no claim about.
       - name: Check translations against the freshness ledger
         if: '!cancelled()'
@@ -1124,13 +1125,6 @@ jobs:
         if: '!cancelled()'
         run: node scripts/gen-translation-table.mjs --check
 
-  # The four packages.lock.json files are the project's only statement of what
-  # is in the shipped binary closure, and every restore in the job above is
-  # windows-2025, where System.Diagnostics.EventLog resolves out of the Desktop
-  # shared framework whether the lock lists it or not. A lock that has lost it
-  # therefore restores clean on Windows and fails NU1004 on Linux, so the job
-  # above cannot see that gap and this restore is the one that can.
-  #
   # The merged command line's own UpdateDownloadService, on the runner's .NET Framework,
   # downloading the v3.7.0 release's command line from GitHub as an update does. A job of
   # its own, as the one check that needs github.com to answer, so build-and-test answers for
@@ -1157,9 +1151,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: ./scripts/check-update-download.ps1
 
-  # A separate job rather than a step, because the one above is pinned to
+  # A separate job rather than a step, because the build job is pinned to
   # windows-2025 and this has to run somewhere else. It reads the same locks
   # from the same checkout and writes nothing.
+  #
+  # The four packages.lock.json files are the project's only statement of what
+  # is in the shipped binary closure, and every restore in the build job is
+  # windows-2025, where System.Diagnostics.EventLog resolves out of the Desktop
+  # shared framework whether the lock lists it or not. A lock that has lost it
+  # therefore restores clean on Windows and fails NU1004 on Linux, so the build
+  # job cannot see that gap and this restore is the one that can.
   #
   # It gates nothing on its own: branch protection requires build-and-test and
   # Analyse C# by name, so this has to be added there before a red one can stop
@@ -1757,9 +1758,10 @@ jobs:
       # which this file does not number. Detail is emptied on a row that starts or creates
       # a process and must stay so, since the artifact is public. Each crash log the app keeps
       # is kept whole as the job leaves it, beside the first pass's copy of it: crash.log from
-      # the app's folder, nofaff-crash.log from the NoFaff one. A run that ended before a record was saved keeps what there is, and this step
-      # judges nothing. The artifact's name carries the run attempt, so a job run again
-      # uploads under a name of its own.
+      # the app's folder, nofaff-crash.log from the NoFaff one. A run that ended before a
+      # record was saved keeps what there is, and this step judges nothing. The
+      # artifact's name carries the run attempt, so a job run again uploads under a
+      # name of its own.
       - name: Keep the Process Monitor rows
         if: ${{ always() }}
         shell: pwsh
@@ -2612,17 +2614,20 @@ jobs:
           test -f publish/window/InstallerClean.exe
           rm -f publish/window/InstallerClean.exe.config
 
-      # Wine's packages are kept between runs, because Ubuntu's mirror serves them at speeds
-      # that vary from run to run. The package index is still fetched fresh every run, and apt
-      # checks each kept file against it and fetches again any that does not match.
+      # The image version is the key of the cache below, and the machine is
+      # printed so the time the steps below take can be read against it.
       - name: Name the runner image and the machine it runs on
         id: image
         run: |
           echo "version=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
-          # The machine is printed so the time the steps below take can be read against it.
-          lscpu | command grep -E '^(Model name|CPU\(s\)):'
+          lscpu | grep -E '^(Model name|CPU\(s\)):'
           free -h | head -2
 
+      # Wine's packages are kept between runs, because Ubuntu's mirror serves
+      # them at speeds that vary from run to run. The package index is still
+      # fetched fresh every run, and apt checks each kept file against it and
+      # fetches again any that does not match. The key names the packages
+      # installed below: change it with that list.
       - name: Restore the Wine packages from an earlier run
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -2646,8 +2651,9 @@ jobs:
           sudo chown -R "$USER" ~/apt-archives
           wine --version
 
-      # winetricks checks each download against the checksum it holds for it, and a kept file
-      # that does not match is fetched again.
+      # winetricks checks each download against the checksum it holds for it,
+      # and a kept file that does not match is fetched again. The date in the
+      # key is a cache-buster: change it to start the kept installers afresh.
       - name: Restore the .NET Framework installers from an earlier run
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
