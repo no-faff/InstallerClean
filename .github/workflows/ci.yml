@@ -1092,9 +1092,8 @@ jobs:
   # therefore restores clean on Windows and fails NU1004 on Linux, so the build
   # job cannot see that gap and this restore is the one that can.
   #
-  # It gates nothing on its own: branch protection requires build-and-test and
-  # Analyse C# by name, so this has to be added there before a red one can stop
-  # a merge. Until it is, the log is the whole of it.
+  # Branch protection on main requires this job, as "Lock files (Linux)", so a
+  # red one stops a merge.
   lock-files:
     name: Lock files (Linux)
     runs-on: ubuntu-latest
@@ -1109,7 +1108,6 @@ jobs:
 
       - name: Restore in locked mode
         run: dotnet restore src/InstallerClean.sln -p:EnableWindowsTargeting=true -p:RestoreLockedMode=true
-
 
   # Where each shipped exe loads the Windows libraries it uses from. The app runs
   # elevated, and a portable copy is often run from a Downloads folder, so a library
@@ -1589,17 +1587,19 @@ jobs:
       # is skipifsilent, so nothing here takes the single-instance mutex or writes a
       # report, and these runs come after every step that reads the app's own files.
       #
-      # The setup exe is judged by its process ID and name: every look it makes for a DLL
-      # in its own folder is printed, and the job fails where it loads an image from that
-      # folder. Each process it starts, Inno Setup's setup.tmp from an is-*.tmp folder in a
-      # temp folder (Get-TempFolders), and each process those start, is judged the same way against its own
-      # folder, read from its own load of its image. An image in any is-*.tmp folder
-      # passes only where the same process created it earlier in the record: such a folder
-      # is made new with a new name on each run, and the owner and permissions of each are
-      # printed as the setup made them. The job also fails where the
-      # setup does not exit with 0, starts nothing from an is-*.tmp folder, or leaves no
-      # uninstall entry whose DisplayVersion is the one built; the entry is removed before
-      # each run, so the one read is that run's.
+      # The setup exe is judged by its process ID and name: every look it makes
+      # for a DLL in its own folder is printed, and the job fails where it loads
+      # an image from that folder. Each process it starts, Inno Setup's
+      # setup.tmp from an is-*.tmp folder in a temp folder (Get-TempFolders),
+      # and each process those start, is judged the same way against its own
+      # folder, read from its own load of its image. An image in any is-*.tmp
+      # folder passes only where the same process created it earlier in the
+      # record: such a folder is made new with a new name on each run, and the
+      # owner and permissions of each are printed as the setup made them. The
+      # job also fails where the setup does not exit with 0, starts nothing from
+      # an is-*.tmp folder or leaves no uninstall entry whose DisplayVersion is
+      # the one built; the entry is removed before each run, so the one read is
+      # that run's.
       #
       # The second run's folder holds the genuine file at every path the setup exe looked
       # at in its own folder in the first, and the job fails where the setup reads or
@@ -1921,23 +1921,28 @@ jobs:
   # version then puts itself at the path once both have ended. This job runs that
   # offline, against three newer files.
   #
-  # The old copy is a plain build of the command line from this commit with the Debug
-  # configuration, so it reads INSTALLERCLEAN_DEBUG_PRETEND_COPY, set to cli, which has it
-  # take itself for the command line's own download where a plain build would otherwise
-  # be one from source, INSTALLERCLEAN_DEBUG_PRETEND_LATEST, which has
-  # its update check answer that v9.9.9 is the newest release without asking GitHub, and
-  # INSTALLERCLEAN_DEBUG_LOCAL_DOWNLOAD, which has its download fetch the named file in
-  # place of the release's, and INSTALLERCLEAN_DEBUG_LOCAL_MANIFEST, which has it read the
-  # named file as the release's update.json. A release above 3.5.0 has to carry one, so
-  # every run is given a file: the one scripts/write-update-manifest.mjs writes for all four
-  # downloads, which the old copy reads as it reads a release's, or, in the three runs that
-  # check the refusal, one with a schema it does not read, one requiring something it does
-  # not know, and the writer's file for every download but the command line.
-  # Those three print the line saying the newer version can't be installed automatically
-  # and the release page, download nothing, leave the file at the path as it was, write
-  # the one 3006 saying so and nothing to crash.log, and run the command with the old copy.
-  # Everything after the download, the checks on the file, the start, the wait and the
-  # replace, runs as it does in a release.
+  # The old copy is a plain build of the command line from this commit with the
+  # Debug configuration, so it reads these Debug switches:
+  # - INSTALLERCLEAN_DEBUG_PRETEND_COPY, set to cli, which has it take itself for the
+  #   command line's own download where a plain build would otherwise be one from
+  #   source;
+  # - INSTALLERCLEAN_DEBUG_PRETEND_LATEST, which has its update check answer that
+  #   v9.9.9 is the newest release without asking GitHub;
+  # - INSTALLERCLEAN_DEBUG_LOCAL_DOWNLOAD, which has its download fetch the named file
+  #   in place of the release's;
+  # - INSTALLERCLEAN_DEBUG_LOCAL_MANIFEST, which has it read the named file as the
+  #   release's update.json.
+  # A release above 3.5.0 has to carry an update.json, so every run is given a
+  # file: the one scripts/write-update-manifest.mjs writes for every download,
+  # which the old copy reads as it reads a release's, or, in the three runs that
+  # check the refusal, one with a schema it does not read, one requiring
+  # something it does not know and the writer's file for every download but the
+  # command line. Those three print the line saying the newer version can't be
+  # installed automatically and the release page, download nothing, leave the
+  # file at the path as it was, write the one 3006 saying so and nothing to
+  # crash.log, and run the command with the old copy. Everything after the
+  # download, the checks on the file, the start, the wait and the replace, runs
+  # as it does in a release.
   #
   # The three newer files each carry the file version 9.9.9, which the old copy checks
   # before it starts anything:
@@ -2375,14 +2380,15 @@ jobs:
           }
           'Every check passed.'
 
-  # 3.7.0's command line, from its release, and this build's merged command line scan the
-  # same runner, and the job fails where they do not offer and hold the same files, but for a
-  # test file whose row names the difference and its reason
-  # (scripts/scan-comparison/compare-scans.ps1 says what else fails it and how it checks
-  # itself). It compares twice: on the runner's Installer folder as the image leaves it, and
-  # again once set-up-scenarios.ps1 has installed test programs and patches and put files of
-  # known kinds into the folder. Both command lines run /s, which changes nothing in the
-  # folder. The first-run mark is set first, so neither scan carries a report.
+  # 3.7.0's command line, from its release, and this build's merged command line
+  # scan the same runner. The job fails where they do not offer and hold the
+  # same files, unless a test file's row names the difference and its reason
+  # (scripts/scan-comparison/compare-scans.ps1 says what else fails it and how
+  # it checks itself). It compares twice: on the runner's Installer folder as
+  # the image leaves it, and again once set-up-scenarios.ps1 has installed test
+  # programs and patches and put files of known kinds into the folder. Both
+  # command lines run /s, which changes nothing in the folder. The first-run
+  # mark is set first, so neither scan carries a report.
   scan-comparison:
     name: Scan comparison with 3.7.0 (Windows)
     runs-on: windows-2025

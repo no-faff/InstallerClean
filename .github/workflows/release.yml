@@ -251,6 +251,8 @@ jobs:
           if ($files.Count -ne 1) { throw "Expected one uninst-*.e32 in $dir and found $($files.Count)." }
           Write-Host "  $($files[0].Name)"
           Copy-Item $files[0].FullName signing/executables/InstallerClean-uninstaller.exe
+          # The compiler run above is expected to end with a non-zero code. A step ends
+          # with the code of the last native command that ran unless it exits itself.
           exit 0
 
       - name: Upload the executables for signing

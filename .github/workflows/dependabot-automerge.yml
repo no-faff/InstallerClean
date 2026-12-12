@@ -23,15 +23,15 @@ jobs:
   #
   # A commit pushed with the default GITHUB_TOKEN starts no workflow run of its
   # own (GitHub's anti-recursion rule), so nothing checks the head SHA this job
-  # pushes and branch protection's required checks (build-and-test, Analyse C#)
-  # would wait on it forever. The "Re-run the required checks" step below closes
-  # that by dispatching ci.yml and codeql.yml: workflow_dispatch is the one event
-  # the anti-recursion rule exempts, and a dispatched run's checks land on the
-  # branch tip, which is the SHA the required checks are matched against. An
-  # "Approve and run" click is a different mechanism (a first-time contributor's
-  # fork PR held for a maintainer) and does not apply to a branch in this repo, so
-  # it is not what unblocks this push. This is a reading of GitHub's documented
-  # behaviour.
+  # pushes and branch protection's required checks (build-and-test, Analyse C#
+  # and Lock files (Linux)) would wait on it forever. The "Re-run the required
+  # checks" step below closes that by dispatching ci.yml and codeql.yml:
+  # workflow_dispatch is the one event the anti-recursion rule exempts, and a
+  # dispatched run's checks land on the branch tip, which is the SHA the
+  # required checks are matched against. An "Approve and run" click is a
+  # different mechanism (a first-time contributor's fork PR held for a
+  # maintainer) and does not apply to a branch in this repo, so it is not what
+  # unblocks this push. This is a reading of GitHub's documented behaviour.
   #
   # And Dependabot stops rebasing a PR once a commit it did not write lands on the
   # branch so, if such a PR later goes stale against main, close it and let
@@ -84,10 +84,11 @@ jobs:
       # The push above lands a new head SHA that no pull_request run will ever
       # check: GitHub does not start a workflow run for a commit pushed with the
       # default GITHUB_TOKEN. workflow_dispatch is the documented exception, so
-      # dispatching ci.yml and codeql.yml against the PR branch runs build-and-test
-      # and Analyse C# on the branch tip, which is the SHA branch protection matches
-      # the required checks against. Only needed when a commit was actually pushed;
-      # if the locks already agreed, the original pull_request run still stands.
+      # dispatching ci.yml and codeql.yml against the PR branch runs
+      # build-and-test, Lock files (Linux) and Analyse C# on the branch tip,
+      # which is the SHA branch protection matches the required checks against.
+      # Only needed when a commit was actually pushed; if the locks already
+      # agreed, the original pull_request run still stands.
       - name: Re-run the required checks on the pushed commit
         if: steps.relock.outputs.pushed == 'true'
         env:
