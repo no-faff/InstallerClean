@@ -1,4 +1,5 @@
 using InstallerClean.Helpers;
+using InstallerClean.Interop.Native;
 using InstallerClean.Models;
 using InstallerClean.Services;
 using Microsoft.Win32;
@@ -19,7 +20,7 @@ namespace InstallerClean.Tests.Services.Integration;
 /// THE CACHED FILES ARE CREATED, EMPTY, IN A FOLDER OF THE TEST'S OWN UNDER THE
 /// TEMPORARY FOLDER, and removed with it. A recorded path that exists resolves, so a
 /// claim reaches the dictionary as a location and not as a counted refusal, and the
-/// fallback's own existence check on an unclaimed path has something to find.
+/// fallback's own read of an unclaimed path has something to find.
 /// Claims are matched on their leaf names, which carry a GUID each, because what the
 /// resolver makes of the folder above them is a fact about the machine running the
 /// suite.
@@ -510,6 +511,88 @@ public class RegistryFallbackCachedPackageTests
         });
     }
 
+    // 5: refused. 21 and 53: the drive or share did not answer. 32 and 448: other refusals.
+    [Theory]
+    [InlineData(true, 5)]
+    [InlineData(false, 5)]
+    [InlineData(true, 32)]
+    [InlineData(false, 32)]
+    [InlineData(true, 448)]
+    [InlineData(false, 448)]
+    [InlineData(true, 21)]
+    [InlineData(false, 21)]
+    [InlineData(true, 53)]
+    [InlineData(false, 53)]
+    public void A_recorded_file_Windows_would_not_let_the_app_read_counts_as_there(bool patch, int error)
+    {
+        WithSubtree(f =>
+        {
+            using (var values = patch ? PatchValues(f) : ProductValues(f))
+                values.SetValue("LocalPackage", f.Files.Create(patch ? "msp" : "msi"), RegistryValueKind.String);
+
+            var (read, _) = Read(f, _ => (error, 0));
+
+            if (patch)
+            {
+                Assert.Equal([PatchCode], read.UnclaimedPatchFileCodes);
+                Assert.Empty(read.UnclaimedProductFileCodes!);
+            }
+            else
+            {
+                Assert.Equal([InstallerQueryService.UnpackRegistryProductCode(PackedProduct)],
+                    read.UnclaimedProductFileCodes);
+                Assert.Empty(read.UnclaimedPatchFileCodes!);
+            }
+        });
+    }
+
+    // 2 and 3: nothing at the name. 87, 123, 161 and 206: no file can have the name.
+    [Theory]
+    [InlineData(true, 2)]
+    [InlineData(false, 2)]
+    [InlineData(true, 3)]
+    [InlineData(false, 3)]
+    [InlineData(true, 87)]
+    [InlineData(false, 87)]
+    [InlineData(true, 123)]
+    [InlineData(false, 123)]
+    [InlineData(true, 161)]
+    [InlineData(false, 161)]
+    [InlineData(true, 206)]
+    [InlineData(false, 206)]
+    public void A_recorded_file_shown_to_be_gone_is_not_counted(bool patch, int error)
+    {
+        WithSubtree(f =>
+        {
+            var file = f.Files.Create(patch ? "msp" : "msi");
+            using (var values = patch ? PatchValues(f) : ProductValues(f))
+                values.SetValue("LocalPackage", file, RegistryValueKind.String);
+
+            var (read, claimed) = Read(f, _ => (error, 0));
+
+            Assert.Empty(read.UnclaimedPatchFileCodes!);
+            Assert.Empty(read.UnclaimedProductFileCodes!);
+            // The claim is made whatever the read says.
+            Assert.Single(claimed.Keys, k => EndsWithLeaf(k, file));
+        });
+    }
+
+    [Fact]
+    public void A_recorded_folder_is_not_counted_and_a_recorded_file_is()
+    {
+        WithSubtree(f =>
+        {
+            using (var values = PatchValues(f))
+                values.SetValue("LocalPackage", f.Files.Create("msp"), RegistryValueKind.String);
+
+            var (folder, _) = Read(f, _ => (0, Kernel32.FILE_ATTRIBUTE_DIRECTORY));
+            Assert.Empty(folder.UnclaimedPatchFileCodes!);
+
+            var (file, _) = Read(f, _ => (0, 0x20));
+            Assert.Equal([PatchCode], file.UnclaimedPatchFileCodes);
+        });
+    }
+
     private static IReadOnlyCollection<string>? RecordedPaths(InstallerQueryService.FallbackRead read)
     {
         Assert.NotNull(read.Reach.CachedPathsByPatchCode);
@@ -531,14 +614,15 @@ public class RegistryFallbackCachedPackageTests
     /// counted failure does not write to the real crash log.
     /// </summary>
     private static (InstallerQueryService.FallbackRead Read, Dictionary<string, RegisteredPackage> Claimed)
-        Read(Fixture f)
+        Read(Fixture f, Func<string, (int Error, uint Attributes)>? readRecordedFile = null)
     {
         var claimed = new Dictionary<string, RegisteredPackage>(StringComparer.OrdinalIgnoreCase);
         var read = InstallerQueryService.ReadFallbackSid(
             f.UserData, Sid, claimed,
             new HashSet<string>(StringComparer.OrdinalIgnoreCase),
             CancellationToken.None,
-            new PerItemFailureLog("Registry fallback", "Test run.", _ => { }));
+            new PerItemFailureLog("Registry fallback", "Test run.", _ => { }),
+            readRecordedFile);
         return (read, claimed);
     }
 

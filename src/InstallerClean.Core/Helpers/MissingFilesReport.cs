@@ -95,7 +95,7 @@ internal static class MissingFilesReport
     /// conditions. The terms of the first are a product the enumeration DID return whose
     /// lost records the registry does not hold, a product it returned whose installations
     /// the keyed ask did not settle and whose registry entry names a cached file the
-    /// enumeration never claimed that is on the disk, a product the registry names that
+    /// enumeration never claimed that is not shown to be gone, a product the registry names that
     /// the scan could not settle, and a cached patch file no product the scan asks is
     /// recorded as holding; none of them is "a holder of this patch went unseen", so none
     /// of them bears on this file. The second, a recorded path the scan could not settle,

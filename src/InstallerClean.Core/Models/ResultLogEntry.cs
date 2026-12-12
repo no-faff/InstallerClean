@@ -1100,8 +1100,8 @@ public sealed record MachineInfo(
 /// Counted inside <paramref name="UnreadableProductCount"/> as well.
 /// </param>
 /// <param name="UnclaimedProductFileCount">
-/// Product registrations naming a cached file that is really on the disk and that
-/// the enumeration never claimed.
+/// Product registrations naming a cached file that is not shown to be gone (a file that
+/// could not be read counts as there) and that the enumeration never claimed.
 /// </param>
 /// <param name="RecoveredProductCount">
 /// Installations of products the registry named with a code (the sources are on
@@ -1351,7 +1351,7 @@ public sealed record MachineInfo(
 /// whose records came back short where the registry does not hold, under that
 /// installation's own account, what the failed read would have returned, or a code whose
 /// own keyed answer did not settle and whose registry entry names a cached file the
-/// enumeration never claimed that is on the disk. One per code. Every installation whose
+/// enumeration never claimed and that is not shown to be gone. One per code. Every installation whose
 /// records came back short is in <c>UnreadableProductCount</c> whatever the registry
 /// holds.
 ///

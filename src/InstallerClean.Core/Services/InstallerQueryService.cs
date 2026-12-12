@@ -12,7 +12,7 @@ namespace InstallerClean.Services;
 /// registry keys read behind it as a second source.
 ///
 /// It asks the filesystem one question and no more: whether a path only the
-/// registry claimed is really on the disk, which is what separates an
+/// registry claimed names a file that is not shown to be gone, which is what separates an
 /// enumeration that came back short from a registry key an uninstall left
 /// behind (see <see cref="LocateProductsTheEnumerationMissed"/>). It
 /// does not walk the cache folder and does not decide what is orphaned; that is
@@ -94,7 +94,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// <param name="UnclaimedProductFileCodes">
     /// One member per product entry with a cached-package path, under either name in
     /// <see cref="CachedPackageValueNames"/>, that the API's own loop never claimed
-    /// AND whose file is on the disk, however many of its values named one. Each
+    /// AND whose file is not shown to be gone (a file that could not be read counts as
+    /// there), however many of its values named one. Each
     /// member is the product code unpacked out of the entry's key name, or null where
     /// the name is not a packed GUID. <see cref="GetRegisteredPackagesCore"/> reads the
     /// code to decide whether the entry is a program the scan has already settled.
@@ -294,7 +295,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
     {
         /// <summary>
         /// Product entries naming a cached file the API's own loop never claimed and
-        /// that is on the disk: the count of <see cref="UnclaimedProductFileCodes"/>, so
+        /// whose file is not shown to be gone: the count of <see cref="UnclaimedProductFileCodes"/>, so
         /// the tally the report sends and the entries the scan decides on are one list.
         /// </summary>
         internal int UnclaimedProductFiles => UnclaimedProductFileCodes?.Count ?? 0;
@@ -1808,7 +1809,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
         // ROW'S RISK. They are a product the enumeration DID return whose lost records the
         // registry does not hold, a product it returned whose installations the keyed ask
         // did not settle and whose registry entry names a cached file the enumeration never
-        // claimed that is on the disk, a product the registry names that this scan could
+        // claimed and that is not shown to be gone, a product the registry names that this scan could
         // not settle, and a cached patch file no product the scan asks is recorded as
         // holding. None of them is "a holder of this patch went unseen", which is the
         // condition that would bear on this file. They are signs of a degraded machine, not
@@ -4819,6 +4820,19 @@ public sealed class InstallerQueryService : IInstallerQueryService
     }
 
     /// <summary>
+    /// Whether a recorded cached file counts as there for the fallback's unclaimed-file
+    /// lists: a file was found, or the read was refused or unanswered, which does not show
+    /// the file gone. Nothing at the name, a name no file can have and a folder do not
+    /// count (<see cref="RecordedCacheFile.Classify"/>).
+    /// </summary>
+    private static bool IsShownThere(Func<string, (int Error, uint Attributes)> read, string path)
+    {
+        var (error, attributes) = read(path);
+        return RecordedCacheFile.Classify(error, attributes)
+            is RecordedFileState.There or RecordedFileState.NotShownGone;
+    }
+
+    /// <summary>
     /// Reads one SID subtree's Products and Patches keys into the fallback set.
     /// Each key read is independently guarded so one corrupt entry costs only
     /// itself; see the try/catch rationale at the call site. Cancellation is
@@ -4841,11 +4855,11 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// one failure counted apart as well, in FallbackRead.PatchListFailures.
     ///
     /// Also reports how many entries named a cached file the API's own loop
-    /// never claimed and that is really on the disk. The existence half is
+    /// never claimed and that is not shown to be gone. That half is
     /// answered here, against the real filesystem, because this is the only
     /// place that knows WHICH paths those are: the merge holds one row per path
     /// and nothing downstream can tell which source first put it there. It costs
-    /// a File.Exists per unclaimed path and nothing per claimed one, so on a
+    /// an attribute read per unclaimed path and nothing per claimed one, so on a
     /// machine whose enumeration reached every product it runs nowhere.
     /// </summary>
     internal static FallbackRead ReadFallbackSid(
@@ -4854,8 +4868,11 @@ public sealed class InstallerQueryService : IInstallerQueryService
         Dictionary<string, RegisteredPackage> claimed,
         HashSet<string> productCodes,
         CancellationToken ct,
-        PerItemFailureLog failureLog)
+        PerItemFailureLog failureLog,
+        Func<string, (int Error, uint Attributes)>? readRecordedFile = null)
     {
+        readRecordedFile ??= RecordedCacheFile.ReadAttributes;
+
         // This subtree's own tally of how its recorded paths turned out, folded into
         // the run's by the caller.
         var pathCensus = new PathCensus();
@@ -5006,7 +5023,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
                                 // registry records.
                                 if (MergeClaim(claimed, new RegisteredPackage(path, "", ""),
                                         ClaimSource.RegistryFallback)
-                                    && FrameworkFile.Exists(path))
+                                    && IsShownThere(readRecordedFile, path))
                                     unclaimedFileHere = true;
                             }
                         }
@@ -5105,7 +5122,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
                                 packageRecords.Add(new RegistryPackageRecord(path, IsPatch: true, patchCode, sidName));
                                 if (MergeClaim(claimed, new RegisteredPackage(path, "", ""),
                                         ClaimSource.RegistryFallback)
-                                    && FrameworkFile.Exists(path))
+                                    && IsShownThere(readRecordedFile, path))
                                     unclaimedFileHere = true;
                             }
                         }

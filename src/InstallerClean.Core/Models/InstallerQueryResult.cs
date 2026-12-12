@@ -27,7 +27,7 @@ namespace InstallerClean.Models;
 /// value, patch list or patch <c>LocalPackage</c> value would not read, where the
 /// registry does not hold what that read would have returned under the installation's own
 /// account, or a code whose own keyed answer did not settle and whose registry entry
-/// names a cached file the enumeration never claimed that is on the disk
+/// names a cached file the enumeration never claimed that is not shown to be gone
 /// (<see cref="EnumerationCensus.UnsettledEnumeratedProductCount"/>).
 /// A code the enumeration never returned that Windows would not say was installed
 /// (<see cref="EnumerationCensus.UnansweredProductCount"/>). And a registry product key
@@ -161,8 +161,8 @@ public record InstallerQueryResult(
 /// </param>
 /// <param name="UnclaimedProductFiles">
 /// Product registry entries whose cached path the API's own loop never claimed
-/// AND whose file is really on the disk. Both halves are load-bearing and both
-/// are observed rather than inferred.
+/// AND whose file is not shown to be gone, a file that could not be read counting as
+/// there. Both halves are load-bearing.
 ///
 /// A TALLY THAT DECIDES NOTHING BY ITSELF. Every entry behind it is under a code the
 /// enumeration returned, one the recovery by name found installed or not installed, one
@@ -549,7 +549,7 @@ public readonly record struct EnumerationCensus(
     // read would have returned under that installation's own account, a code whose own
     // keyed answer would not come or left out an installation the enumeration listed
     // and whose registry entry names a cached file the enumeration never claimed that
-    // is on the disk, and any product row the walk passed without reading. With
+    // is not shown to be gone, and any product row the walk passed without reading. With
     // UnansweredProductCount, and UnparseableProductKeyNames less
     // UnparseableKeysAccountedFor, it is the whole of that figure, so the report
     // carries the four and never the sum.

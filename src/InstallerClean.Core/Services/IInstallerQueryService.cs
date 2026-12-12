@@ -11,7 +11,7 @@ namespace InstallerClean.Services;
 /// </summary>
 /// <remarks>
 /// This service asks the filesystem exactly one question, whether a cached
-/// file only the registry fallback claimed is really on disk, because a
+/// file only the registry fallback claimed is not shown to be gone, because a
 /// claim the product enumeration never made is evidence of a lost
 /// registration only if the file it names is there to be lost. Nothing else
 /// here reads the disk, and the on-disk orphan-vs-registered
