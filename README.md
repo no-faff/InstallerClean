@@ -20,8 +20,25 @@
   <a href="https://github.com/no-faff/InstallerClean/actions/workflows/ci.yml"><img src="https://github.com/no-faff/InstallerClean/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4.svg" alt="Windows 10/11"></a>
   <a href="https://github.com/no-faff/InstallerClean/releases/latest"><img src="https://img.shields.io/badge/release-v3.8.0-blue" alt="GitHub Release"></a>
-  <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-148k-brightgreen" alt="Total downloads"></a>
+  <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-156k-brightgreen" alt="Total downloads"></a>
 </p>
+
+- **Worth a couple of minutes:** If you can spare a couple of minutes, you might as well run it, above all if a disk-space tool such as [WinDirStat](https://github.com/windirstat/windirstat), WizTree or TreeSize has shown you that `C:\Windows\Installer` is big, or you just need more space on C:. It scans by itself as it opens, usually in seconds, and shows how much it can free, or says there's nothing to free. Deleting the files is one click and one more to confirm. Try it and see: most PCs have some space to free, you don't need to know what any of the files are and, if yours has nothing, you've spent a minute finding out.
+
+> ### "My installer folder had 363GB in it!!"
+> michaelkramer1879, on YouTube
+
+> **"Saved me 12 GB in 1 minute."** A Ko-fi supporter
+>
+> **"Thanks for the app! Now I can keep using my laptop!"** A Ko-fi supporter
+>
+> **"i recovered 4 gb using this. not much, but every bit helps."** leehelck4606, on YouTube
+>
+> **"Easy to install and use and the instructions are clear. Well done!"** A Ko-fi supporter
+>
+> **"it has a CLI option only (or portable if you want a gui) that you can just script via a scheduled task"** BSRider, on [r/sysadmin](https://www.reddit.com/r/sysadmin/comments/1ucp6kd/adobe_updates_in_cwindowsinstaller/)
+
+- **What:** `C:\Windows\Installer` is a hidden folder where Windows keeps the installers and updates of programs installed from an `.msi` package, such as LibreOffice, or the Visual C++ runtimes that other software brings with it. Over time it collects files that nothing on the PC needs any more, and neither the clean-up tools built into Windows nor cleaners such as CCleaner and BleachBit touch it. InstallerClean does that one job: it finds those files, and deletes them or moves them to a backup.
 
 <a id="reports-stats"></a>
 
@@ -35,12 +52,10 @@
 </p>
 <!-- reports-stats-end -->
 
-- **What:** InstallerClean does one thing: it removes unneeded files from `C:\Windows\Installer`, a hidden folder that fills up as you install and update software. After a quick scan it tells you whether you have any, shows more detail for the curious, and lets you move them somewhere else or delete them to free up space on your C: drive.
-- **You might be here because:** You used [WinDirStat](https://github.com/windirstat/windirstat), WizTree or TreeSize, saw `C:\Windows\Installer` taking up a lot of space and didn't know what was in there. InstallerClean knows what's in those files with random-looking names like `9f05cba.msi` and tells you which ones you can safely remove.
-- **How much space:** The chart above shows the results of the optional reports sent in via the app (thanks, everyone). Of the <!-- reports-freedpct-start -->62%<!-- reports-freedpct-end --> that freed space, the median reclaimed is <!-- reports-median-start -->1.5 GB<!-- reports-median-end -->. That's files you probably didn't know existed just sitting there taking up space. <!-- reports-over5gb-start -->20.9%<!-- reports-over5gb-end --> of *all* machines reclaimed 5 GB or more, and some freed hundreds of GB. The more MSI-based software you install, the more unneeded files you'll have.
+- **How much space:** The chart above shows the results of the optional reports sent in via the app (thanks, everyone). Of the <!-- reports-freedpct-start -->63%<!-- reports-freedpct-end --> that freed space, the median reclaimed is <!-- reports-median-start -->1.5 GB<!-- reports-median-end -->. That's files you probably didn't know existed just sitting there taking up space. <!-- reports-over5gb-start -->20.7%<!-- reports-over5gb-end --> of *all* machines reclaimed 5 GB or more, and some freed hundreds of GB. The more MSI-based software you install, the more unneeded files you'll have.
   <!-- reports-scaled-start -->
   <details>
-  <summary><kbd>Click to see</kbd> how the chart would look if the reports were an exact picture of all 148,841 downloads</summary>
+  <summary><kbd>Click to see</kbd> how the chart would look if the reports were an exact picture of all 156,008 downloads</summary>
   <p align="center">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/reports-en-scaled-dark.svg" />
@@ -50,7 +65,32 @@
   </p>
   </details>
   <!-- reports-scaled-end -->
-- **Is it safe:** Yes. Apart from its own temporary files, the only files it moves or deletes are in `C:\Windows\Installer`. It asks Windows Installer what's still needed, and reads the same records out of the registry as well. It lists a file as safe to delete only when nothing installed on the machine claims it, or a newer patch has replaced it and no program here could go back to the old one. Anything it can't get a straight answer about, it leaves alone. [More below](#how-it-works).
+
+<a id="is-it-safe"></a>
+- **Is it safe:** Yes\*. It lists a file only when Windows Installer's records, read two ways, show that nothing installed on the PC needs it, and it checks each file again just before it moves or deletes it. Anything it can't settle, it leaves alone. [How it works](#how-it-works) has the detail. InstallerClean has been downloaded more than 150,000 times, and more than 6,000 PCs have sent in the optional, detailed report of how their first run went.
+
+<a id="sysadmins"></a>
+<details>
+<summary><b>*</b> If you look after PCs that get updates from a shared install folder or WSUS, read this first</summary>
+
+**What can happen.** InstallerClean checks the programs installed when it scans. A program installed or changed after a clean-up, and then given an old update that a newer one had replaced, can fail to install, because the copy Windows kept of that old update has gone. Only files listed as Superseded are involved.
+
+**Whether it's you.** It is, if new installs on your PCs get their updates from somewhere that still holds older, replaced ones:
+
+- a shared install point with an Updates folder (Office 2007, 2010 and 2013 can be set up this way);
+- WSUS or Configuration Manager, with replaced updates still approved;
+- a script or package that installs a fixed list of `.msp` updates.
+
+Windows Update and the programs' own updaters hand out the newest update.
+
+**What to do.** InstallerClean moves or deletes every file it lists, and has no way to leave the Superseded ones out. So on those PCs, either:
+
+- first clear the old, replaced updates out of the install folder, WSUS approvals or update list, keeping only the current ones, then run InstallerClean;
+- or use Move, and keep the backup: if an install then fails, put the files back into `C:\Windows\Installer`. To leave the Superseded files in place, move just those back straight away: the Details window lists each file's name and reason;
+- or don't run InstallerClean on them.
+
+</details>
+
 - **Nothing about you:** Open source (Apache 2.0). No account, no ads, no tracking, and nothing running in the background, apart from a start-up task that tries to put back any file a Move or Delete leaves out of place. It checks GitHub for a newer version when you run it, which you can turn off, and the first time you run it on a PC it sends one anonymous report of how the run went (and, in rare cases, one follow-up report), unless you untick the box on the result screen.
 - **Get it:** [Download the latest release](../../releases/latest). Run it; click through [any warning Windows shows](#unknown-publisher) and [the admin prompt](#admin). Move or delete what it finds. Done.
 
@@ -61,7 +101,6 @@
 - [The folder nobody tells you about](#the-folder-nobody-tells-you-about)
 - [The search for help](#the-search-for-help)
 - [What InstallerClean does](#what-installerclean-does)
-- [What people say](#what-people-say)
 - [Screenshots](#screenshots)
 - [How it works](#how-it-works)
 - [Download](#download)
@@ -112,17 +151,6 @@ The standard advice confuses two different things. Deleting files at random stop
 3. **Leaves alone** every file a program still needs, and anything the two readings can't settle between them
 4. **Tells you how much you can free**, and how much it's leaving alone, with optional detail windows listing every file
 5. **Removes the unneeded files**: move them to a backup folder you choose, or delete them permanently
-
-## What people say
-
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/en-1-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/en-1-light.svg"><img src="docs/quotes/en-1-light.svg" width="400" alt="Legally_Alienated, YouTube: Wow, just freed up nearly 200GB of disk space - I spent hours trying to work out where my disk space was going on my near 10 year old rig - now I know and can correct it, thanks loads"></picture></a>
-  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/en-2-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/en-2-light.svg"><img src="docs/quotes/en-2-light.svg" width="400" alt="A Ko-fi supporter: Easy to install and use and the instructions are clear. Well done!"></picture></a>
-  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/en-3-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/en-3-light.svg"><img src="docs/quotes/en-3-light.svg" width="400" alt="A Ko-fi supporter: Saved me 12 GB in 1 minute. Based."></picture></a>
-  <a href="https://www.reddit.com/r/sysadmin/comments/1ucp6kd/adobe_updates_in_cwindowsinstaller/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/en-4-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/en-4-light.svg"><img src="docs/quotes/en-4-light.svg" width="400" alt="BSRider, r/sysadmin: I&#x27;d suggest using InstallerClean [...] as it has a CLI option only (or portable if you want a gui) that you can just script via a scheduled task [...]"></picture></a>
-  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/en-5-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/en-5-light.svg"><img src="docs/quotes/en-5-light.svg" width="400" alt="leehelck4606, YouTube: i recovered 4 gb using this. not much, but every bit helps."></picture></a>
-  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/en-6-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/en-6-light.svg"><img src="docs/quotes/en-6-light.svg" width="400" alt="A Ko-fi supporter: Thanks for the app! Now I can keep using my laptop!"></picture></a>
-</p>
 
 ## Screenshots
 
@@ -177,43 +205,76 @@ The standard advice confuses two different things. Deleting files at random stop
 <a id="is-it-safe"></a>
 ## How it works
 
-When Windows Installer installs a program it keeps a copy of the installer in `C:\Windows\Installer`, and when a patch is registered against a program it keeps a copy of that too. Those copies are what it works from when it repairs, updates or uninstalls the software later, which is why they stay there long after the installation has finished. Both kinds of copy end up in the folder: `.msi` installers; and `.msp` patches, which update a program you already have rather than replacing it.
+When Windows Installer installs a program, it keeps a copy of the installer (an `.msi` file) in `C:\Windows\Installer` and, when it applies an update (a `.msp` patch), it keeps a copy of that too. It works from those copies whenever the program is repaired, updated or uninstalled later, which is why they stay long after the installation has finished. Copies nothing needs any more stay as well, for example those of programs uninstalled since and old updates a newer one has replaced.
 
-InstallerClean lists a file as safe to delete for one of two reasons.
+InstallerClean lists a file as safe to delete for one of two reasons:
 
-**Orphaned** means nothing on the machine claims the file. No installed product and no registered patch names it.
+- **Orphaned:** nothing on the PC claims it. No installed program and no registered update names it.
+- **Superseded:** Windows records that a newer update replaced it, and no program here could go back to it. Windows keeps such a file until every program it belongs to has been uninstalled, or the update removed from all of them, so a PC that has had Adobe Acrobat for a while can be holding several.
 
-**Superseded** means Windows has recorded that a newer patch replaced this one, and has kept the file anyway. A patch is deleted only once every program it is registered to has been uninstalled, or the patch is removed from all of them. Being replaced by a newer one is neither of those, so the file stays. Adobe Acrobat works this way on Windows: its updates arrive as patches against a base installation rather than as fresh installers, so a machine that has had it a while can be holding several.
+InstallerClean knows about the programs Windows Installer has a record of on the PC when it scans, and everything below is about them.
 
-InstallerClean works the two out in opposite directions, and only the first involves looking in the folder at all.
+### Deciding which files nothing needs
 
-**Listing the folder.** InstallerClean lists the `.msi` and `.msp` files sitting directly in `C:\Windows\Installer`. It does not go into the subfolders.
+**It asks Windows Installer, and reads the same records a second way.** It asks Windows Installer, through its API in `msi.dll`, for every program installed on the PC, in every account, and every update registered against each one, with the cached file each names. Windows hands these over one at a time until it says there are no more, and a list that stops early looks the same as one that reached the end. So InstallerClean also reads the same records straight out of the registry, for every account, where a key hands over its whole list at once, and asks about any program the registry names and the first reading missed. The second reading can only add to what is still needed.
 
-**Reading the records, twice.** It asks Windows Installer for every installed product and every registered patch, and for the cached file each one names, by calling the Windows Installer API in `msi.dll`. Then it reads the same records a second way, straight out of the registry, because the asking can come up short without saying so: Windows hands the records over one at a time until it says there are no more, and a run that stops at the third of two hundred looks exactly like one that reached the end. A registry key hands over its whole list of names at once, so a list that is short cannot look complete. Any product the registry names and the asking missed is then put back to Windows by name, one at a time. This second reading can only move a file onto the "still needed" side. There is no path by which it puts one on the list of files to remove.
+**It matches each record to the file itself, not to how its name is spelt.** A record names its cached file by a path, and the same file can be reached by several (a short name, a link, another route to the same folder). InstallerClean asks Windows which file on disk each path really is, and compares files, not names. If Windows won't identify a record's file, or won't say where a recorded path points, no file found by listing the folder is listed that time, because any of them could be the one that record meant.
 
-**Matching a record to its file.** A record names its cached file as a path, and the same folder does not always get spelt the same way in them. So rather than trust the spelling, InstallerClean asks Windows where each recorded path really points, and compares that against the files it listed in the folder. Anything still unclaimed gets a second comparison that does not go through names at all: it opens the file and asks Windows to identify it, so that two different names for the same file are recognised as one file.
+**It asks from the other end too.** An Orphaned file is decided by something missing, and InstallerClean failing to find a record would look the same. So before listing an unclaimed installer, it opens the file, reads which program it is for, and asks Windows whether that program is installed. If it is, the file stays, unless every installation of that program can be shown to use a different file. It also compares the file with the places each program was installed from, since a program can go back to those. An unclaimed update file is asked which update it is, and stays while Windows still has that update registered, unless the registered update's own cached copy is a different file that is there. A file it can't open, identify or compare stays. A network drive or share that doesn't answer in time is given up on for that scan: every file that depended on it stays, and InstallerClean names the drive or share so you can scan again once it responds.
 
-**Records that cannot be matched.** If Windows will not say where a recorded path points, or the file at the end of one cannot be identified, InstallerClean does not know which file that record was about, and any of the files it listed could be the one. The same follows if a program may have been installed more than once, because then it cannot tell which cached file belongs to which copy. In any of those cases, no file it found by listing the folder is listed as safe to delete that time. A record pointing at a file that has already gone is different: there is nothing left for it to have meant, so it cannot be about any of the files still in the folder.
+**A replaced update is listed only when no program could reach back for it.** An update can be registered against several programs and replaced under only one of them. So a Superseded file is listed only when:
 
-**Asking from the other end.** An orphan is decided by an absence, and an absence can also mean the app failed to find the record. So before listing an `.msi` installer as safe to delete, InstallerClean opens the file, reads the product code the file itself carries, and asks Windows whether that product is installed. If it is, the file stays, whatever the rest of the scan found. That check can only take a file off the list. Nothing it can answer puts one on.
+- Windows records that the update can't be uninstalled;
+- every program on the PC has been asked whether it holds the update, and none still has it applied;
+- the programs the update file itself names have been asked too;
+- none of the programs that hold the update, or that it names, holds any update that Windows says can be uninstalled, because undoing one can reach back for the older file;
+- no installed program that the update could still be applied to is without it.
 
-**What decides an `.msp` patch.** A patch is not opened and asked which program it belongs to. What settles it instead is that a patch registration names its cached file in two places: the patches registered against each product; and a single registry list of every patch registration on the machine. A patch is listed as safe to delete only when neither of those names it.
+If any of that can't be answered, the file stays and, if the scan couldn't settle a program or a record at all, no Superseded file is listed that time.
 
-**Where a superseded patch differs.** It goes through none of the above, because it is not an unclaimed file. Windows has a record of it, and that record is what says it has been replaced. The risk is a different one: a patch can be registered against several programs, and only one of them has finished with it. So a superseded patch is listed as safe to delete only when Windows records that it cannot be uninstalled, every program it is registered against has been asked, none of them still has it applied, and none of them holds any patch that Windows says can be uninstalled. The last of those is there because undoing a patch on a program can reach back for the older file. If any of that cannot be answered, the file stays.
+**If it can't read enough, it lists nothing.** A list of programs or updates that comes back unreadable, that Windows refuses or that doesn't come to an end stops the scan, after it has tried again. So does a folder that can't be listed in full, and records that don't point at the folder's files at all. InstallerClean says why, and lists nothing.
+
+**It leaves alone anything that may be changing.** It lists the folder before it reads the records, so a file added after that isn't a candidate. If Windows Installer is busy when the scan starts (with Windows Update, or a program being installed or removed), an installation hasn't finished, or a change to the folder is waiting for a restart, it leaves every unclaimed file alone that time and tells you to scan again. An unclaimed file that changed after the scan started stays too, judged by its times and by the NTFS change journal, which also catches a file copied in with old times. If the PC's clock went back during the scan, only unclaimed files the change journal shows unchanged are listed.
+
+**It only touches `.msi` and `.msp` files directly in `C:\Windows\Installer`.** It doesn't go into subfolders, and leaves alone any file that is a link, or that Windows resolves to somewhere outside the folder.
 
 <details>
 <summary>The Windows Installer calls this uses</summary>
 
-- `MsiEnumProductsEx` to list every installed product, and again with a single product code to ask whether one particular product is installed
-- `MsiEnumPatchesEx` to list registered patches, both per product and across the whole machine
-- `MsiGetProductInfoEx` to read a product's name, the cached file it names, and whether it is one of several installations of the same product
-- `MsiGetPatchInfoEx` to read a patch's state, whether Windows can uninstall it, and the cached file it names
-- `MsiGetSummaryInformation` and `MsiSummaryInfoGetProperty` to read out of a patch file which programs it can be applied to
-- `MsiOpenDatabase`, `MsiDatabaseOpenView`, `MsiViewExecute`, `MsiViewFetch` and `MsiRecordGetString` to read out of an installer file the product code it declares
+- `MsiEnumProductsEx` to list every installed program, and again with a single product code to ask whether one particular program is installed
+- `MsiEnumPatchesEx` to list registered updates, both per program and across the whole PC
+- `MsiGetProductInfoEx` to read a program's name, the cached file it names, and whether it is one of several installations of the same program
+- `MsiGetPatchInfoEx` to read an update's state, whether Windows can uninstall it, and the cached file it names
+- `MsiSourceListEnumSources`, `MsiSourceListEnumMediaDisks` and `MsiSourceListGetInfo` to read where each program was installed from
+- `MsiDeterminePatchSequence` to ask whether a replaced update would still apply to a program that doesn't have it
+- `MsiGetSummaryInformation` and `MsiSummaryInfoGetProperty` to read out of an update file which programs it can be applied to
+- `MsiOpenDatabase`, `MsiDatabaseOpenView`, `MsiViewExecute`, `MsiViewFetch` and `MsiRecordGetString` to read out of an installer file the program it is for
 
 </details>
 
-Having said all that, the app encourages you to move the files to a backup folder (on another drive/partition if you're looking to free up space on C). That way you get a chance to satisfy yourself that all really is well before you finally delete the unneeded files.
+### When you press Move or Delete
+
+**It checks again first.** Nothing happens until you confirm. Then InstallerClean waits until Windows Installer isn't busy, and runs the whole decision again on every listed file, reading the records afresh, while it watches Windows Installer's records in the registry. If they change during the check, it checks again. A file the second check doesn't confirm is left alone, and the finished screen says how many. The window waits for Windows Installer as long as it takes, with Cancel there; the command line waits up to 30 minutes ([Before you script it](#before-you-script-it)).
+
+**Then it handles one file at a time.** For each file, it:
+
+1. opens the file so that nothing else can open it, and checks it is still the file the check read;
+2. moves it out of its place into InstallerClean's temporary folder, `C:\Windows\Installer\InstallerClean-temp`, and looks at the records and at Windows Installer again. Windows Installer records that it is going to use a file before it looks for it, so a file that is out of its place while the records stay the same hasn't been taken up;
+3. deletes it, or moves it on to your backup folder.
+
+If anything has changed or goes wrong along the way, the file goes straight back where it was, and InstallerClean checks again before it goes on. Only one file is out of its place at a time, and only between steps 2 and 3. InstallerClean doesn't take Windows Installer's own lock while it works, so an installation that starts meanwhile isn't held up: InstallerClean sees it at its next look, puts back any file it has out, and waits.
+
+**Move is a backup you can put back.** Before it starts, InstallerClean checks the backup folder: a full path, not inside `C:\Windows\Installer` or a Windows system folder, somewhere it can write a file and read it back, with room for the files if they're going to another drive. On the same drive a Move is a rename, so the space doesn't come back until you delete the backup. To another drive it copies each file, checks the copy is complete and on disk, and only then removes the original. If the backup folder already holds a file of the same name, it replaces nothing: it leaves both where they are and names that file, so every file it moves can go back under its own name. If a later install, update or repair were ever to need one of them, you would put the files back into `C:\Windows\Installer`.
+
+### If a Move or Delete is cut short
+
+If the power goes, the app is closed or Windows won't let a file back, a file can be left in InstallerClean's temporary folder, `C:\Windows\Installer\InstallerClean-temp`. Windows Installer can't use a file there and may still need it, so don't delete it. InstallerClean puts it back:
+
+- at the next scan, before it lists anything;
+- at the next start-up or sign-in, through a scheduled task each Move or Delete makes where it can, whether or not you open InstallerClean again. The task goes once nothing is left to put back, or after 30 days;
+- when InstallerClean is uninstalled.
+
+Putting a file back replaces nothing. If one can't go back, InstallerClean says which file it is, why it is there and how to move it back yourself.
 
 ## Download
 
@@ -249,7 +310,7 @@ InstallerClean is unsigned. Here's what you can check before you run it:
 - VirusTotal: every build is scanned before it goes out, and the release page carries the full per-engine result for each download.
 - Source is here at [github.com/no-faff/InstallerClean](https://github.com/no-faff/InstallerClean). The scan, query, move, delete, settings and pending-reboot services are covered by an automated test suite that runs on Windows on every push to `main` and on every pull request, and the CI badge at the top of this page reports the result.
 - Release builds are deterministic: the same source, the same SDK and the same publish flags produce the same bytes, and a release can't be tagged unless every build input matches the source at that tag. So you can check out the tag, build it yourself and compare hashes with the published ones. Each release's notes carry what you need for that: the SDK version it was built with, and the publish flags for any download that wasn't built with the defaults. The setup is compiled by Inno Setup rather than by the SDK, so reproducing its hash also needs the same Inno Setup version and a compile through `scripts/compile-setup.ps1`, which gives every file the setup packs the commit's date and time.
-- <!-- downloads-start -->148,000+<!-- downloads-end --> downloads across GitHub, MajorGeeks and Softpedia.
+- <!-- downloads-start -->156,000+<!-- downloads-end --> downloads across GitHub, MajorGeeks and Softpedia.
 - [MajorGeeks](https://www.majorgeeks.com/files/details/installerclean.html) test each submission in a virtual machine and list it only if it passes their review.<br><a href="https://www.majorgeeks.com/files/details/installerclean.html"><img src="docs/badges/majorgeeks-certified.webp" alt="MajorGeeks certified 100% clean" width="263"></a>
 - [Softpedia](https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml) reviewed it and certified it free of spyware, adware and viruses.<br><a href="https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml"><img src="docs/badges/softpedia-100-free2.webp" alt="Softpedia 100% free award, certified no spyware, no adware and no viruses" width="190"></a>
 
