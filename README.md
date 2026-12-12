@@ -23,22 +23,22 @@
   <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-156k-brightgreen" alt="Total downloads"></a>
 </p>
 
-- **Worth a couple of minutes:** If you can spare a couple of minutes, you might as well run it, above all if a disk-space tool such as [WinDirStat](https://github.com/windirstat/windirstat), WizTree or TreeSize has shown you that `C:\Windows\Installer` is big, or you just need more space on C:. It scans by itself as it opens, usually in seconds, and shows how much it can free, or says there's nothing to free. Deleting the files is one click and one more to confirm. Try it and see: most PCs have some space to free, you don't need to know what any of the files are and, if yours has nothing, you've spent a minute finding out.
+- **Worth a couple of minutes:** If you can spare a couple of minutes, you might as well run it, above all if a disk-space tool such as [WinDirStat](https://github.com/windirstat/windirstat), WizTree or TreeSize has shown you that `C:\Windows\Installer` is big, or you just need more space on C:. It scans by itself as it opens, usually in seconds, and shows how much it can free. Deleting the files is one click and one more to confirm. Try it and see: most PCs have some space to free, and you don't need to know what any of the files are.
 
-> ### "My installer folder had 363GB in it!!"
-> michaelkramer1879, on YouTube
+> ### "Wow, just freed up nearly 200GB of disk space - I spent hours trying to work out where my disk space was going on my near 10 year old rig - now I know and can correct it, thanks loads"
+> Legally_Alienated, on YouTube
 
-> **"Saved me 12 GB in 1 minute."** A Ko-fi supporter
+> **"Saved me 12 GB in 1 minute."** A kind donor
 >
-> **"Thanks for the app! Now I can keep using my laptop!"** A Ko-fi supporter
+> **"Thanks for the app! Now I can keep using my laptop!"** A kind donor
 >
 > **"i recovered 4 gb using this. not much, but every bit helps."** leehelck4606, on YouTube
 >
-> **"Easy to install and use and the instructions are clear. Well done!"** A Ko-fi supporter
+> **"Easy to install and use and the instructions are clear. Well done!"** A kind donor
 >
 > **"it has a CLI option only (or portable if you want a gui) that you can just script via a scheduled task"** BSRider, on [r/sysadmin](https://www.reddit.com/r/sysadmin/comments/1ucp6kd/adobe_updates_in_cwindowsinstaller/)
 
-- **What:** `C:\Windows\Installer` is a hidden folder where Windows keeps the installers and updates of programs installed from an `.msi` package, such as LibreOffice, or the Visual C++ runtimes that other software brings with it. Over time it collects files that nothing on the PC needs any more, and neither the clean-up tools built into Windows nor cleaners such as CCleaner and BleachBit touch it. InstallerClean does that one job: it finds those files, and deletes them or moves them to a backup.
+- **What:** `C:\Windows\Installer` is a hidden folder where Windows keeps the installers and updates of programs installed from an `.msi` package, such as Adobe Acrobat Reader and LibreOffice, or the Visual C++ runtimes that other software brings with it. Over time it collects files that nothing on the PC needs any more, and neither Disk Cleanup and Storage Sense, built into Windows, nor cleaners such as CCleaner and BleachBit touch it. InstallerClean does that one job: it finds those files, and deletes them or moves them to a backup.
 
 <a id="reports-stats"></a>
 
@@ -67,7 +67,7 @@
   <!-- reports-scaled-end -->
 
 <a id="is-it-safe"></a>
-- **Is it safe:** Yes\*. It lists a file only when Windows Installer's records, read two ways, show that nothing installed on the PC needs it, and it checks each file again just before it moves or deletes it. Anything it can't settle, it leaves alone. [How it works](#how-it-works) has the detail. InstallerClean has been downloaded more than 150,000 times, and more than 6,000 PCs have sent in the optional, detailed report of how their first run went.
+- **Is it safe:** Yes\*. It lists a file only when Windows Installer's records, read two ways, show that nothing installed on the PC needs it, and it checks each file again just before it moves or deletes it. Anything it can't settle, it leaves alone. [How it works](#how-it-works) has the detail. InstallerClean has been downloaded more than 150,000 times, and more than 6,000 PCs have sent in the optional, detailed report of how their first run went. Of the [issues](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue) people have raised, none is about it breaking anything; where it has been wrong about the files, it has been wrong on the careful side, and that has been fixed.
 
 <a id="sysadmins"></a>
 <details>
