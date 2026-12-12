@@ -61,32 +61,7 @@
   </p>
   </details>
   <!-- reports-scaled-end -->
-
-<a id="is-it-safe"></a>
-- **Is it safe:** Yes\*. It lists a file only when Windows Installer's records, read two ways, show that nothing installed on the PC needs it, and it checks each file again just before it moves or deletes it. Anything it can't settle, it leaves alone. [How it works](#how-it-works) has the detail. InstallerClean has been downloaded more than 150,000 times, and more than 6,000 PCs have sent in the optional, detailed report of how their first run went. Of the [issues](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue) people have raised, none is about it breaking anything; where it has been wrong about the files, it has been wrong on the careful side, and that has been fixed.
-
-<a id="sysadmins"></a>
-<details>
-<summary><b>*</b> If you look after PCs that get updates from a shared install folder or WSUS, read this first</summary>
-
-**What can happen.** InstallerClean checks the programs installed when it scans. A program installed or changed after a clean-up, and then given an old update that a newer one had replaced, can fail to install, because the copy Windows kept of that old update has gone. Only files listed as Superseded are involved.
-
-**Whether it's you.** It is, if new installs on your PCs get their updates from somewhere that still holds older, replaced ones:
-
-- a shared install point with an Updates folder (Office 2007, 2010 and 2013 can be set up this way);
-- WSUS or Configuration Manager, with replaced updates still approved;
-- a script or package that installs a fixed list of `.msp` updates.
-
-Windows Update and the programs' own updaters hand out the newest update.
-
-**What to do.** InstallerClean moves or deletes every file it lists, and has no way to leave the Superseded ones out. So on those PCs, either:
-
-- first clear the old, replaced updates out of the install folder, WSUS approvals or update list, keeping only the current ones, then run InstallerClean;
-- or use Move, and keep the backup: if an install then fails, put the files back into `C:\Windows\Installer`. To leave the Superseded files in place, move just those back straight away: the Details window lists each file's name and reason;
-- or don't run InstallerClean on them.
-
-</details>
-
+- <a id="is-it-safe"></a>**Is it safe:** Yes. It lists a file only when Windows Installer's records, read two ways, show that nothing installed on the PC needs it, and it checks each file again just before it moves or deletes it. Anything it can't settle, it leaves alone. [How it works](#how-it-works) has the detail. InstallerClean has been downloaded more than 150,000 times, and more than 6,000 PCs have sent in the optional, detailed report of how their first run went. Of the [issues](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue) people have raised, none is about it breaking anything; where it has been wrong about the files, it has been wrong on the careful side, and that has been fixed.
 - **Nothing about you:** Open source (Apache 2.0). No account, no ads, no tracking, and nothing running in the background, apart from a start-up task that tries to put back any file a Move or Delete leaves out of place. It checks GitHub for a newer version when you run it, which you can turn off, and the first time you run it on a PC it sends one anonymous report of how the run went (and, in rare cases, one follow-up report), unless you untick the box on the result screen.
 - **Get it:** [Download the latest release](../../releases/latest). Run it; click through [any warning Windows shows](#unknown-publisher) and [the admin prompt](#admin). Move or delete what it finds. Done.
 
@@ -198,7 +173,6 @@ The standard advice confuses two different things. Deleting files at random stop
   <br><br>
 </p>
 
-<a id="is-it-safe"></a>
 ## How it works
 
 When Windows Installer installs a program, it keeps a copy of the installer (an `.msi` file) in `C:\Windows\Installer` and, when it applies an update (a `.msp` patch), it keeps a copy of that too. It works from those copies whenever the program is repaired, updated or uninstalled later, which is why they stay long after the installation has finished. Copies nothing needs any more stay as well, for example those of programs uninstalled since and old updates a newer one has replaced.
@@ -323,6 +297,26 @@ InstallerClean is unsigned. Here's what you can check before you run it:
 **Does it work on Windows 7 or 8?** No. It needs Windows 10 version 1607 or later, or Windows 11. The setup refuses to install on anything older, and the portable and the command line say so and stop.
 
 ## Command line
+
+<a id="sysadmins"></a>
+### If you manage PCs through WSUS or a shared install point
+
+**What could happen.** InstallerClean checks the programs on the PC when it scans. A program installed or reinstalled after that, if it is then given an old update that a newer one had replaced, could fail to install, because the copy Windows kept of that old update has gone. Only files listed as Superseded are involved. It has only been made to happen with test programs built for it, and nobody has reported it.
+
+**Whether it's you.** It is, if new installs on your PCs get their updates from somewhere that still holds older, replaced ones:
+
+- a shared install point with an Updates folder (Office 2007, 2010 and 2013 can be set up this way);
+- WSUS or Configuration Manager, with replaced updates still approved;
+- a script or package that installs a fixed list of `.msp` updates;
+- an old update file applied by hand to a program installed after the clean-up.
+
+If your PCs get their updates only from Windows Update or the programs' own updaters, this isn't you: they give a program the newest update, and the newest one works.
+
+**What to do.** InstallerClean moves or deletes every file it lists, and has no way to leave the Superseded ones out. So on those PCs, either:
+
+- first clear the old, replaced updates out of the install folder, WSUS approvals or update list, keeping only the current ones, then run InstallerClean;
+- or use Move, and keep the backup: if an install then fails, put the files back into `C:\Windows\Installer`. To leave the Superseded files in place, move just those back straight away: the Details window lists each file's name and reason;
+- or don't run InstallerClean on them.
 
 `installerclean-cli.exe` is a separate console executable, installed beside the GUI. Same scan, same move, same delete, no window. It blocks the prompt until it finishes, so a script or a scheduled task can wait on it.
 
