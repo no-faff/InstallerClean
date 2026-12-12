@@ -26,13 +26,16 @@
 # window, published as a Debug single file and told by INSTALLERCLEAN_DEBUG_PRETEND_COPY
 # whether it is the portable or the slim, offers the commit's merged window as its update,
 # and an update button is pressed through UI Automation, as a user would press it. The
-# window opens with the card offering the update over the scan, and the update notice sits
-# at the top of the scan behind it; each has its own Update now. The portable's leg and
-# the slim's press the card's. The notice's leg, a portable, presses the card's Continue
-# without updating, which takes the card away, and then the notice's. Two legs more do the
-# same from this commit's own window, built with the Debug configuration and merged into
-# one file, with this commit's merged window built as the next patch version as its
-# update: one presses the card's Update now and one the notice's. The checks read the file
+# window opens with the card offering the update over the scan, and the tag's window has
+# an update notice at the top of the scan behind it; each has its own Update now. The
+# portable's leg and the slim's press the card's. The notice's leg, a portable, presses
+# the card's Continue without updating, which takes the card away, and then the notice's.
+# Two legs more do the same from this commit's own window, built with the Debug
+# configuration and merged into one file, with this commit's merged window built as the
+# next patch version as its update. This commit's window has the card and no notice: one
+# leg presses the card's Update now, and the other presses Continue without updating and
+# then Check for updates, which puts the card up again, and presses the new card's Update
+# now. The checks read the file
 # at the path, which keeps its name and holds the bytes the old window was given, the
 # newer window it starts and the Application log, where a window that updated writes
 # nothing.
@@ -69,8 +72,9 @@ jobs:
     strategy:
       fail-fast: false
       # A window leg names the copy the old window takes itself for and the Update now it
-      # presses: the card's, or the notice's once the card has gone. A leg marked current
-      # has this commit's window as the old copy in place of the tag's.
+      # presses: the card's, the notice's once the card has gone, or the card's that a
+      # second check puts up (recheck). A leg marked current has this commit's window as
+      # the old copy in place of the tag's.
       matrix:
         include:
           - route: download
@@ -98,12 +102,12 @@ jobs:
             current: true
             copy: portable
             button: card
-          - route: current-notice
-            title: this commit's window by the update notice's Update now
+          - route: current-recheck
+            title: this commit's window by the card a second check puts up
             window: true
             current: true
             copy: portable
-            button: notice
+            button: recheck
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -348,8 +352,10 @@ jobs:
       # is pressed only once it is enabled and on screen. The card's legs press the card's
       # Update now. The notice's leg prints both Update nows while the card is up, presses
       # the card's Continue without updating, waits for the card's Update now to leave the
-      # screen and presses the notice's. Where a button does not show in time, every element
-      # of the window is printed.
+      # screen and presses the notice's. The recheck leg presses Continue without updating
+      # in the same way, then Check for updates, which finds the newer version again and puts
+      # the card up once nothing is in front of the window, and presses that card's Update
+      # now. Where a button does not show in time, every element of the window is printed.
       - name: Press the old window's update button
         if: matrix.window
         shell: powershell
@@ -435,6 +441,21 @@ jobs:
             State 'UpdateNowButton'
             if (Pressable (Find 'UpdateOfferUpdateNowButton')) { Stop-Leg "The card's Update now is still on screen 30 s after Continue without updating was pressed." }
             Press 'UpdateNowButton' (Get-Date).AddSeconds(120)
+          } elseif ('${{ matrix.button }}' -eq 'recheck') {
+            $deadline = $started.AddSeconds(300)
+            while (-not (Pressable (Find 'UpdateOfferContinueButton')) -and (Get-Date) -lt $deadline -and -not $old.HasExited) { Start-Sleep -Seconds 1 }
+            "While the card the window opened with is up:"
+            State 'UpdateOfferUpdateNowButton'
+            State 'UpdateCheckButton'
+            Press 'UpdateOfferContinueButton' $deadline
+            $clock = [System.Diagnostics.Stopwatch]::StartNew()
+            while ((Pressable (Find 'UpdateOfferUpdateNowButton')) -and $clock.Elapsed.TotalSeconds -lt 30) { Start-Sleep -Milliseconds 500 }
+            "Once the card has gone:"
+            State 'UpdateOfferUpdateNowButton'
+            State 'UpdateCheckButton'
+            if (Pressable (Find 'UpdateOfferUpdateNowButton')) { Stop-Leg "The card's Update now is still on screen 30 s after Continue without updating was pressed." }
+            Press 'UpdateCheckButton' (Get-Date).AddSeconds(120)
+            Press 'UpdateOfferUpdateNowButton' (Get-Date).AddSeconds(120)
           } else {
             Press 'UpdateOfferUpdateNowButton' $started.AddSeconds(300)
           }
