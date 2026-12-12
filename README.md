@@ -257,7 +257,7 @@ InstallerClean is unsigned. Here's what you can check before you run it:
 
 <a id="admin"></a>
 
-**Why does it want Administrator?** Two reasons. `C:\Windows\Installer` is locked down to administrators, so reading it, querying Windows Installer and moving or deleting files all need that. And an administrator may ask Windows about programs installed under any account on the machine, where a non-administrator may not: run it without, and Windows would say a program isn't installed when it is, inside the check that decides whether a file is still needed.
+**Why does it want Administrator?** Two reasons. Anyone can read `C:\Windows\Installer`, but only an administrator can change it: moving or deleting files there, and making InstallerClean's temporary folder in it, need administrator rights. And an administrator may ask Windows about programs installed under any account on the machine, where a non-administrator may not: run it without, and Windows would say a program isn't installed when it is, inside the check that decides whether a file is still needed.
 
 <a id="unknown-publisher"></a>
 
@@ -273,15 +273,17 @@ InstallerClean is unsigned. Here's what you can check before you run it:
 
 | Flag | What it does | Also accepts |
 |---|---|---|
-| `/s` | Scan only. Lists what it would remove, with the name, size and reason for each. Removes nothing, though before it scans it puts back any installer file a cut-short Move or Delete left set aside, where Windows lets it. | |
-| `/d` | Scan, then delete the unneeded files permanently. | |
-| `/m` | Scan, then move them to the folder saved in the GUI. | |
-| `/m PATH` | Scan, then move them to `PATH`. Quote it if it has a space in it. | |
+| `/s` | Scan only. Lists what it would remove, with the name, size and reason for each. Removes nothing. | |
+| `/d` | Scan, check again, then delete the unneeded files permanently. | |
+| `/m` | Scan, check again, then move them to the folder saved in the GUI. | |
+| `/m PATH` | Scan, check again, then move them to `PATH`, a full path outside `C:\Windows\Installer` and the Windows system folders. Quote it if it has a space in it. | |
 | `--help` | Print the usage and exit `0`. | `/?`, `-h` |
 | `--version` | Print the version and exit `0`. | `-v` |
 | `--notices` | Print the notices and licences of the third-party work inside InstallerClean, and exit `0`. | |
 
-Flags are case-insensitive, so `/S` and `/D` work as well as `/s` and `/d`. Only one flag per run: they can't be combined, and `/s` and `/d` take nothing after them.
+Flags are case-insensitive, so `/S` and `/D` work as well as `/s` and `/d`. Only one of these flags per run: they can't be combined, and `/s` and `/d` take no path after them. `/noupdate` can be added to any of them, before or after it ([Before you script it](#before-you-script-it)).
+
+Every run that scans, `/s` included, first puts back any installer file a cut-short Move or Delete left in InstallerClean's temporary folder, where Windows lets it, and says so. `/d` and `/m` then check every file again before acting, as the window does ([How it works](#how-it-works)).
 
 Run with no argument and it prints the usage and exits `1`, so a scheduled task that loses its flag fails visibly instead of quietly doing nothing. A flag it doesn't recognise prints an error line, then the usage, and also exits `1`. An unquoted move path with a space in it is refused the same way rather than silently truncated, and the message tells you to quote it.
 
@@ -293,11 +295,11 @@ These are the codes the tool itself documents in `--help`:
 |---|---|
 | `0` | Success. The run did what it was asked and nothing failed. |
 | `1` | Nothing processed. The run failed, or was refused. |
-| `2` | Partial. Some processed, some not, including a Ctrl+C part way through. |
-| `75` | Transient. A temporary condition blocked the run; the printed message says which. |
+| `2` | Partial. Some processed, some not, including a Ctrl+C part way through, or Windows Installer staying busy for 30 minutes after some files were done. |
+| `75` | Transient. Something that clears by itself blocked the run before anything was processed: the window or another InstallerClean run holding the lock, Windows Installer staying busy for 30 minutes, its records changing on every check, or a change to the folder waiting for a restart. The printed message says which. |
 | `130` | Cancelled with Ctrl+C before anything was processed. |
 
-`1` covers a refusal as well as a failure, and a refusal is not a fault: a destination that's simply full, or a registry value the app couldn't read before touching anything, both land here. `0` means nothing failed, not that nothing is left: `--help`, `--version` and a scan-only run all exit `0` whether the scan found sixty-eight files or none.
+`1` covers a refusal as well as a failure, and a refusal is not a fault: a destination that's simply full, or a registry value the app couldn't read before touching anything, both land here. `0` means nothing failed, not that nothing is left: `--help`, `--version` and a scan-only run all exit `0` whether the scan found sixty-eight files or none, and a file the check before acting no longer confirms is left alone and reported, not counted as a failure.
 
 ### The event log
 
@@ -321,7 +323,7 @@ Every scan, Delete or Move writes an outcome entry to the Application log, and m
 | `3009` | Notice: files an earlier Move or Delete had left in InstallerClean's temporary folder couldn't be put back yet |
 | `3010` | Notice: InstallerClean didn't save its settings, report or crash log, because its folder, or the NoFaff folder holding it, is a junction or symbolic link |
 
-The `3000` band is a notice rather than an outcome, and doesn't count as a run result, with one exception: a run cancelled after its update failed writes its `3006` as its only entry. The app's window and the scheduled task that puts files back write `3008` and `3009` too, the window writes `3010`, and the newer version an update from the window starts writes `3007`. Entry type is Information where nothing went wrong with the run and Warning where it did. **The event log is always in English**, whatever the machine's display language, so a grep on a known phrase has a stable target. The console is the translated surface: it follows the machine's own language, and sizes and dates its region.
+The `3000` band is a notice rather than an outcome, and doesn't count as a run result, with one exception: a run cancelled after its update failed writes its `3006` as its only entry. The app's window and the scheduled task that puts files back write `3008` and `3009` too, the window can write `3010` as the command line can, and the newer version an update from either one starts writes `3007`. Entry type is Information where nothing went wrong with the run and Warning where it did, `4000` included: nothing is written at Error level. **The event log is always in English**, whatever the machine's display language, so a grep on a known phrase has a stable target. The console is the translated surface: it follows the machine's own language, and sizes and dates its region.
 
 ### Recipes
 
@@ -344,7 +346,7 @@ From PowerShell:
 ```powershell
 & 'C:\Tools\installerclean-cli.exe' /m D:\InstallerBackup
 switch ($LASTEXITCODE) {
-    0       { 'Clean' }
+    0       { 'Done, nothing failed' }
     2       { 'Partial, check the output' }
     75      { 'Blocked, try again later' }
     default { "Failed ($LASTEXITCODE)" }
@@ -356,11 +358,13 @@ switch ($LASTEXITCODE) {
 - **It needs elevation.** All of it does, `/s` included. From a prompt that isn't elevated, Windows refuses to start it and hands your shell `740`.
 - **The GUI's saved folder is per-user.** A task running as SYSTEM or a service account won't see it, so those runs have to pass `/m PATH`.
 - **SYSTEM reaches the network as the machine account**, so a `\\server\share` destination needs rights given to that account.
-- **`/s` runs beside the desktop app.** It doesn't take the machine-wide lock, so you can scan while the app is open. If another InstallerClean run is putting files back at that moment, `/s` waits up to a minute for it, then scans either way. `/d` and `/m` take the lock and exit `75` if another InstallerClean run, or the uninstaller, holds it.
-- **Everything goes to stdout**, errors included; there is no stderr. Key off the exit code rather than parsing the text.
+- **It updates itself.** Before it scans, it checks GitHub for a newer version and, where there is one, downloads it and runs the command with that. With no one at a console to ask (a scheduled task, or output redirected), it updates without asking. Add `/noupdate` to keep the version you have, or turn off automatic update checks in About for the account the task runs as.
+- **`/d` and `/m` wait for Windows Installer.** If it is busy (an installation running or not finished, or its service still running after one), they wait, before the first file and again whenever it gets busy during the run. If it stays busy for 30 minutes without a break, the run stops: `75` if nothing was done yet, `2` if some files were. A change to the folder waiting for a restart isn't waited for: the run exits `75` straight away. Give a scheduled task or RMM job a time limit well over 30 minutes.
+- **`/s` runs beside the desktop app.** It doesn't take the machine-wide lock, so you can scan while the app is open. If another InstallerClean run is putting files back at that moment, `/s` waits up to a minute for it, then scans either way. `/d` and `/m` take the lock and exit `75` straight away if the app's window is open, or another InstallerClean run or the uninstaller holds it.
+- **Everything goes to stdout**, errors included, once it has started. Key off the exit code rather than parsing the text. The refusals on a PC it can't run on (Windows 10 older than version 1607, or no .NET Framework 4.8), and the one for a configuration file planted beside it, go to stderr, and exit `1`.
 - **Move refuses rather than renames.** If the destination already holds a file of that name, that file is left in the cache and named in the output, and the rest of the batch still moves. A run where every file collides processes nothing and exits `1`.
 - **Nothing empties the backup folder.** `/m` only ever adds. It wants its own clear-out.
-- **`taskkill /pid` is not a graceful cancel.** The next run recovers the single-instance lock.
+- **`taskkill /pid` is not a graceful cancel.** The next run recovers the single-instance lock. A run killed while a file is in InstallerClean's temporary folder leaves it there until the next scan or the next start-up puts it back.
 - **The first run registers an event-log source**, at `HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\InstallerClean`. Leave it there: Event Viewer reads an entry's description through its source, so removing it turns every entry the tool has already written into an unknown-source error.
 
 ### Why `installerclean-cli` and not `installerclean.exe`
@@ -478,7 +482,7 @@ If InstallerClean is ever the reason a file is missing, I want to know. [Open an
 - Windows 10 (version 1607 / build 14393 or later) or Windows 11
 - .NET Framework 4.8, which Windows 10 has included since version 1903 and Windows 11 always has. On an earlier Windows 10 without it, the setup and the app say so and link to Microsoft's download.
 - 64-bit Windows. The setup won't install on 32-bit and will tell you so.
-- Administrator privileges, for the setup and for the app (`C:\Windows\Installer` is admin-only)
+- Administrator rights, for the setup and for the app (only an administrator can change `C:\Windows\Installer`)
 
 See [Download](#download) for setup, portable and CLI build options.
 
