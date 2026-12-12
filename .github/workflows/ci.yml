@@ -279,38 +279,9 @@ jobs:
         if: success() || failure()
         shell: pwsh
         run: |
-          New-Item -Path 'HKLM:\SOFTWARE\NoFaff\InstallerClean' -Force | Out-Null
-          New-ItemProperty -Path 'HKLM:\SOFTWARE\NoFaff\InstallerClean' -Name FirstRunRecorded -PropertyType DWord -Value 1 -Force | Out-Null
-          $log = Join-Path $env:LOCALAPPDATA 'InstallerClean\crash.log'
-          function Entries {
-            if (-not (Test-Path $log)) { return @() }
-            @(Get-Content $log | Where-Object { $_ -match 'library search|SetDefaultDllDirectories|SystemLibraries' })
-          }
+          ./scripts/set-first-run-mark.ps1
+          . scripts/start-check-helpers.ps1
           $failed = $false
-
-          Add-Type -TypeDefinition @'
-          using System;
-          using System.Runtime.InteropServices;
-          public static class StartCheckWindows
-          {
-              private delegate bool EnumProc(IntPtr hwnd, IntPtr lParam);
-              [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc proc, IntPtr lParam);
-              [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
-              [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
-              // Whether the process has any visible top-level window, owned or not.
-              public static bool AnyVisible(int processId)
-              {
-                  var found = false;
-                  EnumWindows((hwnd, _) =>
-                  {
-                      GetWindowThreadProcessId(hwnd, out var pid);
-                      if (pid == (uint)processId && IsWindowVisible(hwnd)) { found = true; return false; }
-                      return true;
-                  }, IntPtr.Zero);
-                  return found;
-              }
-          }
-          '@
 
           # The window started, timed to its first visible window and to its main window,
           # then closed. Returns the seconds to the main window, or null where it did not
@@ -322,7 +293,7 @@ jobs:
             $null = $p.Handle
             $first = $null
             while ($clock.Elapsed.TotalSeconds -lt 120 -and -not $p.HasExited) {
-              if ($null -eq $first -and [StartCheckWindows]::AnyVisible($p.Id)) { $first = $clock.Elapsed.TotalSeconds }
+              if ($null -eq $first -and [ProcessWindows]::AnyVisible($p.Id)) { $first = $clock.Elapsed.TotalSeconds }
               $p.Refresh()
               if ($p.MainWindowHandle -ne [IntPtr]::Zero) { break }
               Start-Sleep -Milliseconds 100
@@ -346,14 +317,14 @@ jobs:
           $window = 'src/InstallerClean/bin/Debug/net48/InstallerClean.exe'
           if (-not (Test-Path $window)) { throw "There is no $window to start." }
 
-          $before = (Entries).Count
+          $before = (Get-LibrarySearchEntries).Count
           $out = & $cli --version 2>&1
           "installerclean-cli --version exited $LASTEXITCODE and printed: $out"
           if ($LASTEXITCODE -ne 0) { $failed = $true }
           $up = Time-Window 'the Debug window' $window
           if ($null -eq $up) { $failed = $true }
 
-          $new = @(Entries | Select-Object -Skip $before)
+          $new = @(Get-LibrarySearchEntries | Select-Object -Skip $before)
           foreach ($line in $new) { "crash.log: $line" }
           if ($new.Count -gt 0) { $failed = $true }
           if ($failed) { throw "An exe did not start cleanly, or wrote to the crash log about its library search." }
@@ -492,8 +463,7 @@ jobs:
         if: success() || failure()
         shell: pwsh
         run: |
-          $log = Join-Path $env:LOCALAPPDATA 'InstallerClean\crash.log'
-          function SearchEntries { if (Test-Path $log) { @(Get-Content $log | Where-Object { $_ -match 'library search|SetDefaultDllDirectories|SystemLibraries' }) } else { @() } }
+          . scripts/start-check-helpers.ps1
           $failed = $false
           foreach ($exe in 'publish/window/InstallerClean.exe', 'publish/cli/installerclean-cli.exe') {
             if (-not (Test-Path $exe)) { throw "The merge wrote no $exe." }
@@ -524,11 +494,11 @@ jobs:
           }
           # The command line is the one that starts without a window. A clean start
           # leaves no library-search line in the crash log.
-          $before = (SearchEntries).Count
+          $before = (Get-LibrarySearchEntries).Count
           $out = & 'publish/cli/installerclean-cli.exe' --version 2>&1
           "installerclean-cli --version exited $LASTEXITCODE and printed: $out"
           if ($LASTEXITCODE -ne 0) { $failed = $true }
-          $new = @(SearchEntries | Select-Object -Skip $before)
+          $new = @(Get-LibrarySearchEntries | Select-Object -Skip $before)
           foreach ($line in $new) { "crash.log: $line" }
           if ($new.Count -gt 0) { $failed = $true }
           if ($failed) { throw "A merged exe is not v4.8, did not start, or wrote to the crash log about its library search." }
@@ -547,48 +517,12 @@ jobs:
         if: success() || failure()
         shell: pwsh
         run: |
-          New-Item -Path 'HKLM:\SOFTWARE\NoFaff\InstallerClean' -Force | Out-Null
-          New-ItemProperty -Path 'HKLM:\SOFTWARE\NoFaff\InstallerClean' -Name FirstRunRecorded -PropertyType DWord -Value 1 -Force | Out-Null
+          ./scripts/set-first-run-mark.ps1
+          . scripts/start-check-helpers.ps1
           $fromSource = 'src/InstallerClean/bin/Release/net48/InstallerClean.exe.config'
           if (-not (Test-Path $fromSource)) { throw "There is no $fromSource to plant." }
           if ((Get-Content -Raw $fromSource) -notmatch '<bindingRedirect ') { throw "$fromSource holds no binding redirect, so it plants nothing a merged exe refuses." }
           $failed = $false
-
-          Add-Type -TypeDefinition @'
-          using System;
-          using System.Collections.Generic;
-          using System.Runtime.InteropServices;
-          using System.Text;
-          public static class PlantedConfigWindows
-          {
-              private delegate bool EnumProc(IntPtr hwnd, IntPtr lParam);
-              [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc proc, IntPtr lParam);
-              [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
-              [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
-              [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int length);
-              [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowTextLength(IntPtr hwnd);
-              [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
-              // The visible top-level windows of the process, owned or not, each with its title.
-              public static List<KeyValuePair<IntPtr, string>> Visible(int processId)
-              {
-                  var found = new List<KeyValuePair<IntPtr, string>>();
-                  EnumWindows((hwnd, _) =>
-                  {
-                      GetWindowThreadProcessId(hwnd, out var pid);
-                      if (pid == (uint)processId && IsWindowVisible(hwnd))
-                      {
-                          var text = new StringBuilder(GetWindowTextLength(hwnd) + 1);
-                          GetWindowText(hwnd, text, text.Capacity);
-                          found.Add(new KeyValuePair<IntPtr, string>(hwnd, text.ToString()));
-                      }
-                      return true;
-                  }, IntPtr.Zero);
-                  return found;
-              }
-              // Asks the window to close, as its close button does.
-              public static void Close(IntPtr hwnd) => PostMessage(hwnd, 0x0010, IntPtr.Zero, IntPtr.Zero);
-          }
-          '@
 
           # The folder for one case: the exe copied in and, unless $config is null, that
           # text written beside it under the exe's name with .config after it.
@@ -648,7 +582,7 @@ jobs:
               while ($clock.Elapsed.TotalSeconds -lt 120 -and -not $p.HasExited) {
                 $p.Refresh()
                 if ($p.MainWindowHandle -ne [IntPtr]::Zero -and $p.MainWindowTitle -eq 'InstallerClean') { $main = $true; $past = $true }
-                foreach ($w in [PlantedConfigWindows]::Visible($p.Id)) {
+                foreach ($w in [ProcessWindows]::Visible($p.Id)) {
                   if ($w.Value -like 'Startup error*') { $refusal = $w }
                   elseif ($w.Value -eq 'InstallerClean') { $past = $true }
                 }
@@ -663,7 +597,7 @@ jobs:
                 if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force; $p.WaitForExit(10000) | Out-Null }
               } else {
                 if (-not $refused -or $past) { "  ${label}: expected the refusal naming $name.config, and neither the splash nor the main window."; $failed = $true }
-                if ($refusal -and -not $p.HasExited) { [PlantedConfigWindows]::Close($refusal.Key) }
+                if ($refusal -and -not $p.HasExited) { [ProcessWindows]::Close($refusal.Key) }
                 if (-not $p.WaitForExit(30000)) { "  ${label}: still running 30 s after the refusal was closed."; Stop-Process -Id $p.Id -Force; $p.WaitForExit(10000) | Out-Null; $failed = $true }
                 elseif ($p.ExitCode -ne 1) { "  ${label}: exited $($p.ExitCode) once the refusal was closed, not 1."; $failed = $true }
                 else { "  ${label}: exited 1 once the refusal was closed." }
@@ -686,8 +620,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          New-Item -Path 'HKLM:\SOFTWARE\NoFaff\InstallerClean' -Force | Out-Null
-          New-ItemProperty -Path 'HKLM:\SOFTWARE\NoFaff\InstallerClean' -Name FirstRunRecorded -PropertyType DWord -Value 1 -Force | Out-Null
+          ./scripts/set-first-run-mark.ps1
           $released = Join-Path $env:RUNNER_TEMP 'start-time-3.7.0'
           gh release download v3.7.0 --repo $env:GITHUB_REPOSITORY --pattern InstallerClean-portable.exe --pattern installerclean-cli.exe --dir $released --clobber
           if ($LASTEXITCODE -ne 0) { throw "3.7.0's release did not download." }
@@ -912,17 +845,14 @@ jobs:
       # MissingMessagesWarning=no in the script's [Setup] section does the same
       # for a [Messages] entry, by turning that warning off at the source.
       #
-      # The version is pinned for the same reason the runner is: an Inno release
-      # must not redden an unrelated push. 6.7.1 is the compiler the setups have been
-      # built with since 3.5.0, and it is the one the bundled "Inno Setup 6.5.0+"
-      # community .isl files are known to compile against. Bump it deliberately.
-      # Conditioned with the compile below rather than left to the default: ISCC
+      # scripts/install-inno-setup.ps1 installs the pinned compiler. The step is
+      # conditioned with the compile below rather than left to the default: ISCC
       # is not on the runner image, so a compile step that runs past a red Test
-      # while its installer step did not fails on a missing ISCC.exe and reports
-      # nothing about the .iss.
+      # while the install step stops there would fail on a missing ISCC.exe and
+      # report nothing about the .iss.
       - name: Install Inno Setup
         if: success() || failure()
-        run: choco install innosetup --version=6.7.1 --no-progress -y
+        run: ./scripts/install-inno-setup.ps1
 
       - name: Compile the installer
         if: success() || failure()
@@ -1270,8 +1200,7 @@ jobs:
       - name: Keep the windows from sending a report
         shell: pwsh
         run: |
-          New-Item -Path 'HKLM:\SOFTWARE\NoFaff\InstallerClean' -Force | Out-Null
-          New-ItemProperty -Path 'HKLM:\SOFTWARE\NoFaff\InstallerClean' -Name FirstRunRecorded -PropertyType DWord -Value 1 -Force | Out-Null
+          ./scripts/set-first-run-mark.ps1
           $mark = (Get-ItemProperty 'HKLM:\SOFTWARE\NoFaff\InstallerClean').FirstRunRecorded
           if ($mark -ne 1) { throw "The first-run mark was not set." }
 
@@ -1647,8 +1576,7 @@ jobs:
       - name: Compile the setup
         if: ${{ !cancelled() && env.PROCMON != '' }}
         run: |
-          choco install innosetup --version=6.7.1 --no-progress -y
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup did not install." }
+          ./scripts/install-inno-setup.ps1
           ./scripts/compile-setup.ps1 -FailOnWarning
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version |
@@ -2114,11 +2042,10 @@ jobs:
       - name: Update the old copy to each newer file
         shell: pwsh
         run: |
-          # For Get-StagingPrefix, Get-ReplaceSuffixes and Wait-StagingProcesses. Its Fail and
-          # its failures are replaced below.
+          # For Get-StagingPrefix, Get-ReplaceSuffixes and Wait-StagingProcesses. Its failures
+          # are replaced below.
           . scripts/native-libraries.ps1
           $failures = [System.Collections.Generic.List[string]]::new()
-          function Fail([string]$message) { $failures.Add($message); Write-Host "::error::$message" }
 
           $resx = [xml](Get-Content -Raw src/InstallerClean.Core/Resources/Strings.resx)
           function Line([string]$name) {
@@ -2492,8 +2419,7 @@ jobs:
 
       - name: Set the first-run mark
         run: |
-          New-Item -Path 'HKLM:\SOFTWARE\NoFaff\InstallerClean' -Force | Out-Null
-          New-ItemProperty -Path 'HKLM:\SOFTWARE\NoFaff\InstallerClean' -Name FirstRunRecorded -PropertyType DWord -Value 1 -Force | Out-Null
+          ./scripts/set-first-run-mark.ps1
           if ((Get-ItemProperty 'HKLM:\SOFTWARE\NoFaff\InstallerClean').FirstRunRecorded -ne 1) { throw "The first-run mark was not set." }
 
       - name: Compare the scans of the runner as it is
@@ -2677,15 +2603,7 @@ jobs:
           LANG: en_US.UTF-8
         run: |
           set -u
-          value() {
-            python3 - "$1" <<'PY'
-          import sys, xml.etree.ElementTree as ET
-          root = ET.parse('src/InstallerClean.Core/Resources/Strings.resx').getroot()
-          hits = [d.find('value').text for d in root.iter('data') if d.get('name') == sys.argv[1]]
-          if len(hits) != 1: sys.exit(f'Strings.resx holds {len(hits)} values named {sys.argv[1]}')
-          print(hits[0])
-          PY
-          }
+          value() { python3 scripts/resx-value.py "$1"; }
           needs48=$(value Cli.NeedsNetFramework48)
           needs1607=$(value Startup.NeedsWindows10Version1607)
           [ -n "$needs48" ] && [ -n "$needs1607" ] || { echo "::error::Strings.resx gave no text to expect."; exit 1; }
@@ -2830,15 +2748,7 @@ jobs:
           LANG: en_US.UTF-8
         run: |
           set -u
-          value() {
-            python3 - "$1" <<'PY'
-          import sys, xml.etree.ElementTree as ET
-          root = ET.parse('src/InstallerClean.Core/Resources/Strings.resx').getroot()
-          hits = [d.find('value').text for d in root.iter('data') if d.get('name') == sys.argv[1]]
-          if len(hits) != 1: sys.exit(f'Strings.resx holds {len(hits)} values named {sys.argv[1]}')
-          print(hits[0])
-          PY
-          }
+          value() { python3 scripts/resx-value.py "$1"; }
           needs48=$(value Startup.NeedsNetFramework48)
           needs1607=$(value Startup.NeedsWindows10Version1607)
           title=$(value Window.Main.Title)
