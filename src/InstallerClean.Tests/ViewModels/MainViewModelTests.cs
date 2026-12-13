@@ -1547,6 +1547,41 @@ public class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public void A_move_by_copy_shows_the_bytes_done_and_a_report_partway_through_a_file_moves_only_the_bar()
+    {
+        var vm = CreateViewModel();
+        var cleanup = vm.Cleanup;
+        cleanup.OnOperationProgressUpdate(new OperationProgress(1, 3, "a.msi", BytesDone: 0, BytesTotal: 1000));
+        Assert.Equal(0, cleanup.OperationProgressPercentShown);
+        var announced = cleanup.OperationProgressAnnouncement;
+        cleanup.OperationProgressAnnouncement = "unchanged";
+
+        cleanup.OnOperationProgressUpdate(
+            new OperationProgress(1, 3, "a.msi", Resumed: true, BytesDone: 500, BytesTotal: 1000));
+
+        Assert.Equal(50, cleanup.OperationProgressPercentShown);
+        Assert.Equal(50, cleanup.OperationProgressPercent);
+        Assert.Equal((1, 3, "a.msi"), (cleanup.OperationCurrentFile, cleanup.OperationTotalFiles, cleanup.OperationCurrentFileName));
+        Assert.Equal("unchanged", cleanup.OperationProgressAnnouncement);
+        Assert.NotEqual("unchanged", announced);
+    }
+
+    [Fact]
+    public void The_bytes_read_99_until_the_batch_is_done_and_the_next_batch_counts_files_again()
+    {
+        var vm = CreateViewModel();
+        var cleanup = vm.Cleanup;
+        cleanup.OnOperationProgressUpdate(
+            new OperationProgress(2, 2, "b.msi", Resumed: true, BytesDone: 999_999, BytesTotal: 1_000_000));
+        Assert.Equal(99, cleanup.OperationProgressPercentShown);
+
+        cleanup.OnOperationProgressUpdate(new OperationProgress(1, 4, "c.msi"));
+
+        Assert.Equal(0, cleanup.OperationProgressPercentShown);
+        Assert.Equal(0, cleanup.OperationProgressPercent);
+    }
+
+    [Fact]
     public async Task DeleteAllAsync_crash_surfaces_a_dialog_not_an_inline_status()
     {
         var vm = CreateViewModel();

@@ -95,6 +95,13 @@ internal sealed class BatchRun : IDisposable
     // The file the last line named, and whether a check has reported since that line.
     private string? _lastNamed;
     private bool _checkReported;
+
+    // The size of each file in the batch where the run counts bytes, and null where it counts
+    // files only. The largest share of the batch any report has given, and when the last
+    // report made partway through a file was made.
+    private Dictionary<string, long>? _sizes;
+    private double _shareReached;
+    private long _lastCopyReportAt;
     private long _putBackAt;
     private long _refusedAsInUseAt;
     private BatchRunCounts _counts;
@@ -143,6 +150,15 @@ internal sealed class BatchRun : IDisposable
         Files = check.Files;
         FailureLog = new PerItemFailureLog(operation, "The per-file list is on the completion screen.");
     }
+
+    /// <summary>The least time between two reports made partway through a file's copy.</summary>
+    internal static readonly TimeSpan CopyReportEvery = Durations.FromMilliseconds(250);
+
+    /// <summary>
+    /// The least time between two reports made partway through a file's copy. A test sets it to
+    /// nothing, so that every read of the copy is reported.
+    /// </summary>
+    internal TimeSpan CopyReportInterval { get; set; } = CopyReportEvery;
 
     /// <summary>The files the batch began with, in order. A settle can drop some (<see cref="InBatch"/>).</summary>
     internal IReadOnlyList<string> Files { get; }
@@ -195,6 +211,79 @@ internal sealed class BatchRun : IDisposable
     /// <summary>The files refused as in use on their first try, for the one more try after the last file.</summary>
     internal IReadOnlyList<string> InUse => _inUse;
 
+    /// <summary>
+    /// Makes the run's reports count bytes, for a Move that copies its files. The size of
+    /// each file is the one the standing check read. Where the check read none of one of
+    /// them, or the files hold no bytes between them, the reports stay counts of files: a
+    /// total with a file missing from it would run past its end.
+    /// </summary>
+    internal void CountBytes()
+    {
+        var sizes = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in Files)
+        {
+            if (!_check.Baseline.TryGetValue(file, out var stamp)) return;
+            sizes[file] = stamp.Length;
+        }
+
+        if (sizes.Values.Sum() > 0) _sizes = sizes;
+    }
+
+    /// <summary>
+    /// The bytes done and the bytes in the batch now, where the run counts bytes:
+    /// <paramref name="inFile"/> is how much of the file in hand has been copied. Done is the
+    /// finished files, which include those filed as errors, and the file in hand as far as
+    /// it is copied, and is never a smaller share of the total than an earlier report gave
+    /// nor more than the total. A copy made again starts the file's count over, and a file
+    /// a check drops takes its bytes out of the total, without moving the share back.
+    /// Where the run counts files, both are -1.
+    /// </summary>
+    private (long Done, long Total) BytesNow(long inFile)
+    {
+        if (_sizes is null) return (-1, -1);
+        long total = 0, finished = 0;
+        foreach (var file in Files)
+        {
+            if (_dropped.Contains(file)) continue;
+            var size = _sizes[file];
+            total += size;
+            if (_done.Contains(file)) finished += size;
+        }
+
+        if (total <= 0) return (-1, -1);
+        var done = Math.Min(Math.Max(finished + inFile, (long)(_shareReached * total)), total);
+        _shareReached = (double)done / total;
+        return (done, total);
+    }
+
+    /// <summary>
+    /// Reports how far the copy of <paramref name="path"/> has got, at most once in
+    /// <see cref="CopyReportInterval"/>, which a copy reading a megabyte at a time would
+    /// otherwise exceed by hundreds of thousands of reports in a long batch. The line is
+    /// <see cref="OperationProgress.Resumed"/>: the file is the one already reached and the
+    /// count has not moved. A host that throws costs the copy nothing, since the line says
+    /// nothing a later one does not.
+    /// </summary>
+    internal void ReportCopied(string path, long copied)
+    {
+        if (_progress is null || _sizes is null) return;
+        var now = Stopwatch.GetTimestamp();
+        if (now - _lastCopyReportAt < CopyReportInterval.Ticks * Stopwatch.Frequency / TimeSpan.TicksPerSecond)
+            return;
+        _lastCopyReportAt = now;
+        var (done, total) = BytesNow(Math.Min(copied, _sizes.TryGetValue(path, out var size) ? size : copied));
+        try
+        {
+            _progress.Report(new OperationProgress(
+                _position, Files.Count - _dropped.Count, PathText.GetFileName(path), Resumed: true,
+                BytesDone: done, BytesTotal: total));
+        }
+        catch (Exception ex) when (!BatchStop.EndsBatch(ex, _token))
+        {
+            CrashLog.TryWrite(ex);
+        }
+    }
+
     /// <summary>Whether <paramref name="path"/> is still in the batch: no settle has dropped it.</summary>
     internal bool InBatch(string path) => !_dropped.Contains(path);
 
@@ -232,8 +321,11 @@ internal sealed class BatchRun : IDisposable
     {
         _lastNamed = path;
         _checkReported = false;
+        _lastCopyReportAt = Stopwatch.GetTimestamp();
+        var (done, total) = BytesNow(0);
         _progress?.Report(new OperationProgress(
-            _position, Files.Count - _dropped.Count, PathText.GetFileName(path), Resumed: resumed));
+            _position, Files.Count - _dropped.Count, PathText.GetFileName(path), Resumed: resumed,
+            BytesDone: done, BytesTotal: total));
     }
 
     /// <summary>
@@ -255,7 +347,9 @@ internal sealed class BatchRun : IDisposable
         // filed, and the line is only the heading's.
         try
         {
-            _progress?.Report(new OperationProgress(_position, Files.Count - _dropped.Count, name, Resumed: true));
+            var (done, total) = BytesNow(0);
+            _progress?.Report(new OperationProgress(
+                _position, Files.Count - _dropped.Count, name, Resumed: true, BytesDone: done, BytesTotal: total));
         }
         catch (Exception ex) when (!BatchStop.EndsBatch(ex, _token))
         {

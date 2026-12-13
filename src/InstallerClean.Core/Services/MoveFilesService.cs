@@ -68,6 +68,12 @@ public sealed class MoveFilesService : IMoveFilesService
     /// </summary>
     private const int CopiesWaitedFor = 3;
 
+    /// <summary>
+    /// The least time between two reports of how far a file's copy has got. A test sets it to
+    /// nothing, so that every read of the copy is reported.
+    /// </summary>
+    internal TimeSpan CopyReportInterval { get; set; } = BatchRun.CopyReportEvery;
+
     /// <summary>The waits a test replaces with none, so the retry runs at once.</summary>
     internal TimeSpan[] DiscardWaits { get; set; } = DefaultDiscardWaits;
 
@@ -337,7 +343,10 @@ public sealed class MoveFilesService : IMoveFilesService
         // its own.
         var cacheRoot = InstallerCacheRoot.Resolve(_installerFolderOverride);
         using var run = new BatchRun(
-            check, _batchCheck, _signals, _fs, cacheRoot, "Move", progress, cancellationToken);
+            check, _batchCheck, _signals, _fs, cacheRoot, "Move", progress, cancellationToken)
+        {
+            CopyReportInterval = CopyReportInterval,
+        };
 
         // The batch's folder is made after the destination has taken its write test and
         // before any file is opened, and removed when the batch ends where it is empty.
@@ -381,6 +390,10 @@ public sealed class MoveFilesService : IMoveFilesService
         // has to be copied before it is taken. An answer that was not established is
         // treated as another volume: a copy made first is right on any volume.
         var byCopy = hand.ReachOf(destination, out _) != RenameReach.SameVolume;
+
+        // A copy takes time in proportion to its bytes, so the bar counts bytes. A rename is
+        // instant for every file, and its bar counts files.
+        if (byCopy) run.CountBytes();
 
         var batch = new Batch(
             this, run, hand, destination, destinationFolder, canonicalDestination, canonicalProven, byCopy,
@@ -799,10 +812,15 @@ public sealed class MoveFilesService : IMoveFilesService
                     // Whole arrays, each written straight through: the target's stream
                     // keeps no buffer of its own.
                     int read;
+                    long copied = 0;
                     while ((read = source.Content.Read(buffer, 0, buffer.Length)) > 0)
                     {
                         cancellationToken.ThrowIfCancellationRequested();
                         target.Content.Write(buffer, 0, read);
+                        copied += read;
+                        // Between the write and the next read, with the original still in
+                        // its place: no file is out of it while a copy is made.
+                        run.ReportCopied(sourcePath, copied);
                     }
                 }
                 catch (Exception ex) when (!BatchStop.EndsBatch(ex, cancellationToken))

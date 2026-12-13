@@ -243,11 +243,26 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     private bool _operationFileInHand = true;
 
     /// <summary>
-    /// The whole percentage the label beside the bar shows, of the files done: see
-    /// <see cref="ShownPercent"/> and <see cref="FilesDone"/>.
+    /// The bytes a Move that copies has done, and the bytes in its batch. -1 for both where the
+    /// batch is counted in files, as a Delete and a Move by rename are.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(OperationProgressPercentShown))]
+    private long _operationBytesDone = -1;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(OperationProgressPercentShown))]
+    private long _operationBytesTotal = -1;
+
+    /// <summary>
+    /// The whole percentage the label beside the bar shows: of the bytes where the batch
+    /// counts them, and otherwise of the files done (<see cref="ShownPercent"/> and
+    /// <see cref="FilesDone"/>).
     /// </summary>
     public int OperationProgressPercentShown =>
-        ShownPercent(OperationFileInHand ? FilesDone(OperationCurrentFile) : OperationCurrentFile, OperationTotalFiles);
+        OperationBytesTotal > 0
+            ? ShownPercent(OperationBytesDone, OperationBytesTotal)
+            : ShownPercent(OperationFileInHand ? FilesDone(OperationCurrentFile) : OperationCurrentFile, OperationTotalFiles);
 
     /// <summary>
     /// The files a batch has finished, from the count its progress names. The move and
@@ -257,7 +272,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     internal static int FilesDone(int currentFile) => currentFile > 0 ? currentFile - 1 : 0;
 
     /// <summary>
-    /// <paramref name="done"/> of <paramref name="total"/> files as a whole percentage, to
+    /// <paramref name="done"/> of <paramref name="total"/> files, or bytes, as a whole percentage, to
     /// the nearest, a tie going to the even one, worked out on the two counts: one file of
     /// eight reads 12%, three 38%, and 23 of 40, exactly 57.5%, reads 58%. Taken as a double
     /// first, the share for 23 of 40 is 57.49999999999999, and .NET Framework's F0 takes a
@@ -267,7 +282,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     /// 100% is the last file done. A share that rounds to 100 with a file still to go,
     /// as 199 of 200 does, reads 99%.
     /// </summary>
-    internal static int ShownPercent(int done, int total)
+    internal static int ShownPercent(long done, long total)
     {
         if (total <= 0) return 0;
         var percent = (int)DisplayHelpers.WholeUnits(done * 100L, total);
@@ -1732,6 +1747,8 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             // line through the next operation's first progress callback.
             OperationCurrentFile = 0;
             OperationTotalFiles = 0;
+            OperationBytesDone = -1;
+            OperationBytesTotal = -1;
             OperationCurrentFileName = string.Empty;
             OperationProgressAnnouncement = string.Empty;
             _lastAnnouncedDecile = -1;
@@ -2024,6 +2041,8 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             // line through the next operation's first progress callback.
             OperationCurrentFile = 0;
             OperationTotalFiles = 0;
+            OperationBytesDone = -1;
+            OperationBytesTotal = -1;
             OperationCurrentFileName = string.Empty;
             OperationProgressAnnouncement = string.Empty;
             _lastAnnouncedDecile = -1;
@@ -2385,6 +2404,8 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     {
         OperationCurrentFile = 0;
         OperationTotalFiles = 0;
+        OperationBytesDone = -1;
+        OperationBytesTotal = -1;
         OperationCurrentFileName = string.Empty;
         OperationProgressAnnouncement = string.Empty;
         _lastAnnouncedDecile = -1;
@@ -2623,9 +2644,13 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         OperationCurrentFile = p.CurrentFile;
         OperationTotalFiles = p.TotalFiles;
         OperationCurrentFileName = p.CurrentFileName;
-        OperationProgressPercent = p.TotalFiles > 0
-            ? (double)(OperationFileInHand ? FilesDone(p.CurrentFile) : p.CurrentFile) / p.TotalFiles * 100
-            : 0;
+        OperationBytesDone = p.BytesDone;
+        OperationBytesTotal = p.BytesTotal;
+        OperationProgressPercent = p.BytesTotal > 0
+            ? (double)p.BytesDone / p.BytesTotal * 100
+            : p.TotalFiles > 0
+                ? (double)(OperationFileInHand ? FilesDone(p.CurrentFile) : p.CurrentFile) / p.TotalFiles * 100
+                : 0;
         // Heading stays at the original "Moving N files..." / "Deleting
         // N files..." action verb for the operation's duration; the
         // DockPanel below the bar shows the live count via
