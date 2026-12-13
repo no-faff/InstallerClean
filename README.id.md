@@ -20,7 +20,20 @@
   <a href="https://github.com/no-faff/InstallerClean/actions/workflows/ci.yml"><img src="https://github.com/no-faff/InstallerClean/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4.svg" alt="Windows 10/11"></a>
   <a href="https://github.com/no-faff/InstallerClean/releases/latest"><img src="https://img.shields.io/badge/release-v3.8.0-blue" alt="Rilis GitHub"></a>
-  <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-148k-brightgreen" alt="Total unduhan"></a>
+  <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-157k-brightgreen" alt="Total unduhan"></a>
+</p>
+
+- **Apa ini:** `C:\Windows\Installer` adalah folder tersembunyi tempat Windows menyimpan penginstal dan pembaruan program yang dipasang dari paket `.msi`, seperti Adobe Acrobat Reader, LibreOffice dan runtime Visual C++ yang dibawa perangkat lunak lain. Lama-kelamaan folder itu mengumpulkan file yang tidak lagi diperlukan oleh apa pun di PC. Pembersihan Disk dan Sensor Penyimpanan, yang disertakan Windows, tidak menyentuhnya, begitu pula pembersih pihak ketiga seperti CCleaner dan BleachBit. InstallerClean mengerjakan satu tugas itu saja: menemukan file-file tersebut, lalu menghapusnya atau memindahkannya ke cadangan.
+
+- **Layak dicoba beberapa menit:** Jalankan, terutama kalau alat ruang disk seperti [WinDirStat](https://github.com/windirstat/windirstat), WizTree atau TreeSize menunjukkan bahwa `C:\Windows\Installer` besar, atau Anda sekadar perlu lebih banyak ruang di drive C: Anda. Aplikasi memindai sendiri saat dibuka, biasanya dalam hitungan detik, dan menampilkan berapa banyak yang bisa dikosongkan. Menghapus file cukup satu klik dan satu klik lagi untuk konfirmasi. Coba saja: kebanyakan PC punya ruang yang bisa dikosongkan, dan Anda tidak perlu tahu file apa pun itu.
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/id-1-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/id-1-light.svg"><img src="docs/quotes/id-1-light.svg" width="400" alt="Legally_Alienated, YouTube (diterjemahkan dari teks asli bahasa Inggris): Wah, barusan berhasil mengosongkan hampir 200GB ruang disk - aku menghabiskan berjam-jam mencari tahu ke mana perginya ruang disk di PC-ku yang hampir 10 tahun - sekarang aku tahu dan bisa membereskannya, makasih banyak"></picture></a>
+  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/id-2-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/id-2-light.svg"><img src="docs/quotes/id-2-light.svg" width="400" alt="Seorang donatur yang baik hati (diterjemahkan dari teks asli bahasa Inggris): Mudah dipasang dan dipakai, dan petunjuknya jelas. Kerja bagus!"></picture></a>
+  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/id-3-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/id-3-light.svg"><img src="docs/quotes/id-3-light.svg" width="400" alt="Seorang donatur yang baik hati (diterjemahkan dari teks asli bahasa Inggris): Menghemat 12 GB dalam 1 menit. Mantap."></picture></a>
+  <a href="https://www.reddit.com/r/sysadmin/comments/1ucp6kd/adobe_updates_in_cwindowsinstaller/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/id-4-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/id-4-light.svg"><img src="docs/quotes/id-4-light.svg" width="400" alt="BSRider, r/sysadmin (diterjemahkan dari teks asli bahasa Inggris): Saya sarankan pakai InstallerClean [...] karena ada opsi CLI saja (atau portable kalau mau GUI) yang bisa langsung di-script lewat tugas terjadwal [...]"></picture></a>
+  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/id-5-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/id-5-light.svg"><img src="docs/quotes/id-5-light.svg" width="400" alt="leehelck4606, YouTube (diterjemahkan dari teks asli bahasa Inggris): aku dapat kembali 4 gb pakai ini. nggak banyak, tapi lumayan."></picture></a>
+  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/id-6-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/id-6-light.svg"><img src="docs/quotes/id-6-light.svg" width="400" alt="Seorang donatur yang baik hati (diterjemahkan dari teks asli bahasa Inggris): Terima kasih untuk aplikasinya! Sekarang laptopku bisa terus dipakai!"></picture></a>
 </p>
 
 <a id="reports-stats"></a>
@@ -35,12 +48,10 @@
 </p>
 <!-- reports-stats-end -->
 
-- **Apa:** InstallerClean melakukan satu hal: menghapus file yang tidak diperlukan dari `C:\Windows\Installer`, folder tersembunyi yang terus terisi saat Anda memasang dan memperbarui perangkat lunak. Setelah pemindaian singkat, aplikasi memberi tahu Anda apakah ada file seperti itu, menampilkan detail lebih lanjut bagi yang penasaran, dan memungkinkan Anda memindahkannya ke tempat lain atau menghapusnya untuk mengosongkan ruang di drive C: Anda.
-- **Mungkin Anda di sini karena:** Anda memakai [WinDirStat](https://github.com/windirstat/windirstat), WizTree atau TreeSize, melihat `C:\Windows\Installer` memakan banyak ruang, dan tidak tahu apa isinya. InstallerClean tahu isi file dengan nama yang tampak acak seperti `9f05cba.msi` dan memberi tahu Anda mana yang aman untuk dihapus.
-- **Berapa banyak ruang:** Diagram di atas menunjukkan hasil laporan opsional yang dikirim lewat aplikasi (terima kasih, semuanya). Dari <!-- reports-freedpct-start -->62%<!-- reports-freedpct-end --> yang mengosongkan ruang, median yang dikosongkan adalah <!-- reports-median-start -->1,5 GB<!-- reports-median-end -->. Itu file yang mungkin tidak Anda ketahui keberadaannya dan hanya memakan ruang. <!-- reports-over5gb-start -->20,9%<!-- reports-over5gb-end --> dari *semua* mesin mengosongkan lebih dari 5 GB, dan sebagian mengosongkan ratusan GB. Makin banyak perangkat lunak berbasis MSI yang Anda pasang, makin banyak file tidak diperlukan yang Anda miliki.
+- **Berapa banyak ruang:** Diagram di atas menunjukkan hasil laporan opsional yang dikirim lewat aplikasi (terima kasih, semuanya). Dari <!-- reports-freedpct-start -->63%<!-- reports-freedpct-end --> yang mengosongkan ruang, median yang dikosongkan adalah <!-- reports-median-start -->1,5 GB<!-- reports-median-end -->. Itu file yang mungkin tidak Anda ketahui keberadaannya dan hanya memakan ruang. <!-- reports-over5gb-start -->20,6%<!-- reports-over5gb-end --> dari *semua* mesin mengosongkan lebih dari 5 GB, dan sebagian mengosongkan ratusan GB. Makin banyak perangkat lunak berbasis MSI yang Anda pasang, makin banyak file tidak diperlukan yang Anda miliki.
   <!-- reports-scaled-start -->
   <details>
-  <summary><kbd>Klik untuk melihat</kbd> seperti apa diagramnya jika laporan itu gambaran persis dari semua 148.841 unduhan</summary>
+  <summary><kbd>Klik untuk melihat</kbd> seperti apa diagramnya jika laporan itu gambaran persis dari semua 157.193 unduhan</summary>
   <p align="center">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/reports-id-scaled-dark.svg" />
@@ -50,8 +61,8 @@
   </p>
   </details>
   <!-- reports-scaled-end -->
-- **Apakah aman:** Ya. Yang disentuhnya hanya file di `C:\Windows\Installer`. Aplikasi menanyakan kepada Windows Installer apa yang masih diperlukan, dan membaca catatan yang sama dari registri juga. InstallerClean baru mencantumkan sebuah file sebagai aman dihapus kalau tidak ada program terpasang di mesin ini yang mengakuinya, atau kalau patch yang lebih baru sudah menggantikannya dan tidak ada program di sini yang bisa kembali ke yang lama. Apa pun yang tidak bisa dijawab dengan jelas, dibiarkannya apa adanya. [Selengkapnya di bawah](#cara-kerjanya).
-- **Tidak ada apa pun soal Anda:** Sumber terbuka (Apache 2.0). Tanpa akun, tanpa iklan, tanpa pelacakan, tidak ada yang berjalan di latar belakang. Aplikasi memeriksa GitHub untuk versi yang lebih baru saat Anda menjalankannya, dan itu bisa Anda matikan, lalu saat pertama kali selesai berjalan di sebuah PC, aplikasi mengirim satu laporan anonim tentang bagaimana prosesnya berjalan, kecuali Anda menghapus centang kotak di layar hasil.
+- <a id="is-it-safe"></a>**Apakah aman:** Ya. InstallerClean mencantumkan sebuah file hanya kalau catatan Windows Installer, yang dibaca dengan dua cara, menunjukkan bahwa tidak ada yang terpasang di PC yang memerlukannya, dan ia memeriksa setiap file sekali lagi tepat sebelum memindahkan atau menghapusnya. Apa pun yang tidak bisa dipastikannya, dibiarkannya apa adanya. [Cara kerjanya](#cara-kerjanya) memuat rinciannya. InstallerClean sudah diunduh lebih dari 150.000 kali, dan lebih dari 6.000 PC telah mengirim laporan opsional yang terperinci tentang bagaimana proses pertamanya berjalan. Dari [issue](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue) yang diajukan orang, tidak ada satu pun yang menyatakan aplikasi merusak sesuatu; di mana aplikasi pernah keliru soal file, kelirunya di sisi yang berhati-hati, dan itu sudah diperbaiki. Kalau Anda mengelola PC lewat WSUS atau titik instalasi bersama, [baca ini dulu](#sysadmins).
+- **Tidak ada apa pun soal Anda:** Sumber terbuka (Apache 2.0). Tanpa akun, tanpa iklan, tanpa pelacakan, tidak ada yang berjalan di latar belakang, kecuali sebuah Pindahkan atau Hapus permanen terhenti di tengah jalan: saat itu sebuah tugas saat-mulai mengembalikan file-nya. Aplikasi memeriksa GitHub untuk versi yang lebih baru saat Anda menjalankannya, dan itu bisa Anda matikan, lalu saat pertama kali selesai berjalan di sebuah PC, aplikasi mengirim satu laporan anonim tentang bagaimana prosesnya berjalan (dan, dalam kasus langka, satu laporan lanjutan), kecuali Anda menghapus centang kotak di layar hasil.
 - **Dapatkan:** [Unduh rilis terbaru](../../releases/latest). Jalankan; lewati [peringatan apa pun yang ditampilkan Windows](#unknown-publisher) dan [permintaan administrator](#admin). Pindahkan atau hapus apa yang ditemukannya. Selesai.
 
 [![Dukung saya di Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nofaff)
@@ -61,13 +72,13 @@
 - [Folder yang tak pernah diberitahukan kepada Anda](#folder-yang-tak-pernah-diberitahukan-kepada-anda)
 - [Mencari bantuan](#mencari-bantuan)
 - [Apa yang dilakukan InstallerClean](#apa-yang-dilakukan-installerclean)
-- [Apa kata orang](#apa-kata-orang)
 - [Tangkapan layar](#tangkapan-layar)
 - [Cara kerjanya](#cara-kerjanya)
 - [Unduh](#unduh)
   - [Memeriksa unduhannya sendiri](#memeriksa-unduhannya-sendiri)
 - [FAQ](#faq)
 - [Baris perintah](#baris-perintah)
+  - [Jika Anda mengelola PC lewat WSUS atau titik instalasi bersama](#sysadmins)
 - [Aksesibilitas](#aksesibilitas)
 - [Kebijakan penandatanganan kode](#kebijakan-penandatanganan-kode)
 - [Privasi](#privasi)
@@ -87,9 +98,9 @@
 
 Di setiap PC Windows ada folder tersembunyi bernama `C:\Windows\Installer`. Setiap kali Anda memasang perangkat lunak yang menggunakan sistem Windows Installer, atau menerapkan patch untuk Microsoft Office, Adobe Acrobat, Visual Studio atau aplikasi berbasis `.msi` lainnya, satu salinan penginstal atau file patch `.msp` itu masuk ke folder ini, dan menetap di sana.
 
-Saat patch yang lebih baru menggantikan yang lama, keduanya tetap ada. Begitu pula penginstal perangkat lunak yang sudah lama Anda copot. Pembersihan Disk tidak menyentuh satu pun dari semua itu, begitu juga Sensor Penyimpanan. DISM ditujukan untuk folder yang sama sekali berbeda. Seiring waktu, folder ini membesar: 1 GB, 5 GB, 20 GB, 50 GB. Pada mesin dengan perangkat lunak berbasis MSI yang berat (Acrobat sering jadi biang keladinya), ukurannya bisa [melampaui 100 GB](https://www.reddit.com/r/sysadmin/comments/1oxcrmh/acrobat_filling_up_the_cwindowsinstaller_folder/).
+Saat patch yang lebih baru menggantikan yang lama, keduanya tetap ada. Begitu pula penginstal perangkat lunak yang sudah lama Anda copot. DISM ditujukan untuk folder yang sama sekali berbeda. Seiring waktu, folder ini membesar: 1 GB, 5 GB, 20 GB, 50 GB. Pada mesin dengan perangkat lunak berbasis MSI yang berat (Acrobat sering jadi biang keladinya), ukurannya bisa [melampaui 100 GB](https://www.reddit.com/r/sysadmin/comments/1oxcrmh/acrobat_filling_up_the_cwindowsinstaller_folder/).
 
-Ini bukan file sementara yang muncul kembali dengan sendirinya. Ini benar-benar cuma beban mati: penginstal lama dari perangkat lunak yang Anda copot bertahun-tahun lalu dan patch yang sudah diganti berkali-kali. Begitu hilang, file-file ini tidak akan kembali.
+Ini bukan file sementara yang terisi kembali dengan sendirinya. Ini benar-benar cuma beban mati: penginstal lama dari perangkat lunak yang sudah tidak ada dan patch yang sudah diganti berkali-kali. Begitu hilang, file-file ini tidak akan kembali.
 
 InstallerClean menemukan file yang tidak diperlukan dan menghapusnya dengan aman.
 
@@ -112,17 +123,6 @@ Nasihat standar mencampuradukkan dua hal yang berbeda. Menghapus file secara sem
 3. **Membiarkan apa adanya** setiap file yang masih diperlukan sebuah program, dan apa pun yang tidak bisa dipastikan oleh kedua pembacaan itu
 4. **Memberi tahu berapa banyak yang bisa Anda kosongkan**, dan berapa banyak yang dibiarkannya apa adanya, dengan jendela detail opsional yang mendaftar setiap file
 5. **Menghapus file yang tidak diperlukan**: pindahkan ke folder cadangan pilihan Anda, atau hapus permanen
-
-## Apa kata orang
-
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/id-1-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/id-1-light.svg"><img src="docs/quotes/id-1-light.svg" width="400" alt="Legally_Alienated, YouTube (diterjemahkan dari teks asli bahasa Inggris): Wah, barusan berhasil mengosongkan hampir 200GB ruang disk - aku menghabiskan berjam-jam mencari tahu ke mana perginya ruang disk di PC-ku yang hampir 10 tahun - sekarang aku tahu dan bisa membereskannya, makasih banyak"></picture></a>
-  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/id-2-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/id-2-light.svg"><img src="docs/quotes/id-2-light.svg" width="400" alt="Seorang pendukung Ko-fi (diterjemahkan dari teks asli bahasa Inggris): Mudah dipasang dan dipakai, dan petunjuknya jelas. Kerja bagus!"></picture></a>
-  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/id-3-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/id-3-light.svg"><img src="docs/quotes/id-3-light.svg" width="400" alt="Seorang pendukung Ko-fi (diterjemahkan dari teks asli bahasa Inggris): Menghemat 12 GB dalam 1 menit. Mantap."></picture></a>
-  <a href="https://www.reddit.com/r/sysadmin/comments/1ucp6kd/adobe_updates_in_cwindowsinstaller/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/id-4-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/id-4-light.svg"><img src="docs/quotes/id-4-light.svg" width="400" alt="BSRider, r/sysadmin (diterjemahkan dari teks asli bahasa Inggris): Saya sarankan pakai InstallerClean [...] karena ada opsi CLI saja (atau portable kalau mau GUI) yang bisa langsung di-script lewat tugas terjadwal [...]"></picture></a>
-  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/id-5-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/id-5-light.svg"><img src="docs/quotes/id-5-light.svg" width="400" alt="leehelck4606, YouTube (diterjemahkan dari teks asli bahasa Inggris): aku dapat kembali 4 gb pakai ini. nggak banyak, tapi lumayan."></picture></a>
-  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/id-6-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/id-6-light.svg"><img src="docs/quotes/id-6-light.svg" width="400" alt="Seorang pendukung Ko-fi (diterjemahkan dari teks asli bahasa Inggris): Terima kasih untuk aplikasinya! Sekarang laptopku bisa terus dipakai!"></picture></a>
-</p>
 
 ## Tangkapan layar
 
@@ -174,46 +174,78 @@ Nasihat standar mencampuradukkan dua hal yang berbeda. Menghapus file secara sem
   <br><br>
 </p>
 
-<a id="is-it-safe"></a>
 ## Cara kerjanya
 
-Ketika Windows Installer memasang sebuah program, ia menyimpan salinan penginstalnya di `C:\Windows\Installer`, dan ketika sebuah patch didaftarkan untuk sebuah program, ia menyimpan salinan patch itu juga. Salinan-salinan itulah yang dipakainya ketika kelak ia memperbaiki, memperbarui atau mencopot perangkat lunak tersebut, dan karena itulah semuanya tetap ada lama setelah pemasangan selesai. Kedua jenis salinan berakhir di folder ini: penginstal `.msi`; dan patch `.msp`, yang memperbarui program yang sudah Anda punya alih-alih menggantinya.
+Ketika Windows Installer memasang sebuah program, ia menyimpan salinan penginstal (sebuah file `.msi`) di `C:\Windows\Installer` dan, ketika menerapkan sebuah pembaruan (patch `.msp`), ia menyimpan salinan itu juga. Windows Installer memakai salinan-salinan itu setiap kali program tersebut kelak diperbaiki, diperbarui atau dicopot, dan karena itulah semuanya tetap ada lama setelah pemasangan selesai. Salinan yang tidak lagi diperlukan apa pun juga tetap ada, misalnya milik program yang sudah dicopot dan pembaruan lama yang sudah digantikan oleh yang lebih baru.
 
-InstallerClean mencantumkan sebuah file sebagai aman dihapus karena salah satu dari dua alasan.
+InstallerClean mencantumkan sebuah file sebagai aman dihapus karena salah satu dari dua alasan:
 
-**Terisolasi** berarti tidak ada apa pun di mesin ini yang mengakui file tersebut. Tidak ada satu pun produk terpasang atau patch terdaftar yang menyebutnya.
+- **Terisolasi:** tidak ada yang mengakuinya di PC. Tidak ada program terpasang dan tidak ada pembaruan terdaftar yang menyebutnya.
+- **Digantikan:** Windows mencatat bahwa pembaruan yang lebih baru menggantikannya, dan tidak ada program di sini yang bisa kembali ke file itu. Windows menyimpan file seperti itu sampai setiap program pemiliknya dicopot, atau pembaruannya dilepas dari semuanya, sehingga PC yang sudah lama memakai Adobe Acrobat bisa menyimpan beberapa sekaligus.
 
-**Digantikan** berarti Windows sudah mencatat bahwa sebuah patch yang lebih baru menggantikan patch ini, dan tetap menyimpan file-nya. Sebuah patch baru dihapus setelah setiap program yang mendaftarkannya dicopot, atau setelah patch itu dilepas dari semuanya. Digantikan oleh yang lebih baru bukan salah satu dari keduanya, jadi file-nya tetap ada. Adobe Acrobat bekerja seperti ini di Windows: pembaruannya datang sebagai patch atas pemasangan dasar, bukan sebagai penginstal baru, sehingga mesin yang sudah lama memakainya bisa menyimpan beberapa sekaligus.
+InstallerClean mengetahui program yang dicatat Windows Installer di PC saat pemindaian berlangsung, dan semua yang di bawah ini menyangkut program-program itu.
 
-InstallerClean menyelesaikan keduanya dari arah yang berlawanan, dan hanya yang pertama yang sampai perlu melihat ke dalam folder itu.
+### Menentukan file mana yang tidak diperlukan oleh apa pun
 
-**Mendaftar isi folder.** InstallerClean mendaftar file `.msi` dan `.msp` yang berada langsung di dalam `C:\Windows\Installer`. Aplikasi tidak masuk ke subfoldernya.
+**Aplikasi bertanya kepada Windows Installer, dan membaca catatan yang sama dengan cara kedua.** Aplikasi menanyakan kepada Windows Installer, lewat API-nya di `msi.dll`, setiap program yang terpasang di PC, di setiap akun, dan setiap pembaruan yang terdaftar untuk masing-masing, berikut file cache yang disebut tiap-tiapnya. Windows menyerahkan catatan ini satu per satu sampai ia mengatakan tidak ada lagi, dan daftar yang berhenti di tengah tampak persis seperti daftar yang sampai ke ujung. Jadi InstallerClean juga membaca catatan yang sama langsung dari registri, untuk setiap akun, tempat sebuah kunci menyerahkan seluruh daftarnya sekaligus, dan menanyakan setiap program yang disebut registri dan terlewat oleh pembacaan pertama. Pembacaan kedua hanya bisa menambah apa yang masih diperlukan.
 
-**Membaca catatan, dua kali.** Aplikasi menanyakan kepada Windows Installer setiap produk yang terpasang dan setiap patch yang terdaftar, berikut file cache yang disebut masing-masing, dengan memanggil Windows Installer API di `msi.dll`. Lalu ia membaca catatan yang sama dengan cara kedua, langsung dari registri, karena pertanyaan tadi bisa kembali kurang lengkap tanpa mengatakannya: Windows menyerahkan catatannya satu per satu sampai ia mengatakan tidak ada lagi, dan proses yang berhenti di catatan ketiga dari dua ratus tampak persis seperti proses yang sampai ke ujung. Sebuah kunci registri menyerahkan seluruh daftar namanya sekaligus, jadi daftar yang pendek tidak mungkin tampak lengkap. Setiap produk yang disebut registri dan terlewat oleh pertanyaan tadi kemudian diajukan kembali ke Windows berdasarkan namanya, satu per satu. Pembacaan kedua ini hanya bisa memindahkan file ke sisi "masih diperlukan". Tidak ada jalur yang membuat pembacaan itu menaruh sebuah file ke dalam daftar yang akan dihapus.
+**Aplikasi mencocokkan setiap catatan dengan file-nya sendiri, bukan dengan cara namanya dieja.** Sebuah catatan menyebut file cache-nya dengan sebuah jalur, dan file yang sama bisa dijangkau lewat beberapa jalur (nama pendek, sebuah tautan, rute lain ke folder yang sama). InstallerClean menanyakan kepada Windows file mana di disk yang sebenarnya dimaksud tiap jalur, dan membandingkan file, bukan nama. Kalau Windows tidak mau mengidentifikasi file sebuah catatan, atau tidak mau mengatakan ke mana sebuah jalur yang tercatat menunjuk, tidak ada file hasil pendaftaran folder yang dicantumkan pada kesempatan itu, karena salah satunya bisa jadi file yang dimaksud catatan tersebut.
 
-**Mencocokkan sebuah catatan dengan file-nya.** Sebuah catatan menyebut file cache-nya sebagai sebuah jalur, dan folder yang sama tidak selalu dieja sama di dalam catatan-catatan itu. Jadi alih-alih memercayai ejaannya, InstallerClean bertanya kepada Windows ke mana sebenarnya setiap jalur yang tercatat itu menunjuk, lalu membandingkannya dengan file yang sudah didaftar InstallerClean di folder tadi. Apa pun yang masih tak diakui mendapat perbandingan kedua yang sama sekali tidak lewat nama: aplikasi membuka file-nya dan meminta Windows mengidentifikasinya, sehingga dua nama berbeda untuk satu file yang sama dikenali sebagai satu file.
+**Aplikasi bertanya dari ujung yang lain juga.** File Terisolasi ditentukan oleh sebuah ketiadaan, dan InstallerClean gagal menemukan sebuah catatan akan tampak sama. Jadi sebelum mencantumkan sebuah penginstal yang tak diakui, aplikasi membuka file-nya, membaca program mana yang dituju, dan menanyakan kepada Windows apakah program itu terpasang. Kalau terpasang, file-nya tetap, kecuali setiap pemasangan program itu terbukti memakai file yang berbeda. Aplikasi juga membandingkan file itu dengan tempat-tempat asal tiap program dipasang, karena sebuah program bisa kembali ke sana. File pembaruan yang tak diakui ditanyai pembaruan yang mana, dan tetap selama Windows masih mendaftarkan pembaruan itu, kecuali salinan cache milik pembaruan terdaftar itu adalah file lain yang memang ada. File yang tidak bisa dibuka, diidentifikasi atau dibandingkan tetap. Drive jaringan atau share yang tidak menjawab tepat waktu ditinggalkan untuk pemindaian itu: setiap file yang bergantung padanya tetap, dan InstallerClean menyebut nama drive atau share itu supaya Anda bisa memindai lagi setelah ia merespons.
 
-**Catatan yang tidak bisa dicocokkan.** Kalau Windows tidak mau mengatakan ke mana sebuah jalur yang tercatat menunjuk, atau file di ujung jalur itu tidak bisa diidentifikasi, InstallerClean tidak tahu file mana yang dimaksud catatan tersebut, dan file mana pun yang sudah didaftar InstallerClean bisa jadi file itu. Hal yang sama berlaku kalau sebuah program mungkin dipasang lebih dari sekali, karena aplikasi lalu tidak bisa membedakan file cache mana milik salinan yang mana. Kalau salah satu keadaan itu terjadi, aplikasi pada kesempatan tersebut tidak mencantumkan satu pun file yang ditemukannya dengan mendaftar folder sebagai aman dihapus. Catatan yang menunjuk ke file yang sudah hilang berbeda halnya: tidak ada lagi yang tersisa untuk dimaksudkannya, jadi catatan itu tidak mungkin berbicara tentang file mana pun yang masih ada di folder.
+**Pembaruan yang digantikan dicantumkan hanya kalau tidak ada program yang bisa kembali mencarinya.** Sebuah pembaruan bisa terdaftar untuk beberapa program dan digantikan hanya pada satu di antaranya. Jadi file Digantikan dicantumkan hanya kalau:
 
-**Bertanya dari ujung yang lain.** File terisolasi ditentukan oleh sebuah ketiadaan, dan sebuah ketiadaan juga bisa berarti aplikasi gagal menemukan catatannya. Jadi sebelum mencantumkan sebuah penginstal `.msi` sebagai aman dihapus, InstallerClean membuka file-nya, membaca kode produk yang dibawa file itu sendiri, dan menanyakan kepada Windows apakah produk tersebut terpasang. Kalau terpasang, file-nya tetap, apa pun yang ditemukan sisa pemindaian. Pemeriksaan itu hanya bisa mengeluarkan file dari daftar. Tidak ada jawaban yang bisa memasukkannya.
+- Windows mencatat bahwa pembaruan itu tidak bisa dicopot;
+- setiap program di PC sudah ditanya apakah memegang pembaruan itu, dan tidak satu pun masih menerapkannya;
+- program yang disebut oleh file pembaruan itu sendiri juga sudah ditanya;
+- tidak satu pun program yang memegang pembaruan itu, atau yang disebutnya, memegang pembaruan apa pun yang menurut Windows bisa dicopot, karena membatalkan salah satunya bisa kembali mencari file yang lama;
+- tidak ada program terpasang yang masih bisa menerima pembaruan itu yang belum memilikinya.
 
-**Apa yang menentukan sebuah patch `.msp`.** Sebuah patch tidak dibuka lalu ditanya milik program mana. Yang menentukannya justru bahwa sebuah pendaftaran patch menyebut file cache-nya di dua tempat: patch yang terdaftar untuk tiap produk; dan satu daftar registri berisi setiap pendaftaran patch di mesin ini. Sebuah patch baru dicantumkan sebagai aman dihapus kalau tidak satu pun dari kedua tempat itu menyebut file cache tersebut.
+Kalau salah satu dari itu tidak bisa dijawab, file-nya tetap dan, kalau pemindaian sama sekali tidak bisa memastikan sebuah program atau sebuah catatan, tidak ada file Digantikan yang dicantumkan pada kesempatan itu.
 
-**Bedanya pada patch yang digantikan.** Patch itu tidak melalui satu pun dari semua di atas, karena ia bukan file yang tak diakui. Windows punya catatan tentangnya, dan catatan itulah yang mengatakan bahwa ia sudah diganti. Risikonya berbeda: sebuah patch bisa terdaftar untuk beberapa program sekaligus, dan baru satu di antaranya yang selesai dengannya. Jadi sebuah patch yang digantikan baru dicantumkan sebagai aman dihapus kalau Windows mencatat bahwa patch itu tidak bisa dicopot, setiap program yang mendaftarkannya sudah ditanya, tidak satu pun dari program itu masih menerapkannya, dan tidak satu pun memegang patch yang menurut Windows bisa dicopot. Syarat terakhir ada di sana karena membatalkan sebuah patch pada sebuah program bisa mencari kembali file yang lama. Kalau ada satu saja dari itu yang tidak bisa dijawab, file-nya tetap.
+**Kalau aplikasi tidak bisa membaca cukup banyak, ia tidak mencantumkan apa pun.** Daftar program atau pembaruan yang kembali tidak terbaca, yang ditolak Windows atau yang tidak pernah berakhir menghentikan pemindaian, setelah aplikasi mencoba lagi. Begitu pula folder yang tidak bisa didaftar seluruhnya, dan catatan yang sama sekali tidak menunjuk ke file di folder itu. InstallerClean mengatakan sebabnya, dan tidak mencantumkan apa pun.
+
+**Aplikasi membiarkan apa pun yang mungkin sedang berubah.** Aplikasi mendaftar folder sebelum membaca catatan, jadi file yang ditambahkan sesudahnya bukan kandidat. Kalau Windows Installer sedang sibuk saat pemindaian dimulai (dengan Windows Update, atau sebuah program yang sedang dipasang atau dicopot), sebuah pemasangan belum selesai, atau perubahan pada folder menunggu mulai ulang, aplikasi membiarkan setiap file tak diakui pada kesempatan itu dan meminta Anda memindai lagi. File tak diakui yang berubah setelah pemindaian dimulai juga tetap, dinilai dari waktunya dan dari jurnal perubahan NTFS, yang juga menangkap file yang disalin masuk dengan waktu lama. Kalau jam PC mundur selama pemindaian, hanya file tak diakui yang menurut jurnal perubahan tidak berubah yang dicantumkan.
+
+**Aplikasi hanya menyentuh file `.msi` dan `.msp` yang berada langsung di `C:\Windows\Installer`.** Aplikasi tidak masuk ke subfolder, dan membiarkan file apa pun yang berupa tautan, atau yang oleh Windows diselesaikan ke tempat di luar folder.
 
 <details>
 <summary>Panggilan Windows Installer yang dipakainya</summary>
 
-- `MsiEnumProductsEx` untuk mendaftar setiap produk yang terpasang, dan sekali lagi dengan satu kode produk untuk menanyakan apakah satu produk tertentu terpasang
-- `MsiEnumPatchesEx` untuk mendaftar patch yang terdaftar, baik per produk maupun untuk seluruh mesin
-- `MsiGetProductInfoEx` untuk membaca nama sebuah produk, file cache yang disebutnya, dan apakah ia salah satu dari beberapa pemasangan produk yang sama
-- `MsiGetPatchInfoEx` untuk membaca keadaan sebuah patch, apakah Windows bisa mencopotnya, dan file cache yang disebutnya
-- `MsiGetSummaryInformation` dan `MsiSummaryInfoGetProperty` untuk membaca dari sebuah file patch program mana saja yang bisa menerapkannya
-- `MsiOpenDatabase`, `MsiDatabaseOpenView`, `MsiViewExecute`, `MsiViewFetch` dan `MsiRecordGetString` untuk membaca dari sebuah file penginstal kode produk yang dinyatakannya
+- `MsiEnumProductsEx` untuk mendaftar setiap program yang terpasang, dan sekali lagi dengan satu kode produk untuk menanyakan apakah satu program tertentu terpasang
+- `MsiEnumPatchesEx` untuk mendaftar pembaruan yang terdaftar, baik per program maupun untuk seluruh PC
+- `MsiGetProductInfoEx` untuk membaca nama sebuah program, file cache yang disebutnya, dan apakah ia salah satu dari beberapa pemasangan program yang sama
+- `MsiGetPatchInfoEx` untuk membaca keadaan sebuah pembaruan, apakah Windows bisa mencopotnya, dan file cache yang disebutnya
+- `MsiSourceListEnumSources`, `MsiSourceListEnumMediaDisks` dan `MsiSourceListGetInfo` untuk membaca dari mana tiap program dipasang
+- `MsiDeterminePatchSequence` untuk menanyakan apakah sebuah pembaruan yang digantikan masih akan berlaku pada program yang tidak memilikinya
+- `MsiGetSummaryInformation` dan `MsiSummaryInfoGetProperty` untuk membaca dari sebuah file pembaruan program mana saja yang bisa menerapkannya
+- `MsiOpenDatabase`, `MsiDatabaseOpenView`, `MsiViewExecute`, `MsiViewFetch` dan `MsiRecordGetString` untuk membaca dari sebuah file penginstal program yang dituju
 
 </details>
 
-Meski begitu, aplikasi menganjurkan Anda memindahkan file ke folder cadangan (di drive atau partisi lain kalau yang Anda cari adalah ruang kosong di C). Dengan begitu Anda punya kesempatan meyakinkan diri bahwa semuanya memang baik-baik saja sebelum akhirnya menghapus file yang tidak diperlukan itu.
+### Saat Anda menekan Pindahkan atau Hapus permanen
+
+**Aplikasi memeriksa lagi lebih dulu.** Tidak ada yang terjadi sampai Anda mengonfirmasi. Setelah itu InstallerClean menunggu sampai Windows Installer tidak sibuk, lalu menjalankan seluruh keputusan itu lagi pada setiap file yang dicantumkan, membaca catatan dari awal, sambil mengawasi catatan Windows Installer di registri. Kalau catatan itu berubah selama pemeriksaan, aplikasi memeriksa lagi. File yang tidak dikonfirmasi oleh pemeriksaan kedua dibiarkan apa adanya, dan layar akhir menyebutkan berapa banyak. Jendela menunggu Windows Installer selama yang diperlukan, dengan tombol Batal tersedia; baris perintah menunggu sampai 30 menit ([Sebelum Anda memasukkannya ke dalam skrip](#sebelum-anda-memasukkannya-ke-dalam-skrip)).
+
+**Lalu aplikasi menangani satu file pada satu waktu.** Untuk setiap file, aplikasi:
+
+1. membuka file itu sehingga tidak ada yang lain bisa membukanya, dan memeriksa bahwa itu masih file yang dibaca pemeriksaan tadi;
+2. memindahkannya dari tempatnya ke folder sementara InstallerClean, `C:\Windows\Installer\InstallerClean-temp`, dan melihat catatan serta Windows Installer sekali lagi. Windows Installer mencatat bahwa ia akan memakai sebuah file sebelum mencarinya, jadi file yang sedang berada di luar tempatnya sementara catatan tetap sama belum dipakai;
+3. menghapusnya, atau memindahkannya lebih lanjut ke folder cadangan Anda.
+
+Kalau ada yang berubah atau salah di tengah jalan, file langsung dikembalikan ke tempat semula, dan InstallerClean memeriksa lagi sebelum melanjutkan. Hanya satu file yang berada di luar tempatnya pada satu waktu, dan hanya di antara langkah 2 dan 3. InstallerClean tidak mengambil kunci milik Windows Installer sendiri selama bekerja, jadi pemasangan yang dimulai pada saat itu tidak tertahan: InstallerClean melihatnya pada pengamatan berikutnya, mengembalikan file apa pun yang sedang dikeluarkannya, dan menunggu.
+
+**Pindahkan adalah cadangan yang bisa Anda kembalikan.** Sebelum mulai, InstallerClean memeriksa folder cadangan: jalur lengkap, bukan di dalam `C:\Windows\Installer` atau folder sistem Windows, tempat yang bisa ditulisinya sebuah file dan dibacanya kembali, dengan ruang cukup untuk file-nya kalau akan dipindahkan ke drive lain. Di drive yang sama, Pindahkan hanyalah mengganti nama, jadi ruangnya tidak kembali sampai Anda menghapus cadangannya. Ke drive lain, aplikasi menyalin setiap file, memeriksa bahwa salinannya lengkap dan sudah di disk, dan baru kemudian menghapus aslinya. Kalau folder cadangan sudah berisi file dengan nama yang sama, aplikasi tidak mengganti apa pun: ia membiarkan keduanya di tempatnya dan menyebut file itu, sehingga setiap file yang dipindahkannya bisa kembali dengan namanya sendiri. Kalau pemasangan, pembaruan atau perbaikan di kemudian hari ternyata memerlukan salah satunya, Anda mengembalikan file-nya ke `C:\Windows\Installer`.
+
+### Jika Pindahkan atau Hapus permanen terhenti di tengah jalan
+
+Kalau listrik mati, aplikasi ditutup atau Windows tidak mau menerima file kembali, sebuah file bisa tertinggal di folder sementara InstallerClean, `C:\Windows\Installer\InstallerClean-temp`. Windows Installer tidak bisa memakai file di sana dan mungkin masih memerlukannya, jadi jangan dihapus. InstallerClean mengembalikannya:
+
+- pada pemindaian berikutnya, sebelum mencantumkan apa pun;
+- pada saat mulai atau masuk berikutnya, lewat tugas terjadwal yang dibuat setiap Pindahkan atau Hapus permanen kalau bisa, entah Anda membuka InstallerClean lagi atau tidak. Tugas itu hilang begitu tidak ada lagi yang perlu dikembalikan, atau setelah 30 hari;
+- ketika InstallerClean dicopot.
+
+Mengembalikan file tidak mengganti apa pun. Kalau sebuah file tidak bisa dikembalikan, InstallerClean menyebut file yang mana, mengapa ia ada di sana dan bagaimana memindahkannya kembali sendiri.
 
 ## Unduh
 
@@ -223,7 +255,7 @@ Tiga varian, pilih salah satu:
 - **Setup** (`InstallerClean-3.8.0-setup.exe`): penginstal Windows biasa. Menambahkan entri di menu Mulai dan bisa dicopot dengan bersih. Tertata rapi di daftar Program agar mudah ditemukan enam bulan dari sekarang, atau dijalankan lebih sering dari itu kalau Anda banyak memasang dan mencopot perangkat lunak.
 - **CLI** (`installerclean-cli.exe`): versi baris perintah tersendiri, satu file. Tanpa pemasangan, tanpa pencopotan. Taruh di sebuah komputer klien, jalankan pemindaian atau pembersihan, lalu hapus. Dibuat untuk skrip, tugas terjadwal dan penyebaran massal, ketika yang Anda inginkan adalah operasinya tanpa aplikasi desktop di klien. Lihat [Baris perintah](#baris-perintah) untuk argumen dan kode keluar.
 
-Mulai 2.2.0, nama file setup dan portabel memuat nomor versinya, sehingga salinan yang diunduh selalu menyebutkan dirinya apa; CLI tetap memakai nama polos `installerclean-cli.exe` agar tugas terjadwal dan skrip yang menunjuk ke sana tetap berjalan dari satu pembaruan ke pembaruan berikutnya.
+Nama file setup memuat nomor versinya, sehingga salinan yang diunduh menyebutkan dirinya apa. CLI tetap memakai nama polos `installerclean-cli.exe`, agar tugas terjadwal dan skrip yang menunjuk ke sana tetap berjalan dari satu pembaruan ke pembaruan berikutnya.
 
 Unduh dari [halaman rilis](../../releases/latest), lalu jalankan. Aplikasi ini tidak ditandatangani, jadi Windows menampilkan peringatan "unknown publisher"; [FAQ](#unknown-publisher) menjelaskan apa yang akan Anda lihat dan mengapa itu aman.
 
@@ -241,6 +273,12 @@ Atau pasang melalui [Scoop](https://scoop.sh):
 scoop install installerclean
 ```
 
+Atau pasang melalui [Chocolatey](https://community.chocolatey.org/packages/installerclean):
+
+```
+choco install installerclean
+```
+
 ### Memeriksa unduhannya sendiri
 
 InstallerClean tidak ditandatangani. Berikut yang bisa Anda periksa sebelum menjalankannya:
@@ -249,7 +287,7 @@ InstallerClean tidak ditandatangani. Berikut yang bisa Anda periksa sebelum menj
 - VirusTotal: setiap build dipindai sebelum dirilis, dan halaman rilis memuat hasil lengkap per mesin pemindai untuk tiap unduhan.
 - Kode sumbernya ada di sini, di [github.com/no-faff/InstallerClean](https://github.com/no-faff/InstallerClean). Layanan pindai, kueri, pindah, hapus, pengaturan dan mulai-ulang-tertunda dicakup oleh rangkaian pengujian otomatis yang berjalan di Windows pada setiap push ke `main` dan pada setiap pull request, dan lencana CI di bagian atas halaman ini melaporkan hasilnya.
 - Build rilis bersifat deterministik: kode sumber yang sama, SDK yang sama dan flag publish yang sama menghasilkan byte yang sama, dan sebuah rilis tidak bisa diberi tag kecuali setiap masukan build cocok dengan kode sumber pada tag tersebut. Jadi Anda bisa checkout tag itu, membangunnya sendiri, lalu membandingkan hash-nya dengan yang dipublikasikan. Catatan tiap rilis memuat apa yang Anda perlukan untuk itu: versi SDK yang dipakai membangunnya, dan flag publish untuk unduhan mana pun yang tidak dibangun dengan flag bawaan. Setup dikompilasi oleh Inno Setup dan bukan oleh SDK, jadi mereproduksi hash-nya juga memerlukan versi Inno Setup yang sama dan kompilasi melalui `scripts/compile-setup.ps1`, yang memberi setiap file yang dikemas setup tanggal dan waktu commit.
-- <!-- downloads-start -->148.000+<!-- downloads-end --> unduhan di GitHub, MajorGeeks dan Softpedia.
+- <!-- downloads-start -->157.000+<!-- downloads-end --> unduhan di GitHub, MajorGeeks dan Softpedia.
 - [MajorGeeks](https://www.majorgeeks.com/files/details/installerclean.html) menguji tiap kiriman di mesin virtual dan hanya mendaftarkannya kalau lolos tinjauan mereka.<br><a href="https://www.majorgeeks.com/files/details/installerclean.html"><img src="docs/badges/majorgeeks-certified.webp" alt="Disertifikasi MajorGeeks 100% bersih" width="263"></a>
 - [Softpedia](https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml) meninjaunya dan menyatakannya bebas spyware, adware dan virus.<br><a href="https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml"><img src="docs/badges/softpedia-100-free2.webp" alt="Penghargaan Softpedia 100% gratis, disertifikasi tanpa spyware, tanpa adware dan tanpa virus" width="190"></a>
 
@@ -257,7 +295,7 @@ InstallerClean tidak ditandatangani. Berikut yang bisa Anda periksa sebelum menj
 
 <a id="admin"></a>
 
-**Mengapa aplikasi meminta hak Administrator?** Dua alasan. `C:\Windows\Installer` dikunci hanya untuk administrator, jadi membacanya, menanyai Windows Installer dan memindahkan atau menghapus file semuanya memerlukan hak itu. Dan seorang administrator boleh menanyakan kepada Windows tentang program yang terpasang di bawah akun mana pun di mesin ini, sementara yang bukan administrator tidak boleh: jalankan tanpa hak itu dan Windows akan mengatakan sebuah program tidak terpasang padahal terpasang, tepat di dalam pemeriksaan yang menentukan apakah sebuah file masih diperlukan.
+**Mengapa aplikasi meminta hak Administrator?** Dua alasan. Siapa pun bisa membaca `C:\Windows\Installer`, tetapi hanya administrator yang bisa mengubahnya: memindahkan atau menghapus file di sana, dan membuat folder sementara InstallerClean di dalamnya, memerlukan hak administrator. Dan seorang administrator boleh menanyakan kepada Windows tentang program yang terpasang di bawah akun mana pun di mesin ini, sementara yang bukan administrator tidak boleh: jalankan tanpa hak itu dan Windows akan mengatakan sebuah program tidak terpasang padahal terpasang, tepat di dalam pemeriksaan yang menentukan apakah sebuah file masih diperlukan.
 
 <a id="unknown-publisher"></a>
 
@@ -267,21 +305,23 @@ InstallerClean tidak ditandatangani. Berikut yang bisa Anda periksa sebelum menj
 
 ## Baris perintah
 
-`installerclean-cli.exe` adalah executable konsol terpisah, dipasang berdampingan dengan GUI. Pemindaian yang sama, pemindahan yang sama, penghapusan yang sama, tanpa jendela. Ia menahan prompt sampai selesai, jadi sebuah skrip atau tugas terjadwal bisa menunggunya.
+`installerclean-cli.exe` adalah versi baris perintah: pemindaian, Pindahkan dan Hapus permanen yang sama, tanpa jendela. Ia menunggu sampai selesai sebelum kembali, jadi sebuah skrip atau tugas terjadwal bisa menunggunya.
 
 ### Flag
 
 | Flag | Fungsinya | Juga menerima |
 |---|---|---|
 | `/s` | Pindai saja. Mendaftar apa yang akan dihapusnya, dengan nama, ukuran dan alasan untuk tiap file. Tidak mengubah apa pun. | |
-| `/d` | Pindai, lalu hapus file yang tidak diperlukan secara permanen. | |
-| `/m` | Pindai, lalu pindahkan ke folder yang tersimpan di GUI. | |
-| `/m JALUR` | Pindai, lalu pindahkan ke `JALUR`. Apit dengan tanda kutip kalau ada spasi di dalamnya. | |
+| `/d` | Pindai, periksa lagi, lalu hapus file yang tidak diperlukan secara permanen. | |
+| `/m` | Pindai, periksa lagi, lalu pindahkan ke folder yang tersimpan di GUI. | |
+| `/m JALUR` | Pindai, periksa lagi, lalu pindahkan ke `JALUR`, sebuah jalur lengkap di luar `C:\Windows\Installer` dan folder sistem Windows. Apit dengan tanda kutip kalau ada spasi di dalamnya. | |
 | `--help` | Cetak cara pakai lalu keluar dengan `0`. | `/?`, `-h` |
 | `--version` | Cetak versi lalu keluar dengan `0`. | `-v` |
 | `--notices` | Cetak pemberitahuan dan lisensi karya pihak ketiga di dalam InstallerClean, lalu keluar dengan `0`. | |
 
-Flag tidak membedakan huruf besar dan kecil, jadi `/S` dan `/D` berfungsi sama seperti `/s` dan `/d`. Hanya satu flag per proses: flag tidak bisa digabungkan, dan `/s` serta `/d` tidak menerima apa pun sesudahnya.
+Flag tidak membedakan huruf besar dan kecil, jadi `/S` dan `/D` berfungsi sama seperti `/s` dan `/d`. Hanya satu flag dari ini per proses: flag tidak bisa digabungkan, dan `/s` serta `/d` tidak menerima jalur sesudahnya. `/noupdate` bisa ditambahkan ke salah satunya, sebelum atau sesudahnya ([Sebelum Anda memasukkannya ke dalam skrip](#sebelum-anda-memasukkannya-ke-dalam-skrip)).
+
+Setiap proses yang memindai, termasuk `/s`, lebih dulu mengembalikan file penginstal apa pun yang ditinggalkan Pindahkan atau Hapus permanen yang terhenti di folder sementara InstallerClean, selama Windows mengizinkan, dan menyebutkannya. `/d` dan `/m` kemudian memeriksa setiap file sekali lagi sebelum bertindak, seperti yang dilakukan jendelanya ([Cara kerjanya](#cara-kerjanya)).
 
 Jalankan tanpa argumen dan ia mencetak cara pakai lalu keluar dengan `1`, sehingga tugas terjadwal yang kehilangan flag-nya gagal secara kasatmata alih-alih diam-diam tidak melakukan apa-apa. Flag yang tidak dikenalinya mencetak satu baris kesalahan, lalu cara pakai, dan juga keluar dengan `1`. Jalur pemindahan yang mengandung spasi tanpa tanda kutip ditolak dengan cara yang sama alih-alih dipotong diam-diam, dan pesannya memberi tahu Anda untuk mengapitnya dengan tanda kutip.
 
@@ -293,11 +333,11 @@ Ini kode-kode yang didokumentasikan alat itu sendiri di `--help`:
 |---|---|
 | `0` | Berhasil. Proses melakukan apa yang diminta dan tidak ada yang gagal. |
 | `1` | Tidak ada yang diproses. Proses gagal, atau ditolak. |
-| `2` | Sebagian. Sebagian diproses, sebagian tidak, termasuk Ctrl+C di tengah jalan. |
-| `75` | Sementara. Sebuah kondisi sementara memblokir proses; pesan yang dicetak menyebutkan yang mana. |
+| `2` | Sebagian. Sebagian diproses, sebagian tidak, termasuk Ctrl+C di tengah jalan, atau Windows Installer yang tetap sibuk selama 30 menit setelah sebagian file selesai. |
+| `75` | Sementara. Sesuatu yang hilang dengan sendirinya memblokir proses sebelum ada yang diproses: jendela atau proses InstallerClean lain memegang kunci, Windows Installer tetap sibuk selama 30 menit, catatannya berubah pada setiap pemeriksaan, atau perubahan pada folder menunggu mulai ulang. Pesan yang dicetak menyebutkan yang mana. |
 | `130` | Dibatalkan dengan Ctrl+C sebelum ada apa pun yang diproses. |
 
-`1` mencakup penolakan sekaligus kegagalan, dan penolakan bukanlah sebuah cacat: tujuan yang kebetulan penuh, atau nilai registri yang tidak bisa dibaca aplikasi sebelum menyentuh apa pun, keduanya berakhir di sini. `0` berarti tidak ada yang gagal, bukan berarti tidak ada yang tersisa: `--help`, `--version` dan proses pindai-saja semuanya keluar dengan `0` entah pemindaiannya menemukan enam puluh delapan file atau tidak sama sekali.
+`1` mencakup penolakan sekaligus kegagalan, dan penolakan bukanlah sebuah cacat: tujuan yang kebetulan penuh, atau nilai registri yang tidak bisa dibaca aplikasi sebelum menyentuh apa pun, keduanya berakhir di sini. `0` berarti tidak ada yang gagal, bukan berarti tidak ada yang tersisa: `--help`, `--version` dan proses pindai-saja semuanya keluar dengan `0` entah pemindaiannya menemukan enam puluh delapan file atau tidak sama sekali, dan file yang tidak lagi dikonfirmasi oleh pemeriksaan sebelum bertindak dibiarkan apa adanya dan dilaporkan, bukan dihitung sebagai kegagalan.
 
 ### Log peristiwa
 
@@ -312,8 +352,16 @@ Setiap proses menulis satu entri hasil ke log Application, dan bisa menambahkan 
 | `3000` | Pemberitahuan: pemindaian tidak bisa mendata setiap produk yang terpasang |
 | `3001` | Pemberitahuan: file yang diharapkan Windows tidak ada di folder |
 | `3002` | Pemberitahuan: ada file yang tidak bisa dipastikan InstallerClean sehingga dibiarkan apa adanya |
+| `3003` | Pemberitahuan: ada file yang digantikan dan tidak bisa dipastikan InstallerClean sehingga dibiarkan apa adanya |
+| `3004` | Pemberitahuan: pemindaian, atau pemeriksaan sebelum atau selama Pindahkan atau Hapus permanen, berhenti menunggu sebuah drive atau share dan membiarkan apa adanya file yang masih harus diperiksa terhadapnya |
+| `3005` | Pemberitahuan: alat baris perintah menemukan versi yang lebih baru dan menjalankan perintah itu dengan versi tersebut |
+| `3006` | Pemberitahuan: alat baris perintah tidak bisa memperbarui dirinya ke versi yang lebih baru, beserta sebabnya |
+| `3007` | Pemberitahuan: versi InstallerClean yang lebih baru tidak dipasang menggantikan salinan yang sedang diperbarui |
+| `3008` | Pemberitahuan: file yang ditinggalkan Pindahkan atau Hapus permanen sebelumnya di folder sementara InstallerClean sudah dikembalikan ke folder Installer |
+| `3009` | Pemberitahuan: file yang ditinggalkan Pindahkan atau Hapus permanen sebelumnya di folder sementara InstallerClean belum bisa dikembalikan |
+| `3010` | Pemberitahuan: InstallerClean tidak menyimpan pengaturan, laporan atau log crash-nya, karena foldernya, atau folder NoFaff yang memuatnya, adalah junction atau tautan simbolis |
 
-Rentang `3000` adalah pemberitahuan dan bukan hasil, dan tidak dihitung sebagai hasil proses. Jenis entrinya adalah Information kalau tidak ada yang salah dengan prosesnya dan Warning kalau ada. **Log peristiwa selalu dalam bahasa Inggris**, apa pun bahasa tampilan mesinnya, sehingga pencarian pada frasa yang sudah diketahui punya sasaran yang stabil. Yang diterjemahkan adalah konsolnya: ia mengikuti bahasa mesin itu sendiri, dan menulis ukuran serta tanggal menurut wilayahnya.
+Rentang `3000` adalah pemberitahuan dan bukan hasil, dan tidak dihitung sebagai hasil proses, dengan satu pengecualian: proses yang dibatalkan setelah pembaruannya gagal menulis `3006`-nya sebagai satu-satunya entri. Jendela aplikasi dan tugas terjadwal yang mengembalikan file juga menulis `3008` dan `3009`, jendela bisa menulis `3010` seperti halnya baris perintah, dan versi yang lebih baru yang dimulai oleh pembaruan dari salah satunya menulis `3007`. Jenis entrinya adalah Information kalau tidak ada yang salah dengan prosesnya dan Warning kalau ada, `4000` termasuk: tidak ada yang ditulis pada level Error. **Log peristiwa selalu dalam bahasa Inggris**, apa pun bahasa tampilan mesinnya, sehingga pencarian pada frasa yang sudah diketahui punya sasaran yang stabil. Yang diterjemahkan adalah konsolnya: ia mengikuti bahasa mesin itu sendiri, dan menulis ukuran serta tanggal menurut wilayahnya.
 
 ### Contoh penggunaan
 
@@ -336,7 +384,7 @@ Dari PowerShell:
 ```powershell
 & 'C:\Tools\installerclean-cli.exe' /m D:\InstallerBackup
 switch ($LASTEXITCODE) {
-    0       { 'Bersih' }
+    0       { 'Selesai, tidak ada yang gagal' }
     2       { 'Sebagian, periksa keluarannya' }
     75      { 'Terblokir, coba lagi nanti' }
     default { "Gagal ($LASTEXITCODE)" }
@@ -345,19 +393,42 @@ switch ($LASTEXITCODE) {
 
 ### Sebelum Anda memasukkannya ke dalam skrip
 
+- **Pembaruan lama yang diberikan ke pemasangan baru.** Kalau PC Anda mendapat pembaruan lewat WSUS atau titik instalasi bersama, baca [catatan ini](#sysadmins) lebih dulu.
 - **Ia memerlukan elevasi.** Semuanya, termasuk `/s`. Dari prompt yang tidak ditinggikan, Windows menolak menjalankannya dan menyerahkan `740` ke shell Anda.
 - **Folder yang tersimpan di GUI bersifat per-pengguna.** Tugas yang berjalan sebagai SYSTEM atau akun layanan tidak akan melihatnya, jadi proses seperti itu harus menyertakan `/m JALUR`.
 - **SYSTEM menjangkau jaringan sebagai akun mesin**, jadi tujuan `\\server\share` memerlukan hak yang diberikan kepada akun itu.
-- **`/s` tidak pernah memblokir.** Ia hanya membaca dan tidak mengambil kunci, jadi Anda bisa memindai selagi aplikasi desktop terbuka. `/d` dan `/m` mengambil kunci untuk seluruh mesin dan keluar dengan `75` kalau proses InstallerClean lain sedang memegangnya.
-- **Semuanya masuk ke stdout**, termasuk kesalahan; tidak ada stderr. Berpatokanlah pada kode keluar alih-alih mengurai teksnya.
+- **Ia memperbarui dirinya sendiri.** Sebelum memindai, ia memeriksa GitHub untuk versi yang lebih baru dan, kalau ada, mengunduhnya lalu menjalankan perintah itu dengan versi tersebut. Kalau tidak ada orang di konsol untuk ditanyai (tugas terjadwal, atau keluaran yang dialihkan), ia memperbarui tanpa bertanya. Tambahkan `/noupdate` untuk mempertahankan versi yang Anda punya, atau matikan pemeriksaan pembaruan otomatis di Tentang untuk akun tempat tugas itu berjalan.
+- **`/d` dan `/m` menunggu Windows Installer.** Kalau ia sibuk (sebuah pemasangan sedang berjalan atau belum selesai, atau layanannya masih berjalan setelah satu pemasangan), keduanya menunggu, sebelum file pertama dan lagi setiap kali ia menjadi sibuk selama proses. Kalau ia tetap sibuk selama 30 menit tanpa jeda, proses berhenti: `75` kalau belum ada yang dikerjakan, `2` kalau sebagian file sudah. Perubahan pada folder yang menunggu mulai ulang tidak ditunggu: proses langsung keluar dengan `75`. Beri tugas terjadwal atau pekerjaan RMM batas waktu yang jauh lebih dari 30 menit.
+- **`/s` berjalan berdampingan dengan aplikasi desktop.** Ia tidak mengambil kunci untuk seluruh mesin, jadi Anda bisa memindai selagi aplikasi terbuka. Kalau proses InstallerClean lain sedang mengembalikan file pada saat itu, `/s` menunggunya sampai satu menit, lalu memindai bagaimanapun juga. `/d` dan `/m` mengambil kunci dan langsung keluar dengan `75` kalau jendela aplikasi terbuka, atau proses InstallerClean lain atau program pencopot memegangnya.
+- **Semuanya masuk ke stdout**, termasuk kesalahan, setelah ia mulai berjalan. Berpatokanlah pada kode keluar alih-alih mengurai teksnya. Penolakan pada PC yang tidak bisa menjalankannya (Windows 10 yang lebih lama dari versi 1607, atau tanpa .NET Framework 4.8), dan penolakan untuk file konfigurasi yang diletakkan di sebelahnya, masuk ke stderr dan keluar dengan `1`.
 - **Pemindahan menolak alih-alih mengganti nama.** Kalau tujuan sudah berisi file dengan nama itu, file tersebut dibiarkan di cache dan disebut dalam keluarannya, dan sisa batch tetap dipindahkan. Proses yang setiap file-nya bertabrakan tidak memproses apa pun dan keluar dengan `1`.
 - **Tidak ada yang mengosongkan folder cadangan.** `/m` hanya pernah menambah. Folder itu perlu Anda bersihkan sendiri.
-- **`taskkill /pid` bukan pembatalan yang mulus.** Proses berikutnya memulihkan kunci instans-tunggal.
+- **`taskkill /pid` bukan pembatalan yang mulus.** Proses berikutnya memulihkan kunci instans-tunggal. Proses yang dimatikan saat sebuah file berada di folder sementara InstallerClean meninggalkannya di sana sampai pemindaian berikutnya atau saat mulai berikutnya mengembalikannya.
 - **Proses pertama mendaftarkan sebuah sumber log peristiwa**, di `HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\InstallerClean`. Biarkan di sana: Pemantau Peristiwa membaca deskripsi sebuah entri melalui sumbernya, jadi menghapusnya mengubah setiap entri yang sudah ditulis alat ini menjadi kesalahan sumber-tidak-dikenal.
 
 ### Mengapa `installerclean-cli` dan bukan `installerclean.exe`
 
 `InstallerClean.exe` adalah jendelanya, dan ia mengabaikan argumen baris perintah. `installerclean-cli.exe` adalah proses konsol sungguhan, jadi ia menahan prompt sampai selesai dan bisa dialihkan serta disalurkan seperti executable konsol lainnya. Setup memasang keduanya. Unduhan portabel hanya berisi GUI; unduh `installerclean-cli.exe` tersendiri dari [halaman rilis](../../releases/latest) kalau Anda ingin baris perintah tanpa jendela.
+
+<a id="sysadmins"></a>
+### Jika Anda mengelola PC lewat WSUS atau titik instalasi bersama
+
+*Jika PC Anda mendapat pembaruan hanya dari Windows Update atau pembaru bawaan programnya, ini bukan Anda: keduanya memberi sebuah program pembaruan terbaru, dan yang terbaru berfungsi.*
+
+**Apa yang bisa terjadi.** InstallerClean memeriksa program di PC saat memindai. Sebuah program yang dipasang atau dipasang ulang sesudah itu, kalau lalu diberi pembaruan lama yang sudah digantikan oleh yang lebih baru, bisa gagal terpasang, karena salinan pembaruan lama itu yang disimpan Windows sudah hilang. Hanya file yang dicantumkan sebagai Digantikan yang terlibat. Hal ini baru pernah dibuat terjadi dengan program uji yang dirancang untuk itu, dan belum ada yang melaporkannya.
+
+**Apakah itu Anda.** Ya, kalau pemasangan baru di PC Anda mengambil pembaruannya dari tempat yang masih menyimpan pembaruan yang lebih lama dan sudah digantikan:
+
+- titik instalasi bersama dengan folder Updates (Office 2007, 2010, 2013 dan 2016 bisa disiapkan seperti ini);
+- WSUS atau Configuration Manager, dengan pembaruan yang sudah digantikan masih disetujui;
+- skrip atau paket yang memasang daftar tetap pembaruan `.msp`;
+- file pembaruan lama yang diterapkan secara manual pada program yang dipasang sesudah pembersihan.
+
+**Apa yang harus dilakukan.** Salah satu dari ini:
+
+- lebih dulu keluarkan pembaruan lama yang sudah digantikan dari folder instalasi, persetujuan WSUS atau daftar pembaruan, sisakan hanya yang terkini, lalu jalankan InstallerClean. WSUS memungkinkan Anda menolak pembaruan yang sudah digantikan, Configuration Manager membuatnya kedaluwarsa setelah jangka waktu tertentu, dan untuk Office 2013 dan 2016 Microsoft mencantumkan pembaruan terbaru;
+- atau gunakan Pindahkan, dan simpan cadangannya: kalau sebuah pemasangan lalu gagal, kembalikan file-nya ke `C:\Windows\Installer` dan jalankan pemasangannya lagi;
+- atau jangan pakai InstallerClean di PC itu.
 
 ## Aksesibilitas
 
@@ -386,7 +457,7 @@ Tanpa iklan. Satu-satunya koneksi lain adalah pemeriksaan versi saat aplikasi di
 ## Apa yang tidak dilakukannya
 
 - WinSxS (`C:\Windows\WinSxS`) adalah folder berbeda dengan aturan berbeda. Untuk folder itu, jalankan `Dism /Online /Cleanup-Image /StartComponentCleanup` dari prompt yang ditinggikan.
-- Tanpa layanan latar belakang, tanpa tugas terjadwal, tanpa pembersihan otomatis. Aplikasi berjalan ketika Anda menjalankannya.
+- Tanpa layanan latar belakang, tanpa pembersihan otomatis. Aplikasi hanya berjalan ketika Anda menjalankannya. Kalau Pindahkan atau Hapus permanen terhenti di tengah jalan, tugas saat-mulai mengembalikan file-nya, lalu hilang.
 - Aplikasi tidak mengubah program yang terpasang atau basis data Windows Installer, hanya membacanya. Aplikasi menulis dua hal ke registri: pendaftaran sumber peristiwa sekali saja yang dibutuhkan alat baris perintah agar prosesnya bisa muncul di Log Peristiwa Windows, dan sebuah nilai yang mencatat bahwa InstallerClean sudah pernah berjalan di PC itu, sehingga laporan anonim hanya pernah ditawarkan sekali.
 - Ada dua jenis koneksi yang dibuatnya atas inisiatifnya sendiri: pemeriksaan cepat ke halaman rilis GitHub untuk versi yang lebih baru saat Anda menjalankannya, yang bisa Anda matikan di jendela Tentang, dan laporan anonim dari kali pertama InstallerClean selesai berjalan di sebuah PC (angka-angka tentang prosesnya, tidak ada yang menyebut nama Anda atau file Anda), kecuali Anda menghapus centang kotaknya. Selebihnya hanya terjadi ketika Anda memerintahkannya: tautan ke dokumentasi GitHub dan halaman donasi, yang terbuka di peramban Anda kalau Anda mengekliknya.
 - Tanpa bilah alat, tanpa perangkat lunak yang dibundel, tanpa adware.
@@ -419,8 +490,6 @@ Perbedaan antara kedua alat di sini adalah apa yang masing-masing tanyakan kepad
 | File Adobe | Patch yang digantikan dideteksi dan dilabeli | Dikecualikan oleh filter nama, aktif secara bawaan |
 
 > **Catatan tentang `Win32_Product`:** Pendekatan yang umum tetapi cacat untuk mendaftar produk yang terpasang adalah `Win32_Product` (WMI), yang [memicu operasi perbaikan MSI](https://gregramsey.net/2012/02/20/win32_product-is-evil/) pada setiap produk selama enumerasi. Baik InstallerClean maupun PatchCleaner menghindarinya. InstallerClean memanggil Windows Installer API di `msi.dll`; PatchCleaner menjalankan skrip bantu yang memakai objek COM Windows Installer. Skrip itu bernama `WMIProducts.vbs`, yang membuatnya tampak sebaliknya, tetapi file itu adalah skrip contoh Microsoft sendiri dengan satu perubahan, dan ia menanyai Windows Installer alih-alih WMI. Namanya adalah satu-satunya hal yang menyesatkan tentangnya.
-
-Pembersihan Disk, Sensor Penyimpanan, CCleaner dan BleachBit tidak membersihkan `C:\Windows\Installer`.
 
 <a id="recovery"></a>
 ## Jika ada file yang hilang dari `C:\Windows\Installer`
@@ -472,7 +541,7 @@ Kalau InstallerClean suatu hari menjadi penyebab hilangnya sebuah file, saya ing
 - Windows 10 (versi 1607 / build 14393 atau lebih baru) atau Windows 11
 - .NET Framework 4.8, yang sudah disertakan Windows 10 sejak versi 1903 dan selalu ada di Windows 11. Di Windows 10 yang lebih lama tanpa .NET Framework 4.8, setup dan aplikasi mengatakannya lalu menautkan ke unduhan dari Microsoft.
 - Windows 64-bit. Setup tidak akan mau memasang di Windows 32-bit dan akan memberi tahu Anda.
-- Hak istimewa administrator, untuk setup dan untuk aplikasinya (`C:\Windows\Installer` hanya untuk admin)
+- Hak administrator, untuk setup dan untuk aplikasinya (hanya administrator yang bisa mengubah `C:\Windows\Installer`)
 
 Lihat [Unduh](#unduh) untuk opsi build setup, portable dan CLI.
 
@@ -494,7 +563,7 @@ dotnet test src/InstallerClean.Tests/
 
 Menemukan bug atau punya saran? [Buka sebuah issue](../../issues) atau mulai [diskusi](../../discussions). Pull request dipersilakan. Mohon jalankan `dotnet test` sebelum mengirim.
 
-InstallerClean tersedia dalam 17 bahasa, masing-masing mencakup keseluruhannya: aplikasi, pemasang, baris perintah dan README ini. Di aplikasi, pemasang dan baris perintah, bahasa Jepang dan Belanda disumbangkan lengkap oleh coolvitto dan RijckAlex, dan bahasa Italia adalah terjemahan mesin saya sendiri yang dikoreksi dan disetujui oleh bovirus, ketiganya penutur asli; sisanya adalah terjemahan mesin saya sendiri. Setiap README adalah buatan saya, dalam semua bahasa. Saya mencurahkan banyak usaha ke dalamnya, tetapi hasilnya tidak akan sempurna, dan saya memutuskan merilisnya apa adanya daripada menahannya sampai seorang penutur asli sempat memeriksa satu per satu. Kalau Anda berbahasa Inggris dan salah satu bahasa ini, lalu menemukan apa pun yang bisa diperbaiki, saya akan dengan senang hati mendengarnya, lewat [issue](../../issues/new?template=translation_review.md), pull request atau [diskusi](../../discussions).
+Aplikasi, pemasang, baris perintah dan README ini tersedia dalam 17 bahasa, dan ada juga README bahasa Arab. Di aplikasi, pemasang dan baris perintah, bahasa Jepang dan Belanda disumbangkan lengkap oleh coolvitto dan RijckAlex, dan bahasa Italia adalah terjemahan mesin saya sendiri yang dikoreksi dan disetujui oleh bovirus, ketiganya penutur asli; sisanya adalah terjemahan mesin saya sendiri. Setiap README adalah buatan saya, dalam semua bahasa. Saya mencurahkan banyak usaha ke dalamnya, tetapi hasilnya tidak akan sempurna, dan saya memutuskan merilisnya apa adanya daripada menahannya sampai seorang penutur asli sempat memeriksa satu per satu. Kalau Anda berbahasa Inggris dan salah satu bahasa ini, lalu menemukan apa pun yang bisa diperbaiki, saya akan dengan senang hati mendengarnya, lewat [issue](../../issues/new?template=translation_review.md), pull request atau [diskusi](../../discussions).
 
 ## Dukung proyek ini
 

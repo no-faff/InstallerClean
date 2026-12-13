@@ -20,7 +20,20 @@
   <a href="https://github.com/no-faff/InstallerClean/actions/workflows/ci.yml"><img src="https://github.com/no-faff/InstallerClean/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4.svg" alt="Windows 10/11"></a>
   <a href="https://github.com/no-faff/InstallerClean/releases/latest"><img src="https://img.shields.io/badge/release-v3.8.0-blue" alt="Versione di GitHub"></a>
-  <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-148k-brightgreen" alt="Download totali"></a>
+  <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-157k-brightgreen" alt="Download totali"></a>
+</p>
+
+- **Cosa:** `C:\Windows\Installer` è una cartella nascosta in cui Windows conserva gli installer e gli aggiornamenti dei programmi installati da un pacchetto `.msi`, come Adobe Acrobat Reader, LibreOffice e i runtime di Visual C++ che altri software si portano dietro. Col tempo accumula file di cui il PC non ha più bisogno. Pulizia disco e Sensore memoria, che fanno parte di Windows, la lasciano stare, e così i programmi di pulizia di terze parti come CCleaner e BleachBit. InstallerClean fa questo solo lavoro: trova quei file e li elimina o li sposta in un backup.
+
+- **Vale un paio di minuti:** Eseguilo, soprattutto se uno strumento per lo spazio su disco come [WinDirStat](https://github.com/windirstat/windirstat), WizTree o TreeSize ti ha mostrato che `C:\Windows\Installer` è grande, oppure se ti serve semplicemente più spazio sul disco C:. Esegue la scansione da solo all'apertura, di solito in pochi secondi, e mostra quanto può liberare. Eliminare i file richiede un clic e un altro per confermare. Provalo e vedi: la maggior parte dei PC ha un po' di spazio da liberare, e non serve sapere cosa siano i file.
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/it-1-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/it-1-light.svg"><img src="docs/quotes/it-1-light.svg" width="400" alt="Legally_Alienated, YouTube (tradotto dall&#x27;inglese): Wow, ho appena liberato quasi 200GB di spazio su disco - ho passato ore a cercare di capire dove finisse lo spazio sul mio PC di quasi 10 anni - ora lo so e posso rimediare, grazie mille"></picture></a>
+  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/it-2-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/it-2-light.svg"><img src="docs/quotes/it-2-light.svg" width="400" alt="Un generoso donatore (tradotto dall&#x27;inglese): Facile da installare e da usare, e le istruzioni sono chiare. Ben fatto!"></picture></a>
+  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/it-3-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/it-3-light.svg"><img src="docs/quotes/it-3-light.svg" width="400" alt="Un generoso donatore (tradotto dall&#x27;inglese): Mi ha fatto risparmiare 12 GB in 1 minuto. Top."></picture></a>
+  <a href="https://www.reddit.com/r/sysadmin/comments/1ucp6kd/adobe_updates_in_cwindowsinstaller/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/it-4-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/it-4-light.svg"><img src="docs/quotes/it-4-light.svg" width="400" alt="BSRider, r/sysadmin (tradotto dall&#x27;inglese): Suggerirei di usare InstallerClean [...] perché ha un&#x27;opzione solo CLI (o portable se vuoi una GUI) che puoi semplicemente automatizzare con un&#x27;attività pianificata [...]"></picture></a>
+  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/it-5-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/it-5-light.svg"><img src="docs/quotes/it-5-light.svg" width="400" alt="leehelck4606, YouTube (tradotto dall&#x27;inglese): ho recuperato 4 gb con questo. non è molto, ma tutto aiuta."></picture></a>
+  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/it-6-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/it-6-light.svg"><img src="docs/quotes/it-6-light.svg" width="400" alt="Un generoso donatore (tradotto dall&#x27;inglese): Grazie per l&#x27;app! Ora posso continuare a usare il mio portatile!"></picture></a>
 </p>
 
 <a id="reports-stats"></a>
@@ -35,12 +48,10 @@
 </p>
 <!-- reports-stats-end -->
 
-- **Cosa fa:** InstallerClean fa una cosa sola: rimuove i file non necessari da `C:\Windows\Installer`, una cartella nascosta che si riempie man mano che installi e aggiorni software. Dopo una scansione rapida ti dice se ne hai, mostra qualche dettaglio in più per i curiosi e ti lascia spostarli altrove oppure eliminarli per liberare spazio sull'unità C:.
-- **Forse sei qui perché:** Hai usato [WinDirStat](https://github.com/windirstat/windirstat), WizTree o TreeSize, hai visto che `C:\Windows\Installer` occupava un sacco di spazio e non sapevi cosa ci fosse dentro. InstallerClean sa cosa contengono quei file dai nomi all'apparenza casuali come `9f05cba.msi` e ti dice quali puoi rimuovere in sicurezza.
-- **Quanto spazio:** Il grafico qui sopra mostra i risultati dei rapporti facoltativi inviati dall'app (grazie a tutti). Del <!-- reports-freedpct-start -->62%<!-- reports-freedpct-end --> che ha liberato spazio, la mediana liberata è di <!-- reports-median-start -->1,5 GB<!-- reports-median-end -->. Sono file di cui probabilmente non conoscevi l'esistenza e che stanno lì a occupare spazio. Il <!-- reports-over5gb-start -->20,9%<!-- reports-over5gb-end --> di *tutti* i computer ha recuperato più di 5 GB, e alcuni hanno liberato centinaia di GB. Più software basato su MSI installi, più file non necessari avrai.
+- **Quanto spazio:** Il grafico qui sopra mostra i risultati dei rapporti facoltativi inviati dall'app (grazie a tutti). Del <!-- reports-freedpct-start -->63%<!-- reports-freedpct-end --> che ha liberato spazio, la mediana liberata è di <!-- reports-median-start -->1,5 GB<!-- reports-median-end -->. Sono file di cui probabilmente non conoscevi l'esistenza e che stanno lì a occupare spazio. Il <!-- reports-over5gb-start -->20,6%<!-- reports-over5gb-end --> di *tutti* i computer ha recuperato più di 5 GB, e alcuni hanno liberato centinaia di GB. Più software basato su MSI installi, più file non necessari avrai.
   <!-- reports-scaled-start -->
   <details>
-  <summary><kbd>Clicca per vedere</kbd> come sarebbe il grafico se i rapporti fossero un'immagine esatta di tutti i 148.841 download</summary>
+  <summary><kbd>Clicca per vedere</kbd> come sarebbe il grafico se i rapporti fossero un'immagine esatta di tutti i 157.193 download</summary>
   <p align="center">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/reports-it-scaled-dark.svg" />
@@ -50,8 +61,8 @@
   </p>
   </details>
   <!-- reports-scaled-end -->
-- **È sicuro:** Sì. Tocca soltanto i file dentro `C:\Windows\Installer`. Chiede a Windows Installer cosa serve ancora e legge gli stessi record anche dal registro di sistema. Indica un file come sicuro da eliminare solo quando niente di installato sul computer lo rivendica, oppure quando una patch più recente lo ha sostituito e nessun programma qui presente potrebbe tornare a quella vecchia. Tutto ciò su cui non ottiene una risposta chiara, non lo tocca. [Più sotto i dettagli](#come-funziona).
-- **Niente su di te:** Open source (Apache 2.0). Nessun account, nessuna pubblicità, nessun tracciamento, niente che giri in background. Controlla su GitHub se c'è una versione più recente quando lo avvii, cosa che puoi disattivare, e la prima volta che completa un'esecuzione su un PC invia un rapporto anonimo su com'è andata l'esecuzione, a meno che tu non tolga la spunta alla casella nella schermata dei risultati.
+- <a id="is-it-safe"></a>**È sicuro:** Sì. Indica un file solo quando i record di Windows Installer, letti in due modi, mostrano che niente di installato sul PC ne ha bisogno, e controlla di nuovo ogni file subito prima di spostarlo o eliminarlo. Tutto ciò che non riesce a stabilire, lo lascia stare. [Come funziona](#come-funziona) spiega nel dettaglio. InstallerClean è stato scaricato più di 150.000 volte, e più di 6.000 PC hanno inviato il rapporto facoltativo e dettagliato su com'è andata la loro prima esecuzione. Fra i [problemi segnalati](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue) dagli utenti, nessuno riguarda un danno causato dall'app; dove l'app ha sbagliato sui file, l'errore è stato dalla parte della prudenza, ed è stato corretto. Se gestisci i PC tramite WSUS o un punto di installazione condiviso, [leggi prima questo](#sysadmins).
+- **Niente su di te:** Open source (Apache 2.0). Nessun account, nessuna pubblicità, nessun tracciamento, e niente che giri in background, a meno che uno Sposta o un Elimina venga interrotto: allora un'attività all'avvio rimette a posto i file. Controlla su GitHub se c'è una versione più recente quando lo avvii, cosa che puoi disattivare, e la prima volta che completa un'esecuzione su un PC invia un rapporto anonimo su com'è andata l'esecuzione (e, in rari casi, un rapporto successivo), a meno che tu non tolga la spunta alla casella nella schermata dei risultati.
 - **Come ottenerlo:** [Scarica l'ultima versione](../../releases/latest). Avvialo; supera [l'eventuale avviso di Windows](#unknown-publisher) e [la richiesta di amministratore](#admin). Sposta o elimina quello che trova. Fatto.
 
 [![Sostienimi su Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nofaff)
@@ -61,13 +72,13 @@
 - [La cartella di cui nessuno ti parla](#la-cartella-di-cui-nessuno-ti-parla)
 - [La ricerca di aiuto](#la-ricerca-di-aiuto)
 - [Cosa fa InstallerClean](#cosa-fa-installerclean)
-- [Cosa dicono le persone](#cosa-dicono-le-persone)
 - [Schermate](#schermate)
 - [Come funziona](#come-funziona)
 - [Download](#download)
   - [Controllare il file scaricato](#controllare-il-file-scaricato)
 - [Domande frequenti](#domande-frequenti)
 - [Riga di comando](#riga-di-comando)
+  - [Se gestisci i PC tramite WSUS o un punto di installazione condiviso](#sysadmins)
 - [Accessibilità](#accessibilità)
 - [Politica di firma del codice](#politica-di-firma-del-codice)
 - [Privacy](#privacy)
@@ -87,9 +98,9 @@
 
 Su ogni PC Windows c'è una cartella nascosta chiamata `C:\Windows\Installer`. Ogni volta che installi un software che usa il sistema Windows Installer, o applichi una patch a Microsoft Office, Adobe Acrobat, Visual Studio o a qualunque altra applicazione basata su `.msi`, una copia di quell'installer o di quel file di patch `.msp` finisce in questa cartella, e lì resta.
 
-Quando una patch più recente ne sostituisce una vecchia, restano entrambe. E restano anche gli installer del software che hai disinstallato tempo fa. Pulizia disco non tocca niente di tutto questo, e nemmeno Sensore memoria. DISM si occupa di tutt'altra cartella. Col tempo la cartella cresce: 1 GB, 5 GB, 20 GB, 50 GB. Sui computer con molto software basato su MSI (Acrobat è un colpevole frequente), può [superare i 100 GB](https://www.reddit.com/r/sysadmin/comments/1oxcrmh/acrobat_filling_up_the_cwindowsinstaller_folder/).
+Quando una patch più recente ne sostituisce una vecchia, restano entrambe. E restano anche gli installer del software che hai disinstallato tempo fa. DISM si occupa di tutt'altra cartella. Col tempo la cartella cresce: 1 GB, 5 GB, 20 GB, 50 GB. Sui computer con molto software basato su MSI (Acrobat è un colpevole frequente), può [superare i 100 GB](https://www.reddit.com/r/sysadmin/comments/1oxcrmh/acrobat_filling_up_the_cwindowsinstaller_folder/).
 
-Non sono file temporanei che ritornano da soli. Sono peso morto a tutti gli effetti: vecchi installer di software che hai disinstallato anni fa e patch sostituite più volte. Una volta spariti, non tornano più.
+Non sono file temporanei che si riempiono da soli. Sono peso morto a tutti gli effetti: vecchi installer di software che non c'è più e patch sostituite più volte. Una volta spariti, non tornano più.
 
 InstallerClean trova i file non necessari e li rimuove in sicurezza.
 
@@ -112,17 +123,6 @@ Il consiglio abituale confonde due cose diverse. Eliminare file a caso ti impedi
 3. **Non tocca** nessun file di cui un programma ha ancora bisogno, e tutto quello che le due letture non riescono a chiarire fra loro
 4. **Ti dice quanto puoi liberare**, e quanto spazio occupano i file che non tocca, con finestre di dettaglio opzionali che elencano ogni file
 5. **Rimuove i file non necessari**: li sposta in una cartella di backup che scegli tu, oppure li elimina definitivamente
-
-## Cosa dicono le persone
-
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/it-1-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/it-1-light.svg"><img src="docs/quotes/it-1-light.svg" width="400" alt="Legally_Alienated, YouTube (tradotto dall&#x27;inglese): Wow, ho appena liberato quasi 200GB di spazio su disco - ho passato ore a cercare di capire dove finisse lo spazio sul mio PC di quasi 10 anni - ora lo so e posso rimediare, grazie mille"></picture></a>
-  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/it-2-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/it-2-light.svg"><img src="docs/quotes/it-2-light.svg" width="400" alt="Un sostenitore su Ko-fi (tradotto dall&#x27;inglese): Facile da installare e da usare, e le istruzioni sono chiare. Ben fatto!"></picture></a>
-  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/it-3-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/it-3-light.svg"><img src="docs/quotes/it-3-light.svg" width="400" alt="Un sostenitore su Ko-fi (tradotto dall&#x27;inglese): Mi ha fatto risparmiare 12 GB in 1 minuto. Top."></picture></a>
-  <a href="https://www.reddit.com/r/sysadmin/comments/1ucp6kd/adobe_updates_in_cwindowsinstaller/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/it-4-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/it-4-light.svg"><img src="docs/quotes/it-4-light.svg" width="400" alt="BSRider, r/sysadmin (tradotto dall&#x27;inglese): Suggerirei di usare InstallerClean [...] perché ha un&#x27;opzione solo CLI (o portable se vuoi una GUI) che puoi semplicemente automatizzare con un&#x27;attività pianificata [...]"></picture></a>
-  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/it-5-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/it-5-light.svg"><img src="docs/quotes/it-5-light.svg" width="400" alt="leehelck4606, YouTube (tradotto dall&#x27;inglese): ho recuperato 4 gb con questo. non è molto, ma tutto aiuta."></picture></a>
-  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/it-6-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/it-6-light.svg"><img src="docs/quotes/it-6-light.svg" width="400" alt="Un sostenitore su Ko-fi (tradotto dall&#x27;inglese): Grazie per l&#x27;app! Ora posso continuare a usare il mio portatile!"></picture></a>
-</p>
 
 ## Schermate
 
@@ -174,46 +174,78 @@ Il consiglio abituale confonde due cose diverse. Eliminare file a caso ti impedi
   <br><br>
 </p>
 
-<a id="is-it-safe"></a>
 ## Come funziona
 
-Quando Windows Installer installa un programma tiene una copia dell'installer in `C:\Windows\Installer`, e quando una patch viene registrata su un programma tiene una copia anche di quella. Sono quelle copie a servirgli quando più avanti ripara, aggiorna o disinstalla il software, ed è per questo che restano lì molto tempo dopo la fine dell'installazione. Nella cartella finiscono entrambi i tipi di copia: gli installer `.msi`; e le patch `.msp`, che aggiornano un programma che hai già invece di sostituirlo.
+Quando Windows Installer installa un programma, tiene una copia dell'installer (un file `.msi`) in `C:\Windows\Installer` e, quando applica un aggiornamento (una patch `.msp`), tiene una copia anche di quello. Lavora su quelle copie ogni volta che il programma viene riparato, aggiornato o disinstallato in seguito, ed è per questo che restano lì molto tempo dopo la fine dell'installazione. Restano anche le copie di cui non serve più niente, per esempio quelle dei programmi disinstallati nel frattempo e dei vecchi aggiornamenti sostituiti da uno più recente.
 
-InstallerClean indica un file come sicuro da eliminare per uno di due motivi.
+InstallerClean indica un file come sicuro da eliminare per uno di due motivi:
 
-**Orfano** significa che niente sul computer rivendica il file. Nessun prodotto installato e nessuna patch registrata lo nomina.
+- **Orfano:** niente sul PC lo rivendica. Nessun programma installato e nessun aggiornamento registrato lo nomina.
+- **Sostituito:** Windows registra che un aggiornamento più recente lo ha sostituito, e nessun programma qui presente potrebbe tornare a quello vecchio. Windows tiene un file simile finché ogni programma a cui appartiene non è stato disinstallato, o l'aggiornamento non è stato rimosso da tutti, quindi un PC che ha Adobe Acrobat da un po' può averne parecchi.
 
-**Sostituito** significa che Windows ha registrato che una patch più recente ha rimpiazzato questa, e ha tenuto il file lo stesso. Una patch viene eliminata solo quando ogni programma su cui è registrata è stato disinstallato, oppure quando la patch viene rimossa da tutti quanti. Essere rimpiazzata da una più recente non è né l'una né l'altra cosa, quindi il file resta. Adobe Acrobat su Windows funziona così: i suoi aggiornamenti arrivano come patch applicate a un'installazione di base e non come nuovi installer, così un computer che ce l'ha da un po' può averne parecchie.
+InstallerClean conosce i programmi di cui Windows Installer ha un record sul PC al momento della scansione, e tutto quello che segue riguarda loro.
 
-InstallerClean arriva ai due per vie opposte, e di guardare dentro la cartella c'è bisogno solo per il primo.
+### Come decide quali file non servono a niente
 
-**Elencare la cartella.** InstallerClean elenca i file `.msi` e `.msp` che stanno direttamente in `C:\Windows\Installer`. Non entra nelle sottocartelle.
+**Chiede a Windows Installer, e legge gli stessi record anche in un secondo modo.** Chiede a Windows Installer, tramite la sua API in `msi.dll`, ogni programma installato sul PC, in ogni account, e ogni aggiornamento registrato su ciascuno, con il file in cache che ciascuno nomina. Windows li consegna uno alla volta finché non dichiara che non ce ne sono altri, e un elenco che si ferma in anticipo è identico a uno arrivato in fondo. Perciò InstallerClean legge gli stessi record anche direttamente dal registro di sistema, per ogni account, dove una chiave consegna tutto il suo elenco in una volta, e chiede di ogni programma che il registro nomina e che la prima lettura ha mancato. La seconda lettura può soltanto aggiungere a quello che serve ancora.
 
-**Leggere i record, due volte.** InstallerClean chiede a Windows Installer ogni prodotto installato e ogni patch registrata, e il file in cache che ciascuno nomina, chiamando l'API di Windows Installer in `msi.dll`. Poi legge gli stessi record in un secondo modo, direttamente dal registro di sistema, perché la domanda può restituire meno del dovuto senza dirlo: Windows consegna i record uno alla volta finché non dichiara che non ce ne sono altri, e un'esecuzione che si ferma al terzo di duecento è identica a una che è arrivata in fondo. Una chiave del registro consegna tutto il suo elenco di nomi in una volta sola, quindi un elenco corto non può sembrare completo. Ogni prodotto che il registro nomina e che la domanda ha mancato viene poi ripresentato a Windows per nome, uno alla volta. Questa seconda lettura può soltanto spostare un file dalla parte di quelli ancora necessari. Non c'è nessuna via per cui ne metta uno nell'elenco dei file da rimuovere.
+**Fa combaciare ogni record con il file stesso, non con come è scritto il suo nome.** Un record nomina il proprio file in cache con un percorso, e lo stesso file può essere raggiunto da più percorsi (un nome breve, un collegamento, un'altra strada per la stessa cartella). InstallerClean chiede a Windows quale file sul disco sia davvero ciascun percorso, e confronta i file, non i nomi. Se Windows non identifica il file di un record, o non dice dove punta un percorso registrato, quella volta nessun file trovato elencando la cartella viene indicato, perché uno qualunque potrebbe essere quello che il record intendeva.
 
-**Far combaciare un record con il suo file.** Un record nomina il proprio file in cache come percorso, e in quei percorsi la stessa cartella non è sempre scritta allo stesso modo. Perciò, invece di fidarsi di come è scritta, InstallerClean chiede a Windows dove punta davvero ogni percorso registrato e confronta la risposta con i file che ha elencato nella cartella. Tutto quello che resta non rivendicato passa per un secondo confronto che non tocca affatto i nomi: apre il file e chiede a Windows di identificarlo, così due nomi diversi dello stesso file vengono riconosciuti come un unico file.
+**Chiede anche dall'altro capo.** Un file orfano è deciso da un'assenza, e il fatto che InstallerClean non trovi un record avrebbe lo stesso aspetto. Perciò, prima di indicare un installer non rivendicato, apre il file, legge a quale programma è destinato e chiede a Windows se quel programma è installato. Se lo è, il file resta, a meno che non si possa dimostrare che ogni installazione di quel programma usa un file diverso. Confronta inoltre il file con i posti da cui ogni programma è stato installato, perché un programma può tornare a quelli. Di un file di aggiornamento non rivendicato chiede quale aggiornamento sia, e il file resta finché Windows ha ancora quell'aggiornamento registrato, a meno che la copia in cache dell'aggiornamento registrato non sia un file diverso e presente. Un file che non riesce ad aprire, identificare o confrontare resta. Un'unità di rete o una condivisione che non risponde in tempo viene abbandonata per quella scansione: ogni file che ne dipendeva resta, e InstallerClean nomina l'unità o la condivisione così puoi rifare la scansione quando risponde.
 
-**Record che non si riescono a far combaciare.** Se Windows non dice dove punta un percorso registrato, oppure se il file in fondo a uno dei percorsi registrati non si riesce a identificare, InstallerClean non sa di quale file parlasse quel record, e potrebbe essere uno qualunque di quelli che ha elencato. Lo stesso vale se un programma potrebbe essere stato installato più di una volta, perché allora non può dire quale file in cache appartiene a quale copia. In tutti questi casi, quella volta nessun file trovato elencando la cartella viene indicato come sicuro da eliminare. Un record che punta a un file già sparito è un caso diverso: non è rimasto niente a cui potesse riferirsi, quindi non può riguardare nessuno dei file ancora nella cartella.
+**Un aggiornamento sostituito viene indicato solo quando nessun programma potrebbe tornare a cercarlo.** Un aggiornamento può essere registrato su più programmi e sostituito solo su uno. Perciò un file Sostituito viene indicato solo quando:
 
-**Chiedere dall'altro capo.** Un orfano è deciso da un'assenza, e un'assenza può anche voler dire che l'app non è riuscita a trovare il record. Perciò, prima di indicare un installer `.msi` come sicuro da eliminare, InstallerClean apre il file, legge il codice prodotto che il file stesso porta con sé e chiede a Windows se quel prodotto è installato. Se lo è, il file resta, qualunque cosa abbia trovato il resto della scansione. Quel controllo può solo togliere un file dall'elenco. Nessuna risposta che possa dare ne aggiunge uno.
+- Windows registra che l'aggiornamento non si può disinstallare;
+- a ogni programma sul PC è stato chiesto se ha l'aggiornamento, e nessuno lo ha ancora applicato;
+- è stato chiesto anche ai programmi che il file di aggiornamento stesso nomina;
+- nessuno dei programmi che hanno l'aggiornamento, o che esso nomina, ha un aggiornamento che Windows dice disinstallabile, perché annullarne uno può andare a ripescare il file più vecchio;
+- nessun programma installato a cui l'aggiornamento potrebbe ancora essere applicato ne è privo.
 
-**Cosa decide una patch `.msp`.** Una patch non viene aperta per chiederle a quale programma appartiene. A deciderlo è invece il fatto che una registrazione di patch nomina il proprio file in cache in due posti: le patch registrate su ciascun prodotto; e un unico elenco, nel registro di sistema, di tutte le registrazioni di patch presenti sul computer. Una patch viene indicata come sicura da eliminare solo quando il suo file in cache non è nominato in nessuno dei due.
+Se a una qualsiasi di queste domande non si può rispondere, il file resta e, se la scansione non è riuscita a stabilire per niente un programma o un record, quella volta non viene indicato nessun file Sostituito.
 
-**In cosa è diversa una patch sostituita.** Non passa per niente di tutto questo, perché non è un file non rivendicato. Windows ne ha un record, ed è quel record a dire che è stata rimpiazzata. Il rischio è un altro: una patch può essere registrata su più programmi, e solo uno di essi ha finito di usarla. Perciò una patch sostituita viene indicata come sicura da eliminare solo quando Windows registra che non è disinstallabile, ogni programma su cui è registrata è stato interrogato, in nessuno di essi è ancora applicata e nessuno di essi ha una patch che Windows dice disinstallabile. L'ultima condizione c'è perché annullare una patch su un programma può andare a ripescare il file più vecchio. Se anche una sola di queste risposte manca, il file resta.
+**Se non riesce a leggere abbastanza, non indica niente.** Un elenco di programmi o aggiornamenti che torna illeggibile, che Windows rifiuta o che non arriva mai in fondo ferma la scansione, dopo aver riprovato. Lo stesso vale per una cartella che non si riesce a elencare per intero, e per record che non puntano affatto ai file della cartella. InstallerClean ne dice il motivo e non indica niente.
+
+**Lascia stare tutto ciò che potrebbe stare cambiando.** Elenca la cartella prima di leggere i record, quindi un file aggiunto dopo non è un candidato. Se Windows Installer è occupato quando parte la scansione (con Windows Update, o con un programma in installazione o in rimozione), se un'installazione non è terminata o se una modifica alla cartella aspetta un riavvio, quella volta lascia stare ogni file non rivendicato e ti dice di rifare la scansione. Resta anche un file non rivendicato che è cambiato dopo l'inizio della scansione, giudicato dalle sue date e ore e dal journal delle modifiche NTFS, che coglie anche un file copiato con date vecchie. Se l'orologio del PC è tornato indietro durante la scansione, vengono indicati solo i file non rivendicati che il journal delle modifiche mostra invariati.
+
+**Tocca solo i file `.msi` e `.msp` che stanno direttamente in `C:\Windows\Installer`.** Non entra nelle sottocartelle, e lascia stare qualunque file che sia un collegamento o che Windows risolva in un punto fuori dalla cartella.
 
 <details>
 <summary>Le chiamate a Windows Installer che usa</summary>
 
-- `MsiEnumProductsEx` per elencare ogni prodotto installato, e di nuovo con un singolo codice prodotto per chiedere se un determinato prodotto è installato
-- `MsiEnumPatchesEx` per elencare le patch registrate, sia per singolo prodotto sia su tutto il computer
-- `MsiGetProductInfoEx` per leggere il nome di un prodotto, il file in cache che nomina e se è una fra più installazioni dello stesso prodotto
-- `MsiGetPatchInfoEx` per leggere lo stato di una patch, se Windows può disinstallarla e il file in cache che nomina
-- `MsiGetSummaryInformation` e `MsiSummaryInfoGetProperty` per leggere da un file di patch a quali programmi può essere applicata
-- `MsiOpenDatabase`, `MsiDatabaseOpenView`, `MsiViewExecute`, `MsiViewFetch` e `MsiRecordGetString` per leggere da un file di installazione il codice prodotto che dichiara
+- `MsiEnumProductsEx` per elencare ogni programma installato, e di nuovo con un singolo codice prodotto per chiedere se un determinato programma è installato
+- `MsiEnumPatchesEx` per elencare gli aggiornamenti registrati, sia per singolo programma sia su tutto il PC
+- `MsiGetProductInfoEx` per leggere il nome di un programma, il file in cache che nomina e se è una fra più installazioni dello stesso programma
+- `MsiGetPatchInfoEx` per leggere lo stato di un aggiornamento, se Windows può disinstallarlo e il file in cache che nomina
+- `MsiSourceListEnumSources`, `MsiSourceListEnumMediaDisks` e `MsiSourceListGetInfo` per leggere da dove ogni programma è stato installato
+- `MsiDeterminePatchSequence` per chiedere se un aggiornamento sostituito si applicherebbe ancora a un programma che non lo ha
+- `MsiGetSummaryInformation` e `MsiSummaryInfoGetProperty` per leggere da un file di aggiornamento a quali programmi può essere applicato
+- `MsiOpenDatabase`, `MsiDatabaseOpenView`, `MsiViewExecute`, `MsiViewFetch` e `MsiRecordGetString` per leggere da un file di installazione il programma a cui è destinato
 
 </details>
 
-Detto tutto questo, l'app ti invita a spostare i file in una cartella di backup (su un'altra unità o partizione, se quello che vuoi è liberare spazio su C:). Così hai modo di convincerti che vada davvero tutto bene prima di eliminare per sempre i file non necessari.
+### Quando premi Sposta o Elimina
+
+**Prima controlla di nuovo.** Non succede niente finché non confermi. Poi InstallerClean aspetta che Windows Installer non sia occupato ed esegue di nuovo l'intera decisione su ogni file indicato, rileggendo i record da capo, mentre tiene d'occhio i record di Windows Installer nel registro di sistema. Se cambiano durante il controllo, controlla ancora. Un file che il secondo controllo non conferma viene lasciato stare, e la schermata finale dice quanti sono. La finestra aspetta Windows Installer quanto serve, con Annulla a disposizione; la riga di comando aspetta fino a 30 minuti ([Prima di metterlo in uno script](#prima-di-metterlo-in-uno-script)).
+
+**Poi gestisce un file alla volta.** Per ogni file:
+
+1. apre il file in modo che nient'altro possa aprirlo, e controlla che sia ancora il file che il controllo ha letto;
+2. lo sposta fuori dal suo posto nella cartella temporanea di InstallerClean, `C:\Windows\Installer\InstallerClean-temp`, e guarda di nuovo i record e Windows Installer. Windows Installer registra che userà un file prima di cercarlo, quindi un file che è fuori posto mentre i record restano uguali non è stato preso in uso;
+3. lo elimina, oppure lo sposta nella tua cartella di backup.
+
+Se qualcosa cambia o va storto lungo la strada, il file torna subito dov'era, e InstallerClean controlla di nuovo prima di proseguire. C'è un solo file alla volta fuori dal suo posto, e solo fra il passaggio 2 e il 3. InstallerClean non prende il lock di Windows Installer mentre lavora, quindi un'installazione che parte nel frattempo non viene trattenuta: InstallerClean se ne accorge al controllo successivo, rimette a posto il file che ha fuori e aspetta.
+
+**Sposta è un backup che puoi rimettere a posto.** Prima di cominciare, InstallerClean controlla la cartella di backup: un percorso completo, non dentro `C:\Windows\Installer` né in una cartella di sistema di Windows, un posto in cui può scrivere un file e rileggerlo, con spazio per i file se vanno su un'altra unità. Sulla stessa unità uno spostamento è una rinomina, quindi lo spazio non torna finché non elimini il backup. Su un'altra unità copia ogni file, controlla che la copia sia completa e su disco, e solo dopo rimuove l'originale. Se la cartella di backup contiene già un file con lo stesso nome, non sostituisce niente: lascia entrambi dove sono e nomina quel file, così ogni file che sposta può tornare con il suo nome. Se una futura installazione, un aggiornamento o una riparazione dovessero aver bisogno di uno di loro, rimetteresti i file in `C:\Windows\Installer`.
+
+### Se uno Sposta o un Elimina viene interrotto
+
+Se manca la corrente, l'app viene chiusa o Windows non lascia rimettere un file a posto, un file può restare nella cartella temporanea di InstallerClean, `C:\Windows\Installer\InstallerClean-temp`. Windows Installer non può usare un file lì dentro e potrebbe averne ancora bisogno, quindi non eliminarlo. InstallerClean lo rimette a posto:
+
+- alla scansione successiva, prima di indicare qualunque cosa;
+- al successivo avvio o accesso, tramite un'attività pianificata che ogni Sposta o Elimina crea dove può, che tu riapra o no InstallerClean. L'attività sparisce quando non resta più niente da rimettere a posto, o dopo 30 giorni;
+- quando InstallerClean viene disinstallato.
+
+Rimettere un file a posto non sostituisce niente. Se uno non può tornare, InstallerClean dice qual è, perché si trova lì e come rimetterlo a posto da te.
 
 ## Download
 
@@ -223,7 +255,7 @@ Tre varianti, scegline una:
 - **Setup** (`InstallerClean-3.8.0-setup.exe`): un normale programma di installazione di Windows. Aggiunge una voce nel menu Start e si disinstalla in modo pulito. Sistemato fra i programmi, così è facile da ritrovare fra sei mesi, o da usare più spesso se installi e disinstalli molto software.
 - **CLI** (`installerclean-cli.exe`): la versione a riga di comando da sola, un solo file. Nessuna installazione, nessun programma di disinstallazione. Mettilo su un client, esegui una scansione o una pulizia, eliminalo. Pensato per lo scripting, le attività pianificate e la distribuzione di massa, quando vuoi le operazioni senza un'app desktop sul client. Vedi [Riga di comando](#riga-di-comando) per gli argomenti e i codici di uscita.
 
-Dalla 2.2.0 i nomi dei file del setup e della versione portable contengono il numero di versione, così una copia scaricata dice sempre cos'è; la CLI mantiene il suo nome semplice `installerclean-cli.exe`, perché le attività pianificate e gli script che la richiamano continuino a funzionare da un aggiornamento all'altro.
+Il nome del file del setup contiene il numero di versione, così una copia scaricata dice cos'è. La CLI mantiene il suo nome semplice `installerclean-cli.exe`, perché le attività pianificate e gli script che la richiamano continuino a funzionare da un aggiornamento all'altro.
 
 Scaricalo dalla [pagina delle release](../../releases/latest), poi eseguilo. Non è firmato, quindi Windows mostra un avviso di «autore sconosciuto»; le [Domande frequenti](#unknown-publisher) spiegano cosa vedrai e perché è sicuro.
 
@@ -241,6 +273,12 @@ Oppure installalo tramite [Scoop](https://scoop.sh):
 scoop install installerclean
 ```
 
+Oppure installalo tramite [Chocolatey](https://community.chocolatey.org/packages/installerclean):
+
+```
+choco install installerclean
+```
+
 ### Controllare il file scaricato
 
 InstallerClean non è firmato. Ecco cosa puoi controllare prima di eseguirlo:
@@ -249,7 +287,7 @@ InstallerClean non è firmato. Ecco cosa puoi controllare prima di eseguirlo:
 - VirusTotal: ogni build viene analizzata prima di uscire, e la pagina della versione riporta il risultato completo motore per motore di ogni file scaricabile.
 - Il codice sorgente è qui, su [github.com/no-faff/InstallerClean](https://github.com/no-faff/InstallerClean). I servizi di scansione, interrogazione, spostamento, eliminazione, impostazioni e riavvio in sospeso sono coperti da una suite di test automatici che gira su Windows a ogni push su `main` e a ogni pull request, e il badge CI in cima a questa pagina ne riporta l'esito.
 - Le build di rilascio sono deterministiche: lo stesso codice sorgente, lo stesso SDK e gli stessi parametri di pubblicazione producono gli stessi byte, e non si può assegnare il tag a una versione a meno che ogni elemento in ingresso della build non corrisponda al codice sorgente di quel tag. Puoi quindi fare il checkout del tag, compilare tu stesso e confrontare gli hash con quelli pubblicati. Le note di ogni versione portano quello che ti serve per farlo: la versione dell'SDK con cui è stata compilata, e i parametri di pubblicazione di ogni file scaricabile che non sia stato compilato con quelli predefiniti. Il setup lo compila Inno Setup e non l'SDK, quindi per riprodurne l'hash servono anche la stessa versione di Inno Setup e una compilazione con `scripts/compile-setup.ps1`, che dà a ogni file contenuto nel setup la data e l'ora del commit.
-- <!-- downloads-start -->148.000+<!-- downloads-end --> download tra GitHub, MajorGeeks e Softpedia.
+- <!-- downloads-start -->157.000+<!-- downloads-end --> download tra GitHub, MajorGeeks e Softpedia.
 - [MajorGeeks](https://www.majorgeeks.com/files/details/installerclean.html) prova ogni invio in una macchina virtuale e pubblica solo quelli che superano la loro revisione.<br><a href="https://www.majorgeeks.com/files/details/installerclean.html"><img src="docs/badges/majorgeeks-certified.webp" alt="Certificato 100% pulito da MajorGeeks" width="263"></a>
 - [Softpedia](https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml) lo ha esaminato e lo ha certificato privo di spyware, adware e virus.<br><a href="https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml"><img src="docs/badges/softpedia-100-free2.webp" alt="Premio «100% gratuito» di Softpedia, certificato senza spyware, senza adware e senza virus" width="190"></a>
 
@@ -257,7 +295,7 @@ InstallerClean non è firmato. Ecco cosa puoi controllare prima di eseguirlo:
 
 <a id="admin"></a>
 
-**Perché richiede i diritti di amministratore?** Per due motivi. `C:\Windows\Installer` è riservata agli amministratori, quindi leggerla, interrogare Windows Installer e spostare o eliminare file lo richiedono tutti. E un amministratore può chiedere a Windows dei programmi installati sotto qualunque account del computer, mentre chi non lo è non può: senza quei diritti Windows direbbe che un programma non è installato quando invece lo è, proprio dentro il controllo che decide se un file serve ancora.
+**Perché richiede i diritti di amministratore?** Per due motivi. Chiunque può leggere `C:\Windows\Installer`, ma solo un amministratore può modificarla: spostare o eliminare file lì dentro, e crearvi la cartella temporanea di InstallerClean, richiede i diritti di amministratore. E un amministratore può chiedere a Windows dei programmi installati sotto qualunque account del computer, mentre chi non lo è non può: senza quei diritti Windows direbbe che un programma non è installato quando invece lo è, proprio dentro il controllo che decide se un file serve ancora.
 
 <a id="unknown-publisher"></a>
 
@@ -267,21 +305,23 @@ InstallerClean non è firmato. Ecco cosa puoi controllare prima di eseguirlo:
 
 ## Riga di comando
 
-`installerclean-cli.exe` è un eseguibile da console separato, installato accanto alla GUI. Stessa scansione, stesso spostamento, stessa eliminazione, senza finestra. Blocca il prompt finché non termina, così uno script o un'attività pianificata possono aspettarlo.
+`installerclean-cli.exe` è la versione a riga di comando: la stessa scansione, lo stesso Sposta e lo stesso Elimina, senza finestra. Aspetta di aver finito prima di restituire il controllo, così uno script o un'attività pianificata possono aspettarlo.
 
 ### Opzioni
 
 | Opzione | Cosa fa | Accetta anche |
 |---|---|---|
 | `/s` | Solo scansione. Elenca quello che rimuoverebbe, con nome, dimensione e motivo di ciascun file. Non cambia niente. | |
-| `/d` | Scansiona, poi elimina definitivamente i file non necessari. | |
-| `/m` | Scansiona, poi li sposta nella cartella salvata nella GUI. | |
-| `/m PERCORSO` | Scansiona, poi li sposta in `PERCORSO`. Mettilo fra virgolette se contiene uno spazio. | |
+| `/d` | Scansiona, controlla di nuovo, poi elimina definitivamente i file non necessari. | |
+| `/m` | Scansiona, controlla di nuovo, poi li sposta nella cartella salvata nella GUI. | |
+| `/m PERCORSO` | Scansiona, controlla di nuovo, poi li sposta in `PERCORSO`, un percorso completo fuori da `C:\Windows\Installer` e dalle cartelle di sistema di Windows. Mettilo fra virgolette se contiene uno spazio. | |
 | `--help` | Stampa le istruzioni d'uso ed esce con `0`. | `/?`, `-h` |
 | `--version` | Stampa la versione ed esce con `0`. | `-v` |
 | `--notices` | Stampa gli avvisi e le licenze delle opere di terze parti incluse in InstallerClean, ed esce con `0`. | |
 
-Le opzioni non fanno distinzione fra maiuscole e minuscole, quindi `/S` e `/D` funzionano quanto `/s` e `/d`. Una sola opzione per esecuzione: non si possono combinare, e `/s` e `/d` non vogliono niente dopo di sé.
+Le opzioni non fanno distinzione fra maiuscole e minuscole, quindi `/S` e `/D` funzionano quanto `/s` e `/d`. Una sola di queste opzioni per esecuzione: non si possono combinare, e `/s` e `/d` non vogliono nessun percorso dopo di sé. `/noupdate` si può aggiungere a ognuna, prima o dopo ([Prima di metterlo in uno script](#prima-di-metterlo-in-uno-script)).
+
+Ogni esecuzione che fa una scansione, `/s` compresa, prima rimette a posto, dove Windows lo permette, ogni file di installazione che uno Sposta o un Elimina interrotto ha lasciato nella cartella temporanea di InstallerClean, e lo dice. `/d` e `/m` poi controllano di nuovo ogni file prima di agire, come fa la finestra ([Come funziona](#come-funziona)).
 
 Eseguito senza argomenti stampa le istruzioni d'uso ed esce con `1`, così un'attività pianificata che perde la sua opzione fallisce in modo visibile invece di non fare niente in silenzio. Un'opzione che non riconosce stampa una riga di errore, poi le istruzioni d'uso, ed esce anch'essa con `1`. Un percorso di spostamento con uno spazio dentro e senza virgolette viene rifiutato allo stesso modo, invece di essere troncato in silenzio, e il messaggio ti dice di metterlo fra virgolette.
 
@@ -293,11 +333,11 @@ Sono i codici che lo strumento stesso documenta in `--help`:
 |---|---|
 | `0` | Successo. L'esecuzione ha fatto quello che le è stato chiesto e niente è fallito. |
 | `1` | Niente elaborato. L'esecuzione è fallita, oppure è stata rifiutata. |
-| `2` | Parziale. Alcuni file elaborati, altri no, compreso un Ctrl+C a metà strada. |
-| `75` | Transitorio. Una condizione temporanea ha bloccato l'esecuzione; il messaggio stampato dice quale. |
+| `2` | Parziale. Alcuni file elaborati, altri no, compreso un Ctrl+C a metà strada, o Windows Installer rimasto occupato per 30 minuti dopo che alcuni file erano già stati elaborati. |
+| `75` | Transitorio. Qualcosa che si risolve da solo ha bloccato l'esecuzione prima che venisse elaborato qualcosa: la finestra o un'altra esecuzione di InstallerClean che tiene il lock, Windows Installer rimasto occupato per 30 minuti, i suoi record che cambiano a ogni controllo, o una modifica alla cartella che aspetta un riavvio. Il messaggio stampato dice quale. |
 | `130` | Annullato con Ctrl+C prima che venisse elaborato qualcosa. |
 
-`1` copre tanto un rifiuto quanto un fallimento, e un rifiuto non è un difetto: una destinazione semplicemente piena, o un valore del registro che l'app non è riuscita a leggere prima di toccare qualsiasi cosa, finiscono entrambi qui. `0` significa che niente è fallito, non che non è rimasto niente: `--help`, `--version` e un'esecuzione di sola scansione escono tutte con `0`, che la scansione abbia trovato sessantotto file o nessuno.
+`1` copre tanto un rifiuto quanto un fallimento, e un rifiuto non è un difetto: una destinazione semplicemente piena, o un valore del registro che l'app non è riuscita a leggere prima di toccare qualsiasi cosa, finiscono entrambi qui. `0` significa che niente è fallito, non che non è rimasto niente: `--help`, `--version` e un'esecuzione di sola scansione escono tutte con `0`, che la scansione abbia trovato sessantotto file o nessuno, e un file che il controllo prima di agire non conferma più viene lasciato stare e segnalato, non contato come fallimento.
 
 ### Il registro eventi
 
@@ -312,8 +352,16 @@ Ogni esecuzione scrive una voce di esito nel registro applicazioni, e può aggiu
 | `3000` | Avviso: la scansione non è riuscita a tenere conto di ogni prodotto installato |
 | `3001` | Avviso: nella cartella mancano file che Windows si aspetta |
 | `3002` | Avviso: alcuni file di cui InstallerClean non poteva essere certo non sono stati toccati |
+| `3003` | Avviso: alcuni file sostituiti di cui InstallerClean non poteva essere certo non sono stati toccati |
+| `3004` | Avviso: la scansione, o un controllo fatto prima o durante uno Sposta o un Elimina, ha smesso di aspettare un'unità o una condivisione e ha lasciato stare i file che doveva ancora controllare su di essa |
+| `3005` | Avviso: lo strumento da riga di comando ha trovato una versione più recente e sta eseguendo il comando con quella |
+| `3006` | Avviso: lo strumento da riga di comando non è riuscito ad aggiornarsi a una versione più recente, e perché |
+| `3007` | Avviso: una versione più recente di InstallerClean non è stata installata al posto della copia in aggiornamento |
+| `3008` | Avviso: i file che uno Sposta o un Elimina precedente aveva lasciato nella cartella temporanea di InstallerClean sono stati rimessi nella cartella Installer |
+| `3009` | Avviso: i file che uno Sposta o un Elimina precedente aveva lasciato nella cartella temporanea di InstallerClean non sono ancora potuti tornare a posto |
+| `3010` | Avviso: InstallerClean non ha salvato le impostazioni, il rapporto o il registro di arresto anomalo, perché la sua cartella, o la cartella NoFaff che la contiene, è una giunzione o un collegamento simbolico |
 
-La fascia `3000` è un avviso e non un esito, e non conta come risultato dell'esecuzione. Il tipo di voce è Informazioni quando nell'esecuzione non è andato storto niente e Avviso quando invece sì. **Il registro eventi è sempre in inglese**, qualunque sia la lingua di visualizzazione del computer, così una ricerca su una frase nota ha un bersaglio stabile. È la console a essere tradotta: segue la lingua del computer, e formatta dimensioni e date secondo la sua area geografica.
+La fascia `3000` è un avviso e non un esito, e non conta come risultato dell'esecuzione, con un'eccezione: un'esecuzione annullata dopo che il suo aggiornamento è fallito scrive il suo `3006` come unica voce. Anche la finestra dell'app e l'attività pianificata che rimette a posto i file scrivono `3008` e `3009`, la finestra può scrivere `3010` come la riga di comando, e la versione più recente avviata da un aggiornamento dell'una o dell'altra scrive `3007`. Il tipo di voce è Informazioni quando nell'esecuzione non è andato storto niente e Avviso quando invece sì, `4000` compreso: non viene scritto niente a livello Errore. **Il registro eventi è sempre in inglese**, qualunque sia la lingua di visualizzazione del computer, così una ricerca su una frase nota ha un bersaglio stabile. È la console a essere tradotta: segue la lingua del computer, e formatta dimensioni e date secondo la sua area geografica.
 
 ### Esempi
 
@@ -336,7 +384,7 @@ Da PowerShell:
 ```powershell
 & 'C:\Tools\installerclean-cli.exe' /m D:\InstallerBackup
 switch ($LASTEXITCODE) {
-    0       { 'Pulito' }
+    0       { 'Fatto, niente è fallito' }
     2       { "Parziale, controlla l'output" }
     75      { 'Bloccato, riprova più tardi' }
     default { "Non riuscito ($LASTEXITCODE)" }
@@ -345,19 +393,42 @@ switch ($LASTEXITCODE) {
 
 ### Prima di metterlo in uno script
 
+- **Vecchi aggiornamenti dati in pasto a nuove installazioni.** Se i tuoi PC ricevono gli aggiornamenti tramite WSUS o un punto di installazione condiviso, leggi prima [questa nota](#sysadmins).
 - **Gli serve l'elevazione.** Tutto quanto, `/s` compreso. Da un prompt non elevato Windows si rifiuta di avviarlo e consegna `740` alla tua shell.
 - **La cartella salvata dalla GUI è per utente.** Un'attività che gira come SYSTEM o con un account di servizio non la vede, quindi quelle esecuzioni devono passare `/m PERCORSO`.
 - **SYSTEM raggiunge la rete come account del computer**, quindi una destinazione `\\server\condivisione` richiede diritti concessi a quell'account.
-- **`/s` non blocca mai.** È in sola lettura e non prende nessun lock, quindi puoi fare una scansione mentre l'app desktop è aperta. `/d` e `/m` prendono un lock valido per tutto il computer ed escono con `75` se un'altra esecuzione di InstallerClean lo tiene.
-- **Tutto va su stdout**, errori compresi; non esiste stderr. Basati sul codice di uscita invece di analizzare il testo.
+- **Si aggiorna da solo.** Prima di fare la scansione controlla su GitHub se c'è una versione più recente e, se c'è, la scarica ed esegue il comando con quella. Senza nessuno a una console a cui chiedere (un'attività pianificata, o l'output rediretto), si aggiorna senza chiedere. Aggiungi `/noupdate` per tenere la versione che hai, oppure disattiva i controlli automatici degli aggiornamenti in Info programma per l'account con cui gira l'attività.
+- **`/d` e `/m` aspettano Windows Installer.** Se è occupato (un'installazione in corso o non terminata, o il suo servizio ancora attivo dopo una), aspettano, prima del primo file e di nuovo ogni volta che si occupa durante l'esecuzione. Se resta occupato per 30 minuti senza interruzioni, l'esecuzione si ferma: `75` se non era ancora stato fatto niente, `2` se qualche file era già stato elaborato. Una modifica alla cartella che aspetta un riavvio non viene aspettata: l'esecuzione esce subito con `75`. Dai a un'attività pianificata o a un lavoro RMM un limite di tempo ben superiore a 30 minuti.
+- **`/s` gira accanto all'app desktop.** Non prende il lock valido per tutto il computer, quindi puoi fare una scansione mentre l'app è aperta. Se in quel momento un'altra esecuzione di InstallerClean sta rimettendo a posto dei file, `/s` la aspetta fino a un minuto, poi fa la scansione comunque. `/d` e `/m` prendono il lock ed escono subito con `75` se la finestra dell'app è aperta, o se lo tiene un'altra esecuzione di InstallerClean o il programma di disinstallazione.
+- **Tutto va su stdout**, errori compresi, una volta avviato. Basati sul codice di uscita invece di analizzare il testo. I rifiuti su un PC su cui non può girare (Windows 10 precedente alla versione 1607, o niente .NET Framework 4.8), e quello per un file di configurazione piazzato accanto, vanno su stderr ed escono con `1`.
 - **Lo spostamento rifiuta invece di rinominare.** Se la destinazione contiene già un file con quel nome, quel file resta nella cache e viene nominato nell'output, e il resto del lotto si sposta lo stesso. Un'esecuzione in cui ogni file va in conflitto non elabora niente ed esce con `1`.
 - **Niente svuota la cartella di backup.** `/m` non fa che aggiungere. Sei tu a doverla ripulire.
-- **`taskkill /pid` non è un annullamento pulito.** L'esecuzione successiva recupera il lock di istanza singola.
+- **`taskkill /pid` non è un annullamento pulito.** L'esecuzione successiva recupera il lock di istanza singola. Un'esecuzione interrotta mentre un file si trova nella cartella temporanea di InstallerClean lo lascia lì finché la scansione successiva o il successivo avvio non lo rimette a posto.
 - **La prima esecuzione registra un'origine per il registro eventi**, in `HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\InstallerClean`. Lasciala dov'è: il Visualizzatore eventi legge la descrizione di una voce attraverso la sua origine, quindi rimuoverla trasforma ogni voce già scritta dallo strumento in un errore di origine sconosciuta.
 
 ### Perché `installerclean-cli` e non `installerclean.exe`
 
 `InstallerClean.exe` è la finestra e ignora gli argomenti da riga di comando. `installerclean-cli.exe` è un vero processo da console, quindi blocca il prompt finché non termina, e puoi redirigerne l'output o mandarlo in pipe come faresti con qualunque altro eseguibile da console. Il setup li installa entrambi. Il download portable è solo la GUI; se vuoi la riga di comando senza la finestra, scarica `installerclean-cli.exe` da solo dalla [pagina delle release](../../releases/latest).
+
+<a id="sysadmins"></a>
+### Se gestisci i PC tramite WSUS o un punto di installazione condiviso
+
+*Se i tuoi PC ricevono gli aggiornamenti solo da Windows Update o dagli strumenti di aggiornamento dei programmi stessi, non è il tuo caso: a un programma danno l'aggiornamento più recente, e quello più recente funziona.*
+
+**Cosa potrebbe succedere.** InstallerClean controlla i programmi presenti sul PC quando fa la scansione. Un programma installato o reinstallato dopo, se poi riceve un vecchio aggiornamento che uno più recente aveva sostituito, potrebbe non riuscire a installarsi, perché la copia che Windows teneva di quel vecchio aggiornamento non c'è più. Sono coinvolti solo i file indicati come Sostituito. È successo soltanto con programmi di prova costruiti apposta, e nessuno lo ha segnalato.
+
+**Se sei tu.** Lo sei se le nuove installazioni sui tuoi PC ricevono gli aggiornamenti da un posto che conserva ancora quelli più vecchi, sostituiti:
+
+- un punto di installazione condiviso con una cartella Updates (Office 2007, 2010, 2013 e 2016 si possono configurare così);
+- WSUS o Configuration Manager, con aggiornamenti sostituiti ancora approvati;
+- uno script o un pacchetto che installa un elenco fisso di aggiornamenti `.msp`;
+- un vecchio file di aggiornamento applicato a mano a un programma installato dopo la pulizia.
+
+**Cosa fare.** Una di queste:
+
+- prima togli i vecchi aggiornamenti sostituiti dalla cartella di installazione, dalle approvazioni WSUS o dall'elenco degli aggiornamenti, tenendo solo quelli attuali, poi esegui InstallerClean. WSUS permette di rifiutare gli aggiornamenti sostituiti, Configuration Manager li fa scadere dopo un tempo stabilito, e per Office 2013 e 2016 Microsoft elenca gli aggiornamenti più recenti;
+- oppure usa Sposta e tieni il backup: se poi un'installazione fallisce, rimetti i file in `C:\Windows\Installer` e ripeti l'installazione;
+- oppure non usare InstallerClean su quei PC.
 
 ## Accessibilità
 
@@ -386,8 +457,8 @@ Nessuna pubblicità. Le uniche altre connessioni sono il controllo della version
 ## Cosa non fa
 
 - WinSxS (`C:\Windows\WinSxS`) è una cartella diversa con regole diverse. Per quella, esegui `Dism /Online /Cleanup-Image /StartComponentCleanup` da un prompt con privilegi elevati.
-- Nessun servizio in background, nessuna attività pianificata, nessuna pulizia automatica. L'app gira quando la avvii tu.
-- Non modifica i tuoi programmi installati né il database di Windows Installer, li legge soltanto. Scrive due cose nel registro di sistema: la registrazione una tantum dell'origine eventi, che serve allo strumento da riga di comando perché le sue esecuzioni compaiano nel registro eventi di Windows, e un valore che annota che il PC ha avuto la sua prima esecuzione, così il rapporto anonimo viene proposto una volta sola.
+- Nessun servizio in background e nessuna pulizia automatica. L'app gira solo quando la avvii tu. Se uno Sposta o un Elimina viene interrotto, un'attività all'avvio rimette a posto i file, poi sparisce.
+- Non modifica i tuoi programmi installati né il database di Windows Installer, li legge soltanto. Scrive due cose nel registro di sistema: la registrazione una tantum dell'origine eventi, che permette alle sue voci di comparire nel registro eventi di Windows, fatta da quello fra lo strumento da riga di comando, l'app o l'attività pianificata che rimette a posto i file che scrive per primo una voce, e un valore che annota che il PC ha avuto la sua prima esecuzione, così il rapporto anonimo viene proposto una volta sola.
 - Di sua iniziativa fa due tipi di connessione: un rapido controllo sulla pagina delle release di GitHub quando lo avvii, per vedere se c'è una versione più recente (puoi disattivarlo in Info programma), e un rapporto anonimo dalla prima esecuzione completata su un PC (numeri sull'esecuzione, niente che nomini te o i tuoi file), a meno che tu non tolga la spunta alla sua casella. Tutto il resto succede solo quando glielo dici tu: i link alla documentazione su GitHub e a una pagina per le donazioni, che si aprono nel tuo browser se li clicchi.
 - Niente barre degli strumenti, niente software incluso, niente adware.
 
@@ -419,8 +490,6 @@ La differenza fra i due strumenti sta in cosa ciascuno chiede a Windows, non in 
 | File Adobe | Patch sostituite rilevate ed etichettate | Esclusi da un filtro sul nome, attivo per impostazione predefinita |
 
 > **Una nota su `Win32_Product`:** L'approccio comune ma difettoso per elencare i prodotti installati è `Win32_Product` (WMI), che [scatena operazioni di riparazione MSI](https://gregramsey.net/2012/02/20/win32_product-is-evil/) su ogni prodotto durante l'enumerazione. Sia InstallerClean sia PatchCleaner lo evitano. InstallerClean chiama l'API di Windows Installer in `msi.dll`; PatchCleaner esegue uno script ausiliario che usa l'oggetto COM di Windows Installer. Quello script si chiama `WMIProducts.vbs`, il che fa pensare il contrario, ma il file è lo script di esempio di Microsoft stessa con una modifica, e interroga Windows Installer e non WMI. Il nome è l'unica cosa fuorviante che lo riguarda.
-
-Pulizia disco, Sensore memoria, CCleaner e BleachBit non puliscono `C:\Windows\Installer`.
 
 <a id="recovery"></a>
 ## Se ti manca un file da `C:\Windows\Installer`
@@ -472,7 +541,7 @@ Se InstallerClean fosse mai il motivo per cui manca un file, voglio saperlo. [Ap
 - Windows 10 (versione 1607 / build 14393 o successiva) o Windows 11
 - .NET Framework 4.8, che Windows 10 include dalla versione 1903 e che Windows 11 ha sempre. Su un Windows 10 precedente che non lo ha, il setup e l'app lo dicono e rimandano al download di Microsoft.
 - Windows a 64 bit. Il setup non si installa su un sistema a 32 bit e te lo dirà.
-- Privilegi di amministratore, per il setup e per l'app (`C:\Windows\Installer` è riservata agli amministratori)
+- Diritti di amministratore, per il setup e per l'app (solo un amministratore può modificare `C:\Windows\Installer`)
 
 Vedi [Download](#download) per le varianti setup, portable e CLI.
 
@@ -494,7 +563,7 @@ dotnet test src/InstallerClean.Tests/
 
 Hai trovato un bug o hai un suggerimento? [Apri un issue](../../issues) o avvia una [discussione](../../discussions). Le pull request sono benvenute. Esegui `dotnet test` prima di inviare.
 
-InstallerClean esiste in 17 lingue, ognuna delle quali lo copre tutto: l'app, il programma di installazione, la riga di comando e questo README. Nell'app, nel programma di installazione e nella riga di comando, il giapponese e l'olandese sono stati forniti completi da coolvitto e RijckAlex, e l'italiano è una mia traduzione automatica corretta e approvata da bovirus, tutti e tre madrelingua; il resto sono mie traduzioni automatiche. Ogni README è opera mia, in ogni lingua. Ci ho messo molto impegno, ma non saranno perfetti, e ho deciso di pubblicarli così come sono piuttosto che tenerli fermi finché un madrelingua non potesse controllarli uno per uno. Se parli inglese e una di queste lingue e noti qualcosa che si può migliorare, sarò felice di saperlo, in un [issue](../../issues/new?template=translation_review.md), una pull request o una [discussione](../../discussions).
+L'app, il programma di installazione, la riga di comando e questo README esistono in 17 lingue, e c'è anche un README in arabo. Nell'app, nel programma di installazione e nella riga di comando, il giapponese e l'olandese sono stati forniti completi da coolvitto e RijckAlex, e l'italiano è una mia traduzione automatica corretta e approvata da bovirus, tutti e tre madrelingua; il resto sono mie traduzioni automatiche. Ogni README è opera mia, in ogni lingua. Ci ho messo molto impegno, ma non saranno perfetti, e ho deciso di pubblicarli così come sono piuttosto che tenerli fermi finché un madrelingua non potesse controllarli uno per uno. Se parli inglese e una di queste lingue e noti qualcosa che si può migliorare, sarò felice di saperlo, in un [issue](../../issues/new?template=translation_review.md), una pull request o una [discussione](../../discussions).
 
 ## Sostieni il progetto
 

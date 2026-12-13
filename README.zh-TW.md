@@ -20,7 +20,20 @@
   <a href="https://github.com/no-faff/InstallerClean/actions/workflows/ci.yml"><img src="https://github.com/no-faff/InstallerClean/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4.svg" alt="Windows 10/11"></a>
   <a href="https://github.com/no-faff/InstallerClean/releases/latest"><img src="https://img.shields.io/badge/release-v3.8.0-blue" alt="GitHub 版本"></a>
-  <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-148k-brightgreen" alt="總下載次數"></a>
+  <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-157k-brightgreen" alt="總下載次數"></a>
+</p>
+
+- **這是什麼：** `C:\Windows\Installer` 是一個隱藏資料夾，Windows 把以 `.msi` 套件安裝之程式的安裝程式和更新放在這裡，例如 Adobe Acrobat Reader、LibreOffice，以及其他軟體順帶裝上的 Visual C++ 執行階段。時間一久，裡面會積下這台電腦已經用不到的檔案。Windows 內建的磁碟清理和儲存空間感知器不碰它，CCleaner 和 BleachBit 這類第三方清理工具也不碰。InstallerClean 只做這一件事：找出這些檔案，把它們刪除，或移到備份。
+
+- **值得花幾分鐘：** 尤其是當 [WinDirStat](https://github.com/windirstat/windirstat)、WizTree 或 TreeSize 這類磁碟空間工具讓您看到 `C:\Windows\Installer` 很大，或者您只是需要為 C 磁碟機多騰出一些空間時，不妨執行一下。它在開啟時會自動掃描，通常幾秒鐘就好，並顯示能釋放多少。刪除檔案只要按一下，再按一下確認。試試看：大多數電腦都有空間可以釋放，而且您不需要知道那些檔案是什麼。
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/zh-TW-1-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/zh-TW-1-light.svg"><img src="docs/quotes/zh-TW-1-light.svg" width="400" alt="Legally_Alienated, YouTube（譯自英文原帖）：哇，剛剛清出了將近 200GB 的磁碟空間。我花了好幾個小時想搞清楚這台快 10 年的老電腦空間都跑去哪了，現在終於知道了，也能解決了，非常感謝"></picture></a>
+  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/zh-TW-2-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/zh-TW-2-light.svg"><img src="docs/quotes/zh-TW-2-light.svg" width="400" alt="一位好心的捐款者（譯自英文原帖）：安裝和使用都很簡單，說明也很清楚。做得好！"></picture></a>
+  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/zh-TW-3-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/zh-TW-3-light.svg"><img src="docs/quotes/zh-TW-3-light.svg" width="400" alt="一位好心的捐款者（譯自英文原帖）：1 分鐘幫我省下 12 GB。讚。"></picture></a>
+  <a href="https://www.reddit.com/r/sysadmin/comments/1ucp6kd/adobe_updates_in_cwindowsinstaller/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/zh-TW-4-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/zh-TW-4-light.svg"><img src="docs/quotes/zh-TW-4-light.svg" width="400" alt="BSRider, r/sysadmin（譯自英文原帖）：我會建議用 InstallerClean [...]，它有純命令列版本（想要圖形介面的話有免安裝版），可以直接用排定的工作寫成指令碼執行 [...]"></picture></a>
+  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/zh-TW-5-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/zh-TW-5-light.svg"><img src="docs/quotes/zh-TW-5-light.svg" width="400" alt="leehelck4606, YouTube（譯自英文原帖）：用這個找回了 4 gb。不多，但積少成多。"></picture></a>
+  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/zh-TW-6-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/zh-TW-6-light.svg"><img src="docs/quotes/zh-TW-6-light.svg" width="400" alt="一位好心的捐款者（譯自英文原帖）：謝謝這個應用程式！現在我的筆電可以繼續用了！"></picture></a>
 </p>
 
 <a id="reports-stats"></a>
@@ -35,12 +48,10 @@
 </p>
 <!-- reports-stats-end -->
 
-- **簡介：** InstallerClean 只做一件事：清除 `C:\Windows\Installer` 裡不需要的檔案，這個隱藏資料夾會隨著您安裝和更新軟體而越塞越滿。快速掃描之後，它會告訴您有沒有這類檔案，想細看的人還能看到更多詳細資料，並讓您把它們移到別處，或者刪掉，替 C: 磁碟機騰出空間。
-- **您可能是為了這個而來：** 您用 [WinDirStat](https://github.com/windirstat/windirstat)、WizTree 或 TreeSize 時，看到 `C:\Windows\Installer` 佔了一大堆空間，卻不知道裡面是什麼。像 `9f05cba.msi` 這種名字看起來毫無規則的檔案，InstallerClean 知道裡面是什麼，並會告訴您哪些可以安全清除。
-- **能騰出多少空間：** 上面的圖表來自透過應用程式傳送的選擇性報告（謝謝大家）。在釋放了空間的那 <!-- reports-freedpct-start -->62%<!-- reports-freedpct-end --> 當中，釋放空間的中位數是 <!-- reports-median-start -->1.5 GB<!-- reports-median-end -->。這些檔案您很可能根本不知道它們的存在，它們只是白白占著空間。在*所有*電腦中，有 <!-- reports-over5gb-start -->20.9%<!-- reports-over5gb-end --> 釋放了超過 5 GB，還有一些人釋放了數百 GB。安裝的 MSI 軟體越多，不需要的檔案就越多。
+- **能騰出多少空間：** 上面的圖表來自透過應用程式傳送的選擇性報告（謝謝大家）。在釋放了空間的那 <!-- reports-freedpct-start -->63%<!-- reports-freedpct-end --> 當中，釋放空間的中位數是 <!-- reports-median-start -->1.5 GB<!-- reports-median-end -->。這些檔案您很可能根本不知道它們的存在，它們只是白白占著空間。在*所有*電腦中，有 <!-- reports-over5gb-start -->20.6%<!-- reports-over5gb-end --> 釋放了超過 5 GB，還有一些人釋放了數百 GB。安裝的 MSI 軟體越多，不需要的檔案就越多。
   <!-- reports-scaled-start -->
   <details>
-  <summary><kbd>點擊查看</kbd> 如果報告能準確反映全部 148,841 次下載，圖表會是什麼樣</summary>
+  <summary><kbd>點擊查看</kbd> 如果報告能準確反映全部 157,193 次下載，圖表會是什麼樣</summary>
   <p align="center">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/reports-zh-TW-scaled-dark.svg" />
@@ -50,8 +61,8 @@
   </p>
   </details>
   <!-- reports-scaled-end -->
-- **安全嗎：** 安全。它動到的只有 `C:\Windows\Installer` 裡的檔案。它會問 Windows Installer 哪些還需要，同時也從登錄把同一批記錄再讀一遍。只有當這台電腦上沒有任何已安裝的東西認領某個檔案，或者較新的修補程式已經取代了它、而且這裡沒有任何程式還能退回到舊的那個時，它才會把這個檔案列為可安全刪除。凡是它得不到明確答案的，一律原樣保留。[詳見下文](#運作原理)。
-- **不碰您的任何資訊：** 開源（Apache 2.0）。不用帳戶，沒有廣告，沒有追蹤，也沒有任何東西在背景執行。它會在您執行時到 GitHub 查一下有沒有新版本，這可以關掉；它在一台電腦上第一次執行完成時，會傳送一份關於這次執行情況的匿名報告，除非您在結果畫面上取消勾選那個方塊。
+- <a id="is-it-safe"></a>**安全嗎：** 安全。只有當 Windows Installer 的記錄（用兩種方式讀取）顯示這台電腦上沒有任何已安裝的東西需要某個檔案時，它才會把這個檔案列出來，而且在移動或刪除每個檔案之前，都會再檢查一次。凡是它無法確定的，一律原樣保留。[運作原理](#運作原理)有詳細說明。InstallerClean 已被下載超過 150,000 次，並有超過 6,000 台電腦傳回了選擇性的詳細報告，說明它們第一次執行的情況。在大家提出的 [issue](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue) 中，沒有一則是說它弄壞了什麼；它在檔案判斷上出過的錯，都是錯在謹慎的那一邊，而且已經修正。如果您透過 WSUS 或共用安裝點管理電腦，請[先讀這個](#sysadmins)。
+- **不碰您的任何資訊：** 開源（Apache 2.0）。不用帳戶，沒有廣告，沒有追蹤，也沒有任何東西在背景執行，除非移動或刪除被中途打斷：那時會由一個開機工作把檔案放回去。它會在您執行時到 GitHub 查一下有沒有新版本，這可以關掉；它在一台電腦上第一次執行完成時，會傳送一份關於這次執行情況的匿名報告（極少數情況下還有一份後續報告），除非您在結果畫面上取消勾選那個方塊。
 - **取得方式：** [下載最新版本](../../releases/latest)。執行它；按過 [Windows 顯示的任何警告](#unknown-publisher)和[系統管理員提示](#admin)。把它找到的檔案移走或刪掉。完成。
 
 [![在 Ko-fi 上支持我](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nofaff)
@@ -61,13 +72,13 @@
 - [沒有人告訴您的資料夾](#沒有人告訴您的資料夾)
 - [尋求協助](#尋求協助)
 - [InstallerClean 做什麼](#installerclean-做什麼)
-- [大家怎麼說](#大家怎麼說)
 - [螢幕擷取畫面](#螢幕擷取畫面)
 - [運作原理](#運作原理)
 - [下載](#下載)
   - [檢查下載的檔案本身](#檢查下載的檔案本身)
 - [常見問題](#常見問題)
 - [命令列](#命令列)
+  - [如果您透過 WSUS 或共用安裝點管理電腦](#sysadmins)
 - [協助工具](#協助工具)
 - [程式碼簽署原則](#程式碼簽署原則)
 - [隱私權](#隱私權)
@@ -87,9 +98,9 @@
 
 每台 Windows 電腦上都有一個名為 `C:\Windows\Installer` 的隱藏資料夾。每當您安裝使用 Windows Installer 機制的軟體，或替 Microsoft Office、Adobe Acrobat、Visual Studio 等任何以 `.msi` 為基礎的應用程式套用修補程式時，那個安裝程式或 `.msp` 修補程式檔案的副本就會放進這個資料夾，然後一直留在那裡。
 
-較新的修補程式取代較舊的時，兩個都還在。很久以前就解除安裝的軟體，它們的安裝程式也還在。磁碟清理完全不碰這些，儲存空間感知器也一樣。DISM 管的則是另一個資料夾。時間一久，資料夾越來越大：1 GB、5 GB、20 GB、50 GB。在大量使用 MSI 軟體的電腦上（Acrobat 是常見的元兇），它可以[超過 100 GB](https://www.reddit.com/r/sysadmin/comments/1oxcrmh/acrobat_filling_up_the_cwindowsinstaller_folder/)。
+較新的修補程式取代較舊的時，兩個都還在。很久以前就解除安裝的軟體，它們的安裝程式也還在。DISM 管的則是另一個資料夾。時間一久，資料夾越來越大：1 GB、5 GB、20 GB、50 GB。在大量使用 MSI 軟體的電腦上（Acrobat 是常見的元兇），它可以[超過 100 GB](https://www.reddit.com/r/sysadmin/comments/1oxcrmh/acrobat_filling_up_the_cwindowsinstaller_folder/)。
 
-這些不是那種刪了又會自己冒出來的暫存檔。它們是貨真價實的累贅：多年前解除安裝的軟體留下的舊安裝程式，以及被取代了好幾次的修補程式。一旦清掉，就不會再回來。
+這些不是那種會自己重新填滿的暫存檔。它們是貨真價實的累贅：已經不在了的軟體留下的舊安裝程式，以及被取代了好幾次的修補程式。一旦清掉，就不會再回來。
 
 InstallerClean 會找出不需要的檔案，並安全地清除它們。
 
@@ -112,17 +123,6 @@ InstallerClean 會找出不需要的檔案，並安全地清除它們。
 3. **原樣保留**每一個仍被程式需要的檔案，以及兩次讀取之間無法定論的一切
 4. **告訴您能釋放多少**，以及有多少原樣保留，還可以另外開啟詳細資料視窗，逐一列出每個檔案
 5. **清除不需要的檔案**：把它們移到您選擇的備份資料夾，或永久刪除
-
-## 大家怎麼說
-
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/zh-TW-1-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/zh-TW-1-light.svg"><img src="docs/quotes/zh-TW-1-light.svg" width="400" alt="Legally_Alienated, YouTube（譯自英文原帖）：哇，剛剛清出了將近 200GB 的磁碟空間。我花了好幾個小時想搞清楚這台快 10 年的老電腦空間都跑去哪了，現在終於知道了，也能解決了，非常感謝"></picture></a>
-  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/zh-TW-2-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/zh-TW-2-light.svg"><img src="docs/quotes/zh-TW-2-light.svg" width="400" alt="一位 Ko-fi 支持者（譯自英文原帖）：安裝和使用都很簡單，說明也很清楚。做得好！"></picture></a>
-  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/zh-TW-3-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/zh-TW-3-light.svg"><img src="docs/quotes/zh-TW-3-light.svg" width="400" alt="一位 Ko-fi 支持者（譯自英文原帖）：1 分鐘幫我省下 12 GB。讚。"></picture></a>
-  <a href="https://www.reddit.com/r/sysadmin/comments/1ucp6kd/adobe_updates_in_cwindowsinstaller/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/zh-TW-4-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/zh-TW-4-light.svg"><img src="docs/quotes/zh-TW-4-light.svg" width="400" alt="BSRider, r/sysadmin（譯自英文原帖）：我會建議用 InstallerClean [...]，它有純命令列版本（想要圖形介面的話有免安裝版），可以直接用排定的工作寫成指令碼執行 [...]"></picture></a>
-  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/zh-TW-5-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/zh-TW-5-light.svg"><img src="docs/quotes/zh-TW-5-light.svg" width="400" alt="leehelck4606, YouTube（譯自英文原帖）：用這個找回了 4 gb。不多，但積少成多。"></picture></a>
-  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/zh-TW-6-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/zh-TW-6-light.svg"><img src="docs/quotes/zh-TW-6-light.svg" width="400" alt="一位 Ko-fi 支持者（譯自英文原帖）：謝謝這個應用程式！現在我的筆電可以繼續用了！"></picture></a>
-</p>
 
 ## 螢幕擷取畫面
 
@@ -174,46 +174,78 @@ InstallerClean 會找出不需要的檔案，並安全地清除它們。
   <br><br>
 </p>
 
-<a id="is-it-safe"></a>
 ## 運作原理
 
-Windows Installer 安裝一個程式時，會把安裝程式的一份副本留在 `C:\Windows\Installer` 裡；當一個修補程式登錄到某個程式上時，也會留下那個修補程式的副本。日後修復、更新或解除安裝這個軟體時，靠的就是這些副本，這也是為什麼安裝早就結束了，它們卻還留在那裡。兩種副本最後都進了這個資料夾：`.msi` 安裝程式；以及 `.msp` 修補程式，修補程式是替您已經裝好的程式做更新，而不是把它整個換掉。
+Windows Installer 安裝一個程式時，會把安裝程式（一個 `.msi` 檔案）的一份副本留在 `C:\Windows\Installer` 裡；套用更新（一個 `.msp` 修補程式）時，也會把它的副本留下。日後修復、更新或解除安裝這個程式時，靠的就是這些副本，這也是為什麼安裝早就結束了，它們卻還留在那裡。已經沒有任何東西需要的副本也會留著，例如後來已解除安裝的程式的副本，以及已被較新更新取代的舊更新的副本。
 
-InstallerClean 只會出於兩個原因之一，把某個檔案列為可安全刪除。
+InstallerClean 只會出於兩個原因之一，把某個檔案列為可安全刪除：
 
-**孤立**的意思是，這台電腦上沒有任何東西認領這個檔案。沒有任何已安裝的產品、也沒有任何已登錄的修補程式指名這個檔案。
+- **孤立：** 這台電腦上沒有任何東西認領它。沒有任何已安裝的程式、也沒有任何已登錄的更新指名這個檔案。
+- **已被取代：** Windows 記錄了一個較新的更新已經取代了它，而且這裡沒有任何程式還能退回到它。Windows 會把這種檔案一直留著，直到它所屬的每一個程式都已解除安裝，或者這個更新已從所有這些程式上移除，所以一台裝了 Adobe Acrobat 一段時間的電腦，可能存著好幾個。
 
-**已被取代**的意思是，Windows 記錄了這個修補程式已經被一個較新的修補程式取代，卻照樣把檔案留著。只有當一個修補程式所登錄到的每一個程式都已解除安裝，或者這個修補程式已從所有這些程式上移除時，那個修補程式才會被刪掉。被較新的取代，這兩種情況都不算，所以檔案就留下來了。Adobe Acrobat 在 Windows 上就是這樣運作的：它的更新是以修補程式的形式套用在一份基礎安裝上，而不是全新的安裝程式，所以一台裝了它一段時間的電腦上，可能存著好幾個。
+InstallerClean 掃描時知道的，是 Windows Installer 在這台電腦上有記錄的那些程式，下面說的一切都是針對它們。
 
-InstallerClean 判定這兩者的方向正好相反，而且只有前一種才需要去看資料夾裡有什麼。
+### 判定哪些檔案已不被需要
 
-**列出資料夾。** InstallerClean 會列出直接放在 `C:\Windows\Installer` 裡的 `.msi` 和 `.msp` 檔案。它不會進入子資料夾。
+**它問 Windows Installer，並把同一批記錄換一種方式再讀一遍。** 它透過 `msi.dll` 裡的 API 向 Windows Installer 要這台電腦上每一個帳戶下已安裝的每一個程式，以及登錄到每個程式上的每一個更新，連同它們各自指名的快取檔案。Windows 是一筆一筆地交出這些，直到它說沒有了為止，而中途就停下的清單，看起來跟讀到最後的那份一模一樣。所以 InstallerClean 也直接從登錄把同樣的記錄讀一遍，涵蓋每一個帳戶，登錄機碼是一次就交出它整份清單的；凡是登錄指名、而第一次讀取漏掉的程式，也都會再去問。第二次讀取只能增加仍然需要的檔案。
 
-**把記錄讀兩遍。** 它呼叫 `msi.dll` 裡的 Windows Installer API，向 Windows Installer 要每一個已安裝的產品、每一個已登錄的修補程式，以及它們各自指名的快取檔案。然後它換一種方式把同樣的記錄再讀一遍，直接從登錄讀，因為前一種問法可能少給了卻不吭聲：Windows 是一筆一筆地交出記錄，直到它說沒有了為止，而在兩百筆中停在第三筆的那一次執行，看起來跟讀到最後的那一次一模一樣。登錄機碼則是一次就交出它整份名稱清單，所以一份短少的清單不可能看起來是完整的。凡是登錄指名、而前一種問法漏掉的產品，都會依名稱一個一個再交回給 Windows 去問。這第二次讀取只能把檔案移到「仍然需要」那一邊。沒有任何途徑能讓它把檔案放進要清除的清單裡。
+**它把每一筆記錄對到檔案本身，而不是對到名稱怎麼拼。** 一筆記錄是用路徑來指名它的快取檔案的，而同一個檔案可以經由好幾種路徑到達（短檔名、連結、通往同一個資料夾的另一條路）。InstallerClean 問 Windows 每個路徑實際上對應磁碟上的哪個檔案，比對的是檔案，不是名稱。如果 Windows 不肯辨識某筆記錄的檔案，或不肯說某個記錄的路徑指向哪裡，這一次就不會把任何靠列出資料夾找到的檔案列出來，因為其中任何一個都可能就是那筆記錄說的那個。
 
-**把記錄和它的檔案對起來。** 一筆記錄是用路徑來指名它的快取檔案的，而同一個資料夾在這些記錄裡不一定寫成同一個樣子。所以 InstallerClean 不相信這個寫法，而是問 Windows 每一筆記錄裡的路徑實際指向哪裡，再拿這個結果和資料夾裡列出的那些檔案比對。仍然沒人認領的，還要再經過一次完全不靠名稱的比對：它開啟檔案，請 Windows 辨識這是哪一個檔案，這樣同一個檔案的兩個不同名稱就會被認出是同一個檔案。
+**它也從另一頭問起。** 孤立是靠「沒有」來判定的，而 InstallerClean 沒找到記錄，看起來也是一樣。所以在列出一個沒人認領的安裝程式之前，它會開啟這個檔案，讀出它是給哪個程式用的，再問 Windows 那個程式是否已安裝。如果已安裝，這個檔案就留下，除非能證明那個程式的每一份安裝都用的是另一個檔案。它還會把這個檔案和每個程式當初安裝時的來源位置做比對，因為程式可以回到那些地方去。一個沒人認領的更新檔案，則會被問它是哪一個更新，只要 Windows 仍登錄著那個更新，它就留下，除非已登錄之更新自己的快取副本是另一個存在的檔案。凡是它無法開啟、辨識或比對的檔案，一律留下。網路磁碟機或共用資料夾如果沒有及時回應，這次掃描就不再等它：所有依賴它的檔案都會留下，InstallerClean 會點出那個磁碟機或共用資料夾的名稱，這樣您可以等它有回應之後再掃描一次。
 
-**對不起來的記錄。** 如果 Windows 不肯說某筆記錄裡的路徑指向哪裡，或者辨識不出路徑盡頭的那個檔案，InstallerClean 就不知道那筆記錄說的是哪個檔案，而它列出的任何一個檔案都可能就是那一個。某個程式可能安裝了不只一次時也一樣，因為那時它分不清哪個快取檔案屬於哪一份安裝。遇到上述任何一種情況，它這一次就不會把任何靠列出資料夾找到的檔案列為可安全刪除。一筆指向早已不在的檔案的記錄則是另一回事：已經沒有東西讓它去指了，所以它說的不可能是資料夾裡還在的任何一個檔案。
+**只有在沒有任何程式可能回頭去找一個被取代的更新時，才會把它列出來。** 一個更新可以登錄到好幾個程式上，卻只在其中一個之下被取代。所以只有在以下幾點全部成立時，一個「已被取代」的檔案才會被列出來：
 
-**從另一頭問起。** 孤立是靠「沒有」來判定的，而「沒有」也可能表示應用程式沒找到那筆記錄。所以在把一個 `.msi` 安裝程式列為可安全刪除之前，InstallerClean 會開啟這個檔案，讀出檔案本身帶著的產品代碼，再問 Windows 那個產品是否已安裝。如果已安裝，這個檔案就留下，不管掃描的其他部分找到了什麼。這項檢查只能把檔案從清單上拿掉。它給出的任何答案，都不會把檔案放上去。
+- Windows 記錄這個更新無法解除安裝；
+- 這台電腦上的每一個程式都已被問過是否持有這個更新，而且沒有一個還套用著它；
+- 更新檔案本身指名的那些程式也已被問過；
+- 持有這個更新、或被它指名的程式，沒有一個還持有 Windows 說可以解除安裝的更新，因為復原其中一個，可能會回頭去找那個較舊的檔案；
+- 沒有任何這個更新還能套用到的已安裝程式是缺少它的。
 
-**`.msp` 修補程式是怎麼判定的。** 修補程式不會被開啟來詢問它屬於哪個程式。真正起決定作用的，是一筆修補程式登錄會在兩個地方指名它的快取檔案：登錄到每個產品上的那些修補程式；以及記錄這台電腦上全部修補程式登錄的那一份登錄清單。只有這兩處都沒有指名它時，一個修補程式才會被列為可安全刪除。
+上述任何一點得不到答案，檔案就留下；如果這次掃描連某個程式或某筆記錄都無法判定，這一次就不會列出任何「已被取代」的檔案。
 
-**已被取代的修補程式哪裡不一樣。** 上面這些它一項都不經過，因為它不是一個沒人認領的檔案。Windows 有它的記錄，而正是那筆記錄說它已經被取代了。這裡的風險是另一種：一個修補程式可以登錄到好幾個程式上，而其中只有一個已經用不到它了。所以只有在以下幾點全部成立時，一個已被取代的修補程式才會被列為可安全刪除：Windows 記錄它無法解除安裝；它登錄到的每一個程式都問過了；這些程式沒有一個還套用著它；而且這些程式沒有一個還持有 Windows 說可以解除安裝的修補程式。最後這一條之所以存在，是因為在某個程式上復原一個修補程式，可能會回頭去找那個較舊的檔案。上述任何一點得不到答案，檔案就留下。
+**如果讀不到足夠的資料，它就什麼也不列。** 程式或更新的清單如果讀不出來、被 Windows 拒絕，或是沒有結束，它在重試之後就會停止掃描。資料夾無法完整列出，或記錄完全沒有指向資料夾裡的檔案，也一樣。InstallerClean 會說明原因，並且什麼也不列。
+
+**凡是可能正在變動的，它都不碰。** 它是先列出資料夾，再讀取記錄，所以在那之後才加進來的檔案不會成為候選。如果掃描開始時 Windows Installer 正忙（因為 Windows Update，或有程式正在安裝或移除）、有一個安裝還沒完成，或者對資料夾的某項變更正在等待重新啟動，那一次它會把每一個沒人認領的檔案都留著，並請您再掃描一次。掃描開始之後有變動的沒人認領的檔案同樣留下，判斷依據是它的時間戳記和 NTFS 變更日誌，後者連帶著舊時間戳記複製進來的檔案也能抓到。如果這台電腦的時鐘在掃描期間往回撥了，就只會列出變更日誌顯示沒有變動的、沒人認領的檔案。
+
+**它只碰直接放在 `C:\Windows\Installer` 裡的 `.msi` 和 `.msp` 檔案。** 它不會進入子資料夾，凡是連結，或 Windows 解析後指向資料夾之外某處的檔案，一律不碰。
 
 <details>
 <summary>這裡用到的 Windows Installer 呼叫</summary>
 
-- `MsiEnumProductsEx` 列出每一個已安裝的產品；用單一產品代碼再呼叫一次，則是問某個特定產品是否已安裝
-- `MsiEnumPatchesEx` 列出已登錄的修補程式，既按產品列，也在整台電腦的範圍內列
-- `MsiGetProductInfoEx` 讀取一個產品的名稱、它指名的快取檔案，以及它是不是同一產品的多份安裝之一
-- `MsiGetPatchInfoEx` 讀取一個修補程式的狀態、Windows 能否解除安裝它，以及它指名的快取檔案
-- `MsiGetSummaryInformation` 和 `MsiSummaryInfoGetProperty` 從修補程式檔案裡讀出它可以套用到哪些程式上
-- `MsiOpenDatabase`、`MsiDatabaseOpenView`、`MsiViewExecute`、`MsiViewFetch` 和 `MsiRecordGetString` 從安裝程式檔案裡讀出它宣告的產品代碼
+- `MsiEnumProductsEx` 列出每一個已安裝的程式；用單一產品代碼再呼叫一次，則是問某個特定程式是否已安裝
+- `MsiEnumPatchesEx` 列出已登錄的更新，既按程式列，也在整台電腦的範圍內列
+- `MsiGetProductInfoEx` 讀取一個程式的名稱、它指名的快取檔案，以及它是不是同一程式的多份安裝之一
+- `MsiGetPatchInfoEx` 讀取一個更新的狀態、Windows 能否解除安裝它，以及它指名的快取檔案
+- `MsiSourceListEnumSources`、`MsiSourceListEnumMediaDisks` 和 `MsiSourceListGetInfo` 讀取每個程式當初是從哪裡安裝的
+- `MsiDeterminePatchSequence` 問一個已被取代的更新，對一個沒有它的程式是否仍然適用
+- `MsiGetSummaryInformation` 和 `MsiSummaryInfoGetProperty` 從更新檔案裡讀出它可以套用到哪些程式上
+- `MsiOpenDatabase`、`MsiDatabaseOpenView`、`MsiViewExecute`、`MsiViewFetch` 和 `MsiRecordGetString` 從安裝程式檔案裡讀出它是給哪個程式用的
 
 </details>
 
-話雖如此，應用程式還是鼓勵您把檔案移到一個備份資料夾（如果您是想替 C 磁碟機騰出空間，就放到另一個磁碟機或分割區上）。這樣在最後刪掉這些不需要的檔案之前，您有機會自己確認一切真的都正常。
+### 按下「移動」或「永久刪除」時
+
+**它會先再檢查一遍。** 您確認之前什麼都不會發生。確認之後，InstallerClean 會等到 Windows Installer 不忙，然後對列出的每一個檔案把整套判定重做一遍，重新讀取記錄，同時監看登錄裡 Windows Installer 的記錄。如果它們在檢查期間有變動，它會再檢查一遍。第二次檢查沒有確認的檔案會被留下，完成畫面會告訴您有多少個。視窗會一直等 Windows Installer，要等多久都行，並有「取消」可按；命令列最多等 30 分鐘（見[寫進指令碼之前](#寫進指令碼之前)）。
+
+**然後它一次處理一個檔案。** 對每個檔案，它會：
+
+1. 開啟這個檔案，讓其他任何東西都無法開啟它，並確認它仍是檢查時讀到的那個檔案；
+2. 把它從原位移到 InstallerClean 的暫存資料夾 `C:\Windows\Installer\InstallerClean-temp`，然後再看一次記錄和 Windows Installer。Windows Installer 會在找檔案之前先記錄它即將使用那個檔案，所以一個離開了原位、而記錄沒有變的檔案，就是沒有被取用；
+3. 刪除它，或把它再移到您的備份資料夾。
+
+只要中途有任何變動或出了差錯，這個檔案就會直接放回原處，InstallerClean 在繼續之前會再檢查一遍。同一時間只有一個檔案離開原位，而且只在第 2 步和第 3 步之間。InstallerClean 在工作時不取用 Windows Installer 自己的鎖定，所以這期間開始的安裝不會被擋住：InstallerClean 在下一次查看時就會發現，把它取出來的檔案放回去，然後等待。
+
+**「移動」是您可以放回去的備份。** 開始之前，InstallerClean 會檢查備份資料夾：必須是完整路徑，不在 `C:\Windows\Installer` 或 Windows 系統資料夾之內，是它能寫入一個檔案再讀回來的地方，而且如果檔案要移到另一個磁碟機，還要有足夠的空間。在同一個磁碟機上，「移動」只是重新命名，所以要等您刪除備份之後，空間才會回來。移到另一個磁碟機時，它會逐一複製每個檔案，確認複製完整且已寫入磁碟，才移除原檔。如果備份資料夾裡已經有同名的檔案，它什麼也不會取代：兩邊都留在原處，並點出那個檔案，這樣它移動的每個檔案都能以自己的名稱放回去。如果之後的安裝、更新或修復真的需要其中某個檔案，您就把檔案放回 `C:\Windows\Installer`。
+
+### 如果移動或刪除被中途打斷
+
+如果斷電、應用程式被關閉，或 Windows 不讓檔案放回去，檔案可能會留在 InstallerClean 的暫存資料夾 `C:\Windows\Installer\InstallerClean-temp` 裡。Windows Installer 無法使用放在那裡的檔案，卻可能仍然需要它，所以請不要刪掉它。InstallerClean 會把它放回去：
+
+- 在下一次掃描時，列出任何東西之前；
+- 在下一次開機或登入時，透過每次「移動」或「永久刪除」在可行時建立的一個排程工作，不管您有沒有再開啟 InstallerClean。這個工作會在沒有東西需要放回去之後，或 30 天之後消失；
+- 在 InstallerClean 被解除安裝時。
+
+放回去不會取代任何東西。如果有檔案無法放回去，InstallerClean 會說明是哪個檔案、它為什麼在那裡，以及該怎麼自己把它移回去。
 
 ## 下載
 
@@ -223,7 +255,7 @@ InstallerClean 判定這兩者的方向正好相反，而且只有前一種才�
 - **Setup**（`InstallerClean-3.8.0-setup.exe`）：一般的 Windows 安裝程式。會在「開始」功能表加入一個項目，解除安裝也乾乾淨淨。收在「程式集」裡，半年後也好找；如果您經常裝了又解除安裝軟體，要更常用它也方便。
 - **CLI**（`installerclean-cli.exe`）：單獨的命令列版本，一個檔案。不用安裝，也沒有解除安裝程式。把它放到用戶端上，跑一次掃描或清理，再刪掉。它是為指令碼、排程工作和大量部署而做的，適合只想執行這些操作、又不想在用戶端裝桌面應用程式的情況。參數和結束代碼請見[命令列](#命令列)。
 
-從 2.2.0 起，安裝版和可攜版的檔名都帶有版本號，下載下來的副本永遠說得清自己是哪一版；命令列版則保留單純的 `installerclean-cli.exe` 檔名，這樣指向它的排程工作和指令碼在更新後依然能用。
+安裝版的檔名帶有版本號，下載下來的副本說得清自己是哪一版。命令列版則保留單純的 `installerclean-cli.exe` 檔名，這樣指向它的排程工作和指令碼在更新後依然能用。
 
 從[發行頁面](../../releases/latest)下載，然後執行。它沒有簽章，所以 Windows 會顯示「發行者不明」警告；[常見問題](#unknown-publisher)說明了您會看到什麼，以及為什麼這麼做是安全的。
 
@@ -241,6 +273,12 @@ winget install NoFaff.InstallerClean
 scoop install installerclean
 ```
 
+或者透過 [Chocolatey](https://community.chocolatey.org/packages/installerclean) 安裝：
+
+```
+choco install installerclean
+```
+
 ### 檢查下載的檔案本身
 
 InstallerClean 沒有簽章。在執行它之前，您可以檢查這些：
@@ -249,7 +287,7 @@ InstallerClean 沒有簽章。在執行它之前，您可以檢查這些：
 - VirusTotal：每個版本在發出之前都會先掃描，發行頁面上附有每個下載檔案逐一引擎的完整結果。
 - 原始碼就在 [github.com/no-faff/InstallerClean](https://github.com/no-faff/InstallerClean)。掃描、查詢、移動、刪除、設定和待重新啟動這幾項服務都由一套自動化測試涵蓋，每次推送到 `main` 以及每個 pull request 都會在 Windows 上執行，本頁頂端的 CI 徽章會顯示結果。
 - 發行版本的建置是確定性的：相同的原始碼、相同的 SDK 和相同的發行參數會產生相同的位元組，而且除非每一項建置輸入都和該標籤的原始碼一致，否則一個版本無法加上標籤。所以您可以簽出標籤、自己建置一次，再把雜湊值和公布的比對。每個版本的發行說明都附有您需要的資訊：建置時用的 SDK 版本，以及任何不是用預設值建置的下載檔案所用的發行參數。安裝程式是由 Inno Setup 而不是 SDK 編譯的，所以要重現它的雜湊值，還需要相同的 Inno Setup 版本，並透過 `scripts/compile-setup.ps1` 編譯；這個指令碼會為安裝程式封裝的每個檔案標上該次提交的日期和時間。
-- 在 GitHub、MajorGeeks 和 Softpedia 上累計 <!-- downloads-start -->148,000+<!-- downloads-end --> 次下載。
+- 在 GitHub、MajorGeeks 和 Softpedia 上累計 <!-- downloads-start -->157,000+<!-- downloads-end --> 次下載。
 - [MajorGeeks](https://www.majorgeeks.com/files/details/installerclean.html) 會在虛擬機器中測試每一個送審的版本，只有通過他們的審查才會收錄。<br><a href="https://www.majorgeeks.com/files/details/installerclean.html"><img src="docs/badges/majorgeeks-certified.webp" alt="MajorGeeks 認證 100% 乾淨" width="263"></a>
 - [Softpedia](https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml) 審查過它，並認證它不含間諜軟體、廣告軟體和病毒。<br><a href="https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml"><img src="docs/badges/softpedia-100-free2.webp" alt="Softpedia 100% 免費獎，認證不含間諜軟體、廣告軟體和病毒" width="190"></a>
 
@@ -257,7 +295,7 @@ InstallerClean 沒有簽章。在執行它之前，您可以檢查這些：
 
 <a id="admin"></a>
 
-**為什麼它需要系統管理員權限？** 有兩個原因。`C:\Windows\Installer` 被鎖定為只有系統管理員能存取，所以讀取它、查詢 Windows Installer、移動或刪除檔案，都需要系統管理員權限。另外，系統管理員可以向 Windows 詢問這台電腦上任何帳戶所安裝的程式，非系統管理員則不行：不以系統管理員身分執行的話，在那項判定檔案是否仍然需要的檢查裡，Windows 會把一個其實已安裝的程式說成沒有安裝。
+**為什麼它需要系統管理員權限？** 有兩個原因。任何人都能讀取 `C:\Windows\Installer`，但只有系統管理員能更動它：在那裡移動或刪除檔案，以及在其中建立 InstallerClean 的暫存資料夾，都需要系統管理員權限。另外，系統管理員可以向 Windows 詢問這台電腦上任何帳戶所安裝的程式，非系統管理員則不行：不以系統管理員身分執行的話，在那項判定檔案是否仍然需要的檢查裡，Windows 會把一個其實已安裝的程式說成沒有安裝。
 
 <a id="unknown-publisher"></a>
 
@@ -267,21 +305,23 @@ InstallerClean 沒有簽章。在執行它之前，您可以檢查這些：
 
 ## 命令列
 
-`installerclean-cli.exe` 是一個獨立的主控台執行檔，和圖形介面安裝在一起。一樣的掃描、一樣的移動、一樣的刪除，只是沒有視窗。它會佔住命令提示字元直到執行完畢，所以指令碼或排程工作可以等它完成。
+`installerclean-cli.exe` 是命令列版本：一樣的掃描、移動和刪除，只是沒有視窗。它會等到執行完畢才返回，所以指令碼或排程工作可以等它完成。
 
 ### 參數
 
 | 參數 | 作用 | 也接受 |
 |---|---|---|
-| `/s` | 只掃描。列出它會清除哪些檔案，附上每個檔案的名稱、大小和原因。不更動任何東西。 | |
-| `/d` | 先掃描，再永久刪除不需要的檔案。 | |
-| `/m` | 先掃描，再把它們移到圖形介面中儲存的那個資料夾。 | |
-| `/m 路徑` | 先掃描，再把它們移到 `路徑`。路徑裡有空格的話請加上引號。 | |
+| `/s` | 只掃描。列出它會清除哪些檔案，附上每個檔案的名稱、大小和原因。不移除任何東西。 | |
+| `/d` | 先掃描，再檢查一遍，然後永久刪除不需要的檔案。 | |
+| `/m` | 先掃描，再檢查一遍，然後把它們移到圖形介面中儲存的那個資料夾。 | |
+| `/m 路徑` | 先掃描，再檢查一遍，然後把它們移到 `路徑`，這必須是完整路徑，且不在 `C:\Windows\Installer` 和 Windows 系統資料夾之內。路徑裡有空格的話請加上引號。 | |
 | `--help` | 印出用法說明，並以 `0` 結束。 | `/?`、`-h` |
 | `--version` | 印出版本，並以 `0` 結束。 | `-v` |
 | `--notices` | 印出 InstallerClean 內含之第三方作品的聲明與授權條款，並以 `0` 結束。 | |
 
-參數不區分大小寫，所以 `/S` 和 `/D` 跟 `/s` 和 `/d` 一樣可用。每次執行只能用一個參數：它們不能合併使用，而且 `/s` 和 `/d` 後面不接任何東西。
+參數不區分大小寫，所以 `/S` 和 `/D` 跟 `/s` 和 `/d` 一樣可用。每次執行只能用這些參數中的一個：它們不能合併使用，而且 `/s` 和 `/d` 後面不接路徑。`/noupdate` 可以加在其中任何一個前面或後面（見[寫進指令碼之前](#寫進指令碼之前)）。
+
+每一次要掃描的執行（`/s` 也不例外），都會先把「移動」或「永久刪除」中途被打斷而留在 InstallerClean 暫存資料夾裡的安裝程式檔案放回去（Windows 允許的話），並且說明這件事。`/d` 和 `/m` 隨後會像視窗那樣，在動手之前把每個檔案再檢查一遍（見[運作原理](#運作原理)）。
 
 不帶參數執行時，它會印出用法說明並以 `1` 結束，這樣弄丟了參數的排程工作會明明白白地失敗，而不是悄悄地什麼也不做。遇到不認得的參數，它會先印出一行錯誤，再印出用法說明，同樣以 `1` 結束。含有空格卻沒加引號的移動路徑也會同樣被拒絕，而不是被悄悄截斷，訊息也會告訴您要加上引號。
 
@@ -293,11 +333,11 @@ InstallerClean 沒有簽章。在執行它之前，您可以檢查這些：
 |---|---|
 | `0` | 成功。這次執行完成了要求的事，而且沒有任何失敗。 |
 | `1` | 沒有處理任何項目。這次執行失敗，或被拒絕。 |
-| `2` | 部分完成。有些處理了，有些沒有，包括中途按了 Ctrl+C。 |
-| `75` | 暫時性。有暫時的狀況擋住了這次執行；印出的訊息會說明是哪一種。 |
+| `2` | 部分完成。有些處理了，有些沒有，包括中途按了 Ctrl+C，或是在處理了一些檔案之後 Windows Installer 持續忙了 30 分鐘。 |
+| `75` | 暫時性。有會自己消失的狀況，在處理任何項目之前擋住了這次執行：視窗或另一次 InstallerClean 執行持有鎖定、Windows Installer 持續忙了 30 分鐘、它的記錄在每次檢查時都在變，或是對資料夾的某項變更正在等待重新啟動。印出的訊息會說明是哪一種。 |
 | `130` | 在處理任何項目之前就按 Ctrl+C 取消了。 |
 
-`1` 既包括失敗，也包括拒絕，而拒絕並不代表出了問題：目的地只是滿了，或者應用程式在動手之前讀不到某個登錄值，都會落在這裡。`0` 的意思是沒有任何失敗，而不是什麼都沒剩：`--help`、`--version` 和只掃描的執行都以 `0` 結束，不管這次掃描找到了六十八個檔案還是一個也沒有。
+`1` 既包括失敗，也包括拒絕，而拒絕並不代表出了問題：目的地只是滿了，或者應用程式在動手之前讀不到某個登錄值，都會落在這裡。`0` 的意思是沒有任何失敗，而不是什麼都沒剩：`--help`、`--version` 和只掃描的執行都以 `0` 結束，不管這次掃描找到了六十八個檔案還是一個也沒有；而動手前的檢查不再確認的檔案會被留下並回報，不算作失敗。
 
 ### 事件記錄檔
 
@@ -312,8 +352,16 @@ InstallerClean 沒有簽章。在執行它之前，您可以檢查這些：
 | `3000` | 通知：掃描無法交代每一個已安裝的產品 |
 | `3001` | 通知：Windows 預期應該存在的檔案不在資料夾中 |
 | `3002` | 通知：InstallerClean 無法確定的檔案已原樣保留 |
+| `3003` | 通知：InstallerClean 無法確定的已被取代檔案已原樣保留 |
+| `3004` | 通知：掃描，或移動、刪除之前或期間所做的某次檢查，不再等待某個磁碟機或共用資料夾，並把仍需對照它檢查的檔案原樣保留 |
+| `3005` | 通知：命令列工具發現了較新的版本，並正在用它執行這個命令 |
+| `3006` | 通知：命令列工具無法把自己更新到較新的版本，以及原因 |
+| `3007` | 通知：較新版本的 InstallerClean 沒有取代正在被更新的那份副本而被安裝 |
+| `3008` | 通知：先前某次移動或刪除留在 InstallerClean 暫存資料夾裡的檔案，已被放回 Installer 資料夾 |
+| `3009` | 通知：先前某次移動或刪除留在 InstallerClean 暫存資料夾裡的檔案，暫時還無法放回 |
+| `3010` | 通知：InstallerClean 沒有儲存它的設定、報告或當機記錄，因為它所在的資料夾，或容納它的 NoFaff 資料夾，是一個連接點或符號連結 |
 
-`3000` 這一段是通知而不是結果，不算作一次執行的結果。執行沒有出錯時，項目類型是「資訊」，出了錯則是「警告」。**事件記錄檔一律是英文**，不管電腦的顯示語言是什麼，這樣用已知的字句搜尋才有穩定的目標。經過翻譯的是主控台：它跟隨電腦本身的語言，大小和日期也採用所在地區的寫法。
+`3000` 這一段是通知而不是結果，不算作一次執行的結果，只有一個例外：更新失敗之後被取消的執行，會把它的 `3006` 當作唯一的一筆項目寫下。應用程式的視窗，以及把檔案放回去的排程工作，也會寫 `3008` 和 `3009`；視窗也能像命令列一樣寫 `3010`；由其中任何一個啟動的更新所帶來的較新版本，會寫 `3007`。執行沒有出錯時，項目類型是「資訊」，出了錯則是「警告」，`4000` 也不例外：不會有任何項目以「錯誤」層級寫入。**事件記錄檔一律是英文**，不管電腦的顯示語言是什麼，這樣用已知的字句搜尋才有穩定的目標。經過翻譯的是主控台：它跟隨電腦本身的語言，大小和日期也採用所在地區的寫法。
 
 ### 使用範例
 
@@ -336,7 +384,7 @@ schtasks /create /tn "InstallerClean monthly" /tr "C:\Tools\installerclean-cli.e
 ```powershell
 & 'C:\Tools\installerclean-cli.exe' /m D:\InstallerBackup
 switch ($LASTEXITCODE) {
-    0       { '乾淨' }
+    0       { '完成，沒有失敗' }
     2       { '部分完成，請檢查輸出' }
     75      { '被擋住了，請稍後再試' }
     default { "失敗（$LASTEXITCODE）" }
@@ -345,19 +393,42 @@ switch ($LASTEXITCODE) {
 
 ### 寫進指令碼之前
 
+- **交給新安裝的舊更新。** 如果您的電腦是透過 WSUS 或共用安裝點取得更新，請先讀[這則說明](#sysadmins)。
 - **它需要提高權限。** 全部都需要，`/s` 也不例外。從沒有提高權限的命令提示字元執行，Windows 會拒絕啟動它，並把 `740` 交給您的 shell。
 - **圖形介面中儲存的資料夾是依使用者儲存的。** 以 SYSTEM 或服務帳戶身分執行的工作看不到它，所以這類執行必須傳入 `/m 路徑`。
 - **SYSTEM 是以電腦帳戶的身分存取網路的**，所以 `\\伺服器\共用資料夾` 這樣的目的地，需要把權限給那個帳戶。
-- **`/s` 從不等候。** 它是唯讀的，不取用任何鎖定，所以桌面應用程式開著的時候也能掃描。`/d` 和 `/m` 會取用一個全電腦範圍的鎖定，如果另一次 InstallerClean 執行正持有它，就以 `75` 結束。
-- **所有輸出都送到 stdout**，錯誤也一樣；沒有 stderr。請根據結束代碼判斷，而不是去剖析文字。
+- **它會自己更新。** 掃描之前，它會到 GitHub 檢查有沒有新版本，有的話就下載下來，並用新版本執行這個命令。如果沒有人在主控台前可以詢問（排程工作，或輸出被重新導向），它會不詢問就更新。加上 `/noupdate` 可以保留您現有的版本，或者在「關於」中，為這個工作所用的帳戶關閉自動檢查更新。
+- **`/d` 和 `/m` 會等 Windows Installer。** 如果它很忙（有安裝正在執行或尚未完成，或是安裝之後它的服務還在執行），它們就會等，在第一個檔案之前等，執行期間每次它又變忙時也等。如果它連續忙了 30 分鐘沒有間斷，這次執行就會停止：還沒處理任何東西時是 `75`，已經處理了一些檔案時是 `2`。對資料夾的某項變更正在等待重新啟動時不會等：這次執行會直接以 `75` 結束。請給排程工作或 RMM 工作一個遠超過 30 分鐘的時間上限。
+- **`/s` 和桌面應用程式可以同時執行。** 它不取用全電腦範圍的鎖定，所以應用程式開著的時候也能掃描。如果另一次 InstallerClean 執行此刻正在放回檔案，`/s` 會等它最多一分鐘，然後不管怎樣都照常掃描。`/d` 和 `/m` 會取用鎖定，如果應用程式的視窗開著，或另一次 InstallerClean 執行或解除安裝程式持有鎖定，就會直接以 `75` 結束。
+- **所有輸出都送到 stdout**，錯誤也一樣，只要它已經開始執行。請根據結束代碼判斷，而不是去剖析文字。在它無法執行的電腦上（比版本 1607 更舊的 Windows 10，或沒有 .NET Framework 4.8）的拒絕訊息，以及針對放在它旁邊的設定檔的那一則，會送到 stderr，並以 `1` 結束。
 - **移動會拒絕，而不是重新命名。** 如果目的地已經有同名的檔案，那個檔案就留在快取中，並在輸出中點名，這一批的其他檔案照樣移動。如果每個檔案都撞名，這次執行就什麼也沒處理，以 `1` 結束。
 - **沒有任何東西會清空備份資料夾。** `/m` 只會往裡面加。那個資料夾需要您自己清理。
-- **`taskkill /pid` 不是正常的取消方式。** 單一執行個體的鎖定會由下一次執行收回。
+- **`taskkill /pid` 不是正常的取消方式。** 單一執行個體的鎖定會由下一次執行收回。如果一次執行在檔案還放在 InstallerClean 暫存資料夾時被終止，那個檔案會留在那裡，直到下一次掃描或下一次開機把它放回去。
 - **第一次執行會登錄一個事件記錄檔來源**，位置在 `HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\InstallerClean`。請把它留著：事件檢視器是透過來源來讀取項目的描述，刪掉它會讓這個工具已經寫下的每一筆項目都變成來源不明的錯誤。
 
 ### 為什麼是 `installerclean-cli` 而不是 `installerclean.exe`
 
 `InstallerClean.exe` 是那個視窗，它不理會命令列引數。`installerclean-cli.exe` 是一個真正的主控台處理程序，所以它會佔住命令提示字元直到執行完畢，重新導向和管線也跟其他程式一樣。安裝程式會把兩個都裝上。可攜版下載只有圖形介面；如果您想要不帶視窗的命令列，請從[發行頁面](../../releases/latest)單獨下載 `installerclean-cli.exe`。
+
+<a id="sysadmins"></a>
+### 如果您透過 WSUS 或共用安裝點管理電腦
+
+*如果您的電腦只從 Windows Update 或各程式自己的更新程式取得更新，這就不關您的事：它們給程式的是最新的更新，而最新的更新是行得通的。*
+
+**可能發生什麼。** InstallerClean 掃描時會檢查這台電腦上的程式。如果在那之後安裝或重新安裝了某個程式，而它隨後被套上一個已被較新更新取代的舊更新，就可能安裝失敗，因為 Windows 為那個舊更新保留的副本已經沒有了。只有列為「已被取代」的檔案會牽涉其中。這只在專門為此做出來的測試程式上重現過，也沒有人回報過。
+
+**是不是您。** 如果您電腦上的新安裝，是從一個仍保有較舊、已被取代之更新的地方取得更新，就是：
+
+- 帶有 Updates 資料夾的共用安裝點（Office 2007、2010、2013 和 2016 可以這樣設定）；
+- WSUS 或 Configuration Manager，且已被取代的更新仍處於核准狀態；
+- 安裝一份固定的 `.msp` 更新清單的指令碼或套件；
+- 在清理之後才安裝的程式上，用手動套用的舊更新檔案。
+
+**該怎麼做。** 擇一：
+
+- 先把舊的、已被取代的更新從安裝資料夾、WSUS 核准項目或更新清單中拿掉，只留下目前的，然後再執行 InstallerClean。WSUS 可以讓您拒絕已被取代的更新，Configuration Manager 會在設定的時間之後讓它們到期，而對 Office 2013 和 2016，Microsoft 列有最新的更新；
+- 或者使用「移動」，並保留備份：如果之後有安裝失敗，就把檔案放回 `C:\Windows\Installer`，再執行一次安裝；
+- 或者在那些電腦上不要使用 InstallerClean。
 
 ## 協助工具
 
@@ -379,16 +450,16 @@ InstallerClean 已獲 [SignPath Foundation](https://signpath.org) 接受，可�
 
 ## 隱私權
 
-InstallerClean 在一台電腦上第一次執行完成時，結果畫面上會有一個「傳送匿名報告」方塊，關閉這個畫面時報告就會送出，除非您取消勾選。每台電腦最多只會有一份報告。報告的內容是：掃描找到了什麼、原樣保留了什麼以及原因、您是移動還是刪除、這次釋放了多少、花了多久、有什麼失敗了，再加上應用程式的版本、您閱讀它時用的語言、Windows 設定的語言、您的 Windows 版本，以及為這份報告隨機產生的一個代碼，這樣同一份報告即使傳送了不只一次，也只會被計算一次。沒有檔名，沒有資料夾名稱，沒有帳戶名稱，沒有任何能辨識您電腦的東西，也沒有任何能把兩份報告連在一起的東西。方塊旁邊的小「i」會列出報告包含哪些內容，「查看傳送的確切內容」則會把報告本身顯示給您看。本頁頂端的圖表就是根據這些報告畫出來的，所以任何人都能看到大家實際拿回了多少空間。這些報告也讓我知道，這個應用程式在我自己以外的電腦上是否正常運作，以及它原樣保留了些什麼。
+InstallerClean 在一台電腦上第一次執行完成時，結果畫面上會有一個「傳送匿名報告」方塊，關閉這個畫面時報告就會送出，除非您取消勾選。極少數情況下，之後的某次執行會再提供一份後續報告，好讓我看到第一次執行不得不原樣保留的檔案，第二次能不能清理掉。報告的內容是：掃描找到了什麼、原樣保留了什麼以及原因、您是移動還是刪除、這次釋放了多少、花了多久、有什麼失敗了，再加上應用程式的版本、您閱讀它時用的語言、Windows 設定的語言、您的 Windows 版本，以及為這份報告隨機產生的一個代碼，這樣同一份報告即使傳送了不只一次，也只會被計算一次。沒有檔名，沒有資料夾名稱，沒有帳戶名稱，沒有任何能辨識您電腦的東西，也沒有任何能把兩份報告連在一起的東西。方塊旁邊的小「i」會列出報告包含哪些內容，「查看傳送的確切內容」則會把報告本身顯示給您看。本頁頂端的圖表就是根據這些報告畫出來的，所以任何人都能看到大家實際拿回了多少空間。這些報告也讓我知道，這個應用程式在我自己以外的電腦上是否正常運作，以及它原樣保留了些什麼。
 
 沒有廣告。其他的連線只有應用程式啟動時的版本檢查（向 GitHub 發出一個要求，可以在「關於」視窗中關掉），以及連到 GitHub 和贊助頁面的按鈕，贊助全憑您的心意。完整的[隱私權政策](PRIVACY.md)（英文）。
 
 ## 它不做什麼
 
 - WinSxS（`C:\Windows\WinSxS`）是另一個資料夾，規則也不同。要清理那個，請在提高權限的命令提示字元中執行 `Dism /Online /Cleanup-Image /StartComponentCleanup`。
-- 沒有背景服務，沒有排程工作，沒有自動清理。應用程式只在您啟動它時執行。
-- 它不會更動您已安裝的程式或 Windows Installer 資料庫，只會讀取它們。它會在登錄中寫入兩樣東西：命令列工具需要的一次性事件來源登錄，讓它的執行記錄能出現在 Windows 事件記錄檔中；以及一個記錄這台電腦已完成第一次執行的值，這樣匿名報告只會提供一次。
-- 它自己主動發起的連線有兩種：執行時快速檢查 GitHub 的發行頁面有沒有新版本（您可以在「關於」中關掉），以及一台電腦第一次執行完成後送出的匿名報告（關於這次執行的一些數字，沒有任何指出您或您檔案的內容），除非您取消勾選它的方塊。其他的都只在您要求時才發生：連到 GitHub 文件和贊助頁面的連結，您按了才會在瀏覽器中開啟。
+- 沒有背景服務，沒有自動清理。應用程式只在您啟動它時執行。如果移動或刪除被中途打斷，會有一個開機工作把檔案放回去，然後消失。
+- 它不會更動您已安裝的程式或 Windows Installer 資料庫，只會讀取它們。它會在登錄中寫入兩樣東西：一次性的事件來源登錄，讓它的項目能出現在 Windows 事件記錄檔中，由命令列工具、應用程式或把檔案放回去的排程工作三者中最先寫入項目的那個來完成；以及一個記錄這台電腦已完成第一次執行的值，這樣匿名報告只會提供一次。
+- 它自己主動發起的連線有兩種：執行時快速檢查 GitHub 的發行頁面有沒有新版本（您可以在「關於」中關掉），以及一台電腦第一次執行完成後送出的匿名報告，極少數情況下還有一份後續報告（關於這次執行的一些數字，沒有任何指出您或您檔案的內容），除非您取消勾選它的方塊。其他的都只在您要求時才發生：連到 GitHub 文件和贊助頁面的連結，您按了才會在瀏覽器中開啟。
 - 沒有工具列，沒有附帶軟體，沒有廣告軟體。
 
 ## 其他工具
@@ -419,8 +490,6 @@ InstallerClean 在一台電腦上第一次執行完成時，結果畫面上會�
 | Adobe 檔案 | 偵測出已被取代的修補程式並加上標示 | 依名稱篩選排除，預設開啟 |
 
 > **關於 `Win32_Product` 的說明：** 列出已安裝產品有一種常見卻有缺陷的做法，就是使用 `Win32_Product`（WMI），它會在列舉過程中[對每一個產品觸發 MSI 修復作業](https://gregramsey.net/2012/02/20/win32_product-is-evil/)。InstallerClean 和 PatchCleaner 都避開了它。InstallerClean 呼叫 `msi.dll` 中的 Windows Installer API；PatchCleaner 則執行一個使用 Windows Installer COM 物件的輔助指令碼。那個指令碼叫做 `WMIProducts.vbs`，這個名稱讓它看起來像是另一回事，但這個檔案其實是 Microsoft 自己的範例指令碼改了一處，它問的是 Windows Installer 而不是 WMI。它唯一會誤導人的，就是這個名稱。
-
-磁碟清理、儲存空間感知器、CCleaner 和 BleachBit 都不會清理 `C:\Windows\Installer`。
 
 <a id="recovery"></a>
 ## 如果 `C:\Windows\Installer` 裡少了檔案
@@ -472,7 +541,7 @@ InstallerClean 只會把*不*需要的檔案列為可安全刪除；不過它確
 - Windows 10（版本 1607 / 組建 14393 或更新版本）或 Windows 11
 - .NET Framework 4.8：Windows 10 從版本 1903 起就內建，Windows 11 一直都有。在更早、沒有它的 Windows 10 上，安裝程式和應用程式都會說明這一點，並附上 Microsoft 下載頁面的連結。
 - 64 位元 Windows。安裝程式不會安裝到 32 位元系統上，並且會明確告訴您。
-- 系統管理員權限，安裝程式和應用程式都需要（`C:\Windows\Installer` 只有系統管理員能存取）
+- 系統管理員權限，安裝程式和應用程式都需要（只有系統管理員能更動 `C:\Windows\Installer`）
 
 安裝版、可攜版和 CLI 各版本的說明請見[下載](#下載)。
 
@@ -494,7 +563,7 @@ dotnet test src/InstallerClean.Tests/
 
 發現了 bug，或有什麼建議嗎？請[提出 issue](../../issues)，或發起[討論](../../discussions)。歡迎提交 pull request。提交之前請先執行 `dotnet test`。
 
-InstallerClean 提供 17 種語言，每一種都涵蓋它的全部：應用程式、安裝程式、命令列，以及這份 README。在應用程式、安裝程式和命令列中，日文和荷蘭文是由 coolvitto 和 RijckAlex 完整貢獻的，義大利文則是我自己的機器翻譯，經 bovirus 修正並認可，三位都是母語人士；其餘都是我自己的機器翻譯。每一份 README，不管哪種語言，都出自我自己之手。我在這上面下了很多功夫，但它們不會完美，而我決定照現在的樣子發布，而不是一直壓著，等到每一種語言都有母語人士檢查過為止。如果您懂英文和其中一種語言，發現任何可以改進的地方，我很樂意聽到，可以透過 [issue](../../issues/new?template=translation_review.md)、pull request 或[討論](../../discussions)告訴我。
+應用程式、安裝程式、命令列和這份 README 提供 17 種語言，另外還有一份阿拉伯文 README。在應用程式、安裝程式和命令列中，日文和荷蘭文是由 coolvitto 和 RijckAlex 完整貢獻的，義大利文則是我自己的機器翻譯，經 bovirus 修正並認可，三位都是母語人士；其餘都是我自己的機器翻譯。每一份 README，不管哪種語言，都出自我自己之手。我在這上面下了很多功夫，但它們不會完美，而我決定照現在的樣子發布，而不是一直壓著，等到每一種語言都有母語人士檢查過為止。如果您懂英文和其中一種語言，發現任何可以改進的地方，我很樂意聽到，可以透過 [issue](../../issues/new?template=translation_review.md)、pull request 或[討論](../../discussions)告訴我。
 
 ## 支持本專案
 
