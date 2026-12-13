@@ -235,6 +235,8 @@ Nếu có điều nào trong số đó không trả lời được, tệp ở l�
 
 Nếu có điều gì thay đổi hoặc trục trặc trên đường đi, tệp được trả ngay về chỗ cũ, và InstallerClean kiểm tra lại trước khi đi tiếp. Mỗi lúc chỉ có một tệp nằm ngoài chỗ của nó, và chỉ giữa bước 2 và bước 3. InstallerClean không giữ khóa riêng của Windows Installer trong lúc làm việc, nên một lần cài đặt bắt đầu giữa chừng không bị cản: InstallerClean thấy nó ở lần xem kế tiếp, trả về chỗ cũ mọi tệp đang để ngoài, rồi chờ.
 
+**Nó giữ cho máy tính thức trong khi một thao tác Chuyển hoặc Xóa đang chạy.** Nó yêu cầu Windows không để máy tự chuyển sang chế độ ngủ, và rút lại yêu cầu đó khi lượt chạy kết thúc. Màn hình vẫn có thể tắt, và gập nắp máy hoặc chọn Ngủ vẫn đưa máy vào chế độ ngủ.
+
 **Chuyển là một bản sao lưu bạn có thể đặt lại.** Trước khi bắt đầu, InstallerClean kiểm tra thư mục sao lưu: phải là đường dẫn đầy đủ, không nằm trong `C:\Windows\Installer` hay một thư mục hệ thống của Windows, là nơi nó ghi được một tệp rồi đọc lại được, và đủ chỗ cho các tệp nếu chúng đi sang ổ đĩa khác. Trên cùng một ổ đĩa, Chuyển chỉ là đổi tên, nên dung lượng không được trả lại cho đến khi bạn xóa bản sao lưu. Sang ổ đĩa khác, nó chép từng tệp, kiểm tra bản chép đã đầy đủ và đã nằm trên đĩa, rồi mới gỡ bản gốc. Nếu thư mục sao lưu đã có một tệp trùng tên, nó không thay thế gì cả: nó để cả hai ở nguyên chỗ và nêu tên tệp đó, để mọi tệp nó chuyển đều có thể trở về dưới đúng tên của mình. Nếu về sau một lần cài đặt, cập nhật hay sửa chữa nào cần đến một trong số chúng, bạn sẽ đặt các tệp trở lại `C:\Windows\Installer`.
 
 ### Nếu một thao tác Chuyển hoặc Xóa bị ngắt giữa chừng

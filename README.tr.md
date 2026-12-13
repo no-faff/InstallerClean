@@ -235,6 +235,8 @@ Bunların herhangi biri yanıtlanamazsa dosya kalır ve tarama bir programı ya 
 
 Yol boyunca bir şey değişirse ya da ters giderse dosya doğrudan eski yerine döner ve InstallerClean devam etmeden önce yeniden denetler. Aynı anda yalnızca bir dosya yerinden alınmıştır ve yalnızca 2. ile 3. adım arasında. InstallerClean çalışırken Windows Installer'ın kendi kilidini almaz, dolayısıyla bu arada başlayan bir kurulum engellenmez: InstallerClean bir sonraki bakışında bunu görür, yerinden almış olduğu dosyayı yerine koyar ve bekler.
 
+**Bir Taşı ya da Sil çalışırken bilgisayarı uyanık tutar.** Windows'tan bilgisayarın kendiliğinden uyku moduna geçmesine izin vermemesini ister ve çalışma bitince bu isteği geri çeker. Ekran yine de kapanabilir ve kapağı kapatmak ya da Uyku'yu seçmek bilgisayarı yine uyku moduna geçirir.
+
 **Taşı, geri koyabileceğiniz bir yedektir.** Başlamadan önce InstallerClean yedek klasörünü denetler: tam bir yol olmalı, `C:\Windows\Installer` ya da bir Windows sistem klasörünün içinde olmamalı, bir dosya yazıp geri okuyabileceği bir yer olmalı ve dosyalar başka bir sürücüye gidiyorsa onlara yetecek yer bulunmalı. Aynı sürücüde Taşı bir yeniden adlandırmadır, dolayısıyla yedeği silene kadar yer geri gelmez. Başka bir sürücüye her dosyayı kopyalar, kopyanın eksiksiz ve diskte olduğunu denetler ve ancak sonra aslını kaldırır. Yedek klasöründe aynı adda bir dosya zaten varsa hiçbir şeyin üzerine yazmaz: ikisini de olduğu yerde bırakır ve o dosyanın adını söyler; böylece taşıdığı her dosya kendi adıyla geri dönebilir. Sonradan bir kurulum, güncelleme ya da onarım bunlardan birine ihtiyaç duyarsa dosyaları `C:\Windows\Installer` içine geri koyarsınız.
 
 ### Bir Taşı ya da Sil yarıda kalırsa
