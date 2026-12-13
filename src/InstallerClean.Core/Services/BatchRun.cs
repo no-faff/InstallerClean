@@ -276,7 +276,11 @@ internal sealed class BatchRun : IDisposable
         if (now - _lastCopyReportAt < CopyReportInterval.Ticks * Stopwatch.Frequency / TimeSpan.TicksPerSecond)
             return;
         _lastCopyReportAt = now;
-        var (done, total) = BytesNow(Math.Min(copied, _sizes.TryGetValue(path, out var size) ? size : copied));
+        // One byte short of the file's end, so the batch is not at its end until the file is
+        // finished with: what follows the last read (the flush, the length check, the
+        // original's removal) is still to come.
+        _sizes.TryGetValue(path, out var size);
+        var (done, total) = BytesNow(Math.Min(copied, Math.Max(size - 1, 0)));
         try
         {
             _progress.Report(new OperationProgress(

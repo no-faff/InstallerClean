@@ -84,9 +84,13 @@ public class MoveFilesServiceProgressTests
         Assert.All(_reports, r => Assert.Equal(Everything, r.BytesTotal));
         AssertNeverBackwardsAndInside(_reports);
 
-        // a.msi: reached at nothing done, then after each of its three reads.
+        // a.msi: reached at nothing done, then after each of its three reads, the last one byte
+        // short of the file's end until the file is finished with.
         var inA = _reports.Where(r => r.CurrentFile == 1).Select(r => r.BytesDone).ToList();
-        Assert.Equal([0L, Megabyte, 2L * Megabyte, SizeA], inA);
+        Assert.Equal([0L, Megabyte, 2L * Megabyte, SizeA - 1], inA);
+
+        // No report made partway through a file puts the batch at its end, the last file's included.
+        Assert.All(_reports.Where(r => r.Resumed), r => Assert.True(r.BytesDone < r.BytesTotal));
 
         // b.msi is reached with a.msi counted whole.
         Assert.Equal(SizeA, _reports.First(r => r.CurrentFile == 2).BytesDone);
@@ -178,7 +182,7 @@ public class MoveFilesServiceProgressTests
         Assert.Equal(1, result.MovedCount);
         Assert.Equal(2, _hand.Steps.Count(step => step == "copy-open a.msi"));
         AssertNeverBackwardsAndInside(_reports);
-        Assert.Equal(SizeA, _reports.Max(r => r.BytesDone));
+        Assert.Equal(SizeA - 1, _reports.Max(r => r.BytesDone));
     }
 
     [Fact]
