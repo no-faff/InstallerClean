@@ -26,6 +26,59 @@ internal static class Kernel32
     private const string Library = "kernel32.dll";
 
     /// <summary>
+    /// What a power request says about itself. The union holds either the detailed or the
+    /// simple reason: the simple string shares the detailed form's first field, and the
+    /// struct is declared to the detailed form's size so that Windows reads inside it.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct ReasonContext
+    {
+        public uint Version;
+        public uint Flags;
+        public IntPtr SimpleReasonString;
+        public uint LocalizedReasonId;
+        public uint ReasonStringCount;
+        public IntPtr ReasonStrings;
+    }
+
+    /// <summary>POWER_REQUEST_CONTEXT_VERSION.</summary>
+    public const uint PowerRequestContextVersion = 0;
+
+    /// <summary>POWER_REQUEST_CONTEXT_SIMPLE_STRING: the reason is one string.</summary>
+    public const uint PowerRequestContextSimpleString = 0x00000001;
+
+    /// <summary>PowerRequestSystemRequired: the system keeps running instead of sleeping after a period of inactivity.</summary>
+    public const int PowerRequestSystemRequired = 1;
+
+    /// <summary>
+    /// Makes a power request object. Windows reads the reason string while the object lives,
+    /// so the caller keeps it allocated until the handle is closed. The handle is invalid
+    /// (-1) on failure.
+    /// </summary>
+    [DllImport(Library, EntryPoint = "PowerCreateRequest", ExactSpelling = true, SetLastError = true)]
+    public static extern SafePowerRequestHandle PowerCreateRequest(ref ReasonContext context);
+
+    [DllImport(Library, EntryPoint = "PowerSetRequest", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool PowerSetRequest(SafePowerRequestHandle powerRequest, int requestType);
+
+    [DllImport(Library, EntryPoint = "PowerClearRequest", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool PowerClearRequest(SafePowerRequestHandle powerRequest, int requestType);
+
+    [DllImport(Library, EntryPoint = "CloseHandle", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseHandle(IntPtr handle);
+
+    /// <summary>A power request object, closed with CloseHandle.</summary>
+    public sealed class SafePowerRequestHandle : Microsoft.Win32.SafeHandles.SafeHandleMinusOneIsInvalid
+    {
+        public SafePowerRequestHandle() : base(ownsHandle: true) { }
+
+        protected override bool ReleaseHandle() => CloseHandle(handle);
+    }
+
+    /// <summary>
     /// Opens a file or directory. Declared here rather than reached
     /// through FileStream because the callers need creation flags and
     /// access bits the framework does not surface:

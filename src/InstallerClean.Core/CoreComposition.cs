@@ -93,6 +93,9 @@ public static class CoreComposition
         // Makes that check stand: a watch on the records armed before it, each file's stamp,
         // the signals read at both its ends, and the wait for a busy Windows Installer.
         services.AddSingleton<IBatchCheck, BatchCheck>();
+        // The request that keeps the PC from sleeping by itself while that check and the batch it
+        // leads to run.
+        services.AddSingleton<IKeepAwake, WindowsKeepAwake>();
 
         // File-mutating services.
         services.AddSingleton<IFileSystemScanService, FileSystemScanService>();

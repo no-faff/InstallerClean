@@ -128,9 +128,26 @@ public sealed class StandingCheck : IDisposable
     /// <summary>The watch armed before the check began.</summary>
     internal IRecordsWatch Watch { get; }
 
+    private IDisposable? _awake;
+
+    /// <summary>
+    /// Takes over the request that keeps the PC awake (<see cref="IKeepAwake"/>), which is
+    /// withdrawn when this check is disposed of. A check already disposed of withdraws it at once.
+    /// </summary>
+    internal void HoldAwake(IDisposable awake)
+    {
+        _awake = awake;
+        if (Volatile.Read(ref _disposed) != 0) Interlocked.Exchange(ref _awake, null)?.Dispose();
+    }
+
+    /// <summary>Hands over the request that keeps the PC awake, so that disposing of this check does not withdraw it.</summary>
+    internal IDisposable? TakeAwake() => Interlocked.Exchange(ref _awake, null);
+
     public void Dispose()
     {
-        if (Interlocked.Exchange(ref _disposed, 1) == 0) Watch.Dispose();
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        Watch.Dispose();
+        Interlocked.Exchange(ref _awake, null)?.Dispose();
     }
 }
 

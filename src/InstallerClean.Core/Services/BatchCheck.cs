@@ -57,11 +57,12 @@ public sealed class BatchCheck : IBatchCheck
     private readonly IRecordsWatchFactory _watches;
     private readonly Func<TimeSpan, CancellationToken, Task> _delay;
     private readonly IFileStampReader? _stamps;
+    private readonly IKeepAwake _keepAwake;
 
     public BatchCheck(
         IPendingRebootService signals, IRemovableReverifier reverifier, IRecordsWatchFactory watches,
-        IFileStampReader stamps)
-        : this(signals, reverifier, watches, null, stamps) { }
+        IFileStampReader stamps, IKeepAwake keepAwake)
+        : this(signals, reverifier, watches, null, stamps, keepAwake) { }
 
     /// <summary>Test constructor.</summary>
     /// <param name="delay">
@@ -75,8 +76,10 @@ public sealed class BatchCheck : IBatchCheck
     /// </param>
     internal BatchCheck(
         IPendingRebootService signals, IRemovableReverifier reverifier, IRecordsWatchFactory watches,
-        Func<TimeSpan, CancellationToken, Task>? delay, IFileStampReader? stamps = null)
+        Func<TimeSpan, CancellationToken, Task>? delay, IFileStampReader? stamps = null,
+        IKeepAwake? keepAwake = null)
     {
+        _keepAwake = keepAwake ?? NoKeepAwake.Instance;
         _signals = signals;
         _reverifier = reverifier;
         _watches = watches;
@@ -84,11 +87,37 @@ public sealed class BatchCheck : IBatchCheck
         _stamps = stamps;
     }
 
+    /// <summary>
+    /// Makes the check, and asks Windows not to put the PC to sleep by itself from here until
+    /// the check that stands is disposed of, which the batch does as it ends, however it
+    /// ends. A call that ends with no check standing withdraws the request as it returns.
+    /// </summary>
     public async Task<BatchCheckResult> RunAsync(
         IReadOnlyList<string> filePaths,
         TimeSpan? waitBound,
         IProgress<BatchCheckProgress>? progress = null,
         CancellationToken cancellationToken = default)
+    {
+        var awake = _keepAwake.Begin();
+        try
+        {
+            var result = await RunCheckAsync(filePaths, waitBound, progress, cancellationToken).ConfigureAwait(false);
+            if (result.Stood is { } stood) stood.HoldAwake(awake);
+            else awake.Dispose();
+            return result;
+        }
+        catch
+        {
+            awake.Dispose();
+            throw;
+        }
+    }
+
+    private async Task<BatchCheckResult> RunCheckAsync(
+        IReadOnlyList<string> filePaths,
+        TimeSpan? waitBound,
+        IProgress<BatchCheckProgress>? progress,
+        CancellationToken cancellationToken)
     {
         var counts = default(BatchCheckCounts);
         var waitClock = new Stopwatch();

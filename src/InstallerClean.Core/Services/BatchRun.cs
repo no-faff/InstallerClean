@@ -642,28 +642,42 @@ internal sealed class BatchRun : IDisposable
         // finished with and was the last.
         var notYetDone = Files.Where(f => !_done.Contains(f) && !_dropped.Contains(f)).ToList();
         if (notYetDone.Count == 0) return true;
+        var settleRecordsChanged = false;
+
+        // The request that keeps the PC awake is kept until the new check has made its own,
+        // so no moment of the pause or the wait is without one.
+        var awake = _check.TakeAwake();
         _check.Dispose();
-
-        // See InHandPause.AfterAPutBack. A cancel during it ends the batch as any cancel does.
-        await InHandPause.SinceAsync(_putBackAt, InHandPause.AfterAPutBack, _token).ConfigureAwait(false);
-
-        // Counted here, where the check is made, so a cancel in the pause counts no settle.
-        var recordsChanged = CountSettle();
 
         BatchCheckResult result;
         try
         {
-            result = await _batchCheck.RunAsync(notYetDone, _check.WaitBound, new CheckReports(this), _token)
-                .ConfigureAwait(false);
+            // See InHandPause.AfterAPutBack. A cancel during it ends the batch as any cancel does.
+            await InHandPause.SinceAsync(_putBackAt, InHandPause.AfterAPutBack, _token).ConfigureAwait(false);
+
+            // Counted here, where the check is made, so a cancel in the pause counts no settle.
+            var recordsChanged = CountSettle();
+
+            try
+            {
+                result = await _batchCheck.RunAsync(notYetDone, _check.WaitBound, new CheckReports(this), _token)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!BatchStop.EndsBatch(ex, _token))
+            {
+                End(new BatchEnd(BatchEndReason.CheckFailed, Failure: ex));
+                return false;
+            }
+
+            settleRecordsChanged = recordsChanged;
         }
-        catch (Exception ex) when (!BatchStop.EndsBatch(ex, _token))
+        finally
         {
-            End(new BatchEnd(BatchEndReason.CheckFailed, Failure: ex));
-            return false;
+            awake?.Dispose();
         }
 
         CheckCounts += result.Counts;
-        if (recordsChanged && result.Counts.CallsNeverBusy > 0)
+        if (settleRecordsChanged && result.Counts.CallsNeverBusy > 0)
             _counts = _counts with
             {
                 SettlesForRecordsChangedNotBusy = _counts.SettlesForRecordsChangedNotBusy + 1,
