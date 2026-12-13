@@ -97,10 +97,11 @@ internal sealed class BatchRun : IDisposable
     private bool _checkReported;
 
     // The size of each file in the batch where the run counts bytes, and null where it counts
-    // files only. The largest share of the batch any report has given, and when the last
-    // report made partway through a file was made.
+    // files only. The largest share of the batch any report has given, as the bytes done and
+    // the total it was of, and when the last report made partway through a file was made.
     private Dictionary<string, long>? _sizes;
-    private double _shareReached;
+    private long _doneReached;
+    private long _totalReached = 1;
     private long _lastCopyReportAt;
     private long _putBackAt;
     private long _refusedAsInUseAt;
@@ -251,8 +252,12 @@ internal sealed class BatchRun : IDisposable
         }
 
         if (total <= 0) return (-1, -1);
-        var done = Math.Min(Math.Max(finished + inFile, (long)(_shareReached * total)), total);
-        _shareReached = (double)done / total;
+        // The least bytes that make the share an earlier report gave, worked in decimal so no
+        // byte is lost to rounding and the share cannot fall.
+        var atLeast = (long)Math.Ceiling((decimal)_doneReached * total / _totalReached);
+        var done = Math.Min(Math.Max(finished + inFile, atLeast), total);
+        _doneReached = done;
+        _totalReached = total;
         return (done, total);
     }
 
