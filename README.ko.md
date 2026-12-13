@@ -29,11 +29,11 @@
 
 <p align="center">
   <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/ko-1-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/ko-1-light.svg"><img src="docs/quotes/ko-1-light.svg" width="400" alt="Legally_Alienated, YouTube (영어 원문에서 번역): 와, 방금 디스크 공간을 200GB 가까이 확보했어요 - 10년 가까이 된 제 컴퓨터에서 디스크 공간이 어디로 가는지 몇 시간이나 찾아 헤맸는데 - 이제 알았으니 고칠 수 있네요, 정말 고마워요"></picture></a>
-  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/ko-2-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/ko-2-light.svg"><img src="docs/quotes/ko-2-light.svg" width="400" alt="마음 따뜻한 기부자 (영어 원문에서 번역): 설치도 사용도 쉽고 설명도 명확해요. 잘 만들었네요!"></picture></a>
-  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/ko-3-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/ko-3-light.svg"><img src="docs/quotes/ko-3-light.svg" width="400" alt="마음 따뜻한 기부자 (영어 원문에서 번역): 1분 만에 12GB 아꼈음. 인정."></picture></a>
+  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/ko-2-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/ko-2-light.svg"><img src="docs/quotes/ko-2-light.svg" width="400" alt="마음 따뜻한 후원자 (영어 원문에서 번역): 설치도 사용도 쉽고 설명도 명확해요. 잘 만들었네요!"></picture></a>
+  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/ko-3-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/ko-3-light.svg"><img src="docs/quotes/ko-3-light.svg" width="400" alt="마음 따뜻한 후원자 (영어 원문에서 번역): 1분 만에 12GB 아꼈음. 인정."></picture></a>
   <a href="https://www.reddit.com/r/sysadmin/comments/1ucp6kd/adobe_updates_in_cwindowsinstaller/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/ko-4-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/ko-4-light.svg"><img src="docs/quotes/ko-4-light.svg" width="400" alt="BSRider, r/sysadmin (영어 원문에서 번역): InstallerClean [...]을 쓰는 걸 추천합니다. CLI 전용 옵션(GUI를 원하면 포터블)이 있어서 예약된 작업으로 간단히 스크립트화할 수 있거든요 [...]"></picture></a>
   <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/ko-5-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/ko-5-light.svg"><img src="docs/quotes/ko-5-light.svg" width="400" alt="leehelck4606, YouTube (영어 원문에서 번역): 이걸로 4gb 확보함. 많진 않지만 조금이라도 도움 됨."></picture></a>
-  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/ko-6-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/ko-6-light.svg"><img src="docs/quotes/ko-6-light.svg" width="400" alt="마음 따뜻한 기부자 (영어 원문에서 번역): 앱 고마워요! 이제 노트북을 계속 쓸 수 있어요!"></picture></a>
+  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/ko-6-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/ko-6-light.svg"><img src="docs/quotes/ko-6-light.svg" width="400" alt="마음 따뜻한 후원자 (영어 원문에서 번역): 앱 고마워요! 이제 노트북을 계속 쓸 수 있어요!"></picture></a>
 </p>
 
 <a id="reports-stats"></a>
@@ -48,7 +48,7 @@
 </p>
 <!-- reports-stats-end -->
 
-- **얼마나 비워지나:** 위 그래프는 앱에서 보낸 선택적 보고서의 결과입니다(모두 감사합니다). 공간을 확보한 <!-- reports-freedpct-start -->63%<!-- reports-freedpct-end --> 가운데, 확보된 공간의 중앙값은 <!-- reports-median-start -->1.5GB<!-- reports-median-end -->입니다. 아마 있는 줄도 몰랐을 파일들이 그냥 자리만 차지하고 있던 것입니다. *전체* 컴퓨터의 <!-- reports-over5gb-start -->20.6%<!-- reports-over5gb-end -->가 5GB 넘게 되찾았고, 수백 GB를 비운 분도 있습니다. MSI 기반 소프트웨어를 많이 설치할수록 불필요한 파일도 많아집니다.
+- **얼마나 비워지나:** 위 그래프는 앱에서 보낸 선택적 보고서의 결과입니다(모두 감사합니다). 공간을 확보한 <!-- reports-freedpct-start -->63%<!-- reports-freedpct-end --> 가운데, 확보된 공간의 중앙값은 <!-- reports-median-start -->1.5GB<!-- reports-median-end -->입니다. 아마 있는 줄도 몰랐을 파일들이 그냥 자리만 차지하고 있던 것입니다. *전체* 컴퓨터의 <!-- reports-over5gb-start -->20.6%<!-- reports-over5gb-end -->가 5GB 이상을 되찾았고, 수백 GB를 비운 분도 있습니다. MSI 기반 소프트웨어를 많이 설치할수록 불필요한 파일도 많아집니다.
   <!-- reports-scaled-start -->
   <details>
   <summary><kbd>클릭해서 보기</kbd> 보고서가 전체 다운로드 157,193건을 정확히 반영한다면 그래프가 어떻게 보일지</summary>
@@ -61,8 +61,8 @@
   </p>
   </details>
   <!-- reports-scaled-end -->
-- <a id="is-it-safe"></a>**안전한가요:** 네. Windows Installer의 기록을 두 가지 방식으로 읽어 보았을 때 PC에 설치된 어떤 것도 그 파일을 필요로 하지 않는 것으로 나타날 때에만 목록에 올리며, 이동하거나 삭제하기 직전에 파일마다 한 번 더 확인합니다. 확정할 수 없는 것은 그대로 둡니다. [작동 방식](#작동-방식)에 자세한 내용이 있습니다. InstallerClean은 150,000회 넘게 내려받아졌고, 6,000대가 넘는 PC가 첫 실행이 어땠는지를 담은 선택적이고 자세한 보고서를 보내 왔습니다. 사람들이 제기한 [이슈](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue) 가운데 InstallerClean이 무언가를 망가뜨렸다는 것은 하나도 없습니다. 파일에 관해 틀린 적이 있다면 신중한 쪽으로 틀렸고, 그것은 고쳐졌습니다. WSUS나 공유 설치 지점으로 PC를 관리하신다면 [먼저 이것을 읽으세요](#sysadmins).
-- **사용자에 대해서는 아무것도 모릅니다:** 오픈 소스(Apache 2.0)입니다. 계정도, 광고도, 추적도 없고, 백그라운드에서 도는 것도 없습니다. 단, 이동이나 삭제가 도중에 끊기면 시작 작업이 파일을 되돌려 놓습니다. 실행할 때 GitHub에 새 버전이 있는지 확인하는데, 이는 끌 수 있습니다. 그리고 어떤 PC에서 처음으로 작업을 마치면 그 실행이 어땠는지를 담은 익명 보고서를 한 건(드물게 후속 보고서 한 건) 보냅니다. 단, 결과 화면에서 체크 상자의 선택을 해제하면 보내지 않습니다.
+- <a id="is-it-safe"></a>**안전한가요:** 네. Windows Installer의 기록을 두 가지 방식으로 읽어 보았을 때 PC에 설치된 어떤 것도 그 파일을 필요로 하지 않는 것으로 나타날 때에만 목록에 올리며, 이동하거나 삭제하기 직전에 파일마다 한 번 더 확인합니다. 확정할 수 없는 것은 그대로 둡니다. [작동 방식](#작동-방식)에 자세한 내용이 있습니다. InstallerClean의 다운로드 횟수는 150,000회가 넘고, 6,000대가 넘는 PC가 첫 실행이 어땠는지를 담은 선택적이고 자세한 보고서를 보내 왔습니다. 사람들이 제기한 [이슈](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue) 가운데 InstallerClean이 무언가를 망가뜨렸다는 것은 하나도 없습니다. 파일에 관해 틀린 적이 있다면 신중한 쪽으로 틀렸고, 그것은 고쳐졌습니다. WSUS나 공유 설치 지점으로 PC를 관리하신다면 [먼저 이것을 읽으세요](#sysadmins).
+- **사용자에 대해서는 아무것도 모릅니다:** 오픈 소스(Apache 2.0)입니다. 계정도, 광고도, 추적도 없고, 백그라운드에서 도는 것도 없습니다. 단, 이동이나 삭제가 도중에 끊기면 시작 작업이 파일을 되돌려 놓습니다. 실행할 때 GitHub에 새 버전이 있는지 확인하는데, 이는 끌 수 있습니다. 그리고 어떤 PC에서 처음 실행하면 그 실행이 어땠는지를 담은 익명 보고서를 한 건(드물게는 후속 보고서도 한 건) 보냅니다. 단, 결과 화면에서 체크 상자의 선택을 해제하면 보내지 않습니다.
 - **받기:** [최신 릴리스를 다운로드하세요](../../releases/latest). 실행하고, [Windows가 표시하는 경고](#unknown-publisher)와 [관리자 권한 요청](#admin)을 클릭해 넘어가세요. 찾아낸 파일을 이동하거나 삭제하세요. 끝입니다.
 
 [![Ko-fi에서 후원하기](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nofaff)
@@ -251,9 +251,9 @@ InstallerClean은 검사할 때 PC에서 Windows Installer가 기록을 가지�
 
 세 가지 빌드 중 하나를 고르세요:
 
-- **Portable**(`InstallerClean-portable.exe`): 파일 하나입니다. 설치도, 제거 관리자도 없습니다. 두 번 클릭하면 실행됩니다. 다음을 위해 어딘가에 두셔도 되고, 다 쓰셨으면 지우셔도 됩니다.
-- **Setup**(`InstallerClean-3.8.0-setup.exe`): 일반 Windows 설치 관리자입니다. 시작 메뉴에 항목을 추가하고 깔끔하게 제거됩니다. 프로그램 목록에 자리 잡고 있으니 여섯 달 뒤에도 찾기 쉽고, 소프트웨어를 자주 설치하고 제거하신다면 그보다 자주 실행하기에도 좋습니다.
-- **CLI**(`installerclean-cli.exe`): 명령줄 버전만 따로 떼어 낸 파일 하나입니다. 설치도, 제거 관리자도 없습니다. 클라이언트에 올려 검사나 정리를 실행하고 지우세요. 클라이언트에 데스크톱 앱을 두지 않고 작업만 하고 싶을 때를 위한, 스크립트와 예약 작업과 대규모 배포용입니다. 인수와 종료 코드는 [명령줄](#명령줄)을 참고하세요.
+- **Portable**(`InstallerClean-portable.exe`): 파일 하나입니다. 설치도, 제거 프로그램도 없습니다. 두 번 클릭하면 실행됩니다. 다음을 위해 어딘가에 두셔도 되고, 다 쓰셨으면 지우셔도 됩니다.
+- **Setup**(`InstallerClean-3.8.0-setup.exe`): 일반 Windows 설치 관리자입니다. 시작 메뉴 항목과 제거 프로그램을 추가합니다. 프로그램 목록에 자리 잡고 있으니 여섯 달 뒤에도 찾기 쉽고, 소프트웨어를 자주 설치하고 제거하신다면 그보다 자주 실행하기에도 좋습니다.
+- **CLI**(`installerclean-cli.exe`): 명령줄 버전만 따로 떼어 낸 파일 하나입니다. 설치도, 제거 프로그램도 없습니다. 클라이언트에 올려 검사나 정리를 실행하고 지우세요. 클라이언트에 데스크톱 앱을 두지 않고 작업만 하고 싶을 때를 위한, 스크립트와 예약 작업과 대규모 배포용입니다. 인수와 종료 코드는 [명령줄](#명령줄)을 참고하세요.
 
 Setup의 파일 이름에는 버전 번호가 들어가므로, 내려받은 파일이 무엇인지 이름만 봐도 알 수 있습니다. CLI는 `installerclean-cli.exe`라는 평범한 이름을 그대로 유지하므로, 그 경로를 가리키는 예약 작업과 스크립트는 업데이트를 거쳐도 계속 동작합니다.
 
@@ -299,19 +299,19 @@ InstallerClean은 서명되어 있지 않습니다. 실행하기 전에 확인�
 
 <a id="unknown-publisher"></a>
 
-**왜 Windows가 “알 수 없는 게시자”라고 하나요?** InstallerClean이 코드 서명되어 있지 않은 데다, Windows는 인터넷에서 내려받은 파일에 표시를 남기기 때문입니다. 그래서 처음 실행할 때 SmartScreen이 “Windows의 PC를 보호했습니다”라고 표시하고 게시자를 알 수 없음으로 내놓는 것이 보통입니다. 유료 서명 인증서는 해마다 비용이 들고, 저는 그 돈을 내느니 앱을 무료로 유지하고 싶습니다. 그래서 오픈 소스 소프트웨어에 무료로 서명해 주는 SignPath Foundation에 신청했고, InstallerClean은 승인되었습니다([코드 서명 정책](#코드-서명-정책) 참고). 인증서는 아직 발급되지 않았으니, 당분간은 **추가 정보**를 클릭한 다음 **실행**을 클릭하세요. 그렇게 해도 안전합니다. 소스 코드가 공개되어 있고, 모든 릴리스에 미리 확인해 보실 수 있는 VirusTotal 링크와 SHA-256 해시가 있습니다.
+**왜 Windows가 “알 수 없는 게시자”라고 하나요?** InstallerClean이 코드 서명되어 있지 않은 데다, Windows는 인터넷에서 내려받은 파일에 표시를 남기기 때문입니다. 그래서 처음 실행할 때 SmartScreen이 “Windows의 PC 보호” 창을 띄우고 게시자를 알 수 없는 게시자로 표시하는 것이 보통입니다. 유료 서명 인증서는 해마다 비용이 들고, 저는 그 돈을 내느니 앱을 무료로 유지하고 싶습니다. 그래서 오픈 소스 소프트웨어에 무료로 서명해 주는 SignPath Foundation에 신청했고, InstallerClean은 승인되었습니다([코드 서명 정책](#코드-서명-정책) 참고). 인증서는 아직 발급되지 않았으니, 당분간은 **추가 정보**를 클릭한 다음 **실행**을 클릭하세요. 그렇게 해도 안전합니다. 소스 코드가 공개되어 있고, 모든 릴리스에 미리 확인해 보실 수 있는 VirusTotal 링크와 SHA-256 해시가 있습니다.
 
 **Windows 7이나 8에서 동작하나요?** 아니요. Windows 10 버전 1607 이상 또는 Windows 11이 필요합니다. 그보다 오래된 버전에는 Setup이 설치를 거부하고, Portable과 명령줄은 그렇다고 알려 주고 멈춥니다.
 
 ## 명령줄
 
-`installerclean-cli.exe`는 명령줄 버전입니다. 같은 검사, 같은 이동, 같은 삭제를 창 없이 합니다. 끝날 때까지 기다렸다가 돌아오므로, 스크립트나 예약 작업이 실행을 기다릴 수 있습니다.
+`installerclean-cli.exe`는 명령줄 버전입니다. 같은 검사, 같은 이동, 같은 삭제를 창 없이 합니다. 작업을 다 마친 뒤에야 반환되므로, 스크립트나 예약 작업이 실행이 끝나기를 기다릴 수 있습니다.
 
 ### 플래그
 
 | 플래그 | 하는 일 | 함께 받는 형태 |
 |---|---|---|
-| `/s` | 검사만 합니다. 제거할 파일을 이름, 크기, 이유와 함께 나열합니다. 아무것도 바꾸지 않습니다. | |
+| `/s` | 검사만 합니다. 제거할 파일을 이름, 크기, 이유와 함께 나열합니다. 아무것도 제거하지 않습니다. | |
 | `/d` | 검사하고, 다시 확인한 다음, 불필요한 파일을 영구 삭제합니다. | |
 | `/m` | 검사하고, 다시 확인한 다음, GUI에 저장된 폴더로 이동합니다. | |
 | `/m 경로` | 검사하고, 다시 확인한 다음, `경로`로 이동합니다. `경로`는 `C:\Windows\Installer`와 Windows 시스템 폴더 바깥의 전체 경로여야 합니다. 공백이 들어 있으면 따옴표로 묶으세요. | |
@@ -341,7 +341,7 @@ InstallerClean은 서명되어 있지 않습니다. 실행하기 전에 확인�
 
 ### 이벤트 로그
 
-실행할 때마다 결과 항목 하나를 응용 프로그램 로그에 기록하고, 그 옆에 알림을 하나 이상 덧붙이기도 합니다. 이벤트 ID는 기계가 믿고 쓸 수 있는 고정된 약속이므로, RMM은 텍스트를 분석하지 않고 번호만으로 거를 수 있습니다:
+검사, 삭제, 이동을 할 때마다 결과 항목 하나를 응용 프로그램 로그에 기록하고, 그 옆에 알림을 하나 이상 덧붙이기도 합니다. 이벤트 ID는 기계가 믿고 쓸 수 있는 고정된 약속이므로, RMM은 텍스트를 분석하지 않고 번호만으로 거를 수 있습니다:
 
 | ID | 뜻 |
 |---|---|
@@ -353,7 +353,7 @@ InstallerClean은 서명되어 있지 않습니다. 실행하기 전에 확인�
 | `3001` | 알림: Windows가 있다고 보는 파일이 폴더에 없습니다 |
 | `3002` | 알림: InstallerClean이 확신할 수 없어 그대로 둔 파일이 있습니다 |
 | `3003` | 알림: InstallerClean이 확신할 수 없어 그대로 둔 대체된 파일이 있습니다 |
-| `3004` | 알림: 검사, 또는 이동이나 삭제 전후나 도중의 확인이 드라이브나 공유 폴더를 기다리기를 멈추고, 그것을 대조해야 했던 파일을 그대로 두었습니다 |
+| `3004` | 알림: 검사, 또는 이동이나 삭제 전이나 도중의 확인이 드라이브나 공유 폴더를 기다리기를 멈추고, 그것을 대조해야 했던 파일을 그대로 두었습니다 |
 | `3005` | 알림: 명령줄 도구가 새 버전을 찾아 그 버전으로 명령을 실행하고 있습니다 |
 | `3006` | 알림: 명령줄 도구가 새 버전으로 스스로 업데이트하지 못했습니다(이유 포함) |
 | `3007` | 알림: 업데이트 중인 사본 대신 InstallerClean의 새 버전이 설치되지 않았습니다 |
@@ -365,7 +365,7 @@ InstallerClean은 서명되어 있지 않습니다. 실행하기 전에 확인�
 
 ### 사용 예
 
-아무것도 바꾸지 않고 검사 결과를 파일로 남기기:
+아무것도 제거하지 않고 검사 결과를 파일로 남기기:
 
 ```
 installerclean-cli /s > audit.txt
@@ -417,7 +417,7 @@ switch ($LASTEXITCODE) {
 
 **어떤 일이 생길 수 있나.** InstallerClean은 검사할 때 PC에 있는 프로그램을 확인합니다. 그 뒤에 프로그램을 설치하거나 다시 설치했는데, 더 새로운 업데이트가 대체한 옛 업데이트가 건네지면, Windows가 보관해 둔 그 옛 업데이트의 사본이 사라졌기 때문에 설치가 실패할 수 있습니다. 관련되는 것은 대체됨으로 목록에 오른 파일뿐입니다. 이 일은 그렇게 되도록 만든 테스트용 프로그램으로만 일어나게 해 보았고, 보고된 적은 없습니다.
 
-**해당되는지.** 새로 설치하는 PC가 더 옛 것, 이미 대체된 업데이트가 아직 남아 있는 곳에서 업데이트를 받는다면 해당됩니다:
+**해당되는지.** PC에 새로 설치하는 프로그램이 이미 대체된 옛 업데이트가 아직 남아 있는 곳에서 업데이트를 받는다면 해당됩니다:
 
 - Updates 폴더가 있는 공유 설치 지점(Office 2007, 2010, 2013, 2016은 이렇게 설정할 수 있습니다)
 - 대체된 업데이트가 아직 승인되어 있는 WSUS나 Configuration Manager
@@ -434,7 +434,7 @@ switch ($LASTEXITCODE) {
 
 InstallerClean은 키보드만으로도, 스크린 리더와 함께도 완전히 사용할 수 있도록 만들어졌습니다.
 
-- **전체를 키보드로 조작할 수 있습니다.** 앱이 하는 모든 일에 키보드로 닿을 수 있고, 세부 정보 창의 열도 키보드로 정렬할 수 있어서 마우스가 필요한 곳이 없습니다. 제목 표시줄 버튼은 Windows의 것과 똑같이 동작하며 Alt+Space나 Alt+F4로 닿습니다. 키보드 포커스는 어디로 가든 항상 보입니다.
+- **전체를 키보드로 조작할 수 있습니다.** 앱이 하는 모든 일을 키보드로 할 수 있고, 세부 정보 창의 열도 키보드로 정렬할 수 있어서 마우스가 필요한 곳이 없습니다. 제목 표시줄 버튼은 Windows의 것과 똑같이 동작하며 Alt+Space나 Alt+F4로 쓸 수 있습니다. 키보드 포커스는 어디로 가든 항상 보입니다.
 - **내레이터와 음성 액세스.** 모든 컨트롤에 레이블이 붙어 있고, 버튼에 보이는 단어가 곧 음성으로 그 버튼을 실행하는 단어입니다. 이동이나 삭제가 끝나면 그 결과를 소리 내어 읽어 줍니다.
 - **읽기 좋게 만들어졌습니다.** 텍스트는 어두운 테마 전반에서 WCAG AA 명암 대비 기준을 충족합니다.
 
@@ -450,7 +450,7 @@ InstallerClean은 [SignPath Foundation](https://signpath.org)의 무료 코드 �
 
 ## 개인정보
 
-InstallerClean이 어떤 PC에서 처음으로 작업을 마치면 결과 화면에 “익명 보고서 보내기” 체크 상자가 나타나고, 선택을 해제하지 않으면 그 화면을 닫을 때 보고서가 전송됩니다. 보고서는 PC 한 대당 한 건을 넘지 않습니다. 보고서에는 검사가 무엇을 찾았는지, 무엇을 왜 그대로 두었는지, 이동하셨는지 삭제하셨는지, 그래서 얼마나 확보되었는지, 얼마나 걸렸는지, 무엇이 실패했는지, 그리고 앱의 버전과 읽으신 언어, Windows에 설정된 언어, Windows 버전, 보고서마다 만들어지는 무작위 코드가 담깁니다. 이 코드는 같은 보고서가 여러 번 전송되어도 한 번만 집계되게 하기 위한 것입니다. 파일 이름도, 폴더 이름도, 계정 이름도, 컴퓨터를 식별할 수 있는 것도, 보고서 두 건을 서로 엮을 수 있는 것도 들어가지 않습니다. 체크 상자 옆의 작은 “i”에는 보고서에 담긴 항목이 나열되고, “보내는 내용 그대로 보기”를 누르면 보고서 자체를 볼 수 있습니다. 이 페이지 맨 위의 그래프는 이 보고서들로 그린 것이라, 사람들이 실제로 얼마나 많은 공간을 되찾고 있는지 누구나 볼 수 있습니다. 또 이 보고서들 덕분에 제 것이 아닌 컴퓨터에서 앱이 제대로 돌아가는지, 그리고 무엇을 그대로 두고 있는지 알 수 있습니다.
+InstallerClean을 어떤 PC에서 처음 실행하면 결과 화면에 “익명 보고서 보내기” 체크 상자가 나타나고, 선택을 해제하지 않으면 그 화면을 닫을 때 보고서가 전송됩니다. 드물게는 이후의 실행에서 후속 보고서를 한 건 더 보낼지 묻기도 합니다. 첫 실행에서 그대로 둘 수밖에 없었던 파일을 두 번째에는 정리할 수 있었는지 알기 위해서입니다. 보고서에는 검사가 무엇을 찾았는지, 무엇을 왜 그대로 두었는지, 이동하셨는지 삭제하셨는지, 그래서 얼마나 확보되었는지, 얼마나 걸렸는지, 무엇이 실패했는지, 그리고 앱의 버전과 읽으신 언어, Windows에 설정된 언어, Windows 버전, 보고서마다 만들어지는 무작위 코드가 담깁니다. 이 코드는 같은 보고서가 여러 번 전송되어도 한 번만 집계되게 하기 위한 것입니다. 파일 이름도, 폴더 이름도, 계정 이름도, 컴퓨터를 식별할 수 있는 것도, 보고서 두 건을 서로 엮을 수 있는 것도 들어가지 않습니다. 체크 상자 옆의 작은 “i”에는 보고서에 담긴 항목이 나열되고, “보내는 내용 그대로 보기”를 누르면 보고서 자체를 볼 수 있습니다. 이 페이지 맨 위의 그래프는 이 보고서들로 그린 것이라, 사람들이 실제로 얼마나 많은 공간을 되찾고 있는지 누구나 볼 수 있습니다. 또 이 보고서들 덕분에 제 것이 아닌 컴퓨터에서 앱이 제대로 돌아가는지, 그리고 무엇을 그대로 두고 있는지 알 수 있습니다.
 
 광고는 없습니다. 그 밖의 연결은 앱을 시작할 때의 버전 확인(GitHub에 보내는 요청 한 번으로, 정보 창에서 끌 수 있습니다), 그리고 GitHub과 마음이 내키면 후원하실 수 있는 페이지로 이어지는 버튼뿐입니다. 전체 [개인정보 처리방침](PRIVACY.md)은 여기 있습니다(영어).
 
@@ -458,8 +458,8 @@ InstallerClean이 어떤 PC에서 처음으로 작업을 마치면 결과 화면
 
 - WinSxS(`C:\Windows\WinSxS`)는 규칙이 다른 별개의 폴더입니다. 그 폴더는 권한이 상승된 프롬프트에서 `Dism /Online /Cleanup-Image /StartComponentCleanup`을 실행하세요.
 - 백그라운드 서비스도, 자동 정리도 없습니다. 앱은 직접 실행하실 때만 동작합니다. 이동이나 삭제가 도중에 끊기면 시작 작업이 파일을 되돌려 놓고, 그런 다음 사라집니다.
-- 설치된 프로그램이나 Windows Installer 데이터베이스를 바꾸지 않고 읽기만 합니다. 레지스트리에는 두 가지를 씁니다. 명령줄 도구의 실행이 Windows 이벤트 로그에 나타나도록 하는 데 필요한 일회성 이벤트 원본 등록, 그리고 그 PC에서 첫 실행을 마쳤음을 기록하는 값으로, 이 값 덕분에 익명 보고서는 한 번만 제시됩니다.
-- 앱이 스스로 맺는 연결은 두 가지입니다. 실행할 때 GitHub 릴리스 페이지에 새 버전이 있는지 잠깐 확인하는 것(정보 창에서 끌 수 있습니다), 그리고 어떤 PC에서 처음 완료된 실행에 관한 익명 보고서(실행에 관한 숫자이며, 사용자나 파일의 이름은 들어가지 않습니다)로, 이 보고서는 체크 상자의 선택을 해제하면 보내지 않습니다. 나머지는 모두 사용자가 요청하실 때만 일어납니다. GitHub 문서와 후원 페이지로 가는 링크(클릭하면 브라우저에서 열립니다)입니다.
+- 설치된 프로그램이나 Windows Installer 데이터베이스를 바꾸지 않고 읽기만 합니다. 레지스트리에는 두 가지를 씁니다. 하나는 InstallerClean의 항목이 Windows 이벤트 로그에 나타나게 하는 일회성 이벤트 원본 등록으로, 명령줄 도구, 앱, 파일을 되돌려 놓는 예약 작업 가운데 가장 먼저 항목을 기록하는 쪽이 등록합니다. 다른 하나는 그 PC가 첫 실행을 마쳤음을 기록하는 값으로, 이 값 덕분에 첫 익명 보고서는 한 번만 제시됩니다.
+- 앱이 스스로 맺는 연결은 두 가지입니다. 실행할 때 GitHub 릴리스 페이지에 새 버전이 있는지 잠깐 확인하는 것(정보 창에서 끌 수 있습니다), 그리고 어떤 PC의 첫 실행에 관한 익명 보고서와 드물게 보내는 후속 보고서 한 건(실행에 관한 숫자이며, 사용자나 파일의 이름은 들어가지 않습니다)으로, 체크 상자의 선택을 해제하면 보내지 않습니다. 나머지는 모두 사용자가 요청하실 때만 일어납니다. GitHub 문서와 후원 페이지로 가는 링크(클릭하면 브라우저에서 열립니다)입니다.
 - 툴바도, 끼워 파는 소프트웨어도, 애드웨어도 없습니다.
 
 ## 다른 선택지
@@ -486,7 +486,7 @@ InstallerClean이 어떤 PC에서 처음으로 작업을 마치면 결과 화면
 | 소스 코드 | 오픈 소스(Apache 2.0) | 비공개 소스 |
 | 런타임 | .NET Framework 4.8 | .NET Framework 4.5.2 + VBScript |
 | API | `msi.dll`의 Windows Installer API(프로세스 내) | Windows Installer COM(VBScript를 통한 프로세스 외부) |
-| 대체된 패치 | Windows의 패치 기록으로 식별 | 주인 없는 파일과 구분하지 않음 |
+| 대체된 패치 | Windows Installer의 패치 기록으로 식별 | 주인 없는 파일과 구분하지 않음 |
 | Adobe 파일 | 대체된 패치를 감지하고 이름표를 붙임 | 이름 필터로 제외, 기본으로 켜져 있음 |
 
 > **`Win32_Product`에 관한 참고:** 설치된 제품을 나열하는 흔하지만 결함 있는 방법이 `Win32_Product`(WMI)이며, 이는 열거 도중 [모든 제품에 대해 MSI 복구 작업을 일으킵니다](https://gregramsey.net/2012/02/20/win32_product-is-evil/). InstallerClean과 PatchCleaner 둘 다 이를 피합니다. InstallerClean은 `msi.dll`에 있는 Windows Installer API를 호출하고, PatchCleaner는 Windows Installer COM 개체를 쓰는 도우미 스크립트를 실행합니다. 그 스크립트의 이름이 `WMIProducts.vbs`라서 달리 보이지만, 그 파일은 Microsoft가 내놓은 예제 스크립트를 고친 것이고, WMI가 아니라 Windows Installer에 물어봅니다. 오해를 부르는 것은 그 이름뿐입니다.
@@ -496,7 +496,7 @@ InstallerClean이 어떤 PC에서 처음으로 작업을 마치면 결과 화면
 
 그 폴더에서 파일이 사라졌더라도, 그 파일이 속한 프로그램은 여전히 정상적으로 실행됩니다. 하지만 그 프로그램을 업데이트하거나 제거하려고 하면 십중팔구 실패합니다. Windows가 그 파일을 찾으러 갔다가 찾지 못하고, 그 단계에서 멈추기 때문입니다.
 
-InstallerClean은 필요 *없는* 파일만 안전하게 삭제할 수 있다고 목록에 올리지만, 파일이 사라진 것을 알아볼 수는 있습니다. 그래서 그런 파일을 찾으면 경고 삼각형과 이곳으로 오는 링크를 함께 표시합니다. 프로그램을 복구해 보려면 다음과 같이 하세요:
+InstallerClean은 필요 없는 파일만 안전하게 삭제할 수 있다고 목록에 올리지만, 파일이 사라진 것을 알아볼 수는 있습니다. 그래서 그런 파일을 찾으면 경고 삼각형과 이곳으로 오는 링크를 함께 표시합니다. 프로그램을 복구해 보려면 다음과 같이 하세요:
 
 - 설치된 프로그램의 버전 번호를 확인하세요(설정, 앱, 설치된 앱)
 - 제작사에서 **그 버전의** 설치 관리자를 내려받으세요. 더 새로운 것으로는 되지 않고, 먼저 제거해 보는 것도 마찬가지입니다. 둘 다 계속 진행하려면 설치되어 있는 것을 먼저 없애야 하는데, 없애는 그 단계가 바로 사라진 파일을 필요로 하는 단계이기 때문입니다.
@@ -543,7 +543,7 @@ InstallerClean 때문에 파일이 사라진 것이라면, 저는 그 사실을 
 - 64비트 Windows. Setup은 32비트에 설치되지 않으며, 그렇다고 알려 줍니다.
 - 관리자 권한. Setup에도 앱에도 필요합니다(`C:\Windows\Installer`를 바꿀 수 있는 것은 관리자뿐입니다)
 
-setup과 portable, CLI 빌드 선택지는 [다운로드](#다운로드)를 참고하세요.
+Setup, Portable, CLI 빌드 선택지는 [다운로드](#다운로드)를 참고하세요.
 
 ## 소스에서 빌드
 

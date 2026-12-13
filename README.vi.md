@@ -25,7 +25,7 @@
 
 - **Là gì:** `C:\Windows\Installer` là một thư mục ẩn nơi Windows giữ các trình cài đặt và bản cập nhật của những chương trình được cài từ gói `.msi`, như Adobe Acrobat Reader, LibreOffice và các bản Visual C++ runtime mà phần mềm khác mang theo. Theo thời gian, nó tích lại những tệp mà không còn gì trên máy cần đến. Dọn dẹp Ổ đĩa và Nhận biết Lưu trữ, vốn có sẵn trong Windows, không đụng tới nó, và các công cụ dọn dẹp của bên thứ ba như CCleaner và BleachBit cũng vậy. InstallerClean làm đúng một việc đó: tìm những tệp ấy, rồi xóa chúng hoặc chuyển vào một bản sao lưu.
 
-- **Đáng bỏ vài phút:** Hãy chạy thử, nhất là nếu một công cụ xem dung lượng đĩa như [WinDirStat](https://github.com/windirstat/windirstat), WizTree hay TreeSize đã cho bạn thấy `C:\Windows\Installer` rất lớn, hoặc bạn chỉ cần thêm dung lượng trên ổ C:. Nó tự quét ngay khi mở, thường chỉ mất vài giây, và cho biết nó giải phóng được bao nhiêu. Xóa các tệp chỉ cần một cú bấm, và thêm một cú bấm nữa để xác nhận. Cứ thử xem: hầu hết các máy đều có dung lượng để giải phóng, và bạn không cần biết các tệp đó là gì.
+- **Đáng bỏ vài phút:** Hãy chạy thử, nhất là nếu một công cụ xem dung lượng đĩa như [WinDirStat](https://github.com/windirstat/windirstat), WizTree hay TreeSize đã cho bạn thấy `C:\Windows\Installer` rất lớn, hoặc bạn chỉ cần thêm dung lượng trên ổ C:. Nó tự quét ngay khi mở, thường chỉ mất vài giây, và cho biết có thể giải phóng được bao nhiêu. Xóa các tệp chỉ cần một cú bấm, và thêm một cú bấm nữa để xác nhận. Cứ thử xem: hầu hết các máy đều có dung lượng để giải phóng, và bạn không cần biết các tệp đó là gì.
 
 <p align="center">
   <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/vi-1-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/vi-1-light.svg"><img src="docs/quotes/vi-1-light.svg" width="400" alt="Legally_Alienated, YouTube (dịch từ nguyên văn tiếng Anh): Chà, vừa giải phóng gần 200GB dung lượng ổ đĩa - mình đã mất hàng giờ tìm xem dung lượng trên chiếc máy gần 10 năm tuổi của mình đi đâu hết - giờ thì biết rồi và sửa được, cảm ơn nhiều lắm"></picture></a>
@@ -48,7 +48,7 @@
 </p>
 <!-- reports-stats-end -->
 
-- **Giải phóng được bao nhiêu:** Biểu đồ ở trên cho thấy kết quả của các báo cáo tùy chọn gửi qua ứng dụng (cảm ơn mọi người). Trong số <!-- reports-freedpct-start -->63%<!-- reports-freedpct-end --> đã giải phóng được dung lượng, trung vị giải phóng được là <!-- reports-median-start -->1,5 GB<!-- reports-median-end -->. Đó là những tệp có lẽ bạn không hề biết là tồn tại, cứ nằm đó chiếm chỗ. <!-- reports-over5gb-start -->20,6%<!-- reports-over5gb-end --> trong *tất cả* các máy đã thu hồi hơn 5 GB, và một số người đã giải phóng hàng trăm GB. Càng cài nhiều phần mềm dựa trên MSI thì càng có nhiều tệp không cần thiết.
+- **Giải phóng được bao nhiêu:** Biểu đồ ở trên cho thấy kết quả của các báo cáo tùy chọn gửi qua ứng dụng (cảm ơn mọi người). Trong số <!-- reports-freedpct-start -->63%<!-- reports-freedpct-end --> đã giải phóng được dung lượng, trung vị giải phóng được là <!-- reports-median-start -->1,5 GB<!-- reports-median-end -->. Đó là những tệp có lẽ bạn không hề biết là tồn tại, cứ nằm đó chiếm chỗ. <!-- reports-over5gb-start -->20,6%<!-- reports-over5gb-end --> trong *tất cả* các máy đã thu hồi được từ 5 GB trở lên, và một số máy đã giải phóng hàng trăm GB. Càng cài nhiều phần mềm dựa trên MSI thì càng có nhiều tệp không cần thiết.
   <!-- reports-scaled-start -->
   <details>
   <summary><kbd>Nhấp để xem</kbd> biểu đồ sẽ trông thế nào nếu các báo cáo phản ánh chính xác toàn bộ 157.193 lượt tải</summary>
@@ -62,7 +62,7 @@
   </details>
   <!-- reports-scaled-end -->
 - <a id="is-it-safe"></a>**Có an toàn không:** Có. Nó chỉ liệt kê một tệp khi các bản ghi của Windows Installer, được đọc theo hai cách, cho thấy không có gì đã cài trên máy cần đến tệp đó, và nó kiểm tra lại từng tệp ngay trước khi chuyển hoặc xóa. Bất cứ thứ gì nó không xác định được thì nó để nguyên. Phần [Cách hoạt động](#cách-hoạt-động) có chi tiết. InstallerClean đã được tải về hơn 150.000 lần, và hơn 6.000 máy đã gửi báo cáo chi tiết tùy chọn về lần chạy đầu tiên của mình. Trong các [issue](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue) mọi người đã nêu, không có cái nào nói về việc nó làm hỏng thứ gì; khi nó từng sai về các tệp, nó sai theo hướng thận trọng, và điều đó đã được sửa. Nếu bạn quản lý các máy qua WSUS hoặc một điểm cài đặt dùng chung, [hãy đọc phần này trước](#sysadmins).
-- **Không thu thập gì về bạn:** Mã nguồn mở (Apache 2.0). Không tài khoản, không quảng cáo, không theo dõi, và không có gì chạy ngầm, trừ khi một thao tác Chuyển hoặc Xóa bị ngắt giữa chừng: khi đó một tác vụ khởi động sẽ đặt các tệp về lại. Nó kiểm tra GitHub xem có phiên bản mới hơn không mỗi khi bạn chạy nó, việc này bạn có thể tắt, và lần đầu tiên nó chạy xong trên một máy tính, nó gửi một báo cáo ẩn danh về việc lượt chạy đó diễn ra thế nào (và, trong một số ít trường hợp, một báo cáo bổ sung), trừ khi bạn bỏ chọn ô trên màn hình kết quả.
+- **Không thu thập gì về bạn:** Mã nguồn mở (Apache 2.0). Không tài khoản, không quảng cáo, không theo dõi, và không có gì chạy ngầm, trừ khi một thao tác Chuyển hoặc Xóa bị ngắt giữa chừng: khi đó một tác vụ khởi động sẽ đặt các tệp về lại. Nó kiểm tra GitHub xem có phiên bản mới hơn không mỗi khi bạn chạy nó, việc này bạn có thể tắt, và lần đầu tiên bạn chạy nó trên một máy tính, nó gửi một báo cáo ẩn danh về việc lượt chạy đó diễn ra thế nào (và, trong một số ít trường hợp, một báo cáo bổ sung), trừ khi bạn bỏ chọn ô trên màn hình kết quả.
 - **Tải về:** [Tải bản phát hành mới nhất](../../releases/latest). Chạy nó; bấm qua [mọi cảnh báo Windows hiện ra](#unknown-publisher) và [lời nhắc quyền quản trị](#admin). Chuyển hoặc xóa những gì nó tìm được. Xong.
 
 [![Ủng hộ tôi trên Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nofaff)
@@ -119,8 +119,8 @@ Lời khuyên thường gặp lẫn lộn hai chuyện khác nhau. Xóa tệp m�
 ## InstallerClean làm gì
 
 1. **Quét** `C:\Windows\Installer` để tìm các tệp `.msi` và `.msp`
-2. **Hỏi** Windows Installer xem những gì vẫn còn cần, rồi tự đọc lại chính những bản ghi đó từ registry
-3. **Để nguyên** mọi tệp mà một chương trình vẫn còn cần, và bất cứ thứ gì mà hai lần đọc không thống nhất được với nhau
+2. **Hỏi** Windows Installer xem những gì vẫn còn cần, và đọc thêm chính những bản ghi đó từ registry
+3. **Để nguyên** mọi tệp mà một chương trình vẫn còn cần, và bất cứ thứ gì mà cả hai lần đọc gộp lại vẫn không xác định được
 4. **Cho bạn biết có thể giải phóng bao nhiêu** và nó để nguyên bao nhiêu, kèm các cửa sổ chi tiết tùy chọn liệt kê từng tệp
 5. **Loại bỏ những tệp không cần thiết**: chuyển chúng vào một thư mục sao lưu bạn chọn, hoặc xóa vĩnh viễn
 
@@ -176,7 +176,7 @@ Lời khuyên thường gặp lẫn lộn hai chuyện khác nhau. Xóa tệp m�
 
 ## Cách hoạt động
 
-Khi Windows Installer cài một chương trình, nó giữ lại một bản sao của trình cài đặt (một tệp `.msi`) trong `C:\Windows\Installer` và, khi nó áp dụng một bản cập nhật (một bản vá `.msp`), nó cũng giữ lại một bản sao của bản đó. Nó dựa vào những bản sao ấy mỗi khi chương trình được sửa chữa, cập nhật hay gỡ cài đặt về sau, và đó là lý do chúng ở lại rất lâu sau khi việc cài đặt đã xong. Những bản sao mà không còn gì cần đến cũng ở lại, ví dụ bản sao của các chương trình đã gỡ từ đó và của các bản cập nhật cũ đã bị một bản mới hơn thay thế.
+Khi Windows Installer cài một chương trình, nó giữ lại một bản sao của trình cài đặt (một tệp `.msi`) trong `C:\Windows\Installer` và, khi nó áp dụng một bản cập nhật (một bản vá `.msp`), nó cũng giữ lại một bản sao của bản đó. Nó dựa vào những bản sao ấy mỗi khi chương trình được sửa chữa, cập nhật hay gỡ cài đặt về sau, và đó là lý do chúng ở lại rất lâu sau khi việc cài đặt đã xong. Những bản sao mà không còn gì cần đến cũng ở lại, ví dụ bản sao của các chương trình đã gỡ từ đó đến nay và của các bản cập nhật cũ đã bị một bản mới hơn thay thế.
 
 InstallerClean liệt kê một tệp là có thể xóa an toàn vì một trong hai lý do:
 
@@ -252,7 +252,7 @@ Việc đặt một tệp trở lại không thay thế gì cả. Nếu một t�
 Ba bản dựng, chọn một:
 
 - **Portable** (`InstallerClean-portable.exe`): một tệp duy nhất. Không cần cài, không có trình gỡ: bấm đúp là chạy. Hãy cất tệp đó ở đâu đó cho lần sau, hoặc xóa đi khi bạn xong việc.
-- **Setup** (`InstallerClean-3.8.0-setup.exe`): một trình cài đặt Windows thông thường. Thêm một mục vào menu Bắt Đầu và gỡ cài đặt gọn gàng. Được xếp vào danh sách chương trình để sáu tháng nữa bạn vẫn dễ tìm lại, hoặc để chạy thường xuyên hơn thế nếu bạn cài và gỡ nhiều phần mềm.
+- **Setup** (`InstallerClean-3.8.0-setup.exe`): một trình cài đặt Windows thông thường. Thêm một mục vào menu Bắt Đầu và một trình gỡ cài đặt. Được xếp vào danh sách chương trình để sáu tháng nữa bạn vẫn dễ tìm lại, hoặc để chạy thường xuyên hơn thế nếu bạn cài và gỡ nhiều phần mềm.
 - **CLI** (`installerclean-cli.exe`): riêng bản dòng lệnh, một tệp duy nhất. Không cần cài, không có trình gỡ. Thả nó lên một máy khách, chạy một lượt quét hay một lượt dọn, rồi xóa đi. Được làm cho việc viết script, các tác vụ theo lịch và triển khai hàng loạt, khi bạn muốn thực hiện các thao tác mà không cần một ứng dụng desktop trên máy khách. Xem [Dòng lệnh](#dòng-lệnh) để biết các tham số và mã thoát.
 
 Tên tệp của bản cài đặt có kèm số phiên bản, nên một bản đã tải về cho biết nó là gì. Bản CLI vẫn giữ tên đơn giản `installerclean-cli.exe`, để các tác vụ theo lịch và script đang trỏ tới nó tiếp tục chạy qua các lần cập nhật.
@@ -311,7 +311,7 @@ InstallerClean không được ký số. Đây là những thứ bạn có thể
 
 | Cờ | Tác dụng | Cũng nhận |
 |---|---|---|
-| `/s` | Chỉ quét. Liệt kê những gì nó sẽ loại bỏ, kèm tên, kích thước và lý do của từng tệp. Không thay đổi gì. | |
+| `/s` | Chỉ quét. Liệt kê những gì nó sẽ loại bỏ, kèm tên, kích thước và lý do của từng tệp. Không loại bỏ gì. | |
 | `/d` | Quét, kiểm tra lại, rồi xóa vĩnh viễn những tệp không cần thiết. | |
 | `/m` | Quét, kiểm tra lại, rồi chuyển chúng vào thư mục đã lưu trong GUI. | |
 | `/m ĐƯỜNG_DẪN` | Quét, kiểm tra lại, rồi chuyển chúng tới `ĐƯỜNG_DẪN`, một đường dẫn đầy đủ nằm ngoài `C:\Windows\Installer` và các thư mục hệ thống của Windows. Hãy đặt trong dấu nháy nếu nó có dấu cách. | |
@@ -341,7 +341,7 @@ Chạy mà không có tham số nào thì nó in phần cách dùng và thoát v
 
 ### Nhật ký sự kiện
 
-Mỗi lần chạy đều ghi một mục kết quả vào nhật ký Application, và có thể thêm một hoặc vài thông báo bên cạnh. Event ID là một giao ước ổn định dành cho máy, nên một hệ thống RMM có thể lọc theo con số mà không phải phân tích chữ nào:
+Mỗi lần quét, Xóa hoặc Chuyển đều ghi một mục kết quả vào nhật ký Application, và có thể thêm một hoặc vài thông báo bên cạnh. Event ID là một giao ước ổn định dành cho máy, nên một hệ thống RMM có thể lọc theo con số mà không phải phân tích chữ nào:
 
 | ID | Nghĩa |
 |---|---|
@@ -365,7 +365,7 @@ Dải `3000` là thông báo chứ không phải kết quả, và không tính l
 
 ### Ví dụ thực tế
 
-Ghi một bản rà soát ra tệp, không thay đổi gì:
+Ghi một bản rà soát ra tệp, không loại bỏ gì:
 
 ```
 installerclean-cli /s > audit.txt
@@ -415,7 +415,7 @@ switch ($LASTEXITCODE) {
 
 *Nếu các máy của bạn chỉ nhận bản cập nhật từ Windows Update hoặc từ trình cập nhật riêng của chương trình, thì đây không phải bạn: chúng giao cho một chương trình bản cập nhật mới nhất, và bản mới nhất thì dùng được.*
 
-**Điều có thể xảy ra.** InstallerClean kiểm tra các chương trình trên máy vào lúc nó quét. Một chương trình được cài hoặc cài lại sau đó, nếu rồi được giao một bản cập nhật cũ mà một bản mới hơn đã thay thế, có thể cài không được, vì bản sao mà Windows đã giữ của bản cập nhật cũ đó không còn nữa. Chỉ những tệp được liệt kê là Bị thay thế mới liên quan. Điều này mới chỉ được làm cho xảy ra bằng các chương trình thử nghiệm dựng riêng cho việc đó, và chưa ai báo cáo.
+**Điều có thể xảy ra.** InstallerClean kiểm tra các chương trình trên máy vào lúc nó quét. Một chương trình được cài hoặc cài lại sau đó, nếu rồi được giao một bản cập nhật cũ mà một bản mới hơn đã thay thế, có thể cài không được, vì bản sao mà Windows đã giữ của bản cập nhật cũ đó không còn nữa. Chỉ những tệp được liệt kê là Bị thay thế mới liên quan. Điều này mới chỉ tái hiện được bằng các chương trình thử nghiệm dựng riêng cho việc đó, và chưa ai báo cáo gặp phải.
 
 **Có phải bạn không.** Là bạn, nếu các bản cài mới trên máy của bạn nhận bản cập nhật từ nơi vẫn còn giữ những bản cũ hơn, đã bị thay thế:
 
@@ -450,7 +450,7 @@ Khi chứng chỉ được cấp, mỗi bản phát hành sẽ mang dòng chữ 
 
 ## Quyền riêng tư
 
-Lần đầu tiên InstallerClean chạy xong trên một máy tính, màn hình kết quả có ô “Gửi báo cáo ẩn danh”, và báo cáo sẽ được gửi khi bạn đóng màn hình đó, trừ khi bạn bỏ chọn ô này. Trong một số ít trường hợp, một lượt chạy sau đó đề nghị gửi thêm một báo cáo bổ sung, để tôi xem liệu những tệp mà lượt chạy đầu phải để nguyên có dọn được ở lần thứ hai hay không. Báo cáo cho biết lượt quét đã tìm thấy gì, đã để nguyên những gì và vì sao, bạn đã chuyển hay đã xóa, việc đó giải phóng được bao nhiêu, mất bao lâu, và những gì thất bại, cùng với phiên bản của ứng dụng, ngôn ngữ bạn dùng để đọc nó, ngôn ngữ được đặt trong Windows, phiên bản Windows của bạn và một mã ngẫu nhiên tạo ra cho báo cáo, để nó chỉ được đếm một lần nếu được gửi nhiều hơn một lần. Không tên tệp, không tên thư mục, không tên tài khoản, không có gì nhận dạng máy của bạn và không có gì có thể nối hai báo cáo lại với nhau. Chữ “i” nhỏ cạnh ô đó liệt kê những gì báo cáo chứa, còn “Xem chính xác những gì được gửi” cho bạn xem chính báo cáo. Biểu đồ ở đầu trang này được vẽ từ các báo cáo, để ai cũng thấy mọi người thực sự lấy lại được bao nhiêu dung lượng. Các báo cáo cũng cho tôi biết ứng dụng có hoạt động hay không, và nó đang để nguyên những gì, trên những máy khác máy của tôi.
+Lần đầu tiên bạn chạy InstallerClean trên một máy tính, màn hình kết quả có ô “Gửi báo cáo ẩn danh”, và báo cáo sẽ được gửi khi bạn đóng màn hình đó, trừ khi bạn bỏ chọn ô này. Trong một số ít trường hợp, một lượt chạy sau đó đề nghị gửi một báo cáo bổ sung, để tôi xem liệu những tệp mà lượt chạy đầu phải để nguyên có dọn được ở lần thứ hai hay không. Báo cáo cho biết lượt quét đã tìm thấy gì, đã để nguyên những gì và vì sao, bạn đã chuyển hay đã xóa, việc đó giải phóng được bao nhiêu, mất bao lâu, và những gì thất bại, cùng với phiên bản của ứng dụng, ngôn ngữ bạn dùng để đọc nó, ngôn ngữ được đặt trong Windows, phiên bản Windows của bạn và một mã ngẫu nhiên tạo ra cho báo cáo, để nó chỉ được đếm một lần nếu được gửi nhiều hơn một lần. Không tên tệp, không tên thư mục, không tên tài khoản, không có gì nhận dạng máy của bạn và không có gì có thể nối hai báo cáo lại với nhau. Chữ “i” nhỏ cạnh ô đó liệt kê những gì báo cáo chứa, còn “Xem chính xác những gì được gửi” cho bạn xem chính báo cáo. Biểu đồ ở đầu trang này được vẽ từ các báo cáo, để ai cũng thấy mọi người thực sự lấy lại được bao nhiêu dung lượng. Các báo cáo cũng cho tôi biết ứng dụng có hoạt động hay không, và nó đang để nguyên những gì, trên những máy khác máy của tôi.
 
 Không quảng cáo. Những kết nối duy nhất còn lại là lần kiểm tra phiên bản khi ứng dụng khởi động (một yêu cầu tới GitHub mà bạn có thể tắt trong cửa sổ Giới thiệu) và các nút dẫn tới GitHub và tới một trang để bạn quyên góp nếu thấy rộng lòng. [Chính sách quyền riêng tư](PRIVACY.md) đầy đủ (bằng tiếng Anh).
 
@@ -458,8 +458,8 @@ Không quảng cáo. Những kết nối duy nhất còn lại là lần kiểm 
 
 - WinSxS (`C:\Windows\WinSxS`) là một thư mục khác với những quy tắc khác. Với thư mục đó, hãy chạy `Dism /Online /Cleanup-Image /StartComponentCleanup` từ một dấu nhắc lệnh có quyền nâng cao.
 - Không có dịch vụ chạy ngầm và không tự động dọn. Ứng dụng chỉ chạy khi bạn khởi động nó. Nếu một thao tác Chuyển hoặc Xóa bị ngắt giữa chừng, một tác vụ khởi động sẽ đặt các tệp trở lại, rồi biến mất.
-- Nó không thay đổi các chương trình đã cài đặt của bạn hay cơ sở dữ liệu Windows Installer, chỉ đọc chúng. Nó ghi hai thứ vào registry: việc đăng ký nguồn sự kiện, chỉ làm một lần, để các mục của nó hiện ra trong Nhật ký Sự kiện Windows (do bên nào trong công cụ dòng lệnh, ứng dụng hoặc tác vụ theo lịch đặt các tệp trở lại ghi một mục trước thì bên đó thực hiện), và một giá trị ghi nhận rằng máy đã có lần chạy đầu tiên, để việc gửi báo cáo ẩn danh chỉ được đưa ra đúng một lần.
-- Nó tự mình tạo hai loại kết nối: một lần xem nhanh trang phát hành của GitHub mỗi khi bạn chạy, để biết có phiên bản mới hơn không (bạn có thể tắt việc này trong cửa sổ Giới thiệu), và một báo cáo ẩn danh từ lượt chạy hoàn tất đầu tiên trên một máy tính, cùng, trong một số ít trường hợp, một báo cáo bổ sung (những con số về lượt chạy, không có gì nêu tên bạn hay các tệp của bạn), trừ khi bạn bỏ chọn ô gửi báo cáo. Mọi thứ khác chỉ xảy ra khi bạn yêu cầu: các liên kết tới tài liệu trên GitHub và tới một trang quyên góp, sẽ mở trong trình duyệt của bạn nếu bạn bấm vào.
+- Nó không thay đổi các chương trình đã cài đặt của bạn hay cơ sở dữ liệu Windows Installer, chỉ đọc chúng. Nó ghi hai thứ vào registry: việc đăng ký nguồn sự kiện, chỉ làm một lần, để các mục của nó hiện ra trong Nhật ký Sự kiện Windows (do bên nào trong công cụ dòng lệnh, ứng dụng hoặc tác vụ theo lịch đặt các tệp trở lại ghi một mục trước thì bên đó thực hiện), và một giá trị ghi nhận rằng máy đã có lần chạy đầu tiên, để báo cáo ẩn danh đầu tiên chỉ được đề nghị gửi một lần.
+- Nó tự mình tạo hai loại kết nối: một lần xem nhanh trang phát hành của GitHub mỗi khi bạn chạy, để biết có phiên bản mới hơn không (bạn có thể tắt việc này trong cửa sổ Giới thiệu), và một báo cáo ẩn danh về lượt chạy đầu tiên trên một máy tính, cùng, trong một số ít trường hợp, một báo cáo bổ sung (những con số về lượt chạy, không có gì nêu tên bạn hay các tệp của bạn), trừ khi bạn bỏ chọn ô gửi báo cáo. Mọi thứ khác chỉ xảy ra khi bạn yêu cầu: các liên kết tới tài liệu trên GitHub và tới một trang quyên góp, sẽ mở trong trình duyệt của bạn nếu bạn bấm vào.
 - Không thanh công cụ, không phần mềm đi kèm, không phần mềm quảng cáo.
 
 ## Các lựa chọn khác
@@ -486,7 +486,7 @@ Khác biệt giữa hai công cụ ở đây nằm ở chỗ mỗi bên hỏi Wi
 | Mã nguồn | Mã nguồn mở (Apache 2.0) | Mã nguồn đóng |
 | Runtime | .NET Framework 4.8 | .NET Framework 4.5.2 + VBScript |
 | API | API Windows Installer trong `msi.dll` (trong tiến trình) | Windows Installer COM (ngoài tiến trình, qua VBScript) |
-| Bản vá bị thay thế | Nhận ra từ bản ghi bản vá của Windows | Không phân biệt được với tệp không ai nhận |
+| Bản vá bị thay thế | Nhận ra từ bản ghi bản vá của Windows Installer | Không phân biệt được với tệp không ai nhận |
 | Tệp của Adobe | Bản vá bị thay thế được phát hiện và ghi nhãn | Loại trừ bằng một bộ lọc theo tên, bật sẵn |
 
 > **Một lưu ý về `Win32_Product`:** Cách phổ biến nhưng lỗi để liệt kê các sản phẩm đã cài là `Win32_Product` (WMI), vốn [kích hoạt các thao tác sửa chữa MSI](https://gregramsey.net/2012/02/20/win32_product-is-evil/) trên mọi sản phẩm trong lúc liệt kê. Cả InstallerClean lẫn PatchCleaner đều tránh nó. InstallerClean gọi API Windows Installer trong `msi.dll`; PatchCleaner chạy một script phụ dùng đối tượng COM của Windows Installer. Script đó tên là `WMIProducts.vbs`, khiến nó trông như ngược lại, nhưng tệp ấy là script mẫu của chính Microsoft có sửa đôi chút, và nó hỏi Windows Installer chứ không phải WMI. Cái tên là điều duy nhất gây hiểu nhầm ở nó.

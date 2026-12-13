@@ -10,7 +10,7 @@
 
 <h1 align="center">InstallerClean</h1>
 
-<p align="center"><strong>一款开源工具，安全清理 <code>C:\Windows\Installer</code>，这个悄悄蚕食您磁盘空间的隐藏 Windows 文件夹。</strong></p>
+<p align="center"><strong>一款开源工具，用来安全清理 <code>C:\Windows\Installer</code>——这个悄悄蚕食您磁盘空间的 Windows 隐藏文件夹。</strong></p>
 
 <p align="center"><em>难得用上一回。说不定能省点空间。清清爽爽，继续前行。</em></p>
 
@@ -23,16 +23,16 @@
   <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-157k-brightgreen" alt="总下载量"></a>
 </p>
 
-- **这是什么：** `C:\Windows\Installer` 是一个隐藏文件夹，Windows 把用 `.msi` 安装包装上的程序的安装程序和更新存放在里面，比如 Adobe Acrobat Reader、LibreOffice，以及其他软件自带的 Visual C++ 运行库。时间一长，里面会积下电脑上已经没有任何东西需要的文件。Windows 自带的磁盘清理和存储感知不碰它，CCleaner、BleachBit 这类第三方清理工具也不碰。InstallerClean 只做这一件事：找出这些文件，把它们删除，或者移动到备份文件夹。
+- **这是什么：** `C:\Windows\Installer` 是一个隐藏文件夹，Windows 在里面存放通过 `.msi` 安装包安装的程序的安装程序和更新，这类程序有 Adobe Acrobat Reader、LibreOffice，以及其他软件自带的 Visual C++ 运行库。时间一长，里面会积下电脑上已经没有任何东西需要的文件。Windows 自带的磁盘清理和存储感知不碰它，CCleaner、BleachBit 这类第三方清理工具也不碰。InstallerClean 只做这一件事：找出这些文件，把它们删除，或者移动到备份文件夹。
 
-- **值得花几分钟：** 运行一下，尤其是当 [WinDirStat](https://github.com/windirstat/windirstat)、WizTree 或 TreeSize 这类磁盘空间工具让您看到 `C:\Windows\Installer` 很大，或者您只是想给 C: 盘腾出更多空间时。它打开时会自己扫描，通常几秒钟就好，并显示能释放多少。删除文件只需点一下，再点一下确认。试试看：大多数电脑都有空间可释放，而且您不需要知道这些文件是什么。
+- **值得花几分钟：** 运行一下，尤其是当 [WinDirStat](https://github.com/windirstat/windirstat)、WizTree 或 TreeSize 这类磁盘空间工具让您看到 `C:\Windows\Installer` 很大，或者您只是需要 C: 盘有更多空间时。它打开时会自己扫描，通常几秒钟就好，并显示能释放多少。删除文件只需点一下，再点一下确认。试试看：大多数电脑都有空间可释放，而且您不需要知道这些文件是什么。
 
 <p align="center">
   <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/zh-CN-1-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/zh-CN-1-light.svg"><img src="docs/quotes/zh-CN-1-light.svg" width="400" alt="Legally_Alienated, YouTube（译自英文原帖）：哇，刚刚腾出了将近 200GB 的磁盘空间。我花了好几个小时想弄清楚这台快 10 年的老机器空间都去哪儿了，现在终于知道了，也能解决了，太感谢了"></picture></a>
   <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/zh-CN-2-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/zh-CN-2-light.svg"><img src="docs/quotes/zh-CN-2-light.svg" width="400" alt="一位好心的捐赠者（译自英文原帖）：安装和使用都很简单，说明也很清楚。干得好！"></picture></a>
   <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/zh-CN-3-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/zh-CN-3-light.svg"><img src="docs/quotes/zh-CN-3-light.svg" width="400" alt="一位好心的捐赠者（译自英文原帖）：1 分钟帮我省出 12 GB。牛。"></picture></a>
   <a href="https://www.reddit.com/r/sysadmin/comments/1ucp6kd/adobe_updates_in_cwindowsinstaller/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/zh-CN-4-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/zh-CN-4-light.svg"><img src="docs/quotes/zh-CN-4-light.svg" width="400" alt="BSRider, r/sysadmin（译自英文原帖）：我建议用 InstallerClean [...]，它有纯命令行版本（想要界面的话有便携版），可以直接用计划任务写成脚本运行 [...]"></picture></a>
-  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/zh-CN-5-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/zh-CN-5-light.svg"><img src="docs/quotes/zh-CN-5-light.svg" width="400" alt="leehelck4606, YouTube（译自英文原帖）：用这个腾出了 4 gb。不多，但聊胜于无。"></picture></a>
+  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/zh-CN-5-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/zh-CN-5-light.svg"><img src="docs/quotes/zh-CN-5-light.svg" width="400" alt="leehelck4606, YouTube（译自英文原帖）：用这个腾出了 4 gb。不多，但能省一点是一点。"></picture></a>
   <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/zh-CN-6-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/zh-CN-6-light.svg"><img src="docs/quotes/zh-CN-6-light.svg" width="400" alt="一位好心的捐赠者（译自英文原帖）：谢谢这个应用！现在我的笔记本电脑还能继续用了！"></picture></a>
 </p>
 
@@ -48,7 +48,7 @@
 </p>
 <!-- reports-stats-end -->
 
-- **能腾出多少空间：** 上面的图表来自通过应用发送的可选报告（谢谢大家）。在释放了空间的那 <!-- reports-freedpct-start -->63%<!-- reports-freedpct-end --> 当中，释放空间的中位数是 <!-- reports-median-start -->1.5 GB<!-- reports-median-end -->。这些文件您很可能根本不知道它们的存在，它们只是白白占着空间。在*所有*机器中，有 <!-- reports-over5gb-start -->20.6%<!-- reports-over5gb-end --> 清出了超过 5 GB，还有一些人释放了数百 GB。安装的 MSI 软件越多，不需要的文件就越多。
+- **能腾出多少空间：** 上面的图表来自通过应用发送的可选报告（谢谢大家）。在释放了空间的那 <!-- reports-freedpct-start -->63%<!-- reports-freedpct-end --> 当中，释放空间的中位数是 <!-- reports-median-start -->1.5 GB<!-- reports-median-end -->。这些文件您很可能根本不知道它们的存在，它们只是白白占着空间。在*所有*机器中，有 <!-- reports-over5gb-start -->20.6%<!-- reports-over5gb-end --> 清出了 5 GB 或更多，还有一些人释放了数百 GB。安装的 MSI 软件越多，不需要的文件就越多。
   <!-- reports-scaled-start -->
   <details>
   <summary><kbd>点击查看</kbd> 如果报告能准确反映全部 157,193 次下载，图表会是什么样</summary>
@@ -62,7 +62,7 @@
   </details>
   <!-- reports-scaled-end -->
 - <a id="is-it-safe"></a>**是否安全：** 是的。只有当 Windows Installer 的记录（用两种方式读取）表明这台电脑上没有任何东西需要某个文件时，它才会把该文件列出来，并且在移动或删除每个文件之前，会再检查它一遍。凡是它无法确定的，一律原样保留。详细说明见[工作原理](#工作原理)。InstallerClean 已被下载超过 150,000 次，有超过 6,000 台电脑发回了可选的、详细说明首次运行情况的报告。在大家提出的 [issue](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue) 里，没有一条是说它弄坏了什么；它在文件上判断出过错的地方，错在谨慎的一侧，并且已经修复。如果您通过 WSUS 或共享安装点管理电脑，请[先读这一条](#sysadmins)。
-- **不涉及您的任何信息：** 开源（Apache 2.0）。没有账号，没有广告，没有跟踪，也没有任何东西在后台运行，除非某次移动或删除被中途打断：那时会有一个启动任务把文件放回去。它会在您运行时到 GitHub 查一下有没有新版本，这可以关掉；它在一台电脑上第一次运行完成时，会发送一份关于这次运行情况的匿名报告（极少数情况下还有一份后续报告），除非您在结果界面上取消勾选复选框。
+- **不涉及您的任何信息：** 开源（Apache 2.0）。没有账号，没有广告，没有跟踪，也没有任何东西在后台运行，除非某次移动或删除被中途打断：那时会有一个启动任务把文件放回去。它会在您运行时到 GitHub 查一下有没有新版本，这可以关掉；您第一次在一台电脑上运行它时，它会发送一份关于这次运行情况的匿名报告（极少数情况下还有一份后续报告），除非您在结果界面上取消勾选复选框。
 - **如何获取：** [下载最新版本](../../releases/latest)。运行它；点过 [Windows 显示的任何警告](#unknown-publisher)和[管理员提示](#admin)。把它找出来的文件移走或删掉。搞定。
 
 [![在 Ko-fi 上支持我](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nofaff)
@@ -241,7 +241,7 @@ InstallerClean 在扫描时知道的，是 Windows Installer 在这台电脑上�
 
 如果断了电、应用被关闭，或者 Windows 不让文件放回去，InstallerClean 的临时文件夹 `C:\Windows\Installer\InstallerClean-temp` 里可能会留下一个文件。Windows Installer 没法使用放在那里的文件，却可能仍然需要它，所以不要删除它。InstallerClean 会把它放回去：
 
-- 在下一次扫描时，先于列出任何东西之前；
+- 在下一次扫描时，列出任何东西之前；
 - 在下一次启动或登录时，通过每次移动或删除在可行时创建的一个计划任务，不管您有没有再打开 InstallerClean。等没有东西需要放回去了，或者过了 30 天，这个任务就会消失；
 - 在卸载 InstallerClean 时。
 
@@ -252,7 +252,7 @@ InstallerClean 在扫描时知道的，是 Windows Installer 在这台电脑上�
 三种构建，任选其一：
 
 - **Portable**（`InstallerClean-portable.exe`）：单个文件。无需安装，没有卸载程序：双击就能运行。把文件留着下次再用，或者用完就删掉。
-- **Setup**（`InstallerClean-3.8.0-setup.exe`）：标准的 Windows 安装程序。会添加一个开始菜单条目，卸载也干净。安安稳稳待在“程序”里，半年之后也好找；要是您装了又卸的软件很多，用得比这更勤也方便。
+- **Setup**（`InstallerClean-3.8.0-setup.exe`）：标准的 Windows 安装程序。会添加开始菜单项和卸载程序。安安稳稳待在“程序”里，半年之后也好找；要是您装了又卸的软件很多，用得比这更勤也方便。
 - **CLI**（`installerclean-cli.exe`）：单独的命令行版本，一个文件。无需安装，没有卸载程序。把它丢到一台客户端上，跑一次扫描或清理，再删掉。它是为脚本、计划任务和批量部署而做的，适合只想执行操作、又不想在客户端装桌面应用的场合。参数和退出代码见[命令行](#命令行)。
 
 安装版的文件名带有版本号，下载下来的副本一看就知道是什么。命令行版保留朴素的 `installerclean-cli.exe` 文件名，这样指向它的计划任务和脚本在更新之后依然能用。
@@ -341,7 +341,7 @@ InstallerClean 没有签名。在运行它之前，您可以核对这些：
 
 ### 事件日志
 
-每次运行都会向应用程序日志写入一条结果记录，可能还会在旁边加上一条或多条通知。事件 ID 是一份稳定的、给机器用的约定，所以 RMM 可以只按号码过滤，不必解析任何文本：
+每次扫描、删除或移动都会向应用程序日志写入一条结果记录，可能还会在旁边加上一条或多条通知。事件 ID 是一份稳定的、给机器用的约定，所以 RMM 可以只按号码过滤，不必解析任何文本：
 
 | ID | 含义 |
 |---|---|
@@ -353,10 +353,10 @@ InstallerClean 没有签名。在运行它之前，您可以核对这些：
 | `3001` | 通知：Windows 认为应当在的文件不在这个文件夹里 |
 | `3002` | 通知：InstallerClean 无法确定的文件已原样保留 |
 | `3003` | 通知：InstallerClean 无法确定的被取代的文件已原样保留 |
-| `3004` | 通知：扫描，或移动、删除之前或期间所做的某次检查，不再等待某个驱动器或共享，并把仍需对照它检查的文件原样保留 |
+| `3004` | 通知：扫描，或移动、删除之前或期间所做的某次检查，放弃等待某个驱动器或共享，并把仍需对照它检查的文件原样保留 |
 | `3005` | 通知：命令行工具发现了较新的版本，并正在用它运行这条命令 |
 | `3006` | 通知：命令行工具无法把自己更新到较新的版本，以及原因 |
-| `3007` | 通知：较新版本的 InstallerClean 没有替换正在被更新的那份副本被安装 |
+| `3007` | 通知：没能用较新版本的 InstallerClean 替换正在更新的那份副本 |
 | `3008` | 通知：先前某次移动或删除留在 InstallerClean 临时文件夹里的文件，已被放回 Installer 文件夹 |
 | `3009` | 通知：先前某次移动或删除留在 InstallerClean 临时文件夹里的文件，暂时还无法放回 |
 | `3010` | 通知：InstallerClean 没有保存它的设置、报告或崩溃日志，因为它所在的文件夹，或容纳它的 NoFaff 文件夹，是一个联接点或符号链接 |
@@ -365,7 +365,7 @@ InstallerClean 没有签名。在运行它之前，您可以核对这些：
 
 ### 用法示例
 
-把审查结果写进文件，不改动任何东西：
+把审计结果写入文件，不清除任何东西：
 
 ```
 installerclean-cli /s > audit.txt
@@ -400,8 +400,8 @@ switch ($LASTEXITCODE) {
 - **它会自己更新。** 扫描之前，它会到 GitHub 查看有没有新版本，有的话就下载下来，并用新版本运行这条命令。如果没有人守在控制台前可以询问（计划任务，或者输出被重定向了），它会不经询问直接更新。加上 `/noupdate` 可以保持您现有的版本，也可以在“关于”里为运行该任务的账户关掉自动检查更新。
 - **`/d` 和 `/m` 会等待 Windows Installer。** 如果它正忙（有安装在运行或没有结束，或者它的服务在某次安装之后仍在运行），它们会等，在第一个文件之前等，运行期间它再变忙时也会再等。如果它持续忙了 30 分钟没有间断，运行就会停止：什么都还没做时以 `75` 退出，已经处理了一些文件时以 `2` 退出。对文件夹的某项改动在等待重启时，它不会等：运行会立刻以 `75` 退出。请给计划任务或 RMM 作业设一个远超 30 分钟的时间限制。
 - **`/s` 与桌面应用并行运行。** 它不取机器范围的锁，所以应用开着的时候也能扫描。如果此刻另一次 InstallerClean 运行正在把文件放回去，`/s` 会等它最多一分钟，然后无论如何都会扫描。`/d` 和 `/m` 会取这把锁，如果应用的窗口开着，或者另一次 InstallerClean 运行或卸载程序持有它，就立刻以 `75` 退出。
-- **所有输出都走 stdout**，错误也在内，只要它已经启动。请依据退出代码来判断，而不是去解析文本。在它没法运行的电脑上给出的拒绝（Windows 10 低于 1607 版，或没有 .NET Framework 4.8），以及针对放在它旁边的被人植入的配置文件的拒绝，走的是 stderr，并以 `1` 退出。
-- **移动会拒绝，而不是改名。** 如果目标位置已经有同名的文件，那个文件就留在缓存里，并在输出里点出名字，这一批里其余的照样移动。如果每个文件都撞了名，这次运行就什么也没处理，以 `1` 退出。
+- **所有输出都走 stdout**，错误也在内，只要它已经启动。请依据退出代码来判断，而不是去解析文本。在它没法运行的电脑上给出的拒绝（Windows 10 低于 1607 版，或没有 .NET Framework 4.8），以及发现旁边被人放了配置文件时给出的拒绝，走的是 stderr，并以 `1` 退出。
+- **移动时宁可拒绝，也不改名。** 如果目标位置已经有同名的文件，那个文件就留在缓存里，并在输出里点出名字，这一批里其余的照样移动。如果每个文件都撞了名，这次运行就什么也没处理，以 `1` 退出。
 - **没有任何东西会清空备份文件夹。** `/m` 只会往里加。那个文件夹得由您自己去清。
 - **`taskkill /pid` 不是优雅的取消。** 单实例锁会由下一次运行收回。如果一次运行在某个文件还在 InstallerClean 临时文件夹里时被杀掉，那个文件会一直留在那里，直到下一次扫描或下一次启动把它放回去。
 - **第一次运行会注册一个事件日志源**，位置在 `HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\InstallerClean`。请把它留在那里：事件查看器是通过来源来读取一条记录的描述的，删掉它会让这个工具已经写下的每一条记录都变成来源未知的错误。
@@ -413,11 +413,11 @@ switch ($LASTEXITCODE) {
 <a id="sysadmins"></a>
 ### 如果您通过 WSUS 或共享安装点管理电脑
 
-*如果您的电脑只从 Windows Update 或各程序自己的更新程序获取更新，这一条与您无关：它们给程序的是最新的更新，而最新的更新是能用的。*
+*如果您的电脑只从 Windows 更新或各程序自己的更新程序获取更新，这一条与您无关：它们给程序的是最新的更新，而最新的更新是能用的。*
 
-**可能发生什么。** InstallerClean 在扫描时检查这台电脑上的程序。如果某个程序是在那之后安装或重新安装的，又被给了一个已被较新更新取代的旧更新，安装就可能失败，因为 Windows 保留的那个旧更新的副本已经没有了。涉及的只有被列为“被取代”的文件。目前只有用专门构建的测试程序才让它发生过，还没有人报告过。
+**可能发生什么。** InstallerClean 在扫描时检查这台电脑上的程序。如果某个程序是在那之后安装或重新安装的，随后又给它装上一个已被较新更新取代的旧更新，安装就可能失败，因为 Windows 保留的那个旧更新的副本已经没有了。涉及的只有被列为“被取代”的文件。目前只有用专门构建的测试程序才让它发生过，还没有人报告过。
 
-**是不是您。** 如果您电脑上的新安装，是从仍然保留着较旧的、已被取代的更新的地方获取更新的，就是您：
+**是否与您有关。** 如果您电脑上的新安装，是从仍然保留着较旧的、已被取代的更新的地方获取更新的，那就与您有关：
 
 - 带有 Updates 文件夹的共享安装点（Office 2007、2010、2013 和 2016 可以这样设置）；
 - WSUS 或 Configuration Manager，其中已被取代的更新仍处于批准状态；
@@ -432,17 +432,17 @@ switch ($LASTEXITCODE) {
 
 ## 无障碍
 
-InstallerClean 在设计上力求完全能用键盘和屏幕阅读器操作。
+InstallerClean 专为完全可用键盘和屏幕阅读器操作而设计。
 
-- **全程可用键盘操作。** 应用做的每一件事都能从键盘到达，详情窗口里的各列也能用键盘排序，所以这里没有任何地方非用鼠标不可。标题栏按钮的行为和 Windows 自己的一样，用 Alt+Space 或 Alt+F4 就能到达。键盘焦点无论落在哪里都保持可见。
+- **全程可用键盘操作。** 应用做的每一件事都能用键盘完成，详情窗口里的各列也能用键盘排序，所以这里没有任何地方非用鼠标不可。标题栏按钮的行为和 Windows 自己的一样，用 Alt+Space 或 Alt+F4 就能使用。键盘焦点无论落在哪里都保持可见。
 - **讲述人与语音访问。** 每个控件都有标签，按钮上看得见的那个词，就是用语音激活它时要说的词。移动或删除完成后，结果会朗读出来。
-- **为阅读而打造。** 在整个深色主题中，文字都达到 WCAG AA 对比度标准。
+- **为易读而设计。** 在整个深色主题中，文字都达到 WCAG AA 对比度标准。
 
 如果这里有任何地方妨碍到您，请[提交 issue](../../issues)。我把无障碍问题当作 bug 来对待。
 
 ## 代码签名政策
 
-InstallerClean 已获 [SignPath Foundation](https://signpath.org) 接受，可以免费获得代码签名。这是一项为开源软件签名的计划，签过之后，软件到您机器上时就不再是来路不明的发布者了。证书本身还没有签发，所以这里的下载目前都没有签名，Windows 会对它们发出警告。
+InstallerClean 已获 [SignPath Foundation](https://signpath.org) 接受，可以免费获得代码签名。这是一项为开源软件签名的计划，签名之后，软件到您机器上时就不会再显示为来自未知发布者。证书本身还没有签发，所以这里的下载目前都没有签名，Windows 会对它们发出警告。
 
 证书签发之后，每个发布版本都会带上 SignPath 要求的那行字：free code signing provided by SignPath.io, certificate by SignPath Foundation。证书属于基金会而不是我，因为证书必须签发给一个法律实体，而一个人的项目算不上。这并不表示 InstallerClean 是他们的，也不表示除了签名之外他们还参与了什么。
 
@@ -450,7 +450,7 @@ InstallerClean 已获 [SignPath Foundation](https://signpath.org) 接受，可�
 
 ## 隐私
 
-InstallerClean 在一台电脑上第一次运行完成时，结果界面上会有一个“发送匿名报告”复选框，关闭这个界面时报告就会发出，除非您取消勾选。极少数情况下，之后的某次运行会再提供一份后续报告，好让我看到第一次运行不得不原样保留的文件，第二次能不能清理掉。报告写的是：扫描找到了什么、原样保留了什么以及为什么、您是移动还是删除、这次腾出了多少、用了多久、有什么失败了，再加上应用的版本、您阅读它所用的语言、Windows 设置的语言、您的 Windows 版本，以及为这份报告随机生成的一个代码，这样同一份报告即使发送了不止一次，也只会被计一次。没有文件名，没有文件夹名，没有账号名，没有任何能识别您机器的东西，也没有任何能把两份报告联系到一起的东西。复选框旁边的小“i”会列出报告包含哪些内容，“查看发送的确切内容”则会把报告本身展示给您。本页顶部的图表就是根据这些报告画出来的，这样任何人都能看到大家实际腾出了多少空间。这些报告也让我了解应用在别人的机器上是否正常工作，以及它原样保留了哪些东西。
+您第一次在一台电脑上运行 InstallerClean 时，结果界面上会有一个“发送匿名报告”复选框，关闭这个界面时报告就会发出，除非您取消勾选。极少数情况下，之后的某次运行会再提供一份后续报告，好让我看到第一次运行不得不原样保留的文件，第二次能不能清理掉。报告写的是：扫描找到了什么、原样保留了什么以及为什么、您是移动还是删除、这次腾出了多少、用了多久、有什么失败了，再加上应用的版本、您阅读它所用的语言、Windows 设置的语言、您的 Windows 版本，以及为这份报告随机生成的一个代码，这样同一份报告即使发送了不止一次，也只会被计一次。没有文件名，没有文件夹名，没有账号名，没有任何能识别您机器的东西，也没有任何能把两份报告联系到一起的东西。复选框旁边的小“i”会列出报告包含哪些内容，“查看发送的确切内容”则会把报告本身展示给您。本页顶部的图表就是根据这些报告画出来的，这样任何人都能看到大家实际腾出了多少空间。这些报告也让我了解应用在别人的机器上是否正常工作，以及它原样保留了哪些东西。
 
 没有广告。除了这份报告，其他联网只有两种：应用启动时的版本检查（向 GitHub 发一个请求，可以在“关于”窗口里关掉），以及指向 GitHub 和捐赠页面的按钮，捐赠全凭您的心意。完整的[隐私政策](PRIVACY.md)（英文）。
 
@@ -458,8 +458,8 @@ InstallerClean 在一台电脑上第一次运行完成时，结果界面上会�
 
 - WinSxS（`C:\Windows\WinSxS`）是另一个文件夹，规则也不同。要清理那个，请在已提权的命令提示符里运行 `Dism /Online /Cleanup-Image /StartComponentCleanup`。
 - 没有后台服务，没有自动清理。应用只在您启动它时运行。如果某次移动或删除被中途打断，会有一个启动任务把文件放回去，然后它自己消失。
-- 它不会改动您已安装的程序或 Windows Installer 数据库，只是读取它们。它会往注册表写入两样东西：一次性的事件源注册，好让它的记录能出现在 Windows 事件日志里，由命令行工具、应用或把文件放回去的计划任务三者中最先写入记录的那个来完成；以及一个记录这台电脑已完成首次运行的值，这样匿名报告只会被提供一次。
-- 它自己主动发起的联网有两种：运行时快速查一下 GitHub 的发布页面有没有新版本（您可以在“关于”里把它关掉），以及一台电脑第一次运行完成后发出的匿名报告，极少数情况下还有一份后续报告（关于这次运行的一些数字，不含任何指向您或您文件的内容），除非您取消勾选它的复选框。其余的都只在您主动要求时才发生：指向 GitHub 文档和捐赠页面的链接，您点了才会在浏览器里打开。
+- 它不会改动您已安装的程序或 Windows Installer 数据库，只是读取它们。它会往注册表写入两样东西：一次性的事件源注册，好让它的记录能出现在 Windows 事件日志里，由命令行工具、应用或把文件放回去的计划任务三者中最先写入记录的那个来完成；以及一个记录这台电脑已完成首次运行的值，这样第一份匿名报告只会提供一次。
+- 它自己主动发起的联网有两种：运行时快速查一下 GitHub 的发布页面有没有新版本（您可以在“关于”里把它关掉），以及关于一台电脑首次运行情况的匿名报告，极少数情况下还有一份后续报告（关于这次运行的一些数字，不含任何指向您或您文件的内容），除非您取消勾选它的复选框。其余的都只在您主动要求时才发生：指向 GitHub 文档和捐赠页面的链接，您点了才会在浏览器里打开。
 - 没有工具栏，没有捆绑软件，没有广告软件。
 
 ## 其他工具
@@ -496,7 +496,7 @@ InstallerClean 在一台电脑上第一次运行完成时，结果界面上会�
 
 如果那个文件夹里真的少了一个文件，那个文件所属的程序照样能正常运行。但当您试着更新或卸载那个程序时，多半会失败。Windows 去找这个文件，找不到，这一步就停住了。
 
-InstallerClean 只会把*不*需要的文件列为可安全删除；不过它确实看得出有文件缺失，所以凡是它发现的，都会用一个警告三角标出来，并附上一个指向这里的链接。想修复那个程序，可以这样做：
+InstallerClean 只会把不需要的文件列为可安全删除；不过它确实看得出有文件缺失，所以凡是它发现的，都会用一个警告三角标出来，并附上一个指向这里的链接。想修复那个程序，可以这样做：
 
 - 查出您已安装的那个程序的版本号（设置 > 应用 > 已安装的应用）
 - 从程序的制作方下载**那个版本**的安装程序。较新的版本不行，先卸载也不行：这两种做法都得先移除已经装好的那一份才能往下走，而移除正是需要那个缺失文件的步骤。
@@ -567,7 +567,7 @@ dotnet test src/InstallerClean.Tests/
 
 ## 支持本项目
 
-如果 InstallerClean 给您腾出了一些空间，而您又乐意的话，我会非常感谢您的[一点捐赠](https://nofaff.netlify.app/support)。应用里有一个 ❤️ 按钮，指向同一个地方。多少都会心怀感激地收下。非常感谢到目前为止捐过的每一位。这是一份很大的工作量，我很高兴它是值得的。
+如果 InstallerClean 给您腾出了一些空间，而您又乐意的话，我会非常感谢您的[一点捐赠](https://nofaff.netlify.app/support)。应用里有一个 ❤️ 按钮，指向同一个地方。多少都会心怀感激地收下。非常感谢到目前为止捐过的每一位。这花了我大量的工夫，我很高兴这一切是值得的。
 
 ## Star 历史
 
@@ -581,8 +581,8 @@ dotnet test src/InstallerClean.Tests/
 
 [Apache 2.0](LICENSE)
 
-InstallerClean 包含来自其他项目的字体、图标和代码，各自适用自己的许可证，全部列在 [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES) 中。每个下载都带有该文件的内容：应用在“关于”窗口里通过“第三方声明”链接显示它，`installerclean-cli --notices` 会把它打印出来。
+InstallerClean 包含来自其他项目的字体、图标和代码，各自适用自己的许可证，全部列在 [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES) 中。每个下载都带有该文件的内容：应用在“关于”窗口里显示它，`installerclean-cli --notices` 会把它打印出来。
 
 ---
 
-🎶 [George Formby - When I'm Cleaning Windows](https://www.youtube.com/watch?v=P183Uo5Ust4). 点开看看吧！
+🎶 [George Formby - When I'm Cleaning Windows](https://www.youtube.com/watch?v=P183Uo5Ust4). 好好欣赏吧！
