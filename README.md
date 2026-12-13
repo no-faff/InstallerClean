@@ -25,7 +25,7 @@
 
 - **What:** `C:\Windows\Installer` is a hidden folder where Windows keeps the installers and updates of programs installed from an `.msi` package, such as Adobe Acrobat Reader, LibreOffice and the Visual C++ runtimes that other software brings with it. Over time it collects files that nothing on the PC needs any more. Disk Cleanup and Storage Sense, which come with Windows, leave it alone, and so do third-party cleaners such as CCleaner and BleachBit. InstallerClean does that one job: it finds those files, and deletes them or moves them to a backup.
 
-- **Worth a couple of minutes:** If you can spare a couple of minutes, you might as well run it, above all if a disk-space tool such as [WinDirStat](https://github.com/windirstat/windirstat), WizTree or TreeSize has shown you that `C:\Windows\Installer` is big, or you just need more space on your C: drive. It scans by itself as it opens, usually in seconds, and shows how much it can free. Deleting the files is one click and one more to confirm. Try it and see: most PCs have some space to free, and you don't need to know what any of the files are.
+- **Worth a couple of minutes:** Run it, above all if a disk-space tool such as [WinDirStat](https://github.com/windirstat/windirstat), WizTree or TreeSize has shown you that `C:\Windows\Installer` is big, or you just need more space on your C: drive. It scans by itself as it opens, usually in seconds, and shows how much it can free. Deleting the files is one click and one more to confirm. Try it and see: most PCs have some space to free, and you don't need to know what any of the files are.
 
 <p align="center">
   <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/en-1-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/en-1-light.svg"><img src="docs/quotes/en-1-light.svg" width="400" alt="Legally_Alienated, YouTube: Wow, just freed up nearly 200GB of disk space - I spent hours trying to work out where my disk space was going on my near 10 year old rig - now I know and can correct it, thanks loads"></picture></a>
@@ -61,8 +61,8 @@
   </p>
   </details>
   <!-- reports-scaled-end -->
-- <a id="is-it-safe"></a>**Is it safe:** Yes. It lists a file only when Windows Installer's records, read two ways, show that nothing installed on the PC needs it, and it checks each file again just before it moves or deletes it. Anything it can't settle, it leaves alone. [How it works](#how-it-works) has the detail. InstallerClean has been downloaded more than 150,000 times, and more than 6,000 PCs have sent in the optional, detailed report of how their first run went. Of the [issues](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue) people have raised, none is about it breaking anything; where it has been wrong about the files, it has been wrong on the careful side, and that has been fixed.
-- **Nothing about you:** Open source (Apache 2.0). No account, no ads, no tracking, and nothing running in the background, apart from a start-up task that tries to put back any file a Move or Delete leaves out of place. It checks GitHub for a newer version when you run it, which you can turn off, and the first time you run it on a PC it sends one anonymous report of how the run went (and, in rare cases, one follow-up report), unless you untick the box on the result screen.
+- <a id="is-it-safe"></a>**Is it safe:** Yes. It lists a file only when Windows Installer's records, read two ways, show that nothing installed on the PC needs it, and it checks each file again just before it moves or deletes it. Anything it can't settle, it leaves alone. [How it works](#how-it-works) has the detail. InstallerClean has been downloaded more than 150,000 times, and more than 6,000 PCs have sent in the optional, detailed report of how their first run went. Of the [issues](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue) people have raised, none is about it breaking anything; where it has been wrong about the files, it has been wrong on the careful side, and that has been fixed. If you manage PCs through WSUS or a shared install point, [read this first](#sysadmins).
+- **Nothing about you:** Open source (Apache 2.0). No account, no ads, no tracking, and nothing running in the background, unless a Move or Delete is cut short: then a start-up task puts the files back. It checks GitHub for a newer version when you run it, which you can turn off, and the first time you run it on a PC it sends one anonymous report of how the run went (and, in rare cases, one follow-up report), unless you untick the box on the result screen.
 - **Get it:** [Download the latest release](../../releases/latest). Run it; click through [any warning Windows shows](#unknown-publisher) and [the admin prompt](#admin). Move or delete what it finds. Done.
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nofaff)
@@ -98,9 +98,9 @@
 
 There's a hidden folder on every Windows PC called `C:\Windows\Installer`. Every time you install software that uses the Windows Installer system, or apply a patch to Microsoft Office, Adobe Acrobat, Visual Studio or any other `.msi`-based application, a copy of that installer or `.msp` patch file goes into this folder, and stays there.
 
-When a newer patch replaces an older one, both stay. So do the installers of software you uninstalled long ago. Disk Cleanup doesn't touch any of it, and neither does Storage Sense. DISM is for a different folder entirely. Over time, the folder grows: 1 GB, 5 GB, 20 GB, 50 GB. On machines with heavy MSI-using software (Acrobat is a frequent culprit), it can [pass 100 GB](https://www.reddit.com/r/sysadmin/comments/1oxcrmh/acrobat_filling_up_the_cwindowsinstaller_folder/).
+When a newer patch replaces an older one, both stay. So do the installers of software you uninstalled long ago. DISM is for a different folder entirely. Over time, the folder grows: 1 GB, 5 GB, 20 GB, 50 GB. On machines with heavy MSI-using software (Acrobat is a frequent culprit), it can [pass 100 GB](https://www.reddit.com/r/sysadmin/comments/1oxcrmh/acrobat_filling_up_the_cwindowsinstaller_folder/).
 
-These aren't temp files that come back on their own. They're genuine dead weight: old installers from software you uninstalled years ago and patches that have been replaced several times over. Once they're gone, they don't come back.
+These aren't temp files that refill by themselves. They're genuine dead weight: old installers of software that's gone and patches that have been replaced several times over. Once they're gone, they don't come back.
 
 InstallerClean finds the unneeded files and removes them safely.
 
@@ -255,7 +255,7 @@ Three builds, choose one:
 - **Setup** (`InstallerClean-3.8.0-setup.exe`): a regular Windows installer. Adds a Start Menu entry and an uninstaller. Tucked into Programs so it's easy to find six months from now, or to run more often than that if you install and uninstall a lot of software.
 - **CLI** (`installerclean-cli.exe`): the command-line version on its own, one file. No install, no uninstaller. Drop it on a client, run a scan or a clean, delete it. Built for scripting, scheduled tasks and mass deployment, where you want the operations without a desktop app on the client. See [Command line](#command-line) for the arguments and exit codes.
 
-From 2.2.0 the setup and portable filenames carry their version number, so a downloaded copy always says what it is; the CLI keeps its plain `installerclean-cli.exe` name so scheduled tasks and scripts that point at it keep working across updates.
+The setup's file name carries its version number, so a downloaded copy says what it is. The CLI keeps its plain `installerclean-cli.exe` name, so scheduled tasks and scripts that point at it keep working across updates.
 
 Download from the [releases page](../../releases/latest), then run. It's unsigned, so Windows shows an "unknown publisher" warning; the [FAQ](#unknown-publisher) explains what you'll see and why it's safe.
 
@@ -271,6 +271,12 @@ Or install via [Scoop](https://scoop.sh):
 
 ```
 scoop install installerclean
+```
+
+Or install via [Chocolatey](https://community.chocolatey.org/packages/installerclean):
+
+```
+choco install installerclean
 ```
 
 ### Checking the download itself
@@ -413,7 +419,7 @@ switch ($LASTEXITCODE) {
 
 **Whether it's you.** It is, if new installs on your PCs get their updates from somewhere that still holds older, replaced ones:
 
-- a shared install point with an Updates folder (Office 2007, 2010 and 2013 can be set up this way);
+- a shared install point with an Updates folder (Office 2007, 2010, 2013 and 2016 can be set up this way);
 - WSUS or Configuration Manager, with replaced updates still approved;
 - a script or package that installs a fixed list of `.msp` updates;
 - an old update file applied by hand to a program installed after the clean-up.
@@ -451,7 +457,7 @@ No ads. The only other connections are a version check when the app starts (one 
 ## What it doesn't do
 
 - WinSxS (`C:\Windows\WinSxS`) is a different folder with different rules. For that one, run `Dism /Online /Cleanup-Image /StartComponentCleanup` from an elevated prompt.
-- No background service and no auto-clean. The app runs when you launch it, apart from a scheduled task each Move or Delete makes where it can, in case it is cut short: that task puts any file left out of its place back at the next start-up or sign-in, and goes once nothing is left to put back, or after 30 days.
+- No background service and no auto-clean. The app runs only when you launch it. If a Move or Delete is cut short, a start-up task puts the files back, then goes.
 - It doesn't change your installed programs or the Windows Installer database, only reads them. It writes two things to the registry: the one-time event-source registration that lets its entries appear in the Windows Event Log, made by whichever of the command-line tool, the app or the scheduled task that puts files back writes an entry first, and a value recording that the PC has had its first run, so the first anonymous report is offered once.
 - It makes two kinds of connection off its own bat: a quick check of GitHub's releases page for a newer version when you run it, which you can switch off in About, and an anonymous report of a PC's first run, and in rare cases one follow-up (numbers about the run, nothing that names you or your files), unless you untick its box. Everything else only happens when you tell it to: links to the GitHub docs and a donate page, which open in your browser if you click them.
 - No toolbars, no bundled software, no adware.
@@ -484,8 +490,6 @@ The difference between the two tools here is what each asks Windows for, not a d
 | Adobe files | Superseded patches detected and labelled | Excluded by a name filter, on by default |
 
 > **A note on `Win32_Product`:** The common-but-broken approach for listing installed products is `Win32_Product` (WMI), which [triggers MSI repair operations](https://gregramsey.net/2012/02/20/win32_product-is-evil/) on every product during enumeration. Both InstallerClean and PatchCleaner avoid it. InstallerClean calls the Windows Installer API in `msi.dll`; PatchCleaner runs a helper script that uses the Windows Installer COM object. That script is called `WMIProducts.vbs`, which makes it look otherwise, but the file is Microsoft's own sample script with an edit, and it asks Windows Installer rather than WMI. The name is the only misleading thing about it.
-
-Disk Cleanup, Storage Sense, CCleaner and BleachBit don't clean `C:\Windows\Installer`.
 
 <a id="recovery"></a>
 ## If a file is ever missing from `C:\Windows\Installer`
@@ -557,13 +561,13 @@ dotnet test src/InstallerClean.Tests/
 
 Found a bug or have a suggestion? [Open an issue](../../issues) or start a [discussion](../../discussions). Pull requests welcome. Please run `dotnet test` before submitting.
 
-InstallerClean comes in 17 languages, each covering the whole of it: the app, the installer, the command line and this README. In the app, the installer and the command line, the Japanese and the Dutch were contributed complete by coolvitto and RijckAlex, and the Italian is my own machine translation corrected and approved by bovirus, all three native speakers; the rest are my own machine translations. Every README is my own, in every language. I put a lot of effort into them, but they won't be perfect, and I decided to ship them as they are rather than hold them back until a native speaker could check each one. If you speak English and one of these languages and spot anything that could be improved, I'd be glad to hear it, in an [issue](../../issues/new?template=translation_review.md), a pull request or a [discussion](../../discussions).
+The app, the installer, the command line and this README come in 17 languages, and there's an Arabic README as well. In the app, the installer and the command line, the Japanese and the Dutch were contributed complete by coolvitto and RijckAlex, and the Italian is my own machine translation corrected and approved by bovirus, all three native speakers; the rest are my own machine translations. Every README is my own, in every language. I put a lot of effort into them, but they won't be perfect, and I decided to ship them as they are rather than hold them back until a native speaker could check each one. If you speak English and one of these languages and spot anything that could be improved, I'd be glad to hear it, in an [issue](../../issues/new?template=translation_review.md), a pull request or a [discussion](../../discussions).
 
 ## Support the project
 
 If InstallerClean frees some space and you're feeling generous, I'd really appreciate a [small donation](https://nofaff.netlify.app/support). There's a ❤️ button in the app which links to the same place. Any amount will be gratefully accepted. Thanks very much to everyone who's donated so far. It's been a huge amount of work and I'm happy it's been worth it.
 
-## Star History
+## Star history
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/star-history-dark.svg" />
