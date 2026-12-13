@@ -407,7 +407,7 @@ switch ($LASTEXITCODE) {
 <a id="sysadmins"></a>
 ### If you manage PCs through WSUS or a shared install point
 
-If your PCs get their updates only from Windows Update or the programs' own updaters, this isn't you: they give a program the newest update, and the newest one works.
+*If your PCs get their updates only from Windows Update or the programs' own updaters, this isn't you: they give a program the newest update, and the newest one works.*
 
 **What could happen.** InstallerClean checks the programs on the PC when it scans. A program installed or reinstalled after that, if it is then given an old update that a newer one had replaced, could fail to install, because the copy Windows kept of that old update has gone. Only files listed as Superseded are involved. It has only been made to happen with test programs built for it, and nobody has reported it.
 
@@ -418,11 +418,11 @@ If your PCs get their updates only from Windows Update or the programs' own upda
 - a script or package that installs a fixed list of `.msp` updates;
 - an old update file applied by hand to a program installed after the clean-up.
 
-**What to do.** InstallerClean moves or deletes every file it lists, and has no way to leave the Superseded ones out. So on those PCs, either:
+**What to do.** One of these:
 
-- first clear the old, replaced updates out of the install folder, WSUS approvals or update list, keeping only the current ones, then run InstallerClean;
-- or use Move, and keep the backup: if an install then fails, put the files back into `C:\Windows\Installer`. To leave the Superseded files in place, move just those back straight away: the Details window lists each file's name and reason;
-- or don't run InstallerClean on them.
+- first take the old, replaced updates out of the install folder, WSUS approvals or update list, keeping only the current ones, then run InstallerClean. WSUS lets you decline superseded updates, Configuration Manager expires them after a set time, and for Office 2013 and 2016 Microsoft lists the latest updates;
+- or use Move, and keep the backup: if an install then fails, put the files back into `C:\Windows\Installer` and run the install again;
+- or don't use InstallerClean on those PCs.
 
 ## Accessibility
 
