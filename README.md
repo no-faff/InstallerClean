@@ -235,6 +235,8 @@ If any of that can't be answered, the file stays and, if the scan couldn't settl
 
 If anything has changed or goes wrong along the way, the file goes straight back where it was, and InstallerClean checks again before it goes on. Only one file is out of its place at a time, and only between steps 2 and 3. InstallerClean doesn't take Windows Installer's own lock while it works, so an installation that starts meanwhile isn't held up: InstallerClean sees it at its next look, puts back any file it has out, and waits.
 
+**It keeps the PC awake while a Move or Delete runs.** It asks Windows not to let the PC sleep by itself, and withdraws the request when the run ends. The screen can still turn off, and closing the lid or choosing Sleep still puts the PC to sleep.
+
 **Move is a backup you can put back.** Before it starts, InstallerClean checks the backup folder: a full path, not inside `C:\Windows\Installer` or a Windows system folder, somewhere it can write a file and read it back, with room for the files if they're going to another drive. On the same drive a Move is a rename, so the space doesn't come back until you delete the backup. To another drive it copies each file, checks the copy is complete and on disk, and only then removes the original. If the backup folder already holds a file of the same name, it replaces nothing: it leaves both where they are and names that file, so every file it moves can go back under its own name. If a later install, update or repair were ever to need one of them, you would put the files back into `C:\Windows\Installer`.
 
 ### If a Move or Delete is cut short
