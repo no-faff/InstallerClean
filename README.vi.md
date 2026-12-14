@@ -127,13 +127,13 @@ Lời khuyên thường gặp lẫn lộn hai chuyện khác nhau. Xóa tệp m�
 ## Ảnh chụp màn hình
 
 <p>
-  <img src="docs/screenshots/vi/01-initial-scan.webp" alt="Màn hình chờ với logo InstallerClean trong khi lượt quét đang chạy" width="900"><br>
+  <img src="docs/screenshots/vi/01-initial-scan.webp" alt="Màn hình chờ với logo InstallerClean khi lượt quét kết thúc" width="900"><br>
   <em>Lượt quét đầu tiên.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/vi/02-main-window.webp" alt="Cửa sổ chính hiển thị 77 tệp không cần thiết để dọn (2,88 GB) và 149 tệp được để nguyên (3,07 GB), với ô thư mục sao lưu cùng các nút Xóa vĩnh viễn và Chuyển" width="900"><br>
+  <img src="docs/screenshots/vi/02-main-window.webp" alt="Cửa sổ chính hiển thị 109 tệp không cần thiết để dọn (5,56 GB) và 34 tệp được để nguyên (785,8 MB), với ô thư mục sao lưu cùng các nút Xóa vĩnh viễn và Chuyển" width="900"><br>
   <em>Kết quả: có thể loại bỏ bao nhiêu, đã để nguyên bao nhiêu.</em>
   <br><br>
 </p>
@@ -151,19 +151,19 @@ Lời khuyên thường gặp lẫn lộn hai chuyện khác nhau. Xóa tệp m�
 </p>
 
 <p>
-  <img src="docs/screenshots/vi/05-move-dialog.webp" alt="Hộp xác nhận chuyển, hỏi có chuyển 77 tệp (2,88 GB) vào thư mục sao lưu đã chọn hay không" width="900"><br>
+  <img src="docs/screenshots/vi/05-move-dialog.webp" alt="Hộp xác nhận chuyển, hỏi có chuyển 109 tệp (5,56 GB) vào thư mục sao lưu đã chọn hay không" width="900"><br>
   <em>Xác nhận trước cả hai thao tác. Chuyển sẽ sao lưu các tệp vào một thư mục bạn chọn. Hoặc xóa chúng vĩnh viễn.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/vi/06-moving.webp" alt="Lớp phủ tiến trình trong khi việc chuyển đang chạy: đã xong 41 trên 77 tệp (53%), tệp đang được chuyển, và nút Hủy" width="900"><br>
+  <img src="docs/screenshots/vi/06-moving.webp" alt="Lớp phủ tiến trình trong khi việc chuyển đang chạy: 72 trên 109 tệp (61%), tệp đang được chuyển, và nút Hủy" width="900"><br>
   <em>Việc chuyển đang chạy. Sang cùng một ổ đĩa thì tức thì. Sang ổ khác thì càng nhiều GB càng lâu.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/vi/07-success-done.webp" alt="Lớp phủ thành công hiển thị đã giải phóng 2,88 GB, với 77 tệp đã chuyển vào thư mục sao lưu và một dòng nhắc xóa thư mục đó khi mọi thứ đều ổn" width="900"><br>
+  <img src="docs/screenshots/vi/07-success-done.webp" alt="Lớp phủ thành công hiển thị đã giải phóng 5,56 GB, với 109 tệp đã chuyển vào thư mục sao lưu và một dòng nhắc xóa thư mục đó khi mọi thứ đều ổn" width="900"><br>
   <em>Xong. Dung lượng đã lấy lại. Các tệp được sao lưu cho đến khi bạn yên tâm rằng mọi thứ đều ổn. Rồi hãy xóa thư mục sao lưu.</em>
   <br><br>
 </p>

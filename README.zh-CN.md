@@ -127,13 +127,13 @@ InstallerClean 找出不需要的文件，安全地清除它们。
 ## 截图
 
 <p>
-  <img src="docs/screenshots/zh-CN/01-initial-scan.webp" alt="启动画面，扫描进行时显示 InstallerClean 徽标" width="900"><br>
+  <img src="docs/screenshots/zh-CN/01-initial-scan.webp" alt="启动画面，扫描结束时显示 InstallerClean 徽标" width="900"><br>
   <em>初始扫描。</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/zh-CN/02-main-window.webp" alt="主窗口，显示“77 个不需要的文件可清理”（2.88 GB）和“149 个文件原样保留”（3.07 GB），还有一个备份文件夹输入框，以及“永久删除”和“移动”按钮" width="900"><br>
+  <img src="docs/screenshots/zh-CN/02-main-window.webp" alt="主窗口，显示“109 个不需要的文件可清理”（5.56 GB）和“34 个文件原样保留”（785.8 MB），还有一个备份文件夹输入框，以及“永久删除”和“移动”按钮" width="900"><br>
   <em>结果：有多少可以清除，有多少原样保留。</em>
   <br><br>
 </p>
@@ -151,19 +151,19 @@ InstallerClean 找出不需要的文件，安全地清除它们。
 </p>
 
 <p>
-  <img src="docs/screenshots/zh-CN/05-move-dialog.webp" alt="移动确认框，询问是否把 77 个文件（2.88 GB）移动到选定的备份文件夹" width="900"><br>
+  <img src="docs/screenshots/zh-CN/05-move-dialog.webp" alt="移动确认框，询问是否把 109 个文件（5.56 GB）移动到选定的备份文件夹" width="900"><br>
   <em>两种操作之前都会确认。移动会把文件备份到您选择的文件夹。或者直接永久删除。</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/zh-CN/06-moving.webp" alt="移动进行中的进度界面：77 个文件中已完成 41 个（53%）、正在移动的那个文件，以及“取消”按钮" width="900"><br>
+  <img src="docs/screenshots/zh-CN/06-moving.webp" alt="移动进行中的进度界面：109 个文件中的 75 个（62%）、正在移动的那个文件，以及“取消”按钮" width="900"><br>
   <em>移动进行中。移到同一个驱动器上是瞬间完成的。移到另一个驱动器上，GB 越多花的时间越长。</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/zh-CN/07-success-done.webp" alt="成功界面，显示已释放 2.88 GB，77 个文件已移动到备份文件夹，并提示等一切正常时再删除那个文件夹" width="900"><br>
+  <img src="docs/screenshots/zh-CN/07-success-done.webp" alt="成功界面，显示已释放 5.56 GB，109 个文件已移动到备份文件夹，并提示等一切正常时再删除那个文件夹" width="900"><br>
   <em>完成。空间回来了。文件先备份着，等您确信一切正常为止。然后把备份文件夹删掉。</em>
   <br><br>
 </p>

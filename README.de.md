@@ -127,13 +127,13 @@ Der übliche Rat wirft zwei verschiedene Dinge durcheinander. Wahllos Dateien zu
 ## Screenshots
 
 <p>
-  <img src="docs/screenshots/de/01-initial-scan.webp" alt="Startbildschirm mit dem InstallerClean-Logo, während der Scan läuft" width="900"><br>
+  <img src="docs/screenshots/de/01-initial-scan.webp" alt="Startbildschirm mit dem InstallerClean-Logo, wenn der Scan abgeschlossen wird" width="900"><br>
   <em>Erster Scan.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/de/02-main-window.webp" alt="Hauptfenster: 77 nicht benötigte Dateien zum Aufräumen (2,88 GB) und 149 Dateien unangetastet (3,07 GB), dazu ein Feld für den Sicherungsordner und die Schaltflächen „Endgültig löschen“ und „Verschieben“" width="900"><br>
+  <img src="docs/screenshots/de/02-main-window.webp" alt="Hauptfenster: 109 nicht benötigte Dateien zum Aufräumen (5,56 GB) und 34 Dateien unangetastet (785,8 MB), dazu ein Feld für den Sicherungsordner und die Schaltflächen „Endgültig löschen“ und „Verschieben“" width="900"><br>
   <em>Ergebnisse: wie viel entfernt werden kann und wie viel unangetastet bleibt.</em>
   <br><br>
 </p>
@@ -151,19 +151,19 @@ Der übliche Rat wirft zwei verschiedene Dinge durcheinander. Wahllos Dateien zu
 </p>
 
 <p>
-  <img src="docs/screenshots/de/05-move-dialog.webp" alt="Bestätigung des Verschiebens mit der Frage „77 Dateien verschieben (2,88 GB)?“ und dem gewählten Sicherungsordner" width="900"><br>
+  <img src="docs/screenshots/de/05-move-dialog.webp" alt="Bestätigung des Verschiebens mit der Frage „109 Dateien verschieben (5,56 GB)?“ und dem gewählten Sicherungsordner" width="900"><br>
   <em>Bestätigung vor beiden Aktionen. Verschieben sichert die Dateien in einem Ordner deiner Wahl. Oder lösche sie endgültig.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/de/06-moving.webp" alt="Fortschrittsanzeige, während das Verschieben läuft: 41 von 77 Dateien erledigt (53 %), die gerade verschobene Datei und eine Schaltfläche Abbrechen" width="900"><br>
+  <img src="docs/screenshots/de/06-moving.webp" alt="Fortschrittsanzeige, während das Verschieben läuft: 74 von 109 Dateien (62 %), die gerade verschobene Datei und eine Schaltfläche Abbrechen" width="900"><br>
   <em>Das Verschieben läuft. Innerhalb desselben Laufwerks geht es sofort. Auf ein anderes Laufwerk dauert es umso länger, je mehr GB es sind.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/de/07-success-done.webp" alt="Erfolgsanzeige mit 2,88 GB freigegeben, 77 in den Sicherungsordner verschobenen Dateien und dem Hinweis, diesen Ordner zu löschen, sobald alles in Ordnung ist" width="900"><br>
+  <img src="docs/screenshots/de/07-success-done.webp" alt="Erfolgsanzeige mit 5,56 GB freigegeben, 109 in den Sicherungsordner verschobenen Dateien und dem Hinweis, diesen Ordner zu löschen, sobald alles in Ordnung ist" width="900"><br>
   <em>Fertig. Der Platz ist zurück. Die Dateien liegen gesichert, bis du dich überzeugt hast, dass alles in Ordnung ist. Dann lösche den Sicherungsordner.</em>
   <br><br>
 </p>

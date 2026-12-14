@@ -127,13 +127,13 @@ Il consiglio abituale confonde due cose diverse. Eliminare file a caso ti impedi
 ## Schermate
 
 <p>
-  <img src="docs/screenshots/it/01-initial-scan.webp" alt="Schermata iniziale con il logo di InstallerClean mentre la scansione è in corso" width="900"><br>
+  <img src="docs/screenshots/it/01-initial-scan.webp" alt="Schermata iniziale con il logo di InstallerClean al termine della scansione" width="900"><br>
   <em>Scansione iniziale.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/it/02-main-window.webp" alt="Finestra principale con 77 file non necessari da eliminare (2,88 GB) e 149 file non toccati (3,07 GB), il campo della cartella di backup e i pulsanti Elimina definitivamente e Sposta" width="900"><br>
+  <img src="docs/screenshots/it/02-main-window.webp" alt="Finestra principale con 109 file non necessari da eliminare (5,56 GB) e 34 file non toccati (785,8 MB), il campo della cartella di backup e i pulsanti Elimina definitivamente e Sposta" width="900"><br>
   <em>Risultati: quanto è rimovibile, quanto non è stato toccato.</em>
   <br><br>
 </p>
@@ -151,19 +151,19 @@ Il consiglio abituale confonde due cose diverse. Eliminare file a caso ti impedi
 </p>
 
 <p>
-  <img src="docs/screenshots/it/05-move-dialog.webp" alt="Conferma di spostamento che chiede di spostare 77 file (2,88 GB) nella cartella di backup scelta" width="900"><br>
+  <img src="docs/screenshots/it/05-move-dialog.webp" alt="Conferma di spostamento che chiede di spostare 109 file (5,56 GB) nella cartella di backup scelta" width="900"><br>
   <em>Conferma prima di entrambe le azioni. Sposta mette i file al sicuro in una cartella che scegli tu. Oppure eliminali definitivamente.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/it/06-moving.webp" alt="Schermata di avanzamento durante lo spostamento: 41 file su 77 completati (53%), il file che si sta spostando e un pulsante Annulla" width="900"><br>
+  <img src="docs/screenshots/it/06-moving.webp" alt="Schermata di avanzamento durante lo spostamento: 71 di 109 file (61%), il file che si sta spostando e un pulsante Annulla" width="900"><br>
   <em>Lo spostamento in corso. Sulla stessa unità è immediato. Su un'altra unità, più GB ci sono più tempo ci vuole.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/it/07-success-done.webp" alt="Schermata di esito positivo con 2,88 GB liberati, 77 file spostati nella cartella di backup e l'invito a eliminare quella cartella quando è tutto a posto" width="900"><br>
+  <img src="docs/screenshots/it/07-success-done.webp" alt="Schermata di esito positivo con 5,56 GB liberati, 109 file spostati nella cartella di backup e l'invito a eliminare quella cartella quando è tutto a posto" width="900"><br>
   <em>Fatto. Spazio recuperato. File al sicuro nel backup finché non sei convinto che vada tutto bene. Poi elimina la cartella di backup.</em>
   <br><br>
 </p>

@@ -127,13 +127,13 @@ Het standaardadvies haalt twee dingen door elkaar. Lukraak bestanden verwijderen
 ## Screenshots
 
 <p>
-  <img src="docs/screenshots/nl/01-initial-scan.webp" alt="Opstartscherm met het InstallerClean-logo terwijl de scan loopt" width="900"><br>
+  <img src="docs/screenshots/nl/01-initial-scan.webp" alt="Opstartscherm met het InstallerClean-logo als de scan klaar is" width="900"><br>
   <em>De eerste scan.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/nl/02-main-window.webp" alt="Hoofdvenster met 77 overbodige bestanden om op te ruimen (2,88 GB) en 149 bestanden ongemoeid gelaten (3,07 GB), met een veld voor de back-upmap en de knoppen Definitief verwijderen en Verplaatsen" width="900"><br>
+  <img src="docs/screenshots/nl/02-main-window.webp" alt="Hoofdvenster met 109 overbodige bestanden om op te ruimen (5,56 GB) en 34 bestanden ongemoeid gelaten (785,8 MB), met een veld voor de back-upmap en de knoppen Definitief verwijderen en Verplaatsen" width="900"><br>
   <em>De resultaten: hoeveel er weg kan, hoeveel er ongemoeid is gelaten.</em>
   <br><br>
 </p>
@@ -151,19 +151,19 @@ Het standaardadvies haalt twee dingen door elkaar. Lukraak bestanden verwijderen
 </p>
 
 <p>
-  <img src="docs/screenshots/nl/05-move-dialog.webp" alt="Bevestiging van het verplaatsen, met de vraag of 77 bestanden (2,88 GB) naar de gekozen back-upmap mogen" width="900"><br>
+  <img src="docs/screenshots/nl/05-move-dialog.webp" alt="Bevestiging van het verplaatsen, met de vraag of 109 bestanden (5,56 GB) naar de gekozen back-upmap mogen" width="900"><br>
   <em>Bevestiging vóór beide acties. Verplaatsen zet de bestanden als back-up in een map naar keuze. Of verwijder ze definitief.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/nl/06-moving.webp" alt="Voortgangsvenster terwijl het verplaatsen loopt: 41 van 77 bestanden gedaan (53%), het bestand dat op dat moment wordt verplaatst en een knop Annuleren" width="900"><br>
+  <img src="docs/screenshots/nl/06-moving.webp" alt="Voortgangsvenster terwijl het verplaatsen loopt: 73 van 109 bestanden (61%), het bestand dat op dat moment wordt verplaatst en een knop Annuleren" width="900"><br>
   <em>Het verplaatsen loopt. Naar dezelfde schijf gaat het in één keer. Naar een andere schijf duurt het langer naarmate er meer GB's zijn.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/nl/07-success-done.webp" alt="Succesvenster met 2,88 GB vrijgemaakt, 77 bestanden verplaatst naar de back-upmap en de tip om die map te verwijderen zodra alles goed blijkt" width="900"><br>
+  <img src="docs/screenshots/nl/07-success-done.webp" alt="Succesvenster met 5,56 GB vrijgemaakt, 109 bestanden verplaatst naar de back-upmap en de tip om die map te verwijderen zodra alles goed blijkt" width="900"><br>
   <em>Klaar. Ruimte terug. De bestanden staan veilig in de back-up tot je ervan overtuigd bent dat alles goed is. Verwijder daarna de back-upmap.</em>
   <br><br>
 </p>

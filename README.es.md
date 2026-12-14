@@ -127,13 +127,13 @@ El consejo habitual confunde dos cosas distintas. Borrar archivos al azar te dej
 ## Capturas de pantalla
 
 <p>
-  <img src="docs/screenshots/es/01-initial-scan.webp" alt="Pantalla de bienvenida con el logotipo de InstallerClean mientras se ejecuta el análisis" width="900"><br>
+  <img src="docs/screenshots/es/01-initial-scan.webp" alt="Pantalla de bienvenida con el logotipo de InstallerClean cuando termina el análisis" width="900"><br>
   <em>Análisis inicial.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/es/02-main-window.webp" alt="Ventana principal con 77 archivos innecesarios para limpiar (2,88 GB) y 149 archivos dejados en paz (3,07 GB), con un cuadro para la carpeta de copia de seguridad y los botones Eliminar definitivamente y Mover" width="900"><br>
+  <img src="docs/screenshots/es/02-main-window.webp" alt="Ventana principal con 109 archivos innecesarios para limpiar (5,56 GB) y 34 archivos dejados en paz (785,8 MB), con un cuadro para la carpeta de copia de seguridad y los botones Eliminar definitivamente y Mover" width="900"><br>
   <em>Resultados: cuánto se puede quitar, cuánto se ha dejado en paz.</em>
   <br><br>
 </p>
@@ -151,19 +151,19 @@ El consejo habitual confunde dos cosas distintas. Borrar archivos al azar te dej
 </p>
 
 <p>
-  <img src="docs/screenshots/es/05-move-dialog.webp" alt="Confirmación de movimiento que pregunta si mover 77 archivos (2,88 GB) a la carpeta de copia de seguridad elegida" width="900"><br>
+  <img src="docs/screenshots/es/05-move-dialog.webp" alt="Confirmación de movimiento que pregunta si mover 109 archivos (5,56 GB) a la carpeta de copia de seguridad elegida" width="900"><br>
   <em>Una confirmación antes de cualquiera de las dos acciones. Mover hace una copia de seguridad de los archivos en la carpeta que tú elijas. O elimínalos definitivamente.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/es/06-moving.webp" alt="Superposición de progreso mientras se mueven los archivos: 47 de 77 archivos hechos (61 %), el archivo que se está moviendo y un botón Cancelar" width="900"><br>
+  <img src="docs/screenshots/es/06-moving.webp" alt="Superposición de progreso mientras se mueven los archivos: 74 de 109 archivos (62 %), el archivo que se está moviendo y un botón Cancelar" width="900"><br>
   <em>El movimiento en curso. A la misma unidad es instantáneo. A otra unidad, cuantos más GB, más tarda.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/es/07-success-done.webp" alt="Superposición de éxito con 2,88 GB liberados, 77 archivos movidos a la carpeta de copia de seguridad y un recordatorio de eliminar esa carpeta cuando todo vaya bien" width="900"><br>
+  <img src="docs/screenshots/es/07-success-done.webp" alt="Superposición de éxito con 5,56 GB liberados, 109 archivos movidos a la carpeta de copia de seguridad y un recordatorio de eliminar esa carpeta cuando todo vaya bien" width="900"><br>
   <em>Listo. Espacio recuperado. Archivos a buen recaudo hasta que te convenzas de que todo va bien. Después, elimina la carpeta de copia de seguridad.</em>
   <br><br>
 </p>

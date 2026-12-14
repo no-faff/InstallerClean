@@ -127,13 +127,13 @@ Sıradan tavsiyeler iki ayrı şeyi birbirine karıştırır. Dosyaları gelişi
 ## Ekran görüntüleri
 
 <p>
-  <img src="docs/screenshots/tr/01-initial-scan.webp" alt="Tarama sürerken InstallerClean logosunun yer aldığı açılış ekranı" width="900"><br>
+  <img src="docs/screenshots/tr/01-initial-scan.webp" alt="Tarama biterken InstallerClean logosunun yer aldığı açılış ekranı" width="900"><br>
   <em>İlk tarama.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/tr/02-main-window.webp" alt="Ana pencere: temizlenecek 77 gereksiz dosya (2,88 GB) ve 149 dosya olduğu gibi bırakıldı (3,07 GB), yanlarında yedek klasörü kutusu ile Kalıcı olarak sil ve Taşı düğmeleri" width="900"><br>
+  <img src="docs/screenshots/tr/02-main-window.webp" alt="Ana pencere: temizlenecek 109 gereksiz dosya (5,56 GB) ve 34 dosya olduğu gibi bırakıldı (785,8 MB), yanlarında yedek klasörü kutusu ile Kalıcı olarak sil ve Taşı düğmeleri" width="900"><br>
   <em>Sonuçlar: ne kadarı kaldırılabilir, ne kadarı olduğu gibi bırakıldı.</em>
   <br><br>
 </p>
@@ -151,19 +151,19 @@ Sıradan tavsiyeler iki ayrı şeyi birbirine karıştırır. Dosyaları gelişi
 </p>
 
 <p>
-  <img src="docs/screenshots/tr/05-move-dialog.webp" alt="77 dosyanın (2,88 GB) seçilen yedek klasörüne taşınmasını soran taşıma onayı" width="900"><br>
+  <img src="docs/screenshots/tr/05-move-dialog.webp" alt="109 dosyanın (5,56 GB) seçilen yedek klasörüne taşınmasını soran taşıma onayı" width="900"><br>
   <em>Her iki işlemden önce onay. Taşı, dosyaları seçtiğiniz bir klasöre yedekler. Ya da onları kalıcı olarak silin.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/tr/06-moving.webp" alt="Taşıma sürerken görünen ilerleme katmanı: 77 dosya içinden 41'i bitti (%53), o anda taşınan dosya ve bir İptal düğmesi" width="900"><br>
+  <img src="docs/screenshots/tr/06-moving.webp" alt="Taşıma sürerken görünen ilerleme katmanı: 109 dosya içinden 76 (%62), o anda taşınan dosya ve bir İptal düğmesi" width="900"><br>
   <em>Taşıma işlemi sürerken. Aynı sürücüye anında olur. Başka bir sürücüye ise GB arttıkça daha uzun sürer.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/tr/07-success-done.webp" alt="2,88 GB yer açıldığını, 77 dosyanın yedek klasörüne taşındığını ve her şeyin yolunda olduğuna kanaat getirildiğinde o klasörün silinmesi gerektiğini gösteren başarı katmanı" width="900"><br>
+  <img src="docs/screenshots/tr/07-success-done.webp" alt="5,56 GB yer açıldığını, 109 dosyanın yedek klasörüne taşındığını ve her şeyin yolunda olduğuna kanaat getirildiğinde o klasörün silinmesi gerektiğini gösteren başarı katmanı" width="900"><br>
   <em>Bitti. Yer geri kazanıldı. Her şeyin yolunda olduğuna kanaat getirene kadar dosyalar yedekte. Sonra yedek klasörünü silin.</em>
   <br><br>
 </p>

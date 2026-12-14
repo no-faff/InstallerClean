@@ -127,13 +127,13 @@ Standardowa porada myli dwie różne rzeczy. Usuwanie plików na chybił trafił
 ## Zrzuty ekranu
 
 <p>
-  <img src="docs/screenshots/pl/01-initial-scan.webp" alt="Ekran powitalny z logo InstallerClean podczas skanowania" width="900"><br>
+  <img src="docs/screenshots/pl/01-initial-scan.webp" alt="Ekran powitalny z logo InstallerClean po zakończeniu skanowania" width="900"><br>
   <em>Pierwsze skanowanie.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/pl/02-main-window.webp" alt="Okno główne pokazujące 77 niepotrzebnych plików do wyczyszczenia (2,88 GB) i 149 plików pozostawionych bez zmian (3,07 GB), z polem folderu kopii zapasowej oraz przyciskami Usuń trwale i Przenieś" width="900"><br>
+  <img src="docs/screenshots/pl/02-main-window.webp" alt="Okno główne pokazujące 109 niepotrzebnych plików do wyczyszczenia (5,56 GB) i 34 pliki pozostawione bez zmian (785,8 MB), z polem folderu kopii zapasowej oraz przyciskami Usuń trwale i Przenieś" width="900"><br>
   <em>Wyniki: ile można usunąć, ile zostało bez zmian.</em>
   <br><br>
 </p>
@@ -151,19 +151,19 @@ Standardowa porada myli dwie różne rzeczy. Usuwanie plików na chybił trafił
 </p>
 
 <p>
-  <img src="docs/screenshots/pl/05-move-dialog.webp" alt="Potwierdzenie przeniesienia z pytaniem o przeniesienie 77 plików (2,88 GB) do wybranego folderu kopii zapasowej" width="900"><br>
+  <img src="docs/screenshots/pl/05-move-dialog.webp" alt="Potwierdzenie przeniesienia z pytaniem o przeniesienie 109 plików (5,56 GB) do wybranego folderu kopii zapasowej" width="900"><br>
   <em>Potwierdzenie przed każdą z akcji. Przenieś robi kopię zapasową plików w wybranym przez ciebie folderze. Albo usuń je trwale.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/pl/06-moving.webp" alt="Nakładka postępu podczas przenoszenia: 40 z 77 plików gotowych (52%), plik właśnie przenoszony i przycisk Anuluj" width="900"><br>
+  <img src="docs/screenshots/pl/06-moving.webp" alt="Nakładka postępu podczas przenoszenia: 76 z 109 plików (62%), plik właśnie przenoszony i przycisk Anuluj" width="900"><br>
   <em>Przenoszenie w toku. Na ten sam dysk jest natychmiastowe. Na inny dysk trwa tym dłużej, im więcej GB.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/pl/07-success-done.webp" alt="Nakładka sukcesu pokazująca zwolnione 2,88 GB, 77 plików przeniesionych do folderu kopii zapasowej i uwagę, żeby skasować ten folder, gdy wszystko jest w porządku" width="900"><br>
+  <img src="docs/screenshots/pl/07-success-done.webp" alt="Nakładka sukcesu pokazująca zwolnione 5,56 GB, 109 plików przeniesionych do folderu kopii zapasowej i uwagę, żeby skasować ten folder, gdy wszystko jest w porządku" width="900"><br>
   <em>Gotowe. Miejsce odzyskane. Pliki w kopii zapasowej, dopóki nie nabierzesz pewności, że wszystko jest w porządku. Potem skasuj folder kopii zapasowej.</em>
   <br><br>
 </p>

@@ -127,13 +127,13 @@ InstallerClean は不要なファイルを見つけ出し、安全に取り除�
 ## スクリーンショット
 
 <p>
-  <img src="docs/screenshots/ja/01-initial-scan.webp" alt="スキャンの実行中、InstallerClean のロゴが表示されたスプラッシュ画面" width="900"><br>
+  <img src="docs/screenshots/ja/01-initial-scan.webp" alt="スキャンの完了時に InstallerClean のロゴが表示されたスプラッシュ画面" width="900"><br>
   <em>最初のスキャン。</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/ja/02-main-window.webp" alt="「クリーンアップ対象の不要ファイルが 77 個」（2.88 GB）と「149 個のファイルをそのままにしました」（3.07 GB）を表示したメイン画面。バックアップフォルダーの入力欄と、「完全に削除」「移動」のボタンがある" width="900"><br>
+  <img src="docs/screenshots/ja/02-main-window.webp" alt="「クリーンアップ対象の不要ファイルが 109 個」（5.56 GB）と「34 個のファイルをそのままにしました」（785.8 MB）を表示したメイン画面。バックアップフォルダーの入力欄と、「完全に削除」「移動」のボタンがある" width="900"><br>
   <em>結果の画面。どれだけ取り除けるか、どれだけをそのままにしたかがわかります。</em>
   <br><br>
 </p>
@@ -151,19 +151,19 @@ InstallerClean は不要なファイルを見つけ出し、安全に取り除�
 </p>
 
 <p>
-  <img src="docs/screenshots/ja/05-move-dialog.webp" alt="選んだバックアップフォルダーへ 77 個のファイル（2.88 GB）を移動するかどうかを尋ねる移動の確認ダイアログ" width="900"><br>
+  <img src="docs/screenshots/ja/05-move-dialog.webp" alt="選んだバックアップフォルダーへ 109 個のファイル（5.56 GB）を移動するかどうかを尋ねる移動の確認ダイアログ" width="900"><br>
   <em>どちらの操作の前にも確認があります。「移動」はお好みのフォルダーへファイルをバックアップします。あるいは完全に削除することもできます。</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/ja/06-moving.webp" alt="移動の実行中を示す進捗画面。ファイル 77 個中 42 個が完了し（55%）、いま移動しているファイルと「キャンセル」ボタンが表示されている" width="900"><br>
+  <img src="docs/screenshots/ja/06-moving.webp" alt="移動の実行中を示す進捗画面。ファイル 109 個中 70 個（61%）、いま移動しているファイルと「キャンセル」ボタンが表示されている" width="900"><br>
   <em>移動の実行中。同じドライブへならすぐに終わります。別のドライブへなら、GB が多いほど時間がかかります。</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/ja/07-success-done.webp" alt="2.88 GB を解放したと表示する成功画面。77 個のファイルをバックアップフォルダーへ移動したことと、問題ないと納得できたらそのフォルダーを削除するようにという案内が出ている" width="900"><br>
+  <img src="docs/screenshots/ja/07-success-done.webp" alt="5.56 GB を解放したと表示する成功画面。109 個のファイルをバックアップフォルダーへ移動したことと、問題ないと納得できたらそのフォルダーを削除するようにという案内が出ている" width="900"><br>
   <em>完了です。容量が戻りました。問題ないと納得できるまで、ファイルはバックアップされたままです。納得できたら、バックアップフォルダーを削除してください。</em>
   <br><br>
 </p>

@@ -127,13 +127,13 @@ Le conseil habituel confond deux choses différentes. Supprimer des fichiers au 
 ## Captures d'écran
 
 <p>
-  <img src="docs/screenshots/fr/01-initial-scan.webp" alt="Écran de démarrage avec le logo InstallerClean pendant l'analyse" width="900"><br>
+  <img src="docs/screenshots/fr/01-initial-scan.webp" alt="Écran de démarrage avec le logo InstallerClean à la fin de l'analyse" width="900"><br>
   <em>Analyse initiale.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/fr/02-main-window.webp" alt="Fenêtre principale affichant 77 fichiers inutiles à nettoyer (2,88 Go) et 149 fichiers laissés de côté (3,07 Go), avec un champ Dossier de sauvegarde et les boutons Supprimer définitivement et Déplacer" width="900"><br>
+  <img src="docs/screenshots/fr/02-main-window.webp" alt="Fenêtre principale affichant 109 fichiers inutiles à nettoyer (5,56 Go) et 34 fichiers laissés de côté (785,8 Mo), avec un champ Dossier de sauvegarde et les boutons Supprimer définitivement et Déplacer" width="900"><br>
   <em>Résultats : ce qui peut être retiré, ce qui a été laissé de côté.</em>
   <br><br>
 </p>
@@ -151,19 +151,19 @@ Le conseil habituel confond deux choses différentes. Supprimer des fichiers au 
 </p>
 
 <p>
-  <img src="docs/screenshots/fr/05-move-dialog.webp" alt="Confirmation de déplacement demandant de déplacer 77 fichiers (2,88 Go) vers le dossier de sauvegarde choisi" width="900"><br>
+  <img src="docs/screenshots/fr/05-move-dialog.webp" alt="Confirmation de déplacement demandant de déplacer 109 fichiers (5,56 Go) vers le dossier de sauvegarde choisi" width="900"><br>
   <em>Une confirmation avant l'une ou l'autre action. Déplacer sauvegarde les fichiers dans un dossier de votre choix. Ou supprimez-les définitivement.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/fr/06-moving.webp" alt="Superposition de progression pendant le déplacement : 41 fichiers sur 77 traités (53 %), le fichier en cours de déplacement et un bouton Annuler" width="900"><br>
+  <img src="docs/screenshots/fr/06-moving.webp" alt="Superposition de progression pendant le déplacement : 70 sur 109 fichiers (61 %), le fichier en cours de déplacement et un bouton Annuler" width="900"><br>
   <em>Le déplacement en cours. Vers le même disque, il est instantané. Vers un autre disque, plus il y a de Go, plus il est long.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/fr/07-success-done.webp" alt="Superposition de réussite indiquant 2,88 Go libérés, avec 77 fichiers déplacés vers le dossier de sauvegarde et un rappel de supprimer ce dossier une fois que tout va bien" width="900"><br>
+  <img src="docs/screenshots/fr/07-success-done.webp" alt="Superposition de réussite indiquant 5,56 Go libérés, avec 109 fichiers déplacés vers le dossier de sauvegarde et un rappel de supprimer ce dossier une fois que tout va bien" width="900"><br>
   <em>Terminé. Espace récupéré. Fichiers sauvegardés jusqu'à ce que vous soyez convaincu que tout va bien. Supprimez ensuite le dossier de sauvegarde.</em>
   <br><br>
 </p>

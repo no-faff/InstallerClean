@@ -127,13 +127,13 @@ The standard advice confuses two different things. Deleting files at random stop
 ## Screenshots
 
 <p>
-  <img src="docs/screenshots/en/01-initial-scan.webp" alt="Splash screen with the InstallerClean logo while the scan runs" width="900"><br>
+  <img src="docs/screenshots/en/01-initial-scan.webp" alt="Splash screen with the InstallerClean logo as the scan finishes" width="900"><br>
   <em>Initial scan.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/en/02-main-window.webp" alt="Main window showing 77 unneeded files to clean up (2.88 GB) and 149 files left alone (3.07 GB), with a backup folder box and Delete permanently and Move buttons" width="900"><br>
+  <img src="docs/screenshots/en/02-main-window.webp" alt="Main window showing 109 unneeded files to clean up (5.56 GB) and 34 files left alone (785.8 MB), with a backup folder box and Delete permanently and Move buttons" width="900"><br>
   <em>Results: how much is removable, how much has been left alone.</em>
   <br><br>
 </p>
@@ -151,19 +151,19 @@ The standard advice confuses two different things. Deleting files at random stop
 </p>
 
 <p>
-  <img src="docs/screenshots/en/05-move-dialog.webp" alt="Move confirmation asking to move 77 files (2.88 GB) to the chosen backup folder" width="900"><br>
+  <img src="docs/screenshots/en/05-move-dialog.webp" alt="Move confirmation asking to move 109 files (5.56 GB) to the chosen backup folder" width="900"><br>
   <em>Confirmation before either action. Move backs the files up to a folder of your choice. Or delete them permanently.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/en/06-moving.webp" alt="Progress overlay while the move runs: 40 of 77 files done (52%), the file currently being moved, and a Cancel button" width="900"><br>
+  <img src="docs/screenshots/en/06-moving.webp" alt="Progress overlay while the move runs: 74 of 109 files (62%), the file currently being moved, and a Cancel button" width="900"><br>
   <em>The move running. To the same drive it's instant. To another drive, the more GB the longer it takes.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/en/07-success-done.webp" alt="Success overlay showing 2.88 GB freed, with 77 files moved to the backup folder and a note to delete that folder when all is well" width="900"><br>
+  <img src="docs/screenshots/en/07-success-done.webp" alt="Success overlay showing 5.56 GB freed, with 109 files moved to the backup folder and a note to delete that folder when all is well" width="900"><br>
   <em>Done. Space reclaimed. Files backed up until you're satisfied all's well. Then delete the backup folder.</em>
   <br><br>
 </p>

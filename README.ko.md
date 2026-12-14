@@ -127,13 +127,13 @@ InstallerClean은 불필요한 파일을 찾아 안전하게 제거합니다.
 ## 스크린샷
 
 <p>
-  <img src="docs/screenshots/ko/01-initial-scan.webp" alt="검사가 진행되는 동안 InstallerClean 로고가 표시된 스플래시 화면" width="900"><br>
+  <img src="docs/screenshots/ko/01-initial-scan.webp" alt="검사가 끝날 때 InstallerClean 로고가 표시된 스플래시 화면" width="900"><br>
   <em>첫 검사.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/ko/02-main-window.webp" alt="정리할 불필요한 파일 77개(2.88 GB)와 파일 149개 그대로 둠(3.07 GB)을 보여 주는 메인 창. 백업 폴더 입력란과 영구 삭제, 이동 버튼이 함께 있음" width="900"><br>
+  <img src="docs/screenshots/ko/02-main-window.webp" alt="정리할 불필요한 파일 109개(5.56 GB)와 파일 34개 그대로 둠(785.8 MB)을 보여 주는 메인 창. 백업 폴더 입력란과 영구 삭제, 이동 버튼이 함께 있음" width="900"><br>
   <em>결과: 얼마를 제거할 수 있고, 얼마를 그대로 두었는지.</em>
   <br><br>
 </p>
@@ -151,19 +151,19 @@ InstallerClean은 불필요한 파일을 찾아 안전하게 제거합니다.
 </p>
 
 <p>
-  <img src="docs/screenshots/ko/05-move-dialog.webp" alt="파일 77개(2.88 GB)를 직접 고른 백업 폴더로 이동할지 묻는 이동 확인 창" width="900"><br>
+  <img src="docs/screenshots/ko/05-move-dialog.webp" alt="파일 109개(5.56 GB)를 직접 고른 백업 폴더로 이동할지 묻는 이동 확인 창" width="900"><br>
   <em>어느 작업이든 실행 전에 확인을 거칩니다. 이동은 직접 고른 폴더에 파일을 백업해 둡니다. 아니면 영구 삭제하세요.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/ko/06-moving.webp" alt="이동이 진행 중인 화면. 파일 77개 중 42개가 끝났고(55%), 지금 이동 중인 파일과 취소 버튼이 보임" width="900"><br>
+  <img src="docs/screenshots/ko/06-moving.webp" alt="이동이 진행 중인 화면. 파일 109개 중 71개(61%), 지금 이동 중인 파일과 취소 버튼이 보임" width="900"><br>
   <em>이동이 진행 중일 때. 같은 드라이브 안이라면 즉시 끝납니다. 다른 드라이브로 옮기면 GB가 클수록 오래 걸립니다.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/ko/07-success-done.webp" alt="2.88 GB를 확보했음을 보여 주는 성공 화면. 파일 77개를 백업 폴더로 이동했고, 모든 것이 괜찮다고 확신하게 되면 그 폴더를 삭제하라는 안내가 함께 보임" width="900"><br>
+  <img src="docs/screenshots/ko/07-success-done.webp" alt="5.56 GB를 확보했음을 보여 주는 성공 화면. 파일 109개를 백업 폴더로 이동했고, 모든 것이 괜찮다고 확신하게 되면 그 폴더를 삭제하라는 안내가 함께 보임" width="900"><br>
   <em>끝. 공간을 되찾았습니다. 모든 것이 괜찮다고 확신하실 때까지 파일은 백업되어 있습니다. 그런 다음 백업 폴더를 삭제하세요.</em>
   <br><br>
 </p>

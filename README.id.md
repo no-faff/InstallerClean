@@ -127,13 +127,13 @@ Saran yang biasa diberikan mencampuradukkan dua hal yang berbeda. Menghapus file
 ## Tangkapan layar
 
 <p>
-  <img src="docs/screenshots/id/01-initial-scan.webp" alt="Layar splash dengan logo InstallerClean saat pemindaian berlangsung" width="900"><br>
+  <img src="docs/screenshots/id/01-initial-scan.webp" alt="Layar splash dengan logo InstallerClean saat pemindaian selesai" width="900"><br>
   <em>Pemindaian awal.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/id/02-main-window.webp" alt="Jendela utama yang menampilkan 77 file tidak diperlukan untuk dibersihkan (2,88 GB) dan 149 file dibiarkan apa adanya (3,07 GB), dengan kotak folder cadangan serta tombol Hapus permanen dan Pindahkan" width="900"><br>
+  <img src="docs/screenshots/id/02-main-window.webp" alt="Jendela utama yang menampilkan 109 file tidak diperlukan untuk dibersihkan (5,56 GB) dan 34 file dibiarkan apa adanya (785,8 MB), dengan kotak folder cadangan serta tombol Hapus permanen dan Pindahkan" width="900"><br>
   <em>Hasil: berapa banyak yang bisa dihapus, berapa banyak yang dibiarkan apa adanya.</em>
   <br><br>
 </p>
@@ -151,19 +151,19 @@ Saran yang biasa diberikan mencampuradukkan dua hal yang berbeda. Menghapus file
 </p>
 
 <p>
-  <img src="docs/screenshots/id/05-move-dialog.webp" alt="Konfirmasi pemindahan yang menanyakan apakah akan memindahkan 77 file (2,88 GB) ke folder cadangan yang dipilih" width="900"><br>
+  <img src="docs/screenshots/id/05-move-dialog.webp" alt="Konfirmasi pemindahan yang menanyakan apakah akan memindahkan 109 file (5,56 GB) ke folder cadangan yang dipilih" width="900"><br>
   <em>Konfirmasi sebelum menjalankan salah satu tindakan. Pindahkan mencadangkan file ke folder pilihan Anda. Atau hapus permanen.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/id/06-moving.webp" alt="Overlay kemajuan saat pemindahan berjalan: 41 dari 77 file selesai (53%), file yang sedang dipindahkan, dan tombol Batal" width="900"><br>
+  <img src="docs/screenshots/id/06-moving.webp" alt="Overlay kemajuan saat pemindahan berjalan: 74 dari 109 file (62%), file yang sedang dipindahkan, dan tombol Batal" width="900"><br>
   <em>Pemindahan sedang berjalan. Ke drive yang sama prosesnya seketika. Ke drive lain, makin besar GB-nya makin lama.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/id/07-success-done.webp" alt="Overlay keberhasilan yang menampilkan 2,88 GB dikosongkan, dengan 77 file dipindahkan ke folder cadangan dan catatan untuk menghapus folder itu setelah semuanya baik-baik saja" width="900"><br>
+  <img src="docs/screenshots/id/07-success-done.webp" alt="Overlay keberhasilan yang menampilkan 5,56 GB dikosongkan, dengan 109 file dipindahkan ke folder cadangan dan catatan untuk menghapus folder itu setelah semuanya baik-baik saja" width="900"><br>
   <em>Selesai. Ruangnya kembali. File tercadangkan sampai Anda yakin semuanya baik-baik saja. Setelah itu hapus folder cadangannya.</em>
   <br><br>
 </p>

@@ -127,13 +127,13 @@ O conselho padrão confunde duas coisas diferentes. Apagar arquivos a esmo tira 
 ## Capturas de tela
 
 <p>
-  <img src="docs/screenshots/pt/01-initial-scan.webp" alt="Tela de abertura com o logo do InstallerClean enquanto a análise é executada" width="900"><br>
+  <img src="docs/screenshots/pt/01-initial-scan.webp" alt="Tela de abertura com o logo do InstallerClean quando a análise termina" width="900"><br>
   <em>Análise inicial.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/pt/02-main-window.webp" alt="Janela principal mostrando 77 arquivos desnecessários para limpar (2,88 GB) e 149 arquivos deixados de lado (3,07 GB), com uma caixa de pasta de backup e os botões Excluir permanentemente e Mover" width="900"><br>
+  <img src="docs/screenshots/pt/02-main-window.webp" alt="Janela principal mostrando 109 arquivos desnecessários para limpar (5,56 GB) e 34 arquivos deixados de lado (785,8 MB), com uma caixa de pasta de backup e os botões Excluir permanentemente e Mover" width="900"><br>
   <em>Resultados: quanto dá para remover, quanto ficou de lado.</em>
   <br><br>
 </p>
@@ -151,19 +151,19 @@ O conselho padrão confunde duas coisas diferentes. Apagar arquivos a esmo tira 
 </p>
 
 <p>
-  <img src="docs/screenshots/pt/05-move-dialog.webp" alt="Confirmação de movimentação perguntando se deve mover 77 arquivos (2,88 GB) para a pasta de backup escolhida" width="900"><br>
+  <img src="docs/screenshots/pt/05-move-dialog.webp" alt="Confirmação de movimentação perguntando se deve mover 109 arquivos (5,56 GB) para a pasta de backup escolhida" width="900"><br>
   <em>Confirmação antes de qualquer uma das duas ações. Mover faz um backup dos arquivos em uma pasta que você escolher. Ou exclua-os permanentemente.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/pt/06-moving.webp" alt="Sobreposição de progresso durante a movimentação: 40 de 77 arquivos concluídos (52%), o arquivo que está sendo movido e um botão Cancelar" width="900"><br>
+  <img src="docs/screenshots/pt/06-moving.webp" alt="Sobreposição de progresso durante a movimentação: 73 de 109 arquivos (61%), o arquivo que está sendo movido e um botão Cancelar" width="900"><br>
   <em>A movimentação em andamento. Para a mesma unidade é instantânea. Para outra unidade, quanto mais GB, mais demora.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/pt/07-success-done.webp" alt="Sobreposição de sucesso mostrando 2,88 GB liberados, com 77 arquivos movidos para a pasta de backup e um aviso para excluir essa pasta quando estiver tudo bem" width="900"><br>
+  <img src="docs/screenshots/pt/07-success-done.webp" alt="Sobreposição de sucesso mostrando 5,56 GB liberados, com 109 arquivos movidos para a pasta de backup e um aviso para excluir essa pasta quando estiver tudo bem" width="900"><br>
   <em>Pronto. Espaço recuperado. Os arquivos ficam em backup até você se convencer de que está tudo bem. Depois, exclua a pasta de backup.</em>
   <br><br>
 </p>
