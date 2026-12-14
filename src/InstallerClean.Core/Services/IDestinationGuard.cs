@@ -133,10 +133,10 @@ public interface ICopyTarget : IDisposable
     Stream Content { get; }
 
     /// <summary>
-    /// Finishes the copy: writes everything through to the device, checks that the file
-    /// is <paramref name="expectedLength"/> bytes long, gives it
-    /// <paramref name="attributes"/> and <paramref name="lastWriteTime"/> (a FILETIME),
-    /// and renames it to <paramref name="name"/> in the destination, replacing nothing.
+    /// Finishes the copy: checks that the file is <paramref name="expectedLength"/> bytes
+    /// long, gives it <paramref name="attributes"/> and <paramref name="lastWriteTime"/>
+    /// (a FILETIME), and renames it to <paramref name="name"/> in the destination,
+    /// replacing nothing.
     /// Any answer but <see cref="CopyFinish.Finished"/> leaves the temporary file for
     /// <see cref="IDisposable.Dispose"/> to remove, with the Win32 cause, where there is
     /// one, in <paramref name="failureCode"/>.
@@ -150,7 +150,7 @@ public enum CopyFinish
     /// <summary>A step failed. First member so that it is what the type's own zero carries.</summary>
     Failed,
 
-    /// <summary>The copy is whole and under its real name, and both have been written through to the device.</summary>
+    /// <summary>The copy is whole and under its real name.</summary>
     Finished,
 
     /// <summary>The copy is not the length of the file it was made from.</summary>
@@ -434,9 +434,11 @@ internal sealed class HandleDestinationGuard : IDestinationGuard
             failureCode = 0;
             try
             {
-                // Through to the device, so the copy does not rest on the cache when the
-                // file it was made from goes.
-                _content.Flush(flushToDisk: true);
+                // The stream keeps no buffer of its own, so this hands Windows nothing; were
+                // it given one, this would hand its bytes over before the length below is
+                // read. A stream closed under the target answers Failed here. Nothing forces
+                // the copy to the device: Windows writes it from its file cache.
+                _content.Flush();
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException)
             {
@@ -470,18 +472,9 @@ internal sealed class HandleDestinationGuard : IDestinationGuard
             if (!DirectoryGuard.RenameByHandle(_handle, _destination.Handle, name, out failureCode))
                 return failureCode == Kernel32.ERROR_ALREADY_EXISTS ? CopyFinish.NameTaken : CopyFinish.Failed;
 
-            // Through to the device again, for the name, the time and the attributes.
-            // Until this answers the copy is not finished, and disposing removes it.
-            try
-            {
-                _content.Flush(flushToDisk: true);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                failureCode = WindowsErrors.Of(ex) ?? Kernel32.ERROR_UNIDENTIFIED_ERROR;
-                return CopyFinish.Failed;
-            }
-
+            // Finished from the rename on, so disposing leaves the copy under its real name.
+            // Nothing that can fail goes between the rename and this line: a failure there
+            // would leave a copy under its real name for Dispose to remove.
             _finished = true;
             return CopyFinish.Finished;
         }

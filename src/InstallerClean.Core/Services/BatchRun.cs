@@ -277,8 +277,8 @@ internal sealed class BatchRun : IDisposable
             return;
         _lastCopyReportAt = now;
         // One byte short of the file's end, so the batch is not at its end until the file is
-        // finished with: what follows the last read (the flush, the length check, the
-        // original's removal) is still to come.
+        // finished with: what follows the last read (the length check, the naming of the
+        // copy, the original's removal) is still to come.
         _sizes.TryGetValue(path, out var size);
         var (done, total) = BytesNow(Math.Min(copied, Math.Max(size - 1, 0)));
         try

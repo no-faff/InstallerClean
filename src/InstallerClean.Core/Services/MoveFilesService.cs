@@ -25,8 +25,8 @@ namespace InstallerClean.Services;
 /// WHERE IT DOES NOT, THE COPY COMES FIRST, with the original untouched in its place:
 /// 1. Look, so that a copy is not made for nothing.
 /// 2. Open the original to read, sharing reading, and copy it into the destination under
-///    a temporary name. Finish the copy: write it through to the device, check its length,
-///    carry the attributes and the last-write time across, and give it its real name.
+///    a temporary name. Finish the copy: check its length, carry the attributes and the
+///    last-write time across, and give it its real name.
 /// 3. Look. Not clean: settle, keeping the copy.
 /// 4. Ask the host's question, open the original so that nothing else can open it, check
 ///    that it is still the file the copy was made from, and rename it into the batch's
