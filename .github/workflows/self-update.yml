@@ -1,11 +1,18 @@
-# Updates a copy of the command line built from the v3.5.0 tag, on .NET 10, to the .NET
-# Framework 4.8 builds of the pushed commit, on a Windows runner, the way a copy on
-# somebody's machine updates itself.
+# Updates a copy of the command line built from each of the v3.5.0, v3.7.0 and v3.8.0 tags
+# to the .NET Framework 4.8 builds of the pushed commit, on a Windows runner, the way a copy
+# on somebody's machine updates itself. Every route below is run once for each tag, each
+# on a runner of its own.
 #
-# The old copy is the tag's command line published as a single file with the Debug
-# configuration, so it reads INSTALLERCLEAN_DEBUG_PRETEND_LATEST, which has its update
-# check answer that the version the commit builds is the newest release, and
-# INSTALLERCLEAN_DEBUG_LOCAL_MANIFEST, INSTALLERCLEAN_DEBUG_LOCAL_DOWNLOAD and
+# Each tag is built the way its release was. v3.5.0 and v3.7.0 are .NET 10 builds, each exe
+# published as a single self-contained file. v3.8.0 is a .NET Framework 4.8 build, each exe
+# the one file ILRepack merges from a build (Directory.Build.targets), so its legs run the
+# .NET Framework copy's own update code. All of them are built with the Debug
+# configuration, which compiles in the switches the update is tried with, and the merged
+# exes are given -p:OneFileDebug=true so that a Debug build is merged.
+#
+# The old copy is the tag's command line, so it reads INSTALLERCLEAN_DEBUG_PRETEND_LATEST,
+# which has its update check answer that the version the commit builds is the newest release,
+# and INSTALLERCLEAN_DEBUG_LOCAL_MANIFEST, INSTALLERCLEAN_DEBUG_LOCAL_DOWNLOAD and
 # INSTALLERCLEAN_DEBUG_LOCAL_SETUP, which have it read an update.json and take the newer
 # command line and the setup from files in place of GitHub's. The newer files are the
 # commit's own merged command line and the setup built from the commit's script, which
@@ -13,9 +20,10 @@
 # release would carry. The old copy is run with /s and its input and output redirected,
 # which is how a scheduled task or a script runs it: it updates without asking, and the
 # newer version runs the command as given. One leg runs it as the command line's own
-# download, from a folder of its own; the other installs the tag's setup and runs the copy
-# the setup put in Program Files. Each leg has a runner to itself, so neither route's files,
-# registry or Application-log entries can answer for the other's.
+# download, from a folder of its own; the other installs the tag's setup, compiled from the
+# tag's own script around the tag's own exes, and runs the copy the setup put in Program
+# Files. Each leg has a runner to itself, so neither route's files, registry or
+# Application-log entries can answer for the other's.
 #
 # What this covers is the half of an update the old copy does: finding the newer version,
 # downloading it into a staging folder and handing the run over to it there, and the half the
@@ -23,7 +31,7 @@
 # copy's path once both have ended. The checks read what the update left.
 #
 # Three more legs update the window the same way, from a folder of its own: the tag's
-# window, published as a Debug single file and told by INSTALLERCLEAN_DEBUG_PRETEND_COPY
+# window, built as a Debug single file and told by INSTALLERCLEAN_DEBUG_PRETEND_COPY
 # whether it is the portable or the slim, offers the commit's merged window as its update,
 # and an update button is pressed through UI Automation, as a user would press it. The
 # window opens with the card offering the update over the scan, and the tag's window has
@@ -56,27 +64,39 @@ on:
 permissions:
   contents: read
 
-env:
-  # The release the old copy is built from. Its Debug switches are what let the update be
-  # tried offline against this commit's builds.
-  OLD_TAG: v3.5.0
-  OLD_VERSION: '3.5.0'
-
 jobs:
   update:
-    name: Update ${{ matrix.title }}
+    name: Update ${{ matrix.tag && format('{0}, ', matrix.tag) || '' }}${{ matrix.title }}
     # The same image as ci.yml and release.yml.
     runs-on: windows-2025
     timeout-minutes: 45
 
+    env:
+      # The release the old copy is built from. Its Debug switches are what let the update
+      # be tried offline against this commit's builds. Both are empty on a leg whose old
+      # copy is this commit's window.
+      OLD_TAG: ${{ matrix.tag }}
+      OLD_VERSION: ${{ matrix.version }}
+
     strategy:
       fail-fast: false
-      # A window leg names the copy the old window takes itself for and the Update now it
-      # presses: the card's, the notice's once the card has gone, or the card's that a
-      # second check puts up (recheck). A leg marked current has this commit's window as
-      # the old copy in place of the tag's.
+      # Every route is run from each tag. A window leg names the copy the old window takes
+      # itself for and the Update now it presses: the card's, the notice's once the card
+      # has gone, or the card's that a second check puts up (recheck). A tag's version and
+      # whether it is a .NET Framework build are given with the tag; the exes of a .NET
+      # Framework build are merged. The two legs marked current have no tag: their old
+      # copy is this commit's window.
       matrix:
+        tag: [v3.5.0, v3.7.0, v3.8.0]
+        route: [download, setup, window, slim, notice]
         include:
+          - tag: v3.5.0
+            version: '3.5.0'
+          - tag: v3.7.0
+            version: '3.7.0'
+          - tag: v3.8.0
+            version: '3.8.0'
+            netfx: true
           - route: download
             title: the command line's own download
           - route: setup
@@ -125,8 +145,10 @@ jobs:
         run: |
           $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
           if (-not ($version -as [version])) { throw "Directory.Build.props holds no version." }
-          if ([version]$version -le [version]$env:OLD_VERSION) { throw "This commit builds $version, which is not newer than $env:OLD_VERSION, so there is nothing to update to." }
-          "  This commit builds $version; the old copy is $env:OLD_VERSION."
+          if ($env:OLD_VERSION) {
+            if ([version]$version -le [version]$env:OLD_VERSION) { throw "This commit builds $version, which is not newer than $env:OLD_VERSION, so there is nothing to update to." }
+            "  This commit builds $version; the old copy is $env:OLD_TAG, $env:OLD_VERSION."
+          } else { "  This commit builds $version." }
           "NEWER_VERSION=$version" | Add-Content $env:GITHUB_ENV
           # The version the old window is offered and takes: this commit's or, on the legs
           # whose old window is this commit's, the next patch version, which the newer
@@ -145,13 +167,30 @@ jobs:
           Expand-Archive -Path "$tree.zip" -DestinationPath $tree -Force
           "OLD_TREE=$tree" | Add-Content $env:GITHUB_ENV
 
+      # v3.5.0 and v3.7.0: a .NET 10 build, each exe published as a self-contained single file.
       - name: Publish the old version's command line
-        if: matrix.route == 'download' || matrix.route == 'setup'
+        if: (matrix.route == 'download' || matrix.route == 'setup') && !matrix.netfx
         run: dotnet publish "$env:OLD_TREE/src/InstallerClean.Cli/InstallerClean.Cli.csproj" -c Debug -r win-x64 --self-contained true -p:RestoreLockedMode=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true --nologo -o "$env:OLD_TREE/publish/cli"
 
       - name: Publish the old version's window
-        if: matrix.route != 'download' && !matrix.current
+        if: matrix.route != 'download' && !matrix.current && !matrix.netfx
         run: dotnet publish "$env:OLD_TREE/src/InstallerClean/InstallerClean.csproj" -c Debug -r win-x64 --self-contained true -p:RestoreLockedMode=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true --nologo -o "$env:OLD_TREE/publish/self-contained"
+
+      # v3.8.0: a .NET Framework 4.8 build, each exe merged into one file as its release
+      # was (OneFile), from the Debug configuration (OneFileDebug). The merge writes
+      # publish/cli and publish/window under the extracted tree, where that tag's setup
+      # script takes them from.
+      - name: Merge the old version's command line into one file
+        if: (matrix.route == 'download' || matrix.route == 'setup') && matrix.netfx
+        run: |
+          dotnet build "$env:OLD_TREE/src/InstallerClean.Cli/InstallerClean.Cli.csproj" -c Debug -p:RestoreLockedMode=true -p:OneFile=true -p:OneFileDebug=true --nologo
+          if ($LASTEXITCODE -ne 0) { throw "The old command line did not build and merge." }
+
+      - name: Merge the old version's window into one file
+        if: matrix.route != 'download' && !matrix.current && matrix.netfx
+        run: |
+          dotnet build "$env:OLD_TREE/src/InstallerClean/InstallerClean.csproj" -c Debug -p:RestoreLockedMode=true -p:OneFile=true -p:OneFileDebug=true --nologo
+          if ($LASTEXITCODE -ne 0) { throw "The old window did not build and merge." }
 
       - name: Build the newer version's two exes
         run: |
@@ -338,7 +377,8 @@ jobs:
             Copy-Item 'publish/old-debug/InstallerClean.exe' $exe
             $expected = $env:NEWER_VERSION
           } else {
-            Copy-Item "$env:OLD_TREE/publish/self-contained/InstallerClean.exe" $exe
+            $built = if ('${{ matrix.netfx }}' -eq 'true') { 'publish/window' } else { 'publish/self-contained' }
+            Copy-Item "$env:OLD_TREE/$built/InstallerClean.exe" $exe
             $expected = $env:OLD_VERSION
           }
           $v = (Get-Item $exe).VersionInfo.FileVersion
