@@ -60,7 +60,7 @@
                  icon and 28pt headline, where the 8px scan-overlay bar would
                  look anaemic. -->
             <ProgressBar Grid.Row="5" x:Name="SplashProgress"
-                         Minimum="0" Maximum="100" Value="0"
+                         Minimum="0" Maximum="100" Value="0" IsIndeterminate="True"
                          Height="12" Margin="48,0"
                          AutomationProperties.Name="{loc:Translate Automation.StartupScanProgress}"/>
             <!-- Step text, a polite live region that code-behind reads out

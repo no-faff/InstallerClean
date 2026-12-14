@@ -163,6 +163,11 @@
          colour as Link.Rest, separate token for the reason above. -->
     <SolidColorBrush x:Key="Progress.Fill" Color="{StaticResource Primitive.Indigo.400}"/>
 
+    <!-- The stripes moving along a bar that has no count yet: the card
+         colour at 28%, faint enough that the fill under it stays the bar's
+         colour and the bar does not read as striped text. -->
+    <SolidColorBrush x:Key="Progress.Stripe" Color="{StaticResource Primitive.Slate.900}" Opacity="0.28"/>
+
     <!-- Typography. Six scaled steps, Display down to Caption, which are
          exactly the set App scales with the OS text-size slider, plus the
          fixed Type.TitleBar sitting outside that set (the reason is at

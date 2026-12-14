@@ -1285,13 +1285,16 @@
     </Style>
 
     <!-- Progress bar. Slim dark bar. Determinate uses PART_Indicator
-         (WPF stock). Indeterminate has two presentations: an 80 px stripe
-         sweeping across the bar when animations are on, and the empty track
-         when the Windows "show animations" setting is off (reduced motion),
-         so nothing is filled until there is a count to show.
-         IndeterminateSweep runs the stripe and takes the ends of its travel
-         from the track, so it crosses the whole bar at whatever width the
-         bar is drawn. -->
+         (WPF stock). Indeterminate, a bar with no count to show yet, has two
+         presentations. With Windows "show animations" on it is filled across
+         its whole width, with faint diagonal stripes moving along it (the
+         barber pole). With animations off (reduced motion) it is the empty
+         track and nothing moves, so nothing claims progress until a count
+         arrives.
+         The stripes are one 17 by 17 tile that repeats across the bar:
+         IndeterminatePole carries it one tile to the right every 0.8 s, which
+         looks the same as where it started, so the stripes travel without end.
+         IndeterminatePole moves it by the width the brush's Viewport gives. -->
     <Style TargetType="ProgressBar">
         <Setter Property="Background" Value="{StaticResource Surface.Sidebar}"/>
         <!-- Progress.Fill, not the accent fill the buttons wear: a bar is read
@@ -1314,15 +1317,27 @@
                                     HorizontalAlignment="Left"
                                     Background="{TemplateBinding Foreground}"/>
                             <Border x:Name="IndeterminateBar"
-                                    Width="80"
                                     CornerRadius="{StaticResource Radius.Chip}"
-                                    HorizontalAlignment="Left"
                                     Background="{TemplateBinding Foreground}"
-                                    Visibility="Collapsed"
-                                    RenderTransformOrigin="0,0">
-                                <Border.RenderTransform>
-                                    <TranslateTransform/>
-                                </Border.RenderTransform>
+                                    Visibility="Collapsed">
+                                <!-- Stripes at 45 degrees, rising to the right: 6 wide
+                                     and 6 clear, measured across the stripe, which is
+                                     8.5 along the bar in a 17 tile. The two shapes are
+                                     the stripe's corner piece and the band across the
+                                     tile, which meet the next tile's. -->
+                                <Border x:Name="IndeterminateStripes"
+                                        CornerRadius="{StaticResource Radius.Chip}">
+                                    <Border.Background>
+                                        <DrawingBrush TileMode="Tile"
+                                                      ViewportUnits="Absolute" Viewport="0,0,17,17"
+                                                      ViewboxUnits="Absolute" Viewbox="0,0,17,17">
+                                            <DrawingBrush.Drawing>
+                                                <GeometryDrawing Brush="{StaticResource Progress.Stripe}"
+                                                                 Geometry="M0,0 L8.5,0 L0,8.5 Z M17,0 L17,8.5 L8.5,17 L0,17 Z"/>
+                                            </DrawingBrush.Drawing>
+                                        </DrawingBrush>
+                                    </Border.Background>
+                                </Border>
                             </Border>
                         </Grid>
                     </Border>
@@ -1334,19 +1349,24 @@
                         <Trigger Property="IsIndeterminate" Value="True">
                             <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed"/>
                         </Trigger>
-                        <!-- Indeterminate with animations on: the stripe sweeps.
-                             The sweep runs while this trigger holds and the bar
-                             can be seen. It stops the moment the bar stops being
+                        <!-- Indeterminate with animations on: the filled bar and its
+                             moving stripes. A binding in a template trigger has the
+                             bar itself as its target, so the bar's own property is
+                             read through Self; TemplatedParent there would name the
+                             bar's own templated parent, which a bar placed in a
+                             window does not have, and the condition would never hold.
+                             The stripes move while this trigger holds and the bar
+                             can be seen. They stop the moment the bar stops being
                              indeterminate or "show animations" is switched off
                              mid-run, because leaving the trigger clears IsRunning,
                              and while a card holding the bar is collapsed. -->
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding IsIndeterminate, RelativeSource={RelativeSource TemplatedParent}}" Value="True"/>
+                                <Condition Binding="{Binding IsIndeterminate, RelativeSource={RelativeSource Self}}" Value="True"/>
                                 <Condition Binding="{Binding Source={x:Static a11y:AccessibilitySettings.Current}, Path=ReduceMotion}" Value="False"/>
                             </MultiDataTrigger.Conditions>
                             <Setter TargetName="IndeterminateBar" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="IndeterminateBar" Property="a11y:IndeterminateSweep.IsRunning" Value="True"/>
+                            <Setter TargetName="IndeterminateStripes" Property="a11y:IndeterminatePole.IsRunning" Value="True"/>
                         </MultiDataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

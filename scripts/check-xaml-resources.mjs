@@ -196,6 +196,7 @@ const PROPERTY_TYPES = new Map([
   ['Data', 'Geometry'],
   ['Fill', 'Brush'],
   ['Foreground', 'Brush'],
+  ['Brush', 'Brush'],
   ['Stroke', 'Brush'],
   ['BorderThickness', 'Thickness'],
   ['Margin', 'Thickness'],

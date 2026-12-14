@@ -741,6 +741,9 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <StackPanel Grid.Row="0">
+                        <!-- Always indeterminate, a scan having no count to fill a bar
+                             to: the striped bar that moves, or with Windows animations
+                             off the empty track. -->
                         <ProgressBar IsIndeterminate="True" MaxWidth="240" Height="8" Margin="{StaticResource GapBottom.Md}"
                                      AutomationProperties.Name="{loc:Translate Automation.ScanningProgress}"/>
                         <!-- The text drawn takes break opportunities inside a path
@@ -957,8 +960,11 @@
                              filled bar would describe files not yet reached, and after
                              it the batch that has ended. The count
                              row and the filename below go with it, on the same
-                             binding, so the card is a heading and a moving bar,
-                             which is what the scanning overlay above already is. -->
+                             binding, so the card is a heading and a bar that shows
+                             the app is working: the striped bar that moves, as the
+                             scanning overlay above shows, or with Windows animations
+                             off the empty track, which nothing fills until a count
+                             arrives. -->
                         <ProgressBar Value="{Binding Cleanup.OperationProgressPercent}"
                                      IsIndeterminate="{Binding Cleanup.IsOperationProgressIndeterminate}"
                                      Minimum="0" Maximum="100"

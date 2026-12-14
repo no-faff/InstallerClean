@@ -16,6 +16,12 @@ public partial class SplashWindow : Window
     // range between the floor and the ceiling.
     private readonly ScanProgressFill _fill = new();
 
+    // False until the scan reports a count (the first ticker update) or ends. Until
+    // then the bar has nothing true to fill to and shows that the app is working,
+    // as the main window's bars do; the fill is still tracked, so the first count
+    // lands where the bands put it.
+    private bool _hasCount;
+
     // How long a step of the fill takes when the caller does not say. The closing
     // step does say, so that the last of the bar arrives as the window goes
     // rather than being cut off by it.
@@ -126,6 +132,7 @@ public partial class SplashWindow : Window
         // left alone so the splash does not queue one announcement per
         // update.
         ProductTicker.Text = update.Message;
+        _hasCount = true;
         AnimateProgress(_fill.AtTicker(update.Position, update.Total));
     }
 
@@ -136,7 +143,11 @@ public partial class SplashWindow : Window
 
     // The scan has ended and the update check beside it has answered or given up: the
     // step says "Ready" and the bar eases to full over the time the splash has left.
-    public void ShowReady(TimeSpan ease) => UpdateStep(Strings.Status_Ready, 100, ease);
+    public void ShowReady(TimeSpan ease)
+    {
+        _hasCount = true;
+        UpdateStep(Strings.Status_Ready, 100, ease);
+    }
 
     public void UpdateStep(string message, double progressPercent, TimeSpan? ease = null)
     {
@@ -198,6 +209,8 @@ public partial class SplashWindow : Window
     private void AnimateProgress(double progressPercent, TimeSpan? ease = null)
     {
         progressPercent = _fill.At(progressPercent);
+        if (!_hasCount || _cancelling) return;
+        SplashProgress.IsIndeterminate = false;
         if (AccessibilitySettings.Current.ReduceMotion)
         {
             // Reduced motion: set the value with no easing. Clearing the
@@ -247,8 +260,9 @@ public partial class SplashWindow : Window
         ProductTicker.Text = string.Empty;
 
         // The length of this wait is set by where the scan happens to be, so the
-        // bar stops claiming a position and shows only that the app is working,
-        // which is the bar the main window shows for a scan of its own. The
+        // bar stops claiming a position and shows only that the app is working, as
+        // the main window's bar does for a scan of its own: the moving stripes, or
+        // with Windows animations off the empty track. The
         // animation clock is cleared first because a determinate animation left
         // running holds its end value against the bar it no longer drives.
         SplashProgress.BeginAnimation(System.Windows.Controls.ProgressBar.ValueProperty, null);
