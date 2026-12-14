@@ -246,6 +246,53 @@ public class CliBatchEndedTests
         Assert.Equal(2, report.Operation.FilesProcessed);
     }
 
+    /// <summary>
+    /// A batch that ended for a reason of its own after files failed takes the code and the
+    /// entry of the files: a partial run where any file was moved or deleted, an error where
+    /// none was, and transient only where nothing was tried and no file failed.
+    /// </summary>
+    [Theory]
+    [InlineData("/d", BatchEndReason.WaitBoundReached, 0, 0, CliExitCode.Transient, "TransientSkip")]
+    [InlineData("/d", BatchEndReason.WaitBoundReached, 0, 1, CliExitCode.Error, "HardError")]
+    [InlineData("/d", BatchEndReason.WaitBoundReached, 2, 1, CliExitCode.Partial, "Partial")]
+    [InlineData("/d", BatchEndReason.RecordsKeptChanging, 0, 0, CliExitCode.Transient, "TransientSkip")]
+    [InlineData("/d", BatchEndReason.RecordsKeptChanging, 0, 1, CliExitCode.Error, "HardError")]
+    [InlineData("/d", BatchEndReason.RecordsKeptChanging, 2, 1, CliExitCode.Partial, "Partial")]
+    [InlineData("/d", BatchEndReason.SignalWaitCannotClear, 0, 0, CliExitCode.Transient, "TransientSkip")]
+    [InlineData("/d", BatchEndReason.SignalWaitCannotClear, 0, 1, CliExitCode.Error, "HardError")]
+    [InlineData("/d", BatchEndReason.SignalWaitCannotClear, 2, 1, CliExitCode.Partial, "Partial")]
+    [InlineData("/d", BatchEndReason.WatchUnavailable, 0, 0, CliExitCode.Error, "HardError")]
+    [InlineData("/d", BatchEndReason.WatchUnavailable, 0, 1, CliExitCode.Error, "HardError")]
+    [InlineData("/d", BatchEndReason.WatchUnavailable, 2, 1, CliExitCode.Partial, "Partial")]
+    [InlineData("/m", BatchEndReason.WaitBoundReached, 0, 0, CliExitCode.Transient, "TransientSkip")]
+    [InlineData("/m", BatchEndReason.WaitBoundReached, 0, 1, CliExitCode.Error, "HardError")]
+    [InlineData("/m", BatchEndReason.WaitBoundReached, 2, 1, CliExitCode.Partial, "Partial")]
+    [InlineData("/m", BatchEndReason.RecordsKeptChanging, 0, 0, CliExitCode.Transient, "TransientSkip")]
+    [InlineData("/m", BatchEndReason.RecordsKeptChanging, 0, 1, CliExitCode.Error, "HardError")]
+    [InlineData("/m", BatchEndReason.RecordsKeptChanging, 2, 1, CliExitCode.Partial, "Partial")]
+    [InlineData("/m", BatchEndReason.SignalWaitCannotClear, 0, 0, CliExitCode.Transient, "TransientSkip")]
+    [InlineData("/m", BatchEndReason.SignalWaitCannotClear, 0, 1, CliExitCode.Error, "HardError")]
+    [InlineData("/m", BatchEndReason.SignalWaitCannotClear, 2, 1, CliExitCode.Partial, "Partial")]
+    [InlineData("/m", BatchEndReason.WatchUnavailable, 0, 0, CliExitCode.Error, "HardError")]
+    [InlineData("/m", BatchEndReason.WatchUnavailable, 0, 1, CliExitCode.Error, "HardError")]
+    [InlineData("/m", BatchEndReason.WatchUnavailable, 2, 1, CliExitCode.Partial, "Partial")]
+    public async Task A_batch_that_ended_after_files_failed_exits_as_the_files_do_and_not_as_if_nothing_was_tried(
+        string arg, BatchEndReason reason, int done, int failed, int exitCode, string entryClass)
+    {
+        var signals = reason is BatchEndReason.SignalWaitCannotClear or BatchEndReason.WaitBoundReached
+            ? PendingRebootResult.Block(PendingRebootReason.MsiExecuteMutexHeld)
+            : null;
+        var ended = new BatchEnd(reason, signals);
+        var errors = Enumerable.Range(0, failed).Select(_ => (FileOperationError)new UnknownError(OfferA)).ToArray();
+        var (delete, move) = Services(new DeleteResult(done, errors, Ended: ended), new MoveResult(done, errors, Ended: ended));
+
+        var run = await Run(arg, CliRunFixtures.BatchCheckStandingOverEverything(), delete, move);
+
+        Assert.Equal(exitCode, run.ExitCode);
+        Assert.Equal(entryClass, Assert.Single(run.Entries).Class.ToString());
+        if (failed > 0) Assert.Contains(Program.ErrorsHeader(failed), run.Stdout);
+    }
+
     [Theory]
     [InlineData("/d")]
     [InlineData("/m")]

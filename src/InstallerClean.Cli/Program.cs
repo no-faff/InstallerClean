@@ -1924,7 +1924,7 @@ internal static class Program
                     arg == "/m" ? MoveDestinationClassifier.Classify(moveDest) : null,
                     firstCheck, scanResult.RemovableFiles.Count, checkDurationMs,
                     WindowsRegion(), ReportHost.CommandLine, RunningCopy(services)));
-                return EmitBatchEnded(arg, firstCheck.Ended!, 0, 0);
+                return EmitBatchEnded(arg, firstCheck.Ended!, 0, 0, 0);
             }
             var reverify = standing.Result;
 
@@ -2039,7 +2039,7 @@ internal static class Program
                             reverify.WithLaterChecks(result.HeldBack, result.HeldBackReasons,
                                 result.SourceRootsGivenUp, result.SourceWaitCount),
                             firstCheck.Counts, WindowsRegion(), ReportHost.CommandLine, RunningCopy(services)));
-                    return EmitBatchEnded(arg, endedEarly, 0, count);
+                    return EmitBatchEnded(arg, endedEarly, 0, count, 0);
                 }
 
                 // THE RUN'S ONE HELD-BACK LINE, printed here because the batch is the
@@ -2110,7 +2110,7 @@ internal static class Program
                             reverify.WithLaterChecks(result.HeldBack, result.HeldBackReasons,
                                 result.SourceRootsGivenUp, result.SourceWaitCount),
                             firstCheck.Counts, WindowsRegion(), ReportHost.CommandLine, RunningCopy(services)));
-                    return EmitBatchEnded(arg, ended, result.DeletedCount, count);
+                    return EmitBatchEnded(arg, ended, result.DeletedCount, count, result.Errors.Count);
                 }
 
                 // The service returns its partial result on a mid-batch cancel
@@ -2268,7 +2268,7 @@ internal static class Program
                         reverify.WithLaterChecks(moveResult.HeldBack, moveResult.HeldBackReasons,
                             moveResult.SourceRootsGivenUp, moveResult.SourceWaitCount),
                         firstCheck.Counts, WindowsRegion(), ReportHost.CommandLine, RunningCopy(services)));
-                return EmitBatchEnded(arg, moveEndedEarly, 0, count);
+                return EmitBatchEnded(arg, moveEndedEarly, 0, count, 0);
             }
 
             // The run's one held-back line, and the line naming the drives and shares
@@ -2336,7 +2336,7 @@ internal static class Program
                         reverify.WithLaterChecks(moveResult.HeldBack, moveResult.HeldBackReasons,
                             moveResult.SourceRootsGivenUp, moveResult.SourceWaitCount),
                         firstCheck.Counts, WindowsRegion(), ReportHost.CommandLine, RunningCopy(services)));
-                return EmitBatchEnded(arg, moveEnded, moveResult.MovedCount, count);
+                return EmitBatchEnded(arg, moveEnded, moveResult.MovedCount, count, moveResult.Errors.Count);
             }
 
             // Partial result returned on a mid-batch cancel; re-enter the OCE catch
@@ -3150,11 +3150,17 @@ internal static class Program
     ///
     /// A RUN THAT WAITED OUT ITS BOUND PRINTS THE SIGNAL'S OWN SENTENCE UNDER ITS OWN.
     /// The signals it waits on do not all end the same way: an installation under way
+    /// WITH A FILE THAT FAILED AND NONE MOVED OR DELETED it is an error whatever ended the
+    /// run, as a run that ends normally with the same result is
+    /// (<see cref="CliContract.ClassifyFileOperation"/>): <paramref name="errors"/> is the
+    /// count of files that failed. Only a run that moved or deleted nothing and had no
+    /// file fail is transient, because only then has nothing been tried.
+    ///
     /// finishes, and one left unfinished waits for a restart. The sentence the gate has
     /// for the signal still up says which, so the reader is told whether to try again
     /// later or to restart Windows.
     /// </remarks>
-    private static int EmitBatchEnded(string arg, BatchEnd ended, int committed, int total)
+    private static int EmitBatchEnded(string arg, BatchEnd ended, int committed, int total, int errors)
     {
         if (ended.Reason == BatchEndReason.CheckFailed && ended.Failure is { } thrown)
         {
@@ -3191,7 +3197,7 @@ internal static class Program
             return ExitPartial;
         }
 
-        if (committed == 0 && ended.Reason == BatchEndReason.SignalWaitCannotClear
+        if (committed == 0 && errors == 0 && ended.Reason == BatchEndReason.SignalWaitCannotClear
             && ended.Signals is { Reason: { } reason } signals)
             return EmitPendingRebootBlocked(arg, reason, signals.Detail, signals.WindowsError);
 
@@ -3200,7 +3206,7 @@ internal static class Program
             Console.WriteLine(PendingRebootBlockedMessage(arg, stillUp, waitedOn.Detail, waitedOn.WindowsError));
         var (exitCode, entryClass) =
             committed > 0 ? (ExitPartial, CliEventClass.Partial)
-            : ended.Reason is BatchEndReason.WaitBoundReached or BatchEndReason.RecordsKeptChanging
+            : errors == 0 && ended.Reason is (BatchEndReason.WaitBoundReached or BatchEndReason.RecordsKeptChanging)
                 ? (ExitTransient, CliEventClass.TransientSkip)
             : (ExitError, CliEventClass.HardError);
         MachineContract.WriteEventLog(entryClass, () => BatchEndedEventLogLine(arg, ended, committed, total));
