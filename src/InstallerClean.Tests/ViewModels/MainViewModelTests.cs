@@ -5725,6 +5725,25 @@ public class MainViewModelTests : IDisposable
         Assert.True(vm.Scan.ScanCommand.CanExecute(null));
     }
 
+    /// <summary>
+    /// Starts a Re-scan with the dispatcher stand-in current, as the window starts one, so the
+    /// scan command's completion notice and the test's own wait are both run in order by it.
+    /// Waiting on <c>dispatcher.IdleAsync()</c> after the Re-scan then covers everything its end posted.
+    /// </summary>
+    private static Task StartRescanOn(DispatcherStandIn dispatcher, MainViewModel vm)
+    {
+        var before = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(dispatcher);
+        try
+        {
+            return vm.Scan.ScanCommand.ExecuteAsync(null);
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(before);
+        }
+    }
+
     /// <summary>A start that found nothing newer, and then a check that does.</summary>
     private async Task<MainViewModel> StartedThenFoundNewerAsync(bool mayOfferUpdate = true)
     {
@@ -5802,7 +5821,8 @@ public class MainViewModelTests : IDisposable
         var scanning = new TaskCompletionSource<ScanResult>();
         _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
             .Returns(scanning.Task);
-        var rescan = vm.Scan.ScanCommand.ExecuteAsync(null);
+        var dispatcher = new DispatcherStandIn();
+        var rescan = StartRescanOn(dispatcher, vm);
 
         if (automaticFirst) await vm.Chrome.RunAutomaticUpdateCheckAsync();
         await vm.Chrome.CheckForUpdatesCommand.ExecuteAsync(null);
@@ -5810,6 +5830,7 @@ public class MainViewModelTests : IDisposable
 
         scanning.SetResult(ScanResultWithOrphans(1));
         await rescan;
+        await dispatcher.IdleAsync();
 
         Assert.True(vm.Chrome.IsOfferingUpdate);
         Assert.False(vm.Chrome.IsOfferUnprompted);
@@ -5834,13 +5855,15 @@ public class MainViewModelTests : IDisposable
         var scanning = new TaskCompletionSource<ScanResult>();
         _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
             .Returns(scanning.Task);
-        var rescan = vm.Scan.ScanCommand.ExecuteAsync(null);
+        var dispatcher = new DispatcherStandIn();
+        var rescan = StartRescanOn(dispatcher, vm);
 
         await vm.Chrome.RunAutomaticUpdateCheckAsync();
         Assert.False(vm.Chrome.IsOfferingUpdate);
 
         scanning.SetResult(ScanResultWithOrphans(1));
         await rescan;
+        await dispatcher.IdleAsync();
         Assert.True(vm.Chrome.IsOfferingUpdate);
 
         vm.Chrome.ContinueWithoutUpdatingCommand.Execute(null);
@@ -5877,11 +5900,13 @@ public class MainViewModelTests : IDisposable
         var upBehindTheBox = false;
         _dialogService.When(d => d.ShowError(Arg.Any<string>(), Arg.Any<string>()))
             .Do(_ => upBehindTheBox = vm.Chrome.IsOfferingUpdate);
-        var rescan = vm.Scan.ScanCommand.ExecuteAsync(null);
+        var dispatcher = new DispatcherStandIn();
+        var rescan = StartRescanOn(dispatcher, vm);
         await vm.Chrome.RunAutomaticUpdateCheckAsync();
 
         scanning.SetException(new InvalidOperationException("no"));
         await rescan;
+        await dispatcher.IdleAsync();
 
         _dialogService.Received(1).ShowError(Arg.Any<string>(), Arg.Any<string>());
         Assert.False(upBehindTheBox);
