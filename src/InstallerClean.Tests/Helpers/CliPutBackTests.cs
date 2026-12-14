@@ -76,7 +76,7 @@ public class CliPutBackTests
 
     private static (int Code, RecordingPutBackTasks Tasks) RunUninstall(
         IInHandRecovery recovery, ScriptedLeftInHand? folder = null, bool keepAnswer = true,
-        CancelKey? cancelKey = null)
+        CancelKey? cancelKey = null, bool holdsLock = false)
     {
         var tasks = new RecordingPutBackTasks { KeepAnswer = keepAnswer };
         var original = Console.Out;
@@ -85,7 +85,7 @@ public class CliPutBackTests
         {
             Console.SetOut(buffer);
             return (Program.RunUninstallPutBack(
-                recovery, folder ?? new ScriptedLeftInHand(), tasks, Installer, cancelKey), tasks);
+                recovery, folder ?? new ScriptedLeftInHand(), tasks, Installer, cancelKey, holdsLock), tasks);
         }
         finally
         {
@@ -470,6 +470,16 @@ public class CliPutBackTests
         Assert.Equal(["keep-for-uninstall"], tasks.Steps);
         Assert.Empty(Assert.Single(tasks.Kept));
         Assert.Equal([Installer], tasks.Folders);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void An_uninstall_put_back_hands_on_whether_the_uninstaller_holds_the_lock(bool holdsLock)
+    {
+        var (_, tasks) = RunUninstall(new ScriptedRecovery(() => InHandRecoveryResult.None), holdsLock: holdsLock);
+
+        Assert.Equal([holdsLock], tasks.HeldLock);
     }
 
     [Fact]

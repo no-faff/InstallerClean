@@ -955,10 +955,11 @@ end;
 // again the start-up put-back task of each batch whose folder is still there, and makes one
 // for each batch whose folder holds a file and has none, to run Windows PowerShell, which
 // needs nothing the uninstall removes, or deletes those tasks where Windows PowerShell may
-// not be named in a task. It deletes the tasks of batches
-// whose folders are gone, and the tasks' folder in Task Scheduler where none is left,
-// whether or not its put-back ran. Its exit
-// code 3, and only that, says files are left and each has a task that puts it back; 75
+// not be named in a task. It deletes the tasks of batches whose folders are gone, whether
+// or not its put-back ran, and the tasks' folder in Task Scheduler where none is left, but
+// only where the uninstaller holds the single-instance mutex, which it says by passing
+// /lock-held. Its exit code 3, and only that, says files are left and each has a task that
+// puts it back; 75
 // says its put-back did not run, another put-back holding the turn, and no task is
 // counted on. The uninstall goes on whatever it finds. Where a file is still in that
 // folder afterwards the person is told, and the uninstall log (UninstallLogging) says so
@@ -985,7 +986,7 @@ end;
 // replaced comes back once the command line ends.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
-  CommandLine, Exe, Folder, Installer, Batch, Where, Mode, Key, Message, Status: String;
+  CommandLine, Exe, Folder, Installer, Batch, Where, Mode, Key, Message, Status, LockHeldArgument: String;
   ResultCode, Left: Integer;
   Ran, Tasked, Held, Said: Boolean;
 begin
@@ -1018,7 +1019,10 @@ begin
       UninstallProgressForm.StatusLabel.Caption := CustomMessage('UninstallPuttingBack');
       Said := True;
     end;
-    if ExecAndLogOutput(Exe, '/uninstall-putback', '', SW_HIDE, ewWaitUntilTerminated, ResultCode, nil) then
+    LockHeldArgument := '';
+    if Held then LockHeldArgument := ' /lock-held'
+    else Log('The tasks'' folder in Task Scheduler is left where it is: the uninstaller does not hold the single-instance mutex.');
+    if ExecAndLogOutput(Exe, '/uninstall-putback' + LockHeldArgument, '', SW_HIDE, ewWaitUntilTerminated, ResultCode, nil) then
     begin
       Ran := True;
       Log(Format('%s /uninstall-putback ended with exit code %d.', [Exe, ResultCode]));

@@ -400,14 +400,53 @@ public sealed class PutBackTasksTests : IDisposable
         new(null, PutBackTaskTargetRefusal.ExeWritable, PowerShellBecause);
 
     [Fact]
-    public void KeepForUninstall_with_no_batch_deletes_the_task_folder_where_empty_registers_nothing_and_answers_true()
+    public void KeepForUninstall_holding_the_lock_with_no_batch_deletes_the_task_folder_where_empty_registers_nothing_and_answers_true()
     {
-        var kept = TasksForUninstall(PowerShellAllowed()).KeepForUninstall(Installer, []);
+        var kept = TasksForUninstall(PowerShellAllowed()).KeepForUninstall(Installer, [], holdsLock: true);
 
         Assert.True(kept);
         Assert.Equal(1, _folder.FolderDeletes);
         Assert.Empty(_folder.Registered);
         Assert.Empty(_folder.Calls);
+    }
+
+    [Fact]
+    public void KeepForUninstall_without_the_lock_deletes_no_folder_whatever_is_left_to_delete()
+    {
+        _folder.Tasks.Add(PutBackTaskNames.For(BatchA));
+        _gone.Add(Folder(BatchA));
+
+        var kept = TasksForUninstall(PowerShellAllowed()).KeepForUninstall(Installer, []);
+
+        Assert.True(kept);
+        Assert.Empty(_folder.Tasks);
+        Assert.Equal(0, _folder.FolderDeletes);
+    }
+
+    [Fact]
+    public void KeepForUninstall_without_the_lock_and_with_no_task_deletes_no_folder()
+    {
+        var kept = TasksForUninstall(PowerShellAllowed()).KeepForUninstall(Installer, [], holdsLock: false);
+
+        Assert.True(kept);
+        Assert.Equal(0, _folder.FolderDeletes);
+    }
+
+    [Fact]
+    public void KeepForUninstall_holding_the_lock_keeps_the_folder_where_a_task_is_made()
+    {
+        TasksForUninstall(PowerShellAllowed()).KeepForUninstall(Installer, [BatchA], holdsLock: true);
+
+        Assert.Equal(0, _folder.FolderDeletes);
+    }
+
+    [Fact]
+    public void KeepForUninstall_holding_the_lock_keeps_the_folder_where_a_file_is_left_and_no_task_can_be_made()
+    {
+        var kept = TasksForUninstall(PowerShellRefused()).KeepForUninstall(Installer, [BatchA], holdsLock: true);
+
+        Assert.False(kept);
+        Assert.Equal(0, _folder.FolderDeletes);
     }
 
     // Builds the PowerShell task's XML, which reads resource strings and is not run under mono.
@@ -476,7 +515,7 @@ public sealed class PutBackTasksTests : IDisposable
     {
         _folder.Tasks.Add(PutBackTaskNames.For(BatchA));
 
-        var kept = TasksForUninstall(PowerShellRefused()).KeepForUninstall(Installer, []);
+        var kept = TasksForUninstall(PowerShellRefused()).KeepForUninstall(Installer, [], holdsLock: true);
 
         Assert.True(kept);
         Assert.Empty(_folder.Registered);
@@ -657,14 +696,14 @@ public sealed class PutBackTasksTests : IDisposable
     }
 
     [Fact]
-    public void KeepForUninstall_deletes_every_put_back_task_whose_batch_folder_is_gone_and_then_the_folder()
+    public void KeepForUninstall_holding_the_lock_deletes_every_put_back_task_whose_batch_folder_is_gone_and_then_the_folder()
     {
         _folder.Tasks.Add(PutBackTaskNames.For(BatchA));
         _folder.Tasks.Add(PutBackTaskNames.For(BatchB));
         _gone.Add(Folder(BatchA));
         _gone.Add(Folder(BatchB));
 
-        var kept = TasksForUninstall(PowerShellAllowed()).KeepForUninstall(Installer, []);
+        var kept = TasksForUninstall(PowerShellAllowed()).KeepForUninstall(Installer, [], holdsLock: true);
 
         Assert.True(kept);
         Assert.Equal(
@@ -682,7 +721,7 @@ public sealed class PutBackTasksTests : IDisposable
         _gone.Add(Folder(BatchA));
         _folder.DeleteThrowsFor = PutBackTaskNames.For(BatchA);
 
-        var kept = TasksForUninstall(PowerShellAllowed()).KeepForUninstall(Installer, []);
+        var kept = TasksForUninstall(PowerShellAllowed()).KeepForUninstall(Installer, [], holdsLock: true);
 
         Assert.True(kept);
         Assert.Equal(1, _folder.FolderDeletes);

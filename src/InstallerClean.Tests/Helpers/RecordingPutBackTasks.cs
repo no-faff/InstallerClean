@@ -55,11 +55,15 @@ internal sealed class RecordingPutBackTasks(List<string>? steps = null) : IPutBa
     /// <summary>The batches each <see cref="KeepForUninstall"/> call was given, in order.</summary>
     public List<IReadOnlyCollection<string>> Kept { get; } = [];
 
-    public bool KeepForUninstall(string installerFolder, IReadOnlyCollection<string> batchesWithFilesLeft)
+    /// <summary>The <c>holdsLock</c> each <see cref="KeepForUninstall"/> call was given, in order.</summary>
+    public List<bool> HeldLock { get; } = [];
+
+    public bool KeepForUninstall(string installerFolder, IReadOnlyCollection<string> batchesWithFilesLeft, bool holdsLock = false)
     {
         Steps.Add("keep-for-uninstall");
         Folders.Add(installerFolder);
         Kept.Add(batchesWithFilesLeft.ToList());
+        HeldLock.Add(holdsLock);
         return KeepAnswer;
     }
 }

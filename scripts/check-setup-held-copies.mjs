@@ -239,6 +239,12 @@ const putBackSwitch = (() => {
   if (found.length !== 1) problems.push(`${file}: expected one 'const string UninstallPutBackSwitch', found ${found.length}`);
   return found[0];
 })();
+const lockHeldSwitch = (() => {
+  const file = 'src/InstallerClean.Core/Helpers/CliContract.cs';
+  const found = [...readCSharp(read(file)).code.matchAll(/const\s+string\s+UninstallLockHeldSwitch\s*=\s*"([^"]*)"/g)].map((m) => m[1]);
+  if (found.length !== 1) problems.push(`${file}: expected one 'const string UninstallLockHeldSwitch', found ${found.length}`);
+  return found[0];
+})();
 const commandLineName = (() => {
   const file = 'src/InstallerClean.Core/Services/PutBackTaskTarget.cs';
   const found = [...readCSharp(read(file)).code.matchAll(/const\s+string\s+CommandLineFileName\s*=\s*"([^"]*)"/g)].map((m) => m[1]);
@@ -254,7 +260,7 @@ else {
   if (!/^\s*if\s+CurUninstallStep\s*<>\s*usUninstall\s+then\s+Exit\s*;/i.test(body)) {
     problems.push(`${SETUP_FILE}: CurUninstallStepChanged does not exit first for every step but usUninstall`);
   }
-  const putBackCall = /\bExec(?:AndLogOutput)?\s*\(\s*Exe\s*,\s*'([^']*)'\s*,\s*'[^']*'\s*,\s*SW_HIDE\s*,\s*ewWaitUntilTerminated\s*,/i;
+  const putBackCall = /\bExec(?:AndLogOutput)?\s*\(\s*Exe\s*,\s*'([^']*)'(?:\s*\+\s*\w+)?\s*,\s*'[^']*'\s*,\s*SW_HIDE\s*,\s*ewWaitUntilTerminated\s*,/i;
   if ([...body.matchAll(/\bCommandLine\s*:=/gi)].length !== 1) {
     problems.push(`${SETUP_FILE}: CommandLine is set more than once, or not at all, in CurUninstallStepChanged`);
   }
@@ -280,6 +286,13 @@ else {
     const passed = body.match(putBackCall)[1];
     if (putBackSwitch !== undefined && passed !== putBackSwitch) {
       problems.push(`${SETUP_FILE}: the uninstall passes '${passed}', not CliContract.UninstallPutBackSwitch '${putBackSwitch}'`);
+    }
+  }
+  if (lockHeldSwitch !== undefined) {
+    const assigned = body.match(/\bif\s+Held\s+then\s+(\w+)\s*:=\s*'([^']*)'/i);
+    const concatenated = body.match(putBackCall)?.[0].match(/'\s*\+\s*(\w+)/)?.[1];
+    if (!assigned || assigned[2] !== ` ${lockHeldSwitch}` || assigned[1].toLowerCase() !== concatenated?.toLowerCase()) {
+      problems.push(`${SETUP_FILE}: the uninstall does not pass CliContract.UninstallLockHeldSwitch '${lockHeldSwitch}' after the put-back switch, set under 'if Held then' and concatenated into the call`);
     }
   }
   const exe = body.match(/CommandLine\s*:=\s*ExpandConstant\('\{app\}\\([^']*)'\)/i);

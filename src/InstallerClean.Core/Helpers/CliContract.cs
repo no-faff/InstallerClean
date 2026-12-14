@@ -94,12 +94,17 @@ internal enum CliCommand
 /// Whether <c>/noquestions</c> was given, which turns off every question for this run
 /// (<see cref="CliContract.NoQuestionsSwitch"/>).
 /// </param>
+/// <param name="HoldsLock">
+/// Whether <see cref="CliContract.UninstallLockHeldSwitch"/> followed the uninstall put-back
+/// switch.
+/// </param>
 internal readonly record struct CliInvocation(
     CliCommand Command,
     string? OffendingArgument,
     string? MoveDestination,
     bool SkipUpdate = false,
-    bool NoQuestions = false);
+    bool NoQuestions = false,
+    bool HoldsLock = false);
 
 /// <summary>
 /// The CLI process exit codes, the contract RMM tooling and scheduled tasks
@@ -438,14 +443,23 @@ internal static class CliContract
     /// <see cref="PutBackSwitch"/>, then each put-back task whose batch's folder is still there,
     /// and one for each batch whose folder holds a file, made again to run Windows PowerShell (<see cref="IPutBackTasks.KeepForUninstall"/>),
     /// which needs nothing the uninstall removes, or deleted where it may not be named in a
-    /// task, every other put-back task deleted, and the
-    /// tasks' folder in Task Scheduler deleted where no task is left in it. Its exit code is
-    /// <see cref="UninstallPutBackExitCode"/>.
+    /// task, every other put-back task deleted, and, with <see cref="UninstallLockHeldSwitch"/>
+    /// after it, the tasks' folder in Task Scheduler deleted where no task is left in it. Its
+    /// exit code is <see cref="UninstallPutBackExitCode"/>.
     /// Not in the help.
     ///
     /// DO NOT RENAME IT: the uninstaller runs it by this name.
     /// </summary>
     internal const string UninstallPutBackSwitch = "/uninstall-putback";
+
+    /// <summary>
+    /// The one token that may follow <see cref="UninstallPutBackSwitch"/>: the uninstaller holds
+    /// InstallerClean's lock, so no batch can be registering a task, and the put-back may
+    /// delete the tasks' folder in Task Scheduler where none is left in it. Not in the help.
+    ///
+    /// DO NOT RENAME IT: the uninstaller passes it by this name.
+    /// </summary>
+    internal const string UninstallLockHeldSwitch = "/lock-held";
 
     /// <summary>
     /// The name of the event <paramref name="id"/> stands for, in the session's own
@@ -549,11 +563,16 @@ internal static class CliContract
                 ? new CliInvocation(CliCommand.TooManyArguments, args[1], null)
                 : new CliInvocation(CliCommand.PutBack, null, null);
 
-        // Only the uninstaller runs it, with nothing after it.
+        // Only the uninstaller runs it, with nothing after it or the lock-held token.
         if (first == UninstallPutBackSwitch)
-            return args.Length > 1
-                ? new CliInvocation(CliCommand.UnknownArgument, args[1], null)
-                : new CliInvocation(CliCommand.UninstallPutBack, null, null);
+        {
+            if (args.Length == 1) return new CliInvocation(CliCommand.UninstallPutBack, null, null);
+            if (Is(args[1], UninstallLockHeldSwitch))
+                return args.Length == 2
+                    ? new CliInvocation(CliCommand.UninstallPutBack, null, null, HoldsLock: true)
+                    : new CliInvocation(CliCommand.UnknownArgument, args[2], null);
+            return new CliInvocation(CliCommand.UnknownArgument, args[1], null);
+        }
 
         if (first is not "/d" and not "/m" and not "/s")
             return new CliInvocation(CliCommand.UnknownArgument, args[0], null);

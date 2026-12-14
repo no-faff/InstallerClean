@@ -156,7 +156,7 @@ public sealed class BatchPutBackTaskTests
 
         public void RemoveStale(string installerFolder) { }
 
-        public bool KeepForUninstall(string installerFolder, IReadOnlyCollection<string> batchesWithFilesLeft) =>
+        public bool KeepForUninstall(string installerFolder, IReadOnlyCollection<string> batchesWithFilesLeft, bool holdsLock = false) =>
             throw new NotSupportedException();
     }
 

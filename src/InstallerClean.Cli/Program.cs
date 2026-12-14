@@ -498,7 +498,7 @@ internal static class Program
                 var recovery = new InHandRecovery(hand, tasks, InHandRecoveryRun.PutBack);
                 return invocation.Command == CliCommand.PutBack
                     ? RunPutBack(recovery, hand, InstallerCacheHelpers.InstallerFolder)
-                    : RunUninstallPutBack(recovery, hand, tasks, InstallerCacheHelpers.InstallerFolder);
+                    : RunUninstallPutBack(recovery, hand, tasks, InstallerCacheHelpers.InstallerFolder, holdsLock: invocation.HoldsLock);
             case CliCommand.UnknownArgument:
                 return ReportBadArguments(invocation,
                     string.Format(Strings.Cli_UnknownArgument, invocation.OffendingArgument));
@@ -1038,11 +1038,13 @@ internal static class Program
     /// turn ran out still has its tasks kept: the task of every batch whose folder is still there
     /// is made again, and one made for each batch whose folder holds a file and has none, to
     /// need nothing the uninstall removes, whatever the put-back holding the turn then does with
-    /// it, or deleted where Windows PowerShell may not be named in a task.
+    /// it, or deleted where Windows PowerShell may not be named in a task. With
+    /// <paramref name="holdsLock"/> the tasks' folder in Task Scheduler is deleted where no task
+    /// is left in it.
     /// </summary>
     internal static int RunUninstallPutBack(
         IInHandRecovery recovery, IInHandFolder hand, IPutBackTasks tasks, string installerFolder,
-        CancelKey? cancelKey = null)
+        CancelKey? cancelKey = null, bool holdsLock = false)
     {
         var putBack = RunPutBack(recovery, hand, installerFolder, cancelKey);
         if (putBack == ExitCancelled) return putBack;
@@ -1050,7 +1052,7 @@ internal static class Program
         var batches = BatchesWithFilesLeft(hand, installerFolder);
         // Where the folder will not list, each task is still kept or deleted by its own batch's
         // folder, and the exit code counts on none.
-        var kept = tasks.KeepForUninstall(installerFolder, batches ?? Array.Empty<string>());
+        var kept = tasks.KeepForUninstall(installerFolder, batches ?? Array.Empty<string>(), holdsLock);
         return CliContract.UninstallPutBackExitCode(putBack, batches, kept);
     }
 
@@ -3148,14 +3150,14 @@ internal static class Program
     ///
     /// WITH FILES MOVED OR DELETED it is a partial run, whatever ended it.
     ///
-    /// A RUN THAT WAITED OUT ITS BOUND PRINTS THE SIGNAL'S OWN SENTENCE UNDER ITS OWN.
-    /// The signals it waits on do not all end the same way: an installation under way
     /// WITH A FILE THAT FAILED AND NONE MOVED OR DELETED it is an error whatever ended the
     /// run, as a run that ends normally with the same result is
     /// (<see cref="CliContract.ClassifyFileOperation"/>): <paramref name="errors"/> is the
     /// count of files that failed. Only a run that moved or deleted nothing and had no
     /// file fail is transient, because only then has nothing been tried.
     ///
+    /// A RUN THAT WAITED OUT ITS BOUND PRINTS THE SIGNAL'S OWN SENTENCE UNDER ITS OWN.
+    /// The signals it waits on do not all end the same way: an installation under way
     /// finishes, and one left unfinished waits for a restart. The sentence the gate has
     /// for the signal still up says which, so the reader is told whether to try again
     /// later or to restart Windows.

@@ -52,13 +52,14 @@ public interface IPutBackTasks
     /// each batch in <paramref name="batchesWithFilesLeft"/>, whose folder still held a file when
     /// it was read. Where Windows PowerShell may not be named in a task, each of those tasks is
     /// deleted instead. Where no task is made and no batch is in
-    /// <paramref name="batchesWithFilesLeft"/>, the tasks' own folder in Task Scheduler is
+    /// <paramref name="batchesWithFilesLeft"/>, and only where <paramref name="holdsLock"/> says
+    /// the uninstaller holds InstallerClean's lock, the tasks' own folder in Task Scheduler is
     /// deleted where it holds none.
     /// Answers whether every batch in <paramref name="batchesWithFilesLeft"/> has its task. It
     /// never throws: a failure is written to the crash log and answers false, and a folder Task
     /// Scheduler will not delete stays.
     /// </summary>
-    bool KeepForUninstall(string installerFolder, IReadOnlyCollection<string> batchesWithFilesLeft);
+    bool KeepForUninstall(string installerFolder, IReadOnlyCollection<string> batchesWithFilesLeft, bool holdsLock = false);
 }
 
 /// <summary>What became of a batch's put-back task.</summary>
@@ -99,9 +100,13 @@ internal static class PutBackTaskNames
     /// <summary>
     /// The folder in Task Scheduler's library that holds every put-back task, under the root.
     ///
-    /// NO PUT-BACK DELETES IT. Task Scheduler makes a folder that is not there when a task is
+    /// NO PUT-BACK DELETES IT, and the uninstall deletes it only while it holds InstallerClean's
+    /// lock (<see cref="IPutBackTasks.KeepForUninstall"/>), which a window or a command-line run
+    /// holds while its batch registers a task. Task Scheduler makes a folder that is not there when a task is
     /// registered into it, with the library root's permissions, so a folder deleted while
     /// another process registers a task would come back writable by every signed-in account.
+    /// The uninstaller goes on after a bounded wait for the lock, so without it a batch can be
+    /// registering a task while the uninstall runs.
     /// Once Windows has deleted an expired task, it refuses to delete the folder that held it.
     /// </summary>
     internal const string Folder = "InstallerClean";
@@ -243,7 +248,7 @@ internal sealed class PutBackTasks : IPutBackTasks
         }
     }
 
-    public bool KeepForUninstall(string installerFolder, IReadOnlyCollection<string> batchesWithFilesLeft)
+    public bool KeepForUninstall(string installerFolder, IReadOnlyCollection<string> batchesWithFilesLeft, bool holdsLock = false)
     {
         if (!IsTheInstallerFolder(installerFolder)) return false;
 
@@ -325,7 +330,7 @@ internal sealed class PutBackTasks : IPutBackTasks
                 if (refusedFor.Exists(withFilesLeft.Contains)) every = false;
             }
 
-            if (made == 0 && withFilesLeft.Count == 0) _folder.DeleteFolderIfEmpty();
+            if (made == 0 && withFilesLeft.Count == 0 && holdsLock) _folder.DeleteFolderIfEmpty();
             return every;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
@@ -513,6 +518,6 @@ internal sealed class NoPutBackTasks : IPutBackTasks
 
     public void RemoveStale(string installerFolder) { }
 
-    public bool KeepForUninstall(string installerFolder, IReadOnlyCollection<string> batchesWithFilesLeft) =>
+    public bool KeepForUninstall(string installerFolder, IReadOnlyCollection<string> batchesWithFilesLeft, bool holdsLock = false) =>
         batchesWithFilesLeft.Count == 0;
 }

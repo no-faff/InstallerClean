@@ -551,6 +551,39 @@ public class CliContractTests
     }
 
     [Fact]
+    public void The_uninstall_lock_held_switch_is_the_one_the_setup_passes()
+    {
+        Assert.Equal("/lock-held", CliContract.UninstallLockHeldSwitch);
+    }
+
+    [Theory]
+    [InlineData("/lock-held")]
+    [InlineData("/LOCK-HELD")]
+    public void ParseArguments_the_lock_held_token_after_the_uninstall_put_back_switch_says_the_uninstaller_holds_the_lock(string token)
+    {
+        var invocation = CliContract.ParseArguments(["/uninstall-putback", token]);
+
+        Assert.Equal(CliCommand.UninstallPutBack, invocation.Command);
+        Assert.True(invocation.HoldsLock);
+        Assert.Null(invocation.OffendingArgument);
+    }
+
+    [Fact]
+    public void ParseArguments_the_uninstall_put_back_switch_alone_does_not_say_the_lock_is_held()
+    {
+        Assert.False(CliContract.ParseArguments(["/uninstall-putback"]).HoldsLock);
+    }
+
+    [Fact]
+    public void ParseArguments_a_token_after_the_lock_held_token_is_an_unknown_argument_naming_it()
+    {
+        var invocation = CliContract.ParseArguments(["/uninstall-putback", "/lock-held", "x"]);
+
+        Assert.Equal(CliCommand.UnknownArgument, invocation.Command);
+        Assert.Equal("x", invocation.OffendingArgument);
+    }
+
+    [Fact]
     public void ParseArguments_a_token_after_the_uninstall_put_back_switch_is_an_unknown_argument_naming_it()
     {
         var invocation = CliContract.ParseArguments(["/uninstall-putback", "x"]);
