@@ -1286,11 +1286,12 @@
 
     <!-- Progress bar. Slim dark bar. Determinate uses PART_Indicator
          (WPF stock). Indeterminate has two presentations: an 80 px stripe
-         sweeping across the bar when animations are on, and a static
-         full-width fill when the Windows "show animations" setting is off
-         (reduced motion). IndeterminateSweep runs the stripe and takes the
-         ends of its travel from the track, so it crosses the whole bar at
-         whatever width the bar is drawn. -->
+         sweeping across the bar when animations are on, and the empty track
+         when the Windows "show animations" setting is off (reduced motion),
+         so nothing is filled until there is a count to show.
+         IndeterminateSweep runs the stripe and takes the ends of its travel
+         from the track, so it crosses the whole bar at whatever width the
+         bar is drawn. -->
     <Style TargetType="ProgressBar">
         <Setter Property="Background" Value="{StaticResource Surface.Sidebar}"/>
         <!-- Progress.Fill, not the accent fill the buttons wear: a bar is read
@@ -1323,17 +1324,16 @@
                                     <TranslateTransform/>
                                 </Border.RenderTransform>
                             </Border>
-                            <!-- Reduced-motion stand-in for the sweep: a static,
-                                 full-width fill shown instead of IndeterminateBar
-                                 when "show animations" is off, so an indeterminate
-                                 bar still reads as busy without moving. -->
-                            <Border x:Name="StaticBusyBar"
-                                    CornerRadius="{StaticResource Radius.Chip}"
-                                    Background="{TemplateBinding Foreground}"
-                                    Visibility="Collapsed"/>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <!-- Indeterminate: WPF sizes PART_Indicator to the whole
+                             track, so it is hidden whatever the animation setting,
+                             and the bar shows its empty track until a count
+                             arrives. -->
+                        <Trigger Property="IsIndeterminate" Value="True">
+                            <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
                         <!-- Indeterminate with animations on: the stripe sweeps.
                              The sweep runs while this trigger holds and the bar
                              can be seen. It stops the moment the bar stops being
@@ -1345,20 +1345,8 @@
                                 <Condition Binding="{Binding IsIndeterminate, RelativeSource={RelativeSource TemplatedParent}}" Value="True"/>
                                 <Condition Binding="{Binding Source={x:Static a11y:AccessibilitySettings.Current}, Path=ReduceMotion}" Value="False"/>
                             </MultiDataTrigger.Conditions>
-                            <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="IndeterminateBar" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="IndeterminateBar" Property="a11y:IndeterminateSweep.IsRunning" Value="True"/>
-                        </MultiDataTrigger>
-                        <!-- Indeterminate with animations off: a static full-width
-                             fill stands in for the sweep, so an animation-off user
-                             sees no movement while the bar still reads as busy. -->
-                        <MultiDataTrigger>
-                            <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding IsIndeterminate, RelativeSource={RelativeSource TemplatedParent}}" Value="True"/>
-                                <Condition Binding="{Binding Source={x:Static a11y:AccessibilitySettings.Current}, Path=ReduceMotion}" Value="True"/>
-                            </MultiDataTrigger.Conditions>
-                            <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed"/>
-                            <Setter TargetName="StaticBusyBar" Property="Visibility" Value="Visible"/>
                         </MultiDataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
