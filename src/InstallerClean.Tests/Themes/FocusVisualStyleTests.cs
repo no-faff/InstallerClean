@@ -29,7 +29,7 @@ public class FocusVisualStyleTests
         "AccessText", "AnyPathTextConverter", "BooleanToVisibilityConverter", "Border",
         "BulletDecorator", "ColumnDefinition", "Condition", "ContentPresenter", "ContextMenu",
         "ControlTemplate", "DataTemplate", "DataTrigger", "DecorativeBorder", "DecorativeImage",
-        "DockPanel", "Ellipse", "Grid", "GridView", "GridViewColumn", "GridViewRowPresenter",
+        "DockPanel", "DrawingBrush", "Ellipse", "GeometryDrawing", "Grid", "GridView", "GridViewColumn", "GridViewRowPresenter",
         "InstallerPathTextConverter", "KeyBinding", "MultiDataTrigger", "MultiTrigger", "Path",
         "ProgressBar", "ResourceDictionary", "ResultsFirstPanel", "RowDefinition", "Run", "ScoopCommandBox", "Setter",
         "ShownPathConverter", "SolidColorBrush", "StackPanel", "Style", "TextBlock", "Thumb",
