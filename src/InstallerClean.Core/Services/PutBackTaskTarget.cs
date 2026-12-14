@@ -65,18 +65,33 @@ internal static class PutBackTaskTarget
     }
 
     /// <summary>The exe at <paramref name="exe"/> as a task may name it, resolved and judged (<see cref="Judge(string, string, IReadOnlyCollection{string}, ISecurityReader, out string)"/>).</summary>
-    private static Target Of(string exe)
-    {
-        if (!FrameworkFile.Exists(exe)) return new Target(null, PutBackTaskTargetRefusal.NoCommandLine, $"'{exe}' is not there");
-        if (!InstallerCacheHelpers.TryResolveFinalPath(exe, out var resolved))
-            return new Target(null, PutBackTaskTargetRefusal.NotOnWindowsVolume, $"'{exe}' does not resolve to a path on this PC");
-        if (!InstallerCacheHelpers.TryResolveFinalPath(InstallerCacheHelpers.InstallerFolder, out var installer))
-            return new Target(null, PutBackTaskTargetRefusal.NotOnWindowsVolume,
-                $"the Installer folder '{InstallerCacheHelpers.InstallerFolder}' does not resolve to a path on this PC");
+    private static Target Of(string exe) =>
+        Of(exe, KnownFolders.GetPath(Environment.SpecialFolder.Windows),
+            InstallerCacheHelpers.TryResolveFinalPath, WindowsOwnFolders(), FileSecurityReader.Instance);
 
-        var refusal = Judge(resolved, installer, WindowsOwnFolders(), FileSecurityReader.Instance, out var because);
+    /// <summary>
+    /// The exe at <paramref name="exe"/> as a task may name it, judged against the volume that
+    /// holds the Windows folder, <paramref name="windowsFolder"/>, and not the Installer
+    /// folder's: the Installer folder can be a link to another drive on a PC whose Windows
+    /// folder and Windows PowerShell are on C:.
+    /// </summary>
+    internal static Target Of(
+        string exe, string windowsFolder, ResolveFinalPath resolve,
+        IReadOnlyCollection<string> windowsOwnFolders, ISecurityReader read)
+    {
+        if (!read.FileExists(exe)) return new Target(null, PutBackTaskTargetRefusal.NoCommandLine, $"'{exe}' is not there");
+        if (!resolve(exe, out var resolved))
+            return new Target(null, PutBackTaskTargetRefusal.NotOnWindowsVolume, $"'{exe}' does not resolve to a path on this PC");
+        if (!resolve(windowsFolder, out var windows))
+            return new Target(null, PutBackTaskTargetRefusal.NotOnWindowsVolume,
+                $"the Windows folder '{windowsFolder}' does not resolve to a path on this PC");
+
+        var refusal = Judge(resolved, windows, windowsOwnFolders, read, out var because);
         return refusal == PutBackTaskTargetRefusal.None ? new Target(resolved, refusal) : new Target(null, refusal, because);
     }
+
+    /// <summary>A path's final path, as <see cref="InstallerCacheHelpers.TryResolveFinalPath"/> answers it.</summary>
+    internal delegate bool ResolveFinalPath(string path, out string resolved);
 
     /// <summary>The Windows folder and the Program Files folders, as their final paths resolve, each that does.</summary>
     private static IReadOnlyCollection<string> WindowsOwnFolders() =>
@@ -216,7 +231,7 @@ internal static class PutBackTaskTarget
     /// through <paramref name="read"/>, or <see cref="PutBackTaskTargetRefusal.None"/>.
     /// <paramref name="commandLine"/> and <paramref name="windowsFolder"/> are each as their
     /// final path resolves, every link and drive mapping followed, in drive-letter form;
-    /// <paramref name="windowsFolder"/> may be any folder on the Windows folder's volume.
+    /// <paramref name="windowsFolder"/> is the Windows folder, whose volume the exe must be on.
     /// <paramref name="windowsOwnFolders"/> are the Windows folder and the Program Files
     /// folders, full paths.
     ///

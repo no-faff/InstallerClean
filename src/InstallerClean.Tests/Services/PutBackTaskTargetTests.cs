@@ -603,6 +603,87 @@ public sealed class PutBackTaskTargetTests
         Assert.Equal(PutBackTaskTargetRefusal.None, Judge(Exe, reader));
     }
 
+    // ---- Of: the volume it judges against ----
+
+    private const string PowerShellExe = @"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe";
+
+    // Each path resolves to itself, and the paths asked are kept.
+    private static PutBackTaskTarget.Target OfPowerShellAt(
+        string exe, string windowsFolder, FakeReader reader, List<string> asked, Func<string, string?>? resolveTo = null) =>
+        PutBackTaskTarget.Of(
+            exe, windowsFolder,
+            (string path, out string resolved) =>
+            {
+                asked.Add(path);
+                resolved = resolveTo?.Invoke(path) ?? path;
+                return resolved.Length > 0;
+            },
+            OwnFolders, reader);
+
+    [Fact]
+    public void Of_answers_None_for_an_exe_on_the_Windows_folders_volume()
+    {
+        var reader = Layout(PowerShellExe);
+        var asked = new List<string>();
+
+        var target = OfPowerShellAt(PowerShellExe, Windows, reader, asked);
+
+        Assert.Equal(PutBackTaskTargetRefusal.None, target.Refusal);
+        Assert.Equal(PowerShellExe, target.CommandLine);
+        Assert.Equal([PowerShellExe, Windows], asked);
+    }
+
+    [Fact]
+    public void Of_names_the_exe_where_it_does_not_resolve()
+    {
+        var reader = Layout(PowerShellExe);
+
+        var target = OfPowerShellAt(
+            PowerShellExe, Windows, reader, [],
+            path => string.Equals(path, PowerShellExe, StringComparison.OrdinalIgnoreCase) ? "" : null);
+
+        Assert.Equal(PutBackTaskTargetRefusal.NotOnWindowsVolume, target.Refusal);
+        Assert.Contains(PowerShellExe, target.Because);
+        Assert.Contains("does not resolve", target.Because);
+    }
+
+    [Fact]
+    public void Of_still_refuses_an_exe_that_resolves_to_another_volume_than_the_Windows_folder()
+    {
+        var reader = Layout(PowerShellExe);
+        reader.Files.Add(@"D:\Tools\powershell.exe");
+        var asked = new List<string>();
+
+        var target = OfPowerShellAt(
+            PowerShellExe, Windows, reader, asked,
+            path => string.Equals(path, PowerShellExe, StringComparison.OrdinalIgnoreCase) ? @"D:\Tools\powershell.exe" : null);
+
+        Assert.Equal(PutBackTaskTargetRefusal.NotOnWindowsVolume, target.Refusal);
+        Assert.Null(target.CommandLine);
+    }
+
+    [Fact]
+    public void Of_names_the_Windows_folder_where_it_does_not_resolve()
+    {
+        var reader = Layout(PowerShellExe);
+
+        var target = OfPowerShellAt(
+            PowerShellExe, Windows, reader, [],
+            path => string.Equals(path, Windows, StringComparison.OrdinalIgnoreCase) ? "" : null);
+
+        Assert.Equal(PutBackTaskTargetRefusal.NotOnWindowsVolume, target.Refusal);
+        Assert.Contains("Windows folder", target.Because);
+        Assert.Contains(Windows, target.Because);
+    }
+
+    [Fact]
+    public void Of_answers_NoCommandLine_where_the_exe_is_not_there()
+    {
+        var target = OfPowerShellAt(PowerShellExe, Windows, new FakeReader(), []);
+
+        Assert.Equal(PutBackTaskTargetRefusal.NoCommandLine, target.Refusal);
+    }
+
     // ---- Judge: the file or folder a refusal names ----
 
     private static (PutBackTaskTargetRefusal Refusal, string Because) JudgeBecause(string exe, ISecurityReader reader)
