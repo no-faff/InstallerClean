@@ -706,6 +706,10 @@ const MAP = {
   'Cli.DestinationLinkRefused': `{0}을(를) 백업 폴더로 사용할 수 없습니다. 이 폴더는 링크를 통해 {1}(으)로 연결되며, 현재 Windows가 InstallerClean의 해당 링크 사용을 허용하지 않습니다. 대신 {1}을(를) 사용하세요.`,
   'Cli.DestinationLinkRefusedNoFolder': `{0}을(를) 백업 폴더로 사용할 수 없습니다. 이 폴더는 링크를 거치며, 현재 Windows가 InstallerClean의 해당 링크 사용을 허용하지 않습니다. InstallerClean을 다시 실행하거나, 링크 뒤에 있지 않은 폴더를 사용하세요.`,
   'Status.SettingsNotRead': `이번에는 InstallerClean이 저장된 설정을 읽지 못해 백업 폴더와 다른 선택 사항이 표시되지 않습니다. InstallerClean을 닫았다가 다시 열면 되돌아옵니다.`,
+  'Cli.CoverLostFailedDelete.Singular': `파일을 삭제하지 못하고 중지됨: InstallerClean이 다른 InstallerClean이 작업 중이지 않다는 것을 더 이상 확신할 수 없었습니다. 위에 나열된 파일을 삭제할 수 없었습니다. 같은 명령을 다시 실행하세요. 종료 코드 1(오류).`,
+  'Cli.CoverLostFailedDelete.Plural': `파일을 삭제하지 못하고 중지됨: InstallerClean이 다른 InstallerClean이 작업 중이지 않다는 것을 더 이상 확신할 수 없었습니다. 위에 나열된 파일 {0}개를 삭제할 수 없었습니다. 같은 명령을 다시 실행하세요. 종료 코드 1(오류).`,
+  'Cli.CoverLostFailedMove.Singular': `파일을 이동하지 못하고 중지됨: InstallerClean이 다른 InstallerClean이 작업 중이지 않다는 것을 더 이상 확신할 수 없었습니다. 위에 나열된 파일을 이동할 수 없었습니다. 같은 명령을 다시 실행하세요. 종료 코드 1(오류).`,
+  'Cli.CoverLostFailedMove.Plural': `파일을 이동하지 못하고 중지됨: InstallerClean이 다른 InstallerClean이 작업 중이지 않다는 것을 더 이상 확신할 수 없었습니다. 위에 나열된 파일 {0}개를 이동할 수 없었습니다. 같은 명령을 다시 실행하세요. 종료 코드 1(오류).`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

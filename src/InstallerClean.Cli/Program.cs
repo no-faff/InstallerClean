@@ -1519,6 +1519,9 @@ internal static class Program
         // saying one and the batch having done none, and exit 2 is defined as work
         // committed.
         int committedCount = 0;
+        // The files that failed in a batch a cancellation then ended, read where committedCount is,
+        // for the same reason: a cover lost with none moved or deleted is an error where one failed.
+        int failedCount = 0;
         int totalToProcess = 0;
         // The backup folder a cancelled Move left files in, for the undo line the
         // catch below prints. Hoisted out of the try for the same reason
@@ -2124,6 +2127,7 @@ internal static class Program
                 if (result.Cancelled)
                 {
                     committedCount = result.DeletedCount;
+                    failedCount = result.Errors.Count;
                     if (coverStopped) workSource!.Cancel();
                     workToken.ThrowIfCancellationRequested();
                 }
@@ -2347,6 +2351,7 @@ internal static class Program
             if (moveResult.Cancelled)
             {
                 committedCount = moveResult.MovedCount;
+                failedCount = moveResult.Errors.Count;
                 // Only where a file actually reached the destination: a cancel that
                 // moved nothing has left nothing to put back, on the same
                 // silent-at-zero rule the run lines follow.
@@ -2390,6 +2395,23 @@ internal static class Program
             // a Move into which folder, and that the same command run again finishes it, with
             // no undo, the run being one to finish rather than put back. With nothing moved
             // or deleted it is a run to try again, as one turned away before it started is.
+            if (committedCount == 0 && failedCount > 0)
+            {
+                // The files that failed are listed above, with the run's other errors, and
+                // the run is an error: it did not stop before trying anything.
+                ReportMutexStop(
+                    () => [string.Format(
+                        arg == "/m"
+                            ? DisplayHelpers.Pluralise(failedCount, Strings.Cli_CoverLostFailedMove_Singular,
+                                Strings.Cli_CoverLostFailedMove_Plural, "Cli.CoverLostFailedMove")
+                            : DisplayHelpers.Pluralise(failedCount, Strings.Cli_CoverLostFailedDelete_Singular,
+                                Strings.Cli_CoverLostFailedDelete_Plural, "Cli.CoverLostFailedDelete"),
+                        DisplayHelpers.FormatCount(failedCount))],
+                    CliEventClass.HardError,
+                    () => string.Format(Strings.Cli_EventLogCoverLostFailed,
+                        arg, failedCount, DisplayHelpers.PluraliseFile(failedCount)));
+                return ExitError;
+            }
             if (committedCount == 0)
             {
                 ReportMutexStop(

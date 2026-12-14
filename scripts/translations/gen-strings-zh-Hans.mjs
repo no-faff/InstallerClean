@@ -610,6 +610,10 @@ const MAP = {
   'Cli.DestinationLinkRefused': `无法将 {0} 用作备份文件夹：它通过链接指向 {1}，而 Windows 目前不允许 InstallerClean 使用该链接。请改用 {1}。`,
   'Cli.DestinationLinkRefusedNoFolder': `无法将 {0} 用作备份文件夹：它经过一个链接，而 Windows 目前不允许 InstallerClean 使用该链接。请重新运行 InstallerClean，或使用不在链接之后的文件夹。`,
   'Status.SettingsNotRead': `这次 InstallerClean 无法读取已保存的设置，因此没有显示您的备份文件夹和其他选择。请关闭 InstallerClean 并重新打开，即可恢复它们。`,
+  'Cli.CoverLostFailedDelete.Singular': `已停止，未删除任何文件：InstallerClean 已无法确定没有其他 InstallerClean 正在操作。上面列出的文件无法删除。请再次运行同一命令。退出代码 1（错误）。`,
+  'Cli.CoverLostFailedDelete.Plural': `已停止，未删除任何文件：InstallerClean 已无法确定没有其他 InstallerClean 正在操作。上面列出的 {0} 个文件无法删除。请再次运行同一命令。退出代码 1（错误）。`,
+  'Cli.CoverLostFailedMove.Singular': `已停止，未移动任何文件：InstallerClean 已无法确定没有其他 InstallerClean 正在操作。上面列出的文件无法移动。请再次运行同一命令。退出代码 1（错误）。`,
+  'Cli.CoverLostFailedMove.Plural': `已停止，未移动任何文件：InstallerClean 已无法确定没有其他 InstallerClean 正在操作。上面列出的 {0} 个文件无法移动。请再次运行同一命令。退出代码 1（错误）。`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

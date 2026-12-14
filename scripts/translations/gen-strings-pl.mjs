@@ -746,6 +746,10 @@ const MAP = {
   'Cli.DestinationLinkRefused': `Nie można użyć {0} jako folderu kopii zapasowej: prowadzi on do {1} przez łącze, którego Windows na razie nie pozwala programowi InstallerClean używać. Użyj zamiast tego {1}.`,
   'Cli.DestinationLinkRefusedNoFolder': `Nie można użyć {0} jako folderu kopii zapasowej: przechodzi on przez łącze, którego Windows na razie nie pozwala programowi InstallerClean używać. Uruchom InstallerClean ponownie albo użyj folderu, który nie jest za łączem.`,
   'Status.SettingsNotRead': `InstallerClean nie mógł tym razem odczytać zapisanych ustawień, więc Twój folder kopii zapasowej i inne wybory nie są pokazane. Zamknij InstallerClean i otwórz go ponownie, aby je odzyskać.`,
+  'Cli.CoverLostFailedDelete.Singular': `Zatrzymano bez usunięcia żadnego pliku: InstallerClean nie mógł już mieć pewności, że żaden inny InstallerClean nie działa. Wymienionego powyżej pliku nie udało się usunąć. Uruchom to samo polecenie ponownie. Kod zakończenia 1 (błąd).`,
+  'Cli.CoverLostFailedDelete.Plural': `Zatrzymano bez usunięcia żadnego pliku: InstallerClean nie mógł już mieć pewności, że żaden inny InstallerClean nie działa. Wymienionych powyżej plików (łącznie {0}) nie udało się usunąć. Uruchom to samo polecenie ponownie. Kod zakończenia 1 (błąd).`,
+  'Cli.CoverLostFailedMove.Singular': `Zatrzymano bez przeniesienia żadnego pliku: InstallerClean nie mógł już mieć pewności, że żaden inny InstallerClean nie działa. Wymienionego powyżej pliku nie udało się przenieść. Uruchom to samo polecenie ponownie. Kod zakończenia 1 (błąd).`,
+  'Cli.CoverLostFailedMove.Plural': `Zatrzymano bez przeniesienia żadnego pliku: InstallerClean nie mógł już mieć pewności, że żaden inny InstallerClean nie działa. Wymienionych powyżej plików (łącznie {0}) nie udało się przenieść. Uruchom to samo polecenie ponownie. Kod zakończenia 1 (błąd).`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

@@ -730,6 +730,10 @@ const MAP = {
   'Cli.DestinationLinkRefused': `Tidak bisa memakai {0} sebagai folder cadangan: folder itu mengarah ke {1} melalui tautan yang saat ini tidak diizinkan Windows untuk dipakai InstallerClean. Pakai {1} saja.`,
   'Cli.DestinationLinkRefusedNoFolder': `Tidak bisa memakai {0} sebagai folder cadangan: folder itu melewati tautan yang saat ini tidak diizinkan Windows untuk dipakai InstallerClean. Jalankan InstallerClean lagi, atau pakai folder yang tidak berada di balik tautan.`,
   'Status.SettingsNotRead': `InstallerClean tidak dapat membaca pengaturannya yang tersimpan kali ini, sehingga folder cadangan dan pilihan Anda yang lain tidak ditampilkan. Tutup InstallerClean lalu buka lagi untuk mengembalikannya.`,
+  'Cli.CoverLostFailedDelete.Singular': `Dihentikan tanpa ada file yang dihapus: InstallerClean tidak bisa lagi memastikan bahwa tidak ada InstallerClean lain yang sedang bekerja. File yang tercantum di atas tidak bisa dihapus. Jalankan perintah yang sama lagi. Kode keluar 1 (kesalahan).`,
+  'Cli.CoverLostFailedDelete.Plural': `Dihentikan tanpa ada file yang dihapus: InstallerClean tidak bisa lagi memastikan bahwa tidak ada InstallerClean lain yang sedang bekerja. {0} file yang tercantum di atas tidak bisa dihapus. Jalankan perintah yang sama lagi. Kode keluar 1 (kesalahan).`,
+  'Cli.CoverLostFailedMove.Singular': `Dihentikan tanpa ada file yang dipindahkan: InstallerClean tidak bisa lagi memastikan bahwa tidak ada InstallerClean lain yang sedang bekerja. File yang tercantum di atas tidak bisa dipindahkan. Jalankan perintah yang sama lagi. Kode keluar 1 (kesalahan).`,
+  'Cli.CoverLostFailedMove.Plural': `Dihentikan tanpa ada file yang dipindahkan: InstallerClean tidak bisa lagi memastikan bahwa tidak ada InstallerClean lain yang sedang bekerja. {0} file yang tercantum di atas tidak bisa dipindahkan. Jalankan perintah yang sama lagi. Kode keluar 1 (kesalahan).`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

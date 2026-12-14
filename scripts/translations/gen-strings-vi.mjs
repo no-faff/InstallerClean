@@ -705,6 +705,10 @@ const MAP = {
   'Cli.DestinationLinkRefused': `Không thể dùng {0} làm thư mục sao lưu: thư mục này dẫn đến {1} qua một liên kết mà hiện tại Windows không cho InstallerClean dùng. Hãy dùng {1}.`,
   'Cli.DestinationLinkRefusedNoFolder': `Không thể dùng {0} làm thư mục sao lưu: thư mục này đi qua một liên kết mà hiện tại Windows không cho InstallerClean dùng. Hãy chạy lại InstallerClean, hoặc dùng một thư mục không nằm sau liên kết.`,
   'Status.SettingsNotRead': `Lần này InstallerClean không đọc được các cài đặt đã lưu, nên thư mục sao lưu và các lựa chọn khác của bạn không được hiển thị. Hãy đóng InstallerClean rồi mở lại để lấy chúng trở lại.`,
+  'Cli.CoverLostFailedDelete.Singular': `Đã dừng mà không xóa tệp nào: InstallerClean không còn chắc chắn được rằng không có InstallerClean nào khác đang hoạt động. Không thể xóa tệp được liệt kê ở trên. Hãy chạy lại cùng lệnh đó. Mã thoát 1 (lỗi).`,
+  'Cli.CoverLostFailedDelete.Plural': `Đã dừng mà không xóa tệp nào: InstallerClean không còn chắc chắn được rằng không có InstallerClean nào khác đang hoạt động. Không thể xóa {0} tệp được liệt kê ở trên. Hãy chạy lại cùng lệnh đó. Mã thoát 1 (lỗi).`,
+  'Cli.CoverLostFailedMove.Singular': `Đã dừng mà không di chuyển tệp nào: InstallerClean không còn chắc chắn được rằng không có InstallerClean nào khác đang hoạt động. Không thể di chuyển tệp được liệt kê ở trên. Hãy chạy lại cùng lệnh đó. Mã thoát 1 (lỗi).`,
+  'Cli.CoverLostFailedMove.Plural': `Đã dừng mà không di chuyển tệp nào: InstallerClean không còn chắc chắn được rằng không có InstallerClean nào khác đang hoạt động. Không thể di chuyển {0} tệp được liệt kê ở trên. Hãy chạy lại cùng lệnh đó. Mã thoát 1 (lỗi).`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

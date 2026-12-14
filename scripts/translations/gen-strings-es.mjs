@@ -632,6 +632,10 @@ const MAP = {
   'Cli.DestinationLinkRefused': `No se puede usar {0} como carpeta de copia de seguridad: lleva a {1} a través de un vínculo que Windows no permite que InstallerClean use por el momento. Usa {1} en su lugar.`,
   'Cli.DestinationLinkRefusedNoFolder': `No se puede usar {0} como carpeta de copia de seguridad: pasa por un vínculo que Windows no permite que InstallerClean use por el momento. Ejecuta InstallerClean de nuevo o usa una carpeta que no esté detrás de un vínculo.`,
   'Status.SettingsNotRead': `InstallerClean no pudo leer su configuración guardada esta vez, así que no se muestran tu carpeta de copia de seguridad ni tus demás opciones. Cierra InstallerClean y ábrelo de nuevo para recuperarlas.`,
+  'Cli.CoverLostFailedDelete.Singular': `Detenido sin eliminar ningún archivo: InstallerClean ya no podía tener la certeza de que ningún otro InstallerClean estuviera actuando. El archivo indicado arriba no se pudo eliminar. Vuelve a ejecutar el mismo comando. Código de salida 1 (error).`,
+  'Cli.CoverLostFailedDelete.Plural': `Detenido sin eliminar ningún archivo: InstallerClean ya no podía tener la certeza de que ningún otro InstallerClean estuviera actuando. Los {0} archivos indicados arriba no se pudieron eliminar. Vuelve a ejecutar el mismo comando. Código de salida 1 (error).`,
+  'Cli.CoverLostFailedMove.Singular': `Detenido sin mover ningún archivo: InstallerClean ya no podía tener la certeza de que ningún otro InstallerClean estuviera actuando. El archivo indicado arriba no se pudo mover. Vuelve a ejecutar el mismo comando. Código de salida 1 (error).`,
+  'Cli.CoverLostFailedMove.Plural': `Detenido sin mover ningún archivo: InstallerClean ya no podía tener la certeza de que ningún otro InstallerClean estuviera actuando. Los {0} archivos indicados arriba no se pudieron mover. Vuelve a ejecutar el mismo comando. Código de salida 1 (error).`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

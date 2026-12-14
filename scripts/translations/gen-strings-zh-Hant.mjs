@@ -618,6 +618,10 @@ const MAP = {
   'Cli.DestinationLinkRefused': `無法將 {0} 用作備份資料夾：它透過連結指向 {1}，而 Windows 目前不允許 InstallerClean 使用該連結。請改用 {1}。`,
   'Cli.DestinationLinkRefusedNoFolder': `無法將 {0} 用作備份資料夾：它會經過一個連結，而 Windows 目前不允許 InstallerClean 使用該連結。請重新執行 InstallerClean，或使用不在連結之後的資料夾。`,
   'Status.SettingsNotRead': `這次 InstallerClean 無法讀取已儲存的設定，因此沒有顯示您的備份資料夾和其他選擇。請關閉 InstallerClean 並重新開啟，即可恢復它們。`,
+  'Cli.CoverLostFailedDelete.Singular': `已停止，未刪除任何檔案：InstallerClean 已無法確定沒有其他 InstallerClean 正在執行操作。上方列出的檔案無法刪除。請再次執行同一命令。結束代碼 1（錯誤）。`,
+  'Cli.CoverLostFailedDelete.Plural': `已停止，未刪除任何檔案：InstallerClean 已無法確定沒有其他 InstallerClean 正在執行操作。上方列出的 {0} 個檔案無法刪除。請再次執行同一命令。結束代碼 1（錯誤）。`,
+  'Cli.CoverLostFailedMove.Singular': `已停止，未移動任何檔案：InstallerClean 已無法確定沒有其他 InstallerClean 正在執行操作。上方列出的檔案無法移動。請再次執行同一命令。結束代碼 1（錯誤）。`,
+  'Cli.CoverLostFailedMove.Plural': `已停止，未移動任何檔案：InstallerClean 已無法確定沒有其他 InstallerClean 正在執行操作。上方列出的 {0} 個檔案無法移動。請再次執行同一命令。結束代碼 1（錯誤）。`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

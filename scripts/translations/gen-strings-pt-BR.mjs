@@ -710,6 +710,10 @@ const MAP = {
   'Cli.DestinationLinkRefused': `Não é possível usar {0} como pasta de backup: ela leva a {1} por meio de um link que o Windows não permite que o InstallerClean use no momento. Use {1} no lugar.`,
   'Cli.DestinationLinkRefusedNoFolder': `Não é possível usar {0} como pasta de backup: ela passa por um link que o Windows não permite que o InstallerClean use no momento. Execute o InstallerClean de novo ou use uma pasta que não esteja atrás de um link.`,
   'Status.SettingsNotRead': `Desta vez o InstallerClean não conseguiu ler as configurações salvas, então sua pasta de backup e suas outras escolhas não aparecem. Feche o InstallerClean e abra-o de novo para recuperá-las.`,
+  'Cli.CoverLostFailedDelete.Singular': `Interrompido sem excluir nenhum arquivo: o InstallerClean não podia mais ter certeza de que nenhum outro InstallerClean estava agindo. O arquivo listado acima não pôde ser excluído. Execute o mesmo comando novamente. Código de saída 1 (falha).`,
+  'Cli.CoverLostFailedDelete.Plural': `Interrompido sem excluir nenhum arquivo: o InstallerClean não podia mais ter certeza de que nenhum outro InstallerClean estava agindo. Os {0} arquivos listados acima não puderam ser excluídos. Execute o mesmo comando novamente. Código de saída 1 (falha).`,
+  'Cli.CoverLostFailedMove.Singular': `Interrompido sem mover nenhum arquivo: o InstallerClean não podia mais ter certeza de que nenhum outro InstallerClean estava agindo. O arquivo listado acima não pôde ser movido. Execute o mesmo comando novamente. Código de saída 1 (falha).`,
+  'Cli.CoverLostFailedMove.Plural': `Interrompido sem mover nenhum arquivo: o InstallerClean não podia mais ter certeza de que nenhum outro InstallerClean estava agindo. Os {0} arquivos listados acima não puderam ser movidos. Execute o mesmo comando novamente. Código de saída 1 (falha).`,
 };
 
 // Satellite-only .One override(s). NOT in the neutral; appended before </root>.

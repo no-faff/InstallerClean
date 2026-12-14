@@ -2475,6 +2475,17 @@ Relancez InstallerClean en tant qu'administrateur.</value></data>
   <data name="Cli.CoverLostNoWorkDelete" xml:space="preserve"><value>Arrêté avant d'avoir supprimé le moindre fichier : InstallerClean ne pouvait plus être certain qu'aucun autre InstallerClean n'était en train d'agir. Relancez la même commande. Code de sortie 75 (transitoire).</value></data>
   <!-- As Cli.CoverLostNoWorkDelete, for a Move. -->
   <data name="Cli.CoverLostNoWorkMove" xml:space="preserve"><value>Arrêté avant d'avoir déplacé le moindre fichier : InstallerClean ne pouvait plus être certain qu'aucun autre InstallerClean n'était en train d'agir. Relancez la même commande. Code de sortie 75 (transitoire).</value></data>
+  <!-- 0 = the number of files that failed, for the plural. Stdout when a Delete run standing
+       for an older copy stops with nothing deleted and at least one file failed, in its
+       re-verify or before its next file, because neither the older copy's hold nor the run's own
+       covers it any longer. The files are listed above it with the run's other errors. As
+       Cli.CoverLostNoWorkDelete, it names no cause, and it ends on the error code, since a
+       file failed. Singular for one file, plural for more. -->
+  <data name="Cli.CoverLostFailedDelete.Singular" xml:space="preserve"><value>Arrêté sans avoir supprimé aucun fichier : InstallerClean ne pouvait plus être certain qu'aucun autre InstallerClean n'était en train d'agir. Le fichier indiqué ci-dessus n'a pas pu être supprimé. Relancez la même commande. Code de sortie 1 (erreur).</value></data>
+  <data name="Cli.CoverLostFailedDelete.Plural" xml:space="preserve"><value>Arrêté sans avoir supprimé aucun fichier : InstallerClean ne pouvait plus être certain qu'aucun autre InstallerClean n'était en train d'agir. Les {0} fichiers indiqués ci-dessus n'ont pas pu être supprimés. Relancez la même commande. Code de sortie 1 (erreur).</value></data>
+  <!-- As Cli.CoverLostFailedDelete, for a Move. -->
+  <data name="Cli.CoverLostFailedMove.Singular" xml:space="preserve"><value>Arrêté sans avoir déplacé aucun fichier : InstallerClean ne pouvait plus être certain qu'aucun autre InstallerClean n'était en train d'agir. Le fichier indiqué ci-dessus n'a pas pu être déplacé. Relancez la même commande. Code de sortie 1 (erreur).</value></data>
+  <data name="Cli.CoverLostFailedMove.Plural" xml:space="preserve"><value>Arrêté sans avoir déplacé aucun fichier : InstallerClean ne pouvait plus être certain qu'aucun autre InstallerClean n'était en train d'agir. Les {0} fichiers indiqués ci-dessus n'ont pas pu être déplacés. Relancez la même commande. Code de sortie 1 (erreur).</value></data>
   <!-- 0 = mode arg ("/d" or "/m"). Audit entry written when the CLI
        can't acquire the single-instance mutex, so an RMM consumer of
        the Application channel sees a record of every scheduled-job
@@ -2487,6 +2498,9 @@ Relancez InstallerClean en tant qu'administrateur.</value></data>
   <!-- 0 = mode arg ("/d" or "/m"). Audit entry for a run standing for an older copy that
        stopped with nothing moved or deleted, files it reached and could not act on
        included, as Cli.EventLogMutexLostPartial, naming no cause. -->
+  <!-- 0 = mode arg ("/d" or "/m"), 1 = the number of files that failed, 2 = Plural.File for it.
+       As Cli.EventLogCoverLostNoWork, for a run in which files failed before it stopped; it is
+       written as an error, the files having failed. -->
   <!-- Stdout when a /s, /d or /m run is refused because the process holds no
        administrator rights (AdministratorRights). Nothing has been scanned. The
        window says the same in Startup.AdminRightsNeededBody. -->

@@ -723,6 +723,10 @@ const MAP = {
   'Cli.DestinationLinkRefused': `{0} kann nicht als Sicherungsordner verwendet werden: Er führt über einen Link zu {1}, den Windows InstallerClean im Moment nicht verwenden lässt. Verwende stattdessen {1}.`,
   'Cli.DestinationLinkRefusedNoFolder': `{0} kann nicht als Sicherungsordner verwendet werden: Er verläuft über einen Link, den Windows InstallerClean im Moment nicht verwenden lässt. Starte InstallerClean erneut oder verwende einen Ordner, der nicht hinter einem Link liegt.`,
   'Status.SettingsNotRead': `InstallerClean konnte seine gespeicherten Einstellungen diesmal nicht lesen, deshalb werden dein Sicherungsordner und deine anderen Auswahlen nicht angezeigt. Schließe InstallerClean und öffne es erneut, um sie zurückzubekommen.`,
+  'Cli.CoverLostFailedDelete.Singular': `Angehalten, ohne dass eine Datei gelöscht wurde: InstallerClean konnte nicht mehr sicher sein, dass keine andere InstallerClean-Instanz tätig war. Die oben aufgeführte Datei konnte nicht gelöscht werden. Führe denselben Befehl erneut aus. Exit-Code 1 (Fehler).`,
+  'Cli.CoverLostFailedDelete.Plural': `Angehalten, ohne dass eine Datei gelöscht wurde: InstallerClean konnte nicht mehr sicher sein, dass keine andere InstallerClean-Instanz tätig war. Die {0} oben aufgeführten Dateien konnten nicht gelöscht werden. Führe denselben Befehl erneut aus. Exit-Code 1 (Fehler).`,
+  'Cli.CoverLostFailedMove.Singular': `Angehalten, ohne dass eine Datei verschoben wurde: InstallerClean konnte nicht mehr sicher sein, dass keine andere InstallerClean-Instanz tätig war. Die oben aufgeführte Datei konnte nicht verschoben werden. Führe denselben Befehl erneut aus. Exit-Code 1 (Fehler).`,
+  'Cli.CoverLostFailedMove.Plural': `Angehalten, ohne dass eine Datei verschoben wurde: InstallerClean konnte nicht mehr sicher sein, dass keine andere InstallerClean-Instanz tätig war. Die {0} oben aufgeführten Dateien konnten nicht verschoben werden. Führe denselben Befehl erneut aus. Exit-Code 1 (Fehler).`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

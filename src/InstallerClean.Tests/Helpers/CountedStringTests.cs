@@ -52,6 +52,7 @@ public class CountedStringTests
     /// </summary>
     private static readonly string[] CountedPrefixes =
     {
+        "Cli.CoverLostFailedDelete", "Cli.CoverLostFailedMove",
         "Cli.DeletedFiles", "Cli.DeletingFiles", "Cli.EventLogMissingFromDisk",
         "Cli.EventLogScanWithheld", "Cli.EventLogScanWithheldPatchFiles",
         "Cli.EventLogSupersededHeldBack",
@@ -83,6 +84,7 @@ public class CountedStringTests
     /// </summary>
     private static readonly string[] NewInThisRelease =
     {
+        "Cli.CoverLostFailedDelete", "Cli.CoverLostFailedMove",
         "Cli.DeletedFiles", "Cli.DeletingFiles", "Cli.EventLogMissingFromDisk",
         "Cli.EventLogScanWithheld", "Cli.EventLogScanWithheldPatchFiles",
         "Cli.EventLogSupersededHeldBack",

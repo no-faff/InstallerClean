@@ -2475,6 +2475,17 @@ InstallerClean уже працював від імені адміністрат�
   <data name="Cli.CoverLostNoWorkDelete" xml:space="preserve"><value>Зупинено до видалення будь-якого файлу: InstallerClean більше не міг бути певним, що жоден інший InstallerClean не виконує дій. Запустіть ту саму команду ще раз. Вихід 75 (тимчасовий).</value></data>
   <!-- As Cli.CoverLostNoWorkDelete, for a Move. -->
   <data name="Cli.CoverLostNoWorkMove" xml:space="preserve"><value>Зупинено до переміщення будь-якого файлу: InstallerClean більше не міг бути певним, що жоден інший InstallerClean не виконує дій. Запустіть ту саму команду ще раз. Вихід 75 (тимчасовий).</value></data>
+  <!-- 0 = the number of files that failed, for the plural. Stdout when a Delete run standing
+       for an older copy stops with nothing deleted and at least one file failed, in its
+       re-verify or before its next file, because neither the older copy's hold nor the run's own
+       covers it any longer. The files are listed above it with the run's other errors. As
+       Cli.CoverLostNoWorkDelete, it names no cause, and it ends on the error code, since a
+       file failed. Singular for one file, plural for more. -->
+  <data name="Cli.CoverLostFailedDelete.Singular" xml:space="preserve"><value>Зупинено без видалення жодного файлу: InstallerClean більше не міг бути певним, що жоден інший InstallerClean не виконує дій. Файл, наведений вище, не вдалося видалити. Запустіть ту саму команду ще раз. Вихід 1 (помилка).</value></data>
+  <data name="Cli.CoverLostFailedDelete.Plural" xml:space="preserve"><value>Зупинено без видалення жодного файлу: InstallerClean більше не міг бути певним, що жоден інший InstallerClean не виконує дій. Файли, наведені вище (разом {0}), не вдалося видалити. Запустіть ту саму команду ще раз. Вихід 1 (помилка).</value></data>
+  <!-- As Cli.CoverLostFailedDelete, for a Move. -->
+  <data name="Cli.CoverLostFailedMove.Singular" xml:space="preserve"><value>Зупинено без переміщення жодного файлу: InstallerClean більше не міг бути певним, що жоден інший InstallerClean не виконує дій. Файл, наведений вище, не вдалося перемістити. Запустіть ту саму команду ще раз. Вихід 1 (помилка).</value></data>
+  <data name="Cli.CoverLostFailedMove.Plural" xml:space="preserve"><value>Зупинено без переміщення жодного файлу: InstallerClean більше не міг бути певним, що жоден інший InstallerClean не виконує дій. Файли, наведені вище (разом {0}), не вдалося перемістити. Запустіть ту саму команду ще раз. Вихід 1 (помилка).</value></data>
   <!-- 0 = mode arg ("/d" or "/m"). Audit entry written when the CLI
        can't acquire the single-instance mutex, so an RMM consumer of
        the Application channel sees a record of every scheduled-job
@@ -2487,6 +2498,9 @@ InstallerClean уже працював від імені адміністрат�
   <!-- 0 = mode arg ("/d" or "/m"). Audit entry for a run standing for an older copy that
        stopped with nothing moved or deleted, files it reached and could not act on
        included, as Cli.EventLogMutexLostPartial, naming no cause. -->
+  <!-- 0 = mode arg ("/d" or "/m"), 1 = the number of files that failed, 2 = Plural.File for it.
+       As Cli.EventLogCoverLostNoWork, for a run in which files failed before it stopped; it is
+       written as an error, the files having failed. -->
   <!-- Stdout when a /s, /d or /m run is refused because the process holds no
        administrator rights (AdministratorRights). Nothing has been scanned. The
        window says the same in Startup.AdminRightsNeededBody. -->

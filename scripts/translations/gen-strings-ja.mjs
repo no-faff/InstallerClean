@@ -630,6 +630,10 @@ const MAP = {
   'Cli.DestinationLinkRefused': `{0} をバックアップフォルダーとして使用できません。このフォルダーはリンクを経由して {1} に至りますが、現時点では Windows が InstallerClean によるそのリンクの使用を許可していません。代わりに {1} を使用してください。`,
   'Cli.DestinationLinkRefusedNoFolder': `{0} をバックアップフォルダーとして使用できません。このフォルダーはリンクを経由していますが、現時点では Windows が InstallerClean によるそのリンクの使用を許可していません。InstallerClean をもう一度実行するか、リンクの先にないフォルダーを使用してください。`,
   'Status.SettingsNotRead': `今回は保存済みの設定を InstallerClean が読み取れなかったため、バックアップフォルダーなどの選択内容が表示されていません。InstallerClean を閉じてもう一度開くと、元に戻ります。`,
+  'Cli.CoverLostFailedDelete.Singular': `ファイルを削除せずに停止しました: InstallerClean は、ほかの InstallerClean が動作していないことを確認できなくなりました。上に一覧表示されたファイルを削除することができませんでした。同じコマンドをもう一度実行してください。終了コード1 (エラー)。`,
+  'Cli.CoverLostFailedDelete.Plural': `ファイルを削除せずに停止しました: InstallerClean は、ほかの InstallerClean が動作していないことを確認できなくなりました。上に一覧表示された {0} 個のファイルを削除することができませんでした。同じコマンドをもう一度実行してください。終了コード1 (エラー)。`,
+  'Cli.CoverLostFailedMove.Singular': `ファイルを移動せずに停止しました: InstallerClean は、ほかの InstallerClean が動作していないことを確認できなくなりました。上に一覧表示されたファイルを移動することができませんでした。同じコマンドをもう一度実行してください。終了コード1 (エラー)。`,
+  'Cli.CoverLostFailedMove.Plural': `ファイルを移動せずに停止しました: InstallerClean は、ほかの InstallerClean が動作していないことを確認できなくなりました。上に一覧表示された {0} 個のファイルを移動することができませんでした。同じコマンドをもう一度実行してください。終了コード1 (エラー)。`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,
@@ -726,6 +730,7 @@ const STRIPPED = new Set([
   // covered it, by the same rule.
   'Cli.EventLogMutexLostPartial',
   'Cli.EventLogCoverLostNoWork',
+  'Cli.EventLogCoverLostFailed',
   'Cli.EventLogCancelledNoFileRemoved',
   // The entries for a batch that ended before it finished (some files done, or none), by the same rule.
   'Cli.EventLogEndedPartial',

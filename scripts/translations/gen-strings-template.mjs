@@ -769,6 +769,10 @@ const MAP = {
   'Cli.DestinationLinkRefused': `Cannot use {0} as the backup folder: it leads to {1} through a link that Windows won't let InstallerClean use at the moment. Use {1} instead.`,
   'Cli.DestinationLinkRefusedNoFolder': `Cannot use {0} as the backup folder: it goes through a link that Windows won't let InstallerClean use at the moment. Run InstallerClean again, or use a folder that isn't behind a link.`,
   'Status.SettingsNotRead': `InstallerClean couldn't read its saved settings this time, so your backup folder and other choices aren't shown. Close InstallerClean and open it again to get them back.`,
+  'Cli.CoverLostFailedDelete.Singular': `Stopped with no file deleted: InstallerClean could no longer be sure that no other InstallerClean was acting. The file listed above could not be deleted. Run the same command again. Exit 1 (error).`,
+  'Cli.CoverLostFailedDelete.Plural': `Stopped with no file deleted: InstallerClean could no longer be sure that no other InstallerClean was acting. The {0} files listed above could not be deleted. Run the same command again. Exit 1 (error).`,
+  'Cli.CoverLostFailedMove.Singular': `Stopped with no file moved: InstallerClean could no longer be sure that no other InstallerClean was acting. The file listed above could not be moved. Run the same command again. Exit 1 (error).`,
+  'Cli.CoverLostFailedMove.Plural': `Stopped with no file moved: InstallerClean could no longer be sure that no other InstallerClean was acting. The {0} files listed above could not be moved. Run the same command again. Exit 1 (error).`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

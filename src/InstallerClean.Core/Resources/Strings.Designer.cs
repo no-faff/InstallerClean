@@ -183,6 +183,10 @@ public static class Strings
     public static string Cli_Cancelled => Get("Cli.Cancelled");
     public static string Cli_Cancelling => Get("Cli.Cancelling");
     public static string Cli_CheckingAgain => Get("Cli.CheckingAgain");
+    public static string Cli_CoverLostFailedDelete_Plural => Get("Cli.CoverLostFailedDelete.Plural");
+    public static string Cli_CoverLostFailedDelete_Singular => Get("Cli.CoverLostFailedDelete.Singular");
+    public static string Cli_CoverLostFailedMove_Plural => Get("Cli.CoverLostFailedMove.Plural");
+    public static string Cli_CoverLostFailedMove_Singular => Get("Cli.CoverLostFailedMove.Singular");
     public static string Cli_CoverLostNoWorkDelete => Get("Cli.CoverLostNoWorkDelete");
     public static string Cli_CoverLostNoWorkMove => Get("Cli.CoverLostNoWorkMove");
     public static string Cli_DeletedFiles => Get("Cli.DeletedFiles");
@@ -197,6 +201,7 @@ public static class Strings
     public static string Cli_EventLogCancelledNoFileRemoved => Get("Cli.EventLogCancelledNoFileRemoved");
     public static string Cli_EventLogCancelledNoWork => Get("Cli.EventLogCancelledNoWork");
     public static string Cli_EventLogCancelledPartial => Get("Cli.EventLogCancelledPartial");
+    public static string Cli_EventLogCoverLostFailed => Get("Cli.EventLogCoverLostFailed");
     public static string Cli_EventLogCoverLostNoWork => Get("Cli.EventLogCoverLostNoWork");
     public static string Cli_EventLogDeleteSummary => Get("Cli.EventLogDeleteSummary");
     public static string Cli_EventLogEndedNoWork => Get("Cli.EventLogEndedNoWork");

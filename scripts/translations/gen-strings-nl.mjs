@@ -685,6 +685,10 @@ const MAP = {
   'Cli.DestinationLinkRefused': `Kan {0} niet als back-upmap gebruiken: de map leidt via een koppeling naar {1}, en Windows laat InstallerClean die koppeling op dit moment niet gebruiken. Gebruik in plaats daarvan {1}.`,
   'Cli.DestinationLinkRefusedNoFolder': `Kan {0} niet als back-upmap gebruiken: de map loopt via een koppeling die Windows InstallerClean op dit moment niet laat gebruiken. Start InstallerClean opnieuw of gebruik een map die niet achter een koppeling ligt.`,
   'Status.SettingsNotRead': `InstallerClean kon zijn opgeslagen instellingen deze keer niet lezen, daarom worden je back-upmap en je andere keuzes niet getoond. Sluit InstallerClean en open het opnieuw om ze terug te krijgen.`,
+  'Cli.CoverLostFailedDelete.Singular': `Gestopt zonder dat er een bestand is verwijderd: InstallerClean kon niet langer zeker zijn dat geen andere InstallerClean bezig was. Het hierboven vermelde bestand kon niet worden verwijderd. Voer dezelfde opdracht opnieuw uit. Exit 1 (fout).`,
+  'Cli.CoverLostFailedDelete.Plural': `Gestopt zonder dat er een bestand is verwijderd: InstallerClean kon niet langer zeker zijn dat geen andere InstallerClean bezig was. De {0} hierboven vermelde bestanden konden niet worden verwijderd. Voer dezelfde opdracht opnieuw uit. Exit 1 (fout).`,
+  'Cli.CoverLostFailedMove.Singular': `Gestopt zonder dat er een bestand is verplaatst: InstallerClean kon niet langer zeker zijn dat geen andere InstallerClean bezig was. Het hierboven vermelde bestand kon niet worden verplaatst. Voer dezelfde opdracht opnieuw uit. Exit 1 (fout).`,
+  'Cli.CoverLostFailedMove.Plural': `Gestopt zonder dat er een bestand is verplaatst: InstallerClean kon niet langer zeker zijn dat geen andere InstallerClean bezig was. De {0} hierboven vermelde bestanden konden niet worden verplaatst. Voer dezelfde opdracht opnieuw uit. Exit 1 (fout).`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

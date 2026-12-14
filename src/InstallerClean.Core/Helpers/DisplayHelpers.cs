@@ -431,6 +431,9 @@ internal static class DisplayHelpers
             // never a number.
             or "Cli.PutBackLeftInHand" or "Cli.ScanLeftInHand" or "Summary.LeftInHand"
             or "Cli.SpareCopy" or "Completion.SpareCopy"
+            // "The file listed above" against "the 3 files listed above": the one-form
+            // names no number.
+            or "Cli.CoverLostFailedDelete" or "Cli.CoverLostFailedMove"
             => CountQuestion.Cardinality,
 
         _ => throw new ArgumentOutOfRangeException(nameof(keyPrefix), keyPrefix,

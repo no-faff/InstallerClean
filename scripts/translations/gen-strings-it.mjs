@@ -631,6 +631,10 @@ const MAP = {
   'Cli.DestinationLinkRefused': `Impossibile usare {0} come cartella di backup: porta a {1} tramite un collegamento che Windows al momento non consente a InstallerClean di usare. Usa invece {1}.`,
   'Cli.DestinationLinkRefusedNoFolder': `Impossibile usare {0} come cartella di backup: passa attraverso un collegamento che Windows al momento non consente a InstallerClean di usare. Esegui di nuovo InstallerClean, oppure usa una cartella che non sia dietro un collegamento.`,
   'Status.SettingsNotRead': `Questa volta InstallerClean non è riuscito a leggere le impostazioni salvate, quindi la tua cartella di backup e le altre scelte non vengono mostrate. Chiudi InstallerClean e riaprilo per ritrovarle.`,
+  'Cli.CoverLostFailedDelete.Singular': `Interrotto senza aver eliminato alcun file: InstallerClean non poteva più essere certo che nessun altro InstallerClean stesse agendo. Il file elencato sopra non ha potuto essere eliminato. Esegui di nuovo lo stesso comando. Codice di uscita 1 (errore).`,
+  'Cli.CoverLostFailedDelete.Plural': `Interrotto senza aver eliminato alcun file: InstallerClean non poteva più essere certo che nessun altro InstallerClean stesse agendo. I {0} file elencati sopra non hanno potuto essere eliminati. Esegui di nuovo lo stesso comando. Codice di uscita 1 (errore).`,
+  'Cli.CoverLostFailedMove.Singular': `Interrotto senza aver spostato alcun file: InstallerClean non poteva più essere certo che nessun altro InstallerClean stesse agendo. Il file elencato sopra non ha potuto essere spostato. Esegui di nuovo lo stesso comando. Codice di uscita 1 (errore).`,
+  'Cli.CoverLostFailedMove.Plural': `Interrotto senza aver spostato alcun file: InstallerClean non poteva più essere certo che nessun altro InstallerClean stesse agendo. I {0} file elencati sopra non hanno potuto essere spostati. Esegui di nuovo lo stesso comando. Codice di uscita 1 (errore).`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

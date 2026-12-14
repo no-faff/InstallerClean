@@ -631,6 +631,10 @@ Ayrıntılar şuraya yazıldı:
   'Cli.DestinationLinkRefused': `{0} yedek klasörü olarak kullanılamıyor: bir bağlantı üzerinden {1} konumuna gidiyor ve Windows şu anda InstallerClean'in bu bağlantıyı kullanmasına izin vermiyor. Bunun yerine {1} konumunu kullanın.`,
   'Cli.DestinationLinkRefusedNoFolder': `{0} yedek klasörü olarak kullanılamıyor: Windows'un şu anda InstallerClean'in kullanmasına izin vermediği bir bağlantıdan geçiyor. InstallerClean'i yeniden çalıştırın ya da bir bağlantının arkasında olmayan bir klasör kullanın.`,
   'Status.SettingsNotRead': `InstallerClean bu kez kayıtlı ayarlarını okuyamadı, bu yüzden yedek klasörünüz ve diğer seçimleriniz gösterilmiyor. Geri getirmek için InstallerClean'i kapatıp yeniden açın.`,
+  'Cli.CoverLostFailedDelete.Singular': `Hiçbir dosya silinmeden durduruldu: InstallerClean, başka hiçbir InstallerClean'in işlem yapmadığından artık emin olamadı. Yukarıda listelenen dosya silinemedi. Aynı komutu yeniden çalıştırın. Çıkış 1 (hata).`,
+  'Cli.CoverLostFailedDelete.Plural': `Hiçbir dosya silinmeden durduruldu: InstallerClean, başka hiçbir InstallerClean'in işlem yapmadığından artık emin olamadı. Yukarıda listelenen {0} dosya silinemedi. Aynı komutu yeniden çalıştırın. Çıkış 1 (hata).`,
+  'Cli.CoverLostFailedMove.Singular': `Hiçbir dosya taşınmadan durduruldu: InstallerClean, başka hiçbir InstallerClean'in işlem yapmadığından artık emin olamadı. Yukarıda listelenen dosya taşınamadı. Aynı komutu yeniden çalıştırın. Çıkış 1 (hata).`,
+  'Cli.CoverLostFailedMove.Plural': `Hiçbir dosya taşınmadan durduruldu: InstallerClean, başka hiçbir InstallerClean'in işlem yapmadığından artık emin olamadı. Yukarıda listelenen {0} dosya taşınamadı. Aynı komutu yeniden çalıştırın. Çıkış 1 (hata).`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

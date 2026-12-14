@@ -713,6 +713,10 @@ const MAP = {
   'Cli.DestinationLinkRefused': `Impossible d'utiliser {0} comme dossier de sauvegarde : il mène à {1} par un lien que Windows ne laisse pas InstallerClean utiliser pour le moment. Utilisez plutôt {1}.`,
   'Cli.DestinationLinkRefusedNoFolder': `Impossible d'utiliser {0} comme dossier de sauvegarde : il passe par un lien que Windows ne laisse pas InstallerClean utiliser pour le moment. Relancez InstallerClean ou utilisez un dossier qui n'est pas derrière un lien.`,
   'Status.SettingsNotRead': `InstallerClean n'a pas pu lire ses paramètres enregistrés cette fois, donc votre dossier de sauvegarde et vos autres choix ne sont pas affichés. Fermez InstallerClean et rouvrez-le pour les retrouver.`,
+  'Cli.CoverLostFailedDelete.Singular': `Arrêté sans avoir supprimé aucun fichier : InstallerClean ne pouvait plus être certain qu'aucun autre InstallerClean n'était en train d'agir. Le fichier indiqué ci-dessus n'a pas pu être supprimé. Relancez la même commande. Code de sortie 1 (erreur).`,
+  'Cli.CoverLostFailedDelete.Plural': `Arrêté sans avoir supprimé aucun fichier : InstallerClean ne pouvait plus être certain qu'aucun autre InstallerClean n'était en train d'agir. Les {0} fichiers indiqués ci-dessus n'ont pas pu être supprimés. Relancez la même commande. Code de sortie 1 (erreur).`,
+  'Cli.CoverLostFailedMove.Singular': `Arrêté sans avoir déplacé aucun fichier : InstallerClean ne pouvait plus être certain qu'aucun autre InstallerClean n'était en train d'agir. Le fichier indiqué ci-dessus n'a pas pu être déplacé. Relancez la même commande. Code de sortie 1 (erreur).`,
+  'Cli.CoverLostFailedMove.Plural': `Arrêté sans avoir déplacé aucun fichier : InstallerClean ne pouvait plus être certain qu'aucun autre InstallerClean n'était en train d'agir. Les {0} fichiers indiqués ci-dessus n'ont pas pu être déplacés. Relancez la même commande. Code de sortie 1 (erreur).`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,
