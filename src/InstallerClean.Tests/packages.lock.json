@@ -157,11 +157,11 @@
       },
       "System.IO.Abstractions": {
         "type": "Transitive",
-        "resolved": "23.1.0",
-        "contentHash": "QsO1BbLR5TLX6TaNj9PaazubbgcxKEQCjGNGQJmH078wdJZJTlhCQ4ymDVaCcuy+emjq/1HK44PM54Bcw+GgFg==",
+        "resolved": "23.1.1",
+        "contentHash": "/VPOsO7AtJc3Gxyvy9XS9XL0F3sZZ+jIwkcVtqWugzDQLCKeI3yJbXbZsKniN2N2TC2cYUQLTTaXNE8s0kKUhg==",
         "dependencies": {
-          "TestableIO.System.IO.Abstractions": "23.1.0",
-          "TestableIO.System.IO.Abstractions.Wrappers": "23.1.0"
+          "TestableIO.System.IO.Abstractions": "23.1.1",
+          "TestableIO.System.IO.Abstractions.Wrappers": "23.1.1"
         }
       },
       "System.IO.Pipelines": {
@@ -242,8 +242,8 @@
       },
       "TestableIO.System.IO.Abstractions": {
         "type": "Transitive",
-        "resolved": "23.1.0",
-        "contentHash": "qjFP81HmvWUknpayYKNrwssB9OOaFjZlURL3pXuuAkRJ7ppmlGMX3M4Gj/MOcfHivi+LYoGk83dchqTecyK8Nw==",
+        "resolved": "23.1.1",
+        "contentHash": "Ott70FvlLUs7TShQNxMnRQuoeg6FDHzAj+xDYz/qkXRyqJfbJSg+ztwOsoYY2NeTd0cRGt/wv+Gjuz1SY+Loxw==",
         "dependencies": {
           "Testably.Abstractions.FileSystem.Interface": "11.1.0"
         }
@@ -259,8 +259,8 @@
       },
       "TestableIO.System.IO.Abstractions.Wrappers": {
         "type": "Transitive",
-        "resolved": "23.1.0",
-        "contentHash": "GQLGGQQ11UPcP2dKmmNqRtynom5i7TLI+gJosfxAazuH4KObUQv19DxCugO9YFxvTCRk6QCm02Tb/EYYg8oJkw==",
+        "resolved": "23.1.1",
+        "contentHash": "JxCzAnfAUxLcv+D2sQmuhXlgTffEDrGhL+nUW6jiduvHTzdtAvv5oT4fH/8t9xc6JqGGj9WcF+Uj7OTNuxGyGQ==",
         "dependencies": {
           "Testably.Abstractions.FileSystem.Interface": "11.1.0"
         }
@@ -331,7 +331,7 @@
           "Microsoft.Bcl.HashCode": "[6.0.0, )",
           "Microsoft.Bcl.TimeProvider": "[11.0.0, )",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.0, )",
-          "System.IO.Abstractions": "[23.1.0, )",
+          "System.IO.Abstractions": "[23.1.1, )",
           "System.Memory": "[4.6.3, )",
           "System.Text.Json": "[11.0.1, )"
         }
