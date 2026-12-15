@@ -25,9 +25,23 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     private readonly IConfirmationService _confirmationService;
     private readonly IFileSystem _fs;
     private readonly IDestinationGuard _destinationGuard;
+
+    /// <summary>
+    /// Finds the link a folder Windows refused goes through, for the message that names the
+    /// real folder. A test replaces it, since a link made on a runner is trusted.
+    /// </summary>
+    internal ILinkFinder LinkFinder { get; set; } = new Helpers.LinkFinder();
+
+    /// <summary>
+    /// The window's message for <paramref name="dest"/>, a folder Windows refused for being
+    /// behind a link. The search for the real folder opens each part of the path, which a
+    /// stalled share can hold up, so it runs off the window's thread.
+    /// </summary>
+    private async Task<string> RefusedLinkMessageAsync(string dest) =>
+        (await Task.Run(() => RefusedLinkNotice.For(dest, LinkFinder))).ForWindow();
     private readonly ScanViewModel _scan;
     private readonly CompletionViewModel _completion;
-    private readonly IRemovableReverifier _reverifier;
+    private readonly IBatchCheck _batchCheck;
     private readonly PropertyChangedEventHandler _scanHandler;
 
     /// <summary>
@@ -56,6 +70,13 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     private CancellationTokenSource? _moveDestinationSaveCts;
     private CancellationTokenSource? _destinationVolumeCts;
     private AppSettings _settings;
+
+    /// <summary>
+    /// Whether the settings this window started with could not be read because Windows refused
+    /// the path behind a link made without administrator rights, so the backup folder box
+    /// starts empty and saved settings are not written over (the main window says so).
+    /// </summary>
+    internal bool SettingsRefusedByLink { get; }
 
     /// <summary>
     /// Debounce window for write-back of MoveDestination edits. Each
@@ -173,9 +194,11 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     /// The heading on the Move or Delete card, which a screen reader reads out
     /// (<see cref="OperationProgressName"/>). Every write sets <see cref="WaitShown"/> to the
     /// wait whose line <see cref="WaitsInTheHeading"/> is writing, which is null for every
-    /// other write, whether or not the heading changes. Where it changes, the button is set
-    /// after the heading is stored and before the change is raised, so the heading, the
-    /// button under it and the name a screen reader speaks change in one step.
+    /// other write, and sets <see cref="ServiceWaitShown"/> true only where
+    /// <see cref="ShowServiceWait"/> is writing, whether or not the heading changes. Where it
+    /// changes, both are set after the heading is stored and before the change is raised, so
+    /// the heading, what shows under it and the name a screen reader speaks change in one
+    /// step.
     /// </summary>
     public string OperationProgress
     {
@@ -185,6 +208,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             if (EqualityComparer<string>.Default.Equals(_operationProgress, value))
             {
                 WaitShown = _waitTakingTheLine;
+                ServiceWaitShown = _serviceWaitTakingTheLine;
                 return;
             }
 
@@ -192,6 +216,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             OnPropertyChanging(nameof(OperationProgressName));
             _operationProgress = value;
             WaitShown = _waitTakingTheLine;
+            ServiceWaitShown = _serviceWaitTakingTheLine;
             OnPropertyChanged();
             OnPropertyChanged(nameof(OperationProgressName));
         }
@@ -209,10 +234,35 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     [ObservableProperty] private double _operationProgressPercent;
 
     /// <summary>
-    /// The whole percentage the label beside the bar shows, of the files done: see
-    /// <see cref="ShownPercent"/> and <see cref="FilesDone"/>.
+    /// Whether the file <see cref="OperationCurrentFile"/> counts is still in hand. False
+    /// after the batch says it goes on after a check naming no file: the file it had reached
+    /// was finished with or dropped, so every file counted is done.
     /// </summary>
-    public int OperationProgressPercentShown => ShownPercent(FilesDone(OperationCurrentFile), OperationTotalFiles);
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(OperationProgressPercentShown))]
+    private bool _operationFileInHand = true;
+
+    /// <summary>
+    /// The bytes a Move that copies has done, and the bytes in its batch. -1 for both where the
+    /// batch is counted in files, as a Delete and a Move by rename are.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(OperationProgressPercentShown))]
+    private long _operationBytesDone = -1;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(OperationProgressPercentShown))]
+    private long _operationBytesTotal = -1;
+
+    /// <summary>
+    /// The whole percentage the label beside the bar shows: of the bytes where the batch
+    /// counts them, and otherwise of the files done (<see cref="ShownPercent"/> and
+    /// <see cref="FilesDone"/>).
+    /// </summary>
+    public int OperationProgressPercentShown =>
+        OperationBytesTotal > 0
+            ? ShownPercent(OperationBytesDone, OperationBytesTotal)
+            : ShownPercent(OperationFileInHand ? FilesDone(OperationCurrentFile) : OperationCurrentFile, OperationTotalFiles);
 
     /// <summary>
     /// The files a batch has finished, from the count its progress names. The move and
@@ -222,7 +272,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     internal static int FilesDone(int currentFile) => currentFile > 0 ? currentFile - 1 : 0;
 
     /// <summary>
-    /// <paramref name="done"/> of <paramref name="total"/> files as a whole percentage, to
+    /// <paramref name="done"/> of <paramref name="total"/> files, or bytes, as a whole percentage, to
     /// the nearest, a tie going to the even one, worked out on the two counts: one file of
     /// eight reads 12%, three 38%, and 23 of 40, exactly 57.5%, reads 58%. Taken as a double
     /// first, the share for 23 of 40 is 57.49999999999999, and .NET Framework's F0 takes a
@@ -232,7 +282,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     /// 100% is the last file done. A share that rounds to 100 with a file still to go,
     /// as 199 of 200 does, reads 99%.
     /// </summary>
-    internal static int ShownPercent(int done, int total)
+    internal static int ShownPercent(long done, long total)
     {
         if (total <= 0) return 0;
         var percent = (int)DisplayHelpers.WholeUnits(done * 100L, total);
@@ -240,13 +290,110 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// What a screen reader speaks for <see cref="OperationProgress"/>: the heading itself,
-    /// and while it is a wait the card's button can stop, the heading followed by the key
+    /// What a screen reader speaks for <see cref="OperationProgress"/>: the heading itself.
+    /// While it is a wait the card's button can stop, the heading is followed by the key
     /// that presses the button and what that leaves alone
-    /// (<see cref="DisplayHelpers.WaitingLineWithStopKey"/>).
+    /// (<see cref="DisplayHelpers.WaitingLineWithStopKey"/>) and, while it is the wait for
+    /// the Windows Installer service, by the three lines shown under it. The time waited is
+    /// left out: it changes every second.
     /// </summary>
     public string OperationProgressName =>
-        WaitShown is null ? OperationProgress : DisplayHelpers.WaitingLineWithStopKey(OperationProgress);
+        WaitShown is not null ? DisplayHelpers.WaitingLineWithStopKey(OperationProgress)
+        : ServiceWaitShown ? DisplayHelpers.SpokenSentences(
+            OperationProgress, Strings.Status_InstallerService_StillRunning,
+            Strings.Status_InstallerService_SetupWindow, Strings.Status_InstallerService_OrCancel)
+        : OperationProgress;
+
+    /// <summary>
+    /// Whether the card shows, under the heading, what the wait for the Windows Installer
+    /// service says and how long the wait has lasted.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(OperationProgressName))]
+    private bool _serviceWaitShown;
+
+    /// <summary>The line saying how long the wait has lasted, kept up to date while <see cref="ServiceWaitShown"/>.</summary>
+    [ObservableProperty] private string _serviceWaitSoFar = string.Empty;
+
+    /// <summary>True while <see cref="ShowServiceWait"/> is writing the heading.</summary>
+    private bool _serviceWaitTakingTheLine;
+
+    /// <summary>
+    /// The timestamp at which the unbroken stretch of waiting for Windows Installer began,
+    /// whatever it waited on first, and null where none is under way. A check or a file ends it.
+    /// </summary>
+    private long? _waitingSince;
+
+    private CancellationTokenSource? _serviceWaitClock;
+
+    /// <summary>The time since a timestamp of <see cref="System.Diagnostics.Stopwatch"/>. A test seam.</summary>
+    internal Func<long, TimeSpan> WaitedSince { get; set; } = Durations.Since;
+
+    /// <summary>How often the time waited is brought up to date. A test seam.</summary>
+    internal TimeSpan ServiceWaitTick { get; set; } = Durations.FromMilliseconds(250);
+
+    partial void OnServiceWaitShownChanged(bool value)
+    {
+        _serviceWaitClock?.Cancel();
+        _serviceWaitClock = null;
+        if (!value) return;
+        var clock = _serviceWaitClock = new CancellationTokenSource();
+        _ = KeepTheTimeWaitedAsync(clock.Token);
+    }
+
+    // Each turn resumes where it was started, which is the dispatcher.
+    private async Task KeepTheTimeWaitedAsync(CancellationToken stop)
+    {
+        try
+        {
+            while (true)
+            {
+                await FrameworkTask.Delay(ServiceWaitTick, stop);
+                if (stop.IsCancellationRequested) return;
+                SayTheTimeWaited();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private void SayTheTimeWaited()
+    {
+        if (_waitingSince is { } since)
+            ServiceWaitSoFar = string.Format(Strings.Status_WaitingSoFar, TimeWaited(WaitedSince(since)));
+    }
+
+    /// <summary>
+    /// <paramref name="waited"/> in whole seconds, as minutes and seconds ("2:14"), and from
+    /// an hour as hours, minutes and seconds ("1:02:14").
+    /// </summary>
+    internal static string TimeWaited(TimeSpan waited)
+    {
+        var seconds = waited.Ticks / TimeSpan.TicksPerSecond;
+        return seconds < 3600
+            ? string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0}:{1:00}", seconds / 60, seconds % 60)
+            : string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0}:{1:00}:{2:00}",
+                seconds / 3600, seconds / 60 % 60, seconds % 60);
+    }
+
+    /// <summary>
+    /// Puts up the wait for the Windows Installer service: its heading, the lines under it
+    /// and the time waited so far.
+    /// </summary>
+    private void ShowServiceWait()
+    {
+        SayTheTimeWaited();
+        _serviceWaitTakingTheLine = true;
+        try
+        {
+            OperationProgress = Strings.Status_WaitingForInstallerService;
+        }
+        finally
+        {
+            _serviceWaitTakingTheLine = false;
+        }
+    }
 
     /// <summary>
     /// The wait <see cref="OperationProgress"/> names while it is a waiting line, and null
@@ -263,6 +410,15 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
 
     /// <summary>The wait whose line <see cref="WaitsInTheHeading"/> is writing, and null at any other time.</summary>
     private SourceFolderWait? _waitTakingTheLine;
+
+    /// <summary>The heading the running Move or Delete carries, which a wait or a check in the middle of it gives back.</summary>
+    private string _operationHeading = string.Empty;
+
+    /// <summary>Whether a wait for Windows Installer or a check made again has the heading, until the next file's line.</summary>
+    private bool _checkStageInTheHeading;
+
+    /// <summary>The heading's line for a wait on a source folder that a check before or in a batch reports. One for each operation.</summary>
+    private WaitLine? _checkWaitLine;
 
     /// <summary>Whether the card shows the button that stops the wait the heading names.</summary>
     public bool CanStopWaiting => WaitShown is not null;
@@ -332,7 +488,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         IFileSystem fileSystem,
         ScanViewModel scan,
         CompletionViewModel completion,
-        IRemovableReverifier reverifier,
+        IBatchCheck batchCheck,
         IDestinationGuard destinationGuard,
         Func<string, bool?>? resolveIsOnCacheVolume = null,
         Func<bool>? instanceLockLost = null)
@@ -346,11 +502,15 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         _destinationGuard = destinationGuard;
         _scan = scan;
         _completion = completion;
-        _reverifier = reverifier;
+        _batchCheck = batchCheck;
         _resolveIsOnCacheVolume = resolveIsOnCacheVolume ?? MoveDestinationClassifier.AskWhetherOnCacheVolume;
         _instanceLockLost = instanceLockLost ?? (() => false);
 
-        _settings = settingsService.Load();
+        // One read: a load that answers false still gives the defaults to start with. A
+        // service that gives nothing takes the loader that does.
+        settingsService.TryLoad(out var loaded, out var failure);
+        _settings = loaded ?? settingsService.Load();
+        SettingsRefusedByLink = failure == SettingsLoadFailure.RefusedLink;
         MoveDestination = _settings.MoveDestination;
 
         // Re-evaluate Move/Delete CanExecute when the upstream scan
@@ -400,8 +560,8 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         //
         // Flushing here is safe: the debounced save's own continuation is
         // posted to a dispatcher that is about to stop pumping, so it would not
-        // run anyway, and SettingsService.Update takes its own lock, reloads,
-        // applies and saves atomically, so it cannot race the write just
+        // run anyway, and SettingsService.Update holds settings.json's lock while it
+        // reloads, applies and saves, so it cannot race the write just
         // cancelled. Update touches no view-model state, so a late write
         // landing after this VM is gone is not a hazard either.
         if (saveCts is not null)
@@ -525,7 +685,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
 
         var cts = new CancellationTokenSource();
         _destinationVolumeCts = cts;
-        _ = ResolveDestinationVolumeAsync(destination, cts.Token);
+        _ = ResolveDestinationVolumeAsync(destination!, cts.Token);
     }
 
     private async Task ResolveDestinationVolumeAsync(string destination, CancellationToken token)
@@ -608,7 +768,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         }
 
         // Reload-then-merge happens off the dispatcher because Load()
-        // and TrySave() are disk hops (OneDrive-redirected or network-
+        // and the save are disk hops (OneDrive-redirected or network-
         // roaming profiles bite hardest). The current MoveDestination
         // is captured on the dispatcher BEFORE the worker starts, so a
         // keystroke landing during the disk hop writes into
@@ -618,13 +778,13 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         // instance orphans the one the dispatcher is writing into, losing any
         // keystroke that landed between the worker's snapshot read and the
         // swap. SettingsService.Update reloads, applies the captured destination
-        // and saves atomically under its own lock, so this thread-pool debounce
+        // and saves under settings.json's lock, so this thread-pool debounce
         // cannot lose the language pick made on the dispatcher, or the report's
         // own saves, to a last-writer-wins rename.
         //
         // No token on this Task.Run, deliberately. The debounce is the
         // cancellable part and it is already over; the body has nothing to
-        // interrupt (one Update call, which serialises on its own lock) and
+        // interrupt (one Update call, which waits its turn on that lock) and
         // nothing to gain by being skipped.
         var destinationSnapshot = _settings.MoveDestination;
         await Task.Run(() =>
@@ -764,7 +924,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     private void CancelOperation()
     {
         IsCancellationRequested = true;
-        // Every holder takes the source off before it disposes it, so in the app,
+        // Every holder takes the source off before it disposes it so, in the app,
         // where all of them run on the dispatcher as this does, this finds a live
         // source or none. Where this read and a holder run on different threads,
         // the source can be disposed between the read and the Cancel, and the
@@ -898,9 +1058,9 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         // gone away, and any of them on the dispatcher freezes the window.
         // The operation's source is installed first so the overlay's Cancel
         // button can interrupt the wait. The folders are created through the
-        // injected destination guard, as is the write probe, with IFileSystem
-        // making whatever the guard leaves, so a test that substitutes both
-        // creates and probes nothing on the real disk. The gates and the
+        // injected destination guard, as is the write probe, so a test that
+        // substitutes it and the filesystem creates and probes nothing on the real
+        // disk. The gates and the
         // free-space query read the real disk, so a mock cannot talk its way
         // past a safety check.
         //
@@ -915,7 +1075,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         // way through the probe abandons the move with the folders already
         // created. The write happens before the first await, and the await is
         // the barrier, so the read after it sees it.
-        var createdFolders = new List<string>();
+        using var createdFolders = new MadeFolders();
         var batchPaths = preOpScan.RemovableFiles.Select(f => f.FullPath).ToList();
         var probeTask = Task.Run(() =>
         {
@@ -945,8 +1105,26 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             // above it, and a move that then never happens should leave none of
             // them behind; a folder that was already there is the user's and is
             // never touched. The create says which folders it made, and the list
-            // holds them when a later create throws.
-            CreatedFolders.Create(_fs, _destinationGuard, dest, createdFolders);
+            // holds them when a later create throws. The create asks the gates again
+            // of each folder it is about to make something in.
+            // Nothing more is made after it and the person may be asked something
+            // further on, so the handle on the folder above is not kept open.
+            FolderCreation destinationMade;
+            try
+            {
+                destinationMade = CreatedFolders.Create(_fs, _destinationGuard, dest, createdFolders);
+            }
+            finally
+            {
+                createdFolders.Release();
+            }
+            switch (destinationMade)
+            {
+                case FolderCreation.InsideInstallerFolder:
+                    return DestinationPreFlight.Rejected(insideInstallerCache: true);
+                case FolderCreation.InsideSystemFolder:
+                    return DestinationPreFlight.Rejected(insideSystemFolder: true);
+            }
             probeToken.ThrowIfCancellationRequested();
             // The guard writes a write-test file through a handle opened on the
             // folder, opens it again to read it, and removes it, so a folder
@@ -1015,7 +1193,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             // move that follows fails on the already-cancelled token.
             probeToken.ThrowIfCancellationRequested();
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (probeToken.IsCancellationRequested)
         {
             IsOperating = false;
             OperationProgress = string.Empty;
@@ -1033,15 +1211,20 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             OperationProgress = string.Empty;
             EndOperation();
             await RemoveCreatedFoldersAsync(createdFolders);
-            _dialogService.ShowWarning(ex.Message, Strings.Error_DestinationWriteFailedTitle);
+            _dialogService.ShowWarning(
+                UntrustedMountPoint.IsRefusal(ex) ? await RefusedLinkMessageAsync(dest) : ex.Message,
+                Strings.Error_DestinationWriteFailedTitle);
             return;
         }
         catch (Exception ex)
         {
             IsOperating = false;
             OperationProgress = string.Empty;
-            // ex.Message stays out of the dialog: path-leak risk under elevation.
-            var message = DescribeWriteFailure(dest, ex, () => CrashLog.TryWrite(ex));
+            // ex.Message stays out of the dialog: path-leak risk under elevation. A folder
+            // Windows refused for being behind a link is no fault, so it writes no crash log.
+            var message = UntrustedMountPoint.IsRefusal(ex)
+                ? await RefusedLinkMessageAsync(dest)
+                : DescribeWriteFailure(dest, ex, () => CrashLog.TryWrite(ex));
             EndOperation();
             await RemoveCreatedFoldersAsync(createdFolders);
             _dialogService.ShowWarning(message, Strings.Error_DestinationWriteFailedTitle);
@@ -1163,36 +1346,9 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             return;
         }
 
-        // Re-check the pending-reboot gate at the moment of action, after the
-        // confirmation and immediately before acting. The scan sampled it once; a
-        // user who left the confirmation dialog open while a Windows Installer
-        // transaction started would otherwise move files against a live install,
-        // the one condition the gate exists to block. Blocked => the banner paints
-        // via HasPendingReboot and both commands drop out; refuse without calling
-        // the service.
-        //
-        // Check() throws when a read of Windows Installer's in-progress file fails
-        // in a way none of its readings names. Nothing has been touched at this
-        // point, so the throw ends here in the same dialog as the unforeseen-failure
-        // arm below. The counts on screen still describe the folder, so there is
-        // no rescan, and the folders the pre-flight made are removed as they are when
-        // the gate blocks.
-        bool blocked;
-        try
-        {
-            blocked = await _scan.RecheckPendingRebootAsync();
-        }
-        catch (Exception ex)
-        {
-            EndOperation();
-            OperationProgress = string.Empty;
-            await RemoveCreatedFoldersAsync(createdFolders);
-            ShowActionFailed(ex, deleting: false);
-            return;
-        }
-        // A close asked for during the confirmation or this check ends the Move
-        // here, as a declined confirmation does: nothing has been placed.
-        if (blocked || CloseRequested)
+        // A close asked for during the confirmation ends the Move here, as a declined
+        // confirmation does: nothing has been placed.
+        if (CloseRequested)
         {
             EndOperation();
             OperationProgress = string.Empty;
@@ -1205,7 +1361,8 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         // It names no count, so it needs neither formatting nor a plural form;
         // the "X of Y" line beneath it is what counts, and it counts the batch
         // the re-verify actually handed over rather than the one the scan found.
-        OperationProgress = Strings.Status_Moving;
+        OperationProgress = _operationHeading = Strings.Status_Moving;
+        _rescanRecovery = null;
         IsOperating = true;
 
         // Started with the overlay and read where the report is built, so the
@@ -1217,26 +1374,27 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
 
         try
         {
-            // Re-verify the removable set immediately before acting, behind the
-            // overlay: the Windows Installer records are enumerated again, and
-            // every file no record names is judged again the way the scan judged
-            // it (see IRemovableReverifier). It can fail; a failure must STOP
-            // the batch, never act on an un-verified set, so it is surfaced through
-            // the scan's own error ladder. A cancellation propagates to the outer
-            // OCE catch.
+            // The check the batch acts on, made immediately before it, behind the
+            // overlay (IBatchCheck). It waits first for as long as Windows Installer is
+            // busy, with the wait in the heading and Cancel live; the window gives the
+            // wait no bound. Then the Windows Installer records are enumerated again
+            // and every file no record names is judged again the way the scan judged
+            // it, under a watch on those records, until one such check stands. It can
+            // fail; a failure must STOP the batch, never act on an un-verified set, so
+            // it is surfaced through the scan's own error ladder. A cancellation
+            // propagates to the outer OCE catch.
             //
             // A moving bar over no count from here until the batch reports its first
-            // file, as on the rescan after a batch: the re-verify reads the records again
-            // and re-checks the files, and the service then takes the installer lock and
-            // re-reads the batch's claims under it, and nothing in that stretch is a
-            // count of the batch. OnOperationProgressUpdate brings the measured bar back.
+            // file, as on the rescan after a batch: nothing in that stretch is a count
+            // of the batch. OnOperationProgressUpdate brings the measured bar back.
             IsOperationProgressIndeterminate = true;
-            ReverifyResult reverify;
+            BatchCheckResult firstCheck;
             try
             {
-                reverify = await _reverifier.ReverifyAsync(filePaths, OperationSource!.Token, WaitsInTheHeading());
+                firstCheck = await _batchCheck.RunAsync(
+                    filePaths, waitBound: null, CheckStagesInTheHeading(), OperationSource!.Token);
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (probeToken.IsCancellationRequested)
             {
                 throw;
             }
@@ -1247,7 +1405,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                 ReleaseOperationSource();
                 var failure = _scan.DescribeScanFailure(ex);
                 OperationProgress = string.Empty;
-                // The re-verify runs before the batch, so nothing was placed.
+                // The check runs before the batch, so nothing was placed.
                 await RemoveCreatedFoldersAsync(createdFolders);
                 if (failure.IsError)
                     _dialogService.ShowError(failure.Message, failure.Title);
@@ -1256,25 +1414,29 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            // A Windows Installer transaction that started after the gate re-check above
-            // and was under way when the re-verify read the in-progress signals stops the
-            // whole batch, as that gate stops it: the banner paints and both commands drop
-            // out through HasPendingReboot. The re-verify itself holds back only the files no
-            // record names on such a read, and a superseded patch in the same batch is
-            // stopped here. It comes ahead of the all-held arm below so a batch the
-            // re-verify emptied ends here too, under the banner rather than the held-back
-            // card. Nothing has been touched, so there is no rescan; the finally below ends
-            // the operation and takes the overlay down. Nothing is left running on the
-            // operation's source, so it goes first, and Cancel is out of use while the
-            // folder the pre-flight made is removed.
-            if (reverify.InstallerActivity is { IsBlocked: true } installerActivity)
+            // Disposed of when this try is left, which releases the watch on every arm
+            // that stops before the service is handed the check. The service disposes
+            // of it as well, which is safe twice.
+            using var checkHeld = firstCheck;
+
+            // No check stood, so nothing has been touched and there is no rescan. A
+            // read of Windows Installer's signals that waiting does not change paints
+            // the gate's banner, and both commands drop out through HasPendingReboot;
+            // the other reasons have a dialog. It comes ahead of the all-held arm
+            // below. Nothing is left running on the operation's source, so it goes
+            // first, and Cancel is out of use while the folder the pre-flight made is
+            // removed.
+            if (firstCheck.Stood is not { } standing)
             {
                 ReleaseOperationSource();
-                _scan.PendingRebootResult = installerActivity;
                 OperationProgress = string.Empty;
+                // One of the two is always set (BatchCheckResult).
+                ShowBatchNotStarted(firstCheck.Ended!, deleting: false);
                 await RemoveCreatedFoldersAsync(createdFolders);
                 return;
             }
+
+            var reverify = standing.Result;
 
             var survivingSet = new HashSet<string>(reverify.Surviving, StringComparer.OrdinalIgnoreCase);
             var survivingFiles = removableFiles.Where(f => survivingSet.Contains(f.FullPath)).ToList();
@@ -1290,7 +1452,6 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            var survivingPaths = survivingFiles.Select(f => f.FullPath).ToList();
             var survivingBytes = survivingFiles.Sum(f => f.SizeBytes);
 
             // The source installed for the pre-flight above runs on through the
@@ -1302,8 +1463,8 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             {
                 try
                 {
-                    result = await _moveService.MoveFilesAsync(survivingPaths, dest,
-                        UnderLeaseClaims.From(reverify), progress, OperationSource!.Token);
+                    result = await _moveService.MoveFilesAsync(
+                        standing, dest, progress, OperationSource!.Token);
                 }
                 finally
                 {
@@ -1322,14 +1483,14 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                 // so the service stopped and handed back what it had done. Caught
                 // here rather than at the method's own arms so the surviving list
                 // and the destination kind are still in scope to report with; the
-                // warning over the summary carries the reason. No result-log entry,
-                // for the reason recorded on the cancel arm below, and files that
-                // moved make this the PC's first run all the same.
+                // warning over the summary carries the reason. The card takes the
+                // report as an ended batch's does (TakeReportForCardAsync), its reason
+                // the destination's. Its time runs to the rescan, as a finished batch's does.
                 await RefreshAfterBatchAsync();
-                if (ex.Partial.MovedCount > 0) _completion.RecordFirstRun();
+                var abortMs = operationTimer.ElapsedMilliseconds;
                 // Same fold as the main path: a batch the destination guard
-                // stopped still owes an account of anything the under-lease re-read
-                // took back before it started.
+                // stopped still owes an account of anything a check made in the
+                // middle of it dropped.
                 var abortReclaimed = new HashSet<string>(ex.Partial.HeldBack, StringComparer.OrdinalIgnoreCase);
                 var abortSurviving = ex.Partial.HeldBack.Count == 0
                     ? survivingFiles
@@ -1355,109 +1516,86 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                 // The heading goes first: nothing it names runs behind the dialog.
                 OperationProgress = string.Empty;
                 _dialogService.ShowWarning(ex.Message, Strings.Error_MoveStoppedTitle);
-                if (ex.Partial.MovedCount > 0 || ex.Partial.Errors.Count > 0)
+                if (ex.Partial.MovedCount > 0 || ex.Partial.Errors.Count > 0 || ex.Partial.SpareCopiesLeft.Count > 0)
                 {
+                    var abortBytes = CompletedBytes(abortSurviving, ex.Partial.MovedCount, ex.Partial.Errors);
+                    var abortCheck = reverify.WithLaterChecks(ex.Partial.HeldBack, ex.Partial.HeldBackReasons,
+                        ex.Partial.SourceRootsGivenUp, ex.Partial.SourceWaitCount);
                     // The service's destination, never `dest`. On the condition
                     // where the destination resolves somewhere else the two are
                     // different folders, so the summary line must name the one the
                     // files are in, and the line under it names the same folder
                     // again in the sentence sending the reader to check it.
-                    _completion.ShowMoveStoppedSummary(ex.Partial.MovedCount,
-                        CompletedBytes(abortSurviving, ex.Partial.MovedCount, ex.Partial.Errors),
-                        ex.Destination, ex.Partial.Errors, ClassifySpaceOutcome(destinationKind),
-                        reverify.WithHeldBack(ex.Partial.HeldBack, ex.Partial.HeldBackReasons));
+                    await ShowCardTakingReportAsync(ex.Partial.MovedCount,
+                        () => _completion.ShowMoveStoppedSummary(ex.Partial.MovedCount, abortBytes,
+                            ex.Destination, CardErrors(ex.Partial.Errors), ClassifySpaceOutcome(destinationKind), abortCheck,
+                            spareCopies: ex.Partial.SpareCopiesLeft),
+                        () => ResultLogEntry.ForMove(preOpScan, preOpDurationMs, ex.Partial, abortBytes,
+                            abortMs, destinationKind, abortCheck, firstCheck.Counts,
+                            _completion.ReportRegion, _completion.ReportHost, _completion.ReportCopy,
+                            destinationLost: true));
                 }
                 return;
             }
 
-            if (result.InstallerBusy)
-            {
-                // A Windows Installer transaction took Global\_MSIExecute after the
-                // act-time gate re-check above passed and before the service
-                // acquired it, so the service refused and touched nothing. Re-run
-                // the gate to paint the banner, and report no completed operation.
-                // The heading goes first on this arm and the two after it, which end
-                // in the re-check or a dialog with nothing the heading names running.
-                OperationProgress = string.Empty;
-                await RecheckAfterLockRefusalAsync(deleting: false);
-                // The service refused at the mutex, before its own
-                // CreateDestinationFolder, so nothing was placed.
-                await RemoveCreatedFoldersAsync(createdFolders);
-                return;
-            }
-
-            if (result.InstallerLockUnavailable)
-            {
-                // The service could not take Global\_MSIExecute and nothing was
-                // shown to be holding it, so it refused and touched nothing. No
-                // gate re-check here, unlike the arm above, and that is the whole
-                // reason this is a separate flag rather than a second cause behind
-                // the same one: the gate has no account of this condition, its
-                // probe reading such a failure as not held, so a re-check would
-                // come back clean and leave a refusal with no reason on screen. A
-                // dialog carries the reason instead. The service's own acquire has
-                // the detail.
-                //
-                // The destination cleanup matches the arm above, and for the same
-                // reason: the service refuses ahead of its own
-                // CreateDestinationFolder, so nothing it did needs undoing, and
-                // what does is the folder THIS pre-flight made, which would
-                // otherwise be left empty behind a batch that never ran.
-                OperationProgress = string.Empty;
-                _dialogService.ShowWarning(
-                    Strings.Error_MoveInstallerLockUnavailable,
-                    Strings.Error_MoveInstallerLockUnavailableTitle);
-                await RemoveCreatedFoldersAsync(createdFolders);
-                return;
-            }
-
-            if (result.InstallerLockAccessRefused)
-            {
-                // The object's security refused the service the rights to open it,
-                // so it never learned whether a transaction held it and refused
-                // without touching anything. A different sentence from the arm
-                // above: the app was not allowed to look, which is not the same as
-                // finding the lock busy, and only one of those two is something an
-                // administrator can go and change.
-                //
-                // The dialog says what happened to this click, and the gate is then
-                // re-run as the busy arm runs it, because the gate has a reason for
-                // this condition and paints a banner of its own for it. A refusal
-                // that stands leaves the window saying so with both commands out,
-                // rather than offering buttons that will refuse the next click the
-                // same way. A refusal that has already gone leaves the window as it
-                // was, which is the state the machine is now in.
-                OperationProgress = string.Empty;
-                _dialogService.ShowWarning(
-                    Strings.Error_MoveInstallerLockAccessRefused,
-                    Strings.Error_MoveInstallerLockUnavailableTitle);
-                await RecheckAfterLockRefusalAsync(deleting: false);
-                await RemoveCreatedFoldersAsync(createdFolders);
-                return;
-            }
-
+            // What the checks made in the middle of the batch came to is folded into the
+            // first check's account, ahead of every arm below, because each of them
+            // reports from it. The files those checks dropped were not touched, so they
+            // leave the batch's account of itself: the file list and the byte total
+            // both shrink, and the kept-back tally grows by the same files.
             if (result.HeldBack.Count > 0)
             {
-                // The service's own re-read, taken under the installer mutex, took
-                // these back. Nothing touched them, so they leave the batch's
-                // account of itself entirely: the file list and the byte total
-                // both shrink, and the re-verify's kept-back tally grows by the
-                // same files. Ahead of every arm below, because each of them
-                // reports one or both.
-                var reclaimed = new HashSet<string>(result.HeldBack, StringComparer.OrdinalIgnoreCase);
-                survivingFiles = survivingFiles.Where(f => !reclaimed.Contains(f.FullPath)).ToList();
+                var dropped = new HashSet<string>(result.HeldBack, StringComparer.OrdinalIgnoreCase);
+                survivingFiles = survivingFiles.Where(f => !dropped.Contains(f.FullPath)).ToList();
                 survivingBytes = survivingFiles.Sum(f => f.SizeBytes);
-                reverify = reverify.WithHeldBack(result.HeldBack, result.HeldBackReasons);
+            }
+            reverify = reverify.WithLaterChecks(
+                result.HeldBack, result.HeldBackReasons, result.SourceRootsGivenUp, result.SourceWaitCount);
+
+            if (result.Ended is { } ended)
+            {
+                // The batch ended before its last file for a reason of its own
+                // (BatchEndReason). It is shown as a batch the destination guard
+                // stopped is: the reason in a dialog, then the card with what was done,
+                // carrying the same reason. The dialog goes up before the card for the
+                // reason given on that arm, and the card takes the report as a finished
+                // batch's does. Where nothing moved and nothing failed there is no card
+                // and no report, and the folder the pre-flight made is removed, nothing
+                // having been placed in it. An end that is a check's failure with nothing moved
+                // shows its card and carries no report (BatchEnd.EndsAsAFailure), as on the
+                // command line.
+                await RefreshAfterBatchAsync();
+                var endedMs = operationTimer.ElapsedMilliseconds;
+                OperationProgress = string.Empty;
+                var reason = ShowBatchEnded(ended, deleting: false);
+                if (result.MovedCount > 0 || result.Errors.Count > 0 || result.SpareCopiesLeft.Count > 0)
+                {
+                    var endedBytes = CompletedBytes(survivingFiles, result.MovedCount, result.Errors);
+                    void ShowEndedCard() => _completion.ShowMoveStoppedSummary(result.MovedCount, endedBytes,
+                        dest, CardErrors(result.Errors), ClassifySpaceOutcome(destinationKind), reverify, reason,
+                        result.SpareCopiesLeft);
+                    if (ended.EndsAsAFailure(result.MovedCount))
+                        ShowEndedCard();
+                    else
+                        await ShowCardTakingReportAsync(result.MovedCount, ShowEndedCard,
+                            () => ResultLogEntry.ForMove(preOpScan, preOpDurationMs, result, endedBytes,
+                                endedMs, destinationKind, reverify, firstCheck.Counts,
+                                _completion.ReportRegion, _completion.ReportHost, _completion.ReportCopy));
+                }
+                else
+                {
+                    await RemoveCreatedFoldersAsync(createdFolders);
+                }
+                return;
             }
 
             if (result.HeldBack.Count > 0 && survivingFiles.Count == 0)
             {
-                // The under-lease re-read took the WHOLE batch back. See the
-                // matching arm on the delete path for why this takes the pre-lease
-                // twin's screen and its silence on the result log; Move owes a
-                // third thing as well, and it is the reason the service is careful
-                // to return before creating anything. The destination folder the
-                // PRE-FLIGHT made is still there, and nothing was ever put in it.
+                // A check made in the middle of the batch dropped every file that was
+                // left, and none had moved. See the matching arm on the delete path for
+                // why this takes the all-skipped screen and its silence on the result
+                // log. The destination folder the PRE-FLIGHT made is still there, with
+                // nothing in it, so it is removed.
                 await RefreshAfterBatchAsync();
                 _completion.ShowReverifyAllSkipped(reverify, deleting: false);
                 OperationProgress = string.Empty;
@@ -1469,19 +1607,24 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             {
                 // Cancelled mid-batch: the service returned what completed rather
                 // than throwing the tally away. Report the partial on the
-                // completion overlay, and write no result-log entry for a
-                // cancelled run, which keeps the public reports stats meaning
-                // what they mean. Files that did move make this the PC's first run
-                // all the same. Only raise the overlay when something actually
-                // moved or errored; a cancel that reached no file just clears.
+                // completion overlay, which takes the report as a finished batch's
+                // does, its outcome cancelled. Only raise the overlay when something
+                // actually moved or errored; a cancel that reached no file just
+                // clears, with no report.
                 await RefreshAfterBatchAsync();
-                if (result.MovedCount > 0) _completion.RecordFirstRun();
-                if (result.MovedCount > 0 || result.Errors.Count > 0)
+                var cancelledMs = operationTimer.ElapsedMilliseconds;
+                if (result.MovedCount > 0 || result.Errors.Count > 0 || result.SpareCopiesLeft.Count > 0)
                 {
-                    _completion.ShowMoveCancelledSummary(
-                        result.MovedCount, survivingFiles.Count,
-                        CompletedBytes(survivingFiles, result.MovedCount, result.Errors),
-                        dest, result.Errors, ClassifySpaceOutcome(destinationKind), reverify);
+                    var cancelledBytes = CompletedBytes(survivingFiles, result.MovedCount, result.Errors);
+                    OperationProgress = string.Empty;
+                    await ShowCardTakingReportAsync(result.MovedCount,
+                        () => _completion.ShowMoveCancelledSummary(
+                            result.MovedCount, survivingFiles.Count, cancelledBytes,
+                            dest, CardErrors(result.Errors), ClassifySpaceOutcome(destinationKind), reverify,
+                            result.SpareCopiesLeft),
+                        () => ResultLogEntry.ForMove(preOpScan, preOpDurationMs, result, cancelledBytes,
+                            cancelledMs, destinationKind, reverify, firstCheck.Counts,
+                            _completion.ReportRegion, _completion.ReportHost, _completion.ReportCopy));
                 }
                 OperationProgress = string.Empty;
                 return;
@@ -1510,32 +1653,27 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             // before the wait for the start check, as nothing it names is still
             // running.
             OperationProgress = string.Empty;
-            var carriesReport = await TakeReportForCardAsync(movedCount);
-            _completion.ShowMoveSummary(movedCount, movedBytes, movedDest, result.Errors,
-                ClassifySpaceOutcome(destinationKind), reverify);
-
-            if (carriesReport)
-            {
-                var entry = ResultLogEntry.ForMove(
+            await ShowCardTakingReportAsync(movedCount,
+                () => _completion.ShowMoveSummary(movedCount, movedBytes, movedDest, CardErrors(result.Errors),
+                    ClassifySpaceOutcome(destinationKind), reverify, result.SpareCopiesLeft),
+                () => ResultLogEntry.ForMove(
                     preOpScan, preOpDurationMs,
                     result, movedBytes,
                     operationTimer.ElapsedMilliseconds,
                     destinationKind,
-                    // The folded result, so the under-lease re-read's own kept-back
-                    // files are counted with the pre-act ones rather than lost:
-                    // the two producers keep back DIFFERENT files and the report
-                    // owes an account of both. The drives and shares given up and the
-                    // waits are the pre-act check's, which the fold carries through.
+                    // The folded result, so the files, the drives and shares and the
+                    // waits of the checks made in the middle of the batch are counted
+                    // with the first check's and not lost: the checks keep back
+                    // DIFFERENT files and the report owes an account of all of them.
                     reverify,
+                    firstCheck.Counts,
                     _completion.ReportRegion,
-                    _completion.ReportHost, _completion.ReportCopy);
-                await _completion.WriteReportAsync(entry);
-            }
+                    _completion.ReportHost, _completion.ReportCopy));
             // Completion overlay carries the user-facing summary; the
             // bottom-row pill stays blank once the overlay dismisses.
             OperationProgress = string.Empty;
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (probeToken.IsCancellationRequested)
         {
             // A cancel before the worker starts (the token was cancelled between
             // the confirmation and Task.Run) moves nothing; a mid-batch cancel
@@ -1569,14 +1707,17 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         catch (LocalisedAccessException ex)
         {
             // No refresh here, and that asymmetry is deliberate: every
-            // LocalisedAccessException comes from CreateDestinationFolder or
-            // ProbeDestinationWriteable, both of which run before the per-file
-            // loop starts, so no file has moved and the counts on screen are
-            // still correct. That same ordering is why the created folders can
+            // LocalisedAccessException comes from CreateDestinationFolder,
+            // ProbeDestinationWriteable or the open of the destination for the
+            // batch, all of which run before the per-file loop starts, so no
+            // file has moved and the counts on screen are still correct. That same ordering is why the created folders can
             // be removed here: nothing was placed in them.
             OperationProgress = string.Empty;
             await RemoveCreatedFoldersAsync(createdFolders);
-            _dialogService.ShowWarning(ex.Message, Strings.Error_DestinationWriteFailedTitle);
+            // A folder Windows refused for being behind a link is worded for the window; the
+            // exception's own message is the command line's.
+            _dialogService.ShowWarning(
+                ex.RefusedLink?.ForWindow() ?? ex.Message, Strings.Error_DestinationWriteFailedTitle);
         }
         catch (Exception ex)
         {
@@ -1606,6 +1747,8 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             // line through the next operation's first progress callback.
             OperationCurrentFile = 0;
             OperationTotalFiles = 0;
+            OperationBytesDone = -1;
+            OperationBytesTotal = -1;
             OperationCurrentFileName = string.Empty;
             OperationProgressAnnouncement = string.Empty;
             _lastAnnouncedDecile = -1;
@@ -1653,28 +1796,13 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     private async Task RunDeleteAsync(DeleteContext ctx)
     {
         OperationSource = new CancellationTokenSource();
+        // Read by the catches below, which treat only a cancel somebody asked for as one.
+        var operationToken = OperationSource.Token;
         IsOperationInFlight = true;
 
-        // Re-check the pending-reboot gate at the moment of action: a
-        // transaction can start while the user is reading the confirmation
-        // dialog. Blocked => paint the banner and refuse. A throw from the check
-        // touches nothing and ends in the failure dialog without a rescan, as on
-        // the Move path.
-        bool blocked;
-        try
-        {
-            blocked = await _scan.RecheckPendingRebootAsync();
-        }
-        catch (Exception ex)
-        {
-            EndOperation();
-            OperationProgress = string.Empty;
-            ShowActionFailed(ex, deleting: true);
-            return;
-        }
-        // A close asked for during this check ends the Delete here, with nothing
+        // A close asked for during the confirmation ends the Delete here, with nothing
         // touched.
-        if (blocked || CloseRequested)
+        if (CloseRequested)
         {
             EndOperation();
             OperationProgress = string.Empty;
@@ -1683,7 +1811,8 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
 
         // Heading before IsOperating: see the matching comment in the Move
         // path for why it carries no count.
-        OperationProgress = Strings.Status_Deleting;
+        OperationProgress = _operationHeading = Strings.Status_Deleting;
+        _rescanRecovery = null;
         IsOperating = true;
 
         // Same span as the Move path's timer, for the same reason.
@@ -1691,19 +1820,20 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
 
         try
         {
-            // Re-verify the removable set immediately before acting, as the Move
-            // path does, so nothing the check no longer confirms is deleted. A
-            // failure STOPS the batch (surfaced through the scan's error ladder);
-            // a cancellation propagates to the outer OCE catch. The bar moves over no
+            // The check the batch acts on, made immediately before it, as on the Move
+            // path, so nothing the check no longer confirms is deleted. A failure
+            // STOPS the batch (surfaced through the scan's error ladder); a
+            // cancellation propagates to the outer OCE catch. The bar moves over no
             // count from here until the batch reports its first file, as on the Move
             // path.
             IsOperationProgressIndeterminate = true;
-            ReverifyResult reverify;
+            BatchCheckResult firstCheck;
             try
             {
-                reverify = await _reverifier.ReverifyAsync(ctx.FilePaths, OperationSource.Token, WaitsInTheHeading());
+                firstCheck = await _batchCheck.RunAsync(
+                    ctx.FilePaths, waitBound: null, CheckStagesInTheHeading(), OperationSource.Token);
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (operationToken.IsCancellationRequested)
             {
                 throw;
             }
@@ -1720,15 +1850,20 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            // A blocked read of the in-progress signals at the re-verify stops the whole
-            // batch, ahead of the all-held arm, as on the Move path, its source going first.
-            if (reverify.InstallerActivity is { IsBlocked: true } installerActivity)
+            // Disposed of when this try is left, as on the Move path.
+            using var checkHeld = firstCheck;
+
+            // No check stood, so nothing has been touched: the banner or a dialog, as on
+            // the Move path, the operation's source going first.
+            if (firstCheck.Stood is not { } standing)
             {
                 ReleaseOperationSource();
-                _scan.PendingRebootResult = installerActivity;
                 OperationProgress = string.Empty;
+                ShowBatchNotStarted(firstCheck.Ended!, deleting: true);
                 return;
             }
+
+            var reverify = standing.Result;
 
             var survivingSet = new HashSet<string>(reverify.Surviving, StringComparer.OrdinalIgnoreCase);
             var survivingFiles = ctx.RemovableFiles.Where(f => survivingSet.Contains(f.FullPath)).ToList();
@@ -1743,15 +1878,13 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            var survivingPaths = survivingFiles.Select(f => f.FullPath).ToList();
             var survivingBytes = survivingFiles.Sum(f => f.SizeBytes);
 
             var progress = new Progress<OperationProgress>(OnOperationProgressUpdate);
             DeleteResult result;
             try
             {
-                result = await _deleteService.DeleteFilesAsync(
-                    survivingPaths, UnderLeaseClaims.From(reverify), progress, OperationSource.Token);
+                result = await _deleteService.DeleteFilesAsync(standing, progress, OperationSource.Token);
             }
             finally
             {
@@ -1760,76 +1893,50 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                 ReleaseOperationSource();
             }
 
-            if (result.InstallerBusy)
-            {
-                // A Windows Installer transaction grabbed Global\_MSIExecute after
-                // the act-time gate re-check above passed, so the service refused
-                // and touched nothing. Re-run the gate to paint the banner and
-                // report no completed operation. The heading goes first here and on
-                // the two arms after it, as on the Move path.
-                OperationProgress = string.Empty;
-                await RecheckAfterLockRefusalAsync(deleting: true);
-                return;
-            }
-
-            if (result.InstallerLockUnavailable)
-            {
-                // The service could not take Global\_MSIExecute and nothing was
-                // shown to be holding it, so it refused and touched nothing. No
-                // gate re-check here, unlike the arm above, and that is the whole
-                // reason this is a separate flag rather than a second cause behind
-                // the same one: the gate has no account of this condition, its
-                // probe reading such a failure as not held, so a re-check would
-                // come back clean and leave a refusal with no reason on screen. A
-                // dialog carries the reason instead. The service's own acquire has
-                // the detail.
-                OperationProgress = string.Empty;
-                _dialogService.ShowWarning(
-                    Strings.Error_InstallerLockUnavailable, Strings.Error_InstallerLockUnavailableTitle);
-                return;
-            }
-
-            if (result.InstallerLockAccessRefused)
-            {
-                // The object's security refused the service the rights to open it,
-                // so it never learned whether a transaction held it and refused
-                // without touching anything. A different sentence from the arm
-                // above: the app was not allowed to look, which is not the same as
-                // finding the lock busy, and only one of those two is something an
-                // administrator can go and change.
-                //
-                // The dialog says what happened to this click, and the gate is then
-                // re-run as the busy arm runs it, because the gate has a reason for
-                // this condition and paints a banner of its own for it. A refusal
-                // that stands leaves the window saying so with both commands out,
-                // rather than offering buttons that will refuse the next click the
-                // same way. A refusal that has already gone leaves the window as it
-                // was, which is the state the machine is now in.
-                OperationProgress = string.Empty;
-                _dialogService.ShowWarning(
-                    Strings.Error_InstallerLockAccessRefused, Strings.Error_InstallerLockUnavailableTitle);
-                await RecheckAfterLockRefusalAsync(deleting: true);
-                return;
-            }
-
+            // What the checks made in the middle of the batch came to is folded into the
+            // first check's account, exactly as on the Move path.
             if (result.HeldBack.Count > 0)
             {
-                // The service's own re-read, taken under the installer mutex, took
-                // these back. Nothing touched them, so they leave the batch's
-                // account of itself entirely, exactly as on the Move path.
-                var reclaimed = new HashSet<string>(result.HeldBack, StringComparer.OrdinalIgnoreCase);
-                survivingFiles = survivingFiles.Where(f => !reclaimed.Contains(f.FullPath)).ToList();
+                var dropped = new HashSet<string>(result.HeldBack, StringComparer.OrdinalIgnoreCase);
+                survivingFiles = survivingFiles.Where(f => !dropped.Contains(f.FullPath)).ToList();
                 survivingBytes = survivingFiles.Sum(f => f.SizeBytes);
-                reverify = reverify.WithHeldBack(result.HeldBack, result.HeldBackReasons);
+            }
+            reverify = reverify.WithLaterChecks(
+                result.HeldBack, result.HeldBackReasons, result.SourceRootsGivenUp, result.SourceWaitCount);
+
+            if (result.Ended is { } ended)
+            {
+                // The batch ended before its last file for a reason of its own, and is
+                // shown as on the Move path: the reason in a dialog, then the card with
+                // what was done, which takes the report unless the end is a check's failure
+                // with nothing deleted.
+                await RefreshAfterBatchAsync();
+                var endedMs = operationTimer.ElapsedMilliseconds;
+                OperationProgress = string.Empty;
+                var reason = ShowBatchEnded(ended, deleting: true);
+                if (result.DeletedCount > 0 || result.Errors.Count > 0)
+                {
+                    var endedBytes = CompletedBytes(survivingFiles, result.DeletedCount, result.Errors);
+                    void ShowEndedCard() => _completion.ShowDeleteStoppedSummary(result.DeletedCount, endedBytes,
+                        CardErrors(result.Errors), reverify, reason);
+                    if (ended.EndsAsAFailure(result.DeletedCount))
+                        ShowEndedCard();
+                    else
+                        await ShowCardTakingReportAsync(result.DeletedCount, ShowEndedCard,
+                            () => ResultLogEntry.ForDelete(ctx.PreOpScan, ctx.PreOpDurationMs, result, endedBytes,
+                                endedMs, reverify, firstCheck.Counts,
+                                _completion.ReportRegion, _completion.ReportHost, _completion.ReportCopy));
+                }
+                return;
             }
 
             if (result.HeldBack.Count > 0 && survivingFiles.Count == 0)
             {
-                // The under-lease re-read took the WHOLE batch back, so this is
-                // the arm above having emptied it rather than a batch that ran.
-                // One condition owes one screen and one record, and the pre-lease
-                // twin already decided what both are, so this takes them: the
-                // all-skipped overlay, and no result-log entry.
+                // A check made in the middle of the batch dropped every file that was
+                // left, and none had been deleted. One condition owes one screen and one
+                // record, and the check before the batch already decided what both are
+                // where it drops everything, so this takes them: the all-skipped
+                // overlay, and no result-log entry.
                 //
                 // It returns here rather than falling through: the heading
                 // suppression below turns on errors and there are none here, so the
@@ -1845,16 +1952,20 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             if (result.Cancelled)
             {
                 // Cancelled mid-batch: report the partial on the completion
-                // overlay (no result-log entry for a cancelled run, which counts as
-                // the PC's first run where files went). Only raise the overlay when
-                // something actually happened.
+                // overlay, which takes the report as on the Move path. Only raise the
+                // overlay when something actually happened.
                 await RefreshAfterBatchAsync();
-                if (result.DeletedCount > 0) _completion.RecordFirstRun();
+                var cancelledMs = operationTimer.ElapsedMilliseconds;
                 if (result.DeletedCount > 0 || result.Errors.Count > 0)
                 {
                     var cancelledBytes = CompletedBytes(survivingFiles, result.DeletedCount, result.Errors);
-                    _completion.ShowDeleteCancelledSummary(
-                        result.DeletedCount, survivingFiles.Count, cancelledBytes, result.Errors, reverify);
+                    OperationProgress = string.Empty;
+                    await ShowCardTakingReportAsync(result.DeletedCount,
+                        () => _completion.ShowDeleteCancelledSummary(
+                            result.DeletedCount, survivingFiles.Count, cancelledBytes, CardErrors(result.Errors), reverify),
+                        () => ResultLogEntry.ForDelete(ctx.PreOpScan, ctx.PreOpDurationMs, result, cancelledBytes,
+                            cancelledMs, reverify, firstCheck.Counts,
+                            _completion.ReportRegion, _completion.ReportHost, _completion.ReportCopy));
                 }
                 OperationProgress = string.Empty;
                 return;
@@ -1880,25 +1991,21 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             // As on the Move path: the heading off, the box before the card, the
             // report after it.
             OperationProgress = string.Empty;
-            var carriesReport = await TakeReportForCardAsync(deletedCount);
-            _completion.ShowDeleteSummary(deletedCount, deletedBytes, result.Errors, reverify);
-
-            if (carriesReport)
-            {
-                var entry = ResultLogEntry.ForDelete(
+            await ShowCardTakingReportAsync(deletedCount,
+                () => _completion.ShowDeleteSummary(deletedCount, deletedBytes, CardErrors(result.Errors), reverify),
+                () => ResultLogEntry.ForDelete(
                     ctx.PreOpScan, ctx.PreOpDurationMs,
                     result, deletedBytes,
                     operationTimer.ElapsedMilliseconds,
                     // Folded, as on the Move path.
                     reverify,
+                    firstCheck.Counts,
                     _completion.ReportRegion,
-                    _completion.ReportHost, _completion.ReportCopy);
-                await _completion.WriteReportAsync(entry);
-            }
+                    _completion.ReportHost, _completion.ReportCopy));
             OperationProgress = string.Empty;
             return;
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (operationToken.IsCancellationRequested)
         {
             // A cancel before the worker starts deletes nothing; a mid-batch
             // cancel returns as result.Cancelled above and is reported on the
@@ -1934,6 +2041,8 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
             // line through the next operation's first progress callback.
             OperationCurrentFile = 0;
             OperationTotalFiles = 0;
+            OperationBytesDone = -1;
+            OperationBytesTotal = -1;
             OperationCurrentFileName = string.Empty;
             OperationProgressAnnouncement = string.Empty;
             _lastAnnouncedDecile = -1;
@@ -1948,23 +2057,27 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Whether the card a finished Move or Delete is about to reveal carries the
-    /// report, taking it where it does (<see cref="CompletionViewModel.TakeReport"/>).
-    /// <paramref name="actedOn"/> is how many files the batch moved or deleted.
+    /// Whether the card a Move or Delete is about to reveal carries the report, taking it
+    /// where it does (<see cref="CompletionViewModel.TakeReport"/>): the card of one that
+    /// finished, and of one that ended before its last file or was cancelled having touched
+    /// a file. <paramref name="actedOn"/> is how many files the batch moved or deleted, and
+    /// <paramref name="build"/> builds the report before anything is claimed
+    /// (<see cref="CompletionViewModel.TakeReport(Func{ResultLogEntry})"/>). The report, or null
+    /// where the card carries none.
     ///
     /// Where the window has been asked to close (<see cref="CloseRequested"/>), the
     /// card goes with the window unseen, so it carries no box and no report is
     /// written. The wait for the start check is not begun, or ends as the close
     /// lands, and files moved or deleted make this the PC's first run all the same
-    /// (<see cref="CompletionViewModel.RecordFirstRun"/>), as on the cancel arms.
+    /// (<see cref="CompletionViewModel.RecordFirstRun"/>).
     /// </summary>
-    private async Task<bool> TakeReportForCardAsync(int actedOn)
+    private async Task<ResultLogEntry?> TakeReportForCardAsync(int actedOn, Func<ResultLogEntry> build)
     {
         if (!CloseRequested)
         {
             var reportFree = _completion.ReportIsFreeAsync();
             await Task.WhenAny(reportFree, _closeRequested.Task);
-            if (!CloseRequested) return await reportFree && _completion.TakeReport();
+            if (!CloseRequested) return await reportFree ? _completion.TakeReport(build) : null;
             // Left behind as the window closes, and observed all the same, so a
             // failure in it reaches the crash log.
             _ = reportFree.ContinueWith(t => CrashLog.TryWrite(t.Exception!), CancellationToken.None,
@@ -1972,7 +2085,22 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
                 TaskScheduler.Default);
         }
         if (actedOn > 0) _completion.RecordFirstRun();
-        return false;
+        return null;
+    }
+
+    /// <summary>
+    /// Shows the card of a Move or Delete, finished, ended before its last file, stopped by
+    /// the destination guard, or cancelled having touched a file, and takes the report for it:
+    /// the report <paramref name="entry"/> builds is built and the box put on before
+    /// <paramref name="showCard"/> reveals the card, and the report is written once it is up,
+    /// on the PC's first run only (<see cref="TakeReportForCardAsync"/>).
+    /// <paramref name="actedOn"/> is how many files the batch moved or deleted.
+    /// </summary>
+    private async Task ShowCardTakingReportAsync(int actedOn, Action showCard, Func<ResultLogEntry> entry)
+    {
+        var report = await TakeReportForCardAsync(actedOn, entry);
+        showCard();
+        if (report is not null) await _completion.WriteReportAsync(report);
     }
 
     /// <summary>
@@ -1981,22 +2109,16 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     /// the destination first. The rule, rather than a list that goes stale as paths
     /// are added: every abandon path on which NOTHING WAS PLACED in the destination
     /// calls this, both before the confirmation (probe cancel, probe write
-    /// failure, free-space refusal, confirmation decline, act-time
-    /// pending-reboot refusal) and after it (re-verify failure, either half of
-    /// the re-verify keeping every candidate back, a cancel before the first
-    /// file, the service refusing at the Global\_MSIExecute mutex, and the
-    /// service's own write-probe failure). The last two are safe because the
-    /// service refuses ahead of its CreateDestinationFolder and its per-file loop
-    /// respectively.
+    /// failure, free-space refusal, confirmation decline, a close asked for
+    /// during the confirmation) and after it (the check before the batch failing,
+    /// ending with no check that stood or keeping every candidate back, a check
+    /// in the middle of the batch dropping every file that was left, a cancel
+    /// before the first file, a batch that ended before it moved anything, and
+    /// the service's own write-probe failure).
     ///
-    /// "Either half" is load-bearing and was once only the first half. The
-    /// pre-lease pass keeping everything back never reaches the service at all;
-    /// the under-lease re-read keeping everything back reaches it and comes
-    /// straight back out, the service returning before its own
-    /// CreateDestinationFolder precisely so that a batch it empties leaves no
-    /// folder behind. That care is undone one layer up if this is not called,
-    /// because the folders that survive are the PRE-FLIGHT's rather than the
-    /// service's.
+    /// A batch the service ran that moved nothing removes the folders the service
+    /// itself made. The folders that are left then are the PRE-FLIGHT's, which is
+    /// why the arms above that reach the service call this too.
     ///
     /// The paths that deliberately do NOT call this are the ones where a file
     /// may already have arrived: Error_DestinationChangedMidBatch, thrown from
@@ -2024,40 +2146,22 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     /// guarantee, and a dialog about a folder the user chose to abandon would
     /// be noise at the end of an operation they cancelled.
     /// </summary>
-    private Task RemoveCreatedFoldersAsync(IReadOnlyList<string> createdFolders) =>
-        createdFolders.Count == 0
+    private Task RemoveCreatedFoldersAsync(MadeFolders createdFolders) =>
+        createdFolders.Folders.Count == 0
             ? Task.CompletedTask
             // Through the guard, which walks down from the folder that was there
-            // before the create, opening each folder the create made from the one
+            // before the create, where its path still leads to it, opening each folder
+            // the create made from the one
             // above without following a link, and removes the folder where it is
             // empty. Nothing depends on a folder being gone, so a folder that is
             // not empty any more, is gone already or is refused ends the removal
             // without a word.
-            : Task.Run(() => CreatedFolders.RemoveWhileEmpty(_fs, _destinationGuard, createdFolders));
-
-    /// <summary>
-    /// Re-runs the pending-reboot gate after the service refused at
-    /// Global\_MSIExecute, so a refusal that still stands paints the gate's banner
-    /// and takes both commands out.
-    ///
-    /// The gate throws when a read of Windows Installer's in-progress file fails in
-    /// a way none of its readings names. The service touched nothing, so the throw
-    /// ends here in the failure dialog with no rescan, as it does at the act-time
-    /// re-check, and the caller goes on to its own clean-up, which on a Move removes
-    /// the folders the pre-flight made. In the arms that show the lock dialog first,
-    /// this is a second dialog, and it is the one that reports the failed read.
-    /// </summary>
-    private async Task RecheckAfterLockRefusalAsync(bool deleting)
-    {
-        try
-        {
-            await _scan.RecheckPendingRebootAsync();
-        }
-        catch (Exception ex)
-        {
-            ShowActionFailed(ex, deleting);
-        }
-    }
+            : Task.Run(() =>
+            {
+                CreatedFolders.RemoveWhileEmpty(_fs, _destinationGuard, createdFolders);
+                // A dialog may follow, so nothing stays held for it.
+                createdFolders.Release();
+            });
 
     /// <summary>
     /// The dialog a Move or Delete ends in when it fails in a way none of its own
@@ -2203,6 +2307,9 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         cts?.Dispose();
         IsCancellationRequested = false;
         IsOperationInFlight = false;
+        _checkStageInTheHeading = false;
+        _checkWaitLine = null;
+        _waitingSince = null;
     }
 
     /// <summary>
@@ -2219,6 +2326,23 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         OperationSource = null;
         cts?.Dispose();
     }
+
+    /// <summary>
+    /// What the scan after the batch put back and left in the app's temporary folder, for the
+    /// finished screen's errors (<see cref="CardErrors"/>). Null from the start of each
+    /// Move and Delete until that scan has run, so a screen shown without one changes
+    /// nothing.
+    /// </summary>
+    private InHandRecoveryResult? _rescanRecovery;
+
+    /// <summary>
+    /// The errors the finished screen shows: the batch's, with each file the scan after
+    /// it put back no longer named as left in the app's folder
+    /// (<see cref="LeftInHandAfterTheRescan"/>), so the screen and the main window behind
+    /// it say the same of each file. The report carries the batch's own.
+    /// </summary>
+    private IReadOnlyList<FileOperationError> CardErrors(IReadOnlyList<FileOperationError> errors) =>
+        LeftInHandAfterTheRescan.Errors(errors, _rescanRecovery, _fs.File.Exists);
 
     /// <summary>
     /// The refresh a Move or Delete owes the window at the end of a batch, run
@@ -2280,6 +2404,8 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     {
         OperationCurrentFile = 0;
         OperationTotalFiles = 0;
+        OperationBytesDone = -1;
+        OperationBytesTotal = -1;
         OperationCurrentFileName = string.Empty;
         OperationProgressAnnouncement = string.Empty;
         _lastAnnouncedDecile = -1;
@@ -2312,6 +2438,7 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
         try
         {
             await _scan.RefreshAsync(cts.Token, WaitsInTheHeading());
+            _rescanRecovery = _scan.RecoveryOfTheLastScan;
         }
         finally
         {
@@ -2329,51 +2456,209 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// A reporter for the check before a Move or Delete and the rescan after one, which
-    /// shows a wait they report on a source folder (<see cref="ScanProgressUpdate.IsWait"/>)
-    /// in the heading, the line a screen reader speaks, with the button that stops it
+    /// A reporter for the rescan after a Move or Delete, which shows a wait the scan
+    /// reports on a source folder (<see cref="ScanProgressUpdate.IsWait"/>) in the heading,
+    /// the line a screen reader speaks, with the button that stops it
     /// (<see cref="WaitShown"/>), and puts the heading back when the wait ends, which takes
-    /// the button away. The check reports nothing but waits
-    /// (<see cref="IRemovableReverifier.ReverifyAsync"/>). The rescan's milestones and its
-    /// ticker stop at <see cref="WaitsOnly"/> on the thread that reports them, so none of
-    /// them is shown or crosses to the dispatcher. Once Cancel is pressed a wait is not
-    /// shown or put back, so "Cancelling..." stays in front of the reader. Made on the
-    /// dispatcher, so a wait it is told arrives there.
+    /// the button away. The rescan's milestones and its ticker stop at
+    /// <see cref="WaitsOnly"/> on the thread that reports them, so none of them is shown
+    /// or crosses to the dispatcher. Once Cancel is pressed a wait is not shown or put
+    /// back, so "Cancelling..." stays in front of the reader. Made on the dispatcher, so
+    /// a wait it is told arrives there.
     /// </summary>
     private IProgress<ScanProgressUpdate> WaitsInTheHeading()
     {
         var heading = new WaitLine(() => OperationProgress, line => OperationProgress = line);
-        return new WaitsOnly(new Progress<ScanProgressUpdate>(update =>
-        {
-            if (IsCancellationRequested) return;
-            _waitTakingTheLine = update.Wait;
-            try
-            {
-                heading.Show(update);
-            }
-            finally
-            {
-                _waitTakingTheLine = null;
-            }
-        }));
+        return new WaitsOnly(new Progress<ScanProgressUpdate>(update => ShowSourceWait(heading, update)));
     }
 
-    private void OnOperationProgressUpdate(OperationProgress p)
+    private void ShowSourceWait(WaitLine heading, ScanProgressUpdate update)
     {
+        if (IsCancellationRequested) return;
+        _waitTakingTheLine = update.Wait;
+        try
+        {
+            heading.Show(update);
+        }
+        finally
+        {
+            _waitTakingTheLine = null;
+        }
+    }
+
+    /// <summary>
+    /// A reporter for the check made before a batch (<see cref="IBatchCheck"/>), which
+    /// shows each stage it reports in the heading (<see cref="ShowCheckStage"/>). Made on
+    /// the dispatcher, so every stage arrives there, in the order it was reported.
+    /// </summary>
+    private IProgress<BatchCheckProgress> CheckStagesInTheHeading() =>
+        new Progress<BatchCheckProgress>(ShowCheckStage);
+
+    /// <summary>
+    /// Shows one stage of a check in the heading: a wait for Windows Installer, the check
+    /// itself, or a wait the check makes on a source folder, with the button that stops
+    /// that wait. A wait is reported again when its reason changes, so the line follows
+    /// the reason. The check before a batch reports through
+    /// <see cref="CheckStagesInTheHeading"/> and a check made in the middle of one
+    /// through the batch's own progress (<see cref="OperationProgress.Check"/>); both
+    /// arrive here on the dispatcher. Once Cancel is pressed nothing is shown, so
+    /// "Cancelling..." stays in front of the reader.
+    ///
+    /// THE CHECK BEFORE THE FIRST FILE KEEPS THE OPERATION'S OWN HEADING, which already
+    /// says what is happening, and takes it back after a wait. A check made once files
+    /// have been reported says that the files are being checked again.
+    /// </summary>
+    private void ShowCheckStage(BatchCheckProgress stage)
+    {
+        if (IsCancellationRequested) return;
+        switch (stage.Stage)
+        {
+            case BatchCheckStage.Waiting:
+                _checkStageInTheHeading = true;
+                IsOperationProgressIndeterminate = true;
+                _waitingSince ??= System.Diagnostics.Stopwatch.GetTimestamp();
+                var reason = stage.Signals?.Reason;
+                if (reason == PendingRebootReason.InstallerServiceRunning)
+                    ShowServiceWait();
+                else
+                    OperationProgress = reason?.MayBeAnInterruptedInstallation() == true
+                        ? Strings.Status_WaitingForUnfinishedInstall
+                        : Strings.Status_WaitingForInstaller;
+                break;
+            case BatchCheckStage.Checking:
+                _waitingSince = null;
+                IsOperationProgressIndeterminate = true;
+                if (OperationCurrentFile > 0)
+                {
+                    _checkStageInTheHeading = true;
+                    OperationProgress = Strings.Status_CheckingAgain;
+                }
+                else
+                {
+                    OperationProgress = _operationHeading;
+                }
+                break;
+            case BatchCheckStage.SourceWait when stage.SourceWait is { } update:
+                ShowSourceWait(
+                    _checkWaitLine ??= new WaitLine(() => OperationProgress, line => OperationProgress = line),
+                    update);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// What the window does where no check stood before a batch, so nothing was touched.
+    /// A read of Windows Installer's signals that ended it paints the gate's banner, and
+    /// both commands drop out through HasPendingReboot. The other reasons have a dialog.
+    /// </summary>
+    private void ShowBatchNotStarted(BatchEnd ended, bool deleting)
+    {
+        if (ended.Signals is { } signals)
+        {
+            _scan.PendingRebootResult = signals;
+            return;
+        }
+
+        _dialogService.ShowWarning(EndedLine(ended), StoppedTitle(deleting));
+    }
+
+    /// <summary>
+    /// Shows why a batch ended before its last file, in a dialog, and returns the sentence
+    /// shown, which the card that follows carries under what was done. A read of Windows
+    /// Installer's signals paints the gate's banner as well, whose sentence for that
+    /// reason is the one shown. A check that threw is described as a failed check before
+    /// a batch is.
+    /// </summary>
+    private string ShowBatchEnded(BatchEnd ended, bool deleting)
+    {
+        if (ended.Reason == BatchEndReason.CheckFailed && ended.Failure is { } thrown)
+        {
+            var failure = _scan.DescribeScanFailure(thrown);
+            if (failure.IsError)
+                _dialogService.ShowError(failure.Message, failure.Title);
+            else
+                _dialogService.ShowWarning(failure.Message, failure.Title);
+            return failure.Message;
+        }
+
+        string line;
+        if (ended.Signals is { } signals)
+        {
+            _scan.PendingRebootResult = signals;
+            line = _scan.PendingRebootBannerText;
+        }
+        else
+        {
+            line = EndedLine(ended);
+        }
+
+        _dialogService.ShowWarning(line, StoppedTitle(deleting));
+        return line;
+    }
+
+    private static string StoppedTitle(bool deleting) =>
+        deleting ? Strings.Error_DeleteStoppedTitle : Strings.Error_MoveStoppedTitle;
+
+    /// <summary>
+    /// The sentence for a batch's end that carries no read of the signals and no
+    /// exception. Every such reason is named and the default throws, so a reason added to
+    /// <see cref="BatchEndReason"/> later is never shown under another reason's sentence.
+    /// </summary>
+    private static string EndedLine(BatchEnd ended) => ended.Reason switch
+    {
+        BatchEndReason.RecordsKeptChanging => Strings.Error_BatchEnded_RecordsKeptChanging,
+        BatchEndReason.WatchUnavailable => Strings.Error_BatchEnded_WatchUnavailable,
+        BatchEndReason.InHandFolderUnavailable => string.Format(
+            Strings.Error_BatchEnded_InHandFolderUnavailable, ended.WindowsError),
+        _ => throw new ArgumentOutOfRangeException(nameof(ended), ended.Reason,
+            "A reason a batch ended for with no sentence. Add it to EndedLine in the same edit as the enum member."),
+    };
+
+    /// <summary>
+    /// Shows one report of a running Move or Delete: a check's stage in the heading, or a
+    /// file's count and name, with the heading the check took put back.
+    /// </summary>
+    internal void OnOperationProgressUpdate(OperationProgress p)
+    {
+        // A wait or a check made in the middle of the batch takes the heading, and the
+        // count stays as it was.
+        if (p.Check is { } check)
+        {
+            ShowCheckStage(check);
+            return;
+        }
+
+        // A file's own line, or the batch's line saying it goes on, puts the operation's
+        // heading back after such a wait or check.
+        _waitingSince = null;
+        if (_checkStageInTheHeading)
+        {
+            _checkStageInTheHeading = false;
+            if (!IsCancellationRequested) OperationProgress = _operationHeading;
+        }
+
         // The batch's first count ends the stretch before it, which the bar spends
         // moving over no count.
         IsOperationProgressIndeterminate = false;
+        OperationFileInHand = !(p.Resumed && p.CurrentFileName.Length == 0);
         OperationCurrentFile = p.CurrentFile;
         OperationTotalFiles = p.TotalFiles;
         OperationCurrentFileName = p.CurrentFileName;
-        OperationProgressPercent = p.TotalFiles > 0
-            ? (double)FilesDone(p.CurrentFile) / p.TotalFiles * 100
-            : 0;
+        OperationBytesDone = p.BytesDone;
+        OperationBytesTotal = p.BytesTotal;
+        OperationProgressPercent = p.BytesTotal > 0
+            ? (double)p.BytesDone / p.BytesTotal * 100
+            : p.TotalFiles > 0
+                ? (double)(OperationFileInHand ? FilesDone(p.CurrentFile) : p.CurrentFile) / p.TotalFiles * 100
+                : 0;
         // Heading stays at the original "Moving N files..." / "Deleting
         // N files..." action verb for the operation's duration; the
         // DockPanel below the bar shows the live count via
         // OperationProgressDetail.
 
+        // The batch going on after a check, or trying a file a second time, has moved the
+        // count on by nothing, so a reader of the screen hears nothing new.
+        if (p.Resumed) return;
         var decile = p.TotalFiles > 0 ? p.CurrentFile * 10 / p.TotalFiles : 0;
         if (p.CurrentFile == 1 || p.CurrentFile == p.TotalFiles || decile != _lastAnnouncedDecile)
         {
@@ -2413,6 +2698,8 @@ public partial class CleanupViewModel : ObservableObject, IDisposable
     /// message carries the path it returns, or says the log could not be written. A
     /// refusal of access, a path too long and a folder that is not there are explained
     /// whole by their messages, so <paramref name="writeCrashLog"/> is not called for them.
+    /// A folder behind a link Windows refuses (<see cref="UntrustedMountPoint"/>) is worded by
+    /// <see cref="RefusedLinkMessageAsync"/> and never reaches this method.
     /// A path too long and a folder that is not there derive from IOException, so their
     /// arms stay ahead of it.
     /// </para>

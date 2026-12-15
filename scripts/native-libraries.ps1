@@ -292,7 +292,7 @@ function Read-Record([string]$csv, [object[]]$runs, [System.Collections.Generic.
   $byProcess
 }
 
-# The key Read-Record gives $run's rows under: its process ID, or where another run in the
+# The key Read-Record gives $run's rows under: its process ID or, where another run in the
 # same record had that ID, the ID with its label.
 function Get-RunKey($run) { if ($run.PSObject.Properties['RecordKey']) { $run.RecordKey } else { [string]$run.Id } }
 
@@ -497,7 +497,7 @@ function Exit-IfFailed {
 # (Invoke-Replace's 'command'), which is judged as a run of its own.
 function Get-StartedReplaceLabel([string]$label) { "$label, the replace it started" }
 
-# The folders Windows' own libraries are loaded from: the ones a file of the same name planted
+# The folders the Windows system libraries are loaded from: the ones a file of the same name planted
 # beside an exe has to lose to.
 function Get-WindowsLibraryFolders {
   $root = $env:SystemRoot.TrimEnd('\')
@@ -535,7 +535,7 @@ function Get-KnownLook($run, [string]$relative) {
 # The genuine files a first-pass run's looks and loads call for in its second-pass run. A
 # file is planted where the run looked for one beside its exe, or in the working folder it was
 # started in, whatever its name; those plants say Why 'looked', and the second pass has to
-# find each in place. A copy of every library the run loaded from Windows' own folders
+# find each in place. A copy of every library the run loaded from the Windows system folders
 # (Get-WindowsLibraryFolders) is planted beside the exe too, and in the working folder where
 # there is one, under the name it was loaded by; those say Why 'loaded'. A run whose library
 # search is System32 alone never looks for them there, so the second pass asks only that none
@@ -920,7 +920,7 @@ function Test-SetupControls {
 # for, and for each data name $dataExtensions holds, the exe itself, the names a replace
 # leaves beside it, and a folder it creates, none of which may be. It loads a library from
 # System32 that it never looks for beside itself, which must be planted too, one native image
-# of a managed assembly and one library from outside Windows' own folders, which may not be.
+# of a managed assembly and one library from outside the Windows system folders, which may not be.
 # The second pass must fail where it loads the planted .drv, the planted System32 name or a
 # file from beside itself that the first pass did not look for, and pass the load of its own
 # exe. A second pass that loads the System32 library from System32 and nothing planted must
@@ -1352,17 +1352,17 @@ function Wait-StagingProcesses([int]$seconds, [datetime]$since, [switch]$SetupTe
   $from = $since.AddSeconds(-1)
   $clock = [System.Diagnostics.Stopwatch]::StartNew()
   while ($true) {
-    $running = @(Get-Process -ErrorAction SilentlyContinue | Where-Object {
+    $running = @(Get-Process -ErrorAction SilentlyContinue | ForEach-Object {
       $path = $_.Path
-      if (-not $path) { return $false }
+      if (-not $path) { return }
       $isTmp = if ($temps.Count) { Get-IsTmpFolder $path }
-      ($path.StartsWith($prefix, 'OrdinalIgnoreCase') -or ($isTmp -and $temps.Contains((Split-Path $isTmp)))) -and
-        $(try { $_.StartTime -ge $from } catch { $true }) })
+      if (($path.StartsWith($prefix, 'OrdinalIgnoreCase') -or ($isTmp -and $temps.Contains((Split-Path $isTmp)))) -and
+        $(try { $_.StartTime -ge $from } catch { $true })) { "$($_.Id) $path" } })
     if (-not $running) { return , @() }
     if ($clock.Elapsed.TotalSeconds -ge $seconds) { break }
     Start-Sleep -Milliseconds 500
   }
-  , @($running | ForEach-Object { "$($_.Id) $($_.Path)" })
+  , $running
 }
 
 # The Application-log entries from InstallerClean's source (EventLogWriter.SourceName)
@@ -1577,7 +1577,8 @@ function Invoke-Replace($build, [string]$label, [string]$pass, $plants, [switch]
   }
   if ($command) {
     # The replace the run started waits for the copy it stood for, which is ended now.
-    $replaces = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$staging", 'OrdinalIgnoreCase') })
+    # A process's path is read once for each: a process ending between two reads answers the second with null.
+    $replaces = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $path = $_.Path; $path -and $path.StartsWith("$staging", 'OrdinalIgnoreCase') })
     Write-Host "  ${label}: $($replaces.Count) replace process(es) running from the staging folder as the run ended: $(($replaces | ForEach-Object Id) -join ', ')"
     Stop-Process -Id $standIn.Id -Force -ErrorAction SilentlyContinue
     $standIn.WaitForExit()
@@ -1616,7 +1617,7 @@ function Invoke-Replace($build, [string]$label, [string]$pass, $plants, [switch]
   foreach ($run in @($runs | Where-Object StartedCopy)) { $run.Ended = $copiesEnded }
   if (Test-Path -LiteralPath "$target.aside") { Remove-Item -LiteralPath "$target.aside" -Force -ErrorAction SilentlyContinue }
 
-  $left = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and ($_.Path -eq $target -or $_.Path.StartsWith("$staging\", 'OrdinalIgnoreCase')) })
+  $left = @(Get-Process -ErrorAction SilentlyContinue | ForEach-Object { $path = $_.Path; if ($path -and ($path -eq $target -or $path.StartsWith("$staging\", 'OrdinalIgnoreCase'))) { [pscustomobject]@{ Id = $_.Id; Path = $path } } })
   foreach ($process in $left) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
   Test-ReplaceEnd ([pscustomobject]@{
     Label = $label; Mode = $build.Replace; BuildExe = $build.Exe; Target = $target; TargetFolder = $targetFolder; StagingAccess = $stagingAccess
@@ -1755,7 +1756,7 @@ function Test-ReplaceControls {
   else { Write-Host "  answered the replace leftovers at row 3, and nothing for a neighbour's name, as it must" }
 }
 
-# Runs Test-ImageFolders over a read made up for the purpose: loads from Windows' own folder,
+# Runs Test-ImageFolders over a read made up for the purpose: loads from the Windows folder,
 # from Program Files and from Windows Defender's folder under %ProgramData% must pass, and a
 # load from a user's profile and one from a temp folder must each fail.
 function Test-ImageFolderControls {

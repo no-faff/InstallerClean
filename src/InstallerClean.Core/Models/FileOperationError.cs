@@ -29,9 +29,8 @@ public abstract record FileOperationError(string FilePath)
     /// <summary>
     /// Heading the completion overlay puts above a bucket of
     /// <paramref name="count"/> filenames that all failed this way. The default
-    /// is the singular sentence, which is right for the categories that are
-    /// either rare or already read as a complete statement whatever the count
-    /// (a missing source, a reparse point, an out-of-cache candidate). A
+    /// is the singular sentence, which is right for the category that reads as
+    /// a complete statement whatever the count (a missing source). A
     /// category that reads wrong over a list overrides this with a properly
     /// pluralised introducer, which also gives an inflecting language the
     /// satellite-only .One/.Few/.Many override slot it needs.
@@ -83,13 +82,33 @@ public sealed record DestinationCollision(string FilePath, string FileName)
 }
 
 /// <summary>
+/// A Move by copy made a copy of this file in the destination, the file stayed where it was,
+/// and Windows would not let the app remove that copy, so the file was not moved. The copy is
+/// the app's own, which is why this is not <see cref="DestinationCollision"/>: that is for a
+/// file of the same name that was already there. Move only.
+/// </summary>
+public sealed record SpareCopyStayed(string FilePath)
+    : FileOperationError(FilePath)
+{
+    public override string LocalisedMessage => Strings.Error_SpareCopyStayed_Singular;
+
+    public override string LocalisedGroupHeading(int count) =>
+        DisplayHelpers.Pluralise(count, Strings.Error_SpareCopyStayed_Singular,
+            Strings.Error_SpareCopyStayed_Plural, "Error.SpareCopyStayed");
+}
+
+/// <summary>
 /// Source file is a symlink or junction. Move and Delete refuse these so the
 /// operation can't follow a reparse point out of C:\Windows\Installer.
 /// </summary>
 public sealed record SourceIsReparsePoint(string FilePath)
     : FileOperationError(FilePath)
 {
-    public override string LocalisedMessage => Strings.Error_SourceIsReparsePoint;
+    public override string LocalisedMessage => Strings.Error_SourceIsReparsePoint_Singular;
+
+    public override string LocalisedGroupHeading(int count) =>
+        DisplayHelpers.Pluralise(count, Strings.Error_SourceIsReparsePoint_Singular,
+            Strings.Error_SourceIsReparsePoint_Plural, "Error.SourceIsReparsePoint");
 }
 
 /// <summary>
@@ -105,13 +124,18 @@ public sealed record SourceIsReparsePoint(string FilePath)
 public sealed record CandidateOutsideCache(string FilePath)
     : FileOperationError(FilePath)
 {
-    public override string LocalisedMessage => Strings.Error_CandidateOutsideCache;
+    public override string LocalisedMessage => Strings.Error_CandidateOutsideCache_Singular;
+
+    public override string LocalisedGroupHeading(int count) =>
+        DisplayHelpers.Pluralise(count, Strings.Error_CandidateOutsideCache_Singular,
+            Strings.Error_CandidateOutsideCache_Plural, "Error.CandidateOutsideCache");
 }
 
 /// <summary>
 /// The file is open or locked by another program, so it could not be
-/// removed and was left in place. Move and Delete both reach it, both
-/// discriminating the same two HRESULTs off an IOException, which is why the
+/// removed and was left in place. Move and Delete both reach it, on the same
+/// answers from Windows: a sharing or lock violation when the file is opened to
+/// be taken, tried once more after the batch's last file. That is why the
 /// sentence says "remove" rather than naming either verb.
 ///
 /// Split out of <see cref="IOFailure"/> because it is the one IO failure
@@ -150,6 +174,20 @@ public sealed record IOFailure(string FilePath)
 }
 
 /// <summary>
+/// A file that was not as the check had read it each time the batch came to take it, and
+/// so was left in place: another program kept changing it. Move and Delete both reach it.
+/// </summary>
+public sealed record FileKeptChanging(string FilePath)
+    : FileOperationError(FilePath)
+{
+    public override string LocalisedMessage => Strings.Error_FileKeptChanging_Singular;
+
+    public override string LocalisedGroupHeading(int count) =>
+        DisplayHelpers.Pluralise(count, Strings.Error_FileKeptChanging_Singular,
+            Strings.Error_FileKeptChanging_Plural, "Error.FileKeptChanging");
+}
+
+/// <summary>
 /// Catch-all for exception types not covered by the specific
 /// categories. The displayed message is category-only via the resx;
 /// the underlying exception message and runtime type name stay off
@@ -163,4 +201,16 @@ public sealed record UnknownError(string FilePath)
     public override string LocalisedGroupHeading(int count) =>
         DisplayHelpers.Pluralise(count, Strings.Error_UnknownError_Singular,
             Strings.Error_UnknownError_Plural, "Error.UnknownError");
+}
+
+/// <summary>
+/// A file the batch had renamed into its own folder inside the Installer folder, and
+/// could not rename back when it then had to. The file is whole, in
+/// <paramref name="InHandFolder"/>, which the message names so that a person can find it.
+/// </summary>
+public sealed record FileLeftInHand(string FilePath, string InHandFolder)
+    : FileOperationError(FilePath)
+{
+    public override string LocalisedMessage =>
+        string.Format(Strings.Error_FileLeftInHand, InHandFolder);
 }

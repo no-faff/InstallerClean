@@ -12,6 +12,10 @@ namespace InstallerClean.Interop.Native;
 /// [Out] copies what the function wrote back into the array wherever
 /// the marshaller copies the array rather than pinning it.
 ///
+/// One struct, <see cref="PatchSequenceInfo"/>, carries text as a pointer the
+/// caller pins, because a struct passed to Windows holds nothing the
+/// marshaller converts.
+///
 /// The double-call pattern: pass a buffer plus a ref count of the
 /// buffer's character capacity. On success the count is updated to the
 /// actual character count (excluding the null terminator). On
@@ -173,6 +177,57 @@ internal static class Msi
         string szProperty,
         [Out] char[]? szValue,
         ref uint pcchValue);
+
+    /// <summary>
+    /// One patch put to <see cref="MsiDeterminePatchSequence"/>: msi.h's
+    /// MSIPATCHSEQUENCEINFOW. <see cref="PatchData"/> points at the patch, a
+    /// null-terminated UTF-16 string in the form <see cref="PatchDataType"/> names,
+    /// which the caller keeps pinned for the call. The function writes the other two
+    /// members: <see cref="Order"/> is the patch's place in the order Windows would
+    /// apply the patches in, or <see cref="NotInSequence"/> for a patch it would not
+    /// apply, and <see cref="Status"/> is the Windows error that goes with that answer.
+    /// </summary>
+    /// <remarks>
+    /// Every member is one the marshaller copies as it is, so the array passed to the
+    /// function is pinned and the function writes its answers into the caller's own
+    /// elements.
+    /// </remarks>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct PatchSequenceInfo
+    {
+        public IntPtr PatchData;
+        public int PatchDataType;
+        public uint Order;
+        public uint Status;
+    }
+
+    /// <summary>MSIPATCH_DATATYPE_PATCHFILE: the patch is given as the full path of its file.</summary>
+    public const int PatchDataTypePatchFile = 0;
+
+    /// <summary>
+    /// The order the function gives a patch it would not apply to the product: -1 in
+    /// the header's DWORD.
+    /// </summary>
+    public const uint NotInSequence = 0xFFFFFFFF;
+
+    /// <summary>
+    /// Asks Windows Installer which of a set of patches it would apply to one installed
+    /// product, and in what order. The product is named by its code, with the account
+    /// and context it is installed in; <paramref name="szUserSid"/> is null for a
+    /// per-machine installation and for the calling account's own. Microsoft's page for
+    /// the function says the SID cannot be "S-1-1-0" or "S-1-5-18".
+    /// </summary>
+    /// <remarks>
+    /// The function reads each patch from its file, so a patch whose file is not there
+    /// fails the call.
+    /// </remarks>
+    [DllImport(Library, EntryPoint = "MsiDeterminePatchSequenceW", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    public static extern uint MsiDeterminePatchSequence(
+        string szProductCode,
+        string? szUserSid,
+        MsiInstallContext dwContext,
+        uint cPatchInfo,
+        [In, Out] PatchSequenceInfo[] pPatchInfo);
 
     /// <summary>
     /// Opens an MSI summary-information stream for a .msi or .msp file.

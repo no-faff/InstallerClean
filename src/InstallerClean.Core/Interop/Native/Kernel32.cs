@@ -26,6 +26,59 @@ internal static class Kernel32
     private const string Library = "kernel32.dll";
 
     /// <summary>
+    /// What a power request says about itself. The union holds either the detailed or the
+    /// simple reason: the simple string shares the detailed form's first field, and the
+    /// struct is declared to the detailed form's size so that Windows reads inside it.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct ReasonContext
+    {
+        public uint Version;
+        public uint Flags;
+        public IntPtr SimpleReasonString;
+        public uint LocalizedReasonId;
+        public uint ReasonStringCount;
+        public IntPtr ReasonStrings;
+    }
+
+    /// <summary>POWER_REQUEST_CONTEXT_VERSION.</summary>
+    public const uint PowerRequestContextVersion = 0;
+
+    /// <summary>POWER_REQUEST_CONTEXT_SIMPLE_STRING: the reason is one string.</summary>
+    public const uint PowerRequestContextSimpleString = 0x00000001;
+
+    /// <summary>PowerRequestSystemRequired: the system keeps running instead of sleeping after a period of inactivity.</summary>
+    public const int PowerRequestSystemRequired = 1;
+
+    /// <summary>
+    /// Makes a power request object. Windows reads the reason string while the object lives,
+    /// so the caller keeps it allocated until the handle is closed. The handle is invalid
+    /// (-1) on failure.
+    /// </summary>
+    [DllImport(Library, EntryPoint = "PowerCreateRequest", ExactSpelling = true, SetLastError = true)]
+    public static extern SafePowerRequestHandle PowerCreateRequest(ref ReasonContext context);
+
+    [DllImport(Library, EntryPoint = "PowerSetRequest", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool PowerSetRequest(SafePowerRequestHandle powerRequest, int requestType);
+
+    [DllImport(Library, EntryPoint = "PowerClearRequest", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool PowerClearRequest(SafePowerRequestHandle powerRequest, int requestType);
+
+    [DllImport(Library, EntryPoint = "CloseHandle", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseHandle(IntPtr handle);
+
+    /// <summary>A power request object, closed with CloseHandle.</summary>
+    public sealed class SafePowerRequestHandle : Microsoft.Win32.SafeHandles.SafeHandleMinusOneIsInvalid
+    {
+        public SafePowerRequestHandle() : base(ownsHandle: true) { }
+
+        protected override bool ReleaseHandle() => CloseHandle(handle);
+    }
+
+    /// <summary>
     /// Opens a file or directory. Declared here rather than reached
     /// through FileStream because the callers need creation flags and
     /// access bits the framework does not surface:
@@ -366,6 +419,12 @@ internal static class Kernel32
     public static extern void GetSystemTimePreciseAsFileTime(out long lpSystemTimeAsFileTime);
 
     /// <summary>
+    /// The milliseconds since Windows started.
+    /// </summary>
+    [DllImport(Library, EntryPoint = "GetTickCount64", ExactSpelling = true)]
+    public static extern ulong GetTickCount64();
+
+    /// <summary>
     /// Whether the volume mounted at <paramref name="lpRootPathName"/> is fixed,
     /// removable, remote or something else. A TRAILING BACKSLASH IS REQUIRED,
     /// which Win32 states outright and which
@@ -478,6 +537,21 @@ internal static class Kernel32
     public static extern bool GetFileInformationByHandle(
         SafeFileHandle hFile,
         out BY_HANDLE_FILE_INFORMATION lpFileInformation);
+
+    /// <summary>
+    /// Reads up to <paramref name="nNumberOfBytesToRead"/> bytes from the file
+    /// <paramref name="hFile"/> names. On a handle opened for synchronous use, a non-null
+    /// <paramref name="lpOverlapped"/> gives the offset the read starts at, and the call
+    /// returns once the read is done.
+    /// </summary>
+    [DllImport(Library, EntryPoint = "ReadFile", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern unsafe bool ReadFile(
+        SafeFileHandle hFile,
+        byte* lpBuffer,
+        uint nNumberOfBytesToRead,
+        out uint lpNumberOfBytesRead,
+        System.Threading.NativeOverlapped* lpOverlapped);
 
     [StructLayout(LayoutKind.Sequential)]
     public struct BY_HANDLE_FILE_INFORMATION
@@ -597,6 +671,203 @@ internal static class Kernel32
         uint fileInformationClass,
         in FILE_BASIC_INFO lpFileInformation,
         uint dwBufferSize);
+
+    /// <summary>
+    /// FSCTL_QUERY_USN_JOURNAL: the change journal of the volume holding the file or folder
+    /// behind the handle. It answers on a handle opened with <see cref="FILE_READ_ATTRIBUTES"/>
+    /// alone, and on a handle to the volume itself only where that handle was opened for reading.
+    /// </summary>
+    public const uint FSCTL_QUERY_USN_JOURNAL = 0x000900F4;
+
+    /// <summary>
+    /// FSCTL_READ_FILE_USN_DATA: the change journal's record for the file behind the handle,
+    /// whose <c>Usn</c> is the number of the last record written for the file, or 0 where none
+    /// has been written since the volume's journal was made. It answers on a handle opened with
+    /// <see cref="FILE_READ_ATTRIBUTES"/> alone.
+    /// </summary>
+    public const uint FSCTL_READ_FILE_USN_DATA = 0x000900EB;
+
+    /// <summary>
+    /// USN_JOURNAL_DATA_V2, what <see cref="FSCTL_QUERY_USN_JOURNAL"/> writes. A build that
+    /// writes an earlier version writes fewer bytes; the first three fields are the same in every
+    /// version.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct USN_JOURNAL_DATA_V2
+    {
+        public ulong UsnJournalID;
+        public long FirstUsn;
+        public long NextUsn;
+        public long LowestValidUsn;
+        public long MaxUsn;
+        public ulong MaximumSize;
+        public ulong AllocationDelta;
+        public ushort MinSupportedMajorVersion;
+        public ushort MaxSupportedMajorVersion;
+        public uint Flags;
+        public ulong RangeTrackChunkSize;
+        public long RangeTrackFileSizeThreshold;
+    }
+
+    /// <summary>How many bytes of <see cref="USN_JOURNAL_DATA_V2"/> hold its first three fields.</summary>
+    public const int UsnJournalDataThroughNextUsn = 24;
+
+    /// <summary>
+    /// READ_FILE_USN_DATA, the input to <see cref="FSCTL_READ_FILE_USN_DATA"/>: the lowest and
+    /// highest record version the caller reads.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct READ_FILE_USN_DATA
+    {
+        public ushort MinMajorVersion;
+        public ushort MaxMajorVersion;
+    }
+
+    /// <summary>
+    /// Where a USN_RECORD_V2 holds its RecordLength (a uint), MajorVersion (a ushort),
+    /// FileReferenceNumber (a ulong), Usn (a long), TimeStamp (a FILETIME, a long) and Reason (a
+    /// uint), counted in bytes from the start of the record, and how many bytes reach the end of
+    /// Reason.
+    /// </summary>
+    public const int UsnRecordV2LengthOffset = 0;
+    public const int UsnRecordV2MajorVersionOffset = 4;
+    public const int UsnRecordV2FileReferenceOffset = 8;
+    public const int UsnRecordV2UsnOffset = 24;
+    public const int UsnRecordV2TimeStampOffset = 32;
+    public const int UsnRecordV2ReasonOffset = 40;
+    public const int UsnRecordV2ThroughReason = 44;
+
+    /// <summary>USN_REASON_CLOSE: the record written when the last handle on the file closes.</summary>
+    public const uint USN_REASON_CLOSE = 0x80000000;
+
+    /// <summary>
+    /// FSCTL_READ_USN_JOURNAL: the change journal's records from a number on, read on a handle to
+    /// the volume opened for reading. Its output starts with the number to ask from next, a long,
+    /// and the records follow.
+    /// </summary>
+    public const uint FSCTL_READ_USN_JOURNAL = 0x000900BB;
+
+    /// <summary>
+    /// READ_USN_JOURNAL_DATA_V0, the input to <see cref="FSCTL_READ_USN_JOURNAL"/>. With
+    /// ReturnOnlyOnClose, Timeout and BytesToWaitFor all zero, the call answers at once with the
+    /// records there are.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct READ_USN_JOURNAL_DATA_V0
+    {
+        public long StartUsn;
+        public uint ReasonMask;
+        public uint ReturnOnlyOnClose;
+        public ulong Timeout;
+        public ulong BytesToWaitFor;
+        public ulong UsnJournalID;
+    }
+
+    /// <summary>The form of DeviceIoControl for <see cref="FSCTL_READ_USN_JOURNAL"/>.</summary>
+    [DllImport(Library, EntryPoint = "DeviceIoControl", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool ReadUsnJournal(
+        SafeFileHandle hDevice,
+        uint dwIoControlCode,
+        in READ_USN_JOURNAL_DATA_V0 lpInBuffer,
+        uint nInBufferSize,
+        [Out] byte[] lpOutBuffer,
+        uint nOutBufferSize,
+        out uint lpBytesReturned,
+        IntPtr lpOverlapped);
+
+    /// <summary>
+    /// Room for a USN_RECORD_V2 and the longest file name NTFS allows, 255 characters.
+    /// </summary>
+    public const int UsnRecordV2BufferLength = 1024;
+
+    /// <summary>The volume-handle form of DeviceIoControl, for <see cref="FSCTL_QUERY_USN_JOURNAL"/>.</summary>
+    [DllImport(Library, EntryPoint = "DeviceIoControl", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool QueryUsnJournal(
+        SafeFileHandle hDevice,
+        uint dwIoControlCode,
+        IntPtr lpInBuffer,
+        uint nInBufferSize,
+        out USN_JOURNAL_DATA_V2 lpOutBuffer,
+        uint nOutBufferSize,
+        out uint lpBytesReturned,
+        IntPtr lpOverlapped);
+
+    /// <summary>
+    /// The form of DeviceIoControl for <see cref="FSCTL_READ_FILE_USN_DATA"/> with no input, which
+    /// is the only form Windows takes before Windows 8.
+    /// </summary>
+    [DllImport(Library, EntryPoint = "DeviceIoControl", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool ReadFileUsnDataWithNoInput(
+        SafeFileHandle hDevice,
+        uint dwIoControlCode,
+        IntPtr lpInBuffer,
+        uint nInBufferSize,
+        [Out] byte[] lpOutBuffer,
+        uint nOutBufferSize,
+        out uint lpBytesReturned,
+        IntPtr lpOverlapped);
+
+    /// <summary>
+    /// FSCTL_WRITE_USN_CLOSE_RECORD: writes a close record for the file behind the handle into its
+    /// volume's change journal now, and writes back the record's number, a long. Microsoft's page
+    /// for the call: "The close record will contain any current USN reasons for this file as
+    /// well." It answers on a handle opened with <see cref="FILE_READ_ATTRIBUTES"/> alone, writes out
+    /// first any of the file's changes still held in memory, and changes none of the file's times or
+    /// attributes.
+    /// </summary>
+    public const uint FSCTL_WRITE_USN_CLOSE_RECORD = 0x000900EF;
+
+    /// <summary>The form of DeviceIoControl for <see cref="FSCTL_WRITE_USN_CLOSE_RECORD"/>.</summary>
+    [DllImport(Library, EntryPoint = "DeviceIoControl", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool WriteUsnCloseRecord(
+        SafeFileHandle hDevice,
+        uint dwIoControlCode,
+        IntPtr lpInBuffer,
+        uint nInBufferSize,
+        out long lpOutBuffer,
+        uint nOutBufferSize,
+        out uint lpBytesReturned,
+        IntPtr lpOverlapped);
+
+    /// <summary>The form of DeviceIoControl for <see cref="FSCTL_READ_FILE_USN_DATA"/>.</summary>
+    [DllImport(Library, EntryPoint = "DeviceIoControl", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool ReadFileUsnData(
+        SafeFileHandle hDevice,
+        uint dwIoControlCode,
+        in READ_FILE_USN_DATA lpInBuffer,
+        uint nInBufferSize,
+        [Out] byte[] lpOutBuffer,
+        uint nOutBufferSize,
+        out uint lpBytesReturned,
+        IntPtr lpOverlapped);
+
+    /// <summary>
+    /// FSCTL_GET_REPARSE_POINT: the reparse data of the junction, symbolic link or other reparse
+    /// point behind a handle opened with <see cref="FILE_FLAG_OPEN_REPARSE_POINT"/>, written as a
+    /// REPARSE_DATA_BUFFER. The data is read from the link itself, so no folder below it is opened.
+    /// </summary>
+    public const uint FSCTL_GET_REPARSE_POINT = 0x000900A8;
+
+    /// <summary>The largest REPARSE_DATA_BUFFER Windows writes (MAXIMUM_REPARSE_DATA_BUFFER_SIZE).</summary>
+    public const int MaximumReparseDataBufferSize = 16 * 1024;
+
+    /// <summary>The form of DeviceIoControl for <see cref="FSCTL_GET_REPARSE_POINT"/>.</summary>
+    [DllImport(Library, EntryPoint = "DeviceIoControl", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool GetReparsePoint(
+        SafeFileHandle hDevice,
+        uint dwIoControlCode,
+        IntPtr lpInBuffer,
+        uint nInBufferSize,
+        [Out] byte[] lpOutBuffer,
+        uint nOutBufferSize,
+        out uint lpBytesReturned,
+        IntPtr lpOverlapped);
 
     /// <summary>
     /// A file's four times and its attributes. Each time is a FILETIME count of
@@ -784,6 +1055,30 @@ internal static class Kernel32
         uint fileInformationClass,
         in FILE_DISPOSITION_INFO lpFileInformation,
         uint dwBufferSize);
+
+    /// <summary>
+    /// Renames the file an open handle names, through the handle, so the file renamed is
+    /// the one the handle was opened on whatever has happened to its name since.
+    /// <paramref name="lpFileInformation"/> points at a FILE_RENAME_INFO the caller has
+    /// built: a flag that is zero to replace nothing, a directory handle left null, the
+    /// name's length in bytes, and the name as a full path. A name that is not a full
+    /// path is completed from the process's current directory, so a name relative to a
+    /// directory handle goes through <see cref="Ntdll.NtSetInformationFile"/> instead.
+    ///
+    /// THE HANDLE NEEDS <see cref="Ntdll.DELETE"/>. A rename to another volume is refused
+    /// with <see cref="ERROR_NOT_SAME_DEVICE"/>, and one onto a name already taken with
+    /// <see cref="ERROR_ALREADY_EXISTS"/>.
+    /// </summary>
+    [DllImport(Library, EntryPoint = "SetFileInformationByHandle", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool SetFileRenameInfo(
+        SafeFileHandle hFile,
+        uint fileInformationClass,
+        IntPtr lpFileInformation,
+        uint dwBufferSize);
+
+    /// <summary>FileRenameInfo of FILE_INFO_BY_HANDLE_CLASS.</summary>
+    public const uint FileRenameInfo = 3;
 
     /// <summary>The POSIX disposition: a flag word read with the flags below.</summary>
     [StructLayout(LayoutKind.Sequential)]
@@ -1183,6 +1478,7 @@ internal static class Kernel32
     public const uint FILE_FLAG_DELETE_ON_CLOSE     = 0x04000000;
 
     public const uint FILE_ATTRIBUTE_REPARSE_POINT  = 0x00000400;
+    public const uint FILE_ATTRIBUTE_READONLY       = 0x00000001;
     public const uint FILE_ATTRIBUTE_DIRECTORY      = 0x00000010;
 
     // GetDriveType's return values. Numbered here rather than cast to
@@ -1265,6 +1561,9 @@ internal static class Kernel32
     // sharing delete.
     public const int ERROR_SHARING_VIOLATION = 32;
 
+    /// <summary>A rename was asked to cross from one volume to another.</summary>
+    public const int ERROR_NOT_SAME_DEVICE = 17;
+
     // What a read answers where another process has locked the part of the file it reads.
     public const int ERROR_LOCK_VIOLATION = 33;
 
@@ -1278,6 +1577,10 @@ internal static class Kernel32
 
     // What CreateDirectory answers where something already has the name.
     public const int ERROR_ALREADY_EXISTS = 183;
+
+    /// <summary>The file exists (ERROR_FILE_EXISTS).</summary>
+    public const int ERROR_FILE_EXISTS = 80;
+    public const int ERROR_HANDLE_EOF = 38;
 
     // What OpenProcess answers where no process has the id, and one of the answers to a
     // disposition form that the system or the file system does not take.

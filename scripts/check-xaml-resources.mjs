@@ -177,6 +177,8 @@ const RESOURCE_TYPES = new Map([
     ['InstallerPathTextConverter', 'IValueConverter']],
   ['{clr-namespace:InstallerClean.Helpers}AnyPathTextConverter',
     ['AnyPathTextConverter', 'IValueConverter']],
+  ['{clr-namespace:InstallerClean.Helpers}ShownPathConverter',
+    ['ShownPathConverter', 'IValueConverter']],
 ]);
 
 // The declared type of every property in this app that is filled from a
@@ -194,6 +196,7 @@ const PROPERTY_TYPES = new Map([
   ['Data', 'Geometry'],
   ['Fill', 'Brush'],
   ['Foreground', 'Brush'],
+  ['Brush', 'Brush'],
   ['Stroke', 'Brush'],
   ['BorderThickness', 'Thickness'],
   ['Margin', 'Thickness'],

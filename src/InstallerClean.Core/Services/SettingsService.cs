@@ -1,5 +1,7 @@
 using System.Text.Json;
+using System.Security.Principal;
 using InstallerClean.Helpers;
+using InstallerClean.Interop.Native;
 using InstallerClean.Models;
 
 namespace InstallerClean.Services;
@@ -27,22 +29,58 @@ public sealed class SettingsService : ISettingsService
 
     private readonly string _settingsFile;
 
-    // Serialises Update's read-modify-write, and every read with it, so no read
-    // in this process lands while a save is renaming the file into place.
-    // SettingsService is a DI singleton (CoreComposition), so one gate covers
-    // every settings writer in the process: the debounced MoveDestination save
-    // and the report's saves on thread-pool threads, and the language pick and
-    // the update-check opt-out on the dispatcher.
-    private readonly object _ioGate = new();
-
     /// <summary>The settings' file name in the app's folder (<see cref="AppDataFolder"/>).</summary>
     internal const string FileName = "settings.json";
 
+    /// <summary>
+    /// What the name of an account's settings mutex starts with. Global, as one account's
+    /// window and its scheduled run can be in different sessions.
+    /// </summary>
+    private const string LockNamePrefix = @"Global\InstallerClean_Settings_";
+
+    /// <summary>
+    /// The name of the mutex a load and a save of settings.json take, so that the window, the
+    /// command line and the threads of each take the file in turn (<see cref="SharedMutex"/>).
+    /// It ends with the SID of the account this process runs as: each account has a
+    /// settings.json of its own, so a save held up in one account holds up no other's.
+    /// <see cref="Update"/> holds it from its load to its save, and a load holds it so that
+    /// no save is refused for the load's open handle on the file.
+    /// </summary>
+    internal static string AccountLockName()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        return LockNamePrefix + identity.User!.Value;
+    }
+
+    /// <summary>
+    /// How long a load or a save waits for the mutex. The window's thread makes some of them,
+    /// so this stays well short of the five seconds after which Windows marks a window as not
+    /// responding (<see cref="HandleWait"/>).
+    /// </summary>
+    internal static readonly TimeSpan LockWait = Durations.FromSeconds(2);
+
+    // Asked for as each lock is taken and not as the service is built. A token Windows will
+    // not open leaves that load or save without the lock: the save is not made, and the load
+    // reads and renames nothing.
+    private readonly Func<string> _lockName;
+    private readonly TimeSpan _lockWait;
+
     public SettingsService() : this(PathText.Combine(AppDataFolder.Location, FileName)) { }
 
-    internal SettingsService(string settingsFile)
+    /// <summary>The app's own mutex and wait, over <paramref name="settingsFile"/>.</summary>
+    internal SettingsService(string settingsFile) : this(settingsFile, AccountLockName, LockWait) { }
+
+    /// <summary>The name of the mutex this service takes.</summary>
+    internal string MutexName => _lockName();
+
+    internal SettingsService(string settingsFile, string lockName, TimeSpan lockWait)
+        : this(settingsFile, () => lockName, lockWait) { }
+
+    private SettingsService(string settingsFile, Func<string> lockName, TimeSpan lockWait)
     {
         _settingsFile = settingsFile;
+        _lockName = lockName;
+        _lockWait = lockWait;
     }
 
     public AppSettings Load()
@@ -51,10 +89,54 @@ public sealed class SettingsService : ISettingsService
         return settings;
     }
 
-    public bool TryLoad(out AppSettings settings)
+    public bool TryLoad(out AppSettings settings) => TryLoad(out settings, out _);
+
+    public bool TryLoad(out AppSettings settings, out SettingsLoadFailure failure)
     {
-        lock (_ioGate)
-            return TryLoadCore(out settings);
+        // A load that cannot have the mutex still reads: the file is replaced whole, so
+        // what is read is one save or another. It renames nothing.
+        var held = TakeLock(out _);
+        try
+        {
+            return TryLoadCore(out settings, out failure, mayRenameAside: held is not null);
+        }
+        finally
+        {
+            Release(held);
+        }
+    }
+
+    /// <summary>
+    /// The mutex, held by this thread, or null where it was not had within the wait or could
+    /// not be opened or waited on, with the exception in <paramref name="failure"/> for the
+    /// last two. The caller hands it to <see cref="Release"/> on the same thread, so nothing
+    /// between the two may await. The wait dispatches nothing meanwhile
+    /// (<see cref="HandleWait"/>). A mutex its last holder ended without releasing is taken.
+    /// </summary>
+    private Mutex? TakeLock(out Exception? failure)
+    {
+        failure = null;
+        Mutex? mutex = null;
+        try
+        {
+            mutex = SharedMutex.Open(_lockName());
+            if (HandleWait.One(mutex.SafeWaitHandle, _lockWait) is not HandleWaitResult.TimedOut)
+                return mutex;
+        }
+        catch (Exception ex)
+        {
+            failure = ex;
+        }
+        mutex?.Dispose();
+        return null;
+    }
+
+    private static void Release(Mutex? held)
+    {
+        if (held is null) return;
+        try { held.ReleaseMutex(); }
+        catch (Exception ex) { CrashLog.TryWrite(ex); }
+        held.Dispose();
     }
 
     /// <summary>
@@ -73,16 +155,25 @@ public sealed class SettingsService : ISettingsService
     /// has already answered. Only a file that parsed as something other than
     /// this schema is corrupt, and only that is renamed aside.
     /// </summary>
-    private bool TryLoadCore(out AppSettings settings)
+    /// <param name="settings">What was read, or the defaults.</param>
+    /// <param name="mayRenameAside">
+    /// True where this thread holds the mutex. A corrupt file is renamed aside only then:
+    /// without it another process may have replaced the file with a good one since it was
+    /// read, and the rename would take that one away. A corrupt file left in place answers
+    /// false, so nothing writes over it.
+    /// </param>
+    private bool TryLoadCore(out AppSettings settings, out SettingsLoadFailure failure, bool mayRenameAside)
     {
+        failure = SettingsLoadFailure.None;
         try
         {
             using var handle = StorageHelpers.OpenAtomic(
-                _settingsFile, FileAccess.Read, StorageHelpers.AtomicOpenMode.OpenExisting);
+                _settingsFile, FileAccess.Read, StorageHelpers.AtomicOpenMode.OpenExisting, out var openError);
             if (handle is null)
             {
                 settings = new AppSettings();
-                return !RefusedRatherThanAbsent(_settingsFile);
+                failure = WhyNotRead(_settingsFile, openError);
+                return failure == SettingsLoadFailure.None;
             }
 
             using var fs = new FileStream(handle, FileAccess.Read);
@@ -103,92 +194,156 @@ public sealed class SettingsService : ISettingsService
             // Other types (OutOfMemoryException, StackOverflow) propagate:
             // renaming on those would destroy a recoverable file in response to
             // a system-wide problem.
-            var badFile = _settingsFile + ".bad";
-            try { File.Move(_settingsFile, badFile, overwrite: true); }
-            catch { }
+            if (mayRenameAside) RenameAside();
             settings = new AppSettings();
-            return true;
+            if (!mayRenameAside) failure = SettingsLoadFailure.Unreadable;
+            return mayRenameAside;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             settings = new AppSettings();
+            failure = SettingsLoadFailure.Unreadable;
             return false;
         }
     }
 
     /// <summary>
-    /// Whether an open that came back null was refused rather than answering
-    /// that there is nothing there.
-    ///
-    /// <see cref="StorageHelpers.OpenAtomic"/> returns null for three states and
-    /// only one of them is a read failure: the file is missing, so defaults ARE
-    /// the settings; a reparse point sits at the name, which
-    /// <see cref="TrySave"/> deliberately replaces rather than follows, so a
-    /// save must still go ahead; or the open was refused, which is the
-    /// transient case a save would write over. Attributes that cannot be read
-    /// answer the same way as a refusal, a question that could not be put
-    /// having no better answer than the cautious one.
+    /// Renames the settings file to the same name with .bad after it, replacing what is
+    /// there, where its folder is no link. Never throws.
     /// </summary>
-    private static bool RefusedRatherThanAbsent(string path) =>
-        FrameworkFile.Exists(path)
-        && StorageHelpers.CheckReparsePoint(path, out _) != StorageHelpers.ReparseCheck.Yes;
-
-    /// <summary>Persists settings via write-temp-then-rename. Returns true on
-    /// success. Never throws (disk full / OneDrive lock / read-only profile
-    /// all return false).</summary>
-    public bool TrySave(AppSettings settings)
+    private void RenameAside()
     {
-        // Random temp name is belt-and-braces; the single-instance
-        // mutex already prevents GUI and CLI /d|/m racing this file.
-        var tempFile = _settingsFile + "." + Path.GetRandomFileName() + ".tmp";
         try
         {
-            var folder = PathText.GetDirectoryName(_settingsFile);
-            if (folder is { Length: > 0 })
-                FrameworkDirectory.CreateDirectory(folder);
+            using var folder = AppDataFolder.OpenFolderToWrite(_settingsFile);
+            if (folder is null) return;
+            var name = PathText.GetFileName(_settingsFile);
+            using var file = DirectoryGuard.OpenChildFileNoFollow(
+                folder, name, Ntdll.DELETE, Kernel32.FILE_SHARE_ALL, Ntdll.FILE_OPEN, out _);
+            if (file is not null)
+                DirectoryGuard.RenameByHandle(file, folder, name + ".bad", out _, replace: true);
+        }
+        catch (Exception)
+        {
+            // Left where it is for the next read.
+        }
+    }
 
-            // OpenAtomic + MoveFileEx(MOVEFILE_REPLACE_EXISTING) gives a
-            // race-free save: atomic open at the temp file (refuses
-            // symlinks), atomic rename onto the real file (replaces
-            // symlinks rather than following them).
-            using (var handle = StorageHelpers.OpenAtomic(
-                       tempFile, FileAccess.Write, StorageHelpers.AtomicOpenMode.CreateAlways))
-            {
-                // Null means the open was refused after CREATE_ALWAYS had already
-                // made the file (a reparse point at the name, or an attribute read
-                // that failed). Returning straight out skips the catch below, so
-                // this path has to clean up after itself.
-                if (handle is null)
-                {
-                    StorageHelpers.TryDeleteTempFile(tempFile);
-                    return false;
-                }
-                using var fs = new FileStream(handle, FileAccess.Write);
-                JsonSerializer.Serialize(fs, settings, JsonOptions);
-            }
+    /// <summary>
+    /// What an open of settings.json that came back null establishes.
+    ///
+    /// <see cref="StorageHelpers.OpenAtomic(string, FileAccess, StorageHelpers.AtomicOpenMode, out int)"/>
+    /// returns null for three states and only one of them is a read failure: the file is
+    /// missing, so defaults ARE the settings (<see cref="SettingsLoadFailure.None"/>); a
+    /// reparse point sits at the name, which <see cref="TrySave"/> deliberately replaces
+    /// rather than follows, so a save must still go ahead
+    /// (<see cref="SettingsLoadFailure.None"/>); or the open was refused, which is the
+    /// transient case a save would write over.
+    ///
+    /// Only an open that answered file-not-found or path-not-found, or an attribute read
+    /// that does, says the file is absent. An attribute read that fails for any other
+    /// reason is a refusal like the open's own, since a question that could not be put has
+    /// no better answer than the cautious one. Nothing here opens the file or follows a
+    /// link at the name.
+    /// </summary>
+    /// <param name="openError">The Win32 error the open gave, or 0 for a reparse point at the name.</param>
+    private static SettingsLoadFailure WhyNotRead(string path, int openError) =>
+        WhyNotRead(openError, () => FrameworkFile.GetAttributes(path));
 
-            File.Move(tempFile, _settingsFile, overwrite: true);
+    /// <summary><see cref="WhyNotRead(string, int)"/> over any read of the attributes.</summary>
+    internal static SettingsLoadFailure WhyNotRead(int openError, Func<FileAttributes> readAttributes)
+    {
+        const int FileNotFound = 2;
+        const int PathNotFound = 3;
+        if (openError == 0) return SettingsLoadFailure.None;
+        if (openError is FileNotFound or PathNotFound) return SettingsLoadFailure.None;
+        // The refusal is the answer however the attributes read: a path below the link is
+        // refused the same way, so a folder or a missing file there says nothing.
+        if (UntrustedMountPoint.IsError(openError)) return SettingsLoadFailure.RefusedLink;
+
+        FileAttributes attributes;
+        try
+        {
+            attributes = readAttributes();
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return SettingsLoadFailure.None;
+        }
+        catch (Exception ex)
+        {
+            return RefusalFor(openError, ex);
+        }
+
+        // A folder at the name is no settings file, as a name with nothing at it is not.
+        if ((attributes & (FileAttributes.ReparsePoint | FileAttributes.Directory)) != 0)
+            return SettingsLoadFailure.None;
+        return RefusalFor(openError, null);
+    }
+
+    private static SettingsLoadFailure RefusalFor(int openError, Exception? attributeError) =>
+        UntrustedMountPoint.IsError(openError) || UntrustedMountPoint.IsRefusal(attributeError)
+            ? SettingsLoadFailure.RefusedLink
+            : SettingsLoadFailure.Unreadable;
+
+    /// <summary>Persists settings via write-temp-then-rename. Returns true on
+    /// success. Never throws (disk full / OneDrive lock / read-only profile /
+    /// a linked folder all return false). It takes no mutex: in the app only
+    /// <see cref="Update"/> calls it, holding one, and a save of settings loaded
+    /// earlier would write over what has been saved since.</summary>
+    internal bool TrySave(AppSettings settings)
+    {
+        try
+        {
+            using var folder = AppDataFolder.OpenFolderToWrite(_settingsFile);
+            if (folder is null) return false;
+
+            // Written under a random name and renamed onto the settings file in one step,
+            // which replaces a symlink at that name rather than following it.
+            using var replacement = ReplacementFile.Create(folder, _settingsFile);
+            JsonSerializer.Serialize(replacement.Stream, settings, JsonOptions);
+            replacement.Commit();
             return true;
         }
         catch (Exception)
         {
-            StorageHelpers.TryDeleteTempFile(tempFile);
             return false;
         }
     }
 
+    /// <remarks>
+    /// <paramref name="mutate"/> runs with the mutex held, so it only sets fields: a slow one
+    /// keeps every other load and save waiting, and a load or save made from inside it would
+    /// not wait, the mutex being this thread's already.
+    /// </remarks>
     public bool Update(Action<AppSettings> mutate)
     {
-        lock (_ioGate)
+        var held = TakeLock(out var failure);
+        if (held is null)
+        {
+            CrashLog.TryWrite(failure ?? new TimeoutException(
+                "settings.json was not saved: its lock was held past the wait."));
+            return false;
+        }
+        try
         {
             // A read that failed makes this a read-modify-write with no read in
             // it: every field but the one being set would be written back at its
             // default, which is the same loss as deleting the file and is why
             // the load's success is asked for here. Reporting the save as failed
             // is the truth and every caller already handles it.
-            if (!TryLoadCore(out var settings)) return false;
+            if (!TryLoadCore(out var settings, out _, mayRenameAside: true)) return false;
             mutate(settings);
             return TrySave(settings);
+        }
+        catch (Exception ex)
+        {
+            CrashLog.TryWrite(ex);
+            return false;
+        }
+        finally
+        {
+            Release(held);
         }
     }
 }

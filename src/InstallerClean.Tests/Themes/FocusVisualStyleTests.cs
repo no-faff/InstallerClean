@@ -29,12 +29,12 @@ public class FocusVisualStyleTests
         "AccessText", "AnyPathTextConverter", "BooleanToVisibilityConverter", "Border",
         "BulletDecorator", "ColumnDefinition", "Condition", "ContentPresenter", "ContextMenu",
         "ControlTemplate", "DataTemplate", "DataTrigger", "DecorativeBorder", "DecorativeImage",
-        "DockPanel", "Ellipse", "Grid", "GridView", "GridViewColumn", "GridViewRowPresenter",
+        "DockPanel", "DrawingBrush", "Ellipse", "GeometryDrawing", "Grid", "GridView", "GridViewColumn", "GridViewRowPresenter",
         "InstallerPathTextConverter", "KeyBinding", "MultiDataTrigger", "MultiTrigger", "Path",
-        "ProgressBar", "ResourceDictionary", "RowDefinition", "Run", "ScoopCommandBox", "Setter",
-        "SolidColorBrush", "StackPanel", "Style", "TextBlock", "Thumb", "ToolTip", "Track",
-        "TranslateTransform", "Trigger", "UnreadText", "UserControl", "Viewbox", "Window",
-        "WindowChrome", "WrapPanel",
+        "ProgressBar", "ResourceDictionary", "ResultsFirstPanel", "RowDefinition", "Run", "ScoopCommandBox", "Setter",
+        "ShownPathConverter", "SolidColorBrush", "StackPanel", "Style", "TextBlock", "Thumb",
+        "ToolTip", "Track", "TranslateTransform", "Trigger", "UnreadText", "UserControl", "Viewbox",
+        "Window", "WindowChrome", "WrapPanel",
     };
 
     // Every XAML file the test project embeds for these tests, bar the two that hold

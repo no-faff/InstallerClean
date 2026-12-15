@@ -22,7 +22,7 @@ internal static class AccessKeyText
 {
     public static string Remove(string? label)
     {
-        if (string.IsNullOrEmpty(label))
+        if (label is not { Length: > 0 })
             return label ?? string.Empty;
 
         int marker = FirstMarker(label);

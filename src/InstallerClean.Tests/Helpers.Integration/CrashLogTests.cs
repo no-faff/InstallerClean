@@ -1,5 +1,6 @@
 using System.Globalization;
 using InstallerClean.Helpers;
+using InstallerClean.Interop.Native;
 using InstallerClean.Models;
 using InstallerClean.Resources;
 
@@ -30,6 +31,38 @@ public class CrashLogTests
             Assert.True(written);
             Assert.Equal(Path.Combine(folder, "crash.log"), path);
             Assert.Contains(marker, File.ReadAllText(path), StringComparison.Ordinal);
+        }
+        finally
+        {
+            CrashLog.FolderForTests = suite;
+            TestCrashLog.TryDelete(folder);
+        }
+    }
+
+    [Fact]
+    public void A_line_is_an_entry_of_its_own_under_a_stamp_with_no_exception_type()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "InstallerClean.Tests", Guid.NewGuid().ToString("N"));
+        var line = "The put-back goes on without its turn " + Guid.NewGuid().ToString("N") + ".";
+        var suite = CrashLog.FolderForTests;
+        CrashLog.FolderForTests = folder;
+        try
+        {
+            var (path, written) = CrashLog.TryWriteLine(line);
+
+            Assert.True(written);
+            Assert.Equal(Path.Combine(folder, "crash.log"), path);
+            // The entry is read from the stamp before the line to the next stamp, so a write
+            // another test left running that lands here as well is not read as part of it.
+            var log = File.ReadAllText(path);
+            var at = log.IndexOf(line, StringComparison.Ordinal);
+            Assert.True(at >= 0, log);
+            var stamp = log.LastIndexOf("---- ", at, StringComparison.Ordinal);
+            Assert.True(stamp >= 0, log);
+            var next = log.IndexOf("---- ", at, StringComparison.Ordinal);
+            var entry = log[stamp..(next < 0 ? log.Length : next)];
+            Assert.Equal(line + Environment.NewLine + Environment.NewLine,
+                entry[(entry.IndexOf(Environment.NewLine, StringComparison.Ordinal) + Environment.NewLine.Length)..]);
         }
         finally
         {
@@ -208,6 +241,88 @@ public class CrashLogTests
     }
 
     private static string FirstLine(string text) => text.Split('\n')[0].TrimEnd('\r');
+
+    [Fact]
+    public void A_log_that_is_a_hard_link_is_not_written_to()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var folder = Path.Combine(Path.GetTempPath(), "InstallerClean.Tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        var other = Path.Combine(folder, "other.txt");
+        File.WriteAllText(other, "other");
+        AppDataFolderMoveTests.MakeLink("/H", Path.Combine(folder, "crash.log"), other);
+        var suite = CrashLog.FolderForTests;
+        CrashLog.FolderForTests = folder;
+        try
+        {
+            var entry = CrashLog.TryWrite(new InvalidOperationException("not for the other file"));
+
+            Assert.False(entry.Written);
+            Assert.Equal("other", File.ReadAllText(other));
+        }
+        finally
+        {
+            CrashLog.FolderForTests = suite;
+            TestCrashLog.TryDelete(folder);
+        }
+    }
+
+    [Fact]
+    public void A_log_held_for_a_write_cannot_have_its_name_removed()
+    {
+        // The link count is read through the handle the write goes through, so the name it
+        // was opened by has to stay while that handle is held. A second writer is let in.
+        if (!OperatingSystem.IsWindows()) return;
+        var folder = Path.Combine(Path.GetTempPath(), "InstallerClean.Tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        var log = Path.Combine(folder, "crash.log");
+        File.WriteAllText(log, "kept");
+        try
+        {
+            using var parent = DirectoryGuard.OpenDirectoryFollow(folder, out _)!;
+            using var held = StorageHelpers.OpenAtomicAppend(parent, "crash.log");
+            using var second = StorageHelpers.OpenAtomicAppend(parent, "crash.log");
+
+            Assert.NotNull(held);
+            Assert.NotNull(second);
+            Assert.Throws<IOException>(() => File.Delete(log));
+        }
+        finally
+        {
+            TestCrashLog.TryDelete(folder);
+        }
+    }
+
+    [Fact]
+    public void A_log_another_handle_has_for_a_rename_is_opened_once_it_is_free()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var folder = Path.Combine(Path.GetTempPath(), "InstallerClean.Tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        var log = Path.Combine(folder, "crash.log");
+        File.WriteAllText(log, "kept");
+        try
+        {
+            using var renaming = Kernel32.CreateFile(
+                log, Ntdll.DELETE, Kernel32.FILE_SHARE_ALL, IntPtr.Zero, Kernel32.OPEN_EXISTING, 0, IntPtr.Zero);
+            Assert.False(renaming.IsInvalid);
+            var retries = 0;
+
+            using var parent = DirectoryGuard.OpenDirectoryFollow(folder, out _)!;
+            using var handle = StorageHelpers.OpenAtomicAppend(parent, "crash.log", () =>
+            {
+                retries++;
+                renaming.Dispose();
+            });
+
+            Assert.NotNull(handle);
+            Assert.Equal(1, retries);
+        }
+        finally
+        {
+            TestCrashLog.TryDelete(folder);
+        }
+    }
 
     [Fact]
     public void TryWrite_never_throws_even_when_exception_serialisation_is_unusual()

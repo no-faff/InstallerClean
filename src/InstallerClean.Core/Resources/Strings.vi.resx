@@ -350,7 +350,7 @@
   </data>
   <data name="Automation.UpdateNotice.Download" xml:space="preserve">
     <value>Tải về từ github</value>
-    <comment>Screen-reader name of the link on the card and the notice saying a newer version is
+    <comment>Screen-reader name of the link on the card saying a newer version is
     available, the visible UpdateNotice.Download cased for speech for the reason
     Automation.CheckForUpdates.HelpText carries. The same words as the link.</comment>
   </data>
@@ -365,13 +365,13 @@
   </data>
   <data name="Automation.UpdateNotice.CopyCommand" xml:space="preserve">
     <value>Sao chép lệnh</value>
-    <comment>Screen-reader name of the Copy button beside Scoop's update command on the card and the
-    notice, on a copy installed by Scoop. It stays the same while the button reads UpdateNotice.CommandCopied.</comment>
+    <comment>Screen-reader name of the Copy button beside Scoop's update command on the
+    card, on a copy installed by Scoop. It stays the same while the button reads UpdateNotice.CommandCopied.</comment>
   </data>
   <data name="Automation.UpdateNotice.ScoopCommand" xml:space="preserve">
     <value>Lệnh cập nhật của Scoop</value>
     <comment>Screen-reader name of the box holding Scoop's update command (scoop update followed by the app's
-    name, and --global after that on an install for all users) on the card and the notice, on a copy
+    name, and --global after that on an install for all users) on the card, on a copy
     installed by Scoop. A screen reader reads this, then the command.</comment>
   </data>
   <data name="Automation.Licence.HelpText" xml:space="preserve"><value>Mở tệp giấy phép trên github.com trong trình duyệt của bạn.</value></data>
@@ -525,7 +525,7 @@
   </data>
   <data name="Body.NotScanned.Lead" xml:space="preserve">
     <value>Chưa quét gì cả.</value>
-    <comment>Main window intro (heading tier) before any scan has completed, which the user reaches by cancelling the scan the app runs at startup. It replaces the three-key intro above, which describes files a scan found. Keep it one short clause.</comment>
+    <comment>Main window intro (heading tier) while there is no scan result and no message about a failed or unfinished scan. It replaces the three-key intro above, which describes files a scan found. Keep it one short clause.</comment>
   </data>
   <data name="Body.NotScanned.Why" xml:space="preserve">
     <value>Nhấn Quét lại để tìm trong {InstallerFolder} những tệp cài đặt mà không chương trình nào còn cần.</value>
@@ -576,6 +576,7 @@
        decimal. Cli.PendingRebootBlocked.MsiExecuteMutexUnreadable has the same pair. -->
   <data name="Body.PendingReboot.MsiExecuteMutexUnreadable" xml:space="preserve"><value>InstallerClean không kiểm tra được Windows Installer có đang bận không, nên Chuyển và Xóa tạm dừng và InstallerClean sẽ không đụng vào {InstallerFolder}. Hãy khởi động lại Windows. InstallerClean sẽ kiểm tra lại vào lần tới bạn mở ứng dụng. Nếu vẫn không kiểm tra được thì đây không phải máy mà InstallerClean có thể dọn.</value></data>
   <data name="Body.PendingReboot.MsiExecuteMutexUnreadableWindowsError" xml:space="preserve"><value>InstallerClean không kiểm tra được Windows Installer có đang bận không, vì Windows báo lỗi: {0} (lỗi {1}). Chuyển và Xóa tạm dừng và InstallerClean sẽ không đụng vào {InstallerFolder}. Hãy khởi động lại Windows. InstallerClean sẽ kiểm tra lại vào lần tới bạn mở ứng dụng. Nếu vẫn không kiểm tra được thì đây không phải máy mà InstallerClean có thể dọn.</value></data>
+  <data name="Body.PendingReboot.InstallerServiceRunning" xml:space="preserve"><value>Windows Installer vẫn đang chạy, như thường lệ trong vài phút sau khi một chương trình được cài đặt, cập nhật hoặc gỡ bỏ, và trong suốt thời gian cửa sổ của một trình cài đặt còn để mở. Cho đến khi Windows Installer dừng, InstallerClean sẽ không chuyển hay xóa thứ gì. Hãy đóng mọi trình cài đặt bạn đang mở, đợi vài phút, rồi nhấn Quét lại.</value><comment>The banner for a Windows Installer service that is not stopped, with nothing else saying an installation is under way.</comment></data>
   <data name="Body.PendingReboot.InstallerInProgress" xml:space="preserve"><value>Một lần cài đặt trước đó bằng Windows Installer chưa hoàn tất, nên Chuyển và Xóa tạm dừng và InstallerClean sẽ không đụng vào {InstallerFolder}. Hãy khởi động lại Windows. Lần cài đặt đang chờ khởi động lại sẽ tiếp tục sau khi Windows khởi động lại, và InstallerClean sẽ kiểm tra lại vào lần tới bạn mở ứng dụng. Nếu thông báo này xuất hiện lại, hãy chạy lại trình cài đặt của chương trình đang được cài đặt hoặc gỡ bỏ khi đó, và Windows Installer sẽ đề nghị hoàn tác các thay đổi do lần cài đặt mà nó chưa hoàn tất tạo ra.</value></data>
   <data name="Body.PendingReboot.PendingRenameInCache" xml:space="preserve"><value>Windows có một thay đổi đối với {InstallerFolder} đang chờ lần khởi động lại tới, nên Chuyển và Xóa tạm dừng. Hãy khởi động lại Windows. InstallerClean sẽ kiểm tra lại vào lần tới bạn mở ứng dụng.</value></data>
   <!-- The banner for an entry the gate cannot place. Names the folder with the
@@ -684,6 +685,11 @@
   <!-- As Status.WaitingForDrive, for a folder that is not on a drive letter.
        0 = a network share such as "\\fileserver\apps", or another path -->
   <data name="Status.WaitingForPath" xml:space="preserve"><value>Đang chờ {0} phản hồi...</value></data>
+  <!-- The line over the scan's progress bar while the scan waits for another InstallerClean
+       run to finish putting files back into the Installer folder, shown once the wait has
+       lasted about a second and taken off when it ends. No placeholder. The scan goes on
+       by itself, after at most a minute. -->
+  <data name="Status.WaitingForAPutBack" xml:space="preserve"><value>Đang chờ InstallerClean hoàn tất việc đưa trở lại các tệp từ một lần Chuyển hoặc Xóa trước đó...</value></data>
   <!-- The line under Action.StopWaiting's button, shown while the button is: what
        giving up on the drive or share costs. A file already checked against it keeps
        its answer; every file still to be checked against it is left alone rather than
@@ -714,6 +720,14 @@
        No placeholder: do not reintroduce one. -->
   <data name="Status.Moving" xml:space="preserve"><value>Đang chuyển các tệp không cần thiết...</value></data>
   <data name="Status.Deleting" xml:space="preserve"><value>Đang xóa các tệp không cần thiết...</value></data>
+  <data name="Status.WaitingForInstaller" xml:space="preserve"><value>Đang chờ Windows Installer hoàn tất...</value><comment>The line over the progress bar while a Move or Delete waits for Windows Installer, other than for its service to stop or on an installation that has not finished. Nothing has gone wrong and the app carries on by itself.</comment></data>
+  <data name="Status.WaitingForInstallerService" xml:space="preserve"><value>Đang chờ Windows Installer dừng...</value><comment>The line over the progress bar while a Move or Delete waits because the Windows Installer service is still running with no installation seen under way. The three Status.InstallerService lines and Status.WaitingSoFar show under it.</comment></data>
+  <data name="Status.InstallerService.StillRunning" xml:space="preserve"><value>Windows Installer vẫn đang chạy trên máy tính này. Thường thì nó tự dừng trong vài phút, rồi InstallerClean tiếp tục.</value><comment>The first line under Status.WaitingForInstallerService.</comment></data>
+  <data name="Status.InstallerService.SetupWindow" xml:space="preserve"><value>Nếu Windows Update đang cài đặt bản cập nhật, hãy đợi nó hoàn tất. Nếu đang mở cửa sổ cài đặt của một chương trình, hãy hoàn tất việc cài đặt hoặc đóng cửa sổ đó.</value><comment>The second line under Status.WaitingForInstallerService.</comment></data>
+  <data name="Status.InstallerService.OrCancel" xml:space="preserve"><value>Hoặc hủy, rồi thử lại sau.</value><comment>The third line under Status.WaitingForInstallerService. "cancel" is the Cancel button under it.</comment></data>
+  <data name="Status.WaitingSoFar" xml:space="preserve"><value>Đã chờ: {0}</value><comment>Under the three Status.InstallerService lines, counting up while the wait lasts. 0 = the time waited, as 2:14 or, past an hour, 1:02:14.</comment></data>
+  <data name="Status.WaitingForUnfinishedInstall" xml:space="preserve"><value>Đang chờ một lần cài đặt chưa hoàn tất. Nếu không có gì đang được cài đặt, hãy hủy rồi khởi động lại Windows.</value><comment>The line over the progress bar while a Move or Delete waits on an installation that was interrupted and may be waiting for a restart, which waiting alone does not end.</comment></data>
+  <data name="Status.CheckingAgain" xml:space="preserve"><value>Đang kiểm tra lại các tệp còn lại...</value><comment>The line over the progress bar while a Move or Delete makes its check again in the middle of a batch.</comment></data>
   <!-- 0 = files processed before cancel, 1 = total files in the batch,
        2 = pluralised "file"/"files" agreeing with the total. -->
   <data name="Status.MoveCancelled.Partial" xml:space="preserve"><value>Đã hủy chuyển. Đã xử lý {0}/{1} {2}.</value></data>
@@ -740,6 +754,10 @@
        names none. -->
   <data name="Status.ScanStopped" xml:space="preserve"><value>Đã dừng quét.</value></data>
   <data name="Status.ScanCancelled" xml:space="preserve"><value>Đã hủy quét.</value></data>
+  <!-- Under the main window's intro where settings.json could not be read because Windows
+       refused the path behind a link made without administrator rights. The backup folder
+       box is empty then, and nothing saved is lost. -->
+  <data name="Status.SettingsNotRead" xml:space="preserve"><value>Lần này InstallerClean không đọc được các cài đặt đã lưu, nên thư mục sao lưu và các lựa chọn khác của bạn không được hiển thị. Hãy đóng InstallerClean rồi mở lại để lấy chúng trở lại.</value></data>
   <data name="Status.Ready" xml:space="preserve"><value>Sẵn sàng</value></data>
   <!-- 0 = exception type name. Full message + stack trace go only to
        the crash log because exception messages from elevated framework
@@ -778,7 +796,11 @@
        or Summary.SourcesGivenUp. -->
   <data name="Completion.NothingOffered" xml:space="preserve"><value>Không có tệp nào có thể xóa</value></data>
   <!-- Files the scan left alone because the latest of their times, as Windows records
-       them, is at or after the moment the scan began. The window's finished cards, its
+       them, is at or after the moment the scan began, or because the volume's change
+       journal, read just before that moment, holds them whatever their times say: a record
+       after the reading shows a change to the file's contents or name, or the records
+       after the reading could not be read, when all the journal shows is that the file has
+       a record written after the reading. The window's finished cards, its
        "No files can be deleted" screen and the command line all print it, from
        RecentChangeReport.Line, and only where at least one file was left alone for that
        reason on a scan that found Windows Installer's in-progress signals clear. A file
@@ -786,11 +808,11 @@
        signal's own line instead (Summary.ScanSignal.* on the window, Cli.ScanSignal.* on
        the command line).
 
-       IT SAYS WHAT THE FILE'S TIMES SHOW AND GIVES AN INSTALL AS A POSSIBILITY, and must
-       not say an install was running or usually is: a clock set back puts a file here as
-       well.
+       IT SAYS WHAT WINDOWS SHOWS AND GIVES AN INSTALL AS A POSSIBILITY, and must not say
+       an install was running or usually is, or name the file's times: a clock set back
+       puts a file here as well, and a file the journal shows changed can have old times.
 
-       0 = files held back for their times, 1 = pluralised "file"/"files", 2 = their size.
+       0 = files held back as changed after the scan began, 1 = pluralised "file"/"files", 2 = their size.
        THE ONE-FORM NAMES THE SIZE AND NOT THE NUMERAL, so it spends 2 and leaves 0
        and 1 unused. -->
   <data name="Completion.RecentChange.Singular" xml:space="preserve"><value>Một tệp ({2}) đã được để nguyên vì Windows cho thấy nó đã thay đổi sau khi bắt đầu quét. Nếu khi đó có gì đang cài đặt hoặc cập nhật, hãy quét lại khi việc đó xong.</value></data>
@@ -827,6 +849,13 @@
        emptier. It pairs with the heading above it, which reads "moved" rather
        than "freed" for the same reason. -->
   <data name="Completion.MoveRestoreHintSameDrive" xml:space="preserve"><value>Hãy xóa thư mục đó khi bạn đã yên tâm rằng mọi thứ đều ổn. Chỉ khi đó dung lượng mới thực sự được giải phóng.</value></data>
+  <!-- The finished card of a Move by copy, for each copy of an installer file that Windows would not let the app delete
+       after the file itself stayed where it was. 0 = the full path of each copy, comma-separated. Singular for one copy,
+       plural for more. -->
+  <data name="Completion.SpareCopy.Singular" xml:space="preserve"><value>Bạn có thể xóa bản sao thừa của một tệp cài đặt mà InstallerClean để lại trong thư mục sao lưu của bạn: {0}
+Bản thân tệp đó không bị chuyển đi và vẫn còn trong {InstallerFolder}. Windows không cho InstallerClean xóa bản sao.</value></data>
+  <data name="Completion.SpareCopy.Plural" xml:space="preserve"><value>Bạn có thể xóa các bản sao thừa của những tệp cài đặt mà InstallerClean để lại trong thư mục sao lưu của bạn: {0}
+Bản thân các tệp đó không bị chuyển đi và vẫn còn trong {InstallerFolder}. Windows không cho InstallerClean xóa các bản sao.</value></data>
   <!-- Headline size figures. "freed" is used where space is genuinely
        reclaimed at that instant: a Delete, and a Move to another volume, which
        frees the system drive. A same-volume Move reads "moved", a rename
@@ -871,9 +900,9 @@
        sentence itself cannot differ between them.
 
        AND EACH HOST PRINTS IT ONCE PER RUN, WHICH IS THE OTHER HALF AND WAS NOT
-       TRUE UNTIL 3.0.0. Two producers hold files back, the pre-act re-verify and
-       the action service's re-read under the installer mutex, and each host ADDS
-       their tallies and prints the total. The command line printed one line each
+       TRUE UNTIL 3.0.0. The check before a batch holds files back and so can a
+       check made again in the middle of it, and each host ADDS their tallies and
+       prints the total. The command line printed one line each
        for a while, which read as two findings while the sentences named causes and
        as a repeat once they did not. A second print in one run is the fault rather
        than the wording.
@@ -946,61 +975,45 @@
     <value>_Gửi báo cáo ẩn danh</value>
     <comment>The checkbox on the first completion card the PC shows, whatever kind of card it is. Ticked, the report goes as the card closes. The underscore marks the access key (Alt+A in English), which must not clash with the card's buttons: Action.Done, Action.DonateSmall, Action.Donate and Action.CloseWithoutDonating.</comment>
   </data>
+  <data name="Completion.FollowUpNote" xml:space="preserve">
+    <value>Đây là báo cáo bổ sung cho báo cáo đầu tiên của máy tính này. Ở lần chạy đầu tiên đó, một số tệp đã phải được để nguyên vì Windows Installer có thể đang bận hoặc còn việc chờ khởi động lại. Báo cáo này cho biết lần chạy hôm nay diễn ra thế nào, để tôi xem lần này các tệp đó có dọn được không.</value>
+    <comment>A line under the Completion.SendReport box, shown only on the one card that carries a follow-up report: a later run after a first report whose scan left files alone because Windows Installer might have been busy or had work waiting for a restart. The box beside it is ticked, as on the first card.</comment>
+  </data>
   <data name="Completion.ReportPanel.Intro" xml:space="preserve">
     <value>Báo cáo sẽ thêm kết quả của bạn vào [biểu đồ này] trên GitHub, cho thấy mọi người đang giải phóng được bao nhiêu dung lượng với InstallerClean. Báo cáo cũng chứa các chi tiết kỹ thuật sau để giúp tôi phát hiện lỗi:</value>
-    <comment>The opening of the panel the small &quot;i&quot; beside Completion.SendReport opens, saying what the report holds. The eleven Completion.ReportPanel.* lines follow it as a bulleted list, then Completion.ReportPanel.Closing. The phrase in [ ] is a link to the chart of results in the README: keep exactly one pair of brackets, around the words that name the chart. &quot;Me&quot; is the app's author.</comment>
+    <comment>The opening of the panel the small &quot;i&quot; beside Completion.SendReport opens, saying what the report holds. The seven Completion.ReportPanel.* lines follow it as a bulleted list, then Completion.ReportPanel.Closing. The phrase in [ ] is a link to the chart of results in the README: keep exactly one pair of brackets, around the words that name the chart. &quot;Me&quot; is the app's author.</comment>
   </data>
   <data name="Completion.ReportPanel.Freed" xml:space="preserve">
     <value>Đã giải phóng bao nhiêu dung lượng, và đã chuyển hoặc xóa bao nhiêu tệp</value>
-    <comment>Bullet 1 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.Destination" xml:space="preserve">
-    <value>Thao tác Chuyển đã đưa tệp đến cùng ổ đĩa, ổ đĩa khác, ổ đĩa di động hay chia sẻ mạng</value>
-    <comment>Bullet 2 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <comment>Bullet 1 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.Durations" xml:space="preserve">
-    <value>Lần quét và thao tác Chuyển hoặc Xóa mất bao lâu</value>
-    <comment>Bullet 3 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.InstallerFiles" xml:space="preserve">
-    <value>Có bao nhiêu tệp cài đặt mỗi loại, và chúng chiếm bao nhiêu dung lượng</value>
-    <comment>Bullet 4 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <value>Lần quét mất bao lâu, và thao tác Chuyển hoặc Xóa mất bao lâu và có hoàn tất không</value>
+    <comment>Bullet 3 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.LeftAlone" xml:space="preserve">
     <value>Có bao nhiêu tệp được để nguyên, và vì sao</value>
-    <comment>Bullet 5 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.Waits" xml:space="preserve">
-    <value>InstallerClean đã chờ ổ đĩa hoặc chia sẻ mạng chậm bao nhiêu lần, và đã ngừng chờ bao nhiêu trong số đó</value>
-    <comment>Bullet 6 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.Records" xml:space="preserve">
-    <value>Windows có bản ghi về bao nhiêu chương trình và bản vá</value>
-    <comment>Bullet 7 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.ShortNames" xml:space="preserve">
-    <value>Windows có còn tạo tên tệp ngắn kiểu cũ hay không</value>
-    <comment>Bullet 8 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <comment>Bullet 2 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.Windows" xml:space="preserve">
-    <value>Windows là bản 10 hay 11, x64 hay Arm, và đang đặt ngôn ngữ cùng quốc gia hoặc khu vực nào</value>
-    <comment>Bullet 9 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.AppVersion" xml:space="preserve">
-    <value>Phiên bản InstallerClean, cách bạn có được nó (setup, portable, Scoop, công cụ dòng lệnh dùng riêng, tự biên dịch từ mã nguồn, hoặc không rõ), lần chạy là trong InstallerClean hay trong công cụ dòng lệnh, và ngôn ngữ nó đang hiển thị</value>
-    <comment>Bullet 10 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <value>Bạn đang dùng Windows nào và Windows được đặt ngôn ngữ gì, cùng phiên bản InstallerClean nào bạn đã chạy</value>
+    <comment>Bullet 5 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.Errors" xml:space="preserve">
-    <value>Số lần xảy ra bất kỳ sự cố nào</value>
-    <comment>Bullet 11 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <value>Bất kỳ sự cố nào đã xảy ra</value>
+    <comment>Bullet 4 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+  </data>
+  <data name="Completion.ReportPanel.FollowUp" xml:space="preserve">
+    <value>Lần chạy đầu tiên của bạn đã để nguyên bao nhiêu tệp, và vì sao (chỉ có trong báo cáo bổ sung hiếm gặp)</value>
+    <comment>Bullet 6 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list. A follow-up report is the one further report a later run can send after a first report whose scan left files alone for that reason; every other report leaves this line unused.</comment>
   </data>
   <data name="Completion.ReportPanel.ReportId" xml:space="preserve">
     <value>Một mã ngẫu nhiên được tạo cho báo cáo này, để báo cáo chỉ được tính một lần nếu được gửi nhiều lần</value>
-    <comment>Bullet 12 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list. The code is made at random when the report is made, and every copy of the report sent again carries the same code, so the receiver keeps one copy.</comment>
+    <comment>Bullet 7 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list. The code is made at random when the report is made, and every copy of the report sent again carries the same code, so the receiver keeps one copy.</comment>
   </data>
   <data name="Completion.ReportPanel.Closing" xml:space="preserve">
     <value>Ngoài mã đó, mỗi mục này là một con số hoặc một nhãn. Không có gì trong báo cáo nêu tên bạn, máy tính, tệp hay chương trình của bạn, và tôi không bao giờ thấy địa chỉ IP của bạn.</value>
-    <comment>The closing line of the panel opened from the small &quot;i&quot; beside Completion.SendReport, under the twelve bullets. &quot;That code&quot; is the random code Completion.ReportPanel.ReportId names. &quot;I&quot; is the app's author.</comment>
+    <comment>The closing line of the panel opened from the small &quot;i&quot; beside Completion.SendReport, under the seven bullets. &quot;That code&quot; is the random code Completion.ReportPanel.ReportId names. &quot;I&quot; is the app's author.</comment>
   </data>
   <data name="Completion.ReportPanel.SeeReport" xml:space="preserve">
     <value>Xem chính xác những gì được gửi</value>
@@ -1112,11 +1125,30 @@
   <data name="Summary.ScanSignal.Other" xml:space="preserve"><value>Windows Installer có việc chưa xong khi bắt đầu quét, nên InstallerClean đã để nguyên các tệp mà nó không thể kiểm tra cho đến khi việc đó xong. Hãy nhấn Quét lại khi việc đó xong.</value></data>
   <!-- The window's line in the same place, where the system clock went back while the
        scan read the files' times (the wall clock advanced less than a monotonic timer by
-       more than a small allowance), so the scan held back every file in the folder no
-       record names. "Went back or lost time" covers a clock set back and one slowed
-       beyond the allowance. Never shown beside a Summary.ScanSignal.* line above: where a
-       signal was set, no file's times are read. -->
-  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>Đồng hồ của PC này đã lùi lại hoặc chạy chậm đi trong lúc quét, nên InstallerClean không biết được tệp nào vừa được thêm vào, và đã để nguyên mọi tệp có thể vừa được thêm vào. Hãy nhấn Quét lại.</value></data>
+       more than a small allowance), and the scan held back the files whose times it read
+       that the drive's change journal did not show unchanged since the scan began.
+       Files the journal shows unchanged are listed beside it, so "some files" and
+       "them" are the files left alone, never all. "Went back or lost time" covers a clock
+       set back and one slowed beyond the allowance. Never shown beside a
+       Summary.ScanSignal.* line above: where a signal was set, no file's times are read. -->
+  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>Đồng hồ của PC này đã lùi lại hoặc chạy chậm đi trong lúc quét, nên InstallerClean đã để nguyên các tệp mà nó không biết được là vừa được thêm vào hay vừa được thay đổi. Hãy nhấn Quét lại.</value></data>
+  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
+       in the Installer folder, separated by a comma and a space. Three lines under the
+       left-alone count in the main window, shown with the result of the scan that left
+       them, and under the message of a scan that failed: files an earlier Move or Delete had left in InstallerClean's temporary folder that this
+       scan did not put back, because another file has the name, Windows refused, or
+       something other than a running batch has the file open. Every later scan tries
+       again. Singular for one file, plural for more. -->
+  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>InstallerClean không thể đưa tệp cài đặt này trở lại {InstallerFolder}: {0}
+Trước khi chuyển hoặc xóa một tệp, InstallerClean đặt tệp đó sang một bên trong thư mục tạm của nó ở đó để kiểm tra lần cuối. Một lần Chuyển hoặc Xóa trước đó đã để lại tệp này ở đó, và Windows Installer có thể vẫn cần nó để sửa chữa, thay đổi hoặc gỡ bỏ một chương trình.
+Bạn có thể tự chuyển nó trở lại {InstallerFolder}. Nếu Windows báo rằng một tệp cùng tên đã có ở đó, hãy chọn "Bỏ qua tệp này". InstallerClean cũng thử đưa nó trở lại mỗi lần quét.</value></data>
+  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>InstallerClean không thể đưa các tệp cài đặt này trở lại {InstallerFolder}: {0}
+Trước khi chuyển hoặc xóa một tệp, InstallerClean đặt tệp đó sang một bên trong thư mục tạm của nó ở đó để kiểm tra lần cuối. Một lần Chuyển hoặc Xóa trước đó đã để lại các tệp này ở đó, và Windows Installer có thể vẫn cần chúng để sửa chữa, thay đổi hoặc gỡ bỏ một chương trình.
+Bạn có thể tự chuyển chúng trở lại {InstallerFolder}. Nếu Windows báo rằng các tệp cùng tên đã có ở đó, hãy chọn "Bỏ qua các tệp này". InstallerClean cũng thử đưa chúng trở lại mỗi lần quét.</value></data>
+  <!-- Shown under the scan's results, under the lines naming any files left, when the scan's put-back
+       could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
+       would not open or list. Also added under the message of a scan that failed or was cancelled. -->
+  <data name="Summary.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean không thể hoàn tất việc đưa trở lại các tệp cài đặt mà một lần Chuyển hoặc Xóa trước đó đã đặt sang một bên trong thư mục tạm của nó trong {InstallerFolder}. Nó sẽ thử lại mỗi lần quét.</value></data>
   <!-- 0 = current file count, 1 = total count, 2 = pluralised noun. -->
   <data name="Summary.OperationFiles" xml:space="preserve"><value>{0}/{1} {2}</value></data>
   <!-- Orphaned-window footer summary. 0 = file count, 1 = pluralised
@@ -1252,7 +1284,7 @@ InstallerClean vốn đã chạy với quyền quản trị viên, nên khởi �
        Error.ScanNoRegisteredFileInFolder, Error.ScanInstallerFolderElsewhere,
        Error.ScanInstallerFolderNotFound and Error.ScanInstallerFolderListFailed. -->
   <data name="Error.NothingOfferedNothingRemoved" xml:space="preserve"><value>Không có tệp nào được liệt kê là có thể xóa an toàn và không có gì bị bỏ đi.</value></data>
-  <data name="Error.InstallerDbEmpty" xml:space="preserve"><value>Các bản ghi Windows Installer trả về hoàn toàn trống: không một chương trình đã cài hay bản cập nhật nào nhận là chủ của một tệp cài đặt trong bộ nhớ đệm. Điều đó không xảy ra trên một máy hoạt động bình thường (ngay cả một bản Windows vừa cài cũng có vài tệp như vậy), nên hoặc các bản ghi đã hỏng, hoặc không đọc được, và một lần quét tin vào câu trả lời này sẽ nhầm lẫn coi mọi tệp trong {InstallerFolder} là bị bỏ lại. Thay vào đó InstallerClean đã dừng.</value></data>
+  <data name="Error.InstallerDbEmpty" xml:space="preserve"><value>Không đọc được một số bản ghi của Windows Installer trên máy tính này, nên InstallerClean không thể biết tệp nào trong {InstallerFolder} vẫn còn cần, và đã dừng.</value></data>
   <data name="Error.MsiAccessDenied" xml:space="preserve"><value>Windows Installer không cho phép InstallerClean liệt kê những gì đã được cài. InstallerClean vốn đã chạy với quyền quản trị viên, nên chạy lại với quyền quản trị viên cũng không thay đổi được gì. Không có danh sách đó thì không có cách nào an toàn để biết tệp nào trong bộ nhớ đệm vẫn còn cần, nên InstallerClean đã dừng.</value></data>
   <!-- 0 = the Win32 error code the unreadable entry came back with (kept
        in the message because a sysadmin reading the dialog may want to
@@ -1352,60 +1384,6 @@ InstallerClean vốn đã chạy với quyền quản trị viên, nên khởi �
        the folder through the {InstallerFolder} token like its two siblings
        above. No placeholders. -->
   <data name="Error.ScanCacheRootUnresolved" xml:space="preserve"><value>InstallerClean không khiến được Windows phân giải đường dẫn thật của {InstallerFolder}, nên không tệp nào có thể được chứng tỏ là nằm bên trong và không tệp nào được liệt kê là có thể xóa an toàn. Lần quét này không tìm thấy gì vì phép kiểm tra ấy thất bại, chứ không phải vì thư mục đã sạch.</value></data>
-  <!-- The next four keys are two PAIRS, one per action, for one condition: the
-       Windows Installer lock could not be taken and nothing was shown to be
-       holding it, so the batch was refused before it reached a file. The two
-       unprefixed keys are the delete half and the two Move* keys are the move
-       half. The delete half is unprefixed because it is the established name,
-       and an unprefixed name in this file promises nothing about being
-       action-neutral: Error.DestinationInSystemFolder is move-only and carries no
-       prefix either. Each half is word for word its sibling with the action word
-       changed, deliberately, because a second phrasing of one idea is worse than
-       a parallel one.
-
-       The heading over Error.InstallerLockUnavailable below. It is the first
-       thing a screen reader announces when that dialog opens and the first
-       thing a glancing eye takes, so it carries the outcome rather than the
-       condition: the delete was refused before it reached a file, and nothing
-       was attempted. A translation that reads as a failure part-way through, or
-       as a delete that went wrong, says the opposite of what happened. The same
-       sentence as Completion.NothingDeleted, which the completion overlay puts
-       over a delete that reached no file, so a language carries one wording for
-       the two rather than two wordings for one thing. No placeholders. -->
-  <data name="Error.InstallerLockUnavailableTitle" xml:space="preserve"><value>Không có tệp nào bị xóa</value></data>
-  <!-- Shown when a Delete could not open Global\_MSIExecute because the object's
-       security refused this process the rights, so ownership was never sampled.
-       The pair of Error.InstallerLockUnavailable above: same outcome, different
-       cause, and the cause is the whole reason it is a separate sentence. It does
-       not tell the reader whether to try again: the app was refused the one
-       question that would have said. Takes the "Nothing was deleted" heading. No
-       placeholders. -->
-  <data name="Error.InstallerLockAccessRefused" xml:space="preserve"><value>Windows đã từ chối cho InstallerClean quyền kiểm tra xem Windows Installer có đang bận không, nên nó không thể loại trừ khả năng một tệp trở nên cần thiết giữa chừng, và không có gì bị xóa.</value></data>
-  <!-- The move half of the heading above, and it takes the same wording as
-       Completion.NothingMoved for the same reason its sibling takes
-       Completion.NothingDeleted's. No placeholders. -->
-  <data name="Error.MoveInstallerLockUnavailableTitle" xml:space="preserve"><value>Không có tệp nào được chuyển</value></data>
-  <!-- The move half of Error.InstallerLockAccessRefused. Takes the "Nothing was
-       moved" heading. No placeholders. -->
-  <data name="Error.MoveInstallerLockAccessRefused" xml:space="preserve"><value>Windows đã từ chối cho InstallerClean quyền kiểm tra xem Windows Installer có đang bận không, nên nó không thể loại trừ khả năng một tệp trở nên cần thiết giữa chừng, và không có gì được chuyển.</value></data>
-  <!-- Shown when a Delete could not take Global\_MSIExecute for a reason that is
-       neither of the two with sentences of their own: another program holding the
-       object, and a security descriptor that refuses this process the rights to
-       open it. Every other non-fatal failure to acquire arrives here, with
-       nothing shown to be holding it. Without that hold nothing stops a program
-       registering a package part-way through the batch, so the proof the
-       act-time re-verify produced can go stale under the delete, and the batch
-       is refused rather than run. Written to the shape of
-       Error.ScanCacheRootUnresolved above, which supplies the middle step of
-       its own causal chain: what the app could not do, what followed from it,
-       and that nothing has been removed. No placeholders. -->
-  <data name="Error.InstallerLockUnavailable" xml:space="preserve"><value>InstallerClean không lấy được khóa mà Windows Installer dùng để ngăn hai chương trình cùng lúc thay đổi phần mềm đã cài, nên không thể loại trừ khả năng một tệp trở nên cần thiết giữa chừng, và không có gì bị xóa. Hãy thử lại, và khởi động lại Windows nếu việc này cứ tiếp diễn.</value></data>
-  <!-- The move half of the sentence above. Move refuses on the same condition
-       because its exposure to it is the delete's: a file moved out of the cache
-       is as absent from it as a deleted one, so a transaction starting part-way
-       through fails to find it either way, and the recovery a move leaves the
-       user does not make the batch safer to run. No placeholders. -->
-  <data name="Error.MoveInstallerLockUnavailable" xml:space="preserve"><value>InstallerClean không lấy được khóa mà Windows Installer dùng để ngăn hai chương trình cùng lúc thay đổi phần mềm đã cài, nên không thể loại trừ khả năng một tệp trở nên cần thiết giữa chừng, và không có gì được chuyển. Hãy thử lại, và khởi động lại Windows nếu việc này cứ tiếp diễn.</value></data>
   <data name="Error.InvalidDestinationTitle" xml:space="preserve"><value>Đích không hợp lệ</value></data>
   <!-- The heading over Error.DestinationChangedMidBatch, which is the one
        destination message that is not about a path being wrong. The guard behind
@@ -1416,6 +1394,10 @@ InstallerClean vốn đã chạy với quyền quản trị viên, nên khởi �
        Error.InvalidDestinationTitle are destinations that really are invalid. No
        placeholders. -->
   <data name="Error.MoveStoppedTitle" xml:space="preserve"><value>Đã dừng chuyển</value></data>
+  <data name="Error.DeleteStoppedTitle" xml:space="preserve"><value>Đã dừng xóa</value><comment>Heading of the dialog shown when a Delete ends before its last file.</comment></data>
+  <data name="Error.BatchEnded.RecordsKeptChanging" xml:space="preserve"><value>InstallerClean đã dừng vì các bản ghi của Windows Installer liên tục thay đổi trong lúc nó kiểm tra các tệp, điều này xảy ra khi có chương trình đang được cài đặt hoặc cập nhật. Các tệp nó đã chuyển hoặc xóa vẫn giữ nguyên như vậy. Các tệp còn lại không bị đụng tới.</value><comment>A Move or Delete ended because three checks running were each interrupted by a write to Windows Installer's records.</comment></data>
+  <data name="Error.BatchEnded.WatchUnavailable" xml:space="preserve"><value>InstallerClean đã dừng vì Windows không cho phép nó theo dõi các khóa sổ đăng ký nơi Windows Installer lưu bản ghi, nên nó không thể biết các bản ghi đó có thay đổi trong lúc nó làm việc hay không. Các tệp nó đã chuyển hoặc xóa vẫn giữ nguyên như vậy. Các tệp còn lại không bị đụng tới.</value><comment>A Move or Delete ended, or did not start, because the watch on Windows Installer's records could not be set.</comment></data>
+  <data name="Error.BatchEnded.InHandFolderUnavailable" xml:space="preserve"><value>InstallerClean không tạo được một thư mục nó cần bên trong {InstallerFolder} (lỗi Windows {0}), nên nó đã không chuyển hay xóa gì cả. Hãy thử lại. Nếu việc này cứ tiếp diễn, xin hãy báo cho tôi biết qua Báo cáo vấn đề trong Giới thiệu, kèm theo mã lỗi.</value><comment>{0} is a Windows error number.</comment></data>
   <!-- Raised only from the Move flow, so the folder it names is the backup folder
        the user nominated. EIGHT BODIES CAN FOLLOW IT and the heading has to hold
        over every one: five open on a form of "cannot write to", and three name a
@@ -1427,13 +1409,18 @@ InstallerClean vốn đã chạy với quyền quản trị viên, nên khởi �
   <data name="Error.DestinationWriteFailedTitle" xml:space="preserve"><value>Không thể dùng thư mục sao lưu đó</value></data>
   <data name="Error.MoveFailedTitle" xml:space="preserve"><value>Chuyển thất bại</value></data>
   <data name="Error.DeleteFailedTitle" xml:space="preserve"><value>Xóa thất bại</value></data>
-  <!-- Shown when the automatic-update-check tick box in About cannot write its
-       new value to settings.json (a redirected or read-only profile). The box
-       has already been put back to what the file holds by the time this shows,
-       so the second sentence is what the user will see happen. No
-       placeholders. -->
+  <!-- The title heads two boxes, so word it for any setting: the one below it,
+       shown when the automatic-update-check tick box in About cannot write its
+       new value to settings.json (a redirected or read-only profile), and
+       Error.LanguageNotChangedBody. In the first, the tick box has already been
+       put back to what the file holds by the time it shows, so the second
+       sentence is what the user will see happen. No placeholders. -->
   <data name="Error.SettingNotSavedTitle" xml:space="preserve"><value>Không lưu được cài đặt</value></data>
   <data name="Error.SettingNotSavedBody" xml:space="preserve"><value>Không thể lưu thay đổi. Lần chạy tiếp theo, InstallerClean sẽ quay lại cài đặt trước đó.</value></data>
+  <!-- Shown when a language picked in the language menu cannot be written to
+       settings.json. The window is not restarted and stays in the language it is
+       in. The title is Error.SettingNotSavedTitle. No placeholders. -->
+  <data name="Error.LanguageNotChangedBody" xml:space="preserve"><value>Ngôn ngữ chưa được thay đổi vì InstallerClean không lưu được cài đặt.</value></data>
   <data name="Error.DestinationInsideInstaller" xml:space="preserve"><value>Đích không thể nằm bên trong thư mục Windows Installer.</value></data>
   <!-- 0 = the destination path the user typed -->
   <data name="Error.DestinationInSystemFolder" xml:space="preserve"><value>Đích {0} phân giải vào bên trong một thư mục hệ thống của Windows. Hãy chọn một đường dẫn ngoài %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% và %ProgramData%.</value></data>
@@ -1461,11 +1448,15 @@ Chi tiết trong {1}.</value></data>
 Chi tiết trong {1}.</value></data>
   <data name="Error.WriteDestination.NoLog" xml:space="preserve"><value>Không thể ghi vào {0}. Không thể ghi nhật ký sự cố.</value></data>
   <data name="Error.MissingSourceFile" xml:space="preserve"><value>Tệp không còn tồn tại.</value></data>
-  <data name="Error.SourceIsReparsePoint" xml:space="preserve"><value>Tệp nguồn là một symlink hoặc junction; bị từ chối vì lý do an toàn.</value></data>
+  <data name="Error.SpareCopyStayed.Singular" xml:space="preserve"><value>InstallerClean không chuyển được tệp này, vì Windows không cho nó gỡ bản sao cũ của chính nó khỏi thư mục sao lưu.</value><comment>A per-file error on the finished screen and in the command line's list: a Move by copy made a copy in the backup folder, the file stayed where it was, and the copy could not be deleted.</comment></data>
+  <data name="Error.SpareCopyStayed.Plural" xml:space="preserve"><value>InstallerClean không chuyển được các tệp này, vì Windows không cho nó gỡ các bản sao cũ của chính nó khỏi thư mục sao lưu.</value></data>
+  <data name="Error.SourceIsReparsePoint.Singular" xml:space="preserve"><value>Tệp này được lưu theo một cách đặc biệt mà InstallerClean không đụng tới, nên được để nguyên.</value></data>
+  <data name="Error.SourceIsReparsePoint.Plural" xml:space="preserve"><value>Các tệp này được lưu theo một cách đặc biệt mà InstallerClean không đụng tới, nên được để nguyên.</value></data>
   <!-- Category-only, no path (elevated path-leak rule). Shown for a candidate
        that does not resolve inside C:\Windows\Installer, refused at the Move /
        Delete service boundary. Should never reach a user in practice. -->
-  <data name="Error.CandidateOutsideCache" xml:space="preserve"><value>Tệp này không nằm trực tiếp trong thư mục Windows Installer; bị từ chối vì lý do an toàn.</value></data>
+  <data name="Error.CandidateOutsideCache.Singular" xml:space="preserve"><value>Tệp này không nằm trực tiếp trong thư mục Windows Installer, nên được để nguyên.</value></data>
+  <data name="Error.CandidateOutsideCache.Plural" xml:space="preserve"><value>Các tệp này không nằm trực tiếp trong thư mục Windows Installer, nên được để nguyên.</value></data>
   <!-- Category-only sentences for FileOperationError.LocalisedMessage.
        These intentionally do NOT include a path or framework message
        fragment: with the app running elevated, the per-file
@@ -1485,14 +1476,17 @@ Chi tiết trong {1}.</value></data>
        violation from the IOException HResult and both leave the file where it
        is, so one sentence covers the pair and neither has a code worth showing
        (the detail goes to crash.log). -->
-  <data name="Error.AccessDenied.Singular" xml:space="preserve"><value>Windows từ chối truy cập tệp này; tệp được giữ nguyên tại chỗ.</value></data>
-  <data name="Error.AccessDenied.Plural" xml:space="preserve"><value>Windows từ chối truy cập các tệp này; các tệp được giữ nguyên tại chỗ.</value></data>
-  <data name="Error.FileInUse.Singular" xml:space="preserve"><value>Tệp này đang được một chương trình khác mở hoặc khóa, nên lúc này không gì bỏ đi được. Nó đã được để nguyên; hãy thử lại sau.</value></data>
-  <data name="Error.FileInUse.Plural" xml:space="preserve"><value>Các tệp này đang được một chương trình khác mở hoặc khóa, nên lúc này không gì bỏ đi được. Chúng đã được để nguyên; hãy thử lại sau.</value></data>
-  <data name="Error.IOFailure.Singular" xml:space="preserve"><value>Windows báo một lỗi tệp; tệp được giữ nguyên tại chỗ.</value></data>
-  <data name="Error.IOFailure.Plural" xml:space="preserve"><value>Windows báo lỗi tệp; các tệp này được giữ nguyên tại chỗ.</value></data>
-  <data name="Error.UnknownError.Singular" xml:space="preserve"><value>Đã có trục trặc với tệp này; tệp được giữ nguyên tại chỗ.</value></data>
-  <data name="Error.UnknownError.Plural" xml:space="preserve"><value>Đã có trục trặc với các tệp này; các tệp được giữ nguyên tại chỗ.</value></data>
+  <data name="Error.AccessDenied.Singular" xml:space="preserve"><value>Windows từ chối cho InstallerClean truy cập, nên tệp này được giữ nguyên tại chỗ.</value></data>
+  <data name="Error.AccessDenied.Plural" xml:space="preserve"><value>Windows từ chối cho InstallerClean truy cập, nên các tệp này được giữ nguyên tại chỗ.</value></data>
+  <data name="Error.FileInUse.Singular" xml:space="preserve"><value>Một chương trình khác đang dùng tệp này, nên nó được giữ nguyên tại chỗ. Hãy thử lại sau.</value></data>
+  <data name="Error.FileInUse.Plural" xml:space="preserve"><value>Một chương trình khác đang dùng các tệp này, nên chúng được giữ nguyên tại chỗ. Hãy thử lại sau.</value></data>
+  <data name="Error.FileKeptChanging.Singular" xml:space="preserve"><value>Tệp này cứ thay đổi trong lúc InstallerClean đang xử lý, nên nó được giữ nguyên tại chỗ. Hãy thử lại sau.</value></data>
+  <data name="Error.FileKeptChanging.Plural" xml:space="preserve"><value>Các tệp này cứ thay đổi trong lúc InstallerClean đang xử lý, nên chúng được giữ nguyên tại chỗ. Hãy thử lại sau.</value></data>
+  <data name="Error.IOFailure.Singular" xml:space="preserve"><value>Đọc hoặc ghi tệp này không thành công, nên nó được giữ nguyên tại chỗ.</value></data>
+  <data name="Error.IOFailure.Plural" xml:space="preserve"><value>Đọc hoặc ghi các tệp này không thành công, nên chúng được giữ nguyên tại chỗ.</value></data>
+  <data name="Error.UnknownError.Singular" xml:space="preserve"><value>Đã có trục trặc bất ngờ với tệp này, nên nó được giữ nguyên tại chỗ.</value></data>
+  <data name="Error.UnknownError.Plural" xml:space="preserve"><value>Đã có trục trặc bất ngờ với các tệp này, nên chúng được giữ nguyên tại chỗ.</value></data>
+  <data name="Error.FileLeftInHand" xml:space="preserve"><value>InstallerClean đã đặt tệp này sang một bên để kiểm tra lần cuối và Windows không cho phép nó đưa tệp trở lại. Tệp đang nằm trong {0}. Lần quét tới sẽ thử lại.</value><comment>A per-file error on the finished screen and in the command line's list: the file was renamed into InstallerClean's temporary folder inside the Installer folder and could not be renamed back. 0 = the full path of that folder.</comment></data>
   <!-- 0 = destination -->
   <data name="Error.MoveIntoInstaller" xml:space="preserve"><value>Từ chối chuyển tệp vào thư mục Windows Installer (đích: {0}).</value></data>
   <!-- 0 = the relative path the caller passed. Shown to a user who typed a
@@ -1507,31 +1501,35 @@ Chi tiết trong {1}.</value></data>
   <data name="UpdateCheck.Status.Checking" xml:space="preserve"><value>Đang kiểm tra...</value></data>
   <data name="UpdateCheck.Status.UpToDate" xml:space="preserve"><value>Đã cập nhật.</value></data>
   <!-- The card the main window opens with when the check made as the app starts
-       finds a newer version, and the notice at the top of the main window once a
-       check has found one. -->
+       finds a newer version, and once a check
+       has found one. -->
   <data name="UpdateNotice.Available" xml:space="preserve">
     <value>Đã có InstallerClean {0}. Bạn đang dùng {1}.</value>
-    <comment>The first line of the card and of the notice, and the command line's first line where a newer version is found. {0} = the newer version number, as 3.9.0. {1} = the version of the copy running, as 3.8.0.</comment>
+    <comment>The first line of the card, and the command line's first line where a newer version is found. {0} = the newer version number, as 3.9.0. {1} = the version of the copy running, as 3.8.0.</comment>
   </data>
   <data name="UpdateNotice.Recommended" xml:space="preserve">
     <value>Chúng tôi đặc biệt khuyên bạn dùng phiên bản mới nhất.</value>
-    <comment>The second line of the card and of the notice, under UpdateNotice.Available. UpdateNotice.NeedsNetFramework48, UpdateNotice.CannotInstallAutomatically or UpdateNotice.CopyCannotTell takes its place where it applies.</comment>
+    <comment>The second line of the card, under UpdateNotice.Available. UpdateNotice.NeedsNetFramework48, UpdateNotice.CannotInstallAutomatically or UpdateNotice.CopyCannotTell takes its place where it applies.</comment>
   </data>
   <data name="UpdateNotice.Download" xml:space="preserve">
     <value>Tải về từ GitHub</value>
-    <comment>The link on the card and on the notice, which opens the newer version's release page on GitHub in the browser. Shown where the app cannot update itself or the newer version's release rules this copy out for any reason but .NET Framework 4.8, and after an update that failed. The command line prints it before the page's address (Cli.UpdateDownloadLink).</comment>
+    <comment>The link on the card, which opens the newer version's release page on GitHub in the browser. Shown where the app cannot update itself or the newer version's release rules this copy out for any reason but .NET Framework 4.8, and after an update that failed. The command line prints it before the page's address (Cli.UpdateDownloadLink).</comment>
   </data>
   <data name="UpdateNotice.DownloadNetFramework48" xml:space="preserve">
     <value>Tải .NET Framework 4.8 về từ Microsoft</value>
-    <comment>The link on the card and on the notice under UpdateNotice.NeedsNetFramework48, in place of UpdateNotice.UpdateNow and UpdateNotice.Download. It downloads Microsoft's .NET Framework 4.8 installer in the browser. The command line prints it before the installer's address (Cli.UpdateDownloadLink). ".NET Framework 4.8" and "Microsoft" are names and are not translated.</comment>
+    <comment>The link on the card under UpdateNotice.NeedsNetFramework48, in place of UpdateNotice.UpdateNow and UpdateNotice.Download. It downloads Microsoft's .NET Framework 4.8 installer in the browser. The command line prints it before the installer's address (Cli.UpdateDownloadLink). ".NET Framework 4.8" and "Microsoft" are names and are not translated.</comment>
   </data>
   <data name="UpdateNotice.UpdateNow" xml:space="preserve">
     <value>Cập nhật ngay</value>
-    <comment>The button on the card and on the notice, which downloads the newer version, closes the app and opens the newer version in its place.</comment>
+    <comment>The button on the card, which downloads the newer version, closes the app and opens the newer version in its place.</comment>
+  </data>
+  <data name="UpdateNotice.UpdateNowNote" xml:space="preserve">
+    <value>InstallerClean sẽ đóng, cập nhật, rồi mở lại và quét lại.</value>
+    <comment>A small line directly under the Update now button (UpdateNotice.UpdateNow) on the card saying a newer version is available, shown only with that button: what pressing it does.</comment>
   </data>
   <data name="UpdateNotice.Scoop" xml:space="preserve">
     <value>Bản này được cài bằng Scoop. Để cập nhật, hãy đóng InstallerClean rồi chạy:</value>
-    <comment>A third line on the card and in the notice, under UpdateNotice.Recommended, on a copy installed by Scoop, which shows in place of UpdateNotice.UpdateNow. Scoop's update command (scoop update followed by the app's name, never translated) follows it in a box with a Copy button (Action.Copy). Scoop is the name of a program and is not translated.</comment>
+    <comment>A third line on the card, under UpdateNotice.Recommended, on a copy installed by Scoop, which shows in place of UpdateNotice.UpdateNow. Scoop's update command (scoop update followed by the app's name, never translated) follows it in a box with a Copy button (Action.Copy). Scoop is the name of a program and is not translated.</comment>
   </data>
   <data name="UpdateNotice.ScoopGlobal" xml:space="preserve">
     <value>Bản này được cài bằng Scoop cho tất cả người dùng. Để cập nhật, hãy đóng InstallerClean, mở terminal với quyền quản trị viên rồi chạy:</value>
@@ -1539,15 +1537,15 @@ Chi tiết trong {1}.</value></data>
   </data>
   <data name="UpdateNotice.NeedsNetFramework48" xml:space="preserve">
     <value>Phiên bản này cần .NET Framework 4.8. Hãy cài đặt nó từ Microsoft, khởi động lại PC, rồi mở InstallerClean để cập nhật.</value>
-    <comment>The second line of the card and of the notice, under UpdateNotice.Available and in place of UpdateNotice.Recommended, where the newer version's release says its download for this kind of copy needs .NET Framework 4.8 and the PC does not have it. "It" is the newer version UpdateNotice.Available names. Neither Update now nor the release link is shown; the link UpdateNotice.DownloadNetFramework48 is. "Open InstallerClean" means start the app again, after the restart. ".NET Framework 4.8" and "Microsoft" are names and are not translated.</comment>
+    <comment>The second line of the card, under UpdateNotice.Available and in place of UpdateNotice.Recommended, where the newer version's release says its download for this kind of copy needs .NET Framework 4.8 and the PC does not have it. "It" is the newer version UpdateNotice.Available names. Neither Update now nor the release link is shown; the link UpdateNotice.DownloadNetFramework48 is. "Open InstallerClean" means start the app again, after the restart. ".NET Framework 4.8" and "Microsoft" are names and are not translated.</comment>
   </data>
   <data name="UpdateNotice.CannotInstallAutomatically" xml:space="preserve">
     <value>Không thể tự động cài đặt InstallerClean {0}.</value>
-    <comment>The second line of the card and of the notice, in place of UpdateNotice.Recommended, where the newer version's release rules out installing it from this copy for any other reason. Update now is not shown; the release link (UpdateNotice.Download) is, and the command line prints Cli.UpdateDownloadLink after it. {0} = the newer version number, as 3.6.0.</comment>
+    <comment>The second line of the card, in place of UpdateNotice.Recommended, where the newer version's release rules out installing it from this copy for any other reason. Update now is not shown; the release link (UpdateNotice.Download) is, and the command line prints Cli.UpdateDownloadLink after it. {0} = the newer version number, as 3.6.0.</comment>
   </data>
   <data name="UpdateNotice.CopyCannotTell" xml:space="preserve">
     <value>InstallerClean không thể xác định liệu nó có được cài bằng trình cài đặt của chính nó hay không, nên không thể tự cập nhật.</value>
-    <comment>The second line of the card and of the notice, in place of UpdateNotice.Recommended, on a copy that cannot tell from the setup's record in the registry whether the setup installed it. Update now is not shown; the release link (UpdateNotice.Download) is, and the command line prints Cli.UpdateDownloadLink after it.</comment>
+    <comment>The second line of the card, in place of UpdateNotice.Recommended, on a copy that cannot tell from the setup's record in the registry whether the setup installed it. Update now is not shown; the release link (UpdateNotice.Download) is, and the command line prints Cli.UpdateDownloadLink after it.</comment>
   </data>
   <data name="UpdateNotice.CommandCopied" xml:space="preserve">
     <value>Đã sao chép</value>
@@ -1571,19 +1569,15 @@ Chi tiết trong {1}.</value></data>
   </data>
   <data name="UpdateNotice.DownloadFailed" xml:space="preserve">
     <value>Không thể tải về bản cập nhật.</value>
-    <comment>A third line on the card and in the notice, under UpdateNotice.Recommended, after the newer version could not be downloaded. Update now and the link show under it.</comment>
+    <comment>A third line on the card, under UpdateNotice.Recommended, after the newer version could not be downloaded. Update now and the link show under it.</comment>
   </data>
   <data name="UpdateNotice.InstallFailed" xml:space="preserve">
     <value>Không thể cài đặt bản cập nhật.</value>
-    <comment>A third line on the card and in the notice, under UpdateNotice.Recommended, after the newer version downloaded but could not be put in place or started. Update now and the link show under it.</comment>
-  </data>
-  <data name="UpdateNotice.Updated" xml:space="preserve">
-    <value>InstallerClean đã được cập nhật lên phiên bản {0}.</value>
-    <comment>A line at the top of the main window, the first time this version runs in a Windows account where an earlier version ran, followed by the link UpdateNotice.WhatsNew. It shows for that session and is gone at the next start. {0} = this version's number, as 3.8.0.</comment>
+    <comment>A third line on the card, under UpdateNotice.Recommended, after the newer version downloaded but could not be put in place or started. Update now and the link show under it.</comment>
   </data>
   <data name="UpdateNotice.WhatsNew" xml:space="preserve">
-    <value>Có gì mới</value>
-    <comment>A link that opens InstallerClean's releases on GitHub in the browser, every release newest first with what each one changed. Beside UpdateNotice.Updated, and on the card and the notice saying a newer version is available, after their other steps. On the command line it is the label in Cli.UpdateDownloadLink, before the address. Keep it short, as a link label.</comment>
+    <value>Có gì mới</value>
+    <comment>A link that opens InstallerClean's releases on GitHub in the browser, every release newest first with what each one changed. On the card saying a newer version is available it ends the second line, after that line's last sentence. On the command line it is the label in Cli.UpdateDownloadLink, before the address. Keep it short, as a link label.</comment>
   </data>
   <data name="UpdateCheck.Failed.NetworkUnavailable" xml:space="preserve"><value>Không thể kết nối tới GitHub. Hãy kiểm tra kết nối internet và thử lại.</value></data>
   <!-- The next two are shown in the update check's warning box. The phrase in
@@ -1644,6 +1638,19 @@ Chi tiết trong {1}.</value></data>
   <!-- 0 = folder, and nothing else, as above. Shown where the folder took the
        write test's file and would not let it be read back. -->
   <data name="Error.FolderWillNotGiveFilesBack" xml:space="preserve"><value>Bạn có thể lưu tệp vào {0} nhưng không thể mở lại chúng, nên InstallerClean sẽ không chuyển tệp vào đó.</value></data>
+  <!-- 0 = the folder the person chose, 1 = the folder the link leads to. Shown under
+       "Couldn't use that backup folder" where Windows refused a folder behind a junction
+       or symbolic link made without administrator rights. It names no cause for the
+       refusal, because the copy of InstallerClean got it from whatever started it. -->
+  <data name="Error.DestinationLinkRefused" xml:space="preserve"><value>{0} dẫn đến {1} qua một liên kết, và hiện tại Windows không cho InstallerClean dùng các liên kết như thế này. Hãy chọn {1} làm thư mục sao lưu.</value></data>
+  <!-- 0 = the folder the person chose. As above where the link's target is not a folder
+       that can be named. -->
+  <data name="Error.DestinationLinkRefusedNoFolder" xml:space="preserve"><value>{0} đi qua một liên kết, và hiện tại Windows không cho InstallerClean dùng các liên kết như thế này. Hãy đóng InstallerClean, mở lại rồi chọn lại thư mục, hoặc chọn một thư mục không nằm sau liên kết.</value></data>
+  <!-- 0 = the folder given, 1 = the folder the link leads to. The command line's form of
+       Error.DestinationLinkRefused, printed with no heading above it. -->
+  <data name="Cli.DestinationLinkRefused" xml:space="preserve"><value>Không thể dùng {0} làm thư mục sao lưu: thư mục này dẫn đến {1} qua một liên kết mà hiện tại Windows không cho InstallerClean dùng. Hãy dùng {1}.</value></data>
+  <!-- 0 = the folder given. The command line's form of Error.DestinationLinkRefusedNoFolder. -->
+  <data name="Cli.DestinationLinkRefusedNoFolder" xml:space="preserve"><value>Không thể dùng {0} làm thư mục sao lưu: thư mục này đi qua một liên kết mà hiện tại Windows không cho InstallerClean dùng. Hãy chạy lại InstallerClean, hoặc dùng một thư mục không nằm sau liên kết.</value></data>
   <!-- 0 = file name -->
   <data name="Error.DestinationCollision" xml:space="preserve"><value>Đã có một tệp tên '{0}' trong thư mục sao lưu.</value></data>
 
@@ -1778,6 +1785,11 @@ Hãy chạy lại InstallerClean với tư cách quản trị viên.</value></da
        the user did not type. The way in is combining flags ("/s /d"), which is
        what the second sentence addresses. -->
   <data name="Cli.TooManyArgumentsNoPath" xml:space="preserve"><value>Lỗi: đối số thừa không mong đợi '{0}'. /s và /d không nhận thêm đối số nào, và mỗi lần chạy chỉ dùng được một cờ.</value></data>
+  <!-- 0 = the extra (unexpected) token, as typed. /putback takes no path or
+       second command (the run switches /noupdate and /noquestions are taken out
+       before the command is read), so the quoting advice of Cli.TooManyArguments
+       would answer about something the user did not type. -->
+  <data name="Cli.PutBackTooManyArguments" xml:space="preserve"><value>Lỗi: có đối số thừa không mong đợi '{0}'. /putback không nhận thêm đối số nào.</value></data>
   <data name="Cli.Cancelling" xml:space="preserve"><value>Đang hủy...</value></data>
   <data name="Cli.Cancelled" xml:space="preserve"><value>Đã hủy.</value></data>
   <!-- 0 = exception type name (full message + stack trace go to the
@@ -1790,6 +1802,52 @@ Hãy chạy lại InstallerClean với tư cách quản trị viên.</value></da
   <data name="Cli.GenericError" xml:space="preserve"><value>Lỗi: sự cố không mong đợi ({0}). Chi tiết đã ghi vào {1}.</value></data>
   <data name="Cli.GenericError.NoLog" xml:space="preserve"><value>Lỗi: sự cố không mong đợi ({0}). Không ghi được nhật ký sự cố.</value></data>
   <data name="Cli.ScanningInstaller" xml:space="preserve"><value>Đang quét {InstallerFolder}...</value></data>
+  <!-- 0 = the names of the files put back, separated by a comma and a space.
+       Printed after the scanning line by /s, /d and /m where the scan put back
+       files an earlier Move or Delete had left in InstallerClean's temporary folder inside
+       the Installer folder. One sentence for one file or several. -->
+  <data name="Cli.ScanPutBack" xml:space="preserve"><value>Lần quét này đã đưa trở lại {InstallerFolder} những tệp cài đặt mà một lần Chuyển hoặc Xóa trước đó đã đặt sang một bên và chưa đưa trở lại: {0}</value></data>
+  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
+       in the Installer folder, separated by a comma and a space. Printed after the
+       put-back line, or after the scanning line where nothing was put back, by /s, /d
+       and /m: files an earlier Move or Delete had left in InstallerClean's temporary folder that this
+       scan did not put back, because another file has the name, Windows refused, or
+       something other than a running batch has the file open. Every later scan tries
+       again. Singular for one file, plural for more. -->
+  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>Lần quét này không thể đưa tệp cài đặt này trở lại {InstallerFolder}: {0}. Trước khi chuyển hoặc xóa một tệp, InstallerClean đặt tệp đó sang một bên trong thư mục tạm của nó ở đó để kiểm tra lần cuối; một lần Chuyển hoặc Xóa trước đó đã để lại tệp này ở đó, và Windows Installer có thể vẫn cần nó. Bạn có thể tự chuyển nó trở lại {InstallerFolder}; nếu Windows báo rằng một tệp cùng tên đã có ở đó, hãy chọn "Bỏ qua tệp này". InstallerClean cũng thử lại mỗi lần quét.</value></data>
+  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>Lần quét này không thể đưa các tệp cài đặt này trở lại {InstallerFolder}: {0}. Trước khi chuyển hoặc xóa một tệp, InstallerClean đặt tệp đó sang một bên trong thư mục tạm của nó ở đó để kiểm tra lần cuối; một lần Chuyển hoặc Xóa trước đó đã để lại các tệp này ở đó, và Windows Installer có thể vẫn cần chúng. Bạn có thể tự chuyển chúng trở lại {InstallerFolder}; nếu Windows báo rằng các tệp cùng tên đã có ở đó, hãy chọn "Bỏ qua các tệp này". InstallerClean cũng thử lại mỗi lần quét.</value></data>
+  <!-- 0 = the names of the files put back, separated by a comma and a space.
+       Printed by the command line's /putback run when it has put back files an earlier Move or Delete had
+       left in InstallerClean's temporary folder inside the Installer folder. One sentence for
+       one file or several. -->
+  <data name="Cli.PutBackPutBack" xml:space="preserve"><value>InstallerClean đã đưa trở lại {InstallerFolder} những tệp cài đặt mà một lần Chuyển hoặc Xóa trước đó đã đặt sang một bên và chưa đưa trở lại: {0}</value></data>
+  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
+       in the Installer folder, separated by a comma and a space. Printed by the
+       command line's /putback run
+       for every file an earlier Move or Delete had left in InstallerClean's temporary folder that is
+       still there once it is done, whatever kept it there, but for a file taken to be
+       one a Move or Delete running now has set aside. Every later scan tries
+       again. Singular for one file, plural for more. -->
+  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>InstallerClean không thể đưa tệp cài đặt này trở lại {InstallerFolder}: {0}. Trước khi chuyển hoặc xóa một tệp, InstallerClean đặt tệp đó sang một bên trong thư mục tạm của nó ở đó để kiểm tra lần cuối; một lần Chuyển hoặc Xóa trước đó đã để lại tệp này ở đó, và Windows Installer có thể vẫn cần nó. Bạn có thể tự chuyển nó trở lại {InstallerFolder}; nếu Windows báo rằng một tệp cùng tên đã có ở đó, hãy chọn "Bỏ qua tệp này". InstallerClean cũng thử lại mỗi lần quét.</value></data>
+  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>InstallerClean không thể đưa các tệp cài đặt này trở lại {InstallerFolder}: {0}. Trước khi chuyển hoặc xóa một tệp, InstallerClean đặt tệp đó sang một bên trong thư mục tạm của nó ở đó để kiểm tra lần cuối; một lần Chuyển hoặc Xóa trước đó đã để lại các tệp này ở đó, và Windows Installer có thể vẫn cần chúng. Bạn có thể tự chuyển chúng trở lại {InstallerFolder}; nếu Windows báo rằng các tệp cùng tên đã có ở đó, hãy chọn "Bỏ qua các tệp này". InstallerClean cũng thử lại mỗi lần quét.</value></data>
+  <!-- Printed by the command line's /putback run, and by the scan of /s, /d and /m, when the put-back
+       could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
+       would not open or list. No placeholder but the folder. Only /putback's exit code, 1 or 2, counts it. -->
+  <data name="Cli.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean không thể hoàn tất việc đưa trở lại các tệp cài đặt mà một lần Chuyển hoặc Xóa trước đó đã đặt sang một bên trong thư mục tạm của nó trong {InstallerFolder}. Nó sẽ thử lại mỗi lần quét.</value></data>
+  <!-- Printed by /s, /d and /m when the scan has waited about a second for another
+       InstallerClean run to finish putting files back into the Installer folder. Printed
+       once; nothing is printed when the wait ends. No placeholder but the folder. -->
+  <data name="Cli.WaitingForAPutBack" xml:space="preserve"><value>Đang chờ một lần chạy InstallerClean khác hoàn tất việc đưa tệp trở lại {InstallerFolder}...</value></data>
+  <!-- Printed by /s, /d and /m after the scanning line when the scan waited a minute for
+       another InstallerClean run to finish putting files back into the Installer folder
+       and then went ahead without it. No placeholder but the folder. -->
+  <data name="Cli.ScanPutBackNoTurn" xml:space="preserve"><value>Một lần chạy InstallerClean khác vẫn đang đưa tệp trở lại {InstallerFolder}, nên lần quét này đã tiếp tục mà không chờ nó xong.</value></data>
+  <!-- Printed by the command line's /putback run and by the uninstaller's put-back, when another put-back
+       was still running after the run had waited for it, so this run put nothing back.
+       No placeholder but the folder. /putback then exits 75; the uninstaller's
+       put-back goes on to keep a start-up task for each file still out of its place,
+       and exits 3 where each has one and 75 otherwise. -->
+  <data name="Cli.PutBackNoTurn" xml:space="preserve"><value>Lần chạy này không đưa gì trở lại: một lần chạy InstallerClean khác vẫn đang đưa tệp trở lại {InstallerFolder} khi lần chạy này thôi chờ nó.</value></data>
   <!-- 0 = file count, 1 = pluralised noun, 2 = size display. Never reached with
        a count of zero: that run prints another line instead, so this one does not
        have to read sensibly at "0 ... (0 B)". -->
@@ -2061,6 +2119,7 @@ Hãy chạy lại InstallerClean với tư cách quản trị viên.</value></da
        Cli.PendingRebootBlocked.RegistryCheckUnreadable above. -->
   <data name="Cli.PendingRebootBlocked.MsiExecuteMutexUnreadable" xml:space="preserve"><value>Lỗi: InstallerClean không kiểm tra được Windows Installer có đang bận không, nên không thể loại trừ một lượt cài đặt đang diễn ra. /m và /d bị chặn. Hãy khởi động lại Windows rồi thử lại. Nếu vẫn không kiểm tra được thì đây không phải máy mà InstallerClean có thể dọn.</value></data>
   <data name="Cli.PendingRebootBlocked.MsiExecuteMutexUnreadableWindowsError" xml:space="preserve"><value>Lỗi: InstallerClean không kiểm tra được Windows Installer có đang bận không, vì Windows báo lỗi: {0} (lỗi {1}), nên không thể loại trừ một lượt cài đặt đang diễn ra. /m và /d bị chặn. Hãy khởi động lại Windows rồi thử lại. Nếu vẫn không kiểm tra được thì đây không phải máy mà InstallerClean có thể dọn.</value></data>
+  <data name="Cli.PendingRebootBlocked.InstallerServiceRunning" xml:space="preserve"><value>Lỗi: Windows Installer vẫn đang chạy, như thường lệ trong vài phút sau khi một chương trình được cài đặt, cập nhật hoặc gỡ bỏ, và trong suốt thời gian cửa sổ của một trình cài đặt còn để mở. /m và /d bị chặn cho đến khi Windows Installer dừng. Hãy thử lại sau vài phút.</value><comment>The command line's sentence for a Windows Installer service that is not stopped, with nothing else saying an installation is under way.</comment></data>
   <!-- What a blocking reason with no line of its own gets, so a reason added
        later cannot leave the command line reporting an unexpected crash for a
        run that was merely held. The command-line twin of Body.PendingReboot.Other,
@@ -2068,6 +2127,15 @@ Hãy chạy lại InstallerClean với tư cách quản trị viên.</value></da
        button names, "blocked" rather than "paused" to match them, and no Re-scan,
        there being nothing to re-scan on a command line. -->
   <data name="Cli.PendingRebootBlocked.Other" xml:space="preserve"><value>Lỗi: Windows Installer có việc chưa xong, nên /m và /d bị chặn và InstallerClean sẽ không đụng vào {InstallerFolder}. Hãy thử lại khi việc đó đã xong xuôi.</value></data>
+  <data name="Cli.WaitingForInstaller" xml:space="preserve"><value>Đang chờ Windows Installer hoàn tất. InstallerClean sẽ tự tiếp tục khi việc đó xong.</value><comment>Printed when a /d or /m begins to wait for Windows Installer, at its start or in the middle of a batch, and the wait is for neither its service to stop nor an installation that has not finished.</comment></data>
+  <data name="Cli.WaitingForInstallerService" xml:space="preserve"><value>Đang chờ Windows Installer dừng. Thường thì nó tự dừng trong vài phút, rồi InstallerClean tiếp tục. Nếu Windows Update đang cài đặt bản cập nhật, hãy đợi nó hoàn tất. Nếu đang mở cửa sổ cài đặt của một chương trình, hãy hoàn tất việc cài đặt hoặc đóng cửa sổ đó. Hoặc nhấn Ctrl+C để hủy, rồi thử lại sau.</value><comment>Printed when a /d or /m waits because the Windows Installer service is still running with no installation seen under way.</comment></data>
+  <data name="Cli.WaitingForUnfinishedInstall" xml:space="preserve"><value>Đang chờ một lần cài đặt chưa hoàn tất. Nếu không có gì đang được cài đặt, hãy nhấn Ctrl+C rồi khởi động lại Windows.</value><comment>Printed when a /d or /m waits on an installation that was interrupted and may be waiting for a restart, which waiting alone does not end.</comment></data>
+  <data name="Cli.CheckingAgain" xml:space="preserve"><value>Đang kiểm tra lại các tệp còn lại.</value><comment>Printed when a /d or /m makes its check again in the middle of a batch.</comment></data>
+  <data name="Cli.BatchEnded.WaitBoundReached" xml:space="preserve"><value>Lỗi: Windows Installer vẫn bận suốt 30 phút, nên InstallerClean đã dừng. Các tệp nó đã chuyển hoặc xóa vẫn giữ nguyên như vậy. Các tệp còn lại không bị đụng tới. Hãy chạy lại lệnh sau để tiếp tục.</value><comment>A /d or /m ended because Windows Installer stayed busy for the whole of the wait.</comment></data>
+  <data name="Cli.BatchEnded.RecordsKeptChanging" xml:space="preserve"><value>Lỗi: các bản ghi của Windows Installer liên tục thay đổi trong lúc InstallerClean kiểm tra các tệp, điều này xảy ra khi có chương trình đang được cài đặt hoặc cập nhật, nên nó đã dừng. Các tệp nó đã chuyển hoặc xóa vẫn giữ nguyên như vậy. Các tệp còn lại không bị đụng tới. Hãy thử lại khi các lượt cài đặt đã xong.</value><comment>The console form of Error.BatchEnded.RecordsKeptChanging.</comment></data>
+  <data name="Cli.BatchEnded.WatchUnavailable" xml:space="preserve"><value>Lỗi: Windows không cho phép InstallerClean theo dõi các khóa sổ đăng ký nơi Windows Installer lưu bản ghi, nên nó không thể biết các bản ghi đó có thay đổi trong lúc nó làm việc hay không, và nó đã dừng. Các tệp nó đã chuyển hoặc xóa vẫn giữ nguyên như vậy. Các tệp còn lại không bị đụng tới.</value><comment>The console form of Error.BatchEnded.WatchUnavailable.</comment></data>
+  <data name="Cli.BatchEnded.InHandFolderUnavailable" xml:space="preserve"><value>Lỗi: InstallerClean không tạo được một thư mục nó cần bên trong {InstallerFolder} (lỗi Windows {0}), nên nó đã không chuyển hay xóa gì cả.</value><comment>{0} is a Windows error number.</comment></data>
+  <data name="Cli.BatchEnded.AccessRefused" xml:space="preserve"><value>Lỗi: Windows đã từ chối cho InstallerClean quyền kiểm tra xem Windows Installer có đang bận không, nên nó đã dừng. Các tệp nó đã chuyển hoặc xóa vẫn giữ nguyên như vậy. Các tệp còn lại không bị đụng tới.</value><comment>A /d or /m ended in the middle of a batch because Windows refused a read of one of Windows Installer's signals.</comment></data>
   <!-- What the command line prints, on every mode, where the scan found one of the
        signals the Cli.PendingRebootBlocked.* lines name set when it read them just
        after its clock, and so held back every file in the folder no record names. They report and
@@ -2105,20 +2173,11 @@ Hãy chạy lại InstallerClean với tư cách quản trị viên.</value></da
   <data name="Cli.ScanSignal.Other" xml:space="preserve"><value>Windows Installer có việc chưa xong khi bắt đầu quét, nên InstallerClean đã để nguyên các tệp mà nó không thể kiểm tra cho đến khi việc đó xong. Hãy chạy lại lệnh khi việc đó xong.</value></data>
   <!-- The command line's form of Summary.ScanSignal.ClockSetBack, printed where a
        Cli.ScanSignal.* line would be, ending with running it again. -->
-  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>Đồng hồ của PC này đã lùi lại hoặc chạy chậm đi trong lúc quét, nên InstallerClean không biết được tệp nào vừa được thêm vào, và đã để nguyên mọi tệp có thể vừa được thêm vào. Hãy chạy lại lệnh.</value></data>
-  <!-- The command line's twin of Error.InstallerLockUnavailable, and a separate
-       string rather than a shared one because this whole family is: all five
-       Cli.PendingRebootBlocked.* values open "Error: " and go lower case after
-       it, which is the console's shape and not the window's. Same condition,
-       same refusal, /d. No placeholders. -->
-  <data name="Cli.InstallerLockUnavailable" xml:space="preserve"><value>Lỗi: InstallerClean không lấy được khóa Windows Installer vốn ngăn hai chương trình cùng lúc thay đổi phần mềm đã cài, nên không thể loại trừ khả năng một tệp trở nên cần thiết giữa chừng. Không có gì bị xóa. Hãy thử lại, và khởi động lại Windows nếu việc này cứ tiếp diễn.</value></data>
-  <!-- The /m half of the line above, the pair matching the two Error.* pairs in
-       the window's family. No placeholders. -->
-  <data name="Cli.MoveInstallerLockUnavailable" xml:space="preserve"><value>Lỗi: InstallerClean không lấy được khóa Windows Installer vốn ngăn hai chương trình cùng lúc thay đổi phần mềm đã cài, nên không thể loại trừ khả năng một tệp trở nên cần thiết giữa chừng. Không có gì được chuyển. Hãy thử lại, và khởi động lại Windows nếu việc này cứ tiếp diễn.</value></data>
-  <!-- The console pair of Error.InstallerLockAccessRefused, /d then /m. Opens
-       "Error: " like the rest of this family, and like it says nothing about
-       trying again. Printed for a refused lock wherever it is met, at the
-       pending-reboot check and at the acquire alike. No placeholders. -->
+  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>Đồng hồ của PC này đã lùi lại hoặc chạy chậm đi trong lúc quét, nên InstallerClean đã để nguyên các tệp mà nó không biết được là vừa được thêm vào hay vừa được thay đổi. Hãy chạy lại lệnh.</value></data>
+  <!-- The console pair for a refused lock, /d then /m. Opens
+       "Error: " like the rest of this family, and says nothing about
+       trying again. Printed for a refused lock met before anything has been
+       moved or deleted. No placeholders. -->
   <data name="Cli.InstallerLockAccessRefused" xml:space="preserve"><value>Lỗi: Windows đã từ chối cho InstallerClean quyền kiểm tra xem Windows Installer có đang bận không, nên nó không thể loại trừ khả năng một tệp trở nên cần thiết giữa chừng. Không có gì bị xóa.</value></data>
   <data name="Cli.MoveInstallerLockAccessRefused" xml:space="preserve"><value>Lỗi: Windows đã từ chối cho InstallerClean quyền kiểm tra xem Windows Installer có đang bận không, nên nó không thể loại trừ khả năng một tệp trở nên cần thiết giữa chừng. Không có gì được chuyển.</value></data>
   <!-- Short human labels for the EventLog ({1} slot in
@@ -2130,7 +2189,7 @@ Hãy chạy lại InstallerClean với tư cách quản trị viên.</value></da
   <!-- Longer than its siblings: besides the condition it says what the refusal leaves
        unknown and that nothing was moved or deleted, naming both actions because the
        line covers both modes. The line it completes is the one a refused lock writes
-       wherever it is met, at the pending-reboot check or at the acquire. -->
+       where it is met before anything has been moved or deleted. -->
   <!-- The detail Cli.EventLogPendingRebootBlocked carries where the Windows Installer
        lock's check failed on a Windows error: its number, in decimal, and not the text
        Windows gives for it, which is in the language Windows is shown in. English-only like every
@@ -2150,16 +2209,6 @@ Hãy chạy lại InstallerClean với tư cách quản trị viên.</value></da
        The detail arrives with its own leading separator rather than the template
        spacing it, so the five reasons that never carry one do not each log a
        line ending in a space. -->
-  <!-- 0 = arg ("/d" or "/m"). The audit twin of the two stdout lines above, and
-       ONE line for both modes where they are a pair, because a machine-read line
-       is matched on its shape and {0} already carries which mode ran. It cannot
-       share Cli.EventLogPendingRebootBlocked: that line names a reason from
-       Cli.EventLogReason.*, and none of those describes an acquire that failed
-       with nothing shown holding the object or refusing it. Machine-read like
-       every Cli.EventLog* line, so it is forced English at the emit site and
-       states the condition rather than the advice. The tail names both actions
-       because the line covers both modes; naming one would be false of a run in
-       the other. -->
   <!-- 0 = file count, 1 = pluralised noun "file"/"files", 2 = destination.
        Never printed at a count of zero; see Cli.DeletingFiles. -->
   <data name="Cli.MovingFiles" xml:space="preserve"><value>Đang chuyển {0} {1} không cần thiết tới {2}...</value></data>
@@ -2196,6 +2245,10 @@ Hãy chạy lại InstallerClean với tư cách quản trị viên.</value></da
        event-log twin, which are about whether the move can start. There is
        nothing here for a same-drive form to correct. -->
   <data name="Cli.MoveRestoreHint" xml:space="preserve"><value>Hãy kiểm tra xem các chương trình của bạn vẫn cập nhật và gỡ cài đặt bình thường, rồi xóa {0}.</value></data>
+  <!-- The command line's line for each copy of an installer file that a Move by copy made and Windows would not let the app
+       delete after the file itself stayed where it was. 0 = the full path of each copy, comma-separated. -->
+  <data name="Cli.SpareCopy.Singular" xml:space="preserve"><value>Bạn có thể xóa bản sao thừa của một tệp cài đặt mà InstallerClean để lại trong thư mục sao lưu của bạn: {0}. Bản thân tệp đó không bị chuyển đi và vẫn còn trong {InstallerFolder}. Windows không cho InstallerClean xóa bản sao.</value></data>
+  <data name="Cli.SpareCopy.Plural" xml:space="preserve"><value>Bạn có thể xóa các bản sao thừa của những tệp cài đặt mà InstallerClean để lại trong thư mục sao lưu của bạn: {0}. Bản thân các tệp đó không bị chuyển đi và vẫn còn trong {InstallerFolder}. Windows không cho InstallerClean xóa các bản sao.</value></data>
   <!-- The last line of a Delete that deleted files or a Move that moved files, after
        a blank line, printed only to a console somebody is watching and never to the
        Application log. 0 = the tip page's address, printed as written. -->
@@ -2217,10 +2270,17 @@ Hãy chạy lại InstallerClean với tư cách quản trị viên.</value></da
        given with the newer version. -->
   <data name="Cli.UpdateNoAnswer" xml:space="preserve"><value>Không có câu trả lời sau một phút, nên InstallerClean cập nhật mà không hỏi, như khi không có ai ở đó để trả lời.</value></data>
   <!-- The command line's offer to send the anonymous report, asked after the PC's first
-       finished run where somebody is at the console, once the run's work is done. 0 = the
+       run where somebody is at the console, once the run's work is done: a run whose
+       Delete or Move finished, ended before its last file or never began, and never a
+       cancelled one. 0 = the
        full path of last-run.json, which holds the report; 1 and 2 = the letters for yes
        and no, as in Cli.UpdatePrompt. The question mark is typed as it is. -->
   <data name="Cli.ReportPrompt" xml:space="preserve"><value>Gửi báo cáo ẩn danh về lần chạy này? Báo cáo được lưu tại {0}. Nhập ? để xem nội dung. [{1}/{2}/?]</value></data>
+  <!-- Asked in place of Cli.ReportPrompt on the one run that carries a follow-up report: a later run after a
+       first report whose scan left files alone because Windows Installer might have been busy or had work
+       waiting for a restart. 0 = the full path of last-run.json, which holds the report; 1 and 2 = the
+       letters for yes and no, as in Cli.ReportPrompt. The question mark is typed as it is. -->
+  <data name="Cli.FollowUpReportPrompt" xml:space="preserve"><value>Gửi một báo cáo bổ sung ẩn danh cho báo cáo đầu tiên của máy tính này? Ở lần chạy đầu tiên đó, một số tệp đã phải được để nguyên vì Windows Installer có thể đang bận hoặc còn việc chờ khởi động lại. Báo cáo này cho biết lần chạy hôm nay diễn ra thế nào. Báo cáo được lưu tại {0}. Nhập ? để xem nội dung. [{1}/{2}/?]</value></data>
   <!-- Fills the {0} in Cli.ReportIntro when the question mark is typed: the chart named by
        its address, since a console cannot show a link. 0 = the web address of the chart in
        the README. It stands in the sentence Cli.ReportIntro puts it in, so it takes the case
@@ -2250,7 +2310,7 @@ Hãy chạy lại InstallerClean với tư cách quản trị viên.</value></da
   <data name="Cli.ReportCouldNotBeSent" xml:space="preserve"><value>Không thể gửi báo cáo. Báo cáo được lưu giữ tại {0}.</value></data>
   <!-- A later run that could ask the report question, before it sends a report an earlier run left waiting.
        Nothing is asked. InstallerClean's window also sends one without asking, at every
-       start until a send is accepted. The line names no cause: more than one thing leaves a report waiting. -->
+       start where the setting can be saved until a send is accepted. The line names no cause: more than one thing leaves a report waiting. -->
   <data name="Cli.ReportWaiting" xml:space="preserve"><value>Đang gửi một báo cáo còn chờ từ một lần chạy trước đó.</value></data>
   <!-- After Cli.UpdateRunningNewer, where the person typed /d or /m and answered yes: the newer
        version scans and lists, as /s does, and moves or deletes nothing. /d and /m are the
@@ -2328,6 +2388,30 @@ Hãy chạy lại InstallerClean với tư cách quản trị viên.</value></da
        The command line cancels the run on Ctrl+C, Ctrl+Break, its console closing
        or Windows shutting down, or, where it is the newer version an update started,
        on the starting version's cancel, and the line names none of them. -->
+  <!-- 0 = mode arg, 1 = files processed, 2 = files in the batch, 3 = pluralised
+       "file"/"files" agreeing with the total, 4 = the reason, as an English label.
+       Audit entry for a /d or /m that ended before its last file. -->
+  <!-- 0 = mode arg, 1 = the reason, as an English label. -->
+  <!-- 0 = the names of the files put back, separated by a comma and a space.
+       Written by the scan as the files go back, in the window as on the command
+       line (Event ID 3008). -->
+  <!-- 0 = the names of the files, separated by a comma and a space. Written by the
+       scan on every scan that leaves such files, in the window as on the command line
+       (Event ID 3009, Warning). -->
+  <!-- 0 = the full path of the folder that is a junction or symbolic link. Written by any
+       process of the app, once in it, where a write to the app's own folder is refused
+       for that reason (Event ID 3010, Warning). Application Event Log, read by machines:
+       written in English whatever the language of the PC. -->
+  <!-- 0 = the names of the files put back, separated by a comma and a space.
+       Written by the command line's /putback run as the files go back, and in the same
+       English by the PowerShell of the start-up task that does the same, under the same Event ID as
+       Cli.EventLogScanPutBack (3008, Information). Application Event Log, read by
+       machines: written in English whatever the language of the PC. -->
+  <!-- 0 = the names of the files, separated by a comma and a space. Written by the
+       command line's /putback run, and in the same English by the PowerShell of the
+       start-up task that does the same, for files it did not put back, under the same
+       Event ID as Cli.EventLogScanLeftInHand (3009, Warning). Application Event
+       Log, read by machines: written in English whatever the language of the PC. -->
   <!-- 0 = mode arg. Audit entry for a run cancelled before its scan, and for a /s
        cancelled during it, so "each /s, /d or /m run writes one summary entry" holds
        for every run, not only the ones that committed work. -->
@@ -2368,10 +2452,11 @@ Hãy chạy lại InstallerClean với tư cách quản trị viên.</value></da
   <!-- Stdout when the CLI cannot acquire the single-instance mutex.
        The GUI variant (Strings.Startup_AlreadyRunningBody) is written
        for a user who tried to launch a second window; the CLI variant
-       names the contending parties (GUI or another CLI run) and
-       points at exit code 75 so an RMM operator parsing stdout
+       names the contending parties (the window, another CLI run, or
+       the uninstaller, which holds the lock while it removes the app)
+       and points at exit code 75 so an RMM operator parsing stdout
        knows it is transient and safe to retry. -->
-  <data name="Cli.MutexBlocked" xml:space="preserve"><value>Một tiến trình InstallerClean khác đang giữ khóa một-thực-thể (GUI hoặc một lần chạy CLI khác). Mã thoát 75 (tạm thời); có thể thử lại sau.</value></data>
+  <data name="Cli.MutexBlocked" xml:space="preserve"><value>Một tiến trình InstallerClean khác đang giữ khóa một-thực-thể (cửa sổ ứng dụng, một lần chạy dòng lệnh khác, hoặc trình gỡ cài đặt của nó). Mã thoát 75 (tạm thời); có thể thử lại sau một cách an toàn.</value></data>
   <!-- 0 = files deleted, 1 = files the run set out to delete, 2 = Plural.File for the
        second. Stdout when a Delete run standing for an older copy stops before its next
        file because neither the older copy's hold nor the run's own covers it any longer.
@@ -2390,6 +2475,17 @@ Hãy chạy lại InstallerClean với tư cách quản trị viên.</value></da
   <data name="Cli.CoverLostNoWorkDelete" xml:space="preserve"><value>Đã dừng trước khi xóa bất kỳ tệp nào: InstallerClean không còn chắc chắn được rằng không có InstallerClean nào khác đang hoạt động. Hãy chạy lại cùng lệnh đó. Mã thoát 75 (tạm thời).</value></data>
   <!-- As Cli.CoverLostNoWorkDelete, for a Move. -->
   <data name="Cli.CoverLostNoWorkMove" xml:space="preserve"><value>Đã dừng trước khi di chuyển bất kỳ tệp nào: InstallerClean không còn chắc chắn được rằng không có InstallerClean nào khác đang hoạt động. Hãy chạy lại cùng lệnh đó. Mã thoát 75 (tạm thời).</value></data>
+  <!-- 0 = the number of files that failed, for the plural. Stdout when a Delete run standing
+       for an older copy stops with nothing deleted and at least one file failed, in its
+       re-verify or before its next file, because neither the older copy's hold nor the run's own
+       covers it any longer. The files are listed above it with the run's other errors. As
+       Cli.CoverLostNoWorkDelete, it names no cause, and it ends on the error code, since a
+       file failed. Singular for one file, plural for more. -->
+  <data name="Cli.CoverLostFailedDelete.Singular" xml:space="preserve"><value>Đã dừng mà không xóa tệp nào: InstallerClean không còn chắc chắn được rằng không có InstallerClean nào khác đang hoạt động. Không thể xóa tệp được liệt kê ở trên. Hãy chạy lại cùng lệnh đó. Mã thoát 1 (lỗi).</value></data>
+  <data name="Cli.CoverLostFailedDelete.Plural" xml:space="preserve"><value>Đã dừng mà không xóa tệp nào: InstallerClean không còn chắc chắn được rằng không có InstallerClean nào khác đang hoạt động. Không thể xóa {0} tệp được liệt kê ở trên. Hãy chạy lại cùng lệnh đó. Mã thoát 1 (lỗi).</value></data>
+  <!-- As Cli.CoverLostFailedDelete, for a Move. -->
+  <data name="Cli.CoverLostFailedMove.Singular" xml:space="preserve"><value>Đã dừng mà không di chuyển tệp nào: InstallerClean không còn chắc chắn được rằng không có InstallerClean nào khác đang hoạt động. Không thể di chuyển tệp được liệt kê ở trên. Hãy chạy lại cùng lệnh đó. Mã thoát 1 (lỗi).</value></data>
+  <data name="Cli.CoverLostFailedMove.Plural" xml:space="preserve"><value>Đã dừng mà không di chuyển tệp nào: InstallerClean không còn chắc chắn được rằng không có InstallerClean nào khác đang hoạt động. Không thể di chuyển {0} tệp được liệt kê ở trên. Hãy chạy lại cùng lệnh đó. Mã thoát 1 (lỗi).</value></data>
   <!-- 0 = mode arg ("/d" or "/m"). Audit entry written when the CLI
        can't acquire the single-instance mutex, so an RMM consumer of
        the Application channel sees a record of every scheduled-job
@@ -2402,12 +2498,22 @@ Hãy chạy lại InstallerClean với tư cách quản trị viên.</value></da
   <!-- 0 = mode arg ("/d" or "/m"). Audit entry for a run standing for an older copy that
        stopped with nothing moved or deleted, files it reached and could not act on
        included, as Cli.EventLogMutexLostPartial, naming no cause. -->
+  <!-- 0 = mode arg ("/d" or "/m"), 1 = the number of files that failed, 2 = Plural.File for it.
+       As Cli.EventLogCoverLostNoWork, for a run in which files failed before it stopped; it is
+       written as an error, the files having failed. -->
   <!-- Stdout when a /s, /d or /m run is refused because the process holds no
        administrator rights (AdministratorRights). Nothing has been scanned. The
        window says the same in Startup.AdminRightsNeededBody. -->
   <data name="Cli.AdminRightsNeeded" xml:space="preserve"><value>InstallerClean cần quyền quản trị viên để thấy mọi chương trình được cài trên máy này, nhưng hiện không chạy với tư cách quản trị viên, nên sẽ không quét. Không có gì bị thay đổi. Hãy chạy lại từ dấu nhắc quản trị viên.</value></data>
   <!-- 0 = mode arg ("/s", "/d" or "/m"). Audit entry for the refusal above;
        the run exits 1. -->
+  <!-- Stdout when a /putback run is refused because the process holds no
+       administrator rights (AdministratorRights). Nothing has been put back. The
+       run exits 1. -->
+  <data name="Cli.PutBackAdminRightsNeeded" xml:space="preserve"><value>InstallerClean cần quyền quản trị viên để đưa tệp trở lại {InstallerFolder}, nhưng hiện không chạy với tư cách quản trị viên, nên chưa đưa gì trở lại. Không có gì bị thay đổi. Hãy chạy lại từ dấu nhắc quản trị viên.</value></data>
+  <!-- Audit entry for the /putback refusal above; the run exits 1. Application
+       Event Log, read by machines: written in English whatever the language of the
+       PC. -->
   <!-- 0 = the offending token (original case). Audit entry written when
        the CLI is invoked with an unrecognised or malformed argument, so a
        scheduled task with a fat-fingered flag leaves an Application-channel

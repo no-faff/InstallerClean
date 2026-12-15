@@ -16,6 +16,12 @@ public partial class SplashWindow : Window
     // range between the floor and the ceiling.
     private readonly ScanProgressFill _fill = new();
 
+    // False until the scan reports a count (the first ticker update) or ends. Until
+    // then the bar has nothing true to fill to and shows that the app is working,
+    // as the main window's bars do; the fill is still tracked, so the first count
+    // lands where the bands put it.
+    private bool _hasCount;
+
     // How long a step of the fill takes when the caller does not say. The closing
     // step does say, so that the last of the bar arrives as the window goes
     // rather than being cut off by it.
@@ -38,18 +44,24 @@ public partial class SplashWindow : Window
     // Reads the step text out each time it is written (ShowStep).
     private readonly LiveRegionRaises _liveRegions;
 
-    public event EventHandler? CancelRequested;
+    /// <summary>
+    /// The splash's width, least height and greatest height for the text size, held inside
+    /// the work area of the monitor <paramref name="reference"/> is on, or of the primary
+    /// monitor where it is null or has no handle yet.
+    /// </summary>
+    private void ApplyWorkAreaBounds(Window? reference)
+    {
+        var factor = AccessibilitySettings.Current.TextScaleFactor;
+        Width = Math.Min(480 * factor, DetailWindowSizing.WorkAreaWidthLimit(reference));
+        MinHeight = Math.Min(320 * factor, DetailWindowSizing.WorkAreaHeightLimit(reference));
+        MaxHeight = DetailWindowSizing.WorkAreaHeightLimit(reference);
+    }
 
-    // What the XAML gives Cancel to show and to be called, which a press replaces and
-    // the end of the scan puts back (ShowScanEnded).
-    private readonly object _cancelContent;
-    private readonly string _cancelName;
+    public event EventHandler? CancelRequested;
 
     public SplashWindow()
     {
         InitializeComponent();
-        _cancelContent = CancelButton.Content;
-        _cancelName = AutomationProperties.GetName(CancelButton);
         _liveRegions = new LiveRegionRaises(Dispatcher);
         ShowStep(Strings.Status_Scanning);
         _stepWait = new WaitLine(() => AutomationProperties.GetName(StepText), ShowStep);
@@ -62,18 +74,23 @@ public partial class SplashWindow : Window
         // larger OS text scale or a longer-language hero name / step text /
         // Cancel outgrowing 320. A fixed Height clips the bottom-pinned
         // version against the card's edge. MaxHeight caps growth at the work
-        // area. The splash opens before any other window exists, so the clamp
-        // resolves against the primary monitor's work area (the helper's null
-        // fallback). Width is assigned rather than sized to content, and the
-        // step text wraps inside it, as a wait naming a long share needs.
-        var factor = AccessibilitySettings.Current.TextScaleFactor;
-        Width = Math.Min(480 * factor, DetailWindowSizing.WorkAreaWidthLimit(null));
-        MinHeight = Math.Min(320 * factor, DetailWindowSizing.WorkAreaHeightLimit(null));
-        MaxHeight = DetailWindowSizing.WorkAreaHeightLimit(null);
+        // area. Width is assigned rather than sized to content, and the step
+        // text wraps inside it, as a wait naming a long share needs. With no
+        // handle yet the clamps resolve against the primary monitor's work area
+        // (the helper's null fallback). Once WPF has placed the window, on the
+        // monitor under the pointer for CenterScreen, they are taken again on
+        // that monitor, before it is shown, and the window is centred on the
+        // size it is then shown at. A change of the window's display scale
+        // takes them again on the monitor it is then on, once WPF has finished
+        // with it.
+        ApplyWorkAreaBounds(null);
+        SourceInitialized += (_, _) => ApplyWorkAreaBounds(this);
+        this.OnDisplayScaleChange(() => ApplyWorkAreaBounds(this));
+        this.CentreInWorkAreaWhenFirstShown();
 
         // The window grows down from a fixed top-left when a live text-size change
         // enlarges its text, so each change of its size brings it back inside the
-        // work area. NoResize means SizeChanged never fires for a user drag-resize.
+        // work area. NoResize means no size change comes from a user drag-resize.
         this.NudgeIntoWorkAreaWhenResized();
 
         this.SuppressFocusVisualOnDeactivation();
@@ -115,36 +132,22 @@ public partial class SplashWindow : Window
         // left alone so the splash does not queue one announcement per
         // update.
         ProductTicker.Text = update.Message;
+        _hasCount = true;
         AnimateProgress(_fill.AtTicker(update.Position, update.Total));
     }
 
-    // The startup scan has finished, so Cancel has nothing left to stop: it goes out
-    // of use, and Esc with it, a disabled IsCancel button taking no access key. The
-    // step line stays as the scan left it until ShowReady.
-    //
-    // The scan can return after Cancel has been pressed: the press can land during its
-    // last step, which does not stop for it, and a scan that fails returns too. What
-    // the press changed is undone here. The button gets back its label and its name
-    // and loses its tooltip and help text, and the bar shows a position again, so
-    // nothing on the splash says it is stopping. The press stays recorded
-    // (_cancelling), which keeps any progress arriving late off the step text.
-    public void ShowScanEnded()
-    {
-        CancelButton.IsEnabled = false;
-        if (_cancelling)
-        {
-            CancelButton.Content = _cancelContent;
-            AutomationProperties.SetName(CancelButton, _cancelName);
-            CancelButton.ClearValue(FrameworkElement.ToolTipProperty);
-            CancelButton.ClearValue(ToolTipService.ShowOnDisabledProperty);
-            CancelButton.ClearValue(AutomationProperties.HelpTextProperty);
-            SplashProgress.IsIndeterminate = false;
-        }
-    }
+    // The startup scan has finished and was not cancelled, so Cancel has nothing left to
+    // stop: it goes out of use, and Esc with it, a disabled IsCancel button taking no
+    // access key. The step line stays as the scan left it until ShowReady.
+    public void ShowScanEnded() => CancelButton.IsEnabled = false;
 
     // The scan has ended and the update check beside it has answered or given up: the
     // step says "Ready" and the bar eases to full over the time the splash has left.
-    public void ShowReady(TimeSpan ease) => UpdateStep(Strings.Status_Ready, 100, ease);
+    public void ShowReady(TimeSpan ease)
+    {
+        _hasCount = true;
+        UpdateStep(Strings.Status_Ready, 100, ease);
+    }
 
     public void UpdateStep(string message, double progressPercent, TimeSpan? ease = null)
     {
@@ -206,6 +209,8 @@ public partial class SplashWindow : Window
     private void AnimateProgress(double progressPercent, TimeSpan? ease = null)
     {
         progressPercent = _fill.At(progressPercent);
+        if (!_hasCount || _cancelling) return;
+        SplashProgress.IsIndeterminate = false;
         if (AccessibilitySettings.Current.ReduceMotion)
         {
             // Reduced motion: set the value with no easing. Clearing the
@@ -255,8 +260,9 @@ public partial class SplashWindow : Window
         ProductTicker.Text = string.Empty;
 
         // The length of this wait is set by where the scan happens to be, so the
-        // bar stops claiming a position and shows only that the app is working,
-        // which is the bar the main window shows for a scan of its own. The
+        // bar stops claiming a position and shows only that the app is working, as
+        // the main window's bar does for a scan of its own: the moving stripes, or
+        // with Windows animations off the empty track. The
         // animation clock is cleared first because a determinate animation left
         // running holds its end value against the bar it no longer drives.
         SplashProgress.BeginAnimation(System.Windows.Controls.ProgressBar.ValueProperty, null);

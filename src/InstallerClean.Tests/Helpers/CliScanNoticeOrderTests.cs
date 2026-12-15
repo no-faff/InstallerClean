@@ -24,6 +24,13 @@ public class CliScanNoticeOrderTests
 {
     private const string OfferA = @"C:\Windows\Installer\offer-a.msi";
     private const string OfferB = @"C:\Windows\Installer\offer-b.msi";
+
+    // Where a file of a batch lies in the app's temporary folder, as the put-back's result names it.
+    private static string Hand(string name) =>
+        @"C:\Windows\Installer\InstallerClean-temp\0123456789abcdef0123456789abcdef\" + name;
+
+    // The paths as the line for the files left shows them: each spelt as a person reads it.
+    private static string Shown(params string[] paths) => string.Join(", ", paths.Select(InstallerCacheHelpers.AsShown));
     private static readonly SourceRootGivenUp DriveE = new("E:", SourceRootGiveUpRoute.NoAnswer, 1);
 
     [Fact]
@@ -47,6 +54,125 @@ public class CliScanNoticeOrderTests
         Assert.True(found == notices[^1] + 1 && lastRow == found + 2, run.Stdout);
         Assert.Equal(lines.Length - 2, lastRow);
         Assert.Equal(string.Empty, lines[^1]);
+    }
+
+    [Theory]
+    [InlineData("/s")]
+    [InlineData("/d")]
+    public async Task Files_the_scan_put_back_are_named_in_the_line_after_the_scanning_line(string arg)
+    {
+        var run = await Run(arg, EveryNotice(),
+            putBack: [@"C:\Windows\Installer\a.msi", @"C:\Windows\Installer\b.msp"]);
+
+        var lines = run.Stdout.Split(Environment.NewLine);
+        Assert.Equal(Strings.Cli_ScanningInstaller, lines[0]);
+        Assert.Equal(string.Format(Strings.Cli_ScanPutBack, "a.msi, b.msp"), lines[1]);
+        Assert.Single(lines, l => l.StartsWith(Opening(Strings.Cli_ScanPutBack), StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("/s")]
+    [InlineData("/d")]
+    public async Task Files_the_scan_left_follow_the_put_back_line(string arg)
+    {
+        var run = await Run(arg, EveryNotice(), recovery: new InHandRecoveryResult(
+            [@"C:\Windows\Installer\a.msi"], LeftNameTaken: 1, LeftRefused: 1,
+            LeftForALaterScan: [Hand("b.msp"), Hand("c.msi")]));
+
+        var lines = run.Stdout.Split(Environment.NewLine);
+        Assert.Equal(Strings.Cli_ScanningInstaller, lines[0]);
+        Assert.Equal(string.Format(Strings.Cli_ScanPutBack, "a.msi"), lines[1]);
+        Assert.Equal(string.Format(Strings.Cli_ScanLeftInHand_Plural, Shown(Hand("b.msp"), Hand("c.msi"))), lines[2]);
+        Assert.Single(lines, l => l.StartsWith(Opening(Strings.Cli_ScanLeftInHand_Plural), StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Files_left_by_a_scan_that_put_nothing_back_are_named_straight_after_the_scanning_line()
+    {
+        var run = await Run("/s", EveryNotice(), recovery: new InHandRecoveryResult(
+            [], LeftNameTaken: 1, LeftForALaterScan: [Hand("b.msp")]));
+
+        var lines = run.Stdout.Split(Environment.NewLine);
+        Assert.Equal(string.Format(Strings.Cli_ScanLeftInHand_Singular, Shown(Hand("b.msp"))), lines[1]);
+        Assert.DoesNotContain(Opening(Strings.Cli_ScanPutBack), run.Stdout, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("/s")]
+    [InlineData("/d")]
+    public async Task A_scan_that_waited_for_another_put_backs_turn_prints_one_line_saying_so_after_the_scanning_line(string arg)
+    {
+        var run = await Run(arg, EveryNotice(), waits: true);
+
+        var lines = run.Stdout.Split(Environment.NewLine);
+        Assert.Equal(Strings.Cli_ScanningInstaller, lines[0]);
+        Assert.Equal(Strings.Cli_WaitingForAPutBack, lines[1]);
+        Assert.Single(lines, l => l == Strings.Cli_WaitingForAPutBack);
+    }
+
+    [Fact]
+    public async Task A_scan_that_never_waited_prints_no_waiting_line()
+    {
+        var run = await Run("/s", EveryNotice());
+
+        Assert.DoesNotContain(Strings.Cli_WaitingForAPutBack, run.Stdout, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("/s")]
+    [InlineData("/d")]
+    public async Task A_scan_whose_put_back_did_not_have_its_turn_says_so_in_the_line_after_the_scanning_line(string arg)
+    {
+        var run = await Run(arg, EveryNotice(), recovery: InHandRecoveryResult.None with { NoTurn = true });
+
+        var lines = run.Stdout.Split(Environment.NewLine);
+        Assert.Equal(Strings.Cli_ScanningInstaller, lines[0]);
+        Assert.Equal(Strings.Cli_ScanPutBackNoTurn, lines[1]);
+        Assert.Single(lines, l => l == Strings.Cli_ScanPutBackNoTurn);
+    }
+
+    [Fact]
+    public async Task A_scan_that_put_nothing_back_prints_no_such_line()
+    {
+        var run = await Run("/s", EveryNotice());
+
+        Assert.DoesNotContain(Opening(Strings.Cli_ScanPutBack), run.Stdout, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_scan_that_fails_after_putting_files_back_has_still_named_them()
+    {
+        var run = await Run("/s", OffersNothing(),
+            putBack: [@"C:\Windows\Installer\a.msi"],
+            scanFails: new LocalisedInvalidOperationException("The scan stopped.", "Nothing was removed."));
+
+        var lines = run.Stdout.Split(Environment.NewLine);
+        Assert.Equal(Strings.Cli_ScanningInstaller, lines[0]);
+        Assert.Equal(string.Format(Strings.Cli_ScanPutBack, "a.msi"), lines[1]);
+        Assert.Contains(lines, l => l.Contains("The scan stopped.", StringComparison.Ordinal));
+        Assert.NotEqual(CliExitCode.Ok, run.ExitCode);
+    }
+
+    [Fact]
+    public async Task A_scan_that_is_cancelled_after_putting_files_back_has_still_named_them()
+    {
+        using var stop = new CancellationTokenSource();
+
+        var run = await Run("/s", OffersNothing(),
+            putBack: [@"C:\Windows\Installer\a.msi"], scanFails: new OperationCanceledException(), stop: stop);
+
+        Assert.Equal(string.Format(Strings.Cli_ScanPutBack, "a.msi"), run.Stdout.Split(Environment.NewLine)[1]);
+        Assert.Equal(CliExitCode.Cancelled, run.ExitCode);
+    }
+
+    [Fact]
+    public async Task A_scan_that_throws_a_cancellation_nobody_asked_for_ends_as_a_failure()
+    {
+        // An aborted read reaches the run as a cancellation.
+        var run = await Run("/s", OffersNothing(), scanFails: new OperationCanceledException());
+
+        Assert.Equal(CliExitCode.Error, run.ExitCode);
+        Assert.DoesNotContain(Strings.Cli_Cancelled, run.Stdout, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -293,25 +419,42 @@ public class CliScanNoticeOrderTests
         int ExitCode, string Stdout, IReadOnlyList<(CliEventClass Class, string Text)> Entries,
         OutputFailure? Failure);
 
-    private static async Task<RunResult> Run(string arg, ScanResult result, StringWriter? console = null)
+    /// <param name="putBack">Where given, the files the scan reports as put back before it does anything else.</param>
+    /// <param name="scanFails">Where given, what the scan ends in after that report.</param>
+    /// <param name="recovery">Where given, the whole of what the scan reports it put back and left, in place of <paramref name="putBack"/>.</param>
+    /// <param name="waits">Where true, the scan first reports that it waits for another put-back's turn, and that it has stopped.</param>
+    private static async Task<RunResult> Run(
+        string arg, ScanResult result, StringWriter? console = null,
+        string[]? putBack = null, Exception? scanFails = null, InHandRecoveryResult? recovery = null,
+        bool waits = false, CancellationTokenSource? stop = null)
     {
         var scan = Substitute.For<IFileSystemScanService>();
         scan.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
-            .Returns(result);
+            .Returns(call =>
+            {
+                if (waits)
+                {
+                    call.Arg<IProgress<ScanProgressUpdate>?>()?.Report(ScanProgressUpdate.WaitingForAPutBack(true));
+                    call.Arg<IProgress<ScanProgressUpdate>?>()?.Report(ScanProgressUpdate.WaitingForAPutBack(false));
+                }
+
+                var reported = recovery ?? (putBack is null ? null : new InHandRecoveryResult(putBack));
+                if (reported is not null)
+                    call.Arg<IProgress<ScanProgressUpdate>?>()?.Report(ScanProgressUpdate.ForPutBack(reported));
+                stop?.Cancel();
+                return scanFails is null ? Task.FromResult(result) : Task.FromException<ScanResult>(scanFails);
+            });
 
         var reboot = Substitute.For<IPendingRebootService>();
         reboot.Check().Returns(PendingRebootResult.Clean);
 
-        var reverifier = Substitute.For<IRemovableReverifier>();
-        reverifier.ReverifyAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
-            .Returns(new ReverifyResult(result.RemovableFiles.Select(f => f.FullPath).ToList(), Array.Empty<string>()));
+        var batchCheck = CliRunFixtures.BatchCheckStandingOverEverything();
 
         var deleter = Substitute.For<IDeleteFilesService>();
-        deleter.DeleteFilesAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<UnderLeaseClaims>(),
-                Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+        deleter.DeleteFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
             .Returns(new DeleteResult(result.RemovableFiles.Count, Array.Empty<FileOperationError>()));
 
-        var services = CliRunFixtures.Services(scan, reboot: reboot, reverifier: reverifier, delete: deleter);
+        var services = CliRunFixtures.Services(scan, reboot: reboot, batchCheck: batchCheck, delete: deleter);
 
         var invocation = arg == "/d"
             ? new CliInvocation(CliCommand.Delete, null, null)
@@ -328,7 +471,7 @@ public class CliScanNoticeOrderTests
             Console.SetOut(guard ?? (TextWriter)buffer);
             EventLogRecorder.Clear();
             var exitCode = await Program.RunWorkAsync(
-                arg, invocation, CancellationToken.None, services, output: guard);
+                arg, invocation, stop?.Token ?? CancellationToken.None, services, output: guard);
             return new RunResult(exitCode, buffer.ToString(), EventLogRecorder.Entries, guard?.FirstFailure);
         }
         finally

@@ -35,16 +35,16 @@ public partial class MainWindow : Window
     /// </summary>
     private bool _pendingRebootToAnnounce;
     private bool _missingFromDiskToAnnounce;
+    // The footnotes under the results, where the last scan ended on a card and has not
+    // had them read (AnnounceFootnotes).
+    private bool _footnotesToAnnounce;
 
     /// <summary>
-    /// Whether the notice saying a newer version is available, or the line saying
-    /// InstallerClean has been updated in its place, appeared while something stood in
-    /// front of the main window and waits to be read, first, at the next point the
-    /// window is in front, as the two warnings above do. Not set where the card a scan
-    /// puts up carries the notice, since the card reads it out with its outcome. See
-    /// <see cref="OnNewerVersionFound"/>, which sets it.
+    /// True where the window opened with the card saying a newer version is available, until
+    /// that card goes: the startup scan behind it is then shown for the first time
+    /// (<see cref="ShowScanAfterUpdateOfferAsync"/>).
     /// </summary>
-    private bool _updateNoticeToAnnounce;
+    private bool _openedWithUpdateCard;
 
     public MainWindow(MainViewModel viewModel)
     {
@@ -58,7 +58,6 @@ public partial class MainWindow : Window
         _vm.Cleanup.PropertyChanged += OnCleanupPropertyChanged;
         _vm.Scan.PropertyChanged += OnScanPropertyChanged;
         _vm.Chrome.PropertyChanged += OnChromePropertyChanged;
-        _vm.Chrome.NewerVersionFound += OnNewerVersionFound;
         _vm.Chrome.ScoopUpdateCopyAnswered += OnScoopUpdateCopyAnswered;
         _vm.Scan.ScanCompleted += OnScanCompleted;
         PreviewKeyDown += OnPreviewKeyDown;
@@ -73,17 +72,17 @@ public partial class MainWindow : Window
 
         // The startup scan's two warnings appeared before this window existed, so they
         // are marked to be read here: on closing the card where the scan ended on one,
-        // otherwise around the headline the replay below reads. A startup scan that was
-        // cancelled or failed has no result, so neither shows.
+        // otherwise around the headline the replay below reads. A failed startup
+        // scan has no result, so neither shows.
         _pendingRebootToAnnounce = _vm.Scan.HasPendingReboot;
         _missingFromDiskToAnnounce = _vm.Scan.HasMissingFromDisk;
-        // The automatic update check has answered by now. Where it found a newer
-        // version the window opens with the card saying so, which says the same two
-        // lines. Otherwise the notice at the top, or the line saying InstallerClean has
-        // been updated, is read first, ahead of the replay below, or as the startup card
-        // closes where one is up.
-        _updateNoticeToAnnounce = (_vm.Chrome.HasNewerVersion || _vm.Chrome.ShowsUpdatedNotice)
-            && !_vm.Chrome.IsOfferingUpdate;
+        // So are its footnotes, where it offered nothing and so ends on a card, which
+        // comes up with the window or after the card offering an update.
+        _footnotesToAnnounce = _vm.Scan.HasScanned && _vm.Scan.OrphanedFileCount == 0;
+        // Where the automatic update check has found a newer version by now, the window
+        // opens with the card saying so. A newer version found later puts the same card up
+        // over the open window (MainViewModel).
+        _openedWithUpdateCard = _vm.Chrome.IsOfferingUpdate;
         if (_vm.Chrome.IsOfferingUpdate)
             ShowUpdateOffer();
         else
@@ -111,31 +110,32 @@ public partial class MainWindow : Window
         this.KeepCardInsideRoom(CompletionCard, RootLayout, minimumWidth: 340, maximumWidth: 520);
         this.KeepMinWidthInsideRoom(OperatingCard, RootLayout);
 
-        // Width is explicit, the designed 828 (the content column's 780
-        // MaxWidth plus the content margins) multiplied by the
-        // text-scale factor; height sizes to content with the root
-        // grid's work-area MaxHeight as its ceiling, so at large OS
-        // text scales the bottom nav stays above the taskbar. Both are
-        // first assigned here, before the window handle exists, the
-        // shape every band-free window in the app uses, and no
-        // constraint sits on the window itself. Sized to content in both
-        // axes instead (SizeToContent="WidthAndHeight" with work-area
-        // limits re-applied from OnSourceInitialized), the window opens
-        // larger than its arranged content by the standard caption frame
-        // under the custom WindowChrome, leaving unpainted black along the
-        // bottom and right edges. With no handle yet this resolves against
-        // the primary work area, where CenterScreen opens the window
-        // anyway; a live text-scale change re-resolves against the actual
-        // monitor.
-        ApplyWorkAreaBounds();
+        // Width is explicit, the designed 828 (the content column's 780 MaxWidth plus the
+        // content margins) multiplied by the text-scale factor; height sizes to content with
+        // the root grid's work-area MaxHeight as its ceiling, so at large OS text scales the
+        // bottom row stays above the taskbar. Both are first assigned here, before the window
+        // handle exists, against the monitor under the pointer, which is the one CenterScreen
+        // opens on, and no constraint sits on the window itself. Sized to content in both axes
+        // instead (SizeToContent="WidthAndHeight" with work-area limits re-applied from
+        // OnSourceInitialized), the window opens larger than its arranged content by the
+        // standard caption frame under the custom WindowChrome, leaving unpainted black along
+        // the bottom and right edges. OnSourceInitialized takes the bounds again on the
+        // monitor the window opens on, and a live text-scale change on the monitor it is on
+        // then.
+        ApplyBounds(DetailWindowSizing.WorkAreaLimitUnderPointer(this));
         this.OnTextScaleChangeWhileShown(ApplyWorkAreaBounds);
+        // A change of the window's display scale takes them again on the monitor it
+        // is then on, once WPF has finished with the change.
+        this.OnDisplayScaleChange(ApplyWorkAreaBounds);
 
-        // A live text-scale increase re-applies the scaled bounds and
-        // the shown window grows down and right from its fixed
-        // top-left, which can push the action rows off the work area
-        // even though the size clamps hold. NoResize means SizeChanged
-        // only ever fires for that growth, never a user drag-resize.
+        // The shown window grows down and right from its fixed top-left, as a live
+        // text-scale increase re-applies the scaled bounds or its content grows, which can
+        // push the action rows off the work area even though the size clamps hold.
+        // NoResize means no size change comes from a user drag-resize.
         this.NudgeIntoWorkAreaWhenResized();
+
+        // Opened centred in the work area on the size it is shown at.
+        this.CentreInWorkAreaWhenFirstShown();
 
         this.EnableAltSpaceSystemMenu();
         this.SuppressFocusVisualOnDeactivation();
@@ -189,49 +189,68 @@ public partial class MainWindow : Window
             // branch replays its raises.
             OnScanCompleted(this, EventArgs.Empty);
 
-            // Cancelled at the splash: there is no scan to announce, and the
-            // scanning overlay this window normally re-announces the cancel from
-            // was never up inside its lifetime. Say why the window is empty.
-            if (!_vm.Scan.HasScanned && _vm.Scan.LastScanWasCancelled)
-                Announce(Strings.Status_ScanCancelled);
-
             // A failed startup scan opens the window with the tailored error in the
             // intro instead of exiting. A newly shown window speaks only its title
-            // and the focused Re-scan button, so announce the diagnosis too. Two
-            // of the diagnoses name the installer cache folder and the announcer
+            // and the focused Re-scan button, so announce the failure's title, which
+            // the intro draws as its lead line, and the diagnosis under it.
+            // Two of the diagnoses name the installer cache folder and the announcer
             // takes them unbound: it is never drawn, so it has no break to protect
             // and a word joiner there would only ever reach a speech engine. The
             // same split TranslateExtension makes for an automation property.
             if (!_vm.Scan.HasScanned && _vm.Scan.HasScanError)
-                Announce(_vm.Scan.LastScanError);
+                Announce(DisplayHelpers.SpokenSentences(_vm.IntroLead, _vm.Scan.LastScanError));
         }
     }
 
     /// <summary>
     /// The card saying a newer version is available, up as the window opens. Narrator
     /// announces a window opening by its name and its focused control, so the card's lines
-    /// go in the window's name, Scoop's line and command included on a copy installed by
-    /// Scoop, and the focus goes to the card's first step.
+    /// go in the window's name, the line under Update now where the card has it and Scoop's
+    /// line and command on a copy installed by Scoop, and the focus goes to the card's first
+    /// step.
     /// </summary>
     private void ShowUpdateOffer()
     {
-        SpeakWindowAs(DisplayHelpers.SpokenSentences(
-            _vm.Chrome.UpdateNoticeText, _vm.Chrome.UpdateNoticeDetailText,
-            _vm.Chrome.ShowsScoopCommand ? _vm.Chrome.ScoopUpdateSpoken : string.Empty));
+        SpeakWindowAs(SpokenUpdateOffer());
         Dispatcher.BeginInvoke(DispatcherPriority.Input, FocusUpdateOffer);
     }
+
+    /// <summary>
+    /// The card put up over the open window: the focus goes to its first step, or to
+    /// Continue without updating where the card came by itself
+    /// (<see cref="ViewModels.ChromeViewModel.IsOfferUnprompted"/>), and its lines are read
+    /// as live regions, a window already open being announced no further by its name.
+    /// </summary>
+    private void RaiseUpdateOffer()
+    {
+        if (!_vm.Chrome.IsOfferingUpdate) return;
+        FocusUpdateOfferStep(_vm.Chrome.IsOfferUnprompted);
+        AnnounceLiveRegion(UpdateOfferHeading, () => _vm.Chrome.IsOfferingUpdate);
+        AnnounceLiveRegion(UpdateOfferDetail, () => _vm.Chrome.IsOfferingUpdate);
+        AnnounceLiveRegion(UpdateOfferFailure, () => _vm.Chrome.HasUpdateFailure);
+        AnnounceLiveRegion(UpdateOfferScoop, () => _vm.Chrome.ShowsScoopCommand);
+    }
+
+    /// <summary>The offer card's lines as the window's spoken name, as the card stands.</summary>
+    private string SpokenUpdateOffer() => DisplayHelpers.SpokenSentences(
+        _vm.Chrome.UpdateNoticeText, _vm.Chrome.UpdateNoticeDetailText,
+        _vm.Chrome.ShowsUpdateNow ? Strings.UpdateNotice_UpdateNowNote : string.Empty,
+        _vm.Chrome.ShowsScoopCommand ? _vm.Chrome.ScoopUpdateSpoken : string.Empty);
 
     /// <summary>
     /// Focuses the card's first step: Update now, or Copy beside Scoop's update command
     /// where the card has no Update now, or the link where it has neither, or Continue
     /// without updating where it has none of them.
     /// </summary>
-    private void FocusUpdateOffer()
-    {
-        if (!UpdateOfferUpdateNowButton.Focus() && !UpdateOfferScoopBox.FocusCopy()
-            && !UpdateOfferDownloadLink.Focus() && !UpdateOfferNetFrameworkLink.Focus())
-            UpdateOfferContinueButton.Focus();
-    }
+    private void FocusUpdateOffer() => FocusUpdateOfferStep(unprompted: false);
+
+    /// <summary><see cref="UpdateOfferFocus.ToFirstStep"/> over the card's buttons.</summary>
+    private void FocusUpdateOfferStep(bool unprompted) => UpdateOfferFocus.ToFirstStep(unprompted,
+        () => UpdateOfferUpdateNowButton.Focus(),
+        () => UpdateOfferScoopBox.FocusCopy(),
+        () => UpdateOfferDownloadLink.Focus(),
+        () => UpdateOfferNetFrameworkLink.Focus(),
+        () => UpdateOfferContinueButton.Focus());
 
     /// <summary>
     /// Names this window, for a screen reader, by <paramref name="name"/> in place of its
@@ -243,18 +262,28 @@ public partial class MainWindow : Window
     private void SpeakWindowAsItsTitle() => ClearValue(AutomationProperties.NameProperty);
 
     /// <summary>
-    /// Continue without updating: the scan the card stood in front of is shown. Where it
-    /// offered nothing, its card goes up once the report box has been settled and is read
-    /// as any card is (<see cref="OnCompletionPropertyChanged"/>); otherwise what the
-    /// window shows is replayed as at the window's opening. The notice at the top is not
-    /// read again, the card having just said the same. Never throws.
+    /// Continue without updating. Where the window opened with the card, the scan it stood in
+    /// front of is shown: where that offered nothing, its card goes up once the report box
+    /// has been settled and is read as any card is
+    /// (<see cref="OnCompletionPropertyChanged"/>); otherwise what the window shows is
+    /// replayed as at the window's opening. A card put up over the open window leaves the
+    /// page as it was, and the focus goes to the results with any warning marked behind the
+    /// card read. Never throws.
     /// </summary>
     private async Task ShowScanAfterUpdateOfferAsync()
     {
         try
         {
             SpeakWindowAsItsTitle();
-            _updateNoticeToAnnounce = false;
+            if (!_openedWithUpdateCard)
+            {
+                _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => FocusResultsDefault());
+                AnnounceUnfinishedRefresh();
+                AnnounceMarkedWarnings();
+                return;
+            }
+
+            _openedWithUpdateCard = false;
             await _vm.ScanCardDecided;
             if (!_vm.Completion.IsComplete)
                 ShowStartupScan();
@@ -265,22 +294,29 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ApplyWorkAreaBounds()
+    private void ApplyWorkAreaBounds() => ApplyBounds(
+        (DetailWindowSizing.WorkAreaWidthLimit(this), DetailWindowSizing.WorkAreaHeightLimit(this)));
+
+    /// <summary>
+    /// Holds the window to <paramref name="limit"/>: its width is the designed 828 at the
+    /// current text size, or the limit where that is narrower, and the root grid's greatest
+    /// height is the limit's, so a page taller than the work area scrolls and the rows under
+    /// it stay on screen. The height itself follows the page (SizeToContent="Height").
+    /// </summary>
+    private void ApplyBounds((double Width, double Height) limit)
     {
         // Width is assigned directly; SizeToContent is not toggled here. Toggling it
         // to Manual around the Width assignment opens a fresh launch at a large text
         // size narrow, the enlarged text wrapping cramped: the toggle runs in this
         // constructor-time call and disturbs the first content fit. The plain
         // assignment keeps the XAML SizeToContent="Height" and the explicit width
-        // intact, which sizes correctly. A text size lowered with the app open is
-        // fitted to at the next start.
-        RootLayout.MaxHeight = DetailWindowSizing.WorkAreaHeightLimit(this);
-        Width = DetailWindowSizing.ClampWidthToWorkArea(
-            this, 828 * AccessibilitySettings.Current.TextScaleFactor, 0);
+        // intact, which sizes correctly.
+        RootLayout.MaxHeight = Math.Max(0, limit.Height);
+        Width = DetailWindowSizing.Within(828 * AccessibilitySettings.Current.TextScaleFactor, 0, limit.Width);
 
         // The small tip button's tooltip is one sentence and is given the window's width
-        // rather than the accent tooltip's wrap width. The large one's is a
-        // paragraph and keeps the wrap width.
+        // rather than the accent tooltip's wrap width. The large one's is a paragraph and
+        // keeps the wrap width.
         TooltipPlacement.WidenToWindow(CompletionDonateToolTip, Width, ToolTipEdgeMargin);
     }
 
@@ -327,7 +363,6 @@ public partial class MainWindow : Window
         _vm.Cleanup.PropertyChanged -= OnCleanupPropertyChanged;
         _vm.Scan.PropertyChanged -= OnScanPropertyChanged;
         _vm.Chrome.PropertyChanged -= OnChromePropertyChanged;
-        _vm.Chrome.NewerVersionFound -= OnNewerVersionFound;
         _vm.Chrome.ScoopUpdateCopyAnswered -= OnScoopUpdateCopyAnswered;
         _vm.Scan.ScanCompleted -= OnScanCompleted;
         PreviewKeyDown -= OnPreviewKeyDown;
@@ -343,15 +378,14 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Reads out what a scan the user can see has put on the main window, in the
-    /// order it is drawn: the notice saying a newer version is available and the
-    /// pending-reboot line, each where it has just appeared, the headline ("12
+    /// order it is drawn: the pending-reboot line, where it has just appeared, the headline ("12
     /// unneeded files to clean up (3.2 GB)"), the line naming any drive or share the
     /// scan carried on without, and the line for files missing from disk where it has
     /// just appeared. A scan that offered nothing announces through the completion
     /// card instead, and the silent post-operation refresh must stay silent because
     /// the completion outcome is about to speak. In both the two warnings stay marked,
     /// and are read as the card is closed, or as the Move or Delete card goes where no
-    /// card follows it. So does the notice.
+    /// card follows it. So do the footnotes under the results.
     ///
     /// The headline, and the line naming the drives and shares, are read after every
     /// scan that shows them rather than only when they change, so a Re-scan that
@@ -371,46 +405,56 @@ public partial class MainWindow : Window
             // it persists its last text until overwritten; the sibling
             // progress twin is reset the same way in the operation finally.
             ScanResultAnnouncer.Text = string.Empty;
+            _footnotesToAnnounce = true;
             return;
         }
 
-        // A completed scan that offered nothing puts its card up after this runs, and
-        // the notice is read as that card closes, with the two warnings.
-        if (!(_vm.Scan.HasScanned && _vm.Scan.OrphanedFileCount == 0)
-            && TakeMark(ref _updateNoticeToAnnounce))
-            AnnounceUpdateNotice();
         if (TakeMark(ref _pendingRebootToAnnounce))
             AnnounceLiveRegion(PendingRebootBannerText, () => _vm.Scan.HasPendingReboot);
         if (_vm.Scan.OrphanedFileCount == 0)
         {
             ScanResultAnnouncer.Text = string.Empty;
+            _footnotesToAnnounce = true;
         }
         else
         {
             Announce(string.Format(Strings.Automation_ScanResultAnnouncement,
                 _vm.Scan.OrphanedSummaryText, _vm.Scan.OrphanedSizeDisplay));
-            if (_vm.Scan.HasScanSignal)
-                AnnounceLiveRegions(ScanSignalText);
-            if (_vm.Scan.HasSourcesGivenUp)
-                AnnounceLiveRegions(SourcesGivenUpText);
+            _footnotesToAnnounce = false;
+            AnnounceFootnotes();
         }
         if (TakeMark(ref _missingFromDiskToAnnounce))
             AnnounceLiveRegion(MissingFromDiskBannerText, () => _vm.Scan.HasMissingFromDisk);
     }
 
     /// <summary>
-    /// Reads out the notice saying a newer version is available and the two warnings
-    /// still marked from the last scan, in the order they are drawn, at a point where
+    /// Reads out the footnotes under the results, in the order they are drawn: the scan's
+    /// own signal, the drives and shares it carried on without, and what its put-back did
+    /// not finish. A footnote gone by the time its raise runs is not read.
+    /// </summary>
+    private void AnnounceFootnotes()
+    {
+        AnnounceLiveRegion(ScanSignalText, () => _vm.Scan.HasScanSignal);
+        AnnounceLiveRegion(SourcesGivenUpText, () => _vm.Scan.HasSourcesGivenUp);
+        AnnounceLiveRegion(PutBackText, () => _vm.Scan.HasPutBack);
+    }
+
+    /// <summary>
+    /// Reads out the two warnings and the footnotes still marked from the last scan, in the
+    /// order they are drawn, at a point where
     /// the main window is in front again with no headline to put them around: a card
     /// closing, or the Move or Delete card going with no card after it. A line gone by
     /// the time its raise runs is not read.
     /// </summary>
     private void AnnounceMarkedWarnings()
     {
-        if (TakeMark(ref _updateNoticeToAnnounce))
-            AnnounceUpdateNotice();
+        // The card saying a newer version is available, which can go up as another card
+        // closes, hides the page. The marks stay, and are read as that card goes.
+        if (_vm.Chrome.IsOfferingUpdate) return;
         if (TakeMark(ref _pendingRebootToAnnounce))
             AnnounceLiveRegion(PendingRebootBannerText, () => _vm.Scan.HasPendingReboot);
+        if (TakeMark(ref _footnotesToAnnounce))
+            AnnounceFootnotes();
         if (TakeMark(ref _missingFromDiskToAnnounce))
             AnnounceLiveRegion(MissingFromDiskBannerText, () => _vm.Scan.HasMissingFromDisk);
     }
@@ -434,9 +478,33 @@ public partial class MainWindow : Window
     /// </summary>
     private void AnnounceUnfinishedRefresh()
     {
-        if (!_vm.Scan.HasUnfinishedRefresh) return;
-        Announce(_vm.Scan.UnfinishedRefreshMessage);
+        if (!_vm.Scan.HasUnfinishedRefresh || _vm.Chrome.IsOfferingUpdate) return;
+        // Read in the order the window draws them: the intro's lead line, which nothing else
+        // reads out, the message under it, and, where the scan was cancelled, the rest
+        // AnnounceCancelWithNoResult reads.
+        if (_vm.Scan.LastScanWasCancelled)
+            AnnounceCancelWithNoResult();
+        else
+            Announce(DisplayHelpers.SpokenSentences(_vm.IntroLead, _vm.Scan.UnfinishedRefreshMessage));
     }
+
+    /// <summary>
+    /// Reads out a cancelled scan with no result on screen as the window draws it: the
+    /// intro's lead line and the line under it, which nothing else reads out, "Scan
+    /// cancelled.", and the lines the cancel put up.
+    /// </summary>
+    private void AnnounceCancelWithNoResult() =>
+        AnnounceWithTheCancelledScansLines(_vm.IntroLead, _vm.IntroDetail, Strings.Status_ScanCancelled);
+
+    /// <summary>
+    /// Reads out <paramref name="first"/> and then the lines the last scan's cancel put up
+    /// (<see cref="ScanViewModel.CancelledScanLines"/>), in one call on the announcer:
+    /// a second call straight after would replace the first's words before they are read.
+    /// </summary>
+    private void AnnounceWithTheCancelledScansLines(params string[] first) =>
+        Announce(DisplayHelpers.SpokenSentences(first
+            .Concat(_vm.Scan.CancelledScanLines.Split(new[] { Environment.NewLine }, StringSplitOptions.RemoveEmptyEntries))
+            .ToArray()));
 
     /// <summary>
     /// Puts <paramref name="line"/> on the invisible announcer and reads it out, in one
@@ -545,19 +613,24 @@ public partial class MainWindow : Window
         if (e.PropertyName == nameof(ChromeViewModel.UpdatingText) && _vm.Chrome.IsUpdating)
             AnnounceLiveRegion(UpdatingText, () => _vm.Chrome.IsUpdating);
 
-        if (e.PropertyName == nameof(ChromeViewModel.IsOfferingUpdate) && !_vm.Chrome.IsOfferingUpdate)
-            _ = ShowScanAfterUpdateOfferAsync();
+        // The card put up over the open window is shown, read and focused once the moves of
+        // focus queued by what was in front of it have run.
+        if (e.PropertyName == nameof(ChromeViewModel.IsOfferingUpdate))
+        {
+            if (_vm.Chrome.IsOfferingUpdate)
+                Dispatcher.BeginInvoke(DispatcherPriority.Background, RaiseUpdateOffer);
+            else
+                _ = ShowScanAfterUpdateOfferAsync();
+        }
     }
 
     /// <summary>
-    /// The card shown while an update downloads. As it appears, the focus moves to its
+    /// The card shown while an update downloads, which is started from the card saying a
+    /// newer version is available and covers it. As it appears, the focus moves to its
     /// Cancel and its line is read. As it goes, which it does only where the update was
-    /// cancelled, failed or was ruled out by the newer version's release, the focus moves
-    /// to Update now, or to the link where Update now has gone, and the line saying what
-    /// failed or why the release rules this copy out is read: on the card saying a newer
-    /// version is available where that card is behind it, with nothing else read until
-    /// that card goes; otherwise on the notice, followed by any warning marked while the
-    /// card was up.
+    /// cancelled, failed or was ruled out by the newer version's release, the focus moves to
+    /// Update now, or to the link where Update now has gone, and the line saying what failed
+    /// or why the release rules this copy out is read.
     /// </summary>
     private void OnUpdatingChanged()
     {
@@ -568,79 +641,31 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (_vm.Chrome.IsOfferingUpdate)
-        {
-            Dispatcher.BeginInvoke(DispatcherPriority.Input, FocusUpdateOffer);
-            if (_vm.Chrome.HasUpdateFailure)
-                AnnounceLiveRegion(UpdateOfferFailure, () => _vm.Chrome.HasUpdateFailure);
-            else if (_vm.Chrome.IsUpdateRefused)
-                AnnounceLiveRegion(UpdateOfferDetail, () => _vm.Chrome.IsUpdateRefused);
-            return;
-        }
+        if (!_vm.Chrome.IsOfferingUpdate) return;
 
-        Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
-        {
-            if (!UpdateNowButton.Focus() && !UpdateNoticeDownloadLink.Focus()
-                && !UpdateNoticeNetFrameworkLink.Focus())
-                RescanButton.Focus();
-        });
+        // The download can find that the newer version rules this copy out, which
+        // changes the card's lines. The name is the card's only while it has one.
+        if (!string.IsNullOrEmpty(AutomationProperties.GetName(this)))
+            SpeakWindowAs(SpokenUpdateOffer());
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, FocusUpdateOffer);
         if (_vm.Chrome.HasUpdateFailure)
-            AnnounceLiveRegion(UpdateNoticeFailure, () => _vm.Chrome.HasUpdateFailure);
+            AnnounceLiveRegion(UpdateOfferFailure, () => _vm.Chrome.HasUpdateFailure);
         else if (_vm.Chrome.IsUpdateRefused)
-            AnnounceLiveRegion(UpdateNoticeDetail, () => _vm.Chrome.IsUpdateRefused);
-        if (!_vm.Cleanup.IsOperating && !_vm.Completion.IsComplete)
-            AnnounceMarkedWarnings();
-    }
-
-    /// <summary>
-    /// Reads out the notice each time a check finds a newer version, which the
-    /// automatic check does unprompted and the manual check as the answer to a click,
-    /// the notice already showing included. Read at once where nothing stands in front
-    /// of it; otherwise marked, and read first at the next point the window is in front.
-    /// </summary>
-    private void OnNewerVersionFound(object? sender, EventArgs e)
-    {
-        if (_vm.Completion.IsComplete || _vm.Cleanup.IsOperating || _vm.Scan.IsScanning
-            || _vm.Chrome.IsUpdating)
-            _updateNoticeToAnnounce = true;
-        else
-            AnnounceUpdateNotice();
-    }
-
-    /// <summary>
-    /// Reads out the notice's lines at the top of the main window: its two lines, then on
-    /// a copy installed by Scoop the line saying how to update it, whose spoken name
-    /// carries the command. Where the line saying InstallerClean has been updated stands
-    /// there instead, that line.
-    /// </summary>
-    private void AnnounceUpdateNotice()
-    {
-        if (_vm.Chrome.ShowsUpdatedNotice)
-        {
-            AnnounceLiveRegion(UpdatedNoticeLine, () => _vm.Chrome.ShowsUpdatedNotice);
-            return;
-        }
-        AnnounceLiveRegion(UpdateNoticeLead, () => _vm.Chrome.HasNewerVersion);
-        AnnounceLiveRegion(UpdateNoticeDetail, () => _vm.Chrome.HasNewerVersion);
-        if (_vm.Chrome.ShowsScoopCommand)
-            AnnounceLiveRegion(UpdateNoticeScoop, () => _vm.Chrome.ShowsScoopCommand);
+            AnnounceLiveRegion(UpdateOfferDetail, () => _vm.Chrome.IsUpdateRefused);
     }
 
     /// <summary>
     /// Answers each press of Copy beside Scoop's update command: "Copied" through the
-    /// invisible announcer, which reads a repeat of the same word too, or the line saying
-    /// the copy failed, on the card where the card is up and on the notice otherwise. The
-    /// button's spoken name stays the same throughout, so its text turning back to Copy
-    /// reads nothing.
+    /// invisible announcer, which reads a repeat of the same word too, or the line on the
+    /// card saying the copy failed. The button's spoken name stays the same throughout, so
+    /// its text turning back to Copy reads nothing.
     /// </summary>
     private void OnScoopUpdateCopyAnswered(object? sender, bool copied)
     {
         if (copied)
             Announce(Strings.UpdateNotice_CommandCopied);
-        else if (_vm.Chrome.IsOfferingUpdate)
-            AnnounceLiveRegion(UpdateOfferScoopBox.CopyFailureLine, () => _vm.Chrome.HasScoopUpdateCopyFailed);
         else
-            AnnounceLiveRegion(UpdateNoticeScoopBox.CopyFailureLine, () => _vm.Chrome.HasScoopUpdateCopyFailed);
+            AnnounceLiveRegion(UpdateOfferScoopBox.CopyFailureLine, () => _vm.Chrome.HasScoopUpdateCopyFailed);
     }
 
     /// <summary>
@@ -739,6 +764,9 @@ public partial class MainWindow : Window
     {
         if (e.PropertyName == nameof(CleanupViewModel.CanStopWaiting) && !_vm.Cleanup.CanStopWaiting)
             HandFocusToCancel(OperationWaitingRegion, OperationCancelButton);
+
+        if (e.PropertyName == nameof(CleanupViewModel.ServiceWaitShown) && !_vm.Cleanup.ServiceWaitShown)
+            HandFocusToCancel(OperationServiceWaitRegion, OperationCancelButton);
 
         if (e.PropertyName == nameof(CleanupViewModel.IsMoveOrDeleteRunning)
             && !_vm.Cleanup.IsMoveOrDeleteRunning && _vm.Cleanup.CloseRequested)
@@ -885,9 +913,16 @@ public partial class MainWindow : Window
             // card's line as the card goes, so it is read on the persistent
             // announcer instead, after the focus move above. Only on a user
             // cancel, and not when an all-clear overlay will speak its own
-            // outcome.
+            // outcome. The lines the cancel put up follow it, where it put any up.
+            // With no result on screen the intro above them is read first, as the
+            // window draws it.
             if (_vm.Scan.LastScanWasCancelled && !_vm.Completion.IsComplete)
-                Announce(Strings.Status_ScanCancelled);
+            {
+                if (_vm.Scan.HasScanned)
+                    AnnounceWithTheCancelledScansLines(Strings.Status_ScanCancelled);
+                else
+                    AnnounceCancelWithNoResult();
+            }
         }
 
         // THE PENDING-REBOOT WARNING AND THE WARNING FOR FILES MISSING FROM DISK ARE
@@ -1102,6 +1137,33 @@ public partial class MainWindow : Window
 
     private void MinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        // WPF has now placed the window on its monitor. CenterScreen takes the one under the
+        // pointer, as the constructor does; the bounds are taken again here, on the window's
+        // own monitor, before it is shown.
+        ApplyWorkAreaBounds();
+        var hwnd = new WindowInteropHelper(this).Handle;
+        HwndSource.FromHwnd(hwnd)?.AddHook(SuppressMaximize);
+    }
+
+    // The main window's centred-column layout caps its width (780 content units,
+    // text-scaled) and does not fill a maximised viewport: the content stays in the middle
+    // with the dark sidebar surface around it. The custom chrome therefore offers Minimise
+    // and Close only, but title-bar double-click, Win+Up and the system menu's Maximize item
+    // still dispatch SC_MAXIMIZE through WM_SYSCOMMAND. Silencing the command at the message
+    // pump removes those paths to the misshapen state. The low four bits of wParam are
+    // reserved for menu state (WM_SYSCOMMAND documentation), so the mask 0xFFF0 is required
+    // before comparing the command code.
+    private static IntPtr SuppressMaximize(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        const int SC_MAXIMIZE = 0xF030;
+        if (msg == User32.WM_SYSCOMMAND && (wParam.ToInt32() & 0xFFF0) == SC_MAXIMIZE)
+            handled = true;
+        return IntPtr.Zero;
+    }
+
     private void CloseClick(object sender, RoutedEventArgs e) => Close();
 
     // The bottom-bar globe opens this language menu. Endonyms are literal
@@ -1311,31 +1373,6 @@ public partial class MainWindow : Window
         menu.IsOpen = true;
     }
 
-    protected override void OnSourceInitialized(EventArgs e)
-    {
-        base.OnSourceInitialized(e);
-        var hwnd = new WindowInteropHelper(this).Handle;
-        HwndSource.FromHwnd(hwnd)?.AddHook(SuppressMaximize);
-    }
-
-    // The main window's centred-column layout caps its width (780
-    // content units, text-scaled) and does not fill a maximised
-    // viewport: the content stays in the middle
-    // with the dark sidebar surface around it. The custom chrome
-    // therefore offers Minimise and Close only, but title-bar
-    // double-click, Win+Up and the system menu's Maximize item still
-    // dispatch SC_MAXIMIZE through WM_SYSCOMMAND. Silencing the
-    // command at the message pump removes those paths to the
-    // misshapen state. The low four bits of wParam are reserved for
-    // menu state (WM_SYSCOMMAND documentation), so the mask 0xFFF0
-    // is required before comparing the command code.
-    private static IntPtr SuppressMaximize(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
-    {
-        const int SC_MAXIMIZE = 0xF030;
-        if (msg == User32.WM_SYSCOMMAND && (wParam.ToInt32() & 0xFFF0) == SC_MAXIMIZE)
-            handled = true;
-        return IntPtr.Zero;
-    }
 
     // The panel's distance from the window's edges, and from the top of the report
     // line it sits above.

@@ -20,6 +20,8 @@ namespace InstallerClean.ViewModels;
 ///   - The startup scan is shown only once the update check made as the app
 ///     starts has answered, and behind the card saying a newer version is
 ///     available where it found one, until Continue without updating.
+///   - A newer version found after that puts the same card up once nothing is
+///     in front of the main window.
 ///   - The Scan command, behind Re-scan and F5, is refused while a Move
 ///     or a Delete is in flight and while a card is up.
 ///   - Esc goes to the overlay in front (<see cref="HandleEscape"/>).
@@ -38,6 +40,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public ChromeViewModel Chrome { get; }
 
     private readonly EventHandler _scanCompletedHandler;
+
+    private readonly IWindowService _windowService;
+
+    // A newer version found whose card has not been shown yet, and whether the automatic
+    // check alone has found it (ChromeViewModel.IsOfferUnprompted).
+    private bool _offerPending;
+    private bool _offerUnprompted;
+
+    // Set by the startup decision (ShowStartupScan). Before it, that decision offers the
+    // card for a find; after it, each find does.
+    private bool _startupDecided;
+    private bool _offersAutomaticFinds;
 
     /// <summary>
     /// Completes once the latest scan that finished has put its card up or settled
@@ -86,7 +100,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         IFileSystem fileSystem,
         IResultLogService resultLogService,
         IUpdateCheckService updateCheckService,
-        IRemovableReverifier reverifier,
+        IBatchCheck batchCheck,
         IEarlierRunCheck earlierRunCheck,
         IFirstRunMark firstRunMark,
         IWindowsRegion windowsRegion,
@@ -113,7 +127,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Cleanup = new CleanupViewModel(
             moveService, deleteService, settingsService,
             dialogService, confirmationService, fileSystem,
-            Scan, Completion, reverifier,
+            Scan, Completion, batchCheck,
             instanceLockLost: windowService.IsInstanceLockLost,
             destinationGuard: destinationGuard);
         Chrome = new ChromeViewModel(windowService, msiInfoService, settingsService,
@@ -127,6 +141,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // it from overpainting a Move/Delete summary.
         _scanCompletedHandler = OnScanCompleted;
         Scan.ScanCompleted += _scanCompletedHandler;
+
+        _windowService = windowService;
+        Chrome.NewerVersionFound += OnNewerVersionFound;
+        // A Re-scan's command outlasts its scan: its card is put up and a failure's dialog
+        // shown after IsScanInFlight has gone false.
+        Scan.ScanCommand.PropertyChanged += OnScanCommandPropertyChanged;
+        windowService.DialogsClosed += OnDialogsClosed;
 
         // Drive IsMainContentInteractive off the overlay states.
         // The caption buttons themselves remain IsEnabled=true. The
@@ -151,6 +172,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Completion.PropertyChanged -= OnChildPropertyChanged;
         Chrome.PropertyChanged -= OnChildPropertyChanged;
         Scan.ScanCompleted -= _scanCompletedHandler;
+        Chrome.NewerVersionFound -= OnNewerVersionFound;
+        Scan.ScanCommand.PropertyChanged -= OnScanCommandPropertyChanged;
+        _windowService.DialogsClosed -= OnDialogsClosed;
         Chrome.Dispose();
         Cleanup.Dispose();
 
@@ -184,11 +208,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// waits behind it for Continue without updating. Otherwise the scan is shown now.
     /// </summary>
     /// <param name="mayOfferUpdate">
-    /// False where the startup scan was cancelled, there being nothing to hold, and on
-    /// the start that follows a language change, which carries on the session before it.
+    /// False on the start that follows a language change, which carries on the session
+    /// before it: no card is offered then, nor later for what the automatic check finds.
+    /// Check for updates still offers it.
     /// </param>
     public void ShowStartupScan(bool mayOfferUpdate)
     {
+        _startupDecided = true;
+        _offersAutomaticFinds = mayOfferUpdate;
         if (mayOfferUpdate)
             Chrome.OfferUpdate();
         if (!Chrome.IsOfferingUpdate)
@@ -270,7 +297,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     ///   - a scan FAILED (the startup scan, or a Re-scan): the tailored error
     ///     under the heading its dialog carries on a Re-scan, with Re-scan
     ///     focused, instead of exiting,
-    ///   - nothing scanned yet (the startup scan was cancelled),
+    ///   - nothing scanned yet: no result, and no message about a failed or
+    ///     unfinished scan,
     ///   - a scan found files but a Windows Installer operation is in progress, so
     ///     Move and Delete are held: the copy explains the hold rather than telling
     ///     the user to press the dead buttons,
@@ -331,14 +359,21 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// "Scan cancelled." under the intro when the latest scan was cancelled and
-    /// no result is on screen: the startup scan, the scan after a Move or Delete,
-    /// or a Re-scan over a window that already had none. The user is told why
+    /// no result is on screen: the scan after a Move or Delete, or a Re-scan over a
+    /// window that already had none. The user is told why
     /// the window is empty rather than being shown what looks like a clean
-    /// machine. Empty (and collapsed) in every other state: while a completed
-    /// scan's result is on screen, that result is the answer.
+    /// machine. Below it, for as long as the window is open, the line saying the
+    /// saved settings could not be read where Windows refused the path to them
+    /// (<see cref="CleanupViewModel.SettingsRefusedByLink"/>). Empty (and collapsed) in every
+    /// other state: while a completed scan's result is on screen, that result is the answer.
     /// </summary>
-    public string IntroNotice =>
-        !Scan.HasScanned && Scan.LastScanWasCancelled ? Strings.Status_ScanCancelled : string.Empty;
+    public string IntroNotice => string.Join(
+        Environment.NewLine,
+        new[]
+        {
+            !Scan.HasScanned && Scan.LastScanWasCancelled ? Strings.Status_ScanCancelled : string.Empty,
+            Cleanup.SettingsRefusedByLink ? Strings.Status_SettingsNotRead : string.Empty,
+        }.Where(line => line.Length > 0));
 
     /// <summary>
     /// The middle ("why") sentence of the main-window intro. The intro is three
@@ -392,6 +427,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             e.PropertyName == nameof(CleanupViewModel.IsOperating) ||
             e.PropertyName == nameof(CleanupViewModel.IsOperationInFlight) ||
             e.PropertyName == nameof(CleanupViewModel.IsChoosingDestination) ||
+            e.PropertyName == nameof(CleanupViewModel.IsMoveOrDeleteRunning) ||
             e.PropertyName == nameof(CompletionViewModel.IsComplete) ||
             e.PropertyName == nameof(ChromeViewModel.IsOfferingUpdate) ||
             e.PropertyName == nameof(ChromeViewModel.IsUpdating))
@@ -414,6 +450,71 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // Continue without updating: the scan the card stood in front of is shown.
         if (e.PropertyName == nameof(ChromeViewModel.IsOfferingUpdate) && !Chrome.IsOfferingUpdate)
             _resultsMayShow.TrySetResult();
+
+        // A card going up, by whichever route, answers any find still waiting for one.
+        if (e.PropertyName == nameof(ChromeViewModel.IsOfferingUpdate) && Chrome.IsOfferingUpdate)
+            _offerPending = false;
+
+        // Something in front of the window may have gone.
+        if (_offerPending)
+            _ = OfferWhenNothingIsInFrontAsync();
+    }
+
+    private void OnNewerVersionFound(object? sender, UpdateCheckOrigin origin)
+    {
+        if (!_startupDecided || Chrome.IsOfferingUpdate) return;
+        if (origin == UpdateCheckOrigin.Automatic && !_offersAutomaticFinds) return;
+        // Check for updates among the finds a held card answers makes it one asked for.
+        _offerUnprompted = origin == UpdateCheckOrigin.Automatic && (!_offerPending || _offerUnprompted);
+        _offerPending = true;
+        _ = OfferWhenNothingIsInFrontAsync();
+    }
+
+    private void OnScanCommandPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_offerPending && !Scan.ScanCommand.IsRunning)
+            _ = OfferWhenNothingIsInFrontAsync();
+    }
+
+    private void OnDialogsClosed(object? sender, EventArgs e)
+    {
+        if (_offerPending)
+            _ = OfferWhenNothingIsInFrontAsync();
+    }
+
+    /// <summary>
+    /// Puts up the card for a newer version found while the window is open, once nothing is
+    /// in front of it: no scan and no Move or Delete running, their confirmations and the
+    /// choice of a folder included, no card that a scan or a Move or Delete put up, no
+    /// update downloading and no window of the app's own open over the main one. Where
+    /// something is, this returns and is asked again as it goes. A scan's card is waited
+    /// for, being put up after the scan has ended (<see cref="ScanCardDecided"/>). Never
+    /// throws.
+    /// </summary>
+    private async Task OfferWhenNothingIsInFrontAsync()
+    {
+        try
+        {
+            while (_offerPending)
+            {
+                var decided = ScanCardDecided;
+                await decided;
+                // A later scan has its own card to settle.
+                if (decided != ScanCardDecided) continue;
+
+                if (Completion.IsComplete || IsBusy || Scan.ScanCommand.IsRunning
+                    || Cleanup.IsMoveOrDeleteRunning || Cleanup.IsChoosingDestination
+                    || Cleanup.CloseRequested || Chrome.IsUpdating || _windowService.IsDialogOpen)
+                    return;
+
+                _offerPending = false;
+                Chrome.OfferUpdate(_offerUnprompted);
+            }
+        }
+        catch (Exception ex)
+        {
+            CrashLog.TryWrite(ex);
+        }
     }
 
     private void OnScanCompleted(object? sender, EventArgs e)
@@ -445,7 +546,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // the scan it is for is still the one on the window.
             var reportIsFree = await Completion.ReportIsFreeAsync();
             if (!ReferenceEquals(ScanCardResult(), result)) return;
-            var carriesReport = reportIsFree && Completion.TakeReport();
+            // Built before the mark is claimed (CompletionViewModel.TakeReport).
+            var report = reportIsFree
+                ? Completion.TakeReport(() => ResultLogEntry.ForScanOnly(
+                    result, Scan.LastScanDurationMs, Completion.ReportRegion,
+                    Completion.ReportHost, Completion.ReportCopy))
+                : null;
 
             // TWO SCREENS, and which one is shown turns on a fact the lists cannot
             // carry. An empty offer means EITHER that the scan held nothing back, or
@@ -470,7 +576,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // THE CHOICE TURNS ON ScanResult.UnsettledHeldBackCount: every file held back
             // except those kept for a program Windows still has installed or for their
             // patch's registrations, together with the superseded patches the scan held
-            // back. A file whose times are not before the scan's clock, a file held
+            // back. A file Windows shows changed after the scan began, a file held
             // because an in-progress signal was set or because the clock went back, a
             // file whose times could not be established and a file the containment check
             // refused or could not answer for are in it.
@@ -513,11 +619,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             }
             decided.TrySetResult();
 
-            if (carriesReport)
-                await Completion.WriteReportAsync(
-                    ResultLogEntry.ForScanOnly(
-                        result, Scan.LastScanDurationMs, Completion.ReportRegion,
-                        Completion.ReportHost, Completion.ReportCopy));
+            if (report is not null)
+                await Completion.WriteReportAsync(report);
         }
         catch (Exception ex)
         {

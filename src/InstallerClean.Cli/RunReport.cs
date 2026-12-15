@@ -4,7 +4,8 @@ namespace InstallerClean.Cli;
 
 /// <summary>
 /// What a run hands to the offer to send its report. The work fills in
-/// <see cref="Entry"/> where the run finished and is the PC's first; the run then asks
+/// <see cref="Entry"/> where the run is the PC's first and its batch finished, ended before
+/// its last file or never began; the run then asks
 /// once its work is over and the single-instance mutex is released, so a person at the
 /// question holds nothing up.
 /// </summary>
@@ -17,8 +18,9 @@ internal sealed class RunReport(bool canAsk)
     public bool CanAsk { get; } = canAsk;
 
     /// <summary>
-    /// The report of the run, set where the run finished and the PC had no earlier run;
-    /// null otherwise.
+    /// The report of the run, set where the PC had no earlier run and the run finished, or
+    /// its batch ended before its last file or never began; null otherwise, a cancelled
+    /// run among them.
     /// </summary>
     public ResultLogEntry? Entry { get; set; }
 

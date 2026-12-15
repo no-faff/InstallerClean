@@ -229,7 +229,7 @@ internal static class SetupReplacement
     /// Only processes whose image has the exe's file name are asked, Windows giving no path
     /// for its own (System, Registry and the like). Each one answers no only where it has
     /// ended since the list was taken, or where its image path opens to a file known to be
-    /// another: by the two files' identities, or where a volume gives none, by the two
+    /// another: by the two files' identities or, where a volume gives none, by the two
     /// files being on volumes with different serial numbers. Anything that cannot be read
     /// answers yes. Never throws.
     /// </summary>

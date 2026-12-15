@@ -50,13 +50,50 @@ internal sealed class FakeMsiApi : IMsiApi
     public uint? RouteAResult { get; set; }
 
     /// <summary>
+    /// Fails one route A list from the given index on, with the given return, keyed by the
+    /// account and context the walk asks for: <c>("S-1-1-0", All)</c> for the walk of every
+    /// list at once, <c>(null, Machine)</c> for the per-machine list, and an account with
+    /// <c>UserManaged</c> or <c>UserUnmanaged</c> for that account's list. Rows before it come
+    /// back as usual.
+    /// </summary>
+    public Dictionary<(string? Sid, MsiInstallContext Context), (uint Index, uint Error)> RouteAListFailFrom { get; } = new();
+
+    /// <summary>
+    /// Whether a route A row is in the list a walk asks for: every row for the walk of every
+    /// list at once, and otherwise the rows <see cref="RouteAContexts"/> puts in that account
+    /// and context, a row it says nothing of being per machine.
+    /// </summary>
+    private bool InRouteAList((string PatchCode, string TargetProductCode) row, string? userSid, MsiInstallContext context)
+    {
+        if (context == MsiInstallContext.All) return true;
+        if (!RouteAContexts.TryGetValue(row, out var account)) return context == MsiInstallContext.Machine;
+        return account.Context == context
+            && (context == MsiInstallContext.Machine || string.Equals(account.Sid, userSid, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
     /// The (patch, target product) pairs route A names, in enumeration order. Route A is
     /// the only call that can name a product the PRODUCT enumeration never returned, so
     /// this is the only way a fixture can build the product the rest of the machine is
-    /// blind to. Both GUID buffers are written, because the production code refuses a row
-    /// that names one and not the other.
+    /// blind to. Both GUID buffers are written. An empty target is a row naming its patch
+    /// and no program, which the production code keeps as a patch whose holders are
+    /// unknown; an empty patch code is a row it cannot use. Each row is in the machine
+    /// context unless <see cref="RouteAContexts"/> gives the pair an account and context.
     /// </summary>
     public List<(string PatchCode, string TargetProductCode)> RouteAHolders { get; } = new();
+
+    /// <summary>
+    /// The rows route A's walk of every list at once returns in place of
+    /// <see cref="RouteAHolders"/>, in their order; each list walked alone still returns its
+    /// rows of <see cref="RouteAHolders"/>.
+    /// </summary>
+    public List<(string PatchCode, string TargetProductCode)>? RouteAAllListsInstead { get; set; }
+
+    /// <summary>
+    /// The account and context route A reports for a (patch, target product) pair, where
+    /// it is not the machine context.
+    /// </summary>
+    public Dictionary<(string PatchCode, string TargetProductCode), (string Sid, MsiInstallContext Context)> RouteAContexts { get; } = new();
 
     /// <summary>
     /// Product codes a KEYED product query answers ERROR_UNKNOWN_PRODUCT for. Without it
@@ -136,6 +173,27 @@ internal sealed class FakeMsiApi : IMsiApi
     /// so a correctly sized retry arrives with 65.
     /// </summary>
     public uint? RetrySidLengthSeen { get; private set; }
+
+    /// <summary>
+    /// The machine's lists of installed programs, walked as Windows Installer walks them,
+    /// in place of <see cref="Products"/> where set. A walk across every context and
+    /// account reads them in this order; a walk naming one context reads that context's
+    /// lists, and one naming an account as well reads that account's alone.
+    ///
+    /// An entry is a registry key name. A packed program code gives that program's row,
+    /// in the list's context and account. A longer name answers MoreData, the retry with a
+    /// larger SID buffer MoreData again, and every later index of the same walk
+    /// InvalidParameter. A shorter name answers Success and writes no code, and the walk
+    /// reads on after it.
+    /// </summary>
+    public List<FakeProductList>? ProductLists { get; set; }
+
+    /// <summary>
+    /// A return the walk of one list alone answers at its first index, keyed by its context
+    /// and account: how a fixture builds a list Windows refuses when it is asked for on its
+    /// own.
+    /// </summary>
+    public Dictionary<(MsiInstallContext Context, string? Sid), uint> ProductListRefusals { get; } = new();
 
     private readonly HashSet<uint> _sidRetried = new();
 
@@ -316,6 +374,8 @@ internal sealed class FakeMsiApi : IMsiApi
         }
 
         if (PassingErrorAt(MsiWalk.Products, null, index, out var passingProduct)) return passingProduct;
+        if (ProductLists is not null)
+            return WalkProductLists(userSid, context, index, installedProductCode, out installedContext, sid, ref sidLength);
         if (NeverEndProducts)
         {
             WriteCode(installedProductCode, "{FFFFFFFF-0000-0000-0000-000000000000}");
@@ -346,6 +406,39 @@ internal sealed class FakeMsiApi : IMsiApi
         return Success;
     }
 
+    private uint WalkProductLists(string? userSid, MsiInstallContext context, uint index,
+        char[]? installedProductCode, out MsiInstallContext installedContext, char[]? sid, ref uint sidLength)
+    {
+        installedContext = MsiInstallContext.Machine;
+        if (index == 0 && ProductListRefusals.TryGetValue((context, userSid), out var refused)) return refused;
+        var entries = new List<(string Name, FakeProductList List)>();
+        foreach (var list in ProductLists!)
+        {
+            if ((context & list.Context) == 0) continue;
+            if (list.Context == MsiInstallContext.Machine ? userSid is not null && userSid != "S-1-1-0"
+                    : userSid != "S-1-1-0" && !string.Equals(userSid, list.Sid, StringComparison.OrdinalIgnoreCase))
+                continue;
+            foreach (var name in list.Names) entries.Add((name, list));
+        }
+
+        var stop = entries.FindIndex(e => e.Name.Length > 32);
+        if (stop >= 0 && index > stop) return InvalidParameter;
+        if (index >= entries.Count) return NoMoreItems;
+
+        var (entry, owner) = entries[(int)index];
+        if (entry.Length > 32) return MoreData;
+        if (entry.Length < 32) return Success;
+
+        WriteCode(installedProductCode, InstallerQueryService.UnpackRegistryProductCode(entry) ?? entry);
+        installedContext = owner.Context;
+        if (owner.Sid is not null && sid is not null)
+        {
+            for (var i = 0; i < owner.Sid.Length && i < sid.Length; i++) sid[i] = owner.Sid[i];
+            sidLength = (uint)owner.Sid.Length;
+        }
+        return Success;
+    }
+
     public uint EnumPatches(string? productCode, string? userSid, MsiInstallContext context, MsiPatchFilter filter,
         uint index, char[]? patchCode, char[]? targetProductCode, out MsiInstallContext targetProductContext,
         char[]? targetUserSid, ref uint targetUserSidLength)
@@ -358,10 +451,23 @@ internal sealed class FakeMsiApi : IMsiApi
         {
             if (PassingErrorAt(MsiWalk.RouteA, null, index, out var passingHolder)) return passingHolder;
             if (RouteAResult is { } forcedRouteA) return forcedRouteA;
-            if (index >= RouteAHolders.Count) return NoMoreItems;
-            var (heldCode, heldTarget) = RouteAHolders[(int)index];
+            if (RouteAListFailFrom.TryGetValue((userSid, context), out var listFails) && index >= listFails.Index)
+                return listFails.Error;
+            var rows = (context == MsiInstallContext.All && RouteAAllListsInstead is { } instead ? instead : RouteAHolders)
+                .Where(row => InRouteAList(row, userSid, context)).ToList();
+            if (index >= rows.Count) return NoMoreItems;
+            var (heldCode, heldTarget) = rows[(int)index];
             WriteCode(patchCode, heldCode);
             WriteCode(targetProductCode, heldTarget);
+            if (RouteAContexts.TryGetValue((heldCode, heldTarget), out var account))
+            {
+                targetProductContext = account.Context;
+                if (targetUserSid is not null)
+                {
+                    for (var i = 0; i < account.Sid.Length && i < targetUserSid.Length; i++) targetUserSid[i] = account.Sid[i];
+                    targetUserSidLength = (uint)account.Sid.Length;
+                }
+            }
             return Success;
         }
         // A patch of a product asked about in one context is that product's, in that
@@ -405,7 +511,67 @@ internal sealed class FakeMsiApi : IMsiApi
             valueLength = 0;
             return forced;
         }
-        return DoubleCall(_productProps.GetValueOrDefault((productCode, property), ""), value, ref valueLength);
+        // A product whose state a fixture does not set reads as installed, which is what
+        // every fixture that says nothing about it is describing.
+        var unset = property == MsiInstallProperty.State ? MsiInstallProperty.ProductStateInstalled : "";
+        return DoubleCall(_productProps.GetValueOrDefault((productCode, property), unset), value, ref valueLength);
+    }
+
+    /// <summary>
+    /// What <c>MsiDeterminePatchSequence</c> answers for one product and one patch file:
+    /// the return, and the order and status it writes for the patch. A pairing with no
+    /// entry answers <see cref="SequenceNotScripted"/>, a failed call, so a test whose
+    /// outcome turns on the answer has to say what it is.
+    /// </summary>
+    public Dictionary<(string ProductCode, string PatchFilePath), (uint Error, uint Order, uint Status)>
+        PatchSequence { get; } = new(new SequenceKeyComparer());
+
+    /// <summary>
+    /// Answers every sequence call in place of <see cref="PatchSequence"/>, for a fixture
+    /// whose answer changes from one call to the next.
+    /// </summary>
+    public Func<string, string, (uint Error, uint Order, uint Status)>? PatchSequenceFor { get; set; }
+
+    /// <summary>The failed return an unscripted <see cref="PatchSequence"/> pairing gives.</summary>
+    public const uint SequenceNotScripted = 1627;
+
+    /// <summary>Order -1 with ERROR_PATCH_TARGET_NOT_FOUND: the patch cannot be applied to the product.</summary>
+    public static readonly (uint Error, uint Order, uint Status) CannotApply = (0, 0xFFFFFFFF, 1642);
+
+    /// <summary>Order 0: Windows Installer would apply the patch to the product.</summary>
+    public static readonly (uint Error, uint Order, uint Status) WouldApply = (0, 0, 0);
+
+    /// <summary>Order -1 with success: the patch is superseded on the product.</summary>
+    public static readonly (uint Error, uint Order, uint Status) SupersededThere = (0, 0xFFFFFFFF, 0);
+
+    /// <summary>Every sequence call made, in order, with the account and context it was made in.</summary>
+    public List<(string ProductCode, string? Sid, MsiInstallContext Context, string PatchFilePath)>
+        PatchSequenceAsks { get; } = new();
+
+    public uint DeterminePatchSequence(string productCode, string? userSid, MsiInstallContext context,
+        string patchFilePath, out uint order, out uint status)
+    {
+        PatchSequenceAsks.Add((productCode, userSid, context, patchFilePath));
+        order = 0xFFFFFFFF;
+        status = uint.MaxValue;
+        (uint Error, uint Order, uint Status) scripted;
+        if (PatchSequenceFor is not null) scripted = PatchSequenceFor(productCode, patchFilePath);
+        else if (!PatchSequence.TryGetValue((productCode, patchFilePath), out scripted))
+            return SequenceNotScripted;
+
+        if (scripted.Error == Success) (order, status) = (scripted.Order, scripted.Status);
+        return scripted.Error;
+    }
+
+    private sealed class SequenceKeyComparer : IEqualityComparer<(string ProductCode, string PatchFilePath)>
+    {
+        public bool Equals((string ProductCode, string PatchFilePath) x, (string ProductCode, string PatchFilePath) y) =>
+            string.Equals(x.ProductCode, y.ProductCode, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(x.PatchFilePath, y.PatchFilePath, StringComparison.OrdinalIgnoreCase);
+
+        public int GetHashCode((string ProductCode, string PatchFilePath) key) =>
+            StringComparer.OrdinalIgnoreCase.GetHashCode(key.ProductCode)
+            ^ StringComparer.OrdinalIgnoreCase.GetHashCode(key.PatchFilePath);
     }
 
     public uint EnumSources(string productCode, string? userSid, MsiInstallContext context, uint options,
@@ -489,5 +655,99 @@ internal sealed class FakeMsiApi : IMsiApi
         for (int i = 0; i < n; i++) value[i] = val[i];
         valueLength = (uint)val.Length;
         return Success;
+    }
+}
+
+/// <summary>One list of installed programs for <see cref="FakeMsiApi.ProductLists"/>.</summary>
+internal sealed record FakeProductList(MsiInstallContext Context, string? Sid, List<string> Names);
+
+/// <summary>
+/// The lists <see cref="FakeMsiApi.ProductLists"/> holds, read by name as
+/// <see cref="RegistryProductLists"/> reads the registry. <see cref="NamesInstead"/>
+/// answers in place of a list's own names, null among them for a list that will not read,
+/// and <see cref="AccountsInstead"/> in place of the accounts. A published list is the list
+/// of the same context and account, or <see cref="PublishedInstead"/>'s, and an account in
+/// <see cref="HiveNotLoaded"/> has no own list that reads.
+/// </summary>
+internal sealed class FakeProductLists(FakeMsiApi msi) : IProductLists
+{
+    public Dictionary<(MsiInstallContext Context, string? Sid), List<string>?> NamesInstead { get; } = new();
+
+    /// <summary>Accounts given in place of those the lists hold, per context.</summary>
+    public Dictionary<MsiInstallContext, List<string>?> AccountsInstead { get; } = new();
+
+    public IReadOnlyList<string>? Accounts(MsiInstallContext context, CancellationToken ct) =>
+        AccountsInstead.TryGetValue(context, out var instead)
+            ? instead
+            : msi.ProductLists!.Where(l => l.Context == context && l.Sid is not null)
+                .Select(l => l.Sid!).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    /// <summary>
+    /// The key names under <c>Managed</c> or <c>UserData</c> given in place of the accounts, per
+    /// context; null for keys that will not read. With no entry, the names are the accounts,
+    /// and under <c>UserData</c> the local system's key first, as on every machine with a
+    /// per-machine program.
+    /// </summary>
+    public Dictionary<MsiInstallContext, List<string>?> OwnersInstead { get; } = new();
+
+    public IReadOnlyList<string>? Owners(MsiInstallContext context, CancellationToken ct)
+    {
+        if (OwnersInstead.TryGetValue(context, out var instead)) return instead;
+        if (Accounts(context, ct) is not { } accounts) return null;
+        return context == MsiInstallContext.UserUnmanaged ? ["S-1-5-18", .. accounts] : accounts;
+    }
+
+    /// <summary>Every list read by name, with the running account it was read for, in order.</summary>
+    public List<(MsiInstallContext Context, string? Sid, string? RunningAccount)> NamesAsked { get; } = new();
+
+    public IReadOnlyList<string>? Names(MsiInstallContext context, string? sid, string? runningAccount, CancellationToken ct)
+    {
+        NamesAsked.Add((context, sid, runningAccount));
+        if (NamesInstead.TryGetValue((context, sid), out var instead)) return instead;
+        var list = msi.ProductLists!.FirstOrDefault(l => l.Context == context
+            && string.Equals(l.Sid, sid, StringComparison.OrdinalIgnoreCase));
+        return list is null ? Array.Empty<string>() : list.Names;
+    }
+
+    /// <summary>Published lists given in place of the walked ones, null for one that will not read.</summary>
+    public Dictionary<(MsiInstallContext Context, string? Sid), List<string>?> PublishedInstead { get; } = new();
+
+    /// <summary>Accounts whose hive is not loaded, so their own list does not read.</summary>
+    public HashSet<string> HiveNotLoaded { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Every published list asked for, in order.</summary>
+    public List<(MsiInstallContext Context, string? Sid)> PublishedAsked { get; } = new();
+
+    /// <summary>
+    /// The patches each published key names as applied, null for one that will not read; a key
+    /// with no entry names none.
+    /// </summary>
+    public Dictionary<(MsiInstallContext Context, string? Sid, string ProductCode), List<string>?> AdvertisedInstead { get; } = new();
+
+    /// <summary>The product key names under each account's records, null for one that will not read.</summary>
+    public Dictionary<string, List<string>?> RecordNamesInstead { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>An account's records with no entry here do not read.</summary>
+    public IReadOnlyList<string>? RecordNames(string account, CancellationToken ct) =>
+        RecordNamesInstead.TryGetValue(account, out var names) ? names : null;
+
+    /// <summary>Every advertised patch list asked for, in order.</summary>
+    public List<(MsiInstallContext Context, string? Sid, string ProductCode)> AdvertisedAsked { get; } = new();
+
+    public IReadOnlyCollection<string>? AdvertisedPatches(MsiInstallContext context, string? sid, string productCode,
+        CancellationToken ct)
+    {
+        AdvertisedAsked.Add((context, sid, productCode));
+        return AdvertisedInstead.TryGetValue((context, sid, productCode), out var instead) ? instead : [];
+    }
+
+    public IReadOnlyList<string>? PublishedNames(MsiInstallContext context, string? sid, CancellationToken ct)
+    {
+        PublishedAsked.Add((context, sid));
+        if (PublishedInstead.TryGetValue((context, sid), out var instead)) return instead;
+        if (context == MsiInstallContext.UserUnmanaged && sid is not null && HiveNotLoaded.Contains(sid)) return null;
+        var list = msi.ProductLists?.FirstOrDefault(l => l.Context == context
+            && string.Equals(l.Sid, sid, StringComparison.OrdinalIgnoreCase));
+        return list is null ? Array.Empty<string>() : list.Names;
     }
 }

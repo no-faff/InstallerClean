@@ -50,7 +50,7 @@ public sealed class CommandLineUpdateTests : IDisposable
     private static string Available => string.Format(Strings.UpdateNotice_Available, Latest, Current);
 
     private static string WhatsNew =>
-        string.Format(Strings.Cli_UpdateDownloadLink, Strings.UpdateNotice_WhatsNew, UpdateCheckService.ReleasesListUrl);
+        string.Format(Strings.Cli_UpdateDownloadLink, CommandLineUpdate.WhatsNewLabel, UpdateCheckService.ReleasesListUrl);
 
     private static string Downloading => string.Format(Strings.UpdateNotice_Downloading, Latest);
 
@@ -200,6 +200,7 @@ public sealed class CommandLineUpdateTests : IDisposable
                 "Update now? It's strongly recommended to use the latest version. [Y/n] ",
             ],
             _host.Output);
+        Assert.DoesNotContain(_host.Output, line => line.Contains('\u00A0'));
     }
 
     [Theory]

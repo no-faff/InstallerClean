@@ -48,6 +48,21 @@ internal static class TestWalkPause
 }
 
 /// <summary>
+/// No test waits out the pauses a Move or Delete makes after a put-back and before its
+/// second try at a file in use, or the one a scan makes after it puts back a file a
+/// killed batch left (<see cref="InstallerClean.Services.InHandPause"/>): for the whole
+/// run they return at once. A test that reads those pauses sets a pause of its own and
+/// puts this one back.
+/// </summary>
+internal static class TestBatchPause
+{
+    internal static readonly Func<TimeSpan, CancellationToken, Task> AtOnce = (_, _) => Task.CompletedTask;
+
+    [ModuleInitializer]
+    internal static void Skip() => InstallerClean.Services.InHandPause.ForTests = AtOnce;
+}
+
+/// <summary>
 /// Every test that writes the crash log writes it to a folder of this run's own under the
 /// temp folder, never to the log of the PC running the suite. The folder is set before any
 /// test runs, so a test reaching the log by a path nobody planned for is covered too. Each

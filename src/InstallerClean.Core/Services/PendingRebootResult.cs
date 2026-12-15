@@ -1,6 +1,6 @@
 namespace InstallerClean.Services;
 
-/// <summary>Result of a pending-reboot check: a verdict, and when blocking, the specific reason.</summary>
+/// <summary>Result of a pending-reboot check: a verdict and, when blocking, the specific reason.</summary>
 public sealed record PendingRebootResult
 {
     public PendingRebootVerdict Verdict { get; }
@@ -9,7 +9,8 @@ public sealed record PendingRebootResult
 
     /// <summary>
     /// The Windows error number the check failed on, where it failed on one: set only on
-    /// a <see cref="PendingRebootReason.MsiExecuteMutexUnreadable"/> block whose failure
+    /// a <see cref="PendingRebootReason.MsiExecuteMutexUnreadable"/> or
+    /// <see cref="PendingRebootReason.InstallerServiceUnreadable"/> block whose failure
     /// Windows raised, and null on every other result. The sentences for that reason give
     /// it with the text Windows gives for it, and say nothing about a cause where it is null.
     /// </summary>
@@ -57,10 +58,9 @@ public enum PendingRebootReason
     /// Installer right now; this one says only that the app was not allowed to look,
     /// and nothing has been seen holding the lock.
     ///
-    /// The action services' acquire falls back to the rights the gate's probe asks for
-    /// where full access is refused, so they meet the same refusal, and the command line
-    /// reports a refusal met there under this reason too: one condition, one sentence and
-    /// one exit code, wherever it is met.
+    /// A Move or Delete reads the mutex again at each file, through the same probe, so
+    /// it meets the same refusal under this reason: one condition and one exit code,
+    /// wherever it is met.
     /// </summary>
     MsiExecuteMutexAccessRefused,
 
@@ -143,8 +143,61 @@ public enum PendingRebootReason
     /// IT IS A SEPARATE VERDICT FROM <see cref="MsiExecuteMutexAccessRefused"/>, whose
     /// sentences say Windows refused the app permission to look, which is false of
     /// this; and from <see cref="RegistryCheckUnreadable"/>, whose sentences name a
-    /// registry value. The action services' acquire meets the same kind of failure as
-    /// <see cref="MutexAcquireOutcome.NotAcquired"/> and refuses the batch on it.
+    /// registry value.
     /// </summary>
     MsiExecuteMutexUnreadable,
+
+    /// <summary>
+    /// The Windows Installer service is not stopped: starting, running or stopping. Every
+    /// installation's engine runs in that service, so while it is stopped none is under
+    /// way, and it stops by itself some minutes after the last one has finished. An
+    /// installer window left open keeps it running for as long as the window is up.
+    ///
+    /// GIVEN BY <see cref="IPendingRebootService.CheckBusy"/> ALONE, and only where
+    /// neither the mutex, the InProgress key nor the in-progress file blocked, so it
+    /// names the minutes after an installation and not the installation itself. It is
+    /// given ahead of a mutex that could not be sampled, as every signal that blocks is.
+    /// </summary>
+    InstallerServiceRunning,
+
+    /// <summary>
+    /// The Windows Installer service's state could not be read, so whether an
+    /// installation's engine is running was not established. Carries the Windows error
+    /// the read failed on (<see cref="PendingRebootResult.WindowsError"/>). Given by
+    /// <see cref="IPendingRebootService.CheckBusy"/> alone.
+    /// </summary>
+    InstallerServiceUnreadable,
+}
+
+/// <summary>What a reason is, beyond which signal gave it.</summary>
+public static class PendingRebootReasons
+{
+    /// <summary>
+    /// Whether <paramref name="reason"/> is one an installation ending clears, so that
+    /// waiting for it is worth while: the mutex held, the InProgress key or the
+    /// in-progress file there, or the service running.
+    ///
+    /// TRUE DOES NOT PROMISE THAT A WAIT ENDS. An installation left unfinished until the
+    /// next restart leaves the InProgress key or the in-progress file where it is, and
+    /// an installer's window left open keeps the service running, so a caller that
+    /// waits on this bounds its wait or lets the person stop it.
+    ///
+    /// EVERY OTHER REASON ANSWERS FALSE, a member added to the enum later among them: a
+    /// file operation queued for the next restart, a signal that could not be read and a
+    /// signal the app was refused permission to read do not change by being waited on.
+    /// </summary>
+    public static bool ClearsByWaiting(this PendingRebootReason reason) => reason is
+        PendingRebootReason.MsiExecuteMutexHeld
+        or PendingRebootReason.InstallerInProgress
+        or PendingRebootReason.InstallerInProgressMarker
+        or PendingRebootReason.InstallerServiceRunning;
+
+    /// <summary>
+    /// Whether <paramref name="reason"/> is one an interrupted installation leaves behind:
+    /// the InProgress key or Windows Installer's in-progress file, with nothing holding the
+    /// mutex. An installation under way ends by itself. One waiting for a restart does not,
+    /// so the line shown while waiting on these says that a restart may be what is needed.
+    /// </summary>
+    public static bool MayBeAnInterruptedInstallation(this PendingRebootReason reason) => reason is
+        PendingRebootReason.InstallerInProgress or PendingRebootReason.InstallerInProgressMarker;
 }

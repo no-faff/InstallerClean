@@ -95,7 +95,7 @@ internal static class MissingFilesReport
     /// conditions. The terms of the first are a product the enumeration DID return whose
     /// lost records the registry does not hold, a product it returned whose installations
     /// the keyed ask did not settle and whose registry entry names a cached file the
-    /// enumeration never claimed that is on the disk, a product the registry names that
+    /// enumeration never claimed that is not shown to be gone, a product the registry names that
     /// the scan could not settle, and a cached patch file no product the scan asks is
     /// recorded as holding; none of them is "a holder of this patch went unseen", so none
     /// of them bears on this file. The second, a recorded path the scan could not settle,
@@ -133,6 +133,11 @@ internal static class MissingFilesReport
     /// <see cref="RegisteredPackage.OtherHoldNotRuledOut"/> and is reported. An installation
     /// that holds the patch applied carries that state onto the row, which then leaves the
     /// first conjunct of the exemption.
+    ///
+    /// AND A ROW KEPT FOR A PROGRAM THAT DOES NOT HOLD ITS PATCH IS REPORTED
+    /// (<see cref="RegisteredPackage.KeptForLackingProgram"/>). The scan read the file a
+    /// moment before it found it gone, and the file named a program the patch can still
+    /// be applied to, whose installation of it would open this file.
     /// </summary>
     internal static bool Affected(RegisteredPackage row) =>
         row.IsMissingFromDisk && !AbsenceShownHarmless(row);
@@ -159,6 +164,7 @@ internal static class MissingFilesReport
     internal static bool AbsenceHarmlessIfJudgedClean(RegisteredPackage row) =>
         row.IsSupersededOrObsoleted
         && !row.OtherHoldNotRuledOut
+        && row.KeptForLackingProgram == LackingProgramKeep.None
         && (!row.RemovableWithheld || row.WithheldOnUnreadableFile);
 
     /// <summary>

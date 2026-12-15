@@ -35,7 +35,7 @@ public class IntroLeadCompositionTests
         "Error.AdminRequiredTitle",     // Windows refused a scan
         "Error.ScanFailedTitle",        // a scan failed in a way nothing anticipated
         "Body.RescanNotFinished.Lead",  // the scan after a Move or Delete did not finish
-        "Body.NotScanned.Lead",         // the startup scan was cancelled
+        "Body.NotScanned.Lead",         // no result, and no failed or unfinished scan
         "Body.PendingReboot.Lead",      // files found, but Windows Installer is busy
     };
 

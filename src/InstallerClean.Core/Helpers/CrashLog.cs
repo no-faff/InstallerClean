@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Text;
+using InstallerClean.Interop.Native;
 using InstallerClean.Models;
 using InstallerClean.Resources;
+using Microsoft.Win32.SafeHandles;
 
 namespace InstallerClean.Helpers;
 
@@ -9,7 +11,9 @@ namespace InstallerClean.Helpers;
 /// Appends exceptions to a persistent log file so a failure can be
 /// diagnosed after the fact. The callers are the unhandled-exception
 /// handlers, catch blocks that recover and carry on, and paths that
-/// synthesise an exception purely to record a breadcrumb.
+/// synthesise an exception purely to record a breadcrumb. An outcome the app
+/// expects and carries on from is written as a plain line
+/// (<see cref="TryWriteLine"/>), with no exception type or stack.
 /// </summary>
 public static class CrashLog
 {
@@ -102,18 +106,34 @@ public static class CrashLog
     /// <summary>
     /// Appends the exception to crash.log and reports where the log is and whether the
     /// entry was persisted, so dialog text doesn't claim "details written to X" when the
-    /// write failed (symlinked log file, read-only profile). The path is empty where it
+    /// write failed (symlinked log file, linked folder, read-only profile). The path is empty where it
     /// could not be worked out. Swallows every failure: a crash handler must not throw.
     /// </summary>
-    public static CrashLogEntry TryWrite(Exception ex)
+    public static CrashLogEntry TryWrite(Exception ex) => TryAppend(() => TextOf(ex));
+
+    /// <summary>
+    /// Appends <paramref name="line"/> to crash.log as an entry of its own, under the same
+    /// stamp an exception's entry has, for an outcome the app expects and carries on from,
+    /// which has no exception or stack to record. Answers and swallows as
+    /// <see cref="TryWrite(Exception)"/> does.
+    /// </summary>
+    public static CrashLogEntry TryWriteLine(string line) => TryAppend(() => line);
+
+    /// <summary>
+    /// Appends the entry <paramref name="text"/> gives under a stamp, heading a fresh log with
+    /// the privacy header, and answers where the log is and whether the entry reached it.
+    /// </summary>
+    private static CrashLogEntry TryAppend(Func<string> text)
     {
         var path = string.Empty;
         try
         {
-            var folder = LogFolder;
-            path = PathText.Combine(folder, FileName);
-            FrameworkDirectory.CreateDirectory(folder);
-            RotateIfNeeded(path, path + ArchiveSuffix);
+            path = PathText.Combine(LogFolder, FileName);
+
+            // Null where the folder is a link: nothing is written through one.
+            using var folder = AppDataFolder.OpenFolderToWrite(path);
+            if (folder is null) return new CrashLogEntry(path, false);
+            RotateIfNeeded(folder);
 
             // Append-only handle, so the write lands at the end of the file as
             // one atomic step. Two writers really do collide here: unhandled
@@ -128,9 +148,10 @@ public static class CrashLog
             // purpose than to write.
             //
             // Returns null where the log file is a symlink; drop the entry rather than
-            // append into the symlink's target.
-            using var handle = StorageHelpers.OpenAtomicAppend(path);
-            if (handle is null) return new CrashLogEntry(path, false);
+            // append into the symlink's target. A log that is a hard link is another
+            // file under this name, so an entry for it is dropped too.
+            using var handle = StorageHelpers.OpenAtomicAppend(folder, FileName);
+            if (handle is null || StorageHelpers.HasOtherNames(handle)) return new CrashLogEntry(path, false);
 
             // No buffering layer (StorageHelpers.UnbufferedWriter), so the single
             // Write below is a single write to the file. A StreamWriter over a
@@ -161,7 +182,7 @@ public static class CrashLog
             // user's culture the pattern's ':' is the culture's time separator, '.' in
             // Danish as ICU gives it, and the year is the culture's calendar's.
             var stamp = DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture);
-            var entry = $"---- {stamp} ----{Environment.NewLine}{TextOf(ex)}{Environment.NewLine}{Environment.NewLine}";
+            var entry = $"---- {stamp} ----{Environment.NewLine}{text()}{Environment.NewLine}{Environment.NewLine}";
             // The BOM goes in with the header, on a fresh file only: written
             // again on an append it would sit in the log body as a stray
             // U+FEFF.
@@ -210,15 +231,24 @@ public static class CrashLog
                 yield return below;
     }
 
-    private static void RotateIfNeeded(string logFile, string archiveFile)
+    private static void RotateIfNeeded(SafeFileHandle folder)
     {
         try
         {
-            if (!FrameworkFile.Exists(logFile)) return;
-            if (FrameworkFile.GetLength(logFile) < MaxBytes) return;
-            // File.Move with overwrite uses MOVEFILE_REPLACE_EXISTING,
-            // which replaces a symlink rather than following it.
-            File.Move(logFile, archiveFile, overwrite: true);
+            // Looked at first with no right to the contents or the name, so that a log
+            // short of the cap is never held in a way that refuses another writer's open.
+            using (var log = OpenLog(folder, 0))
+            {
+                if (log is null || !IsFull(log)) return;
+            }
+
+            // Asked again through the handle the rename goes through, so a log another
+            // process has just started afresh is not moved onto the archive.
+            using var full = OpenLog(folder, Ntdll.DELETE);
+            if (full is null || !IsFull(full)) return;
+
+            // A link at the archive's name is replaced rather than followed.
+            DirectoryGuard.RenameByHandle(full, folder, FileName + ArchiveSuffix, out _, replace: true);
         }
         catch
         {
@@ -226,14 +256,18 @@ public static class CrashLog
             // anyway, and the next write tries the move again.
         }
     }
+
+    private static SafeFileHandle? OpenLog(SafeFileHandle folder, uint access) =>
+        DirectoryGuard.OpenChildFileNoFollow(
+            folder, FileName, access, Kernel32.FILE_SHARE_ALL, Ntdll.FILE_OPEN, out _);
+
+    private static bool IsFull(SafeFileHandle log) =>
+        Kernel32.GetFileInformationByHandle(log, out var info)
+        && (((long)info.nFileSizeHigh << 32) | info.nFileSizeLow) >= MaxBytes;
 }
 
 /// <summary>
 /// What <see cref="CrashLog.TryWrite"/> answers: where crash.log is, empty where that could
 /// not be worked out, and whether the entry reached it.
 /// </summary>
-/// <remarks>
-/// A type of its own rather than a tuple: <see cref="CrashLog.TryWrite"/> is on the path a copy runs
-/// before its .NET Framework 4.8 check (<see cref="Services.NetFrameworkCheck"/>).
-/// </remarks>
 public readonly record struct CrashLogEntry(string Path, bool Written);

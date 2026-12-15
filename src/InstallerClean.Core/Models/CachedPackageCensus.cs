@@ -76,9 +76,10 @@ namespace InstallerClean.Models;
 /// one that is not a well-formed GUID, or read as a patch.
 /// </param>
 /// <param name="KeptAnotherAccount">
-/// Installations setting the hold in a per-user context that are not shown to belong to the
-/// account this process runs as: another account's, or one whose account, or this process's,
-/// is not known. Their record is not read.
+/// Installations setting the hold in a per-user context whose record is not read: one
+/// recorded under the local system's account; one that is unmanaged and not shown to belong
+/// to the account this process runs as (another account's, or one whose account, or this
+/// process's, is not known); or one that is managed under a name that is not an account.
 /// </param>
 /// <param name="KeptPackageCodeUnanswered">
 /// Installations setting the hold whose record's <c>PackageCode</c> did not read as a value.
@@ -191,6 +192,8 @@ namespace InstallerClean.Models;
 /// Of the installations counted in <see cref="ReleasedOrdinary"/>, those that keep every
 /// installation package all the same: the package code their record holds did not read as a GUID
 /// both through Windows Installer and from the registry, and their sources could not be ruled out.
+/// An installation with no package to open and no <c>InstallProperties</c> key whose package code
+/// did not read both ways is counted here as well.
 /// </param>
 public sealed record CachedPackageCensus(
     int ListedChecked,

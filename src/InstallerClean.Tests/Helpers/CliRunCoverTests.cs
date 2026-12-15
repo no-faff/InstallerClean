@@ -31,11 +31,6 @@ public class CliRunCoverTests
     private const string File1 = @"C:\Windows\Installer\a.msi";
     private const string File2 = @"C:\Windows\Installer\b.msp";
 
-    private static readonly PatchClaim SurvivingA =
-        new(File1, "{AAAA1111-0000-0000-0000-000000000001}", "{PPPP1111-0000-0000-0000-000000000001}", null, 2);
-    private static readonly PatchClaim SurvivingB =
-        new(File2, "{AAAA1111-0000-0000-0000-000000000002}", "{PPPP1111-0000-0000-0000-000000000001}", null, 2);
-
     private static string Lost(string arg, int done, int total) => arg == "/m"
         ? string.Format(Strings.Cli_MutexLostMove, DisplayHelpers.FormatCount(done),
             DisplayHelpers.FormatCount(total), DisplayHelpers.PluraliseFile(total), Destination)
@@ -187,6 +182,83 @@ public class CliRunCoverTests
             Assert.Single(run.Entries, e => CliRunFixtures.IsSummary(e)));
     }
 
+    private static string FailedBeforeStop(string arg, int failed) => string.Format(
+        arg == "/m"
+            ? DisplayHelpers.Pluralise(failed, Strings.Cli_CoverLostFailedMove_Singular,
+                Strings.Cli_CoverLostFailedMove_Plural, "Cli.CoverLostFailedMove")
+            : DisplayHelpers.Pluralise(failed, Strings.Cli_CoverLostFailedDelete_Singular,
+                Strings.Cli_CoverLostFailedDelete_Plural, "Cli.CoverLostFailedDelete"),
+        DisplayHelpers.FormatCount(failed));
+
+    [Theory]
+    [InlineData("/d", 1)]
+    [InlineData("/d", 3)]
+    [InlineData("/m", 1)]
+    [InlineData("/m", 3)]
+    public async Task A_run_whose_cover_is_lost_after_files_failed_and_none_was_done_is_an_error_naming_how_many_failed(
+        string arg, int failed)
+    {
+        var cover = new Cover();
+        var errors = Enumerable.Range(0, failed).Select(i => (FileOperationError)new UnknownError($@"C:\Windows\Installer\failed-{i}.msi")).ToArray();
+        var delete = Delete(call =>
+        {
+            cover.Covered = false;
+            Assert.False(call.Arg<Func<string, bool>?>()!(File1));
+            return new DeleteResult(0, errors, Cancelled: true);
+        });
+        var move = Move(call =>
+        {
+            cover.Covered = false;
+            Assert.False(call.Arg<Func<string, bool>?>()!(File1));
+            return new MoveResult(0, errors, Cancelled: true);
+        });
+
+        var run = await Run(arg, Services(delete: delete, move: move), CancellationToken.None, cover);
+
+        Assert.Equal(CliExitCode.Error, run.ExitCode);
+        Assert.Contains(FailedBeforeStop(arg, failed), run.Stdout);
+        Assert.DoesNotContain(NoWork(arg), run.Stdout);
+        Assert.DoesNotContain(Strings.Cli_Cancelled, run.Stdout);
+        Assert.Equal(
+            (CliEventClass.HardError, MachineContract.English(() => string.Format(
+                Strings.Cli_EventLogCoverLostFailed, arg, failed, DisplayHelpers.PluraliseFile(failed)))),
+            Assert.Single(run.Entries, e => CliRunFixtures.IsSummary(e)));
+    }
+
+    [Fact]
+    public async Task A_delete_whose_cover_is_lost_after_a_file_was_deleted_and_another_failed_is_still_a_partial_run()
+    {
+        var cover = new Cover();
+        var delete = Delete(call =>
+        {
+            var mayAct = call.Arg<Func<string, bool>?>()!;
+            Assert.True(mayAct(File1));
+            cover.Covered = false;
+            Assert.False(mayAct(File2));
+            return new DeleteResult(1, [new UnknownError(File2)], Cancelled: true);
+        });
+
+        var run = await Run("/d", Services(delete: delete), CancellationToken.None, cover);
+
+        Assert.Equal(CliExitCode.Partial, run.ExitCode);
+        Assert.Contains(Lost("/d", 1, 2), run.Stdout);
+        Assert.DoesNotContain(FailedBeforeStop("/d", 1), run.Stdout);
+    }
+
+    [Fact]
+    public void The_cover_lost_sentences_read_as_the_wording_he_saw()
+    {
+        Assert.Equal(
+            "Stopped with no file deleted: InstallerClean could no longer be sure that no other InstallerClean was acting. The file listed above could not be deleted. Run the same command again. Exit 1 (error).",
+            MachineContract.English(() => FailedBeforeStop("/d", 1)));
+        Assert.Equal(
+            "Stopped with no file moved: InstallerClean could no longer be sure that no other InstallerClean was acting. The 3 files listed above could not be moved. Run the same command again. Exit 1 (error).",
+            MachineContract.English(() => FailedBeforeStop("/m", 3)));
+        Assert.Equal(
+            "/d mode stopped with no file moved or deleted after 1 file failed: it could no longer be established that no other InstallerClean process was acting.",
+            MachineContract.English(() => string.Format(Strings.Cli_EventLogCoverLostFailed, "/d", 1, DisplayHelpers.PluraliseFile(1))));
+    }
+
     [Fact]
     public async Task Ctrl_C_during_a_covered_batch_is_still_a_cancellation()
     {
@@ -208,8 +280,7 @@ public class CliRunCoverTests
     private static IDeleteFilesService Delete(Func<NSubstitute.Core.CallInfo, DeleteResult> answer)
     {
         var delete = Substitute.For<IDeleteFilesService>();
-        delete.DeleteFilesAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<UnderLeaseClaims>(),
-                Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>(), Arg.Any<Func<string, bool>?>())
+        delete.DeleteFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>(), Arg.Any<Func<string, bool>?>())
             .Returns(call => answer(call));
         return delete;
     }
@@ -217,8 +288,7 @@ public class CliRunCoverTests
     private static IMoveFilesService Move(Func<NSubstitute.Core.CallInfo, MoveResult> answer)
     {
         var move = Substitute.For<IMoveFilesService>();
-        move.MoveFilesAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<string>(), Arg.Any<UnderLeaseClaims>(),
-                Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>(), Arg.Any<Func<string, bool>?>())
+        move.MoveFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<string>(), Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>(), Arg.Any<Func<string, bool>?>())
             .Returns(call => answer(call));
         return move;
     }
@@ -269,8 +339,8 @@ public class CliRunCoverTests
     }
 
     /// <summary>
-    /// The services the work path resolves. The scan offers two files, the pending-reboot
-    /// gate is clean and the re-verify keeps both, so the run reaches the batch.
+    /// The services the work path resolves. The scan offers two files, the
+    /// signals read clean and the check before the batch stands over both, so the run reaches the batch.
     /// </summary>
     private static IServiceProvider Services(
         IDeleteFilesService? delete = null, IMoveFilesService? move = null)
@@ -291,15 +361,10 @@ public class CliRunCoverTests
         var reboot = Substitute.For<IPendingRebootService>();
         reboot.Check().Returns(PendingRebootResult.Clean);
 
-        var reverifier = Substitute.For<IRemovableReverifier>();
-        reverifier.ReverifyAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
-            .Returns(new ReverifyResult(
-                new[] { File1, File2 },
-                Array.Empty<string>(),
-                SurvivingPatchClaims: new[] { SurvivingA, SurvivingB },
-                SiblingPatchClaims: Array.Empty<PatchClaim>()));
+        var batchCheck = CliRunFixtures.BatchCheckStanding(
+            new ReverifyResult(new[] { File1, File2 }, Array.Empty<string>()));
 
-        return CliRunFixtures.Services(scan, reboot: reboot, reverifier: reverifier,
+        return CliRunFixtures.Services(scan, reboot: reboot, batchCheck: batchCheck,
             delete: delete, move: move);
     }
 }

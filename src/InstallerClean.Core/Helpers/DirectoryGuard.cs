@@ -7,13 +7,13 @@ namespace InstallerClean.Helpers;
 
 /// <summary>
 /// Opens a folder and reaches the children inside it through handles rather than
-/// paths, for a folder that sits where another account can add entries. The app runs
-/// elevated, so a delete it makes by a path lands wherever the path leads; another
-/// account that can write the folder can, between the moment the path is checked and
-/// the moment it is used, put a link in the folder's place whose last component carries
-/// a child's name and points anywhere. Reached through a handle instead, a child is
-/// resolved against the directory the handle already names, so a folder swapped in
-/// under the same name afterwards is not on the route the kernel walks.
+/// paths, for a folder that sits where another account, or an unelevated process of the
+/// same one, can add entries. The app runs elevated, so a delete it makes by a path lands
+/// wherever the path leads; whatever can write the folder can, between the moment the path
+/// is checked and the moment it is used, put a link in the folder's place whose last
+/// component carries a child's name and points anywhere. Reached through a handle instead,
+/// a child is resolved against the directory the handle already names, so a folder swapped
+/// in under the same name afterwards is not on the route the kernel walks.
 /// </summary>
 /// <remarks>
 /// Three steps make that hold. A folder is opened with
@@ -71,13 +71,21 @@ internal static class DirectoryGuard
     /// what opened is not a directory, with the Win32 cause in
     /// <paramref name="failureCode"/>.
     /// </summary>
-    internal static SafeFileHandle? OpenDirectoryFollow(string path, out int failureCode)
+    internal static SafeFileHandle? OpenDirectoryFollow(string path, out int failureCode) =>
+        OpenDirectoryFollow(path, Kernel32.GENERIC_READ, out failureCode);
+
+    /// <summary>
+    /// The same, asking for <paramref name="access"/>. A handle that is only made folders
+    /// through asks for no more than <c>FILE_READ_ATTRIBUTES</c>, so a folder that takes new
+    /// folders and will not be listed opens too.
+    /// </summary>
+    internal static SafeFileHandle? OpenDirectoryFollow(string path, uint access, out int failureCode)
     {
         failureCode = 0;
         if (string.IsNullOrEmpty(path)) return null;
 
         var handle = Kernel32.CreateFile(
-            FullPaths.ForWindowsCall(path), Kernel32.GENERIC_READ, Kernel32.FILE_SHARE_ALL, IntPtr.Zero,
+            FullPaths.ForWindowsCall(path), access, Kernel32.FILE_SHARE_ALL, IntPtr.Zero,
             Kernel32.OPEN_EXISTING, Kernel32.FILE_FLAG_BACKUP_SEMANTICS, IntPtr.Zero);
         if (handle.IsInvalid)
         {
@@ -201,6 +209,251 @@ internal static class DirectoryGuard
         OpenChildNoFollow(
             directory, leaf, Ntdll.FILE_GENERIC_READ, Kernel32.FILE_SHARE_READ | Kernel32.FILE_SHARE_WRITE,
             Ntdll.FILE_CREATE, Ntdll.FILE_DIRECTORY_FILE, securityDescriptor, out status);
+
+    /// <summary>
+    /// Creates the file <paramref name="leaf"/> inside <paramref name="directory"/>, where
+    /// nothing has that name, and answers a handle on it with <paramref name="access"/>,
+    /// shared for reading alone, so nothing else writes, renames or deletes the file while
+    /// the handle is open. Null where the create fails, a name already there among the
+    /// causes, with the NTSTATUS in <paramref name="status"/>.
+    /// </summary>
+    internal static SafeFileHandle? CreateChildFileHeld(
+        SafeFileHandle directory, string leaf, uint access, out int status) =>
+        OpenChildNoFollow(
+            directory, leaf, access, Kernel32.FILE_SHARE_READ,
+            Ntdll.FILE_CREATE, Ntdll.FILE_NON_DIRECTORY_FILE, IntPtr.Zero, out status);
+
+    /// <summary>
+    /// Opens the file <paramref name="leaf"/> inside <paramref name="directory"/> with
+    /// <paramref name="access"/> and no sharing, resolved against that handle and without
+    /// following a link in <paramref name="leaf"/>, so Windows refuses the open while
+    /// anything else has the file open and nothing else can open it afterwards. Null
+    /// where the open fails, a folder under that name among the causes, with the NTSTATUS
+    /// in <paramref name="status"/>.
+    /// </summary>
+    internal static SafeFileHandle? OpenChildFileAlone(
+        SafeFileHandle directory, string leaf, uint access, out int status) =>
+        OpenChildNoFollow(
+            directory, leaf, access, 0,
+            Ntdll.FILE_OPEN, Ntdll.FILE_OPEN_REPARSE_POINT | Ntdll.FILE_NON_DIRECTORY_FILE, IntPtr.Zero, out status);
+
+    /// <summary>
+    /// Opens the file <paramref name="leaf"/> inside <paramref name="directory"/> with
+    /// <paramref name="access"/>, sharing reading and nothing else, resolved against that
+    /// handle and without following a link in <paramref name="leaf"/>. While it is open
+    /// nothing can write, rename or delete the file. Null where the open fails, with the
+    /// NTSTATUS in <paramref name="status"/>.
+    /// </summary>
+    internal static SafeFileHandle? OpenChildFileSharingRead(
+        SafeFileHandle directory, string leaf, uint access, out int status) =>
+        OpenChildNoFollow(
+            directory, leaf, access, Kernel32.FILE_SHARE_READ,
+            Ntdll.FILE_OPEN, Ntdll.FILE_OPEN_REPARSE_POINT | Ntdll.FILE_NON_DIRECTORY_FILE, IntPtr.Zero, out status);
+
+    /// <summary>
+    /// Opens the file <paramref name="leaf"/> inside <paramref name="directory"/> with
+    /// <paramref name="access"/> and <paramref name="share"/>, resolved against that handle
+    /// and without following a link in <paramref name="leaf"/>.
+    /// <paramref name="disposition"/> says whether a file that is not there is made. Null
+    /// where the open fails, a folder under that name among the causes, or what opened is a
+    /// reparse point, with the Win32 cause in <paramref name="failureCode"/>.
+    /// </summary>
+    internal static SafeFileHandle? OpenChildFileNoFollow(
+        SafeFileHandle directory, string leaf, uint access, uint share, uint disposition, out int failureCode)
+    {
+        failureCode = 0;
+        var child = OpenChildNoFollow(
+            directory, leaf, access | Kernel32.FILE_READ_ATTRIBUTES, share, disposition,
+            Ntdll.FILE_OPEN_REPARSE_POINT | Ntdll.FILE_NON_DIRECTORY_FILE, IntPtr.Zero, out var status);
+        if (child is null)
+        {
+            failureCode = (int)Ntdll.RtlNtStatusToDosError(status);
+            return null;
+        }
+
+        if (!Kernel32.GetFileInformationByHandle(child, out var info))
+            failureCode = Marshal.GetLastWin32Error();
+        else if ((info.dwFileAttributes & Kernel32.FILE_ATTRIBUTE_REPARSE_POINT) != 0)
+            failureCode = Kernel32.ERROR_REPARSE_POINT_ENCOUNTERED;
+        else
+            return child;
+
+        child.Dispose();
+        return null;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="directory"/> holds a file, or a link to one, named
+    /// <paramref name="leaf"/>. A folder of that name, or a link to a folder, is not one.
+    /// </summary>
+    internal static bool HasChildFile(SafeFileHandle directory, string leaf)
+    {
+        using var child = OpenChildNoFollow(
+            directory, leaf, Kernel32.FILE_READ_ATTRIBUTES, Ntdll.FILE_OPEN,
+            Ntdll.FILE_OPEN_REPARSE_POINT | Ntdll.FILE_NON_DIRECTORY_FILE);
+        return child is not null;
+    }
+
+    /// <summary>
+    /// Deletes the file <paramref name="file"/> names, through that handle, which has delete
+    /// access. A read-only file is refused. False where Windows refuses, with its error in
+    /// <paramref name="failureCode"/>.
+    /// </summary>
+    internal static bool TryDeleteFile(SafeFileHandle file, out int failureCode)
+    {
+        failureCode = 0;
+        if (DeleteByHandle(file)) return true;
+        failureCode = Marshal.GetLastWin32Error();
+        return false;
+    }
+
+    /// <summary>One entry of a folder as <see cref="ListChildren(SafeFileHandle)"/> reads it.</summary>
+    internal readonly record struct ChildEntry(string Name, uint Attributes, long Length)
+    {
+        /// <summary>Whether the entry is a folder.</summary>
+        internal bool IsFolder => (Attributes & Kernel32.FILE_ATTRIBUTE_DIRECTORY) != 0;
+    }
+
+    /// <summary>
+    /// Every entry of the folder <paramref name="directory"/> names but <c>.</c> and
+    /// <c>..</c>, read through that handle from the folder's first entry, so what is
+    /// listed is the folder the handle was opened on. Null where Windows refuses the
+    /// listing. The handle carries the right to list, which
+    /// <see cref="Ntdll.FILE_GENERIC_READ"/> includes.
+    /// </summary>
+    internal static IReadOnlyList<ChildEntry>? ListChildren(SafeFileHandle directory) =>
+        ListChildren(directory, pattern: null);
+
+    /// <summary>
+    /// <see cref="ListChildren(SafeFileHandle)"/>, with the Win32 error of a refused listing
+    /// in <paramref name="failureCode"/>.
+    /// </summary>
+    internal static IReadOnlyList<ChildEntry>? ListChildren(SafeFileHandle directory, out int failureCode)
+    {
+        var entries = List(directory, pattern: null, out var status);
+        failureCode = entries is null ? (int)Ntdll.RtlNtStatusToDosError(status) : 0;
+        return entries;
+    }
+
+    /// <summary>
+    /// <see cref="ListChildren(SafeFileHandle)"/>, of the entries whose names match
+    /// <paramref name="pattern"/> alone, where one is given: a name with <c>*</c> and
+    /// <c>?</c> as Windows matches them, which the file system applies, so a folder of many
+    /// entries hands back only those.
+    /// </summary>
+    internal static IReadOnlyList<ChildEntry>? ListChildren(SafeFileHandle directory, string? pattern) =>
+        List(directory, pattern, out _);
+
+    private static unsafe IReadOnlyList<ChildEntry>? List(SafeFileHandle directory, string? pattern, out int status)
+    {
+        const int BufferSize = 64 * 1024;
+        var buffer = Marshal.AllocHGlobal(BufferSize);
+        fixed (char* patternText = pattern)
+        {
+            var filter = new Ntdll.UNICODE_STRING
+            {
+                Length = (ushort)((pattern?.Length ?? 0) * sizeof(char)),
+                MaximumLength = (ushort)((pattern?.Length ?? 0) * sizeof(char)),
+                Buffer = (IntPtr)patternText,
+            };
+            var fileName = pattern is null ? IntPtr.Zero : (IntPtr)(&filter);
+            try
+            {
+                return Read(fileName, out status);
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(buffer);
+            }
+        }
+
+        IReadOnlyList<ChildEntry>? Read(IntPtr fileName, out int status)
+        {
+            var entries = new List<ChildEntry>();
+            byte restart = 1;
+            while (true)
+            {
+                status = Ntdll.NtQueryDirectoryFile(
+                    directory, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, out _, buffer, BufferSize,
+                    Ntdll.FileFullDirectoryInformation, ReturnSingleEntry: 0, fileName, RestartScan: restart);
+                restart = 0;
+                if (status == Ntdll.STATUS_NO_MORE_FILES) return entries;
+                if (status != Ntdll.STATUS_SUCCESS) return null;
+
+                var entry = (Ntdll.FILE_FULL_DIR_INFORMATION*)buffer;
+                while (true)
+                {
+                    var name = new string((char*)&entry->FileName, 0, (int)(entry->FileNameLength / sizeof(char)));
+                    if (name != "." && name != "..")
+                        entries.Add(new ChildEntry(name, entry->FileAttributes, entry->EndOfFile));
+                    if (entry->NextEntryOffset == 0) break;
+                    entry = (Ntdll.FILE_FULL_DIR_INFORMATION*)((byte*)entry + entry->NextEntryOffset);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Renames the file <paramref name="file"/> names to <paramref name="name"/>, through
+    /// its handle, replacing nothing unless <paramref name="replace"/> is true, where a file
+    /// or a link already at the name is replaced. <paramref name="name"/> is a leaf inside the
+    /// directory <paramref name="relativeTo"/> names where that is given, so the file lands
+    /// in the directory that handle was opened on and not in one put in its place under
+    /// the same name; with no directory it is a full path. False where Windows refuses,
+    /// with its error in <paramref name="failureCode"/>.
+    ///
+    /// A NAME RELATIVE TO A DIRECTORY GOES THROUGH NTDLL. The Win32 call completes a name
+    /// that is not a full path from the process's current directory before the kernel
+    /// sees it, so it cannot carry a leaf beside a directory handle; the ntdll call takes
+    /// the buffer as it is. A full path goes through the Win32 call, which turns it into
+    /// the form the kernel reads.
+    /// </summary>
+    internal static unsafe bool RenameByHandle(
+        SafeFileHandle file, SafeFileHandle? relativeTo, string name, out int failureCode, bool replace = false)
+    {
+        failureCode = 0;
+
+        // FILE_RENAME_INFO as the x64 headers lay it out: the replace flag at byte 0, the
+        // directory handle at 8, the name's length in bytes at 16 and the name from 20.
+        // The buffer starts zeroed, which is the flag saying that nothing is replaced and,
+        // with no directory, a null handle.
+        const int DirectoryOffset = 8, LengthOffset = 16, NameOffset = 20;
+        var nameBytes = name.Length * sizeof(char);
+        var size = Math.Max(NameOffset + nameBytes + sizeof(char), NameOffset + sizeof(int) + IntPtr.Size);
+        var buffer = Marshal.AllocHGlobal(size);
+        var directoryHeld = false;
+        try
+        {
+            new Span<byte>((void*)buffer, size).Clear();
+            if (replace) Marshal.WriteByte(buffer, 1);
+            if (relativeTo is not null)
+            {
+                relativeTo.DangerousAddRef(ref directoryHeld);
+                Marshal.WriteIntPtr(buffer, DirectoryOffset, relativeTo.DangerousGetHandle());
+            }
+            Marshal.WriteInt32(buffer, LengthOffset, nameBytes);
+            fixed (char* characters = name)
+                Buffer.MemoryCopy(characters, (byte*)buffer + NameOffset, nameBytes, nameBytes);
+
+            if (relativeTo is not null)
+            {
+                var status = Ntdll.NtSetInformationFile(
+                    file, out _, buffer, (uint)size, Ntdll.FileRenameInformation);
+                if (status >= 0) return true;
+                failureCode = (int)Ntdll.RtlNtStatusToDosError(status);
+                return false;
+            }
+
+            if (Kernel32.SetFileRenameInfo(file, Kernel32.FileRenameInfo, buffer, (uint)size)) return true;
+            failureCode = Marshal.GetLastWin32Error();
+            return false;
+        }
+        finally
+        {
+            if (directoryHeld) relativeTo!.DangerousRelease();
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
 
     /// <summary>
     /// Opens the child folder <paramref name="leaf"/> inside <paramref name="directory"/>
@@ -333,7 +586,7 @@ internal static class DirectoryGuard
     /// The same, with <paramref name="access"/>, reporting the NTSTATUS the open returned in
     /// <paramref name="status"/>.
     /// </summary>
-    private static SafeFileHandle? OpenChildFolderNoFollow(SafeFileHandle directory, string leaf, uint access, out int status)
+    internal static SafeFileHandle? OpenChildFolderNoFollow(SafeFileHandle directory, string leaf, uint access, out int status)
     {
         var child = OpenChildNoFollow(
             directory, leaf, access, Ntdll.FILE_OPEN,
@@ -347,6 +600,38 @@ internal static class DirectoryGuard
             return null;
         }
         return child;
+    }
+
+    /// <summary>
+    /// Opens the child folder <paramref name="leaf"/> inside <paramref name="directory"/>
+    /// for listing, as <see cref="OpenChildFolderNoFollow(SafeFileHandle, string)"/> does,
+    /// and with <paramref name="create"/> makes it where nothing is at the name. Null with
+    /// <paramref name="isLink"/> true where a reparse point is at the name, and otherwise
+    /// null with the Win32 cause in <paramref name="failureCode"/> where the open fails.
+    /// </summary>
+    internal static SafeFileHandle? OpenOrMakeChildFolderNoFollow(
+        SafeFileHandle directory, string leaf, bool create, out bool isLink, out int failureCode)
+    {
+        isLink = false;
+        failureCode = 0;
+        var child = OpenChildNoFollow(
+            directory, leaf, Ntdll.FILE_GENERIC_READ, create ? Ntdll.FILE_OPEN_IF : Ntdll.FILE_OPEN,
+            Ntdll.FILE_OPEN_REPARSE_POINT | Ntdll.FILE_DIRECTORY_FILE, out var status);
+        if (child is null)
+        {
+            failureCode = (int)Ntdll.RtlNtStatusToDosError(status);
+            return null;
+        }
+
+        if (!Kernel32.GetFileInformationByHandle(child, out var info))
+            failureCode = Marshal.GetLastWin32Error();
+        else if ((info.dwFileAttributes & Kernel32.FILE_ATTRIBUTE_REPARSE_POINT) != 0)
+            isLink = true;
+        else
+            return child;
+
+        child.Dispose();
+        return null;
     }
 
     /// <summary>
@@ -464,8 +749,20 @@ internal static class DirectoryGuard
     internal const uint DiscardOptions = Ntdll.FILE_OPEN_REPARSE_POINT | Ntdll.FILE_NON_DIRECTORY_FILE;
 
     /// <summary>
-    /// Removes the plain file <paramref name="leaf"/> inside <paramref name="folder"/>
-    /// through a handle, a read-only one included. The system is asked to ignore the
+    /// Removes the plain file <paramref name="leaf"/> inside <paramref name="folder"/>,
+    /// opening the folder first and removing the file through that handle
+    /// (<see cref="TryDiscardChildCopy(SafeFileHandle, string, out int)"/>). False where
+    /// the folder will not open.
+    /// </summary>
+    internal static bool TryDiscardChildCopy(string folder, string leaf, out int failureCode)
+    {
+        using var dir = OpenDirectoryFollow(folder, out failureCode);
+        return dir is not null && TryDiscardChildCopy(dir, leaf, out failureCode);
+    }
+
+    /// <summary>
+    /// Removes the plain file <paramref name="leaf"/> inside the folder
+    /// <paramref name="dir"/> is open on, a read-only one included. The system is asked to ignore the
     /// read-only attribute, so the copy goes without its attributes being touched and a
     /// delete that fails leaves it as it was; where the system does not take that form,
     /// the attribute is cleared for the older delete and put back if that delete fails.
@@ -474,13 +771,25 @@ internal static class DirectoryGuard
     /// not go. False where the file is present and could not be removed, is a reparse
     /// point, or is a folder, which is left in place.
     /// </summary>
-    internal static bool TryDiscardChildCopy(string folder, string leaf, out int failureCode)
-    {
-        using var dir = OpenDirectoryFollow(folder, out failureCode);
-        if (dir is null) return false;
+    internal static bool TryDiscardChildCopy(SafeFileHandle dir, string leaf, out int failureCode) =>
+        TryDiscardChild(dir, leaf, onlyIfEmpty: false, out failureCode);
 
+    /// <summary>
+    /// <see cref="TryDiscardChildCopy(SafeFileHandle, string, out int)"/>, removing the file
+    /// only where it is empty: one that holds anything is left, and answered false with
+    /// ERROR_FILE_EXISTS.
+    /// </summary>
+    internal static bool TryDiscardEmptyChild(SafeFileHandle dir, string leaf, out int failureCode) =>
+        TryDiscardChild(dir, leaf, onlyIfEmpty: true, out failureCode);
+
+    private static bool TryDiscardChild(SafeFileHandle dir, string leaf, bool onlyIfEmpty, out int failureCode)
+    {
+        failureCode = 0;
+        // A file removed only where it is empty is held sharing reading alone, so nothing
+        // writes to it between its size being read and its removal.
         using var child = OpenChildNoFollow(
-            dir, leaf, DiscardAccess, Ntdll.FILE_OPEN, DiscardOptions, out var status);
+            dir, leaf, DiscardAccess, onlyIfEmpty ? Kernel32.FILE_SHARE_READ : Kernel32.FILE_SHARE_ALL,
+            Ntdll.FILE_OPEN, DiscardOptions, IntPtr.Zero, out var status);
         if (child is null)
         {
             if (status == STATUS_OBJECT_NAME_NOT_FOUND || status == STATUS_OBJECT_PATH_NOT_FOUND)
@@ -506,6 +815,13 @@ internal static class DirectoryGuard
             return false;
         }
 
+        // Read through the handle the delete goes through, so the file judged is the file removed.
+        if (onlyIfEmpty && (info.nFileSizeHigh != 0 || info.nFileSizeLow != 0))
+        {
+            failureCode = Kernel32.ERROR_FILE_EXISTS;
+            return false;
+        }
+
         if (DeleteByHandle(child, info.dwFileAttributes)) return true;
 
         // The cause the disposition call itself left.
@@ -516,7 +832,7 @@ internal static class DirectoryGuard
     private static unsafe void SetAttributesByHandle(SafeFileHandle handle, uint attributes)
     {
         // Only the attributes SetFileAttributes can set are written. A FILE_BASIC_INFO
-        // FileAttributes of zero leaves the attributes unchanged, so where nothing is
+        // FileAttributes of zero leaves the attributes unchanged so, where nothing is
         // left to set, the file is marked normal instead.
         attributes &= FILE_ATTRIBUTE_VALID_SET_FLAGS;
         if (attributes == 0) attributes = FILE_ATTRIBUTE_NORMAL;

@@ -140,7 +140,7 @@ namespace InstallerClean.Services;
 /// installation, or it records no cached package and has no package to open at all. A
 /// per-user installation keeps that record under its owner's account, and it is read only
 /// where the owner is the account this process runs as. One that records no cached package
-/// and has a package to open is judged by its sources, so where its <c>InstallProperties</c>
+/// and has a package to open is judged by its sources so, where its <c>InstallProperties</c>
 /// key records none as well and every package they name can be seen, every installation
 /// package is compared with those packages instead, as with the installations below.
 ///
@@ -264,6 +264,13 @@ public interface IDeclaredProductCheck
     /// package with no source list keeps every candidate on any answer but false, so without the
     /// test it keeps them.
     /// </param>
+    /// <param name="patchListsReadByInstallation">
+    /// The enumeration's <see cref="Models.InstallerQueryResult.PatchListsReadByInstallation"/>,
+    /// handed in by the scan and by the check before a Move or Delete beside
+    /// <paramref name="installations"/>. Where the machine-wide patch walk stops at a row that
+    /// did not read, a patch list of one of these accounts is read one installation at a time,
+    /// as the enumeration reads it. Without it, such a stop keeps every candidate patch.
+    /// </param>
     DeclaredProductScreening Screen(
         IReadOnlyList<OrphanedFile> candidates,
         IReadOnlyList<ListedInstallation> installations,
@@ -274,7 +281,8 @@ public interface IDeclaredProductCheck
         Action<int>? candidateReached = null,
         Action<SourceFolderWait?>? waitingOn = null,
         string? installerFolder = null,
-        Func<string, bool?>? isTheInstallerFolder = null);
+        Func<string, bool?>? isTheInstallerFolder = null,
+        IReadOnlyDictionary<string, int>? patchListsReadByInstallation = null);
 
     /// <summary>
     /// How many of <paramref name="unlisted"/> have no <c>InstallProperties</c> key and a
@@ -333,6 +341,10 @@ public interface IDeclaredProductCheck
 /// The files the pass's last step kept for product keys no installation accounts for, by the
 /// kind of key (<see cref="UnlistedKeyHolds"/>).
 /// </param>
+/// <param name="SourcesHolds">
+/// What the pass found of the files kept because sources did not settle, a cached package named
+/// nothing, or a package code no installation shows could be theirs (<see cref="Services.SourcesHolds"/>).
+/// </param>
 public sealed record DeclaredProductScreening(
     IReadOnlyList<DeclaredProductOutcome> Outcomes,
     IReadOnlyList<SourceRootGivenUp> RootsGivenUp,
@@ -340,7 +352,8 @@ public sealed record DeclaredProductScreening(
     CachedPackageCensus? CachedPackages = null,
     IReadOnlyList<DeclaredProductInstalledCause>? InstalledCauses = null,
     OwnPerUserSourceLists? OwnPerUserLists = null,
-    UnlistedKeyHolds? UnlistedHolds = null)
+    UnlistedKeyHolds? UnlistedHolds = null,
+    SourcesHolds? SourcesHolds = null)
 {
     /// <summary>Never null: a screening built without one reads as a pass that read no installation.</summary>
     public CachedPackageCensus CachedPackages { get; init; } = CachedPackages ?? CachedPackageCensus.None;
@@ -353,6 +366,49 @@ public sealed record DeclaredProductScreening(
 
     /// <summary>Never null: a screening built without them reads as a pass that kept nothing for a key.</summary>
     public UnlistedKeyHolds UnlistedHolds { get; init; } = UnlistedHolds ?? UnlistedKeyHolds.None;
+
+    /// <summary>Never null: a screening built without them reads as a pass that kept nothing for these causes.</summary>
+    public SourcesHolds SourcesHolds { get; init; } = SourcesHolds ?? SourcesHolds.None;
+}
+
+/// <summary>
+/// What one pass of the declared-product check found of the files it kept because the sources of a
+/// program's installations did not settle, because a cached package named nothing, and because a
+/// package code no installation shows could be theirs. Each count is of the files the pass kept for
+/// that cause, and none is read back into a verdict.
+/// </summary>
+/// <param name="DifferAtSourceListKey">Files kept for a registry that differs, of the files for it: the <c>SourceList</c> key is absent where Windows Installer answers the package name.</param>
+/// <param name="DifferAtInstallPropertiesKey">The same files, the <c>InstallProperties</c> key absent on an installation whose recorded package code does not read.</param>
+/// <param name="DifferAtInstallSource">The same files, an installation with no source list whose <c>InstallSource</c> the registry holds otherwise than Windows Installer answers it.</param>
+/// <param name="UnsettledPrograms">Different product codes the files kept for sources that did not settle declare.</param>
+/// <param name="UnsettledPackageCodes">Different package codes those files carry, over the files whose package code reads.</param>
+/// <param name="UnsettledPackageCodesAndSizes">Different pairs of package code and length in bytes, over the same files.</param>
+/// <param name="UnsettledRecordUnread">Of those files: the answer gave no package codes to compare with.</param>
+/// <param name="UnsettledCarriesRecordedPackageCode">Of those files: the file's package code reads and is one the answer carries.</param>
+/// <param name="UnsettledPackageCodeUnread">Of those files: the file's package code does not read.</param>
+/// <param name="MissingSparePackageCodes">Different package codes over the files kept as a missing cached package.</param>
+/// <param name="MissingSparePackageCodesAndSizes">Different pairs of package code and length over the same files.</param>
+/// <param name="UndeclaredPackageCodes">Different package codes over the files kept for a package code no installation shows.</param>
+/// <param name="UndeclaredPackageCodesAndSizes">Different pairs of package code and length over the same files.</param>
+/// <param name="UndeclaredRecordLess">Of those files: the code is that of an installation found to have no package to open and no <c>InstallProperties</c> key.</param>
+public sealed record SourcesHolds(
+    int DifferAtSourceListKey,
+    int DifferAtInstallPropertiesKey,
+    int DifferAtInstallSource,
+    int UnsettledPrograms,
+    int UnsettledPackageCodes,
+    int UnsettledPackageCodesAndSizes,
+    int UnsettledRecordUnread,
+    int UnsettledCarriesRecordedPackageCode,
+    int UnsettledPackageCodeUnread,
+    int MissingSparePackageCodes,
+    int MissingSparePackageCodesAndSizes,
+    int UndeclaredPackageCodes,
+    int UndeclaredPackageCodesAndSizes,
+    int UndeclaredRecordLess)
+{
+    /// <summary>A pass that kept nothing for these causes.</summary>
+    public static SourcesHolds None { get; } = new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 }
 
 /// <summary>
@@ -365,6 +421,31 @@ public sealed record DeclaredProductScreening(
 /// <param name="WithoutInstallProperties">Files kept for a key without one.</param>
 public sealed record UnlistedKeyHolds(int WithInstallProperties, int WithoutInstallProperties)
 {
+    /// <summary>
+    /// Of <see cref="WithInstallProperties"/>, the files kept because the keys with an
+    /// <c>InstallProperties</c> key were not all seen. Held for no other reason than a key's
+    /// own code, so it is a part of the held-back counts and added to none.
+    /// </summary>
+    public int NotAllSeen { get; init; }
+
+    /// <summary>Keys not all seen, cached half, first met: no path was read and the record does not say it records none.</summary>
+    public int KeysRecordUnsaid { get; init; }
+
+    /// <summary>Keys not all seen, cached half, first met: the first package that did not read names a file that is not there.</summary>
+    public int KeysCachedPackageGone { get; init; }
+
+    /// <summary>Keys not all seen, cached half, first met: the first package that did not read had no reader, would not identify or declared nothing usable.</summary>
+    public int KeysCachedPackageUnsaid { get; init; }
+
+    /// <summary>Keys not all seen with a source list refused because its account's hive is not loaded, wherever met; may be counted in the two after it too.</summary>
+    public int KeysHiveNotLoaded { get; init; }
+
+    /// <summary>Keys not all seen, sources half, first met, other than a key recording no cached package settled by its InstallSource.</summary>
+    public int KeysSourcesUnread { get; init; }
+
+    /// <summary>Keys not all seen, sources half: a key recording no cached package whose InstallSource is, or is not shown not to be, the Installer folder.</summary>
+    public int KeysNoCachedPackageInstallerFolder { get; init; }
+
     /// <summary>A pass that kept nothing for such a key.</summary>
     public static UnlistedKeyHolds None { get; } = new(0, 0);
 }
@@ -538,7 +619,7 @@ public enum DeclaredProductOutcome
     /// that none of those names is not a package any installation of the product
     /// opens.
     ///
-    /// AN INSTALLATION RECORDING NO CACHED PACKAGE OPENS WHAT ITS SOURCES NAME, so where its
+    /// AN INSTALLATION RECORDING NO CACHED PACKAGE OPENS WHAT ITS SOURCES NAME so, where its
     /// <c>InstallProperties</c> key records none as well, its sources are read as above and no
     /// cached package is asked of it.
     ///

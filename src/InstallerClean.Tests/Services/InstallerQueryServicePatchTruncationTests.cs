@@ -110,6 +110,20 @@ public class InstallerQueryServicePatchTruncationTests
         List<(string ProductCode, string? Sid, MsiInstallContext Context)> recovered,
         IPackageIdentityReader? reader = null,
         PerItemFailureLog? unreadPatchFileLog = null,
+        params string[] withoutPatchSet) =>
+        ConfirmButForListings(msi, recovered, null, reader, unreadPatchFileLog, withoutPatchSet);
+
+    /// <summary>
+    /// The same driver, handing the pass <paramref name="butForListings"/> as the patch sets
+    /// the recovered installations' listings did not hold
+    /// (<see cref="RegisteredPackage.WithheldOnlyByRecoveredListing"/>), or none.
+    /// </summary>
+    private static Dictionary<string, RegisteredPackage> ConfirmButForListings(
+        FakeApi msi,
+        List<(string ProductCode, string? Sid, MsiInstallContext Context)> recovered,
+        IReadOnlyDictionary<string, ProductPatchSet>? butForListings,
+        IPackageIdentityReader? reader = null,
+        PerItemFailureLog? unreadPatchFileLog = null,
         params string[] withoutPatchSet)
     {
         var claimed = new Dictionary<string, RegisteredPackage>(StringComparer.OrdinalIgnoreCase);
@@ -170,7 +184,8 @@ public class InstallerQueryServicePatchTruncationTests
             patchSets,
             patchSets,
             CancellationToken.None,
-            unreadPatchFileLog);
+            unreadPatchFileLog,
+            apiPatchSetsButForRecoveredListings: butForListings);
 
         return claimed;
     }
@@ -328,6 +343,67 @@ public class InstallerQueryServicePatchTruncationTests
         // itself enumerated fine, which is the state nothing else notices.
         if (truncateSecond) msi.EnumerationEndsEarlyFor.Add(StillApplied);
         return msi;
+    }
+
+    /// <summary>
+    /// The patch sets the recovered installations' listings did not hold mark a row and decide
+    /// nothing: whatever verdict they give every product, each row's verdict, whether it is
+    /// offered and why it is kept are the ones the pass reaches without them.
+    /// </summary>
+    [Theory]
+    [InlineData(0, ProductPatchSet.AllNonRemovable)]
+    [InlineData(0, ProductPatchSet.Unestablished)]
+    [InlineData(0, ProductPatchSet.RemovablePatchPresent)]
+    [InlineData(1, ProductPatchSet.AllNonRemovable)]
+    [InlineData(1, ProductPatchSet.Unestablished)]
+    [InlineData(1, ProductPatchSet.RemovablePatchPresent)]
+    [InlineData(2, ProductPatchSet.AllNonRemovable)]
+    [InlineData(2, ProductPatchSet.Unestablished)]
+    [InlineData(2, ProductPatchSet.RemovablePatchPresent)]
+    [InlineData(3, ProductPatchSet.AllNonRemovable)]
+    [InlineData(3, ProductPatchSet.Unestablished)]
+    [InlineData(3, ProductPatchSet.RemovablePatchPresent)]
+    public void The_patch_sets_but_for_the_recovered_listings_change_no_row_but_its_mark(
+        int machine, ProductPatchSet forced)
+    {
+        FakeApi Machine()
+        {
+            switch (machine)
+            {
+                case 0: return TwoProductsOneSharedPatch();
+                case 1: return TwoProductsTheRegistryCannotSettle();
+                case 2:
+                    var unread = TwoProductsTheRegistryCannotSettle();
+                    unread.PatchPropertyResult[(Patch, StillApplied, "State")] = BadConfiguration;
+                    return unread;
+                default:
+                    var alone = new FakeApi();
+                    alone.AddProduct(Superseding);
+                    alone.AddProduct(StillApplied);
+                    alone.HoldPatch(Superseding, Patch, Shared, state: "2", uninstallable: "0");
+                    return alone;
+            }
+        }
+
+        List<(string ProductCode, string? Sid, MsiInstallContext Context)> recovered =
+            [(StillApplied, null, MsiInstallContext.Machine)];
+        var forcedSets = new Dictionary<string, ProductPatchSet>(StringComparer.OrdinalIgnoreCase)
+        {
+            [Superseding] = forced,
+            [StillApplied] = forced,
+        };
+
+        var without = ConfirmWith(Machine(), recovered);
+        var with = ConfirmButForListings(Machine(), recovered, forcedSets);
+
+        Assert.Equal(without.Keys.OrderBy(k => k), with.Keys.OrderBy(k => k));
+        foreach (var (path, row) in without)
+        {
+            Assert.False(row.WithheldOnlyByRecoveredListing);
+            Assert.Equal(row, with[path] with { WithheldOnlyByRecoveredListing = false });
+            // Marked only where the pass withheld the row.
+            Assert.True(!with[path].WithheldOnlyByRecoveredListing || with[path].RemovableWithheld);
+        }
     }
 
     [Fact]
@@ -738,8 +814,10 @@ public class InstallerQueryServicePatchTruncationTests
     /// file's own Template and holds nothing, so no enumeration lists it as holding the
     /// patch, and its answer that it holds no record of the patch is the ordinary one: it
     /// is skipped and the offer stands. The read is shown to have been made, so the offer
-    /// standing is the skip and not a pairing that was never asked. A whole scan rather
-    /// than Confirm, for the reason given at
+    /// standing is the skip and not a pairing that was never asked. Windows answers that
+    /// the patch cannot be applied to that product, so it keeps no file either
+    /// (<see cref="InstallerQueryServiceLackingProgramTests"/> has every other answer). A
+    /// whole scan rather than Confirm, for the reason given at
     /// <see cref="A_declared_target_holding_no_patches_leaves_the_offer_standing"/>.
     /// </summary>
     [Fact]
@@ -750,6 +828,7 @@ public class InstallerQueryServicePatchTruncationTests
         msi.HoldPatch(Superseding, Patch, Shared, state: "2", uninstallable: "0");
         msi.HiddenFromWalk.Add(StillApplied);
         msi.PatchPropertyResult[(Patch, StillApplied, "State")] = UnknownPatch;
+        msi.PatchSequence[StillApplied] = FakeMsiApi.CannotApply;
 
         var result = await new InstallerQueryService(
                 msi,
@@ -979,7 +1058,10 @@ public class InstallerQueryServicePatchTruncationTests
 
     /// <summary>
     /// A declared target that is installed and holds no patches at all costs the offer
-    /// nothing, which is what makes reading the declared targets affordable.
+    /// nothing on its patch set, which is what makes reading the declared targets
+    /// affordable. Whether it keeps the file as a program the patch could still be applied
+    /// to is a separate question, answered here with Windows saying the patch cannot be
+    /// (<see cref="InstallerQueryServiceLackingProgramTests"/>).
     ///
     /// A patch names in its Template every product it may be applied to, and on an
     /// ordinary machine most of them either are not installed or hold nothing that can
@@ -1009,8 +1091,10 @@ public class InstallerQueryServicePatchTruncationTests
         var msi = new FakeApi();
         msi.AddProduct(Superseding);
         msi.HoldPatch(Superseding, Patch, Shared, state: "2", uninstallable: "0");
-        // Installed, named by the patch file, and holding nothing whatever.
+        // Installed, named by the patch file, and holding nothing whatever. Windows
+        // answers that the patch cannot be applied to it.
         msi.HiddenFromWalk.Add(StillApplied);
+        msi.PatchSequence[StillApplied] = FakeMsiApi.CannotApply;
 
         var result = await new InstallerQueryService(
                 msi,
@@ -1164,6 +1248,8 @@ public class InstallerQueryServicePatchTruncationTests
         msi.AddProduct(Superseding);
         msi.HoldPatch(Superseding, Patch, Shared, state: "2", uninstallable: "0");
         msi.AddProduct(StillApplied);
+        // It holds no patch, and Windows answers that this one cannot be applied to it.
+        msi.PatchSequence[StillApplied] = FakeMsiApi.CannotApply;
 
         var result = await new InstallerQueryService(
                 msi,
@@ -1369,7 +1455,7 @@ public class InstallerQueryServicePatchTruncationTests
     /// as well against a run that withholds unconditionally.
     ///
     /// One field of the machine differs: no product is unaccounted for. Everything
-    /// else is the same fixture, so if the row comes back offered here and withheld
+    /// else is the same fixture so, if the row comes back offered here and withheld
     /// there, the unaccounted product is what did it and nothing else can be.
     /// </summary>
     [Fact]
@@ -1818,11 +1904,49 @@ public class InstallerQueryServicePatchTruncationTests
         public uint GetProductInfo(string productCode, string? userSid, MsiInstallContext context,
             string property, char[]? value, ref uint valueLength)
         {
+            // Every product here reads as installed, unless a test says otherwise.
+            if (property == MsiInstallProperty.State)
+            {
+                var state = ProductState.TryGetValue(productCode, out var set)
+                    ? set : MsiInstallProperty.ProductStateInstalled;
+                if (state.Length == 0) { valueLength = 0; return Success; }
+                if (value is null) { valueLength = (uint)state.Length; return MoreData; }
+                Write(value, state);
+                valueLength = (uint)state.Length;
+                return Success;
+            }
+
             // Products carry no cached package of their own here, so nothing but
             // the patch rows reaches the merge and every assertion is about one
             // row. A readable empty value is the benign "no such property" state.
             valueLength = 0;
             return Success;
+        }
+
+        /// <summary>A product's own State, for a product that is not to read as installed.</summary>
+        public Dictionary<string, string> ProductState { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// What the patch sequence call answers for one product: the return, and the
+        /// order and status written for the patch. A product with no entry answers a
+        /// failed call, so a test whose outcome turns on the answer says what it is.
+        /// </summary>
+        public Dictionary<string, (uint Error, uint Order, uint Status)> PatchSequence { get; } =
+            new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Every sequence call made, with the account, the context and the file it was made with.</summary>
+        public List<(string Product, string? Sid, MsiInstallContext Context, string PatchFilePath)>
+            PatchSequenceAsks { get; } = new();
+
+        public uint DeterminePatchSequence(string productCode, string? userSid, MsiInstallContext context,
+            string patchFilePath, out uint order, out uint status)
+        {
+            PatchSequenceAsks.Add((productCode, userSid, context, patchFilePath));
+            order = 0xFFFFFFFF;
+            status = uint.MaxValue;
+            if (!PatchSequence.TryGetValue(productCode, out var scripted)) return FakeMsiApi.SequenceNotScripted;
+            if (scripted.Error == Success) (order, status) = (scripted.Order, scripted.Status);
+            return scripted.Error;
         }
 
         public uint EnumSources(string productCode, string? userSid, MsiInstallContext context,

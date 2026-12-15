@@ -125,8 +125,7 @@ public class CliReportCarryTests
     public async Task A_delete_that_deleted_files_carries_a_delete_report_decided_before_the_batch()
     {
         var rig = new Rig();
-        rig.Delete.DeleteFilesAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<UnderLeaseClaims>(),
-                Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+        rig.Delete.DeleteFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
             .Returns(new DeleteResult(2, NoErrors));
 
         var exitCode = await rig.Run("/d");
@@ -140,8 +139,7 @@ public class CliReportCarryTests
         Received.InOrder(() =>
         {
             _ = rig.Earlier.ShowsAnEarlierRunWithinAsync(Arg.Any<TimeSpan>());
-            _ = rig.Delete.DeleteFilesAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<UnderLeaseClaims>(),
-                Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>());
+            _ = rig.Delete.DeleteFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>());
         });
     }
 
@@ -149,8 +147,7 @@ public class CliReportCarryTests
     public async Task A_delete_on_a_PC_with_an_earlier_run_carries_nothing()
     {
         var rig = new Rig { EarlierRun = true };
-        rig.Delete.DeleteFilesAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<UnderLeaseClaims>(),
-                Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+        rig.Delete.DeleteFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
             .Returns(new DeleteResult(2, NoErrors));
 
         await rig.Run("/d");
@@ -162,8 +159,7 @@ public class CliReportCarryTests
     public async Task A_delete_in_which_some_files_failed_still_carries_the_report()
     {
         var rig = new Rig();
-        rig.Delete.DeleteFilesAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<UnderLeaseClaims>(),
-                Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+        rig.Delete.DeleteFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
             .Returns(new DeleteResult(1, new FileOperationError[] { new UnknownError(File2) }));
 
         var exitCode = await rig.Run("/d");
@@ -189,8 +185,8 @@ public class CliReportCarryTests
     public async Task A_move_that_moved_files_carries_a_move_report_naming_where_it_went()
     {
         var rig = new Rig();
-        rig.Move.MoveFilesAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<string>(),
-                Arg.Any<UnderLeaseClaims>(), Arg.Any<IProgress<OperationProgress>?>(),
+        rig.Move.MoveFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<string>(),
+                Arg.Any<IProgress<OperationProgress>?>(),
                 Arg.Any<CancellationToken>())
             .Returns(new MoveResult(2, NoErrors));
 
@@ -207,8 +203,7 @@ public class CliReportCarryTests
     {
         using var cts = new CancellationTokenSource();
         var rig = new Rig();
-        rig.Delete.DeleteFilesAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<UnderLeaseClaims>(),
-                Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+        rig.Delete.DeleteFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
             .Returns(_ =>
             {
                 cts.Cancel();
@@ -222,34 +217,83 @@ public class CliReportCarryTests
     }
 
     [Fact]
-    public async Task A_stopped_move_carries_nothing()
+    public async Task A_stopped_move_carries_a_report_of_a_batch_that_ended_for_its_destination()
     {
         var rig = new Rig();
-        rig.Move.MoveFilesAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<string>(),
-                Arg.Any<UnderLeaseClaims>(), Arg.Any<IProgress<OperationProgress>?>(),
+        rig.Move.MoveFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<string>(),
+                Arg.Any<IProgress<OperationProgress>?>(),
                 Arg.Any<CancellationToken>())
             .Returns<MoveResult>(_ => throw new MoveAbortedException(
                 "stopped", new MoveResult(1, NoErrors), Destination, MoveAbortReason.ResolvesElsewhere));
 
         await rig.Run("/m", Destination);
 
+        var entry = Assert.IsType<ResultLogEntry>(rig.Report.Entry);
+        Assert.Equal(OperationKinds.Move, entry.Operation.Kind);
+        Assert.Equal(OperationOutcomes.EndedEarly, entry.Operation.Outcome);
+        Assert.Equal(OperationEndedReasons.DestinationLost, entry.Operation.EndedReason);
+        Assert.Equal(1, entry.Operation.FilesProcessed);
+    }
+
+    [Fact]
+    public async Task A_delete_whose_check_threw_before_any_file_ends_as_a_failure_and_carries_nothing()
+    {
+        var rig = new Rig();
+        rig.Delete.DeleteFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(new DeleteResult(0, NoErrors,
+                Ended: new BatchEnd(BatchEndReason.CheckFailed, Failure: new InvalidOperationException("boom"))));
+
+        var exitCode = await rig.Run("/d");
+
+        Assert.NotEqual(CliExitCode.Ok, exitCode);
         Assert.Null(rig.Report.Entry);
+        rig.Mark.DidNotReceive().TryClaim();
     }
 
     [Theory]
     [InlineData("/d")]
     [InlineData("/m")]
-    public async Task A_run_the_pending_reboot_gate_refuses_carries_nothing(string arg)
+    public async Task A_batch_that_ended_part_way_carries_a_report_of_what_it_did(string arg)
     {
         var rig = new Rig();
-        rig.Reboot.Check().Returns(PendingRebootResult.Block(PendingRebootReason.MsiExecuteMutexHeld));
+        var ended = new BatchEnd(BatchEndReason.WaitBoundReached);
+        rig.Delete.DeleteFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(new DeleteResult(1, NoErrors, Ended: ended));
+        rig.Move.MoveFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<string>(),
+                Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(new MoveResult(1, NoErrors, Ended: ended));
 
         var exitCode = await rig.Run(arg, arg == "/m" ? Destination : null);
 
+        Assert.Equal(CliExitCode.Partial, exitCode);
+        var entry = Assert.IsType<ResultLogEntry>(rig.Report.Entry);
+        Assert.Equal(OperationOutcomes.EndedEarly, entry.Operation.Outcome);
+        Assert.Equal(OperationEndedReasons.WaitBound, entry.Operation.EndedReason);
+        Assert.Equal(1, entry.Operation.FilesProcessed);
+    }
+
+    [Theory]
+    [InlineData("/d")]
+    [InlineData("/m")]
+    public async Task A_run_whose_check_ends_on_a_blocked_signal_read_carries_a_report_of_a_batch_not_started(string arg)
+    {
+        var rig = new Rig
+        {
+            SignalsEndingTheCheck = PendingRebootResult.Block(PendingRebootReason.MsiExecuteMutexHeld),
+        };
+
+        var exitCode = await rig.Run(arg, arg == "/m" ? Destination : null);
+
+        // Nothing was touched, so the run sets no mark of its own; carrying the report
+        // claims it.
         Assert.NotEqual(CliExitCode.Ok, exitCode);
-        Assert.Null(rig.Report.Entry);
+        var entry = Assert.IsType<ResultLogEntry>(rig.Report.Entry);
+        Assert.Equal(arg == "/m" ? OperationKinds.Move : OperationKinds.Delete, entry.Operation.Kind);
+        Assert.Equal(OperationOutcomes.EndedEarly, entry.Operation.Outcome);
+        Assert.NotEqual(OperationEndedReasons.None, entry.Operation.EndedReason);
+        Assert.Equal(0, entry.Operation.FilesProcessed);
         rig.Mark.DidNotReceive().Set();
-        rig.Mark.DidNotReceive().TryClaim();
+        rig.Mark.Received(1).TryClaim();
     }
 
     [Fact]
@@ -285,16 +329,28 @@ public class CliReportCarryTests
         log.DidNotReceive().SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
+    /// <summary>Settings that read as <paramref name="state"/> and make every change to it.</summary>
+    private static ISettingsService SettingsHolding(AppSettings state)
+    {
+        var settings = Substitute.For<ISettingsService>();
+        settings.TryLoad(out Arg.Any<AppSettings>()).Returns(call =>
+        {
+            call[0] = state;
+            return true;
+        });
+        settings.Update(Arg.Any<Action<AppSettings>>()).Returns(call =>
+        {
+            call.Arg<Action<AppSettings>>()(state);
+            return true;
+        });
+        return settings;
+    }
+
     [Fact]
     public void A_run_with_no_report_looks_for_one_an_earlier_run_left()
     {
         var report = new RunReport(canAsk: true);
-        var settings = Substitute.For<ISettingsService>();
-        settings.TryLoad(out Arg.Any<AppSettings>()).Returns(call =>
-        {
-            call[0] = new AppSettings { ReportSendPending = true };
-            return true;
-        });
+        var settings = SettingsHolding(new AppSettings { ReportSendPending = true });
         var log = Substitute.For<IResultLogService>();
         log.LastLogExists().Returns(true);
         log.ReadLastLogAsync(Arg.Any<CancellationToken>()).Returns("{}");
@@ -340,8 +396,7 @@ public class CliReportCarryTests
     private static Rig WatchedRigWhoseDeleteDeletes()
     {
         var rig = new Rig { Watched = true };
-        rig.Delete.DeleteFilesAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<UnderLeaseClaims>(),
-                Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+        rig.Delete.DeleteFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
             .Returns(new DeleteResult(2, NoErrors));
         return rig;
     }
@@ -362,8 +417,8 @@ public class CliReportCarryTests
     public async Task A_move_that_carries_a_report_holds_its_tip_line_for_the_end_of_the_run()
     {
         var rig = new Rig { Watched = true };
-        rig.Move.MoveFilesAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<string>(),
-                Arg.Any<UnderLeaseClaims>(), Arg.Any<IProgress<OperationProgress>?>(),
+        rig.Move.MoveFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<string>(),
+                Arg.Any<IProgress<OperationProgress>?>(),
                 Arg.Any<CancellationToken>())
             .Returns(new MoveResult(2, NoErrors));
 
@@ -549,13 +604,7 @@ public class CliReportCarryTests
         log.LastLogExists().Returns(true);
         log.ReadLastLogAsync(Arg.Any<CancellationToken>()).Returns("{}");
         log.SendAsync("{}", Arg.Any<CancellationToken>()).Returns(sendOutcome);
-        var settings = Substitute.For<ISettingsService>();
-        settings.Update(Arg.Any<Action<AppSettings>>()).Returns(true);
-        settings.TryLoad(out Arg.Any<AppSettings>()).Returns(call =>
-        {
-            call[0] = new AppSettings { ReportSendPending = reportWaiting };
-            return true;
-        });
+        var settings = SettingsHolding(new AppSettings { ReportSendPending = reportWaiting });
 
         var original = Console.Out;
         using var buffer = new StringWriter();
@@ -569,6 +618,89 @@ public class CliReportCarryTests
         {
             Console.SetOut(original);
         }
+    }
+
+    // ---- the follow-up report ----
+
+    private const int EarlierHeld = 7;
+
+    [Theory]
+    [InlineData("/s")]
+    [InlineData("/d")]
+    [InlineData("/m")]
+    public async Task A_run_on_a_PC_with_an_earlier_run_carries_the_follow_up_the_settings_hold(string arg)
+    {
+        var rig = new Rig { EarlierRun = true, FollowUpHeld = EarlierHeld, Offered = false };
+
+        await rig.Run(arg, arg == "/m" ? Destination : null);
+
+        var entry = Assert.IsType<ResultLogEntry>(rig.Report.Entry);
+        Assert.Equal(new FollowUpInfo(EarlierHeld, ScanSignalReasons.InstallerInProgress), entry.FollowUp);
+        Assert.Equal(OperationKinds.Scan, entry.Operation.Kind);
+        Assert.Equal("commandLine", entry.App.Host);
+        // Carried once: the record is gone, and the PC's mark is not touched.
+        Assert.Equal(0, rig.State.FollowUpEarlierHeldCount);
+        Assert.Null(rig.State.FollowUpEarlierReason);
+        rig.Mark.DidNotReceive().TryClaim();
+        rig.Mark.DidNotReceive().Set();
+    }
+
+    [Fact]
+    public async Task A_follow_up_that_ran_a_delete_carries_the_delete_report_marked_as_a_follow_up()
+    {
+        var rig = new Rig { EarlierRun = true, FollowUpHeld = EarlierHeld };
+        rig.Delete.DeleteFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(new DeleteResult(2, NoErrors));
+
+        await rig.Run("/d");
+
+        var entry = Assert.IsType<ResultLogEntry>(rig.Report.Entry);
+        Assert.Equal(OperationKinds.Delete, entry.Operation.Kind);
+        Assert.Equal(EarlierHeld, entry.FollowUp!.EarlierWithheldScanSignalCount);
+    }
+
+    [Fact]
+    public async Task A_run_on_a_PC_with_an_earlier_run_and_no_follow_up_recorded_carries_nothing()
+    {
+        var rig = new Rig { EarlierRun = true };
+
+        await rig.Run("/s");
+
+        Assert.Null(rig.Report.Entry);
+    }
+
+    [Fact]
+    public async Task A_follow_up_whose_record_cannot_be_cleared_is_not_carried()
+    {
+        var rig = new Rig { EarlierRun = true, FollowUpHeld = EarlierHeld, SettingsSave = false };
+
+        await rig.Run("/s");
+
+        Assert.Null(rig.Report.Entry);
+    }
+
+    [Fact]
+    public async Task The_PCs_first_run_carries_a_first_report_with_no_follow_up_mark_whatever_the_settings_hold()
+    {
+        var rig = new Rig { FollowUpHeld = EarlierHeld };
+
+        await rig.Run("/s");
+
+        var entry = Assert.IsType<ResultLogEntry>(rig.Report.Entry);
+        Assert.Null(entry.FollowUp);
+        rig.Mark.Received(1).TryClaim();
+        Assert.Equal(EarlierHeld, rig.State.FollowUpEarlierHeldCount);
+    }
+
+    [Fact]
+    public async Task A_run_nobody_can_answer_leaves_the_follow_up_record_for_a_run_somebody_can()
+    {
+        var rig = new Rig { EarlierRun = true, FollowUpHeld = EarlierHeld, CanAsk = false };
+
+        await rig.Run("/s");
+
+        Assert.Null(rig.Report.Entry);
+        Assert.Equal(EarlierHeld, rig.State.FollowUpEarlierHeldCount);
     }
 
     // ---- fixtures ----
@@ -634,6 +766,12 @@ public class CliReportCarryTests
         public bool Offered { get; set; } = true;
         public bool ReverifyKeeps { get; set; } = true;
 
+        /// <summary>
+        /// A blocked read of Windows Installer's signals that ends the check before the
+        /// batch, so no check stands. Null leaves the check standing.
+        /// </summary>
+        public PendingRebootResult? SignalsEndingTheCheck { get; set; }
+
         /// <summary>The answer the run is given for whether somebody is watching its console.</summary>
         public bool Watched { get; set; }
 
@@ -670,12 +808,33 @@ public class CliReportCarryTests
             }
         }
 
+        /// <summary>The follow-up the settings hold, as the files the earlier report had held back, or nought for none.</summary>
+        public int FollowUpHeld { get; set; }
+
+        /// <summary>Whether the settings accept a save.</summary>
+        public bool SettingsSave { get; set; } = true;
+
+        /// <summary>The settings the run read and saved into, as the last run left them.</summary>
+        public AppSettings State { get; private set; } = new();
+
         private ISettingsService Settings()
         {
+            State = new AppSettings
+            {
+                ReportSendPending = ReportWaiting,
+                FollowUpEarlierHeldCount = FollowUpHeld,
+                FollowUpEarlierReason = FollowUpHeld == 0 ? null : ScanSignalReasons.InstallerInProgress,
+            };
             var settings = Substitute.For<ISettingsService>();
             settings.TryLoad(out Arg.Any<AppSettings>()).Returns(call =>
             {
-                call[0] = new AppSettings { ReportSendPending = ReportWaiting };
+                call[0] = State;
+                return true;
+            });
+            settings.Update(Arg.Any<Action<AppSettings>>()).Returns(call =>
+            {
+                if (!SettingsSave) return false;
+                call.Arg<Action<AppSettings>>()(State);
                 return true;
             });
             return settings;
@@ -696,23 +855,16 @@ public class CliReportCarryTests
             scan.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
                 .Returns(new ScanResult(files, Array.Empty<RegisteredPackage>(), RegisteredTotalBytes: 0));
 
-            var reverifier = Substitute.For<IRemovableReverifier>();
-            reverifier.ReverifyAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
-                .Returns(ReverifyKeeps
-                    ? new ReverifyResult(
-                        new[] { File1, File2 }, Array.Empty<string>(),
-                        SurvivingPatchClaims: new[]
-                        {
-                            new PatchClaim(File2, "{AAAA1111-0000-0000-0000-000000000002}",
-                                "{PPPP1111-0000-0000-0000-000000000001}", null, 2),
-                        },
-                        SiblingPatchClaims: Array.Empty<PatchClaim>())
+            var batchCheck = SignalsEndingTheCheck is { } signals
+                ? CliRunFixtures.BatchCheckEnding(BatchEndReason.SignalWaitCannotClear, signals)
+                : CliRunFixtures.BatchCheckStanding(ReverifyKeeps
+                    ? new ReverifyResult(new[] { File1, File2 }, Array.Empty<string>())
                     : new ReverifyResult(Array.Empty<string>(), new[] { File1, File2 }));
 
             return new ServiceCollection()
                 .AddSingleton(scan)
                 .AddSingleton(Reboot)
-                .AddSingleton(reverifier)
+                .AddSingleton(batchCheck)
                 .AddSingleton(Delete)
                 .AddSingleton(Move)
                 .AddSingleton(Settings())

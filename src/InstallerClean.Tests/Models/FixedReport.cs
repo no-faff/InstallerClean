@@ -29,6 +29,9 @@ internal static class FixedReport
 
     private static object? Make(Type type, ref int next)
     {
+        // A nullable takes the value its underlying type would.
+        if (Nullable.GetUnderlyingType(type) is { } underlying)
+            return Make(underlying, ref next);
         next++;
         if (type == typeof(int))
             return next % 7 == 0 ? 0 : next % 11 == 0 ? -next : next % 13 == 0 ? int.MaxValue : next * 37;

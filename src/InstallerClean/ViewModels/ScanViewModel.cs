@@ -80,7 +80,7 @@ public partial class ScanViewModel : ObservableObject
     }
 
     /// <summary>
-    /// What a screen reader speaks for <see cref="ScanProgress"/>: the line itself, and
+    /// What a screen reader speaks for <see cref="ScanProgress"/>: the line itself and,
     /// while it is a wait the scanning card's button can stop, the line followed by the key
     /// that presses the button and what that leaves alone
     /// (<see cref="DisplayHelpers.WaitingLineWithStopKey"/>).
@@ -203,6 +203,14 @@ public partial class ScanViewModel : ObservableObject
             PendingRebootResult.WindowsError,
             Strings.Body_PendingReboot_MsiExecuteMutexUnreadable,
             Strings.Body_PendingReboot_MsiExecuteMutexUnreadableWindowsError),
+        PendingRebootReason.InstallerServiceRunning => Strings.Body_PendingReboot_InstallerServiceRunning,
+        // The Windows Installer service's state would not read: the banner for a lock
+        // that could not be sampled says the app could not check whether Windows
+        // Installer is busy, which is as true of this read as of that one.
+        PendingRebootReason.InstallerServiceUnreadable => WindowsErrors.Sentence(
+            PendingRebootResult.WindowsError,
+            Strings.Body_PendingReboot_MsiExecuteMutexUnreadable,
+            Strings.Body_PendingReboot_MsiExecuteMutexUnreadableWindowsError),
         null => string.Empty,
         _ => Strings.Body_PendingReboot_Other,
     };
@@ -259,8 +267,9 @@ public partial class ScanViewModel : ObservableObject
     /// <summary>
     /// The line saying the scan held back every file in the folder no record names,
     /// because one of Windows Installer's in-progress signals was set when it read them
-    /// just after its clock, or because the system clock went back while it read the files'
-    /// times (<see cref="ScanSignalReport.WindowLine(ScanResult)"/>), shown under the
+    /// just after its clock, or held back files because the system clock went back while it
+    /// read the files' times and the change journal did not show them unchanged
+    /// (<see cref="ScanSignalReport.WindowLine(ScanResult)"/>), shown under the
     /// left-alone line, whose count takes those files in. Empty where neither held a file,
     /// which collapses the line.
     ///
@@ -278,6 +287,169 @@ public partial class ScanViewModel : ObservableObject
 
     /// <summary>Whether <see cref="ScanSignalText"/> has a line to show.</summary>
     public bool HasScanSignal => ScanSignalText.Length > 0;
+
+    /// <summary>
+    /// The lines naming the files an earlier Move or Delete had set aside in the app's own
+    /// folder inside the Installer folder and a scan's put-back could not put back, with a
+    /// line saying so if the put-back could not finish
+    /// (<see cref="PutBackReport.WindowLines"/>), shown under the left-alone line.
+    /// Empty where there is neither, which collapses the line. Files a scan put back are back
+    /// where they belong, and the window does not name them.
+    ///
+    /// THE LINES SAY WHAT IS KNOWN TO BE LEFT (<see cref="_knownLeft"/>), which is kept apart
+    /// from where it is drawn: here, with a result or without one, or under the message of a
+    /// scan that looked and then failed (<see cref="WithTheFilesLeft(string)"/>). Draw from
+    /// it, never from one scan's report, which may speak for only part of the folder.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPutBack))]
+    private string _putBackText = string.Empty;
+
+    /// <summary>Whether <see cref="PutBackText"/> has a line to show.</summary>
+    public bool HasPutBack => PutBackText.Length > 0;
+
+    /// <summary>
+    /// What the scan running now left where it lies, from its report before anything else
+    /// (<see cref="ScanProgressUpdate.PutBack"/>). Null until it reports, which it does once
+    /// its put-back has run, with nothing in it where the put-back found nothing to say.
+    /// </summary>
+    private InHandRecoveryResult? _leftByThisScan;
+
+    /// <summary>
+    /// What is known to be left in the app's folder, from every scan's report so far
+    /// (<see cref="PutBackReport.Known"/>). Brought up to date as each scan ends, however it
+    /// ends.
+    /// </summary>
+    private InHandRecoveryResult _knownLeft = InHandRecoveryResult.None;
+
+    /// <summary><see cref="_knownLeft"/> as the window words it.</summary>
+    private string KnownLines => PutBackReport.WindowLines(_knownLeft);
+
+    /// <summary>
+    /// What the last scan put back and left in the app's temporary folder, as it reported it, or
+    /// null where it reported nothing: it ended before its put-back had reached anything, or
+    /// its scan service has no put-back.
+    /// A scan whose wait for its turn ran out (<see cref="IPutBackTurn"/>) reports a
+    /// result saying so (<see cref="InHandRecoveryResult.NoTurn"/>) with no file in it.
+    /// A file the scan found in use in the folder of a running batch is in neither. Set to null as each scan
+    /// begins, so it is the scan's own whatever that scan then came to.
+    /// </summary>
+    internal InHandRecoveryResult? RecoveryOfTheLastScan => Volatile.Read(ref _leftByThisScan);
+
+    /// <summary>
+    /// Whether the scan's put-back looked for the files: it reported, and its wait for its
+    /// turn did not run out (<see cref="InHandRecoveryResult.NoTurn"/>).
+    /// </summary>
+    private bool PutBackLooked => Volatile.Read(ref _leftByThisScan) is { NoTurn: false };
+
+    /// <summary>
+    /// <paramref name="failure"/> with the lines for what is known to be left
+    /// (<see cref="PutBackReport.WindowLines"/>) added to its message, where the scan's
+    /// put-back looked and there are any.
+    /// What they say is true whatever the scan then came to, and the message is the only
+    /// thing on screen.
+    /// </summary>
+    private ScanFailure WithTheFilesLeft(ScanFailure failure)
+        => failure with { Message = WithTheFilesLeft(failure.Message) };
+
+    /// <summary>
+    /// <paramref name="message"/>, the message of a scan that failed, with the lines for what
+    /// is known to be left added under it, where the scan's put-back looked and there are any.
+    /// What it added is kept (<see cref="_underTheMessage"/>).
+    /// </summary>
+    private string WithTheFilesLeft(string message)
+    {
+        var lines = PutBackLooked ? KnownLines : string.Empty;
+        if (lines.Length == 0) return message;
+        _underTheMessage = new LinesUnderAMessage(message, lines);
+        return _underTheMessage.Value.Together;
+    }
+
+    /// <summary>A failed scan's message and the lines added under it.</summary>
+    private readonly record struct LinesUnderAMessage(string Message, string Lines)
+    {
+        public string Together => Message + Environment.NewLine + Environment.NewLine + Lines;
+    }
+
+    /// <summary>
+    /// The last message <see cref="WithTheFilesLeft(string)"/> added lines to. It speaks of
+    /// what is on screen only while <see cref="LastScanError"/> or
+    /// <see cref="UnfinishedRefreshMessage"/> is <see cref="LinesUnderAMessage.Together"/>.
+    /// </summary>
+    private LinesUnderAMessage? _underTheMessage;
+
+    /// <summary>
+    /// Sets <see cref="PutBackText"/> for a scan that failed: empty where its put-back
+    /// looked, its message holding the lines (<see cref="WithTheFilesLeft(string)"/>), and
+    /// otherwise what is known to be left, which the message does not say.
+    /// </summary>
+    private void SayWhatIsLeftUnderAFailure() => PutBackText = PutBackLooked ? string.Empty : KnownLines;
+
+    /// <summary>
+    /// Shows in <see cref="PutBackText"/>, as a cancelled scan ends, what is known to be left
+    /// (<see cref="_knownLeft"/>): what the scan's put-back reached before the cancel is in
+    /// it, and what it did not reach is as it was.
+    ///
+    /// With a result on screen, a cancelled Re-scan's, the lines are read out under "Scan
+    /// cancelled." only where they changed. With none, they are read out as they stand,
+    /// unless a failure message still on screen holds the same lines under it
+    /// (<see cref="_underTheMessage"/>), which are then not drawn a second time. Where that
+    /// message holds other lines than these, its lines come off it and these are drawn in
+    /// <see cref="PutBackText"/>: what the message named may be back in its place by now.
+    /// </summary>
+    private void SayWhatTheCancelledScanLeft()
+    {
+        var lines = KnownLines;
+        if (HasScanned)
+        {
+            _cancelLines = lines == PutBackText ? string.Empty : lines;
+            PutBackText = lines;
+            return;
+        }
+
+        var drawnAlready = false;
+        if (_underTheMessage is { } under)
+        {
+            var onTheFailure = LastScanError == under.Together;
+            var onTheUnfinishedRefresh = UnfinishedRefreshMessage == under.Together;
+            drawnAlready = (onTheFailure || onTheUnfinishedRefresh) && lines == under.Lines;
+            if (!drawnAlready)
+            {
+                if (onTheFailure) LastScanError = under.Message;
+                if (onTheUnfinishedRefresh) UnfinishedRefreshMessage = under.Message;
+            }
+        }
+
+        PutBackText = drawnAlready ? string.Empty : lines;
+        _cancelLines = PutBackText;
+    }
+
+    /// <summary>What <see cref="CancelledScanLines"/> answers while the last scan is reported cancelled.</summary>
+    private string _cancelLines = string.Empty;
+
+    /// <summary>
+    /// The lines in <see cref="PutBackText"/> under "Scan cancelled." as the last scan's cancel
+    /// left them (<see cref="SayWhatTheCancelledScanLeft"/>), for the window to read out
+    /// after saying the scan was cancelled. With a result on screen, the lines the cancel put
+    /// in place of the result's, and none where the result's stand, which are not read again;
+    /// with none, every line there, an earlier cancel's included where they stand. Empty once no scan is reported
+    /// cancelled, and once the lines have gone with a dropped result.
+    /// </summary>
+    public string CancelledScanLines => LastScanWasCancelled ? _cancelLines : string.Empty;
+
+    /// <summary>
+    /// Passes a scan's progress on to <paramref name="inner"/>, all but its report of
+    /// what it put back, which goes to <paramref name="putBack"/>.
+    /// </summary>
+    private sealed class PutBackTap(IProgress<ScanProgressUpdate>? inner, Action<InHandRecoveryResult> putBack)
+        : IProgress<ScanProgressUpdate>
+    {
+        public void Report(ScanProgressUpdate value)
+        {
+            if (value.PutBack is { } result) putBack(result);
+            else inner?.Report(value);
+        }
+    }
 
     /// <summary>
     /// The result the main window is showing, from the most recent scan that
@@ -383,7 +555,10 @@ public partial class ScanViewModel : ObservableObject
             // observable property, so a throw or a cancel leaves every property
             // as this method found it. Which endings keep that earlier result on
             // screen is the callers' decision, each in its own catch.
-            var result = await _scanService.ScanAsync(progress, cancellationToken);
+            Volatile.Write(ref _leftByThisScan, null);
+            var result = await _scanService.ScanAsync(
+                new PutBackTap(progress, putBack => Volatile.Write(ref _leftByThisScan, putBack)),
+                cancellationToken);
             // Sample reboot after the scan; ordering matters. An MSI install
             // starting mid-scan could flip the _MSIExecute mutex, and
             // probing first would miss it.
@@ -408,6 +583,8 @@ public partial class ScanViewModel : ObservableObject
                 MissingFilesReport.Products(result.RegisteredPackages));
             var sourcesGivenUp = SourcesGivenUpReport.WindowLine(result.SourceRootsGivenUpKeepingFiles);
             var scanSignal = ScanSignalReport.WindowLine(result);
+            var putBackLine = PutBackReport.WindowLines(
+                PutBackReport.Known(_knownLeft, Volatile.Read(ref _leftByThisScan)));
 
             PendingRebootResult = pendingRebootResult;
             LastScanResult = result;
@@ -425,10 +602,14 @@ public partial class ScanViewModel : ObservableObject
             MissingFromDiskPrograms = missingPrograms;
             SourcesGivenUpText = sourcesGivenUp;
             ScanSignalText = scanSignal;
+            PutBackText = putBackLine;
             HasScanned = true;
         }
         finally
         {
+            // Here, so that a scan that is cancelled or fails adds what its put-back reached
+            // as one that completes does, before its caller says anything.
+            _knownLeft = PutBackReport.Known(_knownLeft, Volatile.Read(ref _leftByThisScan));
             IsScanInFlight = false;
         }
     }
@@ -452,10 +633,9 @@ public partial class ScanViewModel : ObservableObject
     /// (<see cref="DropResultWithoutRescan"/>) or runs as the close lands
     /// (<see cref="ClearCancelAsTheWindowCloses"/>).
     ///
-    /// Observable, not a plain property: the startup scan is the one that gets
-    /// cancelled in practice, and it sets this without ever setting
-    /// <see cref="HasScanned"/>, so nothing else raises for the window to
-    /// re-read it.
+    /// Observable, not a plain property: a cancel with no result on screen sets this
+    /// without setting <see cref="HasScanned"/>, so nothing else raises for the window
+    /// to re-read it.
     /// </summary>
     public bool LastScanWasCancelled
     {
@@ -468,9 +648,11 @@ public partial class ScanViewModel : ObservableObject
     /// <summary>
     /// Tailored, safe-to-show message for the most recent scan that FAILED. Empty
     /// until the first failure and cleared by a scan that completes. A Re-scan the
-    /// user cancels leaves it where it was, along with everything else on screen,
-    /// and the scan after a Move or Delete clears it as it starts, carrying a
-    /// message of its own (<see cref="UnfinishedRefreshMessage"/>). Both the
+    /// user cancels leaves it where it was, but for the put-back's lines under it, which
+    /// come off it where the cancel changes what is known
+    /// (<see cref="SayWhatTheCancelledScanLeft"/>), and the scan after a Move or
+    /// Delete clears it as it starts, carrying a message of its own
+    /// (<see cref="UnfinishedRefreshMessage"/>). Both the
     /// user-driven Scan command and the startup scan set it
     /// through the one error ladder (<see cref="DescribeScanFailure"/>); the main
     /// window shows it in place of the not-yet-scanned copy, with Re-scan focused,
@@ -513,7 +695,8 @@ public partial class ScanViewModel : ObservableObject
     /// because the window is closing. Empty otherwise. That scan clears it as it
     /// starts and sets it if it ends without a result, a Re-scan that completes or
     /// fails clears it, and a Re-scan the user cancels leaves it where it was, with
-    /// the rest of the window.
+    /// the rest of the window, but for the put-back's lines under it, which come off it
+    /// where the cancel changes what is known (<see cref="SayWhatTheCancelledScanLeft"/>).
     ///
     /// It is its own message rather than the failure's, which is what
     /// <see cref="LastScanError"/> carries after the other two scans. The account a
@@ -522,7 +705,9 @@ public partial class ScanViewModel : ObservableObject
     /// a Move or Delete that has moved or deleted files. So the window says only
     /// that this scan did not finish, whatever ended it, and the account goes to
     /// the crash log, whose path the message names where the write succeeded. A
-    /// Re-scan gives the account in full if the cause is still there.
+    /// Re-scan gives the account in full if the cause is still there. Where the scan
+    /// failed after its put-back had run, the lines naming what it left in the app's
+    /// temporary folder are under the message, as under a failed Re-scan's.
     /// </summary>
     public string UnfinishedRefreshMessage
     {
@@ -547,6 +732,9 @@ public partial class ScanViewModel : ObservableObject
     /// commands that act on one, Move and Delete having no files to act on and
     /// the Details windows no list to open.
     ///
+    /// <see cref="PutBackText"/> is not one of them: the files it names are out of their
+    /// place whatever becomes of the list, so each caller says what is to show there.
+    ///
     /// <see cref="LastScanResult"/> goes first and <see cref="HasScanned"/> last.
     /// The result raises nothing when it changes, and the Details commands re-ask
     /// whether they can run when HasScanned does, so HasScanned going false while
@@ -563,6 +751,7 @@ public partial class ScanViewModel : ObservableObject
         MissingFromDiskPrograms = string.Empty;
         SourcesGivenUpText = string.Empty;
         ScanSignalText = string.Empty;
+        _cancelLines = string.Empty;
         PendingRebootResult = null;
         HasScanned = false;
     }
@@ -599,8 +788,8 @@ public partial class ScanViewModel : ObservableObject
     /// diagnose a failure the same way instead of each inventing its own. The
     /// two arms that write the crash log name its path in the message they return,
     /// and this is called once per failure, so neither writes twice.
-    /// <see cref="OperationCanceledException"/> is handled by its own catch and
-    /// never reaches here.
+    /// A cancellation somebody asked for is handled by its own catch. One nobody asked
+    /// for, an aborted read among them, is described as an unexpected failure.
     /// </summary>
     internal ScanFailure DescribeScanFailure(Exception ex) => ex switch
     {
@@ -676,8 +865,10 @@ public partial class ScanViewModel : ObservableObject
     {
         // The two messages stay until this scan has an outcome of its own. A
         // cancel leaves the window as it was before the click, whichever state
-        // that was.
+        // that was, but for the lines naming what is known to be left
+        // (SayWhatTheCancelledScanLeft).
         LastScanWasCancelled = false;
+        _cancelLines = string.Empty;
         _statusWait.Forget();
         ScanProgress = Strings.Status_StartingScan;
         ScanTicker = string.Empty;
@@ -705,9 +896,10 @@ public partial class ScanViewModel : ObservableObject
             ScanProgress = string.Format(Strings.Status_ScanComplete, DisplayHelpers.FormatElapsed(sw.Elapsed));
             ScanCompleted?.Invoke(this, EventArgs.Empty);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
             LastScanWasCancelled = true;
+            SayWhatTheCancelledScanLeft();
             ScanProgress = Strings.Status_ScanCancelled;
         }
         catch (Exception ex)
@@ -720,13 +912,15 @@ public partial class ScanViewModel : ObservableObject
             //
             // The earlier scan's result goes, so the window under the modal is the
             // one a failed startup scan opens: the message, Re-scan, and nothing
-            // from a list this scan did not produce. A cancel, in the arm above,
-            // keeps it.
-            var failure = DescribeScanFailure(ex);
+            // from a list this scan did not produce. The files known to be left are named
+            // in the message or under it (SayWhatIsLeftUnderAFailure). A cancel, in the
+            // arm above, keeps the result.
+            var failure = WithTheFilesLeft(DescribeScanFailure(ex));
             UnfinishedRefreshMessage = string.Empty;
             LastScanErrorTitle = failure.Title;
             LastScanError = failure.Message;
             DropResult();
+            SayWhatIsLeftUnderAFailure();
             ScanProgress = failure.StatusLine;
             if (failure.IsError)
                 _dialogService.ShowError(failure.Message, failure.Title);
@@ -821,6 +1015,7 @@ public partial class ScanViewModel : ObservableObject
     public async Task ScanWithProgressAsync(IProgress<ScanProgressUpdate>? progress, CancellationToken cancellationToken = default)
     {
         LastScanWasCancelled = false;
+        _cancelLines = string.Empty;
         LastScanError = string.Empty;
         UnfinishedRefreshMessage = string.Empty;
         var sw = Stopwatch.StartNew();
@@ -828,18 +1023,20 @@ public partial class ScanViewModel : ObservableObject
         {
             await RunScanCoreAsync(progress, cancellationToken);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            // Cancelling the splash leaves the app with no scan at all, and the
-            // main window says so. Recording it here (the caller lets the
-            // cancellation through to close the splash) is what lets that window
-            // say why, rather than showing a bare "nothing scanned yet" to a user
-            // who knows perfectly well they pressed Cancel.
+            // A cancel leaves the same account as a cancelled Re-scan's, and the
+            // cancellation goes on to the caller.
             LastScanWasCancelled = true;
+            SayWhatTheCancelledScanLeft();
             throw;
         }
         catch (Exception ex)
         {
+            // A cancellation nobody asked for lands here too, as in the other scans
+            // (DescribeScanFailure). Windows error 995, an aborted read, becomes an
+            // OperationCanceledException.
+            //
             // A failed startup scan opens the main window in an error state rather
             // than exiting: record the tailored message through the one ladder,
             // shared with the Scan command, so the window's not-yet-scanned state
@@ -851,34 +1048,17 @@ public partial class ScanViewModel : ObservableObject
             //
             // No scan has completed before this one, so there is nothing to drop,
             // and the call is here so that every scan that fails ends the same way.
-            var failure = DescribeScanFailure(ex);
+            var failure = WithTheFilesLeft(DescribeScanFailure(ex));
             LastScanErrorTitle = failure.Title;
             LastScanError = failure.Message;
             DropResult();
+            SayWhatIsLeftUnderAFailure();
             return;
         }
         sw.Stop();
         LastScanDurationMs = sw.ElapsedMilliseconds;
         ScanProgress = string.Format(Strings.Status_ScanComplete, DisplayHelpers.FormatElapsed(sw.Elapsed));
         ScanCompleted?.Invoke(this, EventArgs.Empty);
-    }
-
-    /// <summary>
-    /// Re-checks the pending-reboot gate at the moment of action, off the
-    /// dispatcher, and updates <see cref="PendingRebootResult"/> so the banner
-    /// paints and the Move/Delete commands drop out through the existing
-    /// <see cref="HasPendingReboot"/> wiring. Returns true when the gate now
-    /// blocks. The scan samples the gate once; a Windows Installer transaction
-    /// that starts after that sample, hours later if the window sits open, is
-    /// invisible until this runs immediately before a Move or Delete acts.
-    /// Mirrors the scan's own off-dispatcher Check() so a registry or mutex read
-    /// cannot stall the UI thread.
-    /// </summary>
-    public async Task<bool> RecheckPendingRebootAsync()
-    {
-        var result = await Task.Run(() => _rebootService.Check());
-        PendingRebootResult = result;
-        return result.IsBlocked;
     }
 
     /// <summary>
@@ -910,6 +1090,7 @@ public partial class ScanViewModel : ObservableObject
         CancellationToken cancellationToken = default, IProgress<ScanProgressUpdate>? progress = null)
     {
         LastScanWasCancelled = false;
+        _cancelLines = string.Empty;
         LastScanError = string.Empty;
         UnfinishedRefreshMessage = string.Empty;
         try
@@ -917,28 +1098,30 @@ public partial class ScanViewModel : ObservableObject
             await RunScanCoreAsync(progress, cancellationToken);
             ScanCompleted?.Invoke(this, EventArgs.Empty);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             // Not written to crash.log, unlike the failure below, because the
             // user asked for it. LastScanWasCancelled puts "Scan cancelled." under
-            // the message, as it does in the window a cancelled startup scan
-            // leaves, except where the window is closing
+            // the message, except where the window is closing
             // (ClearCancelAsTheWindowCloses).
             UnfinishedRefreshMessage = Strings.Body_RescanNotFinished_Why;
             LastScanWasCancelled = true;
             DropResult();
+            SayWhatTheCancelledScanLeft();
         }
         catch (Exception ex)
         {
             // The account goes to crash.log and the window names the file, in the
             // two forms DescribeDeliberateStop uses: a message naming a file that
-            // was never written sends somebody looking for it.
+            // was never written sends somebody looking for it. The lines naming what is
+            // known to be left go under it or below it, as with a failed Re-scan's.
             var crash = CrashLog.TryWrite(ex);
-            UnfinishedRefreshMessage = crash.Written
+            UnfinishedRefreshMessage = WithTheFilesLeft(crash.Written
                 ? Strings.Body_RescanNotFinished_Why + Environment.NewLine + Environment.NewLine
                     + string.Format(Strings.Body_RescanNotFinished_Recorded, crash.Path)
-                : Strings.Body_RescanNotFinished_Why;
+                : Strings.Body_RescanNotFinished_Why);
             DropResult();
+            SayWhatIsLeftUnderAFailure();
         }
     }
 }

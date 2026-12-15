@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Abstractions;
 using System.Security;
 using InstallerClean.Helpers;
@@ -21,6 +22,7 @@ public sealed class FileSystemScanService : IFileSystemScanService
     private readonly IDeclaredProductCheck? _declaredProducts;
     private readonly IFileTimesReader? _fileTimes;
     private readonly IPendingRebootService? _installerActivity;
+    private readonly IInHandRecovery? _recovery;
     private readonly TimeProvider _clock;
     private readonly IEnumerable<string>? _overrideFiles;
     private readonly string? _installerFolderOverride;
@@ -51,9 +53,9 @@ public sealed class FileSystemScanService : IFileSystemScanService
     public FileSystemScanService(IInstallerQueryService queryService, IFileSystem fileSystem,
         IShortNameCreationProbe shortNames, IFileIdentityReader fileIdentities,
         IDeclaredProductCheck declaredProducts, IFileTimesReader fileTimes, TimeProvider clock,
-        IPendingRebootService installerActivity)
+        IPendingRebootService installerActivity, IInHandRecovery recovery)
         : this(queryService, fileSystem, shortNames, null, null, fileIdentities, declaredProducts,
-            fileTimes, clock, installerActivity) { }
+            fileTimes, clock, installerActivity, recovery) { }
 
     /// <summary>
     /// Test constructor. Injects a filesystem and nothing else, for the tests
@@ -127,6 +129,10 @@ public sealed class FileSystemScanService : IFileSystemScanService
     /// alone, on the terms <paramref name="fileTimes"/> sets out. Production always
     /// supplies one.
     /// </param>
+    /// <param name="recovery">
+    /// What the scan puts back a file an earlier batch left through, before anything else. Null
+    /// puts nothing back and looks for nothing. Production always supplies one.
+    /// </param>
     internal FileSystemScanService(IInstallerQueryService queryService, IFileSystem fileSystem,
         IShortNameCreationProbe? shortNames,
         IEnumerable<string>? overrideFiles, string? installerFolderOverride,
@@ -134,7 +140,8 @@ public sealed class FileSystemScanService : IFileSystemScanService
         IDeclaredProductCheck? declaredProducts = null,
         IFileTimesReader? fileTimes = null,
         TimeProvider? clock = null,
-        IPendingRebootService? installerActivity = null)
+        IPendingRebootService? installerActivity = null,
+        IInHandRecovery? recovery = null)
     {
         _queryService = queryService;
         _fs = fileSystem;
@@ -143,6 +150,7 @@ public sealed class FileSystemScanService : IFileSystemScanService
         _declaredProducts = declaredProducts;
         _fileTimes = fileTimes;
         _installerActivity = installerActivity;
+        _recovery = recovery;
         _clock = clock ?? TimeProvider.System;
         _overrideFiles = overrideFiles;
         _installerFolderOverride = installerFolderOverride;
@@ -162,6 +170,13 @@ public sealed class FileSystemScanService : IFileSystemScanService
     internal bool ReadsInstallerActivity => _installerActivity is not null;
 
     /// <summary>
+    /// Whether this scan puts back what an earlier batch left before it lists anything, for
+    /// the test that holds the hosts' scan to doing so. Every test constructor defaults it
+    /// to null.
+    /// </summary>
+    internal bool PutsBackWhatWasLeftInHand => _recovery is not null;
+
+    /// <summary>
     /// Whether this scan judges file times against <see cref="FileStampClock"/>, for the
     /// test that holds the hosts' scan to it. Every test constructor takes a clock of its
     /// own or the system's.
@@ -179,6 +194,62 @@ public sealed class FileSystemScanService : IFileSystemScanService
         IProgress<ScanProgressUpdate>? progress = null,
         CancellationToken cancellationToken = default)
     {
+        // WHAT AN EARLIER BATCH LEFT GOES BACK FIRST, BEFORE THE CLOCK IS READ. A Move or
+        // Delete has one file at a time out of its place, in the app's own folder inside
+        // this one. A process that dies in that moment leaves it there, and so does a
+        // rename back that Windows refuses, where the walk below does not look. The rename back moves the file's change time, and the
+        // age check keeps a file changed at or after the clock, so a file put back after
+        // the clock was read would be kept for this scan. Put back before it, and with
+        // the wait made below after a put-back, the file is walked and judged as any
+        // other is.
+        //
+        // A put-back waiting for another's turn tells its host as the wait goes on past a
+        // moment and as it ends (ScanProgressUpdate.IsPutBackWait).
+        //
+        // A put-back cancelled part way has put back what it reached, and is said to the host as
+        // a whole one is before the cancel goes on (InHandRecoveryCancelledException.SoFar),
+        // as is one that had listed the folder and has nothing to say: it may have found a
+        // file gone that an earlier scan named as left (InHandRecoveryResult.Unreached).
+        InHandRecoveryResult putBack;
+        try
+        {
+            putBack = _recovery is null
+                ? InHandRecoveryResult.None
+                : await _recovery.RecoverAsync(
+                        _installerFolderOverride ?? InstallerCacheHelpers.InstallerFolder, cancellationToken,
+                        progress is null ? null : waiting => progress.Report(ScanProgressUpdate.WaitingForAPutBack(waiting)))
+                    .ConfigureAwait(false);
+        }
+        catch (InHandRecoveryCancelledException cancelled)
+        {
+            // A host that throws as it is told costs the scan nothing: the cancel goes on as it came.
+            try
+            {
+                if (cancelled.SoFar.SaysAnything || cancelled.SoFar.Unreached is not null)
+                    progress?.Report(ScanProgressUpdate.ForPutBack(cancelled.SoFar));
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+            {
+                CrashLog.TryWrite(ex);
+            }
+            throw;
+        }
+
+        // Said to the host now and not left to the result: a scan that stops or is
+        // cancelled further down returns none, and the files are back all the same. It is
+        // said before the wait, which a cancel ends, where files were only left, and where
+        // the put-back found nothing to say, so that the host knows the files an earlier
+        // scan named as left were looked for.
+        if (_recovery is not null) progress?.Report(ScanProgressUpdate.ForPutBack(putBack));
+
+        if (putBack.PutBack.Count > 0)
+        {
+            // See InHandPause.AfterAPutBack: the clock read below must be in a later
+            // step of the system clock than the rename was.
+            await InHandPause.SinceAsync(Stopwatch.GetTimestamp(), InHandPause.AfterAPutBack, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         // The age check's clock, read once and before the walk, so every candidate is
         // judged against the same instant and a file created or changed while the
         // scan runs is later than it. The wall-clock reading taken just before it is what
@@ -186,6 +257,17 @@ public sealed class FileSystemScanService : IFileSystemScanService
         // are read (CachedFileAge.ClockWentBack). It comes first: taken after the clock, it
         // would start after a step back falling between the two, which the age check would
         // then not see while the files stamped after it read as before the clock.
+        //
+        // THE CHANGE JOURNAL IS READ FIRST, BEFORE BOTH. A file whose last record is numbered at
+        // or above the number read here is kept whatever its times say (CachedFileAge.Judge), and
+        // read before the clock, the reading leaves no stretch after the clock in which a change
+        // could be recorded below it. It is not read between the two clock readings, which a
+        // step forward there and back later would let through. Task.Run keeps its handle open
+        // off the calling thread, as the signals' read below is kept.
+        var journalAtClock = _fileTimes is null
+            ? null
+            : await Task.Run(() => _fileTimes.ReadJournal(InstallerFolderForTheJournal), cancellationToken)
+                .ConfigureAwait(false);
         var wallAtStart = CachedFileAge.ReadWallClock(_clock);
         var scanClock = _clock.GetUtcNow();
 
@@ -295,7 +377,10 @@ public sealed class FileSystemScanService : IFileSystemScanService
         // them apart. It travels beside the list rather than being derived from it
         // afterwards: the list holds files and the files carry no verdict, so the only
         // place the question can be answered is where the decision is taken.
-        var withheldBy = new WithholdingSplitTally();
+        var withheldBy = new WithholdingSplitTally
+        {
+            Journal = journalAtClock is null ? AgeCheckJournal.NotRead : AgeCheckJournal.Read,
+        };
 
         // Candidates no registration claims by path and the containment check let
         // through, in walk order. Four passes decide THIS half of the offer: the path
@@ -387,6 +472,7 @@ public sealed class FileSystemScanService : IFileSystemScanService
         var cachedPackageCensus = CachedPackageCensus.None;
         var ownPerUserSourceLists = OwnPerUserSourceLists.None;
         var unlistedKeyHolds = UnlistedKeyHolds.None;
+        var sourcesHolds = SourcesHolds.None;
         var keysWithAListUnread = 0;
 
         // The closing entry is owed on every exit, not just the clean one: a
@@ -685,9 +771,9 @@ public sealed class FileSystemScanService : IFileSystemScanService
         // bar by the milestones divides it the same way on every machine.
         progress?.Report(new ScanProgressUpdate(Strings.Status_CheckingRemaining));
 
-        (sourceRootsGivenUp, sourceWaitCount, cachedPackageCensus, ownPerUserSourceLists, unlistedKeyHolds) = WithholdCandidatesByWhatTheyDeclare(
+        (sourceRootsGivenUp, sourceWaitCount, cachedPackageCensus, ownPerUserSourceLists, unlistedKeyHolds, sourcesHolds) = WithholdCandidatesByWhatTheyDeclare(
             unclaimedByPath, withheld, withheldBy, cacheRoot, query.Installations, query.UnlistedProductKeys, cancellationToken,
-            (ex, cause) => refusalLog.Record(ex, cause), progress);
+            (ex, cause) => refusalLog.Record(ex, cause), progress, query.PatchListsReadByInstallation);
 
         // The screen reads no product key on a scan whose files were all held before its last
         // step or that had none to screen, and can stop before the last key, so this is asked of
@@ -701,8 +787,8 @@ public sealed class FileSystemScanService : IFileSystemScanService
         // are counted where they always were and this counts only what it kept
         // back from the offer.
         WithholdCandidatesNotShownSettled(
-            unclaimedByPath, withheld, withheldBy, scanClock, wallAtStart, installerActivity,
-            cancellationToken);
+            unclaimedByPath, withheld, withheldBy, scanClock, wallAtStart, journalAtClock,
+            installerActivity, cancellationToken);
 
         removable.AddRange(unclaimedByPath);
 
@@ -761,7 +847,8 @@ public sealed class FileSystemScanService : IFileSystemScanService
             // A SUPERSEDED PATCH THAT SURVIVED EVERY WITHHOLDING IS OFFERED, and this
             // is the branch that offers it. What it rests on is not this line: by the
             // time a row arrives here carrying IsRemovable it has passed a positively
-            // read Superseded state, its own positively read Uninstallable, and the
+            // read Superseded state, its own Uninstallable read as zero or its own record
+            // read as holding none (InstallerQueryService.OwnRecordHoldsNoUninstallable), and the
             // per-product condition that asks whether anything on any product sharing
             // the patch could be uninstalled and roll back onto its file. Four later
             // passes can still take the verdict away and none can grant one.
@@ -977,7 +1064,8 @@ public sealed class FileSystemScanService : IFileSystemScanService
         // Its rows can sit in any of the three counts above: a live claim in the
         // claimed, a verdict taken away in the withheld, and a State that read 2 or 4
         // whose Uninstallable read then failed, or a 2 whose Uninstallable came back
-        // empty, in the unjudged. So it is added to none of them.
+        // empty and whose own record was not read as holding none, in the unjudged. So
+        // it is added to none of them.
         var registeredSuperseded = stillUsed
             .Count(p => p.IsSupersededOrObsoleted && p.FileExists);
         var registeredSupersededBytes = stillUsed
@@ -996,9 +1084,10 @@ public sealed class FileSystemScanService : IFileSystemScanService
         //
         // A registered set that is empty is not an answer to it, so it is not
         // treated as one. Nothing can be asked of no rows, and the empty case has
-        // its own gate upstream (InstallerQueryService's Error.InstallerDbEmpty),
-        // which is where it belongs: this one would be reporting a mismatch it
-        // never measured.
+        // its own gate upstream (InstallerQueryService's NoRecordsAnywhere, which
+        // stops the scan with Error.InstallerDbEmpty unless Windows Installer
+        // holds no record at all), which is where it belongs: this one would be
+        // reporting a mismatch it never measured.
         //
         // Ordered before the numeric gate deliberately, and it is not a
         // precedence chain covering a false sentence: where both conditions hold,
@@ -1153,7 +1242,13 @@ public sealed class FileSystemScanService : IFileSystemScanService
             query.UnlistedProductKeys.Count(key => key.HasInstallProperties),
             query.UnlistedProductKeys.Count(key => !key.HasInstallProperties),
             unlistedKeyHolds,
-            keysWithAListUnread);
+            keysWithAListUnread,
+            putBack,
+            withheldBy.Journal,
+            withheldBy.ByTheJournalCount,
+            withheldBy.ByTheJournalWithNoEarlierRecordCount,
+            withheldBy.ReleasedAfterClockStepCount,
+            sourcesHolds);
     }
 
     /// <summary>
@@ -1245,6 +1340,8 @@ public sealed class FileSystemScanService : IFileSystemScanService
         private int _screenUnanswered;
         private int _notBeforeTheClock;
         private long _notBeforeTheClockBytes;
+        private int _byTheJournal;
+        private int _byTheJournalWithNoEarlierRecord;
         private int _scanSignal;
         private int _clockSetBack;
         private int _ageUnestablished;
@@ -1257,15 +1354,48 @@ public sealed class FileSystemScanService : IFileSystemScanService
 
         internal void IdentityUnestablished() => _identityUnestablished++;
 
-        internal void NotBeforeTheClock(long sizeBytes)
+        internal void NotBeforeTheClock(long sizeBytes, bool byTheJournal = false, bool withNoEarlierRecord = false)
         {
             _notBeforeTheClock++;
             _notBeforeTheClockBytes += sizeBytes;
+            if (byTheJournal) _byTheJournal++;
+            if (byTheJournal && withNoEarlierRecord) _byTheJournalWithNoEarlierRecord++;
         }
+
+        /// <summary>
+        /// The files counted under the not-before-the-clock arm whose times are before the
+        /// clock and which the change journal kept (<see cref="AgeCheckJudgements.ByTheJournal"/>),
+        /// carried beside the split as <see cref="NotBeforeTheClockBytes"/> is: they are a part
+        /// of that arm and not an arm of their own.
+        /// </summary>
+        internal int ByTheJournalCount => _byTheJournal;
+
+        /// <summary>
+        /// Of <see cref="ByTheJournalCount"/>, the files kept on their first record in the journal
+        /// alone, no earlier record of them being left there
+        /// (<see cref="AgeCheckJudgements.WithNoEarlierRecord"/>).
+        /// </summary>
+        internal int ByTheJournalWithNoEarlierRecordCount => _byTheJournalWithNoEarlierRecord;
+
+        /// <summary>
+        /// What the age check had of the change journal, set where the age check read any
+        /// file's times (<see cref="AgeCheckJudgements.Journal"/>), and otherwise what the
+        /// reading before the clock found.
+        /// </summary>
+        internal AgeCheckJournal Journal { get; set; }
 
         internal void ScanSignal(int count) => _scanSignal += count;
 
         internal void ClockSetBack(int count) => _clockSetBack += count;
+
+        /// <summary>
+        /// The files the age check let through after the clock went back, on the change journal
+        /// alone (<see cref="CachedFileAge.ReleaseAfterClockStep"/>). Not an arm of the split: these
+        /// files are listed, not held.
+        /// </summary>
+        internal int ReleasedAfterClockStepCount { get; private set; }
+
+        internal void ReleasedAfterClockStep(int count) => ReleasedAfterClockStepCount += count;
 
         internal void AgeUnestablished() => _ageUnestablished++;
 
@@ -1472,10 +1602,12 @@ public sealed class FileSystemScanService : IFileSystemScanService
     /// running account's own per-user source lists the screen read
     /// (<see cref="DeclaredProductScreening.OwnPerUserLists"/>), none on the same terms, and the
     /// files it kept for product keys no installation accounts for
-    /// (<see cref="DeclaredProductScreening.UnlistedHolds"/>), none on the same terms.
+    /// (<see cref="DeclaredProductScreening.UnlistedHolds"/>), none on the same terms, and the files it
+    /// kept for sources that did not settle, a missing cached package and a package code no
+    /// installation shows (<see cref="DeclaredProductScreening.SourcesHolds"/>), none on the same terms.
     /// </summary>
     private (IReadOnlyList<SourceRootGivenUp> RootsGivenUp, int WaitCount, CachedPackageCensus CachedPackages,
-        OwnPerUserSourceLists OwnPerUserLists, UnlistedKeyHolds UnlistedHolds)
+        OwnPerUserSourceLists OwnPerUserLists, UnlistedKeyHolds UnlistedHolds, SourcesHolds SourcesHolds)
         WithholdCandidatesByWhatTheyDeclare(
         List<OrphanedFile> candidates,
         List<OrphanedFile> withheld,
@@ -1485,10 +1617,11 @@ public sealed class FileSystemScanService : IFileSystemScanService
         IReadOnlyList<UnlistedProductKey> unlisted,
         CancellationToken cancellationToken,
         Action<Exception, string>? recordRefusal = null,
-        IProgress<ScanProgressUpdate>? progress = null)
+        IProgress<ScanProgressUpdate>? progress = null,
+        IReadOnlyDictionary<string, int>? patchListsReadByInstallation = null)
     {
         if (_declaredProducts is null || candidates.Count == 0)
-            return ([], 0, CachedPackageCensus.None, OwnPerUserSourceLists.None, UnlistedKeyHolds.None);
+            return ([], 0, CachedPackageCensus.None, OwnPerUserSourceLists.None, UnlistedKeyHolds.None, SourcesHolds.None);
 
         // Reported on the same stride rule as the matching count, and the last candidate
         // whatever the stride, so the position ends on the total.
@@ -1515,7 +1648,8 @@ public sealed class FileSystemScanService : IFileSystemScanService
             Reached,
             wait => progress?.Report(ScanProgressUpdate.Waiting(wait)),
             cacheRoot.Proven ? cacheRoot.Resolved : null,
-            folder => InstallerCacheHelpers.IsTheInstallerFolder(folder, cacheRoot));
+            folder => InstallerCacheHelpers.IsTheInstallerFolder(folder, cacheRoot),
+            patchListsReadByInstallation);
         var outcomes = screening.Outcomes;
 
         // Read beside the verdicts only where there is one cause for each, so no cause is read
@@ -1535,7 +1669,8 @@ public sealed class FileSystemScanService : IFileSystemScanService
             withheld.AddRange(candidates);
             withheldBy.ScreenUnanswered(candidates.Count);
             candidates.Clear();
-            return ([], screening.WaitCount, CachedPackageCensus.None, OwnPerUserSourceLists.None, UnlistedKeyHolds.None);
+            return ([], screening.WaitCount, CachedPackageCensus.None, OwnPerUserSourceLists.None, UnlistedKeyHolds.None,
+                SourcesHolds.None);
         }
 
         // Partitioned forward into a second list rather than removed in place from
@@ -1561,18 +1696,24 @@ public sealed class FileSystemScanService : IFileSystemScanService
         candidates.Clear();
         candidates.AddRange(survivors);
         return (screening.RootsGivenUp, screening.WaitCount, screening.CachedPackages, screening.OwnPerUserLists,
-            screening.UnlistedHolds);
+            screening.UnlistedHolds, screening.SourcesHolds);
     }
+
+    /// <summary>
+    /// The folder whose volume's change journal the age check reads: the one the walk lists.
+    /// </summary>
+    private string InstallerFolderForTheJournal => _installerFolderOverride ?? InstallerCacheHelpers.InstallerFolder;
 
     /// <summary>
     /// Moves out of <paramref name="candidates"/> and into
     /// <paramref name="withheld"/> every file not shown to have been last created,
     /// written and changed before a moment at which Windows Installer had nothing in
-    /// progress, and every file where the system clock went back while the scan read
-    /// their times. Both lists keep walk order.
+    /// progress, and, where the system clock went back while the scan read their times,
+    /// every file the change journal alone does not show unchanged since the scan began.
+    /// Both lists keep walk order.
     ///
     /// WHAT IT IS FOR. Windows Installer writes a package's new copy into this folder
-    /// before any record names it, and until a record does, no comparison with the
+    /// before any record names it and, until a record does, no comparison with the
     /// records can tell that copy from a spare: it declares its product like any other
     /// copy, and where the product is already installed its records name a different
     /// file that is present. So a file here is offered only where the in-progress
@@ -1587,11 +1728,23 @@ public sealed class FileSystemScanService : IFileSystemScanService
     /// own reason for them. A signal read that did not answer is a signal set: Check
     /// returns a block for it.
     ///
+    /// A FILE THE CHANGE JOURNAL SHOWS CHANGED IN ITS CONTENTS OR NAME AFTER IT WAS READ IS KEPT,
+    /// whatever its times say, <paramref name="journalAtClock"/> being the journal read before
+    /// the clock, and so is a file whose records after the reading did not read
+    /// (<see cref="CachedFileAge.JudgeEach"/>). Each is counted with the files whose times are
+    /// not before the clock, both having been changed after the scan began, and counted again
+    /// apart (<see cref="WithholdingSplitTally.ByTheJournalCount"/>). A file whose only record
+    /// after the reading is the close of a handle opened before it, a file this scan put back
+    /// among them, keeps its times' verdict.
+    ///
     /// WHERE THE CLOCK WENT BACK, EVERY CANDIDATE IS KEPT TOO
     /// (<see cref="CachedFileAge.ClockWentBack(TimeProvider, WallClockReading)"/>,
     /// <paramref name="wallAtStart"/> being the wall-clock reading taken just before
-    /// <paramref name="scanClock"/>), the ones its times passed counted in an arm of their
-    /// own (<see cref="WithholdingSplit.ClockSetBackCount"/>).
+    /// <paramref name="scanClock"/>), but for the ones its times passed that the change journal
+    /// alone shows unchanged in their contents and name since it was read
+    /// (<see cref="CachedFileAge.ReleaseAfterClockStep"/>). The ones its times passed and the
+    /// journal did not are counted in an arm of their own
+    /// (<see cref="WithholdingSplit.ClockSetBackCount"/>).
     ///
     /// EVERY CANDIDATE, INSTALLATION PACKAGE AND PATCH ALIKE. A patch's cached copy
     /// arrives the same way, before any registration names it, and no comparison with
@@ -1610,6 +1763,7 @@ public sealed class FileSystemScanService : IFileSystemScanService
         WithholdingSplitTally withheldBy,
         DateTimeOffset scanClock,
         WallClockReading wallAtStart,
+        ChangeJournalReading? journalAtClock,
         PendingRebootResult? installerActivity,
         CancellationToken cancellationToken)
     {
@@ -1627,12 +1781,14 @@ public sealed class FileSystemScanService : IFileSystemScanService
         // gives: both sides keep walk order without either being reversed.
         var survivors = new List<OrphanedFile>(candidates.Count);
         var firstHeldHere = withheld.Count;
-        foreach (var candidate in candidates)
+        var paths = candidates.Select(candidate => candidate.FullPath).ToList();
+        var judged = CachedFileAge.JudgeEach(
+            _fileTimes, InstallerFolderForTheJournal, paths, scanClock, journalAtClock, cancellationToken);
+        withheldBy.Journal = judged.Journal;
+        for (var i = 0; i < candidates.Count; i++)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            var outcome = _fileTimes.ReadOutcome(candidate.FullPath, out var times);
-            var verdict = CachedFileAge.Judge(outcome, times, scanClock);
+            var candidate = candidates[i];
+            var verdict = judged.Verdicts[i];
             if (verdict == CachedFileAgeVerdict.BeforeTheClock)
             {
                 survivors.Add(candidate);
@@ -1647,22 +1803,46 @@ public sealed class FileSystemScanService : IFileSystemScanService
             // (ScanResult.UnsettledHeldBackCount) takes in both.
             withheld.Add(candidate);
             if (verdict == CachedFileAgeVerdict.NotBeforeTheClock)
-                withheldBy.NotBeforeTheClock(candidate.SizeBytes);
+                withheldBy.NotBeforeTheClock(candidate.SizeBytes, judged.ByTheJournal[i], judged.WithNoEarlierRecord[i]);
             else
                 withheldBy.AgeUnestablished();
         }
 
         // THE CLOCK, ASKED ONCE THE LAST FILE'S TIMES ARE READ. Where it went back after it
-        // was read, a time before it no longer shows a file was written before it, so every
-        // file that passed on its times is kept, counted in an arm of its own
-        // (WithholdingSplit.ClockSetBackCount). The files already kept for their times keep
-        // their own arms, and the list is rebuilt from the candidates so it keeps walk order.
+        // was read, a time before it no longer shows a file was written before it, so a file
+        // that passed on its times is let through only where the change journal alone shows its
+        // contents and name unchanged since the journal was read
+        // (CachedFileAge.ReleaseAfterClockStep), and every other is kept, counted in an arm of
+        // its own (WithholdingSplit.ClockSetBackCount). The step writes a close record into the
+        // volume's change journal for each file its times passed, and changes no file's contents,
+        // times or attributes. Records
+        // that did not read keep every one of them, and the report says so
+        // (AgeCheckJournal.RecordsNotRead). The files already
+        // kept for their times keep their own arms, and the list is rebuilt from the candidates
+        // so it keeps walk order.
         if (survivors.Count > 0 && CachedFileAge.ClockWentBack(_clock, wallAtStart))
         {
+            var step = CachedFileAge.ReleaseAfterClockStep(
+                _fileTimes, InstallerFolderForTheJournal, paths, judged, journalAtClock, cancellationToken);
+            if (!step.RecordsRead) withheldBy.Journal = AgeCheckJournal.RecordsNotRead;
+
             withheld.RemoveRange(firstHeldHere, withheld.Count - firstHeldHere);
-            withheld.AddRange(candidates);
-            withheldBy.ClockSetBack(survivors.Count);
             survivors.Clear();
+            var heldForTheClock = 0;
+            for (var i = 0; i < candidates.Count; i++)
+            {
+                if (step.Released[i])
+                {
+                    survivors.Add(candidates[i]);
+                    continue;
+                }
+
+                withheld.Add(candidates[i]);
+                if (judged.Verdicts[i] == CachedFileAgeVerdict.BeforeTheClock) heldForTheClock++;
+            }
+
+            withheldBy.ClockSetBack(heldForTheClock);
+            withheldBy.ReleasedAfterClockStep(survivors.Count);
         }
 
         candidates.Clear();

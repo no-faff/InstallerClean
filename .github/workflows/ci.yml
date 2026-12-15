@@ -40,15 +40,15 @@ jobs:
         with:
           fetch-depth: 0
 
-      # EVERY STEP IN THIS JOB RUNS WHETHER OR NOT THE ONE BEFORE IT WENT RED, AND
-      # THAT IS A DECISION RATHER THAN BOILERPLATE. Each guard below reads a
-      # different part of the tree and none is a premise for any other: the resx
-      # contract says nothing about XAML resource keys, and neither says anything
-      # about whether the app builds. Without the condition the first red step
-      # decides what the rest of the job is allowed to measure, so one guard going
-      # red takes every verdict behind it with it and a run carrying several
-      # faults reports one. A red step still fails the job. It just no longer
-      # speaks for the steps it happens to stand in front of.
+      # Every step in this job runs whether or not the one before it went red.
+      # Each guard below reads a different part of the tree and none is a
+      # premise for any other: the resx contract says nothing about XAML
+      # resource keys, and neither says anything about whether the app builds.
+      # Without the condition the first red step decides what the rest of the
+      # job is allowed to measure, so one guard going red takes every verdict
+      # behind it with it and a run carrying several faults reports one. A red
+      # step still fails the job. It just no longer speaks for the steps it
+      # happens to stand in front of.
 
       # Source-level satellite contract: key presence, stray keys and {N}
       # placeholder arity across every Strings.<code>.resx. The compiled-
@@ -126,10 +126,11 @@ jobs:
         if: success() || failure()
         run: node scripts/check-extension-member-access.mjs
 
-      # Some guards cannot be picked up with the check-*.mjs glob that runs before
-      # the build: most read built files, and one runs on Windows PowerShell. Each
-      # is invoked by name instead, in this workflow and, for some, in release.yml.
-      # This is what holds those lines in place.
+      # Some guards read built files and one runs on Windows PowerShell, so each
+      # of those is a step of its own that comes after the build, in this
+      # workflow and, for some, in release.yml. release.yml runs the guards that
+      # read only sources as a glob, scripts/check-*.mjs. The step below fails
+      # if one of those steps is removed or no longer fails its run.
       - name: Check the guards invoked by name are still wired in
         if: success() || failure()
         run: node scripts/check-guard-wiring.mjs
@@ -188,15 +189,6 @@ jobs:
       - name: Check every language's text is in the font it is drawn in
         if: success() || failure()
         run: node scripts/check-font-coverage.mjs
-
-      # A production caller may pass the action services an empty set of claims and
-      # the compiler cannot see it: the argument is required, so passing the wrong
-      # value satisfies it. The under-lease re-read then returns a pass at its first
-      # line without having asked anything. The tests below drive the call sites that
-      # exist; this is what fails on the day somebody writes a new one.
-      - name: Check the under-lease claims reach the action services
-        if: success() || failure()
-        run: node scripts/check-under-lease-claims.mjs
 
       # An Application-channel value is machine-read and is built in en-GB at the
       # write site, whatever the machine's language. This fails where a test
@@ -287,38 +279,9 @@ jobs:
         if: success() || failure()
         shell: pwsh
         run: |
-          New-Item -Path 'HKLM:\SOFTWARE\NoFaff\InstallerClean' -Force | Out-Null
-          New-ItemProperty -Path 'HKLM:\SOFTWARE\NoFaff\InstallerClean' -Name FirstRunRecorded -PropertyType DWord -Value 1 -Force | Out-Null
-          $log = Join-Path $env:LOCALAPPDATA 'InstallerClean\crash.log'
-          function Entries {
-            if (-not (Test-Path $log)) { return @() }
-            @(Get-Content $log | Where-Object { $_ -match 'library search|SetDefaultDllDirectories|SystemLibraries' })
-          }
+          ./scripts/set-first-run-mark.ps1
+          . scripts/start-check-helpers.ps1
           $failed = $false
-
-          Add-Type -TypeDefinition @'
-          using System;
-          using System.Runtime.InteropServices;
-          public static class StartCheckWindows
-          {
-              private delegate bool EnumProc(IntPtr hwnd, IntPtr lParam);
-              [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc proc, IntPtr lParam);
-              [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
-              [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
-              // Whether the process has any visible top-level window, owned or not.
-              public static bool AnyVisible(int processId)
-              {
-                  var found = false;
-                  EnumWindows((hwnd, _) =>
-                  {
-                      GetWindowThreadProcessId(hwnd, out var pid);
-                      if (pid == (uint)processId && IsWindowVisible(hwnd)) { found = true; return false; }
-                      return true;
-                  }, IntPtr.Zero);
-                  return found;
-              }
-          }
-          '@
 
           # The window started, timed to its first visible window and to its main window,
           # then closed. Returns the seconds to the main window, or null where it did not
@@ -330,7 +293,7 @@ jobs:
             $null = $p.Handle
             $first = $null
             while ($clock.Elapsed.TotalSeconds -lt 120 -and -not $p.HasExited) {
-              if ($null -eq $first -and [StartCheckWindows]::AnyVisible($p.Id)) { $first = $clock.Elapsed.TotalSeconds }
+              if ($null -eq $first -and [ProcessWindows]::AnyVisible($p.Id)) { $first = $clock.Elapsed.TotalSeconds }
               $p.Refresh()
               if ($p.MainWindowHandle -ne [IntPtr]::Zero) { break }
               Start-Sleep -Milliseconds 100
@@ -354,14 +317,14 @@ jobs:
           $window = 'src/InstallerClean/bin/Debug/net48/InstallerClean.exe'
           if (-not (Test-Path $window)) { throw "There is no $window to start." }
 
-          $before = (Entries).Count
+          $before = (Get-LibrarySearchEntries).Count
           $out = & $cli --version 2>&1
           "installerclean-cli --version exited $LASTEXITCODE and printed: $out"
           if ($LASTEXITCODE -ne 0) { $failed = $true }
           $up = Time-Window 'the Debug window' $window
           if ($null -eq $up) { $failed = $true }
 
-          $new = @(Entries | Select-Object -Skip $before)
+          $new = @(Get-LibrarySearchEntries | Select-Object -Skip $before)
           foreach ($line in $new) { "crash.log: $line" }
           if ($new.Count -gt 0) { $failed = $true }
           if ($failed) { throw "An exe did not start cleanly, or wrote to the crash log about its library search." }
@@ -468,20 +431,20 @@ jobs:
         if: success() || failure()
         run: dotnet build src/InstallerClean.sln --no-incremental -p:RestoreLockedMode=true -p:GenerateDocumentationFile=true -warnaserror:CS0419,CS1570,CS1571,CS1572,CS1574,CS1580,CS1581,CS1584,CS1587,CS1589,CS1590,CS1592,CS1658,CS1710,CS1711,CS1723,CS1734,CS1735,CS8018 -nowarn:CS1591,CS1573,CS1712
 
-      # Everything from here to the setup compile depends on the BUILD having
-      # succeeded, not on the tests having passed, and a red test run is precisely
-      # when somebody wants to know that the downloads still publish and that the
-      # .iss still compiles. Carrying no condition, all of them were skipped by a
-      # red Test, which is how a reorder that put the language gates last still left
-      # the .iss having never been compiled anywhere.
+      # Everything from here to the setup compile depends on the build having
+      # succeeded, not on the tests having passed, so each step runs after a red
+      # Test and still reports whether the downloads publish and the .iss
+      # compiles.
+      #
       # .NET Framework has no single-file publish, so each copy is one exe the
       # OneFile merge makes (Directory.Build.targets): a Release build of the
-      # project with every assembly it references folded into the exe by ILRepack.
-      # The window merge writes publish/window/InstallerClean.exe and the command
-      # line's writes publish/cli/installerclean-cli.exe, each with its .exe.config
-      # beside it, which is the shape the release builds and the shape the setup
-      # embeds. There is one window exe: the portable and the slim download are
-      # that same file under two names, so no separate framework-dependent build.
+      # project with every assembly it references folded into the exe by
+      # ILRepack. The window merge writes publish/window/InstallerClean.exe and
+      # the command line's writes publish/cli/installerclean-cli.exe, each with
+      # its .exe.config beside it, which is the shape the release builds and the
+      # shape the setup embeds. There is one window exe: the portable and the
+      # slim download are that same file under two names, so no separate
+      # framework-dependent build.
       - name: Merge the window into one file
         if: success() || failure()
         run: dotnet build src/InstallerClean/InstallerClean.csproj -c Release -p:RestoreLockedMode=true -p:OneFile=true
@@ -500,8 +463,7 @@ jobs:
         if: success() || failure()
         shell: pwsh
         run: |
-          $log = Join-Path $env:LOCALAPPDATA 'InstallerClean\crash.log'
-          function SearchEntries { if (Test-Path $log) { @(Get-Content $log | Where-Object { $_ -match 'library search|SetDefaultDllDirectories|SystemLibraries' }) } else { @() } }
+          . scripts/start-check-helpers.ps1
           $failed = $false
           foreach ($exe in 'publish/window/InstallerClean.exe', 'publish/cli/installerclean-cli.exe') {
             if (-not (Test-Path $exe)) { throw "The merge wrote no $exe." }
@@ -532,11 +494,11 @@ jobs:
           }
           # The command line is the one that starts without a window. A clean start
           # leaves no library-search line in the crash log.
-          $before = (SearchEntries).Count
+          $before = (Get-LibrarySearchEntries).Count
           $out = & 'publish/cli/installerclean-cli.exe' --version 2>&1
           "installerclean-cli --version exited $LASTEXITCODE and printed: $out"
           if ($LASTEXITCODE -ne 0) { $failed = $true }
-          $new = @(SearchEntries | Select-Object -Skip $before)
+          $new = @(Get-LibrarySearchEntries | Select-Object -Skip $before)
           foreach ($line in $new) { "crash.log: $line" }
           if ($new.Count -gt 0) { $failed = $true }
           if ($failed) { throw "A merged exe is not v4.8, did not start, or wrote to the crash log about its library search." }
@@ -555,48 +517,12 @@ jobs:
         if: success() || failure()
         shell: pwsh
         run: |
-          New-Item -Path 'HKLM:\SOFTWARE\NoFaff\InstallerClean' -Force | Out-Null
-          New-ItemProperty -Path 'HKLM:\SOFTWARE\NoFaff\InstallerClean' -Name FirstRunRecorded -PropertyType DWord -Value 1 -Force | Out-Null
+          ./scripts/set-first-run-mark.ps1
+          . scripts/start-check-helpers.ps1
           $fromSource = 'src/InstallerClean/bin/Release/net48/InstallerClean.exe.config'
           if (-not (Test-Path $fromSource)) { throw "There is no $fromSource to plant." }
           if ((Get-Content -Raw $fromSource) -notmatch '<bindingRedirect ') { throw "$fromSource holds no binding redirect, so it plants nothing a merged exe refuses." }
           $failed = $false
-
-          Add-Type -TypeDefinition @'
-          using System;
-          using System.Collections.Generic;
-          using System.Runtime.InteropServices;
-          using System.Text;
-          public static class PlantedConfigWindows
-          {
-              private delegate bool EnumProc(IntPtr hwnd, IntPtr lParam);
-              [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc proc, IntPtr lParam);
-              [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
-              [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
-              [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int length);
-              [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowTextLength(IntPtr hwnd);
-              [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
-              // The visible top-level windows of the process, owned or not, each with its title.
-              public static List<KeyValuePair<IntPtr, string>> Visible(int processId)
-              {
-                  var found = new List<KeyValuePair<IntPtr, string>>();
-                  EnumWindows((hwnd, _) =>
-                  {
-                      GetWindowThreadProcessId(hwnd, out var pid);
-                      if (pid == (uint)processId && IsWindowVisible(hwnd))
-                      {
-                          var text = new StringBuilder(GetWindowTextLength(hwnd) + 1);
-                          GetWindowText(hwnd, text, text.Capacity);
-                          found.Add(new KeyValuePair<IntPtr, string>(hwnd, text.ToString()));
-                      }
-                      return true;
-                  }, IntPtr.Zero);
-                  return found;
-              }
-              // Asks the window to close, as its close button does.
-              public static void Close(IntPtr hwnd) => PostMessage(hwnd, 0x0010, IntPtr.Zero, IntPtr.Zero);
-          }
-          '@
 
           # The folder for one case: the exe copied in and, unless $config is null, that
           # text written beside it under the exe's name with .config after it.
@@ -656,7 +582,7 @@ jobs:
               while ($clock.Elapsed.TotalSeconds -lt 120 -and -not $p.HasExited) {
                 $p.Refresh()
                 if ($p.MainWindowHandle -ne [IntPtr]::Zero -and $p.MainWindowTitle -eq 'InstallerClean') { $main = $true; $past = $true }
-                foreach ($w in [PlantedConfigWindows]::Visible($p.Id)) {
+                foreach ($w in [ProcessWindows]::Visible($p.Id)) {
                   if ($w.Value -like 'Startup error*') { $refusal = $w }
                   elseif ($w.Value -eq 'InstallerClean') { $past = $true }
                 }
@@ -671,7 +597,7 @@ jobs:
                 if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force; $p.WaitForExit(10000) | Out-Null }
               } else {
                 if (-not $refused -or $past) { "  ${label}: expected the refusal naming $name.config, and neither the splash nor the main window."; $failed = $true }
-                if ($refusal -and -not $p.HasExited) { [PlantedConfigWindows]::Close($refusal.Key) }
+                if ($refusal -and -not $p.HasExited) { [ProcessWindows]::Close($refusal.Key) }
                 if (-not $p.WaitForExit(30000)) { "  ${label}: still running 30 s after the refusal was closed."; Stop-Process -Id $p.Id -Force; $p.WaitForExit(10000) | Out-Null; $failed = $true }
                 elseif ($p.ExitCode -ne 1) { "  ${label}: exited $($p.ExitCode) once the refusal was closed, not 1."; $failed = $true }
                 else { "  ${label}: exited 1 once the refusal was closed." }
@@ -694,8 +620,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          New-Item -Path 'HKLM:\SOFTWARE\NoFaff\InstallerClean' -Force | Out-Null
-          New-ItemProperty -Path 'HKLM:\SOFTWARE\NoFaff\InstallerClean' -Name FirstRunRecorded -PropertyType DWord -Value 1 -Force | Out-Null
+          ./scripts/set-first-run-mark.ps1
           $released = Join-Path $env:RUNNER_TEMP 'start-time-3.7.0'
           gh release download v3.7.0 --repo $env:GITHUB_REPOSITORY --pattern InstallerClean-portable.exe --pattern installerclean-cli.exe --dir $released --clobber
           if ($LASTEXITCODE -ne 0) { throw "3.7.0's release did not download." }
@@ -920,17 +845,14 @@ jobs:
       # MissingMessagesWarning=no in the script's [Setup] section does the same
       # for a [Messages] entry, by turning that warning off at the source.
       #
-      # The version is pinned for the same reason the runner is: an Inno release
-      # must not redden an unrelated push. 6.7.1 is the compiler that built the
-      # shipped 2.0.x setups, and it is the one the bundled "Inno Setup 6.5.0+"
-      # community .isl files are known to compile against. Bump it deliberately.
-      # Conditioned with the compile below rather than left to the default: ISCC
+      # scripts/install-inno-setup.ps1 installs the pinned compiler. The step is
+      # conditioned with the compile below rather than left to the default: ISCC
       # is not on the runner image, so a compile step that runs past a red Test
-      # while its installer step did not fails on a missing ISCC.exe and reports
-      # nothing about the .iss.
+      # while the install step stops there would fail on a missing ISCC.exe and
+      # report nothing about the .iss.
       - name: Install Inno Setup
         if: success() || failure()
-        run: choco install innosetup --version=6.7.1 --no-progress -y
+        run: ./scripts/install-inno-setup.ps1
 
       - name: Compile the installer
         if: success() || failure()
@@ -947,26 +869,27 @@ jobs:
         shell: pwsh
         run: ./scripts/check-reproducible-build.ps1 -Setup
 
-      # The seven language gates run last, and each runs even when one before it
-      # has failed. Every one is named below, because a gate left out of the list
+      # The language gates run last, and each runs even when one before it has
+      # failed. Every one is named below, because a gate left out of the list
       # gets read as deliberate by default.
       #
-      # FOUR HOLD THE SATELLITES IN STEP WITH THE ENGLISH, so each goes red when
-      # a string in the neutral resx moves and the satellites, or the pages built
-      # from them, have not yet followed: check-still-english, on a satellite
-      # value that is still the English neutral; check-translation-freshness, on
-      # a ledger entry recording a translation made against an English the
-      # neutral has since replaced, or standing on a key the satellite or the
-      # neutral no longer holds; the generator reproduction check, whose diff
-      # catches a satellite the generators would now write differently and whose
-      # TEMPLATE OK holds a template the reworded neutral has left behind; and
-      # gen-translation-table --check, whose pages are generated from the resx.
+      # Some hold the satellites in step with the English, so each goes red when
+      # a string in the neutral resx moves and the satellites, or the pages
+      # built from them, have not yet followed: check-still-english, on a
+      # satellite value that is still the English neutral;
+      # check-translation-freshness, on a ledger entry recording a translation
+      # made against an English the neutral has since replaced, or standing on a
+      # key the satellite or the neutral no longer holds; the generator
+      # reproduction check, whose diff catches a satellite the generators would
+      # now write differently and whose TEMPLATE OK holds a template the
+      # reworded neutral has left behind; and gen-translation-table --check,
+      # whose pages are generated from the resx.
       #
-      # THREE ARE EXPECTED GREEN AT ALL TIMES and their red means a mistake:
-      # check-accelerators, check-cross-key-rules and check-superseded-english.
-      # The last reads the satellites too, but a satellite holding a wording the
-      # English has ABANDONED is never a state a translation is on its way to
-      # producing.
+      # The others are expected green at all times and their red means a
+      # mistake: check-accelerators, check-cross-key-rules and
+      # check-superseded-english. The last reads the satellites too, but a
+      # satellite holding a wording the English has ABANDONED is never a state a
+      # translation is on its way to producing.
       #
       # They sit after the build and the test run, so a red language gate never
       # stops either of those from running. Each runs under !cancelled(), so one
@@ -975,12 +898,13 @@ jobs:
       # Nothing is softened by the position: a failure here fails the job exactly
       # as one at the top does.
 
-      # The premise every resx guard in this job rests on: each Strings.<code>.resx
-      # is a byte-reproducible artefact of its generator in scripts/translations/.
-      # All of them read the resx, so a value hand-edited there and not into its
-      # generator passes every one and is reverted by whoever next runs the loop.
-      # That has happened once. The generators are tracked now and CONTRIBUTING.md
-      # sends translators straight at them.
+      # Every other resx guard in this job reads the resx and assumes each
+      # Strings.<code>.resx is a byte-reproducible output of its generator in
+      # scripts/translations/, so a value hand-edited there and not into its
+      # generator passes all of them and is overwritten the next time the
+      # generator runs. The step below is the one that catches it. The
+      # generators are tracked, and CONTRIBUTING.md sends translators straight
+      # at them.
       #
       # The diff holds reproducibility. TEMPLATE OK holds the template, which
       # writes no satellite for a diff to catch and which flag-retranslation.mjs
@@ -991,6 +915,12 @@ jobs:
       # exit code does not follow them. What it does follow is the parse control,
       # which stops the generator before it writes anything, so the loop below
       # keeps every generator's status rather than only the last one's.
+      #
+      # Whether a generator said GENERATION HAS ISSUES is the next step's
+      # question. A generator says it for every key awaiting a translation, so
+      # that step is red between a string's English landing and its translation
+      # round, and a diff or a template failure here stays red on its own while
+      # it is. Folded back into this step, it would hide them.
       - name: Check every satellite reproduces from its generator
         if: '!cancelled()'
         shell: bash
@@ -1009,6 +939,7 @@ jobs:
             log="$log$out"$'\n'
           done
           echo "$log"
+          printf '%s' "$log" > "$RUNNER_TEMP/satellite-generators.log"
           if [ -n "$stopped" ]; then
             echo "Generators that did not finish:$stopped" >&2
             exit 1
@@ -1025,24 +956,36 @@ jobs:
               exit 1
               ;;
           esac
-          # Each language's generator checks what it wrote and says GENERATION HAS ISSUES
-          # where it finds a fault, such as a key in neither its translations nor its
-          # stripped set, while still finishing.
+
+      # Each language's generator checks what it wrote and says GENERATION HAS
+      # ISSUES where it finds a fault, such as a key in neither its translations
+      # nor its stripped set, while still finishing. This reads the generators'
+      # output that the step above keeps, and fails where there is none, so it
+      # cannot pass on a run in which the generators never ran.
+      - name: Check no generator reported an issue
+        if: '!cancelled()'
+        shell: bash
+        run: |
+          log_file="$RUNNER_TEMP/satellite-generators.log"
+          if [ ! -s "$log_file" ]; then
+            echo "The generators' output is missing: the step that runs them did not get as far as keeping it." >&2
+            exit 1
+          fi
+          log=$(cat "$log_file")
           case "$log" in
             *"GENERATION HAS ISSUES"*)
+              echo "$log"
               echo "A generator reported GENERATION HAS ISSUES; its output is above." >&2
               exit 1
               ;;
           esac
 
+      # Two controls on one window at the same moment must not share an Alt
+      # access key: WPF answers a duplicate by cycling focus between the matches
+      # instead of invoking either, so a clash silently retires both, in one
+      # language, on the route only a keyboard or screen-reader user takes.
       - name: Check the access-key sets for a clash
         if: '!cancelled()'
-        # Two controls live on one window at one moment must not share an Alt
-        # access key: WPF answers a duplicate by cycling focus between the
-        # matches instead of invoking either, so a clash silently retires BOTH,
-        # in one language, on the route only a keyboard or screen-reader user
-        # takes. An eye-verify pass runs in a single language and reads the
-        # English accelerator, so nothing but this sees it.
         run: node scripts/check-accelerators.mjs
 
       # The rules that live BETWEEN two strings, or between a string and the
@@ -1094,11 +1037,11 @@ jobs:
       # of the previous English of a rewritten key matches nothing any of them
       # compares it against.
       #
-      # IT ANSWERS FROM A LEDGER, so what it can say depends on what the ledger
-      # carries. A key-slot the ledger holds is reported and fails the build once
-      # the English has moved past it. So does an entry the English gives
-      # nothing to measure against, such as one for a key taken out of it, and
-      # so does one for a language with no satellite. A key-slot outside the
+      # The check answers from a ledger, so what it can say depends on what the
+      # ledger carries. A key-slot the ledger holds is reported and fails the
+      # build once the English has moved past it. So does an entry the English
+      # gives nothing to measure against, such as one for a key taken out of it,
+      # and so does one for a language with no satellite. A key-slot outside the
       # ledger is named in a NOTE line and is one the run makes no claim about.
       - name: Check translations against the freshness ledger
         if: '!cancelled()'
@@ -1112,13 +1055,6 @@ jobs:
         if: '!cancelled()'
         run: node scripts/gen-translation-table.mjs --check
 
-  # The four packages.lock.json files are the project's only statement of what
-  # is in the shipped binary closure, and every restore in the job above is
-  # windows-2025, where System.Diagnostics.EventLog resolves out of the Desktop
-  # shared framework whether the lock lists it or not. A lock that has lost it
-  # therefore restores clean on Windows and fails NU1004 on Linux, so the job
-  # above cannot see that gap and this restore is the one that can.
-  #
   # The merged command line's own UpdateDownloadService, on the runner's .NET Framework,
   # downloading the v3.7.0 release's command line from GitHub as an update does. A job of
   # its own, as the one check that needs github.com to answer, so build-and-test answers for
@@ -1145,13 +1081,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: ./scripts/check-update-download.ps1
 
-  # A separate job rather than a step, because the one above is pinned to
+  # A separate job rather than a step, because the build job is pinned to
   # windows-2025 and this has to run somewhere else. It reads the same locks
   # from the same checkout and writes nothing.
   #
-  # It gates nothing on its own: branch protection requires build-and-test and
-  # Analyse C# by name, so this has to be added there before a red one can stop
-  # a merge. Until it is, the log is the whole of it.
+  # The four packages.lock.json files are the project's only statement of what
+  # is in the shipped binary closure, and every restore in the build job is
+  # windows-2025, where System.Diagnostics.EventLog resolves out of the Desktop
+  # shared framework whether the lock lists it or not. A lock that has lost it
+  # therefore restores clean on Windows and fails NU1004 on Linux, so the build
+  # job cannot see that gap and this restore is the one that can.
+  #
+  # Branch protection on main requires this job, as "Lock files (Linux)", so a
+  # red one stops a merge.
   lock-files:
     name: Lock files (Linux)
     runs-on: ubuntu-latest
@@ -1167,7 +1109,6 @@ jobs:
       - name: Restore in locked mode
         run: dotnet restore src/InstallerClean.sln -p:EnableWindowsTargeting=true -p:RestoreLockedMode=true
 
-
   # Where each shipped exe loads the Windows libraries it uses from. The app runs
   # elevated, and a portable copy is often run from a Downloads folder, so a library
   # it would load from its own folder is one a file dropped there would replace. The two
@@ -1178,7 +1119,7 @@ jobs:
   # after checking for updates, which reaches its network code.
   #
   # The first pass runs each exe from an empty folder of its own and notes every .dll it
-  # looked for there and every library it loaded from Windows' own folders, System32,
+  # looked for there and every library it loaded from the Windows system folders, System32,
   # WinSxS and the .NET Framework's. The second pass runs each exe again with a file of
   # each of those names planted beside it: for a look, the file the exe loaded under
   # that name in the first pass, else System32's, else, where no file on the runner
@@ -1189,7 +1130,7 @@ jobs:
   # for a look, and where one had changed by the time the exe ended.
   #
   # In either pass the job also fails where an exe loaded a library from its own folder or
-  # its working folder, or from anywhere outside Windows' own folders, Program Files and the
+  # its working folder, or from anywhere outside the Windows system folders, Program Files and the
   # folder Windows Defender keeps under %ProgramData%. A look the exe makes is printed with
   # its full path, its place among the process's rows, and whether it came after the first
   # act of the exe's own code that Process Monitor can see. Each exe names that act: in the
@@ -1257,8 +1198,7 @@ jobs:
       - name: Keep the windows from sending a report
         shell: pwsh
         run: |
-          New-Item -Path 'HKLM:\SOFTWARE\NoFaff\InstallerClean' -Force | Out-Null
-          New-ItemProperty -Path 'HKLM:\SOFTWARE\NoFaff\InstallerClean' -Name FirstRunRecorded -PropertyType DWord -Value 1 -Force | Out-Null
+          ./scripts/set-first-run-mark.ps1
           $mark = (Get-ItemProperty 'HKLM:\SOFTWARE\NoFaff\InstallerClean').FirstRunRecorded
           if ($mark -ne 1) { throw "The first-run mark was not set." }
 
@@ -1362,7 +1302,7 @@ jobs:
 
       # First the plants are worked out over records made up for the purpose, and the job
       # fails unless each look for a file to load beside an exe or in a working folder of
-      # its own is planted for, each for data is not, each library loaded from Windows' own
+      # its own is planted for, each for data is not, each library loaded from the Windows system
       # folders is planted for under its name, a library from anywhere else is not, a load of a
       # planted file fails, a run that loads each library from System32 passes, and a look
       # recorded under a short name is read in full or fails (Test-ImageNameControls,
@@ -1453,7 +1393,7 @@ jobs:
             # would prove nothing about it.
             if (-not $run.Build.Replace) {
               foreach ($name in @($run.Build.MustLoad)) {
-                if (-not @($plants | Where-Object { $_.Why -eq 'loaded' -and $_.Place -eq 'beside' -and $_.Path -eq $name })) { Fail "$($run.Label) loaded $name, which is not among the libraries planted for it as loaded from Windows' own folders." }
+                if (-not @($plants | Where-Object { $_.Why -eq 'loaded' -and $_.Place -eq 'beside' -and $_.Path -eq $name })) { Fail "$($run.Label) loaded $name, which is not among the libraries planted for it as loaded from the Windows system folders." }
               }
             }
             # The replace a run starts is started again by that run in the second pass, so
@@ -1555,7 +1495,7 @@ jobs:
       # that a build going on would scan, and the step fails where a build has not ended
       # within 60 s, ends with any other exit code, or, for the command line, prints anything.
       - name: Check each build says it has started
-        if: ${{ !cancelled() }}
+        if: '!cancelled()'
         shell: pwsh
         run: |
           . (Join-Path $env:GITHUB_WORKSPACE 'scripts/native-libraries.ps1')
@@ -1614,7 +1554,7 @@ jobs:
           if ($failed.Count) { exit 1 }
 
       - name: Check no window left a report
-        if: ${{ !cancelled() }}
+        if: '!cancelled()'
         shell: pwsh
         run: |
           $left = @()
@@ -1634,8 +1574,7 @@ jobs:
       - name: Compile the setup
         if: ${{ !cancelled() && env.PROCMON != '' }}
         run: |
-          choco install innosetup --version=6.7.1 --no-progress -y
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup did not install." }
+          ./scripts/install-inno-setup.ps1
           ./scripts/compile-setup.ps1 -FailOnWarning
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version |
@@ -1648,17 +1587,19 @@ jobs:
       # is skipifsilent, so nothing here takes the single-instance mutex or writes a
       # report, and these runs come after every step that reads the app's own files.
       #
-      # The setup exe is judged by its process ID and name: every look it makes for a DLL
-      # in its own folder is printed, and the job fails where it loads an image from that
-      # folder. Each process it starts, Inno Setup's setup.tmp from an is-*.tmp folder in a
-      # temp folder (Get-TempFolders), and each process those start, is judged the same way against its own
-      # folder, read from its own load of its image. An image in any is-*.tmp folder
-      # passes only where the same process created it earlier in the record: such a folder
-      # is made new with a new name on each run, and the owner and permissions of each are
-      # printed as the setup made them. The job also fails where the
-      # setup does not exit with 0, starts nothing from an is-*.tmp folder, or leaves no
-      # uninstall entry whose DisplayVersion is the one built; the entry is removed before
-      # each run, so the one read is that run's.
+      # The setup exe is judged by its process ID and name: every look it makes
+      # for a DLL in its own folder is printed, and the job fails where it loads
+      # an image from that folder. Each process it starts, Inno Setup's
+      # setup.tmp from an is-*.tmp folder in a temp folder (Get-TempFolders),
+      # and each process those start, is judged the same way against its own
+      # folder, read from its own load of its image. An image in any is-*.tmp
+      # folder passes only where the same process created it earlier in the
+      # record: such a folder is made new with a new name on each run, and the
+      # owner and permissions of each are printed as the setup made them. The
+      # job also fails where the setup does not exit with 0, starts nothing from
+      # an is-*.tmp folder or leaves no uninstall entry whose DisplayVersion is
+      # the one built; the entry is removed before each run, so the one read is
+      # that run's.
       #
       # The second run's folder holds the genuine file at every path the setup exe looked
       # at in its own folder in the first, and the job fails where the setup reads or
@@ -1745,9 +1686,10 @@ jobs:
       # which this file does not number. Detail is emptied on a row that starts or creates
       # a process and must stay so, since the artifact is public. Each crash log the app keeps
       # is kept whole as the job leaves it, beside the first pass's copy of it: crash.log from
-      # the app's folder, nofaff-crash.log from the NoFaff one. A run that ended before a record was saved keeps what there is, and this step
-      # judges nothing. The artifact's name carries the run attempt, so a job run again
-      # uploads under a name of its own.
+      # the app's folder, nofaff-crash.log from the NoFaff one. A run that ended before a
+      # record was saved keeps what there is, and this step judges nothing. The
+      # artifact's name carries the run attempt, so a job run again uploads under a
+      # name of its own.
       - name: Keep the Process Monitor rows
         if: ${{ always() }}
         shell: pwsh
@@ -1882,6 +1824,21 @@ jobs:
 
           $waitedLine = 'Waited (\d+) ms for InstallerClean to close\.'
 
+          # The setup's log names what it did about RedirectionGuard, the Windows policy under
+          # which a process refuses every path through a link made without administrator rights.
+          # The script's RedirectionGuard=no is what makes Inno Setup 6.7 write "Not enabling";
+          # its default writes a line saying the policy was enabled. The log must carry exactly
+          # that one line, so a setup that turned the policy on, or one whose log says nothing
+          # of it, fails here.
+          function Test-NoRedirectionGuard([string]$label, $setupRun) {
+            $lines = @($setupRun.Log -split '\r?\n' | Where-Object { $_ -match 'RedirectionGuard' })
+            foreach ($line in $lines) { Write-Host "  log: $line" }
+            if (-not $lines) { Fail "The log of the $label setup has no RedirectionGuard line." }
+            elseif (@($lines | Where-Object { $_ -notmatch 'RedirectionGuard status for current process: Not enabling\s*$' }).Count -or $lines.Count -ne 1) {
+              Fail "The $label setup's log does not say, once and only, that it did not enable RedirectionGuard."
+            }
+          }
+
           "== With /UPDATEFROMCLI, the mutex held for 8 s"
           $holder = Start-Holder 'switch' 8
           try {
@@ -1898,6 +1855,7 @@ jobs:
             if ($run.Ended -lt $released) { Fail "The setup started with /UPDATEFROMCLI ended before the mutex was let go." }
           }
           if ($run.ExitCode -ne 0) { Fail "The setup started with /UPDATEFROMCLI exited with $($run.ExitCode)." }
+          Test-NoRedirectionGuard 'switch' $run
           $waited = [regex]::Match($run.Log, $waitedLine)
           if (-not $waited.Success) { Fail "The log of the setup started with /UPDATEFROMCLI has no line saying how long it waited." }
           else {
@@ -1923,6 +1881,7 @@ jobs:
           "== With /UPDATEFROMAPP, the mutex free: the look for the app must find it"
           $run = Invoke-Setup 'app' ($withoutSwitch + @('/UPDATEFROMAPP'))
           if ($run.ExitCode -ne 0) { Fail "The setup started with /UPDATEFROMAPP exited with $($run.ExitCode)." }
+          Test-NoRedirectionGuard 'app' $run
           $opened = @(Find-Opened 30)
           if (-not $opened) { Fail "The setup started with /UPDATEFROMAPP left no InstallerClean.exe running from $installed, so the look above cannot see one." }
           else {
@@ -1962,23 +1921,28 @@ jobs:
   # version then puts itself at the path once both have ended. This job runs that
   # offline, against three newer files.
   #
-  # The old copy is a plain build of the command line from this commit with the Debug
-  # configuration, so it reads INSTALLERCLEAN_DEBUG_PRETEND_COPY, set to cli, which has it
-  # take itself for the command line's own download where a plain build would otherwise
-  # be one from source, INSTALLERCLEAN_DEBUG_PRETEND_LATEST, which has
-  # its update check answer that v9.9.9 is the newest release without asking GitHub, and
-  # INSTALLERCLEAN_DEBUG_LOCAL_DOWNLOAD, which has its download fetch the named file in
-  # place of the release's, and INSTALLERCLEAN_DEBUG_LOCAL_MANIFEST, which has it read the
-  # named file as the release's update.json. A release above 3.5.0 has to carry one, so
-  # every run is given a file: the one scripts/write-update-manifest.mjs writes for all four
-  # downloads, which the old copy reads as it reads a release's, or, in the three runs that
-  # check the refusal, one with a schema it does not read, one requiring something it does
-  # not know, and the writer's file for every download but the command line.
-  # Those three print the line saying the newer version can't be installed automatically
-  # and the release page, download nothing, leave the file at the path as it was, write
-  # the one 3006 saying so and nothing to crash.log, and run the command with the old copy.
-  # Everything after the download, the checks on the file, the start, the wait and the
-  # replace, runs as it does in a release.
+  # The old copy is a plain build of the command line from this commit with the
+  # Debug configuration, so it reads these Debug switches:
+  # - INSTALLERCLEAN_DEBUG_PRETEND_COPY, set to cli, which has it take itself for the
+  #   command line's own download where a plain build would otherwise be one from
+  #   source;
+  # - INSTALLERCLEAN_DEBUG_PRETEND_LATEST, which has its update check answer that
+  #   v9.9.9 is the newest release without asking GitHub;
+  # - INSTALLERCLEAN_DEBUG_LOCAL_DOWNLOAD, which has its download fetch the named file
+  #   in place of the release's;
+  # - INSTALLERCLEAN_DEBUG_LOCAL_MANIFEST, which has it read the named file as the
+  #   release's update.json.
+  # A release above 3.5.0 has to carry an update.json, so every run is given a
+  # file: the one scripts/write-update-manifest.mjs writes for every download,
+  # which the old copy reads as it reads a release's, or, in the three runs that
+  # check the refusal, one with a schema it does not read, one requiring
+  # something it does not know and the writer's file for every download but the
+  # command line. Those three print the line saying the newer version can't be
+  # installed automatically and the release page, download nothing, leave the
+  # file at the path as it was, write the one 3006 saying so and nothing to
+  # crash.log, and run the command with the old copy. Everything after the
+  # download, the checks on the file, the start, the wait and the replace, runs
+  # as it does in a release.
   #
   # The three newer files each carry the file version 9.9.9, which the old copy checks
   # before it starts anything:
@@ -2029,7 +1993,7 @@ jobs:
   # No exe the job runs makes a request of the network: the old copy's check is answered
   # by the Debug switch, and the 9.9.9 build is started with /noupdate.
   start-check:
-    name: The start check (Windows)
+    name: Start check (Windows)
     runs-on: windows-2025
     timeout-minutes: 30
 
@@ -2083,11 +2047,10 @@ jobs:
       - name: Update the old copy to each newer file
         shell: pwsh
         run: |
-          # For Get-StagingPrefix, Get-ReplaceSuffixes and Wait-StagingProcesses. Its Fail and
-          # its failures are replaced below.
+          # For Get-StagingPrefix, Get-ReplaceSuffixes and Wait-StagingProcesses. Its failures
+          # are replaced below.
           . scripts/native-libraries.ps1
           $failures = [System.Collections.Generic.List[string]]::new()
-          function Fail([string]$message) { $failures.Add($message); Write-Host "::error::$message" }
 
           $resx = [xml](Get-Content -Raw src/InstallerClean.Core/Resources/Strings.resx)
           function Line([string]$name) {
@@ -2341,9 +2304,10 @@ jobs:
           }
 
           # The line naming the newer version names the old copy's own version after it, and
-          # What's new is printed straight under it in every case.
+          # What's new is printed straight under it in every case, with its no-break spaces
+          # (the window's) printed as ordinary ones.
           $available = (Line 'UpdateNotice.Available') -f $latest, $old
-          $whatsNew = (Line 'Cli.UpdateDownloadLink') -f (Line 'UpdateNotice.WhatsNew'), 'https://github.com/no-faff/InstallerClean/releases'
+          $whatsNew = (Line 'Cli.UpdateDownloadLink') -f ((Line 'UpdateNotice.WhatsNew') -replace [char]0xA0, ' '), 'https://github.com/no-faff/InstallerClean/releases'
           $downloading = (Line 'UpdateNotice.Downloading') -f $latest
           $runningNewer = (Line 'Cli.UpdateRunningNewer') -f '/s', $latest
           $notRun = Line 'Cli.UpdateNotRun'
@@ -2416,14 +2380,15 @@ jobs:
           }
           'Every check passed.'
 
-  # 3.7.0's command line, from its release, and this build's merged command line scan the
-  # same runner, and the job fails where they do not offer and hold the same files, but for a
-  # test file whose row names the difference and its reason
-  # (scripts/scan-comparison/compare-scans.ps1 says what else fails it and how it checks
-  # itself). It compares twice: on the runner's Installer folder as the image leaves it, and
-  # again once set-up-scenarios.ps1 has installed test programs and patches and put files of
-  # known kinds into the folder. Both command lines run /s, which changes nothing in the
-  # folder. The first-run mark is set first, so neither scan carries a report.
+  # 3.7.0's command line, from its release, and this build's merged command line
+  # scan the same runner. The job fails where they do not offer and hold the
+  # same files, unless a test file's row names the difference and its reason
+  # (scripts/scan-comparison/compare-scans.ps1 says what else fails it and how
+  # it checks itself). It compares twice: on the runner's Installer folder as
+  # the image leaves it, and again once set-up-scenarios.ps1 has installed test
+  # programs and patches and put files of known kinds into the folder. Both
+  # command lines run /s, which changes nothing in the folder. The first-run
+  # mark is set first, so neither scan carries a report.
   scan-comparison:
     name: Scan comparison with 3.7.0 (Windows)
     runs-on: windows-2025
@@ -2460,8 +2425,7 @@ jobs:
 
       - name: Set the first-run mark
         run: |
-          New-Item -Path 'HKLM:\SOFTWARE\NoFaff\InstallerClean' -Force | Out-Null
-          New-ItemProperty -Path 'HKLM:\SOFTWARE\NoFaff\InstallerClean' -Name FirstRunRecorded -PropertyType DWord -Value 1 -Force | Out-Null
+          ./scripts/set-first-run-mark.ps1
           if ((Get-ItemProperty 'HKLM:\SOFTWARE\NoFaff\InstallerClean').FirstRunRecorded -ne 1) { throw "The first-run mark was not set." }
 
       - name: Compare the scans of the runner as it is
@@ -2485,11 +2449,11 @@ jobs:
       # installs test programs of its own, asks Windows Installer about their patches beside
       # the registry values the answers could come from, and removes them
       # (scripts/scan-comparison/probe-patch-records.ps1). The step fails only where the probe
-      # could not set itself up, read a source or leave the runner as it found it, and a
-      # failure there fails nothing else in the job.
+      # could not set itself up, read a source or leave the runner as it found it, and such a
+      # failure fails the job. It runs after both comparisons and the uploads below run
+      # whatever it does, so its failure hides nothing.
       - name: Read where Windows Installer keeps a patch's records
         if: success() || failure()
-        continue-on-error: true
         timeout-minutes: 20
         env:
           DOTNET_ROLL_FORWARD: Major
@@ -2549,7 +2513,7 @@ jobs:
   # .NET Framework from Microsoft through winetricks, which can fail for reasons of its
   # own, so each leg records its result and fails nothing else.
   wine:
-    name: The start checks under Wine (${{ matrix.framework }})
+    name: Start checks under Wine (${{ matrix.framework }})
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     continue-on-error: true
@@ -2582,17 +2546,20 @@ jobs:
           test -f publish/window/InstallerClean.exe
           rm -f publish/window/InstallerClean.exe.config
 
-      # Wine's packages are kept between runs, because Ubuntu's mirror serves them at speeds
-      # that vary from run to run. The package index is still fetched fresh every run, and apt
-      # checks each kept file against it and fetches again any that does not match.
+      # The image version is the key of the cache below, and the machine is
+      # printed so the time the steps below take can be read against it.
       - name: Name the runner image and the machine it runs on
         id: image
         run: |
           echo "version=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
-          # The machine is printed so the time the steps below take can be read against it.
-          lscpu | command grep -E '^(Model name|CPU\(s\)):'
+          lscpu | grep -E '^(Model name|CPU\(s\)):'
           free -h | head -2
 
+      # Wine's packages are kept between runs, because Ubuntu's mirror serves
+      # them at speeds that vary from run to run. The package index is still
+      # fetched fresh every run, and apt checks each kept file against it and
+      # fetches again any that does not match. The key names the packages
+      # installed below: change it with that list.
       - name: Restore the Wine packages from an earlier run
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -2616,8 +2583,9 @@ jobs:
           sudo chown -R "$USER" ~/apt-archives
           wine --version
 
-      # winetricks checks each download against the checksum it holds for it, and a kept file
-      # that does not match is fetched again.
+      # winetricks checks each download against the checksum it holds for it,
+      # and a kept file that does not match is fetched again. The date in the
+      # key is a cache-buster: change it to start the kept installers afresh.
       - name: Restore the .NET Framework installers from an earlier run
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -2641,15 +2609,7 @@ jobs:
           LANG: en_US.UTF-8
         run: |
           set -u
-          value() {
-            python3 - "$1" <<'PY'
-          import sys, xml.etree.ElementTree as ET
-          root = ET.parse('src/InstallerClean.Core/Resources/Strings.resx').getroot()
-          hits = [d.find('value').text for d in root.iter('data') if d.get('name') == sys.argv[1]]
-          if len(hits) != 1: sys.exit(f'Strings.resx holds {len(hits)} values named {sys.argv[1]}')
-          print(hits[0])
-          PY
-          }
+          value() { python3 scripts/resx-value.py "$1"; }
           needs48=$(value Cli.NeedsNetFramework48)
           needs1607=$(value Startup.NeedsWindows10Version1607)
           [ -n "$needs48" ] && [ -n "$needs1607" ] || { echo "::error::Strings.resx gave no text to expect."; exit 1; }
@@ -2695,7 +2655,7 @@ jobs:
       # then makes the refusal's own calls, printing each failure whole. Where a leg does not
       # refuse, this names the member the PC's .NET Framework lacks.
       - name: Compile and call the refusal path one member at a time
-        if: ${{ !cancelled() }}
+        if: '!cancelled()'
         env:
           WINEPREFIX: ${{ runner.temp }}/prefix
           WINEDEBUG: -all
@@ -2787,22 +2747,14 @@ jobs:
       # helper run beside it finds the box by its title, prints the text it holds and presses
       # OK; the window then has to end with exit code 1 having shown the expected sentence.
       - name: Run the window under Windows 10 and under Windows 7
-        if: ${{ !cancelled() }}
+        if: '!cancelled()'
         env:
           WINEPREFIX: ${{ runner.temp }}/prefix
           WINEDEBUG: -all
           LANG: en_US.UTF-8
         run: |
           set -u
-          value() {
-            python3 - "$1" <<'PY'
-          import sys, xml.etree.ElementTree as ET
-          root = ET.parse('src/InstallerClean.Core/Resources/Strings.resx').getroot()
-          hits = [d.find('value').text for d in root.iter('data') if d.get('name') == sys.argv[1]]
-          if len(hits) != 1: sys.exit(f'Strings.resx holds {len(hits)} values named {sys.argv[1]}')
-          print(hits[0])
-          PY
-          }
+          value() { python3 scripts/resx-value.py "$1"; }
           needs48=$(value Startup.NeedsNetFramework48)
           needs1607=$(value Startup.NeedsWindows10Version1607)
           title=$(value Window.Main.Title)

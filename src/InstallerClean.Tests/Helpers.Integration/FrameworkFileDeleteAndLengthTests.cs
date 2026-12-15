@@ -128,21 +128,18 @@ public sealed class FrameworkFileDeleteAndLengthTests : IDisposable
     [Fact]
     public void The_size_is_read_from_the_file_the_name_names()
     {
-        Assert.Equal(3, FrameworkFile.GetLength(_file));
         Assert.Equal(3, new AppFileSystem().FileInfo.New(_file).Length);
 
-        var missing = Assert.Throws<FileNotFoundException>(() => FrameworkFile.GetLength(_spaced));
+        var missing = Assert.Throws<FileNotFoundException>(() => new AppFileSystem().FileInfo.New(_spaced).Length);
         Assert.Equal(_spaced, missing.FileName);
         Assert.Equal(unchecked((int)0x80070002), missing.HResult);
-        Assert.Throws<FileNotFoundException>(() => new AppFileSystem().FileInfo.New(_spaced).Length);
     }
 
     [Fact]
     public void A_folder_has_no_size()
     {
-        var folder = Assert.Throws<FileNotFoundException>(() => FrameworkFile.GetLength(_root));
+        var folder = Assert.Throws<FileNotFoundException>(() => new AppFileSystem().FileInfo.New(_root).Length);
         Assert.Equal(_root, folder.FileName);
-        Assert.Throws<FileNotFoundException>(() => new AppFileSystem().FileInfo.New(_root).Length);
     }
 
     [Fact]
@@ -150,7 +147,7 @@ public sealed class FrameworkFileDeleteAndLengthTests : IDisposable
     {
         var path = Path.Combine(_root, "absent", "x.txt");
 
-        Assert.Throws<FileNotFoundException>(() => FrameworkFile.GetLength(path));
+        Assert.Throws<FileNotFoundException>(() => new AppFileSystem().FileInfo.New(path).Length);
         Assert.Equal((FileAttributes)(-1), new AppFileSystem().FileInfo.New(path).Attributes);
     }
 
@@ -162,7 +159,6 @@ public sealed class FrameworkFileDeleteAndLengthTests : IDisposable
 
         Assert.True(file.Length >= 300);
 
-        Assert.Equal(5, FrameworkFile.GetLength(file));
         Assert.Equal(5, new AppFileSystem().FileInfo.New(file).Length);
     }
 

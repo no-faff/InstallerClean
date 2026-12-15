@@ -23,6 +23,19 @@
   <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-158k-brightgreen" alt="Totaal aantal downloads"></a>
 </p>
 
+- **Wat:** `C:\Windows\Installer` is een verborgen map waarin Windows de installers en updates bewaart van programma's die met een `.msi`-pakket zijn geïnstalleerd, zoals Adobe Acrobat Reader, LibreOffice en de Visual C++-runtimes die andere software meebrengt. Na verloop van tijd verzamelen zich daar bestanden die niets op de pc nog nodig heeft. Schijfopruiming en Opslaginzicht, die bij Windows zitten, laten de map met rust, en cleaners van derden zoals CCleaner en BleachBit ook. InstallerClean doet alleen dit ene werk: het vindt die bestanden en verwijdert ze of verplaatst ze naar een back-up.
+
+- **Een paar minuten waard:** Draai het, vooral als een tool voor schijfruimte zoals [WinDirStat](https://github.com/windirstat/windirstat), WizTree of TreeSize je heeft laten zien dat `C:\Windows\Installer` groot is, of als je gewoon meer ruimte nodig hebt op je C:-schijf. Het scant uit zichzelf bij het openen, meestal in een paar seconden, en laat zien hoeveel het kan vrijmaken. Verwijderen is één klik en nog één om te bevestigen. Probeer het gewoon: de meeste pc's hebben wel wat ruimte vrij te maken, en je hoeft niet te weten wat de bestanden zijn.
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/nl-1-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/nl-1-light.svg"><img src="docs/quotes/nl-1-light.svg" width="400" alt="Legally_Alienated, YouTube (vertaald uit het Engels): Wow, net bijna 200GB schijfruimte vrijgemaakt - ik heb uren geprobeerd uit te zoeken waar de ruimte op mijn bijna 10 jaar oude pc bleef - nu weet ik het en kan ik het oplossen, heel erg bedankt"></picture></a>
+  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/nl-2-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/nl-2-light.svg"><img src="docs/quotes/nl-2-light.svg" width="400" alt="Een vriendelijke donateur (vertaald uit het Engels): Makkelijk te installeren en te gebruiken, en de instructies zijn duidelijk. Goed gedaan!"></picture></a>
+  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/nl-3-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/nl-3-light.svg"><img src="docs/quotes/nl-3-light.svg" width="400" alt="Een vriendelijke donateur (vertaald uit het Engels): Scheelde me 12 GB in 1 minuut. Top."></picture></a>
+  <a href="https://www.reddit.com/r/sysadmin/comments/1ucp6kd/adobe_updates_in_cwindowsinstaller/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/nl-4-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/nl-4-light.svg"><img src="docs/quotes/nl-4-light.svg" width="400" alt="BSRider, r/sysadmin (vertaald uit het Engels): Ik zou InstallerClean aanraden [...] omdat het een optie met alleen CLI heeft (of portable als je een gui wilt) die je gewoon via een geplande taak kunt scripten [...]"></picture></a>
+  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/nl-5-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/nl-5-light.svg"><img src="docs/quotes/nl-5-light.svg" width="400" alt="leehelck4606, YouTube (vertaald uit het Engels): hiermee 4 gb teruggekregen. niet veel, maar alle beetjes helpen."></picture></a>
+  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/nl-6-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/nl-6-light.svg"><img src="docs/quotes/nl-6-light.svg" width="400" alt="Een vriendelijke donateur (vertaald uit het Engels): Bedankt voor de app! Nu kan ik mijn laptop blijven gebruiken!"></picture></a>
+</p>
+
 <a id="reports-stats"></a>
 
 <!-- reports-stats-start chart-only (generated; do not hand-edit between these markers) -->
@@ -35,12 +48,10 @@
 </p>
 <!-- reports-stats-end -->
 
-- **Wat:** InstallerClean doet één ding: het verwijdert overbodige bestanden uit `C:\Windows\Installer`, een verborgen map die voller wordt naarmate je software installeert en bijwerkt. Na een snelle scan vertelt het je of je die hebt, laat het meer detail zien voor wie nieuwsgierig is, en kun je ze ergens anders naartoe verplaatsen of verwijderen om ruimte vrij te maken op je C:-schijf.
-- **Je bent hier misschien omdat:** je [WinDirStat](https://github.com/windirstat/windirstat), WizTree of TreeSize hebt gebruikt, zag dat `C:\Windows\Installer` veel ruimte innam en niet wist wat erin zat. InstallerClean weet wat er in die bestanden met willekeurig ogende namen als `9f05cba.msi` zit en vertelt je welke je veilig kunt verwijderen.
-- **Hoeveel ruimte:** De grafiek hierboven toont de uitkomsten van de optionele rapporten die via de app zijn verstuurd (bedankt allemaal). Van de <!-- reports-freedpct-start -->64%<!-- reports-freedpct-end --> die ruimte heeft vrijgemaakt, is de mediaan van wat er vrijkwam <!-- reports-median-start -->1,5 GB<!-- reports-median-end -->. Dat zijn bestanden waarvan je waarschijnlijk niet wist dat ze bestonden en die alleen maar ruimte innemen. <!-- reports-over5gb-start -->20,6%<!-- reports-over5gb-end --> van *alle* machines haalde er meer dan 5 GB uit, en sommigen maakten honderden GB vrij. Hoe meer MSI-software je installeert, hoe meer overbodige bestanden je krijgt.
+- **Hoeveel ruimte:** De grafiek hierboven toont de uitkomsten van de optionele rapporten die via de app zijn verstuurd (bedankt allemaal). Van de <!-- reports-freedpct-start -->64%<!-- reports-freedpct-end --> die ruimte heeft vrijgemaakt, is de mediaan van wat er vrijkwam <!-- reports-median-start -->1,5 GB<!-- reports-median-end -->. Dat zijn bestanden waarvan je waarschijnlijk niet wist dat ze bestonden en die alleen maar ruimte innemen. <!-- reports-over5gb-start -->20,6%<!-- reports-over5gb-end --> van *alle* machines haalde er 5 GB of meer uit, en sommige maakten honderden GB vrij. Hoe meer MSI-software je installeert, hoe meer overbodige bestanden je krijgt.
   <!-- reports-scaled-start -->
   <details>
-  <summary><kbd>Klik om te zien</kbd> hoe de grafiek eruit zou zien als de rapporten een exact beeld gaven van alle 158.024 downloads</summary>
+  <summary><kbd>Klik om te zien</kbd> hoe de grafiek eruit zou zien als de rapporten een exact beeld gaven van alle 158.144 downloads</summary>
   <p align="center">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/reports-nl-scaled-dark.svg" />
@@ -50,8 +61,8 @@
   </p>
   </details>
   <!-- reports-scaled-end -->
-- **Is het veilig:** Ja. Het komt alleen aan bestanden in `C:\Windows\Installer`. Het vraagt Windows Installer wat er nog nodig is, en leest dezelfde records ook uit het register. Het merkt een bestand alleen aan als veilig te verwijderen wanneer niets wat op de machine geïnstalleerd is het opeist, of wanneer een nieuwere patch het heeft vervangen en geen enkel programma hier op het oude terug zou kunnen vallen. Alles waar het geen helder antwoord over krijgt, laat het ongemoeid. [Meer hieronder](#hoe-het-werkt).
-- **Niets over jou:** Open source (Apache 2.0). Geen account, geen advertenties, geen tracking, niets dat op de achtergrond draait. Het kijkt bij het starten op GitHub of er een nieuwere versie is, wat je kunt uitzetten, en de eerste keer dat het op een pc een run afrondt, verstuurt het één anoniem rapport over hoe de run ging, tenzij je op het resultaatscherm het vinkje weghaalt.
+- <a id="is-it-safe"></a>**Is het veilig:** Ja. Het merkt een bestand alleen aan als de records van Windows Installer, op twee manieren gelezen, laten zien dat niets wat op de pc is geïnstalleerd het nodig heeft, en het controleert elk bestand nog eens vlak voordat het dat verplaatst of verwijdert. Alles waar het niet uit komt, laat het ongemoeid. De details staan onder [Hoe het werkt](#hoe-het-werkt). InstallerClean is meer dan 150.000 keer gedownload, en meer dan 6.000 pc's hebben het optionele, uitgebreide rapport over hun eerste run ingestuurd. Van de [issues](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue) die mensen hebben aangemaakt gaat er geen over dat het iets kapotmaakt; waar het zich over de bestanden heeft vergist, was dat aan de voorzichtige kant, en dat is verholpen. Beheer je pc's via WSUS of een gedeeld installatiepunt? [Lees dit dan eerst](#sysadmins).
+- **Niets over jou:** Open source (Apache 2.0). Geen account, geen advertenties, geen tracking, en niets dat op de achtergrond draait, behalve wanneer een verplaatsing of verwijdering wordt afgebroken: dan zet een opstarttaak de bestanden terug. Het kijkt op GitHub of er een nieuwere versie is wanneer je het start, wat je kunt uitzetten, en de eerste keer dat je het op een pc draait, verstuurt het één anoniem rapport over hoe de run ging (en, in zeldzame gevallen, één vervolgrapport), tenzij je op het resultaatscherm het vinkje weghaalt.
 - **Downloaden:** [Download de nieuwste versie](../../releases/latest). Voer hem uit; klik je door [een eventuele waarschuwing van Windows](#unknown-publisher) en [de beheerdersvraag](#admin) heen. Verplaats of verwijder wat het vindt. Klaar.
 
 [![Steun me op Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nofaff)
@@ -61,13 +72,13 @@
 - [De map waar niemand het over heeft](#de-map-waar-niemand-het-over-heeft)
 - [De zoektocht naar hulp](#de-zoektocht-naar-hulp)
 - [Wat InstallerClean doet](#wat-installerclean-doet)
-- [Wat mensen zeggen](#wat-mensen-zeggen)
 - [Screenshots](#screenshots)
 - [Hoe het werkt](#hoe-het-werkt)
 - [Download](#download)
   - [De download zelf controleren](#de-download-zelf-controleren)
 - [FAQ](#faq)
 - [Opdrachtregel](#opdrachtregel)
+  - [Als je pc's beheert via WSUS of een gedeeld installatiepunt](#sysadmins)
 - [Toegankelijkheid](#toegankelijkheid)
 - [Beleid voor code-ondertekening](#beleid-voor-code-ondertekening)
 - [Privacy](#privacy)
@@ -87,9 +98,9 @@
 
 Op elke Windows-pc staat een verborgen map met de naam `C:\Windows\Installer`. Elke keer dat je software installeert die het Windows Installer-systeem gebruikt, of een patch toepast op Microsoft Office, Adobe Acrobat, Visual Studio of een andere toepassing op `.msi`-basis, gaat er een kopie van die installer of dat `.msp`-patchbestand naar deze map, en daar blijft hij.
 
-Als een nieuwere patch een oudere vervangt, blijven ze allebei staan. Net als de installers van software die je lang geleden hebt verwijderd. Schijfopruiming komt er niet aan, en Opslaginzicht evenmin. DISM is voor een heel andere map. Na verloop van tijd groeit de map: 1 GB, 5 GB, 20 GB, 50 GB. Op machines met zware MSI-software (Acrobat is een veelvoorkomende boosdoener) kan hij [de 100 GB passeren](https://www.reddit.com/r/sysadmin/comments/1oxcrmh/acrobat_filling_up_the_cwindowsinstaller_folder/).
+Als een nieuwere patch een oudere vervangt, blijven ze allebei staan. Dat geldt ook voor de installers van software die je lang geleden hebt verwijderd. DISM is voor een heel andere map. Na verloop van tijd groeit de map: 1 GB, 5 GB, 20 GB, 50 GB. Op machines met zware MSI-software (Acrobat is een veelvoorkomende boosdoener) kan hij [de 100 GB passeren](https://www.reddit.com/r/sysadmin/comments/1oxcrmh/acrobat_filling_up_the_cwindowsinstaller_folder/).
 
-Dit zijn geen tijdelijke bestanden die vanzelf terugkomen. Het is echte dode last: oude installers van software die je jaren geleden hebt verwijderd en patches die al meerdere keren zijn vervangen. Eenmaal weg komen ze niet terug.
+Dit zijn geen tijdelijke bestanden die zichzelf weer vullen. Het is echte dode last: oude installers van software die er niet meer is en patches die al meerdere keren zijn vervangen. Eenmaal weg komen ze niet terug.
 
 InstallerClean vindt de overbodige bestanden en verwijdert ze veilig.
 
@@ -113,27 +124,16 @@ Het standaardadvies haalt twee dingen door elkaar. Lukraak bestanden verwijderen
 4. **Vertelt je hoeveel je kunt vrijmaken**, en hoeveel het ongemoeid laat, met optionele detailvensters die elk bestand op een rij zetten
 5. **Haalt de overbodige bestanden weg**: verplaats ze naar een back-upmap die je zelf kiest, of verwijder ze definitief
 
-## Wat mensen zeggen
-
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/nl-1-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/nl-1-light.svg"><img src="docs/quotes/nl-1-light.svg" width="400" alt="Legally_Alienated, YouTube (vertaald uit het Engels): Wow, net bijna 200GB schijfruimte vrijgemaakt - ik heb uren geprobeerd uit te zoeken waar de ruimte op mijn bijna 10 jaar oude pc bleef - nu weet ik het en kan ik het oplossen, heel erg bedankt"></picture></a>
-  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/nl-2-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/nl-2-light.svg"><img src="docs/quotes/nl-2-light.svg" width="400" alt="Een supporter via Ko-fi (vertaald uit het Engels): Makkelijk te installeren en te gebruiken, en de instructies zijn duidelijk. Goed gedaan!"></picture></a>
-  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/nl-3-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/nl-3-light.svg"><img src="docs/quotes/nl-3-light.svg" width="400" alt="Een supporter via Ko-fi (vertaald uit het Engels): Scheelde me 12 GB in 1 minuut. Top."></picture></a>
-  <a href="https://www.reddit.com/r/sysadmin/comments/1ucp6kd/adobe_updates_in_cwindowsinstaller/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/nl-4-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/nl-4-light.svg"><img src="docs/quotes/nl-4-light.svg" width="400" alt="BSRider, r/sysadmin (vertaald uit het Engels): Ik zou InstallerClean aanraden [...] omdat het een optie met alleen CLI heeft (of portable als je een gui wilt) die je gewoon via een geplande taak kunt scripten [...]"></picture></a>
-  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/nl-5-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/nl-5-light.svg"><img src="docs/quotes/nl-5-light.svg" width="400" alt="leehelck4606, YouTube (vertaald uit het Engels): hiermee 4 gb teruggekregen. niet veel, maar alle beetjes helpen."></picture></a>
-  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/nl-6-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/nl-6-light.svg"><img src="docs/quotes/nl-6-light.svg" width="400" alt="Een supporter via Ko-fi (vertaald uit het Engels): Bedankt voor de app! Nu kan ik mijn laptop blijven gebruiken!"></picture></a>
-</p>
-
 ## Screenshots
 
 <p>
-  <img src="docs/screenshots/nl/01-initial-scan.webp" alt="Opstartscherm met het InstallerClean-logo terwijl de scan loopt" width="900"><br>
+  <img src="docs/screenshots/nl/01-initial-scan.webp" alt="Opstartscherm met het InstallerClean-logo als de scan klaar is" width="900"><br>
   <em>De eerste scan.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/nl/02-main-window.webp" alt="Hoofdvenster met 77 overbodige bestanden om op te ruimen (2,88 GB) en 149 bestanden ongemoeid gelaten (3,07 GB), met een veld voor de back-upmap en de knoppen Definitief verwijderen en Verplaatsen" width="900"><br>
+  <img src="docs/screenshots/nl/02-main-window.webp" alt="Hoofdvenster met 109 overbodige bestanden om op te ruimen (5,56 GB) en 34 bestanden ongemoeid gelaten (785,8 MB), met een veld voor de back-upmap en de knoppen Definitief verwijderen en Verplaatsen" width="900"><br>
   <em>De resultaten: hoeveel er weg kan, hoeveel er ongemoeid is gelaten.</em>
   <br><br>
 </p>
@@ -145,25 +145,25 @@ Het standaardadvies haalt twee dingen door elkaar. Lukraak bestanden verwijderen
 </p>
 
 <p>
-  <img src="docs/screenshots/nl/04-details-left-alone.webp" alt="Het venster Ongemoeid gelaten bestanden, met de geïnstalleerde programma's op een rij en de details die het geselecteerde pakket over zichzelf draagt" width="900"><br>
+  <img src="docs/screenshots/nl/04-details-left-alone.webp" alt="Het venster Ongemoeid gelaten bestanden, met de geïnstalleerde programma's op een rij en de details die het geselecteerde pakket over zichzelf bevat" width="900"><br>
   <em>Details van de bestanden die ongemoeid zijn gelaten: het programma waar Windows zegt dat elk bestand bij hoort, en wat het bestand over zichzelf zegt.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/nl/05-move-dialog.webp" alt="Bevestiging van het verplaatsen, met de vraag of 77 bestanden (2,88 GB) naar de gekozen back-upmap mogen" width="900"><br>
+  <img src="docs/screenshots/nl/05-move-dialog.webp" alt="Bevestiging van het verplaatsen, met de vraag of 109 bestanden (5,56 GB) naar de gekozen back-upmap mogen" width="900"><br>
   <em>Bevestiging vóór beide acties. Verplaatsen zet de bestanden als back-up in een map naar keuze. Of verwijder ze definitief.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/nl/06-moving.webp" alt="Voortgangsvenster terwijl het verplaatsen loopt: 41 van 77 bestanden gedaan (53%), het bestand dat op dat moment wordt verplaatst en een knop Annuleren" width="900"><br>
+  <img src="docs/screenshots/nl/06-moving.webp" alt="Voortgangsvenster terwijl het verplaatsen loopt: 73 van 109 bestanden (61%), het bestand dat op dat moment wordt verplaatst en een knop Annuleren" width="900"><br>
   <em>Het verplaatsen loopt. Naar dezelfde schijf gaat het in één keer. Naar een andere schijf duurt het langer naarmate er meer GB's zijn.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/nl/07-success-done.webp" alt="Succesvenster met 2,88 GB vrijgemaakt, 77 bestanden verplaatst naar de back-upmap en de tip om die map te verwijderen zodra alles goed blijkt" width="900"><br>
+  <img src="docs/screenshots/nl/07-success-done.webp" alt="Succesvenster met 5,56 GB vrijgemaakt, 109 bestanden verplaatst naar de back-upmap en de tip om die map te verwijderen zodra alles goed blijkt" width="900"><br>
   <em>Klaar. Ruimte terug. De bestanden staan veilig in de back-up tot je ervan overtuigd bent dat alles goed is. Verwijder daarna de back-upmap.</em>
   <br><br>
 </p>
@@ -174,56 +174,90 @@ Het standaardadvies haalt twee dingen door elkaar. Lukraak bestanden verwijderen
   <br><br>
 </p>
 
-<a id="is-it-safe"></a>
 ## Hoe het werkt
 
-Als Windows Installer een programma installeert, bewaart het een kopie van de installer in `C:\Windows\Installer`, en als er een patch bij een programma wordt geregistreerd, bewaart het daar ook een kopie van. Met die kopieën werkt het later wanneer het de software repareert, bijwerkt of deïnstalleert, en daarom blijven ze nog lang na de installatie staan. Beide soorten kopieën komen in de map terecht: `.msi`-installers en `.msp`-patches, die een programma dat je al hebt bijwerken in plaats van het te vervangen.
+Als Windows Installer een programma installeert, bewaart het een kopie van de installer (een `.msi`-bestand) in `C:\Windows\Installer` en, wanneer het een update (een `.msp`-patch) toepast, ook een kopie daarvan. Het werkt met die kopieën wanneer het programma later wordt gerepareerd, bijgewerkt of gedeïnstalleerd, en daarom blijven ze nog lang na de installatie staan. Kopieën die niets meer nodig heeft, blijven ook staan, bijvoorbeeld die van programma's die inmiddels zijn verwijderd en van oude updates die een nieuwere heeft vervangen.
 
-InstallerClean merkt een bestand om een van twee redenen aan als veilig te verwijderen.
+InstallerClean merkt een bestand om een van twee redenen aan als veilig te verwijderen:
 
-**Verweesd** betekent dat niets op de machine het bestand opeist. Het wordt door geen enkel geïnstalleerd product en geen enkele geregistreerde patch genoemd.
+- **Verweesd:** niets op de pc eist het op. Geen enkel geïnstalleerd programma en geen enkele geregistreerde update noemt het.
+- **Vervangen:** Windows heeft vastgelegd dat een nieuwere update het heeft vervangen, en geen enkel programma hier kan er nog op terugvallen. Windows bewaart zo'n bestand tot elk programma waartoe het hoort is gedeïnstalleerd, of de update bij al die programma's is verwijderd, dus een pc die Adobe Acrobat al een tijd heeft, kan er meerdere bewaren.
 
-**Vervangen** betekent dat Windows heeft vastgelegd dat een nieuwere patch deze patch heeft vervangen, en het bestand toch heeft bewaard. Een patch wordt pas verwijderd zodra elk programma waarbij hij geregistreerd staat is gedeïnstalleerd, of de patch bij al die programma's is verwijderd. Vervangen worden door een nieuwere is geen van beide, dus blijft het bestand staan. Adobe Acrobat werkt zo op Windows: de updates komen binnen als patches op een basisinstallatie en niet als nieuwe installers, dus een machine die het al een tijd heeft, kan er meerdere bewaren.
+InstallerClean kent de programma's waarvan Windows Installer bij het scannen een record op de pc heeft, en alles hieronder gaat over die programma's.
 
-InstallerClean werkt de twee in tegengestelde richtingen uit, en alleen bij het eerste wordt er überhaupt in de map gekeken.
+### Bepalen welke bestanden nergens voor nodig zijn
 
-**De map inventariseren.** InstallerClean somt de `.msi`- en `.msp`-bestanden op die direct in `C:\Windows\Installer` staan. Het gaat de submappen niet in.
+**Het vraagt het aan Windows Installer en leest dezelfde records op een tweede manier.** Het vraagt Windows Installer, via de API in `msi.dll`, om elk programma dat op de pc is geïnstalleerd, onder elk account, en om elke update die bij elk ervan is geregistreerd, met het bestand in de cache dat elk ervan noemt. Windows geeft die één voor één door tot het zegt dat er geen meer zijn, en een lijst die te vroeg stopt, ziet er hetzelfde uit als een lijst die het eind heeft gehaald. Daarom leest InstallerClean dezelfde records ook rechtstreeks uit het register, voor elk account, waar een sleutel zijn hele lijst in één keer doorgeeft, en vraagt het naar elk programma dat het register noemt en dat de eerste lezing heeft gemist. De tweede lezing kan alleen aanvullen wat nog nodig is.
 
-**De records twee keer lezen.** Het vraagt Windows Installer om elk geïnstalleerd product en elke geregistreerde patch, en om het bestand in de cache dat door elk daarvan wordt genoemd, via de Windows Installer-API in `msi.dll`. Daarna leest het diezelfde records op een tweede manier, rechtstreeks uit het register, want die navraag kan tekortschieten zonder dat te melden: Windows geeft de records één voor één door tot het zegt dat er geen meer zijn, en een run die bij de derde van tweehonderd stopt, ziet er precies zo uit als een run die het eind heeft gehaald. Een registersleutel geeft zijn hele lijst met namen in één keer door, dus een lijst die te kort is, kan er niet volledig uitzien. Elk product dat door het register wordt genoemd en door de navraag is gemist, wordt daarna op naam één voor één opnieuw aan Windows voorgelegd. Die tweede lezing kan een bestand alleen naar de kant “nog nodig” verplaatsen. Er is geen route waarlangs die lezing een bestand op de lijst met te verwijderen bestanden zet.
+**Het koppelt elk record aan het bestand zelf, niet aan de spelling van de naam.** Een record noemt het bestand in de cache met een pad, en hetzelfde bestand kan via meerdere paden worden bereikt (een korte naam, een symbolische koppeling, een andere route naar dezelfde map). InstallerClean vraagt aan Windows welk bestand op schijf elk pad werkelijk is, en vergelijkt bestanden, geen namen. Wil Windows het bestand van een record niet identificeren, of zegt het niet waar een vastgelegd pad naartoe wijst, dan wordt die keer geen enkel bestand uit de mapinventaris aangemerkt, want elk ervan kan het bedoelde bestand zijn.
 
-**Een record aan zijn bestand koppelen.** Een record noemt het bestand in de cache als een pad, en dezelfde map wordt daarin niet altijd hetzelfde gespeld. In plaats van op de spelling te vertrouwen vraagt InstallerClean daarom aan Windows waar elk vastgelegd pad werkelijk naartoe wijst, en vergelijkt dat met de bestanden die het in de map heeft gevonden. Alles wat dan nog niet is opgeëist, krijgt een tweede vergelijking die helemaal niet via namen loopt: het opent het bestand en vraagt Windows om het te identificeren, zodat twee verschillende namen voor hetzelfde bestand als één bestand worden herkend.
+**Het vraagt het ook vanaf de andere kant.** Een verweesd bestand wordt bepaald door iets wat ontbreekt, en dat InstallerClean een record niet vindt, ziet er hetzelfde uit. Voordat het een onopgeëiste installer aanmerkt, opent het daarom het bestand, leest het voor welk programma het is, en vraagt het aan Windows of dat programma is geïnstalleerd. Is dat zo, dan blijft het bestand staan, tenzij kan worden aangetoond dat elke installatie van dat programma een ander bestand gebruikt. Het vergelijkt het bestand ook met de plaatsen waar elk programma vandaan is geïnstalleerd, omdat een programma daarop kan terugvallen. Van een onopgeëist updatebestand wordt gevraagd welke update het is, en het blijft staan zolang Windows die update nog geregistreerd heeft, tenzij de eigen kopie in de cache van de geregistreerde update een ander bestand is dat er is. Een bestand dat het niet kan openen, identificeren of vergelijken, blijft staan. Een netwerkschijf of share die niet op tijd antwoordt, wordt voor die scan opgegeven: elk bestand dat ervan afhing, blijft staan, en InstallerClean noemt de schijf of share bij naam zodat je opnieuw kunt scannen zodra die reageert.
 
-**Records die niet te koppelen zijn.** Zegt Windows niet waar een vastgelegd pad naartoe wijst, of is het bestand aan het eind daarvan niet te identificeren, dan weet InstallerClean niet over welk bestand dat record ging, en kan elk van de bestanden die het heeft gevonden het bedoelde bestand zijn. Hetzelfde geldt als een programma mogelijk meer dan één keer is geïnstalleerd, want dan valt niet te zeggen welk bestand in de cache bij welke kopie hoort. In al die gevallen wordt die keer geen enkel bestand dat het in de map heeft gevonden aangemerkt als veilig te verwijderen. Een record dat naar een bestand wijst dat al weg is, ligt anders: er is niets meer over waar het over kán zijn gegaan, dus het kan niet over een van de bestanden gaan die nog in de map staan.
+**Een vervangen update wordt alleen aangemerkt als geen enkel programma ernaar kan teruggrijpen.** Een update kan bij meerdere programma's geregistreerd staan en maar bij één zijn vervangen. Een bestand met de reden Vervangen wordt dus alleen aangemerkt wanneer:
 
-**Vanaf de andere kant vragen.** Een verweesd bestand wordt bepaald door een afwezigheid, en een afwezigheid kan ook betekenen dat de app het record niet heeft gevonden. Voordat InstallerClean een `.msi`-installer aanmerkt als veilig te verwijderen, opent het daarom het bestand, leest het de productcode die het bestand zelf bij zich draagt, en vraagt het aan Windows of dat product geïnstalleerd is. Is dat zo, dan blijft het bestand staan, wat de rest van de scan ook heeft gevonden. Die controle kan een bestand alleen van de lijst halen. Geen enkel antwoord dat die controle kan geven, zet er een op.
+- Windows vastlegt dat de update niet te deïnstalleren is;
+- aan elk programma op de pc is gevraagd of het de update heeft, en geen ervan hem nog heeft toegepast;
+- ook de programma's die het updatebestand zelf noemt, zijn geraadpleegd;
+- geen van de programma's die de update hebben, of die hij noemt, een update bevat waarvan Windows zegt dat die te deïnstalleren is, want het ongedaan maken van zo'n update kan naar het oudere bestand teruggrijpen;
+- geen geïnstalleerd programma waarop de update nog kan worden toegepast, hem mist.
 
-**Wat een `.msp`-patch bepaalt.** Een patch wordt niet geopend om te vragen bij welk programma hij hoort. Wat het in plaats daarvan uitmaakt, is dat een patchregistratie het bestand in de cache op twee plaatsen noemt: bij de patches die per product geregistreerd staan, en in één registerlijst van elke patchregistratie op de machine. Een patch wordt pas als veilig te verwijderen aangemerkt wanneer geen van beide hem noemt.
+Kan iets daarvan niet worden beantwoord, dan blijft het bestand staan en, als de scan een programma of een record helemaal niet kon vaststellen, wordt die keer geen enkel Vervangen-bestand aangemerkt.
 
-**Waar een vervangen patch van afwijkt.** Die doorloopt niets van het bovenstaande, want het gaat niet om een onopgeëist bestand. Windows heeft er een record van, en dat record is juist wat zegt dat hij is vervangen. Het risico is een ander: een patch kan bij meerdere programma's geregistreerd staan, terwijl er maar één klaar mee is. Een vervangen patch wordt daarom pas als veilig te verwijderen aangemerkt wanneer Windows vastlegt dat hij niet te deïnstalleren is, elk programma waarbij hij geregistreerd staat is geraadpleegd, geen ervan hem nog heeft toegepast, en geen ervan een patch bevat waarvan Windows zegt dat die te deïnstalleren is. Dat laatste staat er omdat het ongedaan maken van een patch op een programma naar het oudere bestand kan teruggrijpen. Kan een van die dingen niet worden beantwoord, dan blijft het bestand staan.
+**Kan het niet genoeg lezen, dan merkt het niets aan.** Een lijst met programma's of updates die onleesbaar terugkomt, die Windows weigert of die niet ophoudt, stopt de scan, nadat het opnieuw heeft geprobeerd. Dat geldt ook voor een map die niet volledig te inventariseren is, en voor records die helemaal niet naar de bestanden van de map wijzen. InstallerClean zegt waarom, en merkt niets aan.
+
+**Het laat alles ongemoeid wat misschien verandert.** Het inventariseert de map voordat het de records leest, dus een bestand dat daarna is toegevoegd, komt niet in aanmerking. Is Windows Installer bij het begin van de scan bezig (met Windows Update, of met een programma dat wordt geïnstalleerd of verwijderd), is een installatie niet afgerond, of wacht een wijziging in de map op een herstart, dan laat het die keer elk onopgeëist bestand ongemoeid en zegt het dat je opnieuw moet scannen. Een onopgeëist bestand dat na het begin van de scan is veranderd, blijft ook staan, beoordeeld op zijn tijden en op het NTFS-wijzigingenjournaal, dat ook een bestand opvangt dat met oude tijden is binnengekopieerd. Is de klok van de pc tijdens de scan teruggezet, dan worden alleen onopgeëiste bestanden aangemerkt die volgens het wijzigingenjournaal ongewijzigd zijn.
+
+**Het komt alleen aan `.msi`- en `.msp`-bestanden die direct in `C:\Windows\Installer` staan.** Het gaat de submappen niet in, en laat elk bestand ongemoeid dat een symbolische koppeling is of dat Windows naar ergens buiten de map herleidt.
 
 <details>
 <summary>De Windows Installer-aanroepen die hiervoor worden gebruikt</summary>
 
-- `MsiEnumProductsEx` om elk geïnstalleerd product op te sommen, en nog eens met één productcode om te vragen of dat ene product geïnstalleerd is
-- `MsiEnumPatchesEx` om geregistreerde patches op te sommen, zowel per product als over de hele machine
-- `MsiGetProductInfoEx` om de naam van een product te lezen, het bestand in de cache dat door dat product wordt genoemd, en of het een van meerdere installaties van hetzelfde product is
-- `MsiGetPatchInfoEx` om de status van een patch te lezen, of Windows hem kan deïnstalleren, en het bestand in de cache dat door die patch wordt genoemd
-- `MsiGetSummaryInformation` en `MsiSummaryInfoGetProperty` om uit een patchbestand te lezen op welke programma's het kan worden toegepast
-- `MsiOpenDatabase`, `MsiDatabaseOpenView`, `MsiViewExecute`, `MsiViewFetch` en `MsiRecordGetString` om uit een installerbestand de productcode te lezen die het opgeeft
+- `MsiEnumProductsEx` om elk geïnstalleerd programma op te sommen, en nog eens met één productcode om te vragen of dat ene programma geïnstalleerd is
+- `MsiEnumPatchesEx` om geregistreerde updates op te sommen, zowel per programma als over de hele pc
+- `MsiGetProductInfoEx` om de naam van een programma te lezen, het bestand in de cache dat het noemt, en of het een van meerdere installaties van hetzelfde programma is
+- `MsiGetPatchInfoEx` om de status van een update te lezen, of Windows hem kan deïnstalleren, en het bestand in de cache dat hij noemt
+- `MsiSourceListEnumSources`, `MsiSourceListEnumMediaDisks` en `MsiSourceListGetInfo` om te lezen waar elk programma vandaan is geïnstalleerd
+- `MsiDeterminePatchSequence` om te vragen of een vervangen update nog zou worden toegepast op een programma dat hem niet heeft
+- `MsiGetSummaryInformation` en `MsiSummaryInfoGetProperty` om uit een updatebestand te lezen op welke programma's het kan worden toegepast
+- `MsiOpenDatabase`, `MsiDatabaseOpenView`, `MsiViewExecute`, `MsiViewFetch` en `MsiRecordGetString` om uit een installerbestand te lezen voor welk programma het is
 
 </details>
 
-Dat alles gezegd hebbende, moedigt de app je aan om de bestanden naar een back-upmap te verplaatsen (op een andere schijf of partitie als je ruimte op C: wilt vrijmaken). Zo krijg je de kans om je ervan te overtuigen dat alles echt goed is voordat je de overbodige bestanden definitief verwijdert.
+### Als je op Verplaatsen of Definitief verwijderen klikt
+
+**Het controleert eerst opnieuw.** Er gebeurt niets voordat je bevestigt. Daarna wacht InstallerClean tot Windows Installer niet bezig is, en voert het de hele beslissing opnieuw uit op elk bestand dat is aangemerkt, waarbij het de records opnieuw leest terwijl het de records van Windows Installer in het register in de gaten houdt. Veranderen die tijdens de controle, dan controleert het opnieuw. Een bestand dat de tweede controle niet bevestigt, blijft ongemoeid, en het eindscherm zegt hoeveel dat er zijn. Het venster wacht zo lang als nodig is op Windows Installer, met Annuleren erbij; de opdrachtregel wacht maximaal 30 minuten ([Voordat je het in een script zet](#voordat-je-het-in-een-script-zet)).
+
+**Daarna behandelt het één bestand tegelijk.** Voor elk bestand:
+
+1. opent het bestand zo dat niets anders het kan openen, en controleert het dat het nog steeds het bestand is dat de controle las;
+2. verplaatst het van zijn plek naar de tijdelijke map van InstallerClean, `C:\Windows\Installer\InstallerClean-temp`, en kijkt het opnieuw naar de records en naar Windows Installer. Windows Installer legt vast dat het een bestand gaat gebruiken voordat het ernaar zoekt, dus een bestand dat van zijn plek is terwijl de records gelijk blijven, is niet in gebruik genomen;
+3. verwijdert het, of verplaatst het door naar je back-upmap.
+
+Is er onderweg iets veranderd of gaat er iets mis, dan gaat het bestand meteen terug naar waar het was, en controleert InstallerClean opnieuw voordat het verdergaat. Er is maar één bestand tegelijk van zijn plek, en alleen tussen stap 2 en 3. InstallerClean neemt de eigen vergrendeling van Windows Installer niet terwijl het werkt, dus een installatie die intussen begint, wordt niet opgehouden: InstallerClean ziet hem de volgende keer dat het kijkt, zet elk bestand terug dat het van zijn plek heeft, en wacht.
+
+**Het houdt de pc wakker terwijl een verplaatsing of verwijdering loopt.** Het vraagt Windows de pc niet vanzelf in de slaapstand te laten gaan, en trekt dat verzoek in als de run klaar is. Het scherm kan nog steeds uitgaan, en als je het deksel dichtdoet of Slaapstand kiest, gaat de pc nog steeds in de slaapstand.
+
+**Verplaatsen is een back-up die je kunt terugzetten.** Voordat het begint, controleert InstallerClean de back-upmap: een volledig pad, niet in `C:\Windows\Installer` of een Windows-systeemmap, ergens waar het een bestand kan schrijven en terug kan lezen, met ruimte voor de bestanden als ze naar een andere schijf gaan. Op dezelfde schijf is verplaatsen een hernoeming, dus de ruimte komt pas terug als je de back-up verwijdert. Naar een andere schijf kopieert het elk bestand, controleert het dat de kopie compleet is en op schijf staat, en haalt het pas dan het origineel weg. Staat er in de back-upmap al een bestand met dezelfde naam, dan vervangt het niets: het laat beide staan waar ze zijn en noemt dat bestand, zodat elk bestand dat het verplaatst onder zijn eigen naam terug kan. Mocht een latere installatie, update of reparatie er ooit een van nodig hebben, dan zet je de bestanden terug in `C:\Windows\Installer`.
+
+### Als een verplaatsing of verwijdering wordt afgebroken
+
+Valt de stroom uit, wordt de app gesloten of laat Windows een bestand niet terug, dan kan er een bestand achterblijven in de tijdelijke map van InstallerClean, `C:\Windows\Installer\InstallerClean-temp`. Windows Installer kan een bestand daar niet gebruiken en heeft het misschien nog nodig, dus verwijder het niet. InstallerClean zet het terug:
+
+- bij de volgende scan, voordat het iets aanmerkt;
+- bij de volgende opstart of aanmelding, via een geplande taak die bij elke verplaatsing of verwijdering wordt aangemaakt waar dat kan, ook als je InstallerClean niet opnieuw opent. De taak verdwijnt zodra er niets meer terug te zetten is, of na 30 dagen;
+- wanneer InstallerClean wordt gedeïnstalleerd.
+
+Terugzetten vervangt niets. Kan een bestand niet terug, dan zegt InstallerClean welk bestand het is, waarom het daar staat en hoe je het zelf terugzet.
 
 ## Download
 
 Drie varianten, kies er een:
 
 - **Portable** (`InstallerClean-portable.exe`): één bestand. Geen installatie, geen de-installatieprogramma: dubbelklikken en het draait. Bewaar het bestand ergens voor de volgende keer, of verwijder het als je klaar bent.
-- **Setup** (`InstallerClean-3.8.0-setup.exe`): een gewone Windows-installer. Voegt een vermelding in het Startmenu toe en deïnstalleert netjes. Staat tussen je programma's, zodat je het over een half jaar zo terugvindt, of je het vaker draait als je veel software installeert en verwijdert.
+- **Setup** (`InstallerClean-3.8.0-setup.exe`): een gewone Windows-installer. Voegt een vermelding in het Startmenu en een de-installatieprogramma toe. Staat tussen je programma's, zodat je het over een half jaar zo terugvindt, of vaker kunt draaien als je veel software installeert en verwijdert.
 - **CLI** (`installerclean-cli.exe`): de opdrachtregelversie op zichzelf, één bestand. Geen installatie, geen de-installatieprogramma. Zet hem op een client, draai een scan of een opschoning, verwijder hem weer. Gemaakt voor scripts, geplande taken en massa-uitrol, waar je de bewerkingen wilt zonder desktopapp op de client. Zie [Opdrachtregel](#opdrachtregel) voor de argumenten en afsluitcodes.
 
-Sinds 2.2.0 dragen de bestandsnamen van de setup en de portable hun versienummer, zodat een gedownloade kopie altijd zegt wat hij is; de CLI houdt zijn kale naam `installerclean-cli.exe`, zodat geplande taken en scripts die ernaar wijzen over updates heen blijven werken.
+De bestandsnaam van de setup bevat het versienummer, zodat een gedownloade kopie zegt wat hij is. De CLI houdt zijn kale naam `installerclean-cli.exe`, zodat geplande taken en scripts die ernaar wijzen over updates heen blijven werken.
 
 Download vanaf de [releasepagina](../../releases/latest) en voer het uit. Het is niet ondertekend, dus Windows toont een waarschuwing over een onbekende uitgever; de [FAQ](#unknown-publisher) legt uit wat je te zien krijgt en waarom het veilig is.
 
@@ -241,6 +275,12 @@ Of installeer via [Scoop](https://scoop.sh):
 scoop install installerclean
 ```
 
+Of installeer via [Chocolatey](https://community.chocolatey.org/packages/installerclean):
+
+```
+choco install installerclean
+```
+
 ### De download zelf controleren
 
 InstallerClean is niet ondertekend. Dit kun je controleren voordat je het uitvoert:
@@ -248,7 +288,7 @@ InstallerClean is niet ondertekend. Dit kun je controleren voordat je het uitvoe
 - De SHA-256 van elke download staat op de bijbehorende releasepagina.
 - VirusTotal: elke build wordt gescand voordat hij uitgaat, en op de releasepagina staat voor elke download het volledige resultaat per engine.
 - De broncode staat hier op [github.com/no-faff/InstallerClean](https://github.com/no-faff/InstallerClean). De services voor scannen, opvragen, verplaatsen, verwijderen, instellingen en een openstaande herstart worden gedekt door een geautomatiseerde testsuite die op Windows draait bij elke push naar `main` en bij elke pull request, en de CI-badge boven aan deze pagina meldt de uitkomst.
-- Release-builds zijn deterministisch: dezelfde broncode, dezelfde SDK en dezelfde publicatieopties leveren dezelfde bytes op, en een release kan pas worden getagd als elke bouwinvoer overeenkomt met de broncode op die tag. Je kunt de tag dus uitchecken, zelf bouwen en de hashes vergelijken met de gepubliceerde. De release-notes van elke versie dragen wat je daarvoor nodig hebt: de SDK-versie waarmee is gebouwd, en de publicatieopties voor elke download die niet met de standaardopties is gebouwd. De setup wordt door Inno Setup gecompileerd in plaats van door de SDK, dus om die hash te reproduceren heb je ook dezelfde Inno Setup-versie nodig en een compilatie via `scripts/compile-setup.ps1`, dat elk bestand dat de setup inpakt de datum en tijd van de commit geeft.
+- Release-builds zijn deterministisch: dezelfde broncode, dezelfde SDK en dezelfde publicatieopties leveren dezelfde bytes op, en een release kan pas worden getagd als elke bouwinvoer overeenkomt met de broncode op die tag. Je kunt de tag dus uitchecken, zelf bouwen en de hashes vergelijken met de gepubliceerde. In de release-notes van elke versie staat wat je daarvoor nodig hebt: de SDK-versie waarmee is gebouwd, en de publicatieopties voor elke download die niet met de standaardopties is gebouwd. De setup wordt door Inno Setup gecompileerd in plaats van door de SDK, dus om die hash te reproduceren heb je ook dezelfde Inno Setup-versie nodig en een compilatie via `scripts/compile-setup.ps1`, dat elk bestand dat de setup inpakt de datum en tijd van de commit geeft.
 - <!-- downloads-start -->158.000+<!-- downloads-end --> downloads via GitHub, MajorGeeks en Softpedia.
 - [MajorGeeks](https://www.majorgeeks.com/files/details/installerclean.html) test elke inzending in een virtuele machine en neemt haar alleen op als ze hun beoordeling doorstaat.<br><a href="https://www.majorgeeks.com/files/details/installerclean.html"><img src="docs/badges/majorgeeks-certified.webp" alt="Door MajorGeeks gecertificeerd: 100% schoon" width="263"></a>
 - [Softpedia](https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml) heeft het beoordeeld en gecertificeerd als vrij van spyware, adware en virussen.<br><a href="https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml"><img src="docs/badges/softpedia-100-free2.webp" alt="Softpedia-award 100% gratis, gecertificeerd vrij van spyware, adware en virussen" width="190"></a>
@@ -257,7 +297,7 @@ InstallerClean is niet ondertekend. Dit kun je controleren voordat je het uitvoe
 
 <a id="admin"></a>
 
-**Waarom wil het beheerdersrechten?** Twee redenen. `C:\Windows\Installer` is voor iedereen behalve beheerders afgeschermd, dus de map lezen, Windows Installer bevragen en bestanden verplaatsen of verwijderen vragen daar allemaal om. En een beheerder mag Windows vragen naar programma's die onder elk account op de machine geïnstalleerd zijn, terwijl iemand zonder beheerdersrechten dat niet mag: draai je het zonder, dan zou Windows zeggen dat een programma niet geïnstalleerd is terwijl het dat wel is, en wel midden in de controle die bepaalt of een bestand nog nodig is.
+**Waarom wil het beheerdersrechten?** Twee redenen. Iedereen kan `C:\Windows\Installer` lezen, maar alleen een beheerder kan hem wijzigen: bestanden erin verplaatsen of verwijderen, en de tijdelijke map van InstallerClean erin aanmaken, vragen beheerdersrechten. En een beheerder mag Windows vragen naar programma's die onder elk account op de machine geïnstalleerd zijn, terwijl iemand zonder beheerdersrechten dat niet mag: draai je het zonder, dan zou Windows zeggen dat een programma niet geïnstalleerd is terwijl het dat wel is, en wel midden in de controle die bepaalt of een bestand nog nodig is.
 
 <a id="unknown-publisher"></a>
 
@@ -267,23 +307,25 @@ InstallerClean is niet ondertekend. Dit kun je controleren voordat je het uitvoe
 
 ## Opdrachtregel
 
-`installerclean-cli.exe` is een aparte console-executable, geïnstalleerd naast de GUI. Dezelfde scan, hetzelfde verplaatsen, hetzelfde verwijderen, geen venster. Het blokkeert de prompt tot het klaar is, zodat een script of een geplande taak erop kan wachten.
+`installerclean-cli.exe` is de opdrachtregelversie: dezelfde scan, hetzelfde Verplaatsen en Verwijderen, zonder venster. Het wacht tot het klaar is voordat het terugkeert, zodat een script of een geplande taak erop kan wachten.
 
 ### Opties
 
 | Optie | Wat het doet | Accepteert ook |
 |---|---|---|
-| `/s` | Alleen scannen. Somt op wat het zou weghalen, met per bestand de naam, de grootte en de reden. Verandert niets. | |
-| `/d` | Scant en verwijdert daarna de overbodige bestanden definitief. | |
-| `/m` | Scant en verplaatst ze daarna naar de map die in de GUI is opgeslagen. | |
-| `/m PAD` | Scant en verplaatst ze daarna naar `PAD`. Zet het tussen aanhalingstekens als er een spatie in staat. | |
+| `/s` | Alleen scannen. Somt op wat het zou weghalen, met per bestand de naam, de grootte en de reden. Haalt niets weg. | |
+| `/d` | Scant, controleert opnieuw en verwijdert daarna de overbodige bestanden definitief. | |
+| `/m` | Scant, controleert opnieuw en verplaatst ze daarna naar de map die in de GUI is opgeslagen. | |
+| `/m PAD` | Scant, controleert opnieuw en verplaatst ze daarna naar `PAD`, een volledig pad buiten `C:\Windows\Installer` en de Windows-systeemmappen. Zet het tussen aanhalingstekens als er een spatie in staat. | |
 | `--help` | Drukt de helptekst af en sluit af met `0`. | `/?`, `-h` |
 | `--version` | Drukt de versie af en sluit af met `0`. | `-v` |
 | `--notices` | Drukt de kennisgevingen en licenties af van het werk van derden dat in InstallerClean zit, en sluit af met `0`. | |
 
-Opties zijn niet hoofdlettergevoelig, dus `/S` en `/D` werken net zo goed als `/s` en `/d`. Eén optie per run: ze zijn niet te combineren, en `/s` en `/d` nemen niets achter zich aan.
+Opties zijn niet hoofdlettergevoelig, dus `/S` en `/D` werken net zo goed als `/s` en `/d`. Maar één van deze opties per run: ze zijn niet te combineren, en `/s` en `/d` accepteren geen pad erachter. `/noupdate` kan aan elk ervan worden toegevoegd, ervoor of erachter ([Voordat je het in een script zet](#voordat-je-het-in-een-script-zet)).
 
-Draai je het zonder argument, dan drukt het de helptekst af en sluit het af met `1`, zodat een geplande taak die zijn optie kwijtraakt zichtbaar faalt in plaats van stilletjes niets te doen. Een optie die het niet herkent, levert een foutregel op, daarna de helptekst, en eveneens afsluitcode `1`. Een verplaatspad met een spatie erin dat niet tussen aanhalingstekens staat, wordt op dezelfde manier geweigerd in plaats van stilletjes afgekapt, en de melding zegt je het tussen aanhalingstekens te zetten.
+Elke run die scant, `/s` inbegrepen, zet eerst elk installerbestand terug dat een afgebroken verplaatsing of verwijdering in de tijdelijke map van InstallerClean heeft achtergelaten, waar Windows dat toestaat, en zegt dat. `/d` en `/m` controleren daarna elk bestand opnieuw voordat ze iets doen, zoals het venster doet ([Hoe het werkt](#hoe-het-werkt)).
+
+Draai je het zonder argument, dan drukt het de helptekst af en sluit het af met `1`, zodat een geplande taak die zijn optie kwijtraakt zichtbaar faalt in plaats van stilletjes niets te doen. Een optie die het niet herkent, levert een foutregel op, daarna de helptekst, en eveneens afsluitcode `1`. Een verplaatspad met een spatie erin dat niet tussen aanhalingstekens staat, wordt op dezelfde manier geweigerd in plaats van stilletjes afgekapt, en de melding vraagt je het pad tussen aanhalingstekens te zetten.
 
 ### Afsluitcodes
 
@@ -293,15 +335,15 @@ Dit zijn de codes die het programma zelf in `--help` documenteert:
 |---|---|
 | `0` | Geslaagd. De run deed wat hem gevraagd was en er is niets misgegaan. |
 | `1` | Niets verwerkt. De run is mislukt of is geweigerd. |
-| `2` | Gedeeltelijk. Een deel verwerkt, een deel niet, ook bij een Ctrl+C halverwege. |
-| `75` | Tijdelijk. Iets tijdelijks blokkeerde de run; de afgedrukte melding zegt wat. |
+| `2` | Gedeeltelijk. Een deel verwerkt, een deel niet, ook bij een Ctrl+C halverwege, of als Windows Installer 30 minuten bezig blijft nadat een deel van de bestanden klaar was. |
+| `75` | Tijdelijk. Iets dat vanzelf overgaat, blokkeerde de run voordat er iets was verwerkt: het venster of een andere run van InstallerClean die de vergrendeling vasthoudt, Windows Installer dat 30 minuten bezig blijft, records die bij elke controle veranderen, of een wijziging in de map die op een herstart wacht. De afgedrukte melding zegt wat. |
 | `130` | Geannuleerd met Ctrl+C voordat er iets was verwerkt. |
 
-`1` dekt zowel een weigering als een mislukking, en een weigering is geen fout: een bestemming die simpelweg vol is, of een registerwaarde die de app niet kon lezen voordat het ergens aan kwam, komen allebei hier terecht. `0` betekent dat er niets is misgegaan, niet dat er niets meer over is: `--help`, `--version` en een run die alleen scant sluiten alle drie af met `0`, of de scan nu achtenzestig bestanden vond of geen.
+`1` dekt zowel een weigering als een mislukking, en een weigering is geen fout: een bestemming die simpelweg vol is, of een registerwaarde die de app niet kon lezen voordat het ergens aan kwam, komen allebei hier terecht. `0` betekent dat er niets is misgegaan, niet dat er niets meer over is: `--help`, `--version` en een run die alleen scant sluiten alle drie af met `0`, of de scan nu achtenzestig bestanden vond of geen, en een bestand dat de controle voor het uitvoeren niet meer bevestigt, blijft ongemoeid en wordt gemeld, en telt niet als mislukking.
 
 ### Het gebeurtenislogboek
 
-Elke run schrijft een vermelding met de uitkomst naar het toepassingslogboek, en kan daar een of meer meldingen naast zetten. De gebeurtenis-id is een vast machinecontract, dus een RMM kan op het nummer filteren zonder ook maar één tekst te parsen:
+Elke scan, verwijdering of verplaatsing schrijft een vermelding met de uitkomst naar het toepassingslogboek, en kan daar een of meer meldingen naast zetten. De gebeurtenis-id is een vast machinecontract, dus een RMM kan op het nummer filteren zonder tekst te parsen:
 
 | ID | Betekent |
 |---|---|
@@ -312,12 +354,20 @@ Elke run schrijft een vermelding met de uitkomst naar het toepassingslogboek, en
 | `3000` | Melding: de scan kreeg niet elk geïnstalleerd programma in beeld |
 | `3001` | Melding: er ontbreken bestanden in de map die Windows wel verwacht |
 | `3002` | Melding: bestanden waar InstallerClean niet zeker over kon zijn, zijn ongemoeid gelaten |
+| `3003` | Melding: vervangen bestanden waar InstallerClean niet zeker over kon zijn, zijn ongemoeid gelaten |
+| `3004` | Melding: de scan, of een controle vóór of tijdens een verplaatsing of verwijdering, wachtte niet langer op een schijf of share en liet de bestanden ongemoeid die hij er nog tegen moest controleren |
+| `3005` | Melding: de opdrachtregelversie vond een nieuwere versie en voert de opdracht ermee uit |
+| `3006` | Melding: de opdrachtregelversie kon zichzelf niet bijwerken naar een nieuwere versie, en waarom |
+| `3007` | Melding: een nieuwere versie van InstallerClean is niet geïnstalleerd in plaats van de kopie die werd bijgewerkt |
+| `3008` | Melding: bestanden die een eerdere verplaatsing of verwijdering in de tijdelijke map van InstallerClean had achtergelaten, zijn teruggezet in de map Installer |
+| `3009` | Melding: bestanden die een eerdere verplaatsing of verwijdering in de tijdelijke map van InstallerClean had achtergelaten, konden nog niet worden teruggezet |
+| `3010` | Melding: InstallerClean heeft zijn instellingen, rapport of crashlog niet opgeslagen, omdat zijn map, of de NoFaff-map waarin die staat, een junction of symbolische koppeling is |
 
-De `3000`-reeks is een melding en geen uitkomst, en telt niet als resultaat van de run. Het type vermelding is Informatie waar er niets is misgegaan met de run, en Waarschuwing waar dat wel zo is. **Het gebeurtenislogboek is altijd in het Engels**, wat de weergavetaal van de machine ook is, zodat een zoekactie op een bekende zin een vast doelwit heeft. Vertaald is de console: die volgt de taal van de machine zelf, en schrijft groottes en datums volgens de regio ervan.
+De `3000`-reeks is een melding en geen uitkomst, en telt niet als resultaat van de run, op één uitzondering na: een run die is geannuleerd nadat zijn update mislukte, schrijft zijn `3006` als enige vermelding. Het venster van de app en de geplande taak die bestanden terugzet, schrijven ook `3008` en `3009`, het venster kan `3010` schrijven zoals de opdrachtregel dat kan, en de nieuwere versie die een update vanuit een van beide start, schrijft `3007`. Het type vermelding is Informatie waar er niets is misgegaan met de run, en Waarschuwing waar dat wel zo is, `4000` inbegrepen: er wordt niets op niveau Fout geschreven. **Het gebeurtenislogboek is altijd in het Engels**, wat de weergavetaal van de machine ook is, zodat een zoekactie op een bekende zin een vast doelwit heeft. Vertaald is de console: die volgt de taal van de machine zelf, en schrijft groottes en datums volgens de regio ervan.
 
 ### Voorbeelden
 
-Een audit naar een bestand, zonder iets te veranderen:
+Een audit naar een bestand, zonder iets weg te halen:
 
 ```
 installerclean-cli /s > audit.txt
@@ -336,7 +386,7 @@ Vanuit PowerShell:
 ```powershell
 & 'C:\Tools\installerclean-cli.exe' /m D:\InstallerBackup
 switch ($LASTEXITCODE) {
-    0       { 'Schoon' }
+    0       { 'Klaar, niets mislukt' }
     2       { 'Gedeeltelijk, controleer de uitvoer' }
     75      { 'Geblokkeerd, probeer het later opnieuw' }
     default { "Mislukt ($LASTEXITCODE)" }
@@ -345,19 +395,42 @@ switch ($LASTEXITCODE) {
 
 ### Voordat je het in een script zet
 
+- **Oude updates voor nieuwe installaties.** Krijgen je pc's updates via WSUS of een gedeeld installatiepunt, lees dan eerst [deze toelichting](#sysadmins).
 - **Het heeft beheerdersrechten nodig.** Alles ervan, `/s` inbegrepen. Vanuit een prompt zonder beheerdersrechten weigert Windows het te starten en geeft het `740` terug aan je shell.
 - **De map die in de GUI is opgeslagen, geldt per gebruiker.** Een taak die als SYSTEM of onder een serviceaccount draait, ziet hem niet, dus zulke runs moeten `/m PAD` meegeven.
 - **SYSTEM bereikt het netwerk als het machineaccount**, dus een bestemming `\\server\share` vraagt om rechten die aan dat account zijn gegeven.
-- **`/s` blokkeert nooit.** Het leest alleen en neemt geen vergrendeling, dus je kunt scannen terwijl de desktopapp openstaat. `/d` en `/m` nemen een vergrendeling voor de hele machine en sluiten af met `75` als een andere run van InstallerClean hem vasthoudt.
-- **Alles gaat naar stdout**, fouten inbegrepen; er is geen stderr. Ga af op de afsluitcode in plaats van de tekst te parsen.
+- **Het werkt zichzelf bij.** Voordat het scant, kijkt het op GitHub of er een nieuwere versie is en, als die er is, downloadt het hem en voert het de opdracht ermee uit. Is er niemand bij een console om het te vragen (een geplande taak, of omgeleide uitvoer), dan werkt het bij zonder te vragen. Voeg `/noupdate` toe om de versie te houden die je hebt, of zet automatische updatecontroles uit in Over voor het account waaronder de taak draait.
+- **`/d` en `/m` wachten op Windows Installer.** Is die bezig (een installatie die loopt of niet is afgerond, of de service die na een installatie nog draait), dan wachten ze, vóór het eerste bestand en opnieuw wanneer het tijdens de run bezig raakt. Blijft het 30 minuten achter elkaar bezig, dan stopt de run: `75` als er nog geen bestand was geprobeerd, `1` als een bestand was mislukt en er niets was verwerkt, `2` als er al bestanden waren verwerkt. Op een wijziging in de map die op een herstart wacht, wordt niet gewacht: de run sluit meteen af met `75`. Geef een geplande taak of RMM-taak een tijdslimiet ruim boven de 30 minuten.
+- **`/s` draait naast de desktopapp.** Het neemt de vergrendeling voor de hele machine niet, dus je kunt scannen terwijl de app openstaat. Zet een andere run van InstallerClean op dat moment bestanden terug, dan wacht `/s` er maximaal een minuut op en scant daarna in elk geval. `/d` en `/m` nemen de vergrendeling en sluiten meteen af met `75` als het venster van de app openstaat, of als een andere run van InstallerClean of het de-installatieprogramma hem vasthoudt.
+- **Alles gaat naar stdout**, fouten inbegrepen, zodra het is gestart. Ga af op de afsluitcode in plaats van de tekst te parsen. De weigeringen op een pc waar het niet op kan draaien (Windows 10 ouder dan versie 1607, of geen .NET Framework 4.8), en die voor een configuratiebestand dat ernaast is geplant, gaan naar stderr en sluiten af met `1`.
 - **Verplaatsen weigert in plaats van te hernoemen.** Staat er op de bestemming al een bestand met die naam, dan blijft dat bestand in de cache staan en wordt het in de uitvoer genoemd, en de rest van de batch wordt gewoon verplaatst. Een run waarin elk bestand botst, verwerkt niets en sluit af met `1`.
 - **Niets leegt de back-upmap.** `/m` voegt alleen maar toe. Die map moet je zelf opruimen.
-- **`taskkill /pid` is geen nette annulering.** De volgende run herstelt de vergrendeling die maar één instantie toelaat.
+- **`taskkill /pid` is geen nette annulering.** De volgende run herstelt de vergrendeling die maar één instantie toelaat. Een run die wordt beëindigd terwijl een bestand in de tijdelijke map van InstallerClean staat, laat het daar staan tot de volgende scan of de volgende opstart het terugzet.
 - **De eerste run registreert een bron voor het gebeurtenislogboek**, op `HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\InstallerClean`. Laat die staan: Logboeken leest de beschrijving van een vermelding via de bron ervan, dus als je hem weghaalt, wordt elke vermelding die het programma al heeft geschreven een fout over een onbekende bron.
 
 ### Waarom `installerclean-cli` en niet `installerclean.exe`
 
 `InstallerClean.exe` is het venster en negeert opdrachtregelargumenten. `installerclean-cli.exe` is een echt consoleproces, dus het blokkeert de prompt tot het klaar is en laat zich omleiden en doorsluizen als elk ander programma. De setup installeert allebei. De portable download is alleen de GUI; download `installerclean-cli.exe` apart van de [releasepagina](../../releases/latest) als je de opdrachtregel zonder venster wilt.
+
+<a id="sysadmins"></a>
+### Als je pc's beheert via WSUS of een gedeeld installatiepunt
+
+*Krijgen je pc's hun updates alleen van Windows Update of van de eigen updaters van de programma's, dan geldt dit niet voor jou: die geven een programma de nieuwste update, en de nieuwste werkt.*
+
+**Wat er kan gebeuren.** InstallerClean controleert de programma's op de pc wanneer het scant. Een programma dat daarna wordt geïnstalleerd of opnieuw geïnstalleerd, kan, als het dan een oude update krijgt die een nieuwere had vervangen, mislukken bij het installeren, omdat de kopie die Windows van die oude update bewaarde, weg is. Alleen bestanden met de reden Vervangen zijn erbij betrokken. Het is alleen met speciaal daarvoor gebouwde testprogramma's te laten gebeuren, en niemand heeft het gemeld.
+
+**Of het voor jou geldt.** Dat is zo als nieuwe installaties op je pc's hun updates krijgen van een plek die nog oudere, vervangen updates bewaart:
+
+- een gedeeld installatiepunt met een map Updates (Office 2007, 2010, 2013 en 2016 kunnen zo worden ingericht);
+- WSUS of Configuration Manager, met vervangen updates die nog zijn goedgekeurd;
+- een script of pakket dat een vaste lijst `.msp`-updates installeert;
+- een oud updatebestand dat met de hand is toegepast op een programma dat na het opruimen is geïnstalleerd.
+
+**Wat je kunt doen.** Een van deze:
+
+- haal eerst de oude, vervangen updates uit de installatiemap, de WSUS-goedkeuringen of de updatelijst, zodat alleen de actuele overblijven, en draai daarna InstallerClean. WSUS laat je vervangen updates afwijzen, Configuration Manager laat ze na een ingestelde tijd verlopen, en voor Office 2013 en 2016 vermeldt Microsoft de nieuwste updates;
+- of gebruik Verplaatsen en bewaar de back-up: mislukt een installatie dan, zet de bestanden terug in `C:\Windows\Installer` en voer de installatie opnieuw uit;
+- of gebruik InstallerClean niet op die pc's.
 
 ## Toegankelijkheid
 
@@ -373,22 +446,22 @@ Zit iets je hier in de weg, [open dan een issue](../../issues). Een toegankelijk
 
 InstallerClean is aangenomen door de [SignPath Foundation](https://signpath.org) voor gratis code-ondertekening, een programma dat opensourcesoftware ondertekent zodat ze niet langer van een onbekende uitgever op je machine aankomt. Het certificaat zelf is nog niet uitgegeven, dus de downloads hier zijn vandaag niet ondertekend en Windows zal ervoor waarschuwen.
 
-Zodra het is uitgegeven, draagt elke release de regel waar SignPath om vraagt: free code signing provided by SignPath.io, certificate by SignPath Foundation. Het certificaat is van de stichting en niet van mij, want een certificaat moet op naam van een rechtspersoon staan, en een project van één persoon is dat niet. Dat betekent niet dat InstallerClean van hen is, of dat ze er verder iets mee te maken hebben dan het ondertekenen.
+Zodra het is uitgegeven, staat bij elke release de regel waar SignPath om vraagt: free code signing provided by SignPath.io, certificate by SignPath Foundation. Het certificaat is van de stichting en niet van mij, want een certificaat moet op naam van een rechtspersoon staan, en een project van één persoon is dat niet. Dat betekent niet dat InstallerClean van hen is, of dat ze er verder iets mee te maken hebben dan het ondertekenen.
 
 **Rollen.** InstallerClean heeft één onderhouder. Wie commit en wie nakijkt, oftewel wie er code in het project mag zetten: ik. Wie goedkeurt, oftewel wie toestemming mag geven om een release te laten ondertekenen: ik.
 
 ## Privacy
 
-De eerste keer dat InstallerClean op een pc een run afrondt, staat er op het resultaatscherm een vakje “Anoniem rapport versturen”, en het rapport gaat weg wanneer je dat scherm sluit, tenzij je het vinkje weghaalt. Er is per pc nooit meer dan één rapport. In het rapport staat wat de scan heeft gevonden, wat het ongemoeid heeft gelaten en waarom, of je hebt verplaatst of verwijderd, hoeveel dat heeft vrijgemaakt, hoe lang het duurde, en wat er is mislukt, samen met de versie van de app, de taal waarin je hem leest, de taal waarop Windows is ingesteld, je Windows-versie en een willekeurige code die voor het rapport is gemaakt, zodat het maar één keer wordt meegeteld als het meer dan eens wordt verstuurd. Geen bestandsnamen, geen mapnamen, geen accountnaam, niets dat je machine identificeert en niets waarmee twee rapporten aan elkaar te knopen zijn. De kleine “i” naast het vakje laat zien wat het rapport bevat, en “Precies zien wat er wordt verstuurd” toont je het rapport zelf. De grafiek bovenaan deze pagina wordt uit de rapporten opgebouwd, zodat iedereen kan zien hoeveel ruimte mensen echt terugwinnen. Ze vertellen me ook of de app werkt, en wat hij ongemoeid laat, op andere machines dan de mijne.
+De eerste keer dat je InstallerClean op een pc draait, staat er op het resultaatscherm een vakje “Anoniem rapport versturen”, en het rapport gaat weg wanneer je dat scherm sluit, tenzij je het vinkje weghaalt. In zeldzame gevallen biedt een latere run één vervolgrapport aan, zodat ik kan zien of bestanden die de eerste run moest laten liggen de tweede keer wel konden worden opgeruimd. In het rapport staat wat de scan heeft gevonden, wat het ongemoeid heeft gelaten en waarom, of je hebt verplaatst of verwijderd, hoeveel dat heeft vrijgemaakt, hoe lang het duurde, en wat er is mislukt, samen met de versie van de app, de taal waarin je hem leest, de taal waarop Windows is ingesteld, je Windows-versie en een willekeurige code die voor het rapport is gemaakt, zodat het maar één keer wordt meegeteld als het meer dan eens wordt verstuurd. Geen bestandsnamen, geen mapnamen, geen accountnaam, niets dat je machine identificeert en niets waarmee twee rapporten aan elkaar te knopen zijn. De kleine “i” naast het vakje laat zien wat het rapport bevat, en “Precies zien wat er wordt verstuurd” toont je het rapport zelf. De grafiek bovenaan deze pagina wordt uit de rapporten opgebouwd, zodat iedereen kan zien hoeveel ruimte mensen echt terugwinnen. Ze vertellen me ook of de app werkt, en wat hij ongemoeid laat, op andere machines dan de mijne.
 
 Geen advertenties. De enige andere verbindingen zijn de versiecontrole bij het starten van de app (één verzoek aan GitHub, dat je in het venster Over kunt uitzetten) en knoppen met links naar GitHub en naar een pagina waar je kunt doneren als je je gul voelt. Het volledige [privacybeleid](PRIVACY.md) (in het Engels).
 
 ## Wat het niet doet
 
 - WinSxS (`C:\Windows\WinSxS`) is een andere map met andere regels. Draai daarvoor `Dism /Online /Cleanup-Image /StartComponentCleanup` vanaf een opdrachtprompt met beheerdersrechten.
-- Geen achtergrondservice, geen geplande taak, geen automatisch opruimen. De app draait wanneer jij hem start.
-- Het verandert niets aan je geïnstalleerde programma's of aan de Windows Installer-database, het leest ze alleen. Het schrijft twee dingen naar het register: de eenmalige registratie van de gebeurtenisbron die het opdrachtregelprogramma nodig heeft om zijn runs in het Windows-gebeurtenislogboek te laten verschijnen, en een waarde die vastlegt dat de pc zijn eerste run heeft gehad, zodat het anonieme rapport maar één keer wordt aangeboden.
-- Het maakt uit zichzelf twee soorten verbinding: een korte blik op de releasepagina van GitHub bij het starten, om te zien of er een nieuwere versie is (dat kun je uitzetten in Over), en een anoniem rapport van de eerste voltooide run op een pc (getallen over de run, niets dat jou of je bestanden noemt), tenzij je het vinkje bij het rapport weghaalt. Al het andere gebeurt alleen als jij het zegt: links naar de GitHub-documentatie en een donatiepagina, die in je browser openen als je erop klikt.
+- Geen achtergrondservice, geen automatisch opruimen. De app draait alleen wanneer jij hem start. Wordt een verplaatsing of verwijdering afgebroken, dan zet een opstarttaak de bestanden terug, en verdwijnt daarna.
+- Het verandert niets aan je geïnstalleerde programma's of aan de Windows Installer-database, het leest ze alleen. Het schrijft twee dingen naar het register: de eenmalige registratie van de gebeurtenisbron waardoor zijn vermeldingen in het Windows-gebeurtenislogboek verschijnen, gedaan door het opdrachtregelprogramma, de app of de geplande taak die bestanden terugzet, afhankelijk van welke als eerste een vermelding schrijft, en een waarde die vastlegt dat de pc zijn eerste run heeft gehad, zodat het eerste anonieme rapport maar één keer wordt aangeboden.
+- Het maakt uit zichzelf twee soorten verbinding: een korte blik op de releasepagina van GitHub wanneer je het start, om te zien of er een nieuwere versie is (dat kun je uitzetten in Over), en een anoniem rapport van de eerste run op een pc, en in zeldzame gevallen één vervolgrapport (getallen over de run, niets dat jou of je bestanden noemt), tenzij je het vinkje bij het rapport weghaalt. Al het andere gebeurt alleen als jij het zegt: links naar de GitHub-documentatie en een donatiepagina, die in je browser openen als je erop klikt.
 - Geen werkbalken, geen meegeleverde software, geen adware.
 
 ## Alternatieven
@@ -415,31 +488,29 @@ Het verschil tussen de twee tools zit hier in wat elk aan Windows vraagt, niet i
 | Broncode | Open source (Apache 2.0) | Closed source |
 | Runtime | .NET Framework 4.8 | .NET Framework 4.5.2 + VBScript |
 | API | Windows Installer-API in `msi.dll` (in-process) | Windows Installer-COM (out-of-process via VBScript) |
-| Vervangen patches | Herkend aan de patchrecords van Windows | Niet onderscheiden van onopgeëiste bestanden |
+| Vervangen patches | Herkend aan de patchrecords van Windows Installer | Niet onderscheiden van onopgeëiste bestanden |
 | Adobe-bestanden | Vervangen patches worden herkend en gelabeld | Uitgesloten door een naamfilter, standaard aan |
 
 > **Een opmerking over `Win32_Product`:** De gangbare maar kapotte aanpak om geïnstalleerde producten op te sommen is `Win32_Product` (WMI), dat tijdens het opsommen [op elk product MSI-reparaties start](https://gregramsey.net/2012/02/20/win32_product-is-evil/). InstallerClean en PatchCleaner vermijden het allebei. InstallerClean roept de Windows Installer-API in `msi.dll` aan; PatchCleaner draait een hulpscript dat het Windows Installer-COM-object gebruikt. Dat script heet `WMIProducts.vbs`, waardoor het anders lijkt, maar het bestand is Microsofts eigen voorbeeldscript met een aanpassing, en het vraagt het aan Windows Installer en niet aan WMI. De naam is het enige misleidende eraan.
-
-Schijfopruiming, Opslaginzicht, CCleaner en BleachBit ruimen `C:\Windows\Installer` niet op.
 
 <a id="recovery"></a>
 ## Als er ooit een bestand ontbreekt in `C:\Windows\Installer`
 
 Ontbreekt er inderdaad een bestand in die map, dan draait het programma waar het bij hoorde gewoon door. Maar probeer je dat programma bij te werken of te verwijderen, dan mislukt dat waarschijnlijk. Windows gaat het bestand zoeken, vindt het niet, en de stap loopt vast.
 
-InstallerClean merkt een bestand alleen aan als veilig te verwijderen wanneer het *niet* nodig is, maar het weet wel wanneer er een bestand ontbreekt, dus markeert het elk ontbrekend bestand dat het tegenkomt met een waarschuwingsdriehoek en een link naar deze plek. Zo probeer je het programma te repareren:
+InstallerClean merkt een bestand alleen aan als veilig te verwijderen wanneer het niet nodig is, maar het weet wel wanneer er een bestand ontbreekt, dus markeert het elk ontbrekend bestand dat het tegenkomt met een waarschuwingsdriehoek en een link naar deze plek. Zo probeer je het programma te repareren:
 
 - Zoek het versienummer op van het programma zoals je het hebt geïnstalleerd (Instellingen, Apps, Geïnstalleerde apps)
 - Download de installer **voor die versie** bij de maker. Een nieuwere werkt niet, en eerst deïnstalleren ook niet: allebei moeten ze weghalen wat er geïnstalleerd staat voordat ze verder kunnen, en juist die stap heeft het ontbrekende bestand nodig.
 - Voer die installer uit
-- Dat zou het bestand moeten terugzetten en je instellingen ongemoeid moeten laten. Klik in InstallerClean op **Opnieuw scannen**; is de waarschuwing weg, dan is het gelukt.
+- Dat zou het bestand moeten terugzetten en je instellingen ongemoeid moeten laten. Scan opnieuw in InstallerClean: is de waarschuwing dan weg, dan is het gelukt.
 
 Microsoft garandeert echter niet dat dat werkt. Wat volgt is het eigen, uitgebreidere verhaal van Microsoft:
 
 <details>
 <summary>Het uitgebreidere standpunt van Microsoft</summary>
 
-*De volgende Microsoft-citaten staan in het Engelse origineel.*
+*De citaten van Microsoft hieronder staan er in het oorspronkelijke Engels.*
 
 Volledige uitleg: [Restore missing Windows Installer cache files](https://learn.microsoft.com/en-us/troubleshoot/windows-client/application-management/missing-windows-installer-cache), KB 2667628.
 
@@ -472,7 +543,7 @@ Is InstallerClean ooit de reden dat een bestand ontbreekt, dan wil ik dat weten.
 - Windows 10 (versie 1607 / build 14393 of nieuwer) of Windows 11
 - .NET Framework 4.8, dat Windows 10 sinds versie 1903 bevat en Windows 11 altijd. Op een eerdere Windows 10 zonder dat zeggen de setup en de app dat en verwijzen ze naar de download van Microsoft.
 - 64-bits Windows. De setup installeert niet op 32-bits en zegt dat ook.
-- Beheerdersrechten, voor de setup en voor de app (`C:\Windows\Installer` is alleen voor beheerders)
+- Beheerdersrechten, voor de setup en voor de app (alleen een beheerder kan `C:\Windows\Installer` wijzigen)
 
 Zie [Download](#download) voor de varianten setup, portable en CLI.
 
@@ -494,7 +565,7 @@ dotnet test src/InstallerClean.Tests/
 
 Een bug gevonden of een suggestie? [Open een issue](../../issues) of begin een [discussie](../../discussions). Pull requests zijn welkom. Draai `dotnet test` voordat je iets instuurt.
 
-InstallerClean is er in 17 talen, die elk het geheel dekken: de app, de installer, de opdrachtregel en dit README-bestand. In de app, de installer en de opdrachtregel zijn het Japans en het Nederlands compleet bijgedragen door coolvitto en RijckAlex, en is het Italiaans mijn eigen machinevertaling die door bovirus is gecorrigeerd en goedgekeurd, alle drie moedertaalsprekers; de rest is mijn eigen machinevertaling. Elk README-bestand is van mijzelf, in elke taal. Ik heb er veel werk in gestoken, maar perfect zullen ze niet zijn, en ik heb besloten ze te leveren zoals ze zijn in plaats van ze vast te houden tot een moedertaalspreker er stuk voor stuk naar kon kijken. Spreek je Engels en een van deze talen en zie je iets dat beter kan, dan hoor ik het graag, in een [issue](../../issues/new?template=translation_review.md), een pull request of een [discussie](../../discussions).
+De app, de installer, de opdrachtregel en dit README-bestand zijn er in 17 talen, en er is ook een Arabisch README-bestand. In de app, de installer en de opdrachtregel zijn het Japans en het Nederlands compleet bijgedragen door coolvitto en RijckAlex, en is het Italiaans mijn eigen machinevertaling die door bovirus is gecorrigeerd en goedgekeurd, alle drie moedertaalsprekers; de rest is mijn eigen machinevertaling. Elk README-bestand is van mijzelf, in elke taal. Ik heb er veel werk in gestoken, maar perfect zullen ze niet zijn, en ik heb besloten ze te leveren zoals ze zijn in plaats van ze vast te houden tot een moedertaalspreker er stuk voor stuk naar kon kijken. Spreek je Engels en een van deze talen en zie je iets dat beter kan, dan hoor ik het graag, in een [issue](../../issues/new?template=translation_review.md), een pull request of een [discussie](../../discussions).
 
 ## Het project steunen
 

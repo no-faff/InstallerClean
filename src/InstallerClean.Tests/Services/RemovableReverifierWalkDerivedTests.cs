@@ -47,7 +47,7 @@ public class RemovableReverifierWalkDerivedTests
     private static RemovableReverifier Reverifier(
         IInstallerQueryService query, IFileIdentityReader ids, IDeclaredProductCheck screen, IFileTimesReader times,
         IPendingRebootService? activity = null, TimeProvider? clock = null) =>
-        new(query, Substitute.For<IMsiApi>(), ids, screen, times, clock ?? new FixedClock(Now),
+        new(query, ids, screen, times, clock ?? new FixedClock(Now),
             installerFolderOverride: null, installerActivity: activity);
 
     /// <summary>
@@ -60,7 +60,7 @@ public class RemovableReverifierWalkDerivedTests
         screen.Screen(Arg.Any<IReadOnlyList<OrphanedFile>>(), Arg.Any<IReadOnlyList<ListedInstallation>>(), Arg.Any<IReadOnlyList<UnlistedProductKey>>(),
                 Arg.Any<CancellationToken>(), Arg.Any<Action<Exception, string>?>(), Arg.Any<Func<string, bool?>?>(),
                 Arg.Any<Action<int>?>(), Arg.Any<Action<SourceFolderWait?>?>(), Arg.Any<string?>(),
-                Arg.Any<Func<string, bool?>?>())
+                Arg.Any<Func<string, bool?>?>(), Arg.Any<IReadOnlyDictionary<string, int>?>())
             .Returns(call => new DeclaredProductScreening(
                 call.ArgAt<IReadOnlyList<OrphanedFile>>(0)
                     .Select(f => kept.Contains(f.FullPath, StringComparer.OrdinalIgnoreCase)
@@ -153,7 +153,7 @@ public class RemovableReverifierWalkDerivedTests
         screen.Screen(Arg.Any<IReadOnlyList<OrphanedFile>>(), Arg.Any<IReadOnlyList<ListedInstallation>>(), Arg.Any<IReadOnlyList<UnlistedProductKey>>(),
                 Arg.Any<CancellationToken>(), Arg.Any<Action<Exception, string>?>(), Arg.Any<Func<string, bool?>?>(),
                 Arg.Any<Action<int>?>(), Arg.Any<Action<SourceFolderWait?>?>(), Arg.Any<string?>(),
-                Arg.Any<Func<string, bool?>?>())
+                Arg.Any<Func<string, bool?>?>(), Arg.Any<IReadOnlyDictionary<string, int>?>())
             .Returns(call =>
             {
                 var waitingOn = call.ArgAt<Action<SourceFolderWait?>?>(7);
@@ -222,7 +222,7 @@ public class RemovableReverifierWalkDerivedTests
         screen.Screen(Arg.Any<IReadOnlyList<OrphanedFile>>(), Arg.Any<IReadOnlyList<ListedInstallation>>(), Arg.Any<IReadOnlyList<UnlistedProductKey>>(),
                 Arg.Any<CancellationToken>(), Arg.Any<Action<Exception, string>?>(), Arg.Any<Func<string, bool?>?>(),
                 Arg.Any<Action<int>?>(), Arg.Any<Action<SourceFolderWait?>?>(), Arg.Any<string?>(),
-                Arg.Any<Func<string, bool?>?>())
+                Arg.Any<Func<string, bool?>?>(), Arg.Any<IReadOnlyDictionary<string, int>?>())
             .Returns(call => new DeclaredProductScreening(
                 call.ArgAt<IReadOnlyList<OrphanedFile>>(0)
                     .Select(f => f.FullPath switch
@@ -259,7 +259,7 @@ public class RemovableReverifierWalkDerivedTests
         screen.Screen(Arg.Any<IReadOnlyList<OrphanedFile>>(), Arg.Any<IReadOnlyList<ListedInstallation>>(), Arg.Any<IReadOnlyList<UnlistedProductKey>>(),
                 Arg.Any<CancellationToken>(), Arg.Any<Action<Exception, string>?>(), Arg.Any<Func<string, bool?>?>(),
                 Arg.Any<Action<int>?>(), Arg.Any<Action<SourceFolderWait?>?>(), Arg.Any<string?>(),
-                Arg.Any<Func<string, bool?>?>())
+                Arg.Any<Func<string, bool?>?>(), Arg.Any<IReadOnlyDictionary<string, int>?>())
             .Returns(new DeclaredProductScreening(
                 [DeclaredProductOutcome.DeclaredProductInstalled], [givenUp, keptNothing], WaitCount: 2));
 
@@ -323,7 +323,7 @@ public class RemovableReverifierWalkDerivedTests
         screen.Screen(Arg.Any<IReadOnlyList<OrphanedFile>>(), Arg.Any<IReadOnlyList<ListedInstallation>>(), Arg.Any<IReadOnlyList<UnlistedProductKey>>(),
                 Arg.Any<CancellationToken>(), Arg.Any<Action<Exception, string>?>(), Arg.Any<Func<string, bool?>?>(),
                 Arg.Any<Action<int>?>(), Arg.Any<Action<SourceFolderWait?>?>(), Arg.Any<string?>(),
-                Arg.Any<Func<string, bool?>?>())
+                Arg.Any<Func<string, bool?>?>(), Arg.Any<IReadOnlyDictionary<string, int>?>())
             .Returns(new DeclaredProductScreening([DeclaredProductOutcome.DeclaredProductNotInstalled], [], WaitCount: 0));
 
         var result = await Reverifier(Query(Live(registered)), ids, screen, OldTimes(a, b))
@@ -417,6 +417,125 @@ public class RemovableReverifierWalkDerivedTests
         Assert.Empty(result.Surviving);
         Assert.Equal(new[] { spare, fresh }, result.Dropped);
         Assert.Equal(new HeldBackReasons(FileNotConfirmed: 2), result.Reasons);
+    }
+
+    [Fact]
+    public async Task A_file_written_after_the_journal_reading_is_held_and_one_whose_only_record_after_it_is_a_close_is_not()
+    {
+        // written.msi has times before the clock and a write recorded after the journal reading
+        // taken before the check's clock. putBack.msi was renamed back into the folder before
+        // the reading, with another handle open on it that closed after. spare.msi's record is
+        // before the reading.
+        const string spare = Folder + @"\spare.msi";
+        const string written = Folder + @"\written.msi";
+        const string putBack = Folder + @"\putBack.msi";
+        const ulong journal = 0x01d8a67509cb6ac2;
+        var times = new ScriptedFileTimes();
+        times.JournalReads(new ChangeJournalReading(journal, 5_000));
+        times.ReadsWithRecord(spare, Old, Old, Old, journal, 10);
+        times.ReadsWithRecord(written, Old, Old, Old, journal, 5_000);
+        times.ReadsWithRecord(putBack, Old, Old, Old, journal, 5_200);
+        times.RecordsOf(written, (5_000, 0x1 | 0x80000000));
+        times.RecordsOf(putBack, (4_900, 0x2000), (5_200, 0x2000 | 0x80000000));
+
+        var result = await Reverifier(Query(), IdentitiesFor(spare, written, putBack), Screen(), times,
+            new ScriptedInstallerActivity(PendingRebootResult.Clean))
+            .ReverifyAsync(new[] { spare, written, putBack });
+
+        Assert.Equal(new[] { spare, putBack }, result.Surviving);
+        Assert.Equal(new[] { written }, result.Dropped);
+        Assert.Equal(new HeldBackReasons(FileNotConfirmed: 1), result.Reasons);
+        Assert.Equal(Folder, Assert.Single(times.JournalAsked), ignoreCase: true);
+        var asked = Assert.Single(times.RecordsAsked);
+        Assert.Equal(Folder, asked.Folder, ignoreCase: true);
+        Assert.Equal(new[] { times.ReferenceOf(written), times.ReferenceOf(putBack) }, asked.References);
+    }
+
+    [Fact]
+    public async Task Where_the_records_after_the_journal_reading_do_not_read_every_file_with_a_record_after_it_is_held()
+    {
+        const string spare = Folder + @"\spare.msi";
+        const string putBack = Folder + @"\putBack.msi";
+        const ulong journal = 0x01d8a67509cb6ac2;
+        var times = new ScriptedFileTimes();
+        times.JournalReads(new ChangeJournalReading(journal, 5_000));
+        times.ReadsWithRecord(spare, Old, Old, Old, journal, 10);
+        times.ReadsWithRecord(putBack, Old, Old, Old, journal, 5_200);
+        times.RecordsDoNotRead();
+
+        var result = await Reverifier(Query(), IdentitiesFor(spare, putBack), Screen(), times,
+            new ScriptedInstallerActivity(PendingRebootResult.Clean))
+            .ReverifyAsync(new[] { spare, putBack });
+
+        Assert.Equal(new[] { spare }, result.Surviving);
+        Assert.Equal(new[] { putBack }, result.Dropped);
+        Assert.Equal(new HeldBackReasons(FileNotConfirmed: 1), result.Reasons);
+    }
+
+    [Fact]
+    public async Task The_journal_is_read_once_for_the_folder_before_the_wall_clock_and_the_check_s_clock()
+    {
+        const string spare = Folder + @"\spare.msi";
+        var clock = new FixedClock(Now);
+        var times = new ScriptedFileTimes(clock);
+        times.JournalReads(new ChangeJournalReading(0x01d8a67509cb6ac2, 5_000));
+        times.ReadsWithRecord(spare, Old, Old, Old, 0x01d8a67509cb6ac2, 10);
+
+        await Reverifier(Query(), IdentitiesFor(spare), Screen(), times,
+            new ScriptedInstallerActivity(PendingRebootResult.Clean), clock)
+            .ReverifyAsync(new[] { spare });
+
+        Assert.Equal(new[] { (0, 0) }, times.ClockReadsAtEachJournalRead);
+        Assert.Equal(Folder, Assert.Single(times.JournalAsked), ignoreCase: true);
+    }
+
+    [Fact]
+    public async Task A_clock_set_back_during_the_check_lets_through_only_a_file_the_journal_alone_shows_unchanged()
+    {
+        // Both last recorded before the journal reading. spare.msi's close record, written now,
+        // carries the close alone; held.msi's carries a write an open from before the reading made.
+        const string spare = Folder + @"\spare.msi";
+        const string busy = Folder + @"\held.msi";
+        const ulong journal = 0x01d8a67509cb6ac2;
+        var times = new ScriptedFileTimes();
+        times.JournalReads(new ChangeJournalReading(journal, 5_000));
+        times.ReadsWithRecord(spare, Old, Old, Old, journal, 10);
+        times.ReadsWithRecord(busy, Old, Old, Old, journal, 20);
+        times.ClosesWith(spare, 5_100);
+        times.ClosesWith(busy, 5_110);
+        times.RecordsOf(spare, (10, 0x80000000), (5_100, 0x80000000));
+        times.RecordsOf(busy, (20, 0x2), (5_110, 0x80000002));
+        var clock = new SteppingClock(Now, TimeSpan.FromSeconds(-8), TimeSpan.FromSeconds(2));
+
+        var result = await Reverifier(Query(), IdentitiesFor(spare, busy), Screen(), times,
+            new ScriptedInstallerActivity(PendingRebootResult.Clean), clock)
+            .ReverifyAsync(new[] { spare, busy });
+
+        Assert.Equal(new[] { spare }, result.Surviving);
+        Assert.Equal(new[] { busy }, result.Dropped);
+        Assert.Equal(new HeldBackReasons(FileNotConfirmed: 1), result.Reasons);
+        Assert.Equal(new[] { spare, busy }, times.CloseRecordsAsked.Select(asked => asked.Path));
+    }
+
+    [Fact]
+    public async Task A_clock_set_back_during_the_check_holds_a_file_whose_close_record_was_not_written()
+    {
+        const string spare = Folder + @"\spare.msi";
+        const ulong journal = 0x01d8a67509cb6ac2;
+        var times = new ScriptedFileTimes();
+        times.JournalReads(new ChangeJournalReading(journal, 5_000));
+        times.ReadsWithRecord(spare, Old, Old, Old, journal, 10);
+        times.ClosesWith(spare, null);
+        times.RecordsOf(spare, (10, 0x80000000));
+        var clock = new SteppingClock(Now, TimeSpan.FromSeconds(-8), TimeSpan.FromSeconds(2));
+
+        var result = await Reverifier(Query(), IdentitiesFor(spare), Screen(), times,
+            new ScriptedInstallerActivity(PendingRebootResult.Clean), clock)
+            .ReverifyAsync(new[] { spare });
+
+        Assert.Empty(result.Surviving);
+        Assert.Equal(new HeldBackReasons(FileNotConfirmed: 1), result.Reasons);
+        Assert.Empty(times.RecordsAsked);
     }
 
     [Fact]

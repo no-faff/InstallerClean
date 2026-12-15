@@ -33,6 +33,7 @@ internal static class WindowsVersionCheck
     internal const string CurrentVersionKeyPath = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
     internal const string CurrentBuildValueName = "CurrentBuild";
     internal const string CurrentBuildNumberValueName = "CurrentBuildNumber";
+    internal const string UpdateRevisionValueName = "UBR";
 
     /// <summary>
     /// Whether the CurrentBuild value <paramref name="currentBuild"/>, null where it could not
@@ -78,4 +79,37 @@ internal static class WindowsVersionCheck
             return null;
         }
     }
+
+    /// <summary>
+    /// The build number of this PC's Windows, as <see cref="CurrentBuildOfThisPc"/> reads it, and
+    /// its update revision, the UBR value beside it, each null where it does not read as a whole
+    /// number. ProductName is never read: Windows 11 still reports Windows 10 there.
+    /// </summary>
+    internal static (int? Build, int? UpdateRevision) NumbersOfThisPc()
+    {
+        try
+        {
+            var build = BuildNumberOf(CurrentBuildOfThisPc());
+            using var hive = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+            using var key = hive.OpenSubKeyEarned(CurrentVersionKeyPath);
+            var revision = key is null
+                ? null
+                : UpdateRevisionOf(RegistryData.ValueOf(key, UpdateRevisionValueName, doNotExpand: true));
+            return (build, revision);
+        }
+        catch (Exception)
+        {
+            return (null, null);
+        }
+    }
+
+    /// <summary>The build as a whole number: null where <paramref name="currentBuild"/> is null or does not read as one.</summary>
+    internal static int? BuildNumberOf(string? currentBuild) =>
+        int.TryParse(currentBuild, NumberStyles.None, CultureInfo.InvariantCulture, out var build) ? build : null;
+
+    /// <summary>
+    /// The update revision as a whole number: <paramref name="value"/> where it is a non-negative
+    /// DWORD, and null where it is missing or any other kind of value.
+    /// </summary>
+    internal static int? UpdateRevisionOf(object? value) => value is int revision and >= 0 ? revision : null;
 }

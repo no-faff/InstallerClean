@@ -88,6 +88,118 @@ internal static class Advapi32
         out IntPtr phkResult);
 
     /// <summary>
+    /// Opens the service control manager of this PC with the access
+    /// <paramref name="dwDesiredAccess"/> asks for. The handle is closed with
+    /// <see cref="CloseServiceHandle"/>.
+    /// </summary>
+    [DllImport(Library, EntryPoint = "OpenSCManagerW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+    public static extern SafeServiceHandle OpenSCManager(string? lpMachineName, string? lpDatabaseName, uint dwDesiredAccess);
+
+    /// <summary>
+    /// Opens the service <paramref name="lpServiceName"/> names. Fails with
+    /// <see cref="ERROR_SERVICE_DOES_NOT_EXIST"/> where there is no such service.
+    /// </summary>
+    [DllImport(Library, EntryPoint = "OpenServiceW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+    public static extern SafeServiceHandle OpenService(SafeServiceHandle hSCManager, string lpServiceName, uint dwDesiredAccess);
+
+    /// <summary>
+    /// Reads a service's present state into <paramref name="lpBuffer"/>, for the one
+    /// information level there is, SC_STATUS_PROCESS_INFO. It asks the service control
+    /// manager and starts nothing.
+    /// </summary>
+    [DllImport(Library, EntryPoint = "QueryServiceStatusEx", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool QueryServiceStatusEx(
+        SafeServiceHandle hService,
+        int InfoLevel,
+        out SERVICE_STATUS_PROCESS lpBuffer,
+        uint cbBufSize,
+        out uint pcbBytesNeeded);
+
+    /// <summary>Closes a handle <see cref="OpenSCManager"/> or <see cref="OpenService"/> gave.</summary>
+    [DllImport(Library, EntryPoint = "CloseServiceHandle", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool CloseServiceHandle(IntPtr hSCObject);
+
+    /// <summary>SERVICE_STATUS_PROCESS, as winsvc.h declares it: nine DWORDs.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct SERVICE_STATUS_PROCESS
+    {
+        public uint dwServiceType;
+        public uint dwCurrentState;
+        public uint dwControlsAccepted;
+        public uint dwWin32ExitCode;
+        public uint dwServiceSpecificExitCode;
+        public uint dwCheckPoint;
+        public uint dwWaitHint;
+        public uint dwProcessId;
+        public uint dwServiceFlags;
+    }
+
+    /// <summary>A handle to the service control manager or to a service.</summary>
+    public sealed class SafeServiceHandle : Microsoft.Win32.SafeHandles.SafeHandleZeroOrMinusOneIsInvalid
+    {
+        private SafeServiceHandle() : base(ownsHandle: true) { }
+
+        protected override bool ReleaseHandle() => CloseServiceHandle(handle);
+    }
+
+    /// <summary>SC_MANAGER_CONNECT: the right to connect to the service control manager.</summary>
+    public const uint SC_MANAGER_CONNECT = 0x0001;
+
+    /// <summary>SERVICE_QUERY_STATUS: the right to ask a service's state.</summary>
+    public const uint SERVICE_QUERY_STATUS = 0x0004;
+
+    /// <summary>SC_STATUS_PROCESS_INFO, the information level <see cref="QueryServiceStatusEx"/> takes.</summary>
+    public const int SC_STATUS_PROCESS_INFO = 0;
+
+    /// <summary>SERVICE_STOPPED: the service is not running.</summary>
+    public const uint SERVICE_STOPPED = 0x00000001;
+
+    /// <summary>The service named is not installed on this PC.</summary>
+    public const int ERROR_SERVICE_DOES_NOT_EXIST = 1060;
+
+    /// <summary>KEY_QUERY_VALUE: the right <see cref="RegQueryInfoKey"/> needs on a key.</summary>
+    public const int KEY_QUERY_VALUE = 0x0001;
+
+    /// <summary>KEY_NOTIFY: the right <see cref="RegNotifyChangeKeyValue"/> needs on a key.</summary>
+    public const int KEY_NOTIFY = 0x0010;
+
+    /// <summary>KEY_WOW64_64KEY: open the key in the 64-bit view of the registry, whatever the process is.</summary>
+    public const int KEY_WOW64_64KEY = 0x0100;
+
+    /// <summary>REG_NOTIFY_CHANGE_NAME: a subkey is added or deleted.</summary>
+    public const uint REG_NOTIFY_CHANGE_NAME = 0x00000001;
+
+    /// <summary>REG_NOTIFY_CHANGE_LAST_SET: a value is added, deleted or changed.</summary>
+    public const uint REG_NOTIFY_CHANGE_LAST_SET = 0x00000004;
+
+    /// <summary>
+    /// REG_NOTIFY_THREAD_AGNOSTIC: the registration is not tied to the thread that made
+    /// it, so it stays in force after that thread ends. Windows 8 and later.
+    /// </summary>
+    public const uint REG_NOTIFY_THREAD_AGNOSTIC = 0x10000000;
+
+    /// <summary>
+    /// Asks to be told of one change to the key <paramref name="hKey"/> names, or to
+    /// anything under it where <paramref name="bWatchSubtree"/> is true, of the kinds
+    /// <paramref name="dwNotifyFilter"/> names. With <paramref name="fAsynchronous"/> true
+    /// it returns at once and sets <paramref name="hEvent"/> when the change comes.
+    /// Answers ERROR_SUCCESS or a Win32 error. Microsoft's page for it: "This function
+    /// detects a single change. After the caller receives a notification event, it should
+    /// call the function again to receive the next notification", and the key is to have
+    /// been opened with KEY_NOTIFY and is to stay open for as long as the change is
+    /// waited for.
+    /// </summary>
+    [DllImport(Library, EntryPoint = "RegNotifyChangeKeyValue", ExactSpelling = true)]
+    public static extern int RegNotifyChangeKeyValue(
+        Microsoft.Win32.SafeHandles.SafeRegistryHandle hKey,
+        [MarshalAs(UnmanagedType.Bool)] bool bWatchSubtree,
+        uint dwNotifyFilter,
+        Microsoft.Win32.SafeHandles.SafeWaitHandle hEvent,
+        [MarshalAs(UnmanagedType.Bool)] bool fAsynchronous);
+
+    /// <summary>
     /// Reads how many subkeys and values an open key holds. Every other count, length
     /// and time it can answer is passed as null and not read. Answers ERROR_SUCCESS or
     /// a Win32 error.

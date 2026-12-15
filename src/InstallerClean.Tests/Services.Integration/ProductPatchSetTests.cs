@@ -1,3 +1,5 @@
+using System.Security.AccessControl;
+using System.Security.Principal;
 using InstallerClean.Helpers;
 using InstallerClean.Models;
 using InstallerClean.Services;
@@ -109,17 +111,44 @@ public class ProductPatchSetTests
         });
     }
 
+    /// <summary>
+    /// One patch's record carries no Uninstallable value at all, which Windows Installer
+    /// reads as a patch it will not uninstall, and the other's is a DWORD zero. Both are read
+    /// as patches that cannot be uninstalled.
+    /// </summary>
     [Fact]
-    public void A_patch_carrying_no_Uninstallable_leaves_the_set_unestablished()
+    public void A_patch_carrying_no_Uninstallable_is_read_as_one_that_cannot_be_uninstalled()
     {
         WithProductsKey(products =>
         {
-            using var patch = products.CreateSubKey($@"{Product}\Patches\p1", writable: true)!;
-            patch.SetValue("State", 2, RegistryValueKind.DWord);
+            using (var one = products.CreateSubKey($@"{Product}\Patches\{PackedPatchOne}", writable: true)!)
+                one.SetValue("State", 1, RegistryValueKind.DWord);
+            Patch(products, PackedPatchTwo, uninstallable: 0);
 
-            var (set, _, _, _) = Read(products);
+            var (set, codes, notRemovable) = ReadZeros(products);
 
-            Assert.Equal(ProductPatchSet.Unestablished, set);
+            Assert.Equal(ProductPatchSet.AllNonRemovable, set);
+            Assert.Equal(new[] { PatchOne, PatchTwo }.OrderBy(c => c), codes!.OrderBy(c => c));
+            Assert.Equal(new[] { PatchOne, PatchTwo }.OrderBy(c => c), notRemovable.OrderBy(c => c));
+        });
+    }
+
+    /// <summary>
+    /// A patch whose record holds no Uninstallable value, beside one whose value is a
+    /// DWORD one: the product holds a patch that can be uninstalled.
+    /// </summary>
+    [Fact]
+    public void A_patch_carrying_no_Uninstallable_does_not_hide_one_that_can_be_uninstalled()
+    {
+        WithProductsKey(products =>
+        {
+            using (var one = products.CreateSubKey($@"{Product}\Patches\{PackedPatchOne}", writable: true)!)
+                one.SetValue("State", 1, RegistryValueKind.DWord);
+            Patch(products, PackedPatchTwo, uninstallable: 1);
+
+            var (set, _, _) = ReadZeros(products);
+
+            Assert.Equal(ProductPatchSet.RemovablePatchPresent, set);
         });
     }
 
@@ -425,6 +454,51 @@ public class ProductPatchSetTests
         });
     }
 
+    /// <summary>
+    /// A patch key the account is refused the rights to read is one whose Uninstallable
+    /// was never read: the product is left unestablished, the patch stays in the listing,
+    /// which is built from the key's names, and it is not read as zero.
+    /// </summary>
+    [Fact]
+    public void A_patch_key_that_will_not_open_leaves_the_set_unestablished_and_the_listing_standing()
+    {
+        WithProductsKey(products =>
+        {
+            Patch(products, PackedPatchOne, uninstallable: 0);
+            SetDeny(products, PackedPatchOne, add: true);
+            try
+            {
+                var (set, codes, zeros) = ReadZeros(products);
+
+                Assert.Equal(ProductPatchSet.Unestablished, set);
+                Assert.Equal(new[] { PatchOne }, codes);
+                Assert.Empty(zeros);
+            }
+            finally
+            {
+                SetDeny(products, PackedPatchOne, add: false);
+            }
+        });
+    }
+
+    /// <summary>
+    /// Adds or removes a rule denying the running account the rights a read of a patch
+    /// key asks for. The key is opened here for its permissions alone, which the rule
+    /// does not deny, so the test can take the rule off again.
+    /// </summary>
+    private static void SetDeny(RegistryKey products, string patchName, bool add)
+    {
+        using var key = products.OpenSubKey($@"{Product}\Patches\{patchName}",
+            RegistryKeyPermissionCheck.ReadWriteSubTree,
+            RegistryRights.ChangePermissions | RegistryRights.ReadPermissions)!;
+        var security = key.GetAccessControl();
+        var rule = new RegistryAccessRule(WindowsIdentity.GetCurrent().User!,
+            RegistryRights.QueryValues | RegistryRights.EnumerateSubKeys, AccessControlType.Deny);
+        if (add) security.AddAccessRule(rule);
+        else security.RemoveAccessRule(rule);
+        key.SetAccessControl(security);
+    }
+
     private static (ProductPatchSet Set, IReadOnlyCollection<string>? Codes, IReadOnlyCollection<string> Zeros)
         ReadZeros(RegistryKey products)
     {
@@ -493,34 +567,12 @@ public class ProductPatchSetTests
     }
 
     /// <summary>
-    /// Creates a throwaway HKCU key to stand in for a SID subtree's Products key,
-    /// runs the body against it, and removes it whatever happens. Same shape and same
-    /// reasoning as <see cref="LocalPackageValueTypeTests"/>'s own helper.
+    /// Runs the body against a throwaway HKCU key, a <see cref="ScratchRegistryKey"/>
+    /// standing in for a SID subtree's Products key, removed whatever happens.
     /// </summary>
     private static void WithProductsKey(Action<RegistryKey> body)
     {
-        var path = $@"Software\InstallerCleanTests\{Guid.NewGuid():N}";
-        try
-        {
-            using var key = Registry.CurrentUser.CreateSubKey(path, writable: true);
-            Assert.NotNull(key);
-            body(key);
-        }
-        finally
-        {
-            try { Registry.CurrentUser.DeleteSubKeyTree(path, throwOnMissingSubKey: false); }
-            catch (Exception) { /* the test's verdict must not turn on the tidy-up */ }
-
-            try
-            {
-                using var parent = Registry.CurrentUser.OpenSubKey(@"Software\InstallerCleanTests");
-                if (parent is not null && parent.SubKeyCount == 0 && parent.ValueCount == 0)
-                {
-                    parent.Dispose();
-                    Registry.CurrentUser.DeleteSubKey(@"Software\InstallerCleanTests", throwOnMissingSubKey: false);
-                }
-            }
-            catch (Exception) { /* as above */ }
-        }
+        using var scratch = new ScratchRegistryKey();
+        body(scratch.Key);
     }
 }

@@ -113,17 +113,7 @@ public class RegistryDataTests
 
     private static void WithKey(Action<RegistryKey> body)
     {
-        var path = $@"Software\InstallerCleanTests\{Guid.NewGuid():N}";
-        try
-        {
-            using var key = Registry.CurrentUser.CreateSubKey(path, writable: true);
-            Assert.NotNull(key);
-            body(key!);
-        }
-        finally
-        {
-            try { Registry.CurrentUser.DeleteSubKeyTree(path, throwOnMissingSubKey: false); }
-            catch (Exception) { /* the test's verdict must not turn on the tidy-up */ }
-        }
+        using var scratch = new ScratchRegistryKey();
+        body(scratch.Key);
     }
 }

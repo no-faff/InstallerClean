@@ -2,6 +2,7 @@ using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
 using InstallerClean.Interop.Native;
 using InstallerClean.Services;
+using InstallerClean.Tests.Helpers;
 using NSubstitute;
 
 namespace InstallerClean.Tests.Services;
@@ -82,7 +83,7 @@ public class ByPathDestinationGuardTests
     [Fact]
     public void A_folder_that_is_not_there_is_created_and_answers_made()
     {
-        Assert.Equal(FolderCreation.Made, _guard.TryCreateFolder("X"));
+        Assert.Equal(FolderCreation.Made, _guard.TryCreateFolder("X", new MadeFolders(), out _));
 
         _directory.Received(1).CreateDirectory("X");
     }
@@ -92,7 +93,7 @@ public class ByPathDestinationGuardTests
     {
         _directory.Exists("X").Returns(true);
 
-        Assert.Equal(FolderCreation.AlreadyThere, _guard.TryCreateFolder("X"));
+        Assert.Equal(FolderCreation.AlreadyThere, _guard.TryCreateFolder("X", new MadeFolders(), out _));
 
         _directory.DidNotReceive().CreateDirectory(Arg.Any<string>());
     }
@@ -104,13 +105,14 @@ public class ByPathDestinationGuardTests
         var refusal = NewRefusal(refusalName);
         _directory.When(d => d.CreateDirectory("X")).Do(_ => throw refusal);
 
-        Assert.Equal(FolderCreation.Failed, _guard.TryCreateFolder("X"));
+        Assert.Equal(FolderCreation.Failed, _guard.TryCreateFolder("X", new MadeFolders(), out var failure));
+        Assert.Same(refusal, failure);
     }
 
     [Fact]
     public void An_emptied_folder_is_removed_with_the_one_argument_Delete()
     {
-        Assert.True(_guard.TryRemoveEmptyFolder("X", "Y"));
+        Assert.True(_guard.TryRemoveEmptyFolder("X", new MadeFolders()));
 
         _directory.Received(1).Delete("X");
         _directory.DidNotReceive().Delete(Arg.Any<string>(), Arg.Any<bool>());
@@ -123,7 +125,7 @@ public class ByPathDestinationGuardTests
         var refusal = NewRefusal(refusalName);
         _directory.When(d => d.Delete("X")).Do(_ => throw refusal);
 
-        Assert.False(_guard.TryRemoveEmptyFolder("X", "Y"));
+        Assert.False(_guard.TryRemoveEmptyFolder("X", new MadeFolders()));
     }
 
     [Fact]
@@ -232,8 +234,9 @@ public class ByPathDestinationGuardTests
     {
         _file.Exists(_copy).Returns(false);
         _directory.Exists(_copy).Returns(false);
+        _directory.Exists(_folder).Returns(true);
 
-        Assert.True(_guard.TryDiscardCopy(_copy, out var failureCode));
+        Assert.True(_guard.DiscardAt(_copy, out var failureCode));
 
         Assert.Equal(0, failureCode);
         _file.Received(1).Exists(_copy);
@@ -247,8 +250,9 @@ public class ByPathDestinationGuardTests
     {
         _file.Exists(_copy).Returns(false);
         _directory.Exists(_copy).Returns(true);
+        _directory.Exists(_folder).Returns(true);
 
-        Assert.False(_guard.TryDiscardCopy(_copy, out var failureCode));
+        Assert.False(_guard.DiscardAt(_copy, out var failureCode));
 
         Assert.Equal(Kernel32.ERROR_DIRECTORY_NOT_SUPPORTED, failureCode);
         _file.DidNotReceive().Delete(Arg.Any<string>());
@@ -260,8 +264,9 @@ public class ByPathDestinationGuardTests
     {
         _file.Exists(_copy).Returns(true);
         _file.GetAttributes(_copy).Returns(FileAttributes.Archive);
+        _directory.Exists(_folder).Returns(true);
 
-        Assert.True(_guard.TryDiscardCopy(_copy, out var failureCode));
+        Assert.True(_guard.DiscardAt(_copy, out var failureCode));
 
         Assert.Equal(0, failureCode);
         _file.Received(1).Delete(_copy);
@@ -273,8 +278,9 @@ public class ByPathDestinationGuardTests
     {
         _file.Exists(_copy).Returns(true);
         _file.GetAttributes(_copy).Returns(FileAttributes.ReadOnly | FileAttributes.Archive);
+        _directory.Exists(_folder).Returns(true);
 
-        Assert.True(_guard.TryDiscardCopy(_copy, out _));
+        Assert.True(_guard.DiscardAt(_copy, out _));
 
         Received.InOrder(() =>
         {
@@ -291,8 +297,9 @@ public class ByPathDestinationGuardTests
         _file.Exists(_copy).Returns(true);
         _file.GetAttributes(_copy).Returns(FileAttributes.ReadOnly);
         _file.When(f => f.SetAttributes(_copy, Arg.Any<FileAttributes>())).Do(_ => throw refusal);
+        _directory.Exists(_folder).Returns(true);
 
-        Assert.False(_guard.TryDiscardCopy(_copy, out var failureCode));
+        Assert.False(_guard.DiscardAt(_copy, out var failureCode));
 
         Assert.Equal(RecordedCodes[refusalName], failureCode);
         _file.DidNotReceive().Delete(Arg.Any<string>());
@@ -304,8 +311,9 @@ public class ByPathDestinationGuardTests
         var refusal = new UnauthorizedAccessException("refused");
         _file.Exists(_copy).Returns(true);
         _file.GetAttributes(_copy).Returns(_ => throw refusal);
+        _directory.Exists(_folder).Returns(true);
 
-        Assert.False(_guard.TryDiscardCopy(_copy, out var failureCode));
+        Assert.False(_guard.DiscardAt(_copy, out var failureCode));
 
         Assert.Equal(Kernel32.ERROR_ACCESS_DENIED, failureCode);
         _file.DidNotReceive().Delete(Arg.Any<string>());
@@ -316,8 +324,9 @@ public class ByPathDestinationGuardTests
     {
         var refusal = new IOException("refused", Win32HResult(Kernel32.ERROR_SHARING_VIOLATION));
         _file.Exists(_copy).Returns(_ => throw refusal);
+        _directory.Exists(_folder).Returns(true);
 
-        Assert.False(_guard.TryDiscardCopy(_copy, out var failureCode));
+        Assert.False(_guard.DiscardAt(_copy, out var failureCode));
 
         Assert.Equal(Kernel32.ERROR_SHARING_VIOLATION, failureCode);
         _file.DidNotReceive().Delete(Arg.Any<string>());
@@ -331,8 +340,9 @@ public class ByPathDestinationGuardTests
         _file.Exists(_copy).Returns(true);
         _file.GetAttributes(_copy).Returns(FileAttributes.Archive);
         _file.When(f => f.Delete(_copy)).Do(_ => throw refusal);
+        _directory.Exists(_folder).Returns(true);
 
-        Assert.False(_guard.TryDiscardCopy(_copy, out var failureCode));
+        Assert.False(_guard.DiscardAt(_copy, out var failureCode));
 
         Assert.Equal(RecordedCodes[refusalName], failureCode);
         _file.DidNotReceive().SetAttributes(Arg.Any<string>(), Arg.Any<FileAttributes>());
@@ -345,8 +355,9 @@ public class ByPathDestinationGuardTests
         _file.Exists(_copy).Returns(true);
         _file.GetAttributes(_copy).Returns(FileAttributes.ReadOnly | FileAttributes.Archive);
         _file.When(f => f.Delete(_copy)).Do(_ => throw refusal);
+        _directory.Exists(_folder).Returns(true);
 
-        Assert.False(_guard.TryDiscardCopy(_copy, out var failureCode));
+        Assert.False(_guard.DiscardAt(_copy, out var failureCode));
 
         Assert.Equal(Kernel32.ERROR_SHARING_VIOLATION, failureCode);
         Received.InOrder(() =>
@@ -366,8 +377,9 @@ public class ByPathDestinationGuardTests
         _file.When(f => f.Delete(_copy)).Do(_ => throw refusal);
         _file.When(f => f.SetAttributes(_copy, FileAttributes.ReadOnly))
             .Do(_ => throw new UnauthorizedAccessException("restore refused"));
+        _directory.Exists(_folder).Returns(true);
 
-        Assert.False(_guard.TryDiscardCopy(_copy, out var failureCode));
+        Assert.False(_guard.DiscardAt(_copy, out var failureCode));
 
         Assert.Equal(Kernel32.ERROR_SHARING_VIOLATION, failureCode);
     }

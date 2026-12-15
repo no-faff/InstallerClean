@@ -2,10 +2,8 @@ name: Dependabot auto-merge
 
 on: pull_request
 
-permissions:
-  contents: write
-  pull-requests: write
-  actions: write   # the relock job dispatches ci.yml and codeql.yml (workflow_dispatch)
+# Nothing is granted here: each job names what it needs.
+permissions: {}
 
 jobs:
   # Dependabot's NuGet updater does not rewrite every packages.lock.json when it
@@ -23,26 +21,49 @@ jobs:
   #
   # A commit pushed with the default GITHUB_TOKEN starts no workflow run of its
   # own (GitHub's anti-recursion rule), so nothing checks the head SHA this job
-  # pushes and branch protection's required checks (build-and-test, Analyse C#)
-  # would wait on it forever. The "Re-run the required checks" step below closes
-  # that by dispatching ci.yml and codeql.yml: workflow_dispatch is the one event
-  # the anti-recursion rule exempts, and a dispatched run's checks land on the
-  # branch tip, which is the SHA the required checks are matched against. An
-  # "Approve and run" click is a different mechanism (a first-time contributor's
-  # fork PR held for a maintainer) and does not apply to a branch in this repo, so
-  # it is not what unblocks this push. This is a reading of GitHub's documented
-  # behaviour.
+  # pushes and branch protection's required checks (build-and-test, Analyse C#
+  # and Lock files (Linux)) would wait on it forever. The "Re-run the required
+  # checks" step below closes that by dispatching ci.yml and codeql.yml:
+  # workflow_dispatch is the one event the anti-recursion rule exempts, and a
+  # dispatched run's checks land on the branch tip, which is the SHA the
+  # required checks are matched against. An "Approve and run" click is a
+  # different mechanism (a first-time contributor's fork PR held for a
+  # maintainer) and does not apply to a branch in this repo, so it is not what
+  # unblocks this push. This is a reading of GitHub's documented behaviour.
   #
   # And Dependabot stops rebasing a PR once a commit it did not write lands on the
-  # branch, so if such a PR later goes stale against main, close it and let
+  # branch so, if such a PR later goes stale against main, close it and let
   # Dependabot raise a fresh one rather than waiting for a rebase.
+  #
+  # The same job brings THIRD-PARTY-NOTICES in step with the lock files
+  # (scripts/update-notices.ps1), because scripts/check-notices.ps1 fails a build
+  # whose table of merged packages names versions the locks no longer resolve, and
+  # Dependabot writes only the project and lock files. One job commits both, so
+  # one push, and one dispatch, covers them.
+  #
+  # The pattern, from GitHub's documentation on Dependabot and Actions: the job
+  # runs on pull_request, never pull_request_target. A Dependabot-triggered
+  # pull_request run is treated as a fork's: no repository secrets, and a token that
+  # is read-only unless the job asks for more with a permissions block, which it
+  # does here and only for contents (to push the branch) and actions (to dispatch the
+  # checks). pull_request_target would run with a write token and secrets by default,
+  # which is the setting where code from a pull request must never run, so it is not
+  # used. The job runs only for Dependabot's own branches of this repository (actor,
+  # branch prefix and head repository all checked). The script that edits the notices
+  # is taken from the pull request's base commit, not from its branch, so what the
+  # branch holds cannot change what runs with the write token; the branch's checkout
+  # keeps no credentials on disk, and the token reaches the environment of the push
+  # step alone.
   relock:
+    permissions:
+      contents: write
+      actions: write   # dispatches ci.yml and codeql.yml (workflow_dispatch)
     if: |
       github.actor == 'dependabot[bot]' &&
       startsWith(github.head_ref, 'dependabot/nuget/') &&
       github.event.pull_request.head.repo.full_name == github.repository
     # Linux with EnableWindowsTargeting, which is the shape the four committed
-    # locks are in and the restore the owner's own machine performs, so the
+    # locks are in and the restore a developer's machine performs, so the
     # file this job writes is the file a restore there writes.
     runs-on: ubuntu-latest
     concurrency:
@@ -51,10 +72,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The PR's branch, not the merge commit: the regenerated locks are
-          # committed back to it. Dependabot's branches live in this repository,
-          # so the checkout's default GITHUB_TOKEN credentials can push to them.
+          # The PR's branch, not the merge commit: the regenerated files are
+          # committed back to it. Dependabot's branches live in this repository.
           ref: ${{ github.head_ref }}
+          persist-credentials: false
+
+      # The base commit's scripts, which are the ones that run with the write
+      # token; see the note above the job.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: trusted
+          sparse-checkout: scripts
+          persist-credentials: false
 
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -64,30 +94,52 @@ jobs:
       - name: Regenerate the lock files
         run: dotnet restore src/InstallerClean.sln -p:EnableWindowsTargeting=true --force-evaluate
 
-      - name: Commit any lock files Dependabot missed
+      # The restore has filled the NuGet cache with the packages the locks name,
+      # which is where the script reads each package's source commit and notice
+      # files from. Where a section's licence text would have to change, the script
+      # fails and says which, and the step after this one still commits what was
+      # brought in step; the job's last step then fails, so a person sees it.
+      - name: Bring THIRD-PARTY-NOTICES in step with the lock files
+        id: notices
+        continue-on-error: true
+        shell: pwsh
+        run: ./trusted/scripts/update-notices.ps1 -Root .
+
+      - name: Commit what Dependabot missed
         id: relock
         shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_REF: ${{ github.head_ref }}
         run: |
-          if git diff --quiet -- '*packages.lock.json'; then
-            echo "All four lock files already agree with the bumped projects."
+          if git diff --quiet -- '*packages.lock.json' THIRD-PARTY-NOTICES; then
+            echo "The lock files and THIRD-PARTY-NOTICES already agree with the bumped projects."
             echo "pushed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- '*packages.lock.json'
-          git commit -m 'chore(deps): regenerate the lock files for the bumped packages'
-          git push
+          if ! git diff --quiet -- '*packages.lock.json'; then
+            git add -- '*packages.lock.json'
+            git commit -m 'chore(deps): regenerate the lock files for the bumped packages'
+          fi
+          if ! git diff --quiet -- THIRD-PARTY-NOTICES; then
+            git add -- THIRD-PARTY-NOTICES
+            git commit -m 'chore(deps): update THIRD-PARTY-NOTICES for the bumped packages'
+          fi
+          # The token is given to this one command and kept off disk.
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin "HEAD:refs/heads/$HEAD_REF"
           echo "pushed=true" >> "$GITHUB_OUTPUT"
-          echo "::notice::Lock files regenerated and pushed; dispatching CI and CodeQL against the update branch so the required checks run on the new commit."
+          echo "::notice::Lock files and notices updated and pushed; dispatching CI and CodeQL against the update branch so the required checks run on the new commit."
 
       # The push above lands a new head SHA that no pull_request run will ever
       # check: GitHub does not start a workflow run for a commit pushed with the
       # default GITHUB_TOKEN. workflow_dispatch is the documented exception, so
-      # dispatching ci.yml and codeql.yml against the PR branch runs build-and-test
-      # and Analyse C# on the branch tip, which is the SHA branch protection matches
-      # the required checks against. Only needed when a commit was actually pushed;
-      # if the locks already agreed, the original pull_request run still stands.
+      # dispatching ci.yml and codeql.yml against the PR branch runs
+      # build-and-test, Lock files (Linux) and Analyse C# on the branch tip,
+      # which is the SHA branch protection matches the required checks against.
+      # Only needed when a commit was actually pushed; if the locks already
+      # agreed, the original pull_request run still stands.
       - name: Re-run the required checks on the pushed commit
         if: steps.relock.outputs.pushed == 'true'
         env:
@@ -97,7 +149,16 @@ jobs:
           gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$HEAD_REF"
           gh workflow run codeql.yml --repo "$GITHUB_REPOSITORY" --ref "$HEAD_REF"
 
+      - name: Fail where a section of THIRD-PARTY-NOTICES needs a person
+        if: always() && steps.notices.outcome == 'failure'
+        run: |
+          echo "::error::scripts/update-notices.ps1 could not bring every section of THIRD-PARTY-NOTICES in step; its messages are in the step above."
+          exit 1
+
   automerge:
+    permissions:
+      contents: write
+      pull-requests: write
     runs-on: ubuntu-latest
     if: github.actor == 'dependabot[bot]'
     steps:

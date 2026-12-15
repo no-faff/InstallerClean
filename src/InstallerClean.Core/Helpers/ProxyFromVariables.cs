@@ -7,7 +7,7 @@ namespace InstallerClean.Helpers;
 /// The proxy .NET 10 takes by default on Windows (dotnet/runtime v10.0.0,
 /// <c>SystemProxyInfo.Windows.cs</c>, <c>HttpEnvironmentProxy.cs</c> and
 /// <c>HttpEnvironmentProxy.Windows.cs</c>): the one HTTPS_PROXY, HTTP_PROXY or ALL_PROXY
-/// names, with NO_PROXY as the hosts that go direct, and where none of the three names
+/// names, with NO_PROXY as the hosts that go direct, and, where none of the three names
 /// one, the Windows proxy settings. .NET Framework's default proxy reads the Windows
 /// settings only, so each of the app's handlers is given <see cref="Default"/>.
 ///

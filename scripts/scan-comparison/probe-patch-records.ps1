@@ -15,9 +15,9 @@
 #    Windows Installer records that as a managed installation, PG is read as one; the result
 #    says which registry keys it made either way.
 #  - PM, per machine.
-#  - PO, with -SecondAccount: per user, installed and patched by a scheduled task run as a
+#  - PO, with -SecondAccount: per user, installed and patched by msiexec started as a
 #    local administrator account the script creates, and read once that account's registry
-#    hive is no longer loaded. PO's records in HKLM are also copied under an account that
+#    hive is no longer loaded. Section 6 loads that hive on purpose and asks again. PO's records in HKLM are also copied under an account that
 #    does not exist, which has no hive, and read there.
 # Each program takes two patches of one family, the second superseding the first: R1 and R2
 # on PU and PM (one cached patch for a per-user and a per-machine program), G1 and G2 on PG,
@@ -197,6 +197,8 @@ $mySid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 $otherAccountName = 'icprobe'
 $fast = 'MSIFASTINSTALL=1'
 $script:procmonExe = ''
+$script:handleExe = $null
+$script:policyNotClean = 0
 
 if ((Test-Path -LiteralPath $result) -and -not $TeardownOnly) {
     Rename-Item -LiteralPath $result -NewName ('patch-records.earlier-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.txt')
@@ -210,7 +212,7 @@ $programs = [ordered]@{
     PU = @{ Code = '{498D5826-70DF-4F4C-8DFA-33873443CB55}'; Upgrade = '{16CF7A23-51D6-4F04-A6EE-22CD5420F715}'; Component = '{7B15281B-3674-49C0-BE5F-C822A2C48AE3}'; Scope = 'perUser'; What = 'per user, installed by the account the script runs as' }
     PG = @{ Code = '{50C91825-B2FE-4ABF-AF77-91C92C3BA954}'; Upgrade = '{567E8A93-8C60-4CBC-AB3B-383C588647C8}'; Component = '{2567896B-3842-4C5B-BD46-3812A7EBE260}'; Scope = 'perUser'; What = 'per user, advertised and then installed by the account the script runs as' }
     PM = @{ Code = '{F2B7AE1E-1056-4466-B10E-99DA09FAC0F6}'; Upgrade = '{5BBEA170-7CB6-439E-A950-617940986246}'; Component = '{23F08365-0F04-4CC5-963C-14E7EF191BB2}'; Scope = 'perMachine'; What = 'per machine' }
-    PO = @{ Code = '{23A18B4B-53EA-434A-8521-F00FBFD6AFC5}'; Upgrade = '{ECBD7F7A-AEFE-4F63-9EF7-CC7C3F60094D}'; Component = '{6615BD33-B70A-4EF5-B5F6-8BD40604C981}'; Scope = 'perUser'; What = 'per user, installed by a second account whose registry hive is not loaded' }
+    PO = @{ Code = '{23A18B4B-53EA-434A-8521-F00FBFD6AFC5}'; Upgrade = '{ECBD7F7A-AEFE-4F63-9EF7-CC7C3F60094D}'; Component = '{6615BD33-B70A-4EF5-B5F6-8BD40604C981}'; Scope = 'perUser'; What = 'per user, installed by a second account' }
 }
 # Each family's first patch is the one its second supersedes.
 $patches = [ordered]@{
@@ -421,15 +423,14 @@ function Assert-Msiexec([string]$what, [string[]]$msiArgs) {
     $code = Invoke-Msiexec $what $msiArgs
     if ($code -ne 0) { throw "msiexec, $what, exited $code; its log is in $logs." }
 }
-# One program run as another account, from a scheduled task, waited on until it ends. Answers
-# the task's result, or -1 where it had not ended after 300 s. SYSTEM takes no password. Every
-# task's name starts as $taskPrefix does, and the task is removed once it has ended.
+# One program run as SYSTEM, from a scheduled task, waited on until it ends. Answers the task's
+# result, or -1 where it had not ended after 300 s. Every task's name starts as $taskPrefix does,
+# and the task is removed once it has ended.
 $taskPrefix = 'InstallerClean patch records, '
-function Invoke-TaskAs([string]$what, [string]$execute, [string]$argument, [string]$account, [string]$password) {
+function Invoke-TaskAsSystem([string]$what, [string]$execute, [string]$argument) {
     $taskName = $taskPrefix + ($what -replace '[^A-Za-z0-9 ]+', '')
     $action = New-ScheduledTaskAction -Execute $execute -Argument $argument
-    if ($password) { $null = Register-ScheduledTask -TaskName $taskName -Action $action -User $account -Password $password -RunLevel Highest -Force }
-    else { $null = Register-ScheduledTask -TaskName $taskName -Action $action -User $account -RunLevel Highest -Force }
+    $null = Register-ScheduledTask -TaskName $taskName -Action $action -User 'SYSTEM' -RunLevel Highest -Force
     try {
         Start-ScheduledTask -TaskName $taskName
         # 267011 is the task's result before its first run and 267009 its result while it runs.
@@ -444,12 +445,46 @@ function Invoke-TaskAs([string]$what, [string]$execute, [string]$argument, [stri
     finally { Unregister-ScheduledTask -TaskName $taskName -Confirm:$false }
     if ($ended) { return $taskResult } else { return -1 }
 }
-# One msiexec run as another account. Answers what Invoke-TaskAs answers.
+# One msiexec run as another account, started through the Secondary Logon service with the
+# account's profile loaded: a per-user install needs the profile while msiexec runs, and the
+# logon session ends with the process. Answers msiexec's exit code, or -1 where it was not
+# started or had not ended after 300 s, and says whether the account's hive has left HKU and
+# how many logon sessions the account has once the process has ended. Windows Installer treats
+# the account's token here as a non-administrator's, and with the machine policy DisableMsi at 1
+# it refuses a program no administrator has assigned to the machine (exit code 1625). The
+# policy key is journalled, the value is set to 0 for the run, and the key is put back as the
+# journal holds it, with a CLEAN or NOT CLEAN line; $script:policyNotClean counts the failures.
+$policyLocation = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Installer'
 function Invoke-MsiexecAs([string]$what, [string]$msiArgs, [string]$account, [string]$password) {
     $log = Join-Path $logs (($what -replace '[^A-Za-z0-9]+', '-') + '.log')
-    $taskResult = Invoke-TaskAs $what $msiexec "$msiArgs /qn /norestart /l*v `"$log`"" $account $password
-    Say "msiexec as $account, ${what}: $(if ($taskResult -ne -1) { "exit code $taskResult" } else { 'had not ended after 300 s' })"
-    return $taskResult
+    $credential = [pscredential]::new($account, (ConvertTo-SecureString $password -AsPlainText -Force))
+    $result = -1
+    Say "The policy value DisableMsi before the run of ${what}: $(Show-Value $policyLocation 'DisableMsi')"
+    $entry = Start-Change "the DisableMsi policy set to 0 for $what" $policyLocation 'tree'
+    try {
+        $policy = $hklm.CreateSubKey('SOFTWARE\Policies\Microsoft\Windows\Installer')
+        try { $policy.SetValue('DisableMsi', 0, 'DWord') } finally { $policy.Dispose() }
+        $process = Start-Process -FilePath $msiexec -ArgumentList "$msiArgs /qn /norestart /l*v `"$log`"" -Credential $credential -LoadUserProfile -WorkingDirectory (Join-Path $env:SystemRoot 'System32') -WindowStyle Hidden -PassThru
+        if ($process.WaitForExit(300000)) { $result = $process.ExitCode; Say "msiexec as $account, ${what}: exit code $result" }
+        else {
+            Say "msiexec as $account, ${what}: had not ended after 300 s"
+            try { $process.Kill() } catch { }
+        }
+    }
+    catch { Say "msiexec as $account, ${what}: was not started: $($_.Exception.Message)" }
+    finally {
+        $line = Undo-Change $entry
+        Say "    $line"
+        if ($line -like 'NOT CLEAN*') { $script:policyNotClean++ }
+    }
+    $sid = Get-OtherAccountSid
+    if ($sid) {
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        while (($hku.GetSubKeyNames() -contains $sid) -and $clock.Elapsed.TotalSeconds -lt 10) { Start-Sleep -Milliseconds 500 }
+        $sessions = @(Get-CimInstance -ClassName Win32_LoggedOnUser | Where-Object { $_.Antecedent.Name -eq $otherAccountName -and $_.Antecedent.Domain -eq $env:COMPUTERNAME }).Count
+        Say "    $([Math]::Round($clock.Elapsed.TotalSeconds, 1)) s after that run the hive HKU\$sid is $(if ($hku.GetSubKeyNames() -contains $sid) { 'still loaded' } else { 'not loaded' }) and the account has $sessions logon sessions."
+    }
+    return $result
 }
 
 # ---- What the programs can leave behind, read by what is there.
@@ -496,6 +531,84 @@ function Get-OtherAccountSid {
     try { return ([Security.Principal.NTAccount]::new("$env:COMPUTERNAME\$otherAccountName")).Translate([Security.Principal.SecurityIdentifier]).Value }
     catch { return '' }
 }
+# Answers the handle64.exe to run, downloaded from Sysinternals and run only on a CI runner and
+# only where its signature is a valid one of Microsoft's (the first run of Handle records its
+# licence acceptance under the account's registry, which a PC's own run does not take); answers
+# '' and says why where there is none.
+function Resolve-Handle {
+    if ($script:handleExe -ne $null) { return $script:handleExe }
+    $script:handleExe = ''
+    if ($env:GITHUB_ACTIONS -ne 'true') { Say 'Handle is not downloaded or run outside a CI runner.'; return $script:handleExe }
+    try {
+        $zip = Join-Path $capture 'Handle.zip'
+        Invoke-WebRequest -Uri 'https://download.sysinternals.com/files/Handle.zip' -OutFile $zip
+        Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $capture 'handle') -Force
+        $exe = Join-Path $capture 'handle\handle64.exe'
+        $signature = Get-AuthenticodeSignature -LiteralPath $exe
+        $signer = if ($signature.SignerCertificate) { $signature.SignerCertificate.Subject } else { 'nobody' }
+        Say "Handle: $exe, version $((Get-Item -LiteralPath $exe).VersionInfo.FileVersion), SHA-256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash), signature $($signature.Status), signed by $signer"
+        if ($signature.Status -ne 'Valid' -or $signer -notmatch 'O=Microsoft Corporation') { Say 'Handle is not run: its signature is not a valid one of Microsoft''s.' }
+        else { $script:handleExe = $exe }
+    }
+    catch { Say "Handle was not got: $($_.Exception.Message)" }
+    return $script:handleExe
+}
+# Says what keeps an account's hive loaded: the profile's own reference count and state, whether
+# the profile service reads it as loaded, the account's logon sessions, and every handle any
+# process has onto the hive. Nothing here changes anything, and a step that cannot be read says
+# so and the next goes on.
+function Show-HiveHolders([string]$sid) {
+    Say "What holds HKU\${sid}:"
+    try {
+        $profileKey = Open-Location "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$sid"
+        if ($null -eq $profileKey) { Say '    The account has no key under ProfileList.' }
+        else {
+            try { Say "    ProfileList: RefCount $($profileKey.GetValue('RefCount', 'not there')), State $($profileKey.GetValue('State', 'not there')), ProfileImagePath $($profileKey.GetValue('ProfileImagePath', 'not there'))" }
+            finally { $profileKey.Dispose() }
+        }
+    }
+    catch { Say "    ProfileList was not read: $($_.Exception.Message)" }
+    try {
+        $profiles = @(Get-CimInstance -ClassName Win32_UserProfile -Filter "SID='$sid'")
+        Say "    Win32_UserProfile: $(if ($profiles.Count) { ($profiles | ForEach-Object { "Loaded $($_.Loaded), Special $($_.Special), Status $($_.Status), LocalPath $($_.LocalPath)" }) -join '; ' } else { 'none' })"
+    }
+    catch { Say "    Win32_UserProfile was not read: $($_.Exception.Message)" }
+    try {
+        $own = @(Get-CimInstance -ClassName Win32_LoggedOnUser | Where-Object { $_.Antecedent.Name -eq $otherAccountName -and $_.Antecedent.Domain -eq $env:COMPUTERNAME })
+        Say "    Logon sessions of the account: $($own.Count)"
+        foreach ($session in $own) {
+            $logonId = $session.Dependent.LogonId
+            $detail = Get-CimInstance -ClassName Win32_LogonSession -Filter "LogonId='$logonId'"
+            Say "        LogonId $logonId (hex $('{0:x}' -f [int64]$logonId)), LogonType $($detail.LogonType), started $($detail.StartTime), AuthenticationPackage $($detail.AuthenticationPackage)"
+        }
+    }
+    catch { Say "    The account's logon sessions were not read: $($_.Exception.Message)" }
+    $exe = Resolve-Handle
+    if ($exe) {
+        try {
+            $out = & $exe -accepteula -nobanner -a $sid 2>&1 | Out-String
+            Say "    Handles whose name holds $sid (handle64 -a), exit code ${LASTEXITCODE}:"
+            foreach ($line in ($out.Trim() -split "`r?`n")) { Say "        $line" }
+        }
+        catch { Say "    Handle was not run: $($_.Exception.Message)" }
+        # A logon session stays while any process holds a handle to a token of it, and a
+        # token handle is named by the account and the session.
+        try {
+            $out = & $exe -accepteula -nobanner -a -u $otherAccountName 2>&1 | Out-String
+            Say "    Handles whose name holds $otherAccountName (handle64 -a -u), exit code ${LASTEXITCODE}:"
+            foreach ($line in ($out.Trim() -split "`r?`n")) { Say "        $line" }
+        }
+        catch { Say "    Handle was not run: $($_.Exception.Message)" }
+        # A process that has ended keeps its token, and so its logon session, while any process
+        # still holds a handle to it, so the handles onto msiexec processes are listed as well.
+        try {
+            $out = & $exe -accepteula -nobanner -a msiexec 2>&1 | Out-String
+            Say "    Handles whose name holds msiexec (handle64 -a), exit code ${LASTEXITCODE}:"
+            foreach ($line in ($out.Trim() -split "`r?`n")) { Say "        $line" }
+        }
+        catch { Say "    Handle was not run: $($_.Exception.Message)" }
+    }
+}
 # Waits for an account's hive to leave HKU, and says what it took. A hive still loaded after
 # $seconds is waited on again once the Windows Installer service is stopped, and after that is
 # unloaded with reg.exe. Answers whether the hive is loaded at the end.
@@ -507,8 +620,9 @@ function Wait-HiveUnloaded([string]$sid, [int]$seconds) {
         [int]$clock.Elapsed.TotalSeconds
     }
     $waited = & $wait
-    if (-not (& $isLoaded)) { Say "The hive HKU\$sid left by itself, $waited s after the account's last task ended."; return $false }
-    Say "The hive HKU\$sid was still loaded $waited s after the account's last task ended."
+    if (-not (& $isLoaded)) { Say "The hive HKU\$sid left by itself, $waited s after the account's last msiexec ended."; return $false }
+    Say "The hive HKU\$sid was still loaded $waited s after the account's last msiexec ended."
+    Show-HiveHolders $sid
     $service = Get-Service -Name msiserver
     if ($service.Status -ne 'Stopped') {
         try { Stop-Service -Name msiserver -Force; Say 'The Windows Installer service was running and is stopped.' }
@@ -524,6 +638,7 @@ function Wait-HiveUnloaded([string]$sid, [int]$seconds) {
         $waited = & $wait
         if (-not (& $isLoaded)) { Say "The hive HKU\$sid left $waited s after those processes were stopped."; return $false }
     }
+    Show-HiveHolders $sid
     foreach ($name in "${sid}_Classes", $sid) {
         $out = & reg.exe unload "HKU\$name" 2>&1
         Say "reg unload HKU\${name}: exit code $LASTEXITCODE ($(($out | Out-String).Trim()))"
@@ -640,6 +755,7 @@ function Invoke-Teardown {
     $running = @(Get-Process -Name 'Procmon*' -ErrorAction SilentlyContinue)
     if ($running.Count) { $notClean++; Say "NOT CLEAN: Process Monitor is still running ($(($running | ForEach-Object { "$($_.Name) $($_.Id)" }) -join ', '))." }
     else { Say 'CLEAN: Process Monitor is not running.' }
+    $notClean += $script:policyNotClean
     Say "TEARDOWN: $(if ($notClean) { "NOT CLEAN, $notClean lines above say what is left" } else { 'CLEAN' })"
     return $notClean
 }
@@ -694,6 +810,7 @@ function Get-Installations([string]$tag, [string]$expectedSid, [int]$expectedCon
 function Get-Label($installation) {
     $who = if ($installation.Context -eq 4) { 'no account' } elseif ($installation.Sid -eq $mySid) { "this account, $($installation.Sid)" } else { "the account $($installation.Sid)" }
     $note = if ($installation.PSObject.Properties['Note']) { "; $($installation.Note)" } else { '' }
+    if ($installation.Tag -eq 'PO') { $note += "; its registry hive is $(if ($hku.GetSubKeyNames() -contains $installation.Sid) { 'loaded' } else { 'not loaded' })" }
     return "$($installation.Tag) ($($programs[$installation.Tag].What); asked as $($contextNames[$installation.Context]), $who$note$(if (-not $installation.Listed) { '; Windows Installer does not list this installation' }))"
 }
 # The key Windows Installer keeps an installation's patch records under.
@@ -734,7 +851,7 @@ function Read-AsSystem($installation) {
     $spec = "$($installation.Code);$($installation.Sid);$($installation.Context);$((Get-PatchCodes $installation.Tag) -join ',')"
     $file = Join-Path $OutDir 'asked-as-system.json'
     Remove-Item -LiteralPath $file -ErrorAction SilentlyContinue
-    $taskResult = Invoke-TaskAs 'ask as SYSTEM' $pwshExe "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -OutDir `"$OutDir`" -Ask `"$spec`" -AskOut `"$file`"" 'SYSTEM' ''
+    $taskResult = Invoke-TaskAsSystem 'ask as SYSTEM' $pwshExe "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -OutDir `"$OutDir`" -Ask `"$spec`" -AskOut `"$file`""
     if ($taskResult -ne 0 -or -not (Test-Path -LiteralPath $file)) { throw "The task that asks about $($installation.Tag) as SYSTEM ended with $taskResult and wrote $(if (Test-Path -LiteralPath $file) { 'its answers' } else { 'no answers' })." }
     return Format-Answers (Get-Content -LiteralPath $file -Raw | ConvertFrom-Json -AsHashtable)
 }
@@ -1182,6 +1299,47 @@ try {
         elseif ($null -ne $with) { Say "    RESULT: $(if ($with -cne $before) { 'the answers changed with the key and returned with it.' } else { 'the answers did not change.' })" }
     }
 
+    # The four edits of an installation's product key under its account's hive, each asked about
+    # in new processes and put back: a value deleted, a value deleted with its code taken out of
+    # the Patches value, a value added for the made-up code, and the made-up code added to both
+    # keys. The hive has to be loaded for the key to be there.
+    function Invoke-ProductKeyChanges($installation) {
+        $applied = ($patchesOf[$installation.Tag] | ForEach-Object { Packed $patches[$_].Code })[1]
+        $appliedTag = $patchesOf[$installation.Tag][1]
+        $recordsKey = Get-RecordsKey $installation
+        $advertisedKey = Get-AdvertisedKey $installation.Code $installation.Sid $installation.Context
+        $fake = Packed $madeUp
+        Invoke-Change "$appliedTag's value deleted from the product key's Patches key" $installation @($advertisedKey) 'tree' {
+            param($keys)
+            $key = Open-Location $keys[0] $true
+            try { $key.DeleteValue($applied) } finally { $key.Dispose() }
+        }
+        Invoke-Change "$appliedTag's value deleted from the product key's Patches key, and its code taken out of the value named Patches there" $installation @($advertisedKey) 'tree' {
+            param($keys)
+            $key = Open-Location $keys[0] $true
+            try {
+                $key.DeleteValue($applied)
+                if ($key.GetValueNames() -contains 'Patches') {
+                    $kind = $key.GetValueKind('Patches')
+                    $kept = @(@($key.GetValue('Patches')) | Where-Object { $_ -ne $applied })
+                    if ($kind -eq 'MultiString') { $key.SetValue('Patches', [string[]]$kept, $kind) } else { $key.SetValue('Patches', ($kept -join ''), $kind) }
+                }
+            }
+            finally { $key.Dispose() }
+        }
+        Invoke-Change "a value named by the made-up code added to the product key's Patches key, a copy of $appliedTag's" $installation @($advertisedKey) 'tree' {
+            param($keys)
+            $key = Open-Location $keys[0] $true
+            try { $key.SetValue($fake, "$($key.GetValue($applied))", 'String') } finally { $key.Dispose() }
+        }
+        Invoke-Change "the made-up code added to both keys: a value in the product key's Patches key and a record in the records key, copies of $appliedTag's" $installation @($advertisedKey, $recordsKey) 'tree' {
+            param($keys)
+            $key = Open-Location $keys[0] $true
+            try { $key.SetValue($fake, "$($key.GetValue($applied))", 'String') } finally { $key.Dispose() }
+            Write-Tree "$($keys[1])\$fake" (Read-Tree "$($keys[1])\$applied")
+        }
+    }
+
     foreach ($installation in $inShape) {
         $superseded, $applied = $patchesOf[$installation.Tag] | ForEach-Object { Packed $patches[$_].Code }
         $supersededTag, $appliedTag = $patchesOf[$installation.Tag]
@@ -1214,38 +1372,8 @@ try {
             param($keys)
             Write-Tree "$($keys[0])\$fake" (Read-Tree "$($keys[0])\$applied")
         }
-        if ($hasAdvertised -and (Test-Location $advertisedKey)) {
-            Invoke-Change "$appliedTag's value deleted from the product key's Patches key" $installation @($advertisedKey) 'tree' {
-                param($keys)
-                $key = Open-Location $keys[0] $true
-                try { $key.DeleteValue($applied) } finally { $key.Dispose() }
-            }
-            Invoke-Change "$appliedTag's value deleted from the product key's Patches key, and its code taken out of the value named Patches there" $installation @($advertisedKey) 'tree' {
-                param($keys)
-                $key = Open-Location $keys[0] $true
-                try {
-                    $key.DeleteValue($applied)
-                    if ($key.GetValueNames() -contains 'Patches') {
-                        $kind = $key.GetValueKind('Patches')
-                        $kept = @(@($key.GetValue('Patches')) | Where-Object { $_ -ne $applied })
-                        if ($kind -eq 'MultiString') { $key.SetValue('Patches', [string[]]$kept, $kind) } else { $key.SetValue('Patches', ($kept -join ''), $kind) }
-                    }
-                }
-                finally { $key.Dispose() }
-            }
-            Invoke-Change "a value named by the made-up code added to the product key's Patches key, a copy of $appliedTag's" $installation @($advertisedKey) 'tree' {
-                param($keys)
-                $key = Open-Location $keys[0] $true
-                try { $key.SetValue($fake, "$($key.GetValue($applied))", 'String') } finally { $key.Dispose() }
-            }
-            Invoke-Change "the made-up code added to both keys: a value in the product key's Patches key and a record in the records key, copies of $appliedTag's" $installation @($advertisedKey, $recordsKey) 'tree' {
-                param($keys)
-                $key = Open-Location $keys[0] $true
-                try { $key.SetValue($fake, "$($key.GetValue($applied))", 'String') } finally { $key.Dispose() }
-                Write-Tree "$($keys[1])\$fake" (Read-Tree "$($keys[1])\$applied")
-            }
-        }
-        else { Say ''; Say "NOT CHANGED: $(Get-Label $installation) has no product key the probe can open at $advertisedKey, so no change is made there." }
+        if ($hasAdvertised -and (Test-Location $advertisedKey)) { Invoke-ProductKeyChanges $installation }
+        else { Say ''; Say "NOT CHANGED: $(Get-Label $installation) has no product key the probe can open at $advertisedKey, so no change is made there.$(if ($installation.Tag -eq 'PO' -and $installation.Sid -eq $otherSid) { ' Section 6 makes the same four changes with that account''s hive loaded on purpose.' })" }
         if ($installation.Context -eq 4) {
             # The first key on the way to the product key under this account's classes that is
             # not there yet, so that putting it back removes everything the change made.
@@ -1279,6 +1407,45 @@ try {
         Say "Accounts whose UserData key holds a product key for X ($($xKeys.Count)): $($xKeys -join ', ')"
         foreach ($sid in $loadedHives) { Say "X's product key in the hive of ${sid}: $(Test-Location "HKU\$sid\Software\Microsoft\Installer\Products\$(Packed $scenarioX)")" }
         Say "X's product key in the machine's classes: $(Test-Location "HKLM\SOFTWARE\Classes\Installer\Products\$(Packed $scenarioX)")"
+    }
+
+    # ---- Section 6.
+    if ($SecondAccount -and $otherSid) {
+        Say ''
+        Say '==== 6. PO WITH ITS HIVE LOADED ON PURPOSE: THE EDITS OF ITS PRODUCT KEY THAT SECTION 4 CANNOT MAKE WHILE THE HIVE IS NOT LOADED'
+        Say 'Sections 1 to 5 read PO with its account''s hive not loaded, as for an account nobody is signed in to. Here the probe loads that hive with reg load, makes the four edits of PO''s product key under it that section 4 reports as NOT CHANGED, asks the same questions each time and unloads the hive again. Every answer in this section is of PO with its hive loaded.'
+        $po = @($inShape | Where-Object { $_.Tag -eq 'PO' -and $_.Sid -eq $otherSid }) | Select-Object -First 1
+        $profileKey = Open-Location "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$otherSid"
+        $profileFolder = if ($profileKey) { try { $profileKey.GetValue('ProfileImagePath') } finally { $profileKey.Dispose() } } else { $null }
+        $hiveFile = if ($profileFolder) { Join-Path ([Environment]::ExpandEnvironmentVariables($profileFolder)) 'NTUSER.DAT' } else { '' }
+        if (-not $po) { Say 'PO was not read as the second account''s installation in section 1, so nothing is asked of it here.'; $failures.Add('Section 6: PO was not read as the second account''s installation, so it was not asked with its hive loaded.') }
+        elseif (-not $hiveFile -or -not (Test-Path -LiteralPath $hiveFile)) { Say "The account's hive file is not there ($hiveFile), so the hive is not loaded and nothing is asked here."; $failures.Add('Section 6: the second account''s NTUSER.DAT was not found, so PO was not asked with its hive loaded.') }
+        elseif ($hku.GetSubKeyNames() -contains $otherSid) { Say "The hive HKU\$otherSid is already loaded, so this section is not run: it is not the hive of an account nobody is signed in to."; $failures.Add('Section 6: the second account''s hive was already loaded.') }
+        else {
+            $out = & reg.exe load "HKU\$otherSid" $hiveFile 2>&1
+            Say "reg load HKU\$otherSid $hiveFile : exit code $LASTEXITCODE ($(($out | Out-String).Trim()))"
+            if ($hku.GetSubKeyNames() -notcontains $otherSid) { $failures.Add('Section 6: the second account''s hive did not load, so PO was not asked with its hive loaded.') }
+            else {
+                try {
+                    Say "PO as it now reads, with its hive loaded: $(Get-Label $po)"
+                    Say "    $(Read-Fresh $po)"
+                    if (Test-Location (Get-AdvertisedKey $po.Code $po.Sid $po.Context)) { Invoke-ProductKeyChanges $po }
+                    else { Say "NOT CHANGED: PO has no product key at $(Get-AdvertisedKey $po.Code $po.Sid $po.Context) even with its hive loaded."; $failures.Add('Section 6: PO has no product key under its hive even with the hive loaded.') }
+                }
+                finally {
+                    $unloaded = $false
+                    $attempts = 0
+                    while ($attempts -lt 10 -and -not $unloaded) {
+                        $attempts++
+                        [GC]::Collect(); [GC]::WaitForPendingFinalizers()
+                        $out = & reg.exe unload "HKU\$otherSid" 2>&1
+                        if ($hku.GetSubKeyNames() -contains $otherSid) { Start-Sleep -Seconds 2 } else { $unloaded = $true }
+                    }
+                    if ($unloaded) { Say "CLEAN: the hive HKU\$otherSid is not loaded again, after $attempts reg unload $(if ($attempts -eq 1) { 'attempt' } else { 'attempts' })." }
+                    else { Say "NOT CLEAN: the hive HKU\$otherSid is still loaded after 10 attempts of reg unload ($(($out | Out-String).Trim()))."; $failures.Add('Section 6: the second account''s hive was left loaded.') }
+                }
+            }
+        }
     }
 }
 catch {

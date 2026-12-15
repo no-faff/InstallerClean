@@ -25,12 +25,316 @@ namespace InstallerClean.Tests.Services;
 public class FileSystemScanServiceAgeCheckTests
 {
     private const string Folder = @"C:\Windows\Installer";
+    private const string LeftPath = Folder + @"\InstallerClean-temp\0123456789abcdef0123456789abcdef\left.msi";
     private const string ProductA = "{11111111-1111-1111-1111-111111111111}";
     private const string ProductB = "{22222222-2222-2222-2222-222222222222}";
 
     private static readonly DateTimeOffset Now = new(2030, 6, 15, 12, 0, 0, TimeSpan.Zero);
     private static readonly DateTime Old = Now.UtcDateTime.AddDays(-2);
     private static readonly DateTime Late = Now.UtcDateTime.AddSeconds(5);
+
+    // ---- The change journal beside the times ----
+
+    private const ulong Journal = 0x01d8a67509cb6ac2;
+    private static readonly ChangeJournalReading AtTheClock = new(Journal, NextUsn: 5_000);
+
+    private const uint Close = 0x80000000;
+    private const uint DataOverwrite = 0x1;
+    private const uint DataExtend = 0x2;
+    private const uint FileCreate = 0x100;
+    private const uint RenameNewName = 0x2000;
+    private const uint BasicInfoChange = 0x8000;
+
+    [Fact]
+    public async Task A_file_whose_times_are_before_the_clock_and_whose_contents_changed_after_the_journal_reading_is_kept()
+    {
+        // Written while the clock stood back, or copied over an older file: its times are old
+        // and its record is not.
+        var times = new ScriptedFileTimes();
+        times.JournalReads(AtTheClock);
+        times.ReadsWithRecord($@"{Folder}\old.msi", Old, Old, Old, Journal, 4_000);
+        times.ReadsWithRecord($@"{Folder}\new.msi", Old, Old, Old, Journal, 5_000);
+        times.RecordsOf($@"{Folder}\new.msi", (4_900, BasicInfoChange | Close), (5_000, DataOverwrite | Close));
+
+        var result = await Scan(new[] { $@"{Folder}\old.msi", $@"{Folder}\new.msi" }, times,
+            activity: new ScriptedInstallerActivity(PendingRebootResult.Clean));
+
+        var kept = Assert.Single(result.WithheldFiles!);
+        Assert.Equal($@"{Folder}\new.msi", kept.FullPath);
+        Assert.Equal(1, result.WithheldBy.NotBeforeTheClockCount);
+        Assert.Equal(1, result.WithheldByTheJournalCount);
+        Assert.Equal(AgeCheckJournal.Read, result.AgeCheckJournal);
+        Assert.Equal(kept.SizeBytes, result.WithheldNotBeforeTheClockBytes);
+        Assert.Equal(result.WithheldFiles!.Count, result.WithheldBy.Total);
+        Assert.Equal($@"{Folder}\old.msi", Assert.Single(result.RemovableFiles).FullPath);
+
+        // Asked once, of the folder's volume, for the one file whose last record is after the reading.
+        var asked = Assert.Single(times.RecordsAsked);
+        Assert.Equal(Folder, asked.Folder, ignoreCase: true);
+        Assert.Equal(AtTheClock, asked.Reading);
+        Assert.Equal(new[] { times.ReferenceOf($@"{Folder}\new.msi") }, asked.References);
+    }
+
+    [Fact]
+    public async Task A_file_whose_only_record_after_the_journal_reading_is_a_close_is_offered_beside_one_created_after_it()
+    {
+        // late.msi's last handle, opened before the reading, closed after it; made.msi was
+        // created after it.
+        var times = new ScriptedFileTimes();
+        times.JournalReads(AtTheClock);
+        times.ReadsWithRecord($@"{Folder}\late.msi", Old, Old, Old, Journal, 5_100);
+        times.ReadsWithRecord($@"{Folder}\made.msi", Old, Old, Old, Journal, 5_300);
+        times.RecordsOf($@"{Folder}\late.msi", (4_000, DataExtend), (5_100, DataExtend | Close));
+        times.RecordsOf($@"{Folder}\made.msi", (5_200, FileCreate), (5_300, FileCreate | DataExtend | Close));
+
+        var result = await Scan(new[] { $@"{Folder}\late.msi", $@"{Folder}\made.msi" }, times,
+            activity: new ScriptedInstallerActivity(PendingRebootResult.Clean));
+
+        Assert.Equal($@"{Folder}\late.msi", Assert.Single(result.RemovableFiles).FullPath);
+        Assert.Equal($@"{Folder}\made.msi", Assert.Single(result.WithheldFiles!).FullPath);
+        Assert.Equal(1, result.WithheldByTheJournalCount);
+        Assert.Equal(AgeCheckJournal.Read, result.AgeCheckJournal);
+    }
+
+    [Fact]
+    public async Task A_file_whose_records_after_its_times_were_read_show_a_change_is_kept()
+    {
+        // Both files' last record when their times were read is 5,100. written.msi's open, which
+        // wrote before the reading, closes after its times were read carrying the write; put.msi was
+        // renamed into place by an open whose last handle closes after its times were read.
+        var times = new ScriptedFileTimes();
+        times.JournalReads(AtTheClock);
+        times.ReadsWithRecord($@"{Folder}\written.msi", Old, Old, Old, Journal, 5_100);
+        times.ReadsWithRecord($@"{Folder}\put.msi", Old, Old, Old, Journal, 5_100);
+        times.RecordsOf($@"{Folder}\written.msi",
+            (4_900, DataOverwrite), (5_100, DataOverwrite | BasicInfoChange), (5_300, DataOverwrite | BasicInfoChange | Close));
+        times.RecordsOf($@"{Folder}\put.msi",
+            (4_900, RenameNewName), (5_100, RenameNewName | BasicInfoChange), (5_300, RenameNewName | BasicInfoChange | Close));
+
+        var result = await Scan(new[] { $@"{Folder}\written.msi", $@"{Folder}\put.msi" }, times,
+            activity: new ScriptedInstallerActivity(PendingRebootResult.Clean));
+
+        Assert.Equal($@"{Folder}\put.msi", Assert.Single(result.RemovableFiles).FullPath);
+        Assert.Equal($@"{Folder}\written.msi", Assert.Single(result.WithheldFiles!).FullPath);
+        Assert.Equal(1, result.WithheldByTheJournalCount);
+        Assert.Equal(0, result.WithheldByTheJournalWithNoEarlierRecordCount);
+        Assert.Equal(AgeCheckJournal.Read, result.AgeCheckJournal);
+    }
+
+    [Fact]
+    public async Task A_file_kept_on_its_first_record_in_the_journal_alone_is_counted_apart()
+    {
+        // gone.msi's records before the reading are no longer in the journal, and its first record
+        // after it closes an open with a write; made.msi was created after the reading, empty, so
+        // its creation is the only change its one record carries.
+        var times = new ScriptedFileTimes();
+        times.JournalReads(AtTheClock);
+        times.ReadsWithRecord($@"{Folder}\gone.msi", Old, Old, Old, Journal, 5_100);
+        times.ReadsWithRecord($@"{Folder}\made.msi", Old, Old, Old, Journal, 5_300);
+        times.RecordsOf($@"{Folder}\gone.msi", (5_100, DataOverwrite | Close));
+        times.RecordsOf($@"{Folder}\made.msi", (5_300, FileCreate | Close));
+
+        var result = await Scan(new[] { $@"{Folder}\gone.msi", $@"{Folder}\made.msi" }, times,
+            activity: new ScriptedInstallerActivity(PendingRebootResult.Clean));
+
+        Assert.Equal(new[] { $@"{Folder}\gone.msi", $@"{Folder}\made.msi" }, result.WithheldFiles!.Select(f => f.FullPath));
+        Assert.Equal(2, result.WithheldByTheJournalCount);
+        Assert.Equal(1, result.WithheldByTheJournalWithNoEarlierRecordCount);
+    }
+
+    [Fact]
+    public async Task Where_the_records_after_the_journal_reading_do_not_read_every_file_with_a_record_after_it_is_kept()
+    {
+        var times = new ScriptedFileTimes();
+        times.JournalReads(AtTheClock);
+        times.ReadsWithRecord($@"{Folder}\old.msi", Old, Old, Old, Journal, 4_000);
+        times.ReadsWithRecord($@"{Folder}\a.msi", Old, Old, Old, Journal, 5_100);
+        times.ReadsWithRecord($@"{Folder}\b.msi", Old, Old, Old, Journal, 5_200);
+        times.RecordsDoNotRead();
+
+        var result = await Scan(new[] { $@"{Folder}\old.msi", $@"{Folder}\a.msi", $@"{Folder}\b.msi" }, times,
+            activity: new ScriptedInstallerActivity(PendingRebootResult.Clean));
+
+        Assert.Equal($@"{Folder}\old.msi", Assert.Single(result.RemovableFiles).FullPath);
+        Assert.Equal(new[] { $@"{Folder}\a.msi", $@"{Folder}\b.msi" }, result.WithheldFiles!.Select(f => f.FullPath));
+        Assert.Equal(2, result.WithheldBy.NotBeforeTheClockCount);
+        Assert.Equal(2, result.WithheldByTheJournalCount);
+        Assert.Equal(AgeCheckJournal.RecordsNotRead, result.AgeCheckJournal);
+    }
+
+    [Fact]
+    public async Task A_record_in_another_journal_or_no_record_leaves_the_file_to_its_times()
+    {
+        var times = new ScriptedFileTimes();
+        times.JournalReads(AtTheClock);
+        times.ReadsWithRecord($@"{Folder}\other.msi", Old, Old, Old, Journal + 1, 9_000);
+        times.Reads($@"{Folder}\none.msi", Old, Old, Old);
+        times.Reads($@"{Folder}\late.msi", Old, Old, Late);
+
+        var result = await Scan(new[] { $@"{Folder}\other.msi", $@"{Folder}\none.msi", $@"{Folder}\late.msi" }, times,
+            activity: new ScriptedInstallerActivity(PendingRebootResult.Clean));
+
+        Assert.Equal($@"{Folder}\late.msi", Assert.Single(result.WithheldFiles!).FullPath);
+        Assert.Equal(2, result.RemovableFiles.Count);
+        Assert.Equal(0, result.WithheldByTheJournalCount);
+        Assert.Equal(AgeCheckJournal.Read, result.AgeCheckJournal);
+        Assert.Empty(times.RecordsAsked);
+    }
+
+    [Fact]
+    public async Task A_journal_that_did_not_read_leaves_a_file_with_a_late_record_to_its_times()
+    {
+        var times = new ScriptedFileTimes();
+        times.JournalReads(new ChangeJournalReading?[] { null });
+        times.ReadsWithRecord($@"{Folder}\other.msi", Old, Old, Old, Journal, 9_000);
+        times.ReadsWithRecord($@"{Folder}\none.msi", Old, Old, Old, Journal, 9_000);
+        times.Reads($@"{Folder}\late.msi", Old, Old, Late);
+
+        var result = await Scan(new[] { $@"{Folder}\other.msi", $@"{Folder}\none.msi", $@"{Folder}\late.msi" }, times,
+            activity: new ScriptedInstallerActivity(PendingRebootResult.Clean));
+
+        Assert.Equal($@"{Folder}\late.msi", Assert.Single(result.WithheldFiles!).FullPath);
+        Assert.Equal(2, result.RemovableFiles.Count);
+        Assert.Equal(AgeCheckJournal.NotRead, result.AgeCheckJournal);
+        Assert.Empty(times.RecordsAsked);
+    }
+
+    [Fact]
+    public async Task A_file_the_scan_put_back_whose_only_record_after_the_reading_is_the_rename_s_close_is_offered()
+    {
+        // back.msi's rename back has its close record written after the journal reading, where
+        // another handle was open on it; new.msi, created after the reading, is held beside it.
+        var clock = new FixedClock(Now);
+        var times = new ScriptedFileTimes();
+        times.JournalReads(AtTheClock);
+        times.ReadsWithRecord($@"{Folder}\back.msi", Old, Old, Old, Journal, 5_000);
+        times.ReadsWithRecord($@"{Folder}\new.msi", Old, Old, Old, Journal, 5_100);
+        times.RecordsOf($@"{Folder}\back.msi", (4_900, RenameNewName), (5_000, RenameNewName | Close));
+        times.RecordsOf($@"{Folder}\new.msi", (5_050, FileCreate), (5_100, FileCreate | DataExtend | Close));
+
+        var result = await Scan(new[] { $@"{Folder}\back.msi", $@"{Folder}\new.msi" }, times, clock: clock,
+            activity: new ScriptedInstallerActivity(PendingRebootResult.Clean),
+            recovery: new ScriptedRecovery(new InHandRecoveryResult([$@"{Folder}\back.msi"]), clock));
+
+        Assert.Equal($@"{Folder}\new.msi", Assert.Single(result.WithheldFiles!).FullPath);
+        Assert.Equal(1, result.WithheldBy.NotBeforeTheClockCount);
+        Assert.Equal($@"{Folder}\back.msi", Assert.Single(result.RemovableFiles).FullPath);
+    }
+
+    [Fact]
+    public async Task A_clock_set_back_during_the_scan_lets_through_only_the_files_the_journal_alone_shows_unchanged()
+    {
+        // a.msi: last recorded before the reading, its close record written now carries the close
+        // alone: let through. d.msi: held open across the reading by a writer that had written, so
+        // its close record carries the write: kept. c.msi: put back with a handle open across the
+        // reading, its rename carried by the close after it: kept, though a steady clock lets it
+        // through. b.msi: changed after the reading, kept on the journal as on a steady clock.
+        var times = new ScriptedFileTimes();
+        times.JournalReads(AtTheClock);
+        times.ReadsWithRecord($@"{Folder}\a.msi", Old, Old, Old, Journal, 10);
+        times.ReadsWithRecord($@"{Folder}\b.msi", Old, Old, Old, Journal, 5_000);
+        times.ReadsWithRecord($@"{Folder}\c.msi", Old, Old, Old, Journal, 5_100);
+        times.ReadsWithRecord($@"{Folder}\d.msi", Old, Old, Old, Journal, 4_800);
+        times.RecordsOf($@"{Folder}\a.msi", (10, Close), (5_200, Close));
+        times.RecordsOf($@"{Folder}\b.msi", (5_000, DataOverwrite | Close));
+        times.RecordsOf($@"{Folder}\c.msi", (4_900, RenameNewName), (5_100, RenameNewName | Close), (5_220, Close));
+        times.RecordsOf($@"{Folder}\d.msi", (4_800, DataExtend), (5_210, DataExtend | Close));
+        times.ClosesWith($@"{Folder}\a.msi", 5_200);
+        times.ClosesWith($@"{Folder}\c.msi", 5_220);
+        times.ClosesWith($@"{Folder}\d.msi", 5_210);
+        var clock = new SteppingClock(Now, TimeSpan.FromSeconds(-8), TimeSpan.FromSeconds(2));
+
+        var result = await Scan(
+            new[] { $@"{Folder}\a.msi", $@"{Folder}\b.msi", $@"{Folder}\c.msi", $@"{Folder}\d.msi" }, times, clock: clock,
+            activity: new ScriptedInstallerActivity(PendingRebootResult.Clean));
+
+        Assert.Equal($@"{Folder}\a.msi", Assert.Single(result.RemovableFiles).FullPath);
+        Assert.Equal(new[] { $@"{Folder}\b.msi", $@"{Folder}\c.msi", $@"{Folder}\d.msi" },
+            result.WithheldFiles!.Select(f => f.FullPath));
+        Assert.Equal(2, result.WithheldBy.ClockSetBackCount);
+        Assert.Equal(1, result.WithheldBy.NotBeforeTheClockCount);
+        Assert.Equal(1, result.WithheldByTheJournalCount);
+        Assert.Equal(result.WithheldFiles!.Count, result.WithheldBy.Total);
+        Assert.Equal(new[] { $@"{Folder}\a.msi", $@"{Folder}\c.msi", $@"{Folder}\d.msi" },
+            times.CloseRecordsAsked.Select(asked => asked.Path));
+        Assert.Equal(AgeCheckJournal.Read, result.AgeCheckJournal);
+        Assert.Equal(1, result.ReleasedAfterClockStepCount);
+    }
+
+    [Fact]
+    public async Task A_clock_set_back_during_the_scan_keeps_every_walked_file_where_the_records_do_not_read_again()
+    {
+        // The first read of the records answers; the second, after the close records, does not.
+        var times = new ScriptedFileTimes();
+        times.JournalReads(AtTheClock);
+        times.ReadsWithRecord($@"{Folder}\a.msi", Old, Old, Old, Journal, 10);
+        times.ReadsWithRecord($@"{Folder}\b.msi", Old, Old, Old, Journal, 5_100);
+        times.RecordsOf($@"{Folder}\a.msi", (10, Close), (5_200, Close));
+        times.RecordsOf($@"{Folder}\b.msi", (4_900, Close), (5_100, BasicInfoChange | Close), (5_210, Close));
+        times.ClosesWith($@"{Folder}\a.msi", 5_200);
+        times.ClosesWith($@"{Folder}\b.msi", 5_210);
+        times.RecordsDoNotReadFrom(2);
+        var clock = new SteppingClock(Now, TimeSpan.FromSeconds(-8), TimeSpan.FromSeconds(2));
+
+        var result = await Scan(new[] { $@"{Folder}\a.msi", $@"{Folder}\b.msi" }, times, clock: clock,
+            activity: new ScriptedInstallerActivity(PendingRebootResult.Clean));
+
+        Assert.Empty(result.RemovableFiles);
+        Assert.Equal(2, result.WithheldBy.ClockSetBackCount);
+        Assert.Equal(2, times.RecordsAsked.Count);
+        Assert.Equal(AgeCheckJournal.RecordsNotRead, result.AgeCheckJournal);
+        Assert.Equal(0, result.ReleasedAfterClockStepCount);
+    }
+
+    [Fact]
+    public async Task A_clock_set_back_during_the_scan_keeps_a_file_whose_close_record_was_not_written()
+    {
+        var times = new ScriptedFileTimes();
+        times.JournalReads(AtTheClock);
+        times.ReadsWithRecord($@"{Folder}\a.msi", Old, Old, Old, Journal, 10);
+        times.RecordsOf($@"{Folder}\a.msi", (10, Close));
+        times.ClosesWith($@"{Folder}\a.msi", null);
+        var clock = new SteppingClock(Now, TimeSpan.FromSeconds(-8), TimeSpan.FromSeconds(2));
+
+        var result = await Scan(new[] { $@"{Folder}\a.msi" }, times, clock: clock,
+            activity: new ScriptedInstallerActivity(PendingRebootResult.Clean));
+
+        Assert.Empty(result.RemovableFiles);
+        Assert.Equal(1, result.WithheldBy.ClockSetBackCount);
+        Assert.Empty(times.RecordsAsked);
+    }
+
+    [Fact]
+    public async Task Where_a_signal_is_set_no_records_are_read_and_the_journal_reads_as_read()
+    {
+        var times = new ScriptedFileTimes();
+        times.JournalReads(AtTheClock);
+        times.ReadsWithRecord($@"{Folder}\a.msi", Old, Old, Old, Journal, 5_100);
+
+        var result = await Scan(new[] { $@"{Folder}\a.msi" }, times,
+            activity: new ScriptedInstallerActivity(PendingRebootResult.Block(PendingRebootReason.MsiExecuteMutexHeld)));
+
+        Assert.Equal($@"{Folder}\a.msi", Assert.Single(result.WithheldFiles!).FullPath);
+        Assert.Equal(1, result.WithheldBy.ScanSignalCount);
+        Assert.Equal(0, result.WithheldByTheJournalCount);
+        Assert.Equal(AgeCheckJournal.Read, result.AgeCheckJournal);
+        Assert.Empty(times.RecordsAsked);
+    }
+
+    [Fact]
+    public async Task The_journal_is_read_once_for_the_folder_before_the_wall_clock_and_the_scan_s_clock()
+    {
+        var clock = new FixedClock(Now);
+        var times = new ScriptedFileTimes(clock);
+        times.JournalReads(AtTheClock);
+        times.ReadsWithRecord($@"{Folder}\a.msi", Old, Old, Old, Journal, 10);
+
+        await Scan(new[] { $@"{Folder}\a.msi" }, times, clock: clock,
+            activity: new ScriptedInstallerActivity(PendingRebootResult.Clean));
+
+        Assert.Equal(new[] { (0, 0) }, times.ClockReadsAtEachJournalRead);
+        Assert.Equal(Folder, Assert.Single(times.JournalAsked), ignoreCase: true);
+    }
 
     // ---- The check keeps a file back, and lets one through, in the same scan ----
 
@@ -495,7 +799,7 @@ public class FileSystemScanServiceAgeCheckTests
     }
 
     [Fact]
-    public void The_scan_the_hosts_build_runs_the_age_check_and_reads_the_signals()
+    public void The_scan_the_hosts_build_runs_the_age_check_reads_the_signals_and_puts_back_what_a_killed_batch_left()
     {
         // Constructed by hand everywhere else in this file, where the default is no
         // reader. The container is what the hosts use.
@@ -506,6 +810,339 @@ public class FileSystemScanServiceAgeCheckTests
         Assert.True(scan.ChecksAge);
         Assert.True(scan.ReadsInstallerActivity);
         Assert.True(scan.JudgesOnTheFileStampClock);
+        Assert.True(scan.PutsBackWhatWasLeftInHand);
+    }
+
+    // ---- What a killed batch left goes back before the clock ----
+
+    [Fact]
+    public async Task What_a_killed_batch_left_is_put_back_before_the_wall_clock_or_the_clock_is_read()
+    {
+        // A rename moves a file's change time and the age check keeps a file changed at or
+        // after the clock, so the put-back has to be over before either reading is taken.
+        var clock = new FixedClock(Now);
+        var putBack = new InHandRecoveryResult([$@"{Folder}\back.msi"], LeftNameTaken: 1, LeftForALaterScan: [LeftPath]);
+        var recovery = new ScriptedRecovery(putBack, clock);
+        var times = new ScriptedFileTimes();
+        times.Reads($@"{Folder}\back.msi", Old, Old, Old);
+        times.Reads($@"{Folder}\new.msi", Old, Old, Late);
+
+        var result = await Scan(
+            new[] { $@"{Folder}\back.msi", $@"{Folder}\new.msi" }, times, clock: clock, recovery: recovery);
+
+        Assert.Equal([(0, 0)], recovery.ClockAndPreciseReadsAtEachCall);
+        Assert.Same(putBack, result.PutBack);
+        // The scan went on to walk and judge as it always does, with the same reader
+        // keeping the file changed after the clock.
+        Assert.Equal($@"{Folder}\back.msi", Assert.Single(result.RemovableFiles).FullPath);
+        Assert.Equal($@"{Folder}\new.msi", Assert.Single(result.WithheldFiles!).FullPath);
+    }
+
+    [Fact]
+    public async Task What_was_put_back_is_reported_to_the_host_before_any_other_progress()
+    {
+        var putBack = new InHandRecoveryResult([$@"{Folder}\back.msi"]);
+        var times = new ScriptedFileTimes();
+        times.Reads($@"{Folder}\back.msi", Old, Old, Old);
+        var progress = new RecordedProgress();
+
+        await Scan(new[] { $@"{Folder}\back.msi" }, times,
+            recovery: new ScriptedRecovery(putBack, new FixedClock(Now)), progress: progress);
+
+        Assert.Same(putBack, progress.Updates[0].PutBack);
+        Assert.False(progress.Updates[0].IsMilestone);
+        Assert.Equal(string.Empty, progress.Updates[0].Message);
+        Assert.Single(progress.Updates, u => u.PutBack is not null);
+        Assert.True(progress.Updates.Count > 1);
+    }
+
+    [Fact]
+    public async Task A_put_back_waiting_for_its_turn_is_reported_as_a_wait_with_no_stop_and_then_as_ended()
+    {
+        var times = new ScriptedFileTimes();
+        times.Reads($@"{Folder}\old.msi", Old, Old, Old);
+        var progress = new RecordedProgress();
+
+        await Scan(new[] { $@"{Folder}\old.msi" }, times,
+            recovery: new ScriptedRecovery(InHandRecoveryResult.None, new FixedClock(Now)) { Waits = true },
+            progress: progress);
+
+        var waits = progress.Updates.Where(u => u.IsPutBackWait).ToList();
+        Assert.Equal(2, waits.Count);
+        Assert.Same(waits[0], progress.Updates[0]);
+        Assert.Same(waits[1], progress.Updates[1]);
+        Assert.All(waits, u => Assert.True(u.IsWait));
+        Assert.All(waits, u => Assert.False(u.IsMilestone));
+        Assert.All(waits, u => Assert.Null(u.Wait));
+        Assert.Equal(InstallerClean.Resources.Strings.Status_WaitingForAPutBack, waits[0].Message);
+        Assert.Equal(string.Empty, waits[1].Message);
+    }
+
+    [Fact]
+    public async Task A_scan_whose_put_back_never_waited_reports_no_wait()
+    {
+        var times = new ScriptedFileTimes();
+        times.Reads($@"{Folder}\old.msi", Old, Old, Old);
+        var progress = new RecordedProgress();
+
+        await Scan(new[] { $@"{Folder}\old.msi" }, times,
+            recovery: new ScriptedRecovery(InHandRecoveryResult.None, new FixedClock(Now)), progress: progress);
+
+        Assert.DoesNotContain(progress.Updates, u => u.IsPutBackWait);
+    }
+
+    [Fact]
+    public async Task A_scan_whose_put_back_s_wait_for_its_turn_ran_out_says_so_to_the_host_and_goes_on()
+    {
+        var noTurn = InHandRecoveryResult.None with { NoTurn = true };
+        var times = new ScriptedFileTimes();
+        times.Reads($@"{Folder}\old.msi", Old, Old, Old);
+        var progress = new RecordedProgress();
+
+        var result = await Scan(new[] { $@"{Folder}\old.msi" }, times,
+            recovery: new ScriptedRecovery(noTurn, new FixedClock(Now)), progress: progress);
+
+        Assert.Same(noTurn, Assert.Single(progress.Updates, u => u.PutBack is not null).PutBack);
+        Assert.NotNull(result);
+    }
+
+    /// <summary>
+    /// Scans with a put-back that is cancelled part way having done <paramref name="soFar"/>,
+    /// under a token already cancelled, as the real put-back is cancelled only then, and
+    /// answers the exception the scan ends in.
+    /// </summary>
+    private static async Task<Exception> ScanWithACancelledPutBack(
+        InHandRecoveryResult soFar, IProgress<ScanProgressUpdate> progress, InHandRecoveryCancelledException thrown)
+    {
+        using var cancel = new CancellationTokenSource();
+        cancel.Cancel();
+        var times = new ScriptedFileTimes();
+        times.Reads($@"{Folder}\old.msi", Old, Old, Old);
+
+        return await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Scan(new[] { $@"{Folder}\old.msi" }, times,
+            recovery: new ScriptedRecovery(InHandRecoveryResult.None, new FixedClock(Now)) { Throws = thrown },
+            progress: progress, cancellationToken: cancel.Token));
+    }
+
+    [Fact]
+    public async Task A_put_back_cancelled_part_way_reports_what_it_put_back_before_the_cancel_goes_on()
+    {
+        var soFar = new InHandRecoveryResult([$@"{Folder}\back.msi"]);
+        var thrown = new InHandRecoveryCancelledException(soFar);
+        var progress = new RecordedProgress();
+
+        var ended = await ScanWithACancelledPutBack(soFar, progress, thrown);
+
+        Assert.Same(thrown, ended);
+        Assert.Same(soFar, Assert.Single(progress.Updates).PutBack);
+    }
+
+    [Fact]
+    public async Task A_put_back_cancelled_part_way_that_only_left_files_reports_them()
+    {
+        var soFar = new InHandRecoveryResult([], LeftRefused: 1,
+            LeftForALaterScan: [$@"{Folder}\InstallerClean-temp\0123456789abcdef0123456789abcdef\a.msi"]);
+        var thrown = new InHandRecoveryCancelledException(soFar);
+        var progress = new RecordedProgress();
+
+        var ended = await ScanWithACancelledPutBack(soFar, progress, thrown);
+
+        Assert.Same(thrown, ended);
+        Assert.Same(soFar, Assert.Single(progress.Updates).PutBack);
+    }
+
+    [Fact]
+    public async Task A_put_back_cancelled_before_it_put_anything_back_reports_nothing()
+    {
+        var thrown = new InHandRecoveryCancelledException(InHandRecoveryResult.None);
+        var progress = new RecordedProgress();
+
+        var ended = await ScanWithACancelledPutBack(InHandRecoveryResult.None, progress, thrown);
+
+        Assert.Same(thrown, ended);
+        Assert.Empty(progress.Updates);
+    }
+
+    [Fact]
+    public async Task A_put_back_cancelled_once_it_had_listed_the_folder_is_reported_though_it_has_nothing_to_say()
+    {
+        // It may have found a file gone that an earlier scan named as left.
+        var soFar = new InHandRecoveryResult([]) { Unreached = [] };
+        var thrown = new InHandRecoveryCancelledException(soFar);
+        var progress = new RecordedProgress();
+
+        var ended = await ScanWithACancelledPutBack(soFar, progress, thrown);
+
+        Assert.Same(thrown, ended);
+        Assert.Same(soFar, Assert.Single(progress.Updates).PutBack);
+    }
+
+    [Fact]
+    public async Task A_host_that_throws_as_it_is_told_of_a_cancelled_put_back_leaves_the_cancel_as_it_came()
+    {
+        using var crashLog = TestCrashLog.OwnFolder();
+        var soFar = new InHandRecoveryResult([$@"{Folder}\back.msi"]);
+        var thrown = new InHandRecoveryCancelledException(soFar);
+
+        var ended = await ScanWithACancelledPutBack(soFar, new ThrowingProgress(), thrown);
+
+        Assert.Same(thrown, ended);
+    }
+
+    private sealed class ThrowingProgress : IProgress<ScanProgressUpdate>
+    {
+        public void Report(ScanProgressUpdate value) => throw new IOException("The pipe is being closed.");
+    }
+
+    [Fact]
+    public async Task The_scan_waits_after_a_put_back_and_only_then_reads_its_clock()
+    {
+        var clock = new FixedClock(Now);
+        var times = new ScriptedFileTimes();
+        times.Reads($@"{Folder}\back.msi", Old, Old, Old);
+        var progress = new RecordedProgress();
+        var pauses = new List<(TimeSpan Length, int ClockReads, int Reported)>();
+        var before = InHandPause.ForTests;
+        InHandPause.ForTests = (length, _) =>
+        {
+            pauses.Add((length, clock.Reads + clock.PreciseReadsBeforeTheFirstRead, progress.Updates.Count));
+            return Task.CompletedTask;
+        };
+        try
+        {
+            await Scan(new[] { $@"{Folder}\back.msi" }, times, clock: clock,
+                recovery: new ScriptedRecovery(new InHandRecoveryResult([$@"{Folder}\back.msi"]), clock),
+                progress: progress);
+        }
+        finally
+        {
+            InHandPause.ForTests = before;
+        }
+
+        // One wait, of the whole pause, made before either reading of the clock and
+        // after the host was told what went back, so a cancel of the wait loses nothing.
+        var pause = Assert.Single(pauses);
+        Assert.InRange(pause.Length, TimeSpan.FromMilliseconds(40), InHandPause.AfterAPutBack);
+        Assert.Equal(0, pause.ClockReads);
+        Assert.Equal(1, pause.Reported);
+    }
+
+    [Fact]
+    public async Task A_cancel_of_that_wait_ends_the_scan_with_the_host_already_told()
+    {
+        var times = new ScriptedFileTimes();
+        var progress = new RecordedProgress();
+        var before = InHandPause.ForTests;
+        InHandPause.ForTests = (_, _) => Task.FromCanceled(new CancellationToken(canceled: true));
+        try
+        {
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                Scan(new[] { $@"{Folder}\back.msi" }, times,
+                    recovery: new ScriptedRecovery(new InHandRecoveryResult([$@"{Folder}\back.msi"]), new FixedClock(Now)),
+                    progress: progress));
+        }
+        finally
+        {
+            InHandPause.ForTests = before;
+        }
+
+        Assert.NotNull(Assert.Single(progress.Updates).PutBack);
+    }
+
+    [Fact]
+    public async Task A_scan_that_put_nothing_back_waits_for_nothing()
+    {
+        var times = new ScriptedFileTimes();
+        times.Reads($@"{Folder}\old.msi", Old, Old, Old);
+        var waited = 0;
+        var before = InHandPause.ForTests;
+        InHandPause.ForTests = (_, _) =>
+        {
+            waited++;
+            return Task.CompletedTask;
+        };
+        try
+        {
+            await Scan(new[] { $@"{Folder}\old.msi" }, times,
+                recovery: new ScriptedRecovery(
+                    new InHandRecoveryResult([], LeftNameTaken: 1, LeftForALaterScan: [LeftPath]), new FixedClock(Now)));
+        }
+        finally
+        {
+            InHandPause.ForTests = before;
+        }
+
+        Assert.Equal(0, waited);
+    }
+
+    [Fact]
+    public async Task A_scan_that_left_files_and_put_none_back_reports_them_first()
+    {
+        var times = new ScriptedFileTimes();
+        times.Reads($@"{Folder}\old.msi", Old, Old, Old);
+        var progress = new RecordedProgress();
+        var left = new InHandRecoveryResult([], LeftRefused: 1, LeftForALaterScan: [LeftPath]);
+
+        var result = await Scan(new[] { $@"{Folder}\old.msi" }, times,
+            recovery: new ScriptedRecovery(left, new FixedClock(Now)), progress: progress);
+
+        Assert.Same(left, progress.Updates[0].PutBack);
+        Assert.Single(progress.Updates, u => u.PutBack is not null);
+        Assert.Same(left, result.PutBack);
+    }
+
+    [Fact]
+    public async Task A_scan_whose_recovery_named_no_file_tells_its_host_it_ran_with_nothing_to_say_whatever_it_counted()
+    {
+        // The app's own empty probe file, refused, is counted and named nowhere.
+        var times = new ScriptedFileTimes();
+        times.Reads($@"{Folder}\old.msi", Old, Old, Old);
+        var progress = new RecordedProgress();
+
+        var result = await Scan(new[] { $@"{Folder}\old.msi" }, times,
+            recovery: new ScriptedRecovery(new InHandRecoveryResult([], LeftRefused: 1), new FixedClock(Now)),
+            progress: progress);
+
+        var reported = Assert.Single(progress.Updates, u => u.PutBack is not null).PutBack!;
+        Assert.False(reported.SaysAnything);
+        Assert.Empty(InstallerClean.Helpers.PutBackReport.CommandLines(reported));
+        Assert.Equal(1, result.PutBack.LeftRefused);
+    }
+
+    [Fact]
+    public async Task A_scan_whose_put_back_found_nothing_tells_its_host_so_before_anything_else()
+    {
+        var times = new ScriptedFileTimes();
+        times.Reads($@"{Folder}\old.msi", Old, Old, Old);
+        var progress = new RecordedProgress();
+
+        await Scan(new[] { $@"{Folder}\old.msi" }, times,
+            recovery: new ScriptedRecovery(InHandRecoveryResult.None, new FixedClock(Now)), progress: progress);
+
+        Assert.Same(InHandRecoveryResult.None, progress.Updates[0].PutBack);
+    }
+
+    [Fact]
+    public async Task A_scan_built_without_a_recovery_reports_nothing_put_back()
+    {
+        var times = new ScriptedFileTimes();
+        times.Reads($@"{Folder}\old.msi", Old, Old, Old);
+
+        var result = await Scan(new[] { $@"{Folder}\old.msi" }, times);
+
+        Assert.Same(InHandRecoveryResult.None, result.PutBack);
+    }
+
+    [Fact]
+    public async Task A_cancel_during_the_put_back_ends_the_scan_before_anything_is_read()
+    {
+        var clock = new FixedClock(Now);
+        var recovery = new ScriptedRecovery(InHandRecoveryResult.None, clock) { Throws = new OperationCanceledException() };
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            Scan(new[] { $@"{Folder}\old.msi" }, new ScriptedFileTimes(), clock: clock, recovery: recovery));
+
+        Assert.Equal(0, clock.Reads);
     }
 
     // ---- Helpers ----
@@ -532,7 +1169,10 @@ public class FileSystemScanServiceAgeCheckTests
         IFileTimesReader times,
         IReadOnlyList<RegisteredPackage>? registered = null,
         TimeProvider? clock = null,
-        IPendingRebootService? activity = null)
+        IPendingRebootService? activity = null,
+        IInHandRecovery? recovery = null,
+        IProgress<ScanProgressUpdate>? progress = null,
+        CancellationToken cancellationToken = default)
     {
         var files = walked.ToArray();
         var fs = FolderHolding(files.Concat(
@@ -541,8 +1181,48 @@ public class FileSystemScanServiceAgeCheckTests
         return new FileSystemScanService(
             QueryReturning(registered ?? Array.Empty<RegisteredPackage>()), fs, null,
             files, null, null, null,
-            times, clock ?? new FixedClock(Now), activity)
-            .ScanAsync();
+            times, clock ?? new FixedClock(Now), activity, recovery)
+            .ScanAsync(progress, cancellationToken);
+    }
+
+    /// <summary>The scan's progress updates in the order it reported them, each taken as it is reported.</summary>
+    private sealed class RecordedProgress : IProgress<ScanProgressUpdate>
+    {
+        public List<ScanProgressUpdate> Updates { get; } = new();
+
+        public void Report(ScanProgressUpdate value) => Updates.Add(value);
+    }
+}
+
+/// <summary>
+/// A scripted putting-back of what a killed batch left, which records how many times the
+/// scan's clock and its precise time had been read at each call.
+/// </summary>
+internal sealed class ScriptedRecovery(InHandRecoveryResult result, FixedClock clock) : IInHandRecovery
+{
+    public List<(int Clock, int Precise)> ClockAndPreciseReadsAtEachCall { get; } = new();
+
+    /// <summary>The folder each call was asked about.</summary>
+    public List<string> Folders { get; } = new();
+
+    /// <summary>Where set, what each call throws.</summary>
+    public Exception? Throws { get; init; }
+
+    /// <summary>Where set, each call tells its caller that it is waiting and then that it has stopped.</summary>
+    public bool Waits { get; init; }
+
+    public Task<InHandRecoveryResult> RecoverAsync(
+        string installerFolder, CancellationToken cancellationToken, Action<bool>? waiting = null)
+    {
+        if (Waits)
+        {
+            waiting?.Invoke(true);
+            waiting?.Invoke(false);
+        }
+
+        ClockAndPreciseReadsAtEachCall.Add((clock.Reads, clock.PreciseReadsBeforeTheFirstRead));
+        Folders.Add(installerFolder);
+        return Throws is null ? Task.FromResult(result) : Task.FromException<InHandRecoveryResult>(Throws);
     }
 }
 
@@ -560,6 +1240,9 @@ internal sealed class ScriptedInstallerActivity(PendingRebootResult result, Fixe
         ClockReadsAtEachCheck.Add(clock?.Reads ?? -1);
         return result;
     }
+
+    /// <summary>The same scripted answer, for a caller that asks whether Windows Installer is busy.</summary>
+    public PendingRebootResult CheckBusy() => result;
 }
 
 /// <summary>
@@ -568,9 +1251,121 @@ internal sealed class ScriptedInstallerActivity(PendingRebootResult result, Fixe
 /// AN UNSCRIPTED PATH THROWS. A read with old times is the answer that lets a file
 /// through, so a fake handing one back by default would let a test assert an offer
 /// the fixture produced.
+///
+/// THE JOURNAL ANSWERS NULL UNTIL A TEST SCRIPTS IT, which judges every file on its times
+/// alone. Once scripted, it answers the readings in order, and a read past the last throws.
+///
+/// A READ OF THE JOURNAL'S RECORDS THROWS UNTIL A TEST SCRIPTS IT, for the reason an unscripted
+/// path does: a fake answering with no records would decide the verdict for the test. Scripted,
+/// it answers every read with the records given for each file, or null for records that did
+/// not read.
 /// </summary>
-internal sealed class ScriptedFileTimes : IFileTimesReader
+internal sealed class ScriptedFileTimes(FixedClock? clock = null) : IFileTimesReader
 {
+    private Queue<ChangeJournalReading?>? _journals;
+    private Dictionary<ulong, IReadOnlyList<ChangeJournalRecord>>? _records;
+    private bool _recordsScripted;
+    private readonly Dictionary<string, ulong> _referenceByPath = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Each read of the journal's records: the folder, the reading and the references asked for.</summary>
+    public List<(string Folder, ChangeJournalReading Reading, IReadOnlyList<ulong> References)> RecordsAsked { get; } = new();
+
+    /// <summary>The file reference number <see cref="ReadsWithRecord"/> gave the file at <paramref name="path"/>.</summary>
+    public ulong ReferenceOf(string path) => _referenceByPath[path];
+
+    /// <summary>Every read of the journal's records answers that they did not read.</summary>
+    public void RecordsDoNotRead()
+    {
+        _recordsScripted = true;
+        _records = null;
+    }
+
+    /// <summary>
+    /// Every read of the journal's records answers <paramref name="records"/> for the file at
+    /// <paramref name="path"/>, each written since Windows last started, as well as whatever was
+    /// scripted for other files.
+    /// </summary>
+    public void RecordsOf(string path, params (long Usn, uint Reason)[] records)
+    {
+        _recordsScripted = true;
+        _records ??= new Dictionary<ulong, IReadOnlyList<ChangeJournalRecord>>();
+        _records[ReferenceOf(path)] =
+            records.Select(r => new ChangeJournalRecord(r.Usn, r.Reason, WrittenSinceStart: true)).ToList();
+    }
+
+    /// <summary>
+    /// Every read of the journal's records from the <paramref name="call"/>th on, counting from 1,
+    /// answers that they did not read; the reads before it answer as scripted.
+    /// </summary>
+    public void RecordsDoNotReadFrom(int call) => _recordsFailFrom = call;
+
+    private int _recordsFailFrom = int.MaxValue;
+
+    public IReadOnlyDictionary<ulong, IReadOnlyList<ChangeJournalRecord>>? ReadRecords(
+        string path, ChangeJournalReading reading, IReadOnlyCollection<ulong> fileReferences,
+        CancellationToken cancellationToken)
+    {
+        RecordsAsked.Add((path, reading, fileReferences.ToList()));
+        if (!_recordsScripted)
+            throw new InvalidOperationException("the fake times reader's journal records were read, which no test scripted");
+        if (_records is null || RecordsAsked.Count >= _recordsFailFrom) return null;
+        return fileReferences.Where(_records.ContainsKey).ToDictionary(reference => reference, reference => _records[reference]);
+    }
+
+    private readonly Dictionary<string, long?> _closeRecordByPath = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Each close record asked for: the path and the place it was asked against.</summary>
+    public List<(string Path, FileJournalPosition Expected)> CloseRecordsAsked { get; } = new();
+
+    /// <summary>
+    /// A close record asked for the file at <paramref name="path"/> answers <paramref name="usn"/>,
+    /// null for a call that failed. A close record asked for a path no test scripted throws, for
+    /// the reason an unscripted read of the records does.
+    /// </summary>
+    public void ClosesWith(string path, long? usn) => _closeRecordByPath[path] = usn;
+
+    public long? WriteCloseRecord(string path, FileJournalPosition expected)
+    {
+        CloseRecordsAsked.Add((path, expected));
+        if (!_closeRecordByPath.TryGetValue(path, out var usn))
+            throw new InvalidOperationException("the fake times reader wrote a close record for " + path + ", which no test scripted");
+        return usn;
+    }
+
+    /// <summary>
+    /// How many times the clock's own time and its precise time had been read at each journal
+    /// read.
+    /// </summary>
+    public List<(int Reads, int PreciseReads)> ClockReadsAtEachJournalRead { get; } = new();
+
+    /// <summary>The paths the journal was read for, in order.</summary>
+    public List<string> JournalAsked { get; } = new();
+
+    /// <summary>The journal answers <paramref name="readings"/>, one per read, in order.</summary>
+    public void JournalReads(params ChangeJournalReading?[] readings) =>
+        _journals = new Queue<ChangeJournalReading?>(readings);
+
+    /// <summary>
+    /// The read answers the times given and the file's place in a journal, under a file
+    /// reference number of its own (<see cref="ReferenceOf"/>).
+    /// </summary>
+    public void ReadsWithRecord(string path, DateTime creation, DateTime lastWrite, DateTime change, ulong journal, long usn)
+    {
+        if (!_referenceByPath.TryGetValue(path, out var reference))
+            _referenceByPath[path] = reference = 0x0001_0000_0000_0000UL + (ulong)_referenceByPath.Count + 1;
+        _byPath[path] = (FileTimesRead.Read, new FileTimes(creation, lastWrite, change, new FileJournalPosition(journal, usn, reference)));
+    }
+
+    public ChangeJournalReading? ReadJournal(string path)
+    {
+        JournalAsked.Add(path);
+        if (clock is not null) ClockReadsAtEachJournalRead.Add((clock.Reads, clock.PreciseReads));
+        if (_journals is null) return null;
+        if (_journals.Count == 0)
+            throw new InvalidOperationException("the fake times reader's journal was read more often than the test scripted");
+        return _journals.Dequeue();
+    }
+
     private readonly Dictionary<string, (FileTimesRead Outcome, FileTimes Times)> _byPath =
         new(StringComparer.OrdinalIgnoreCase);
 
@@ -615,6 +1410,9 @@ internal sealed class FixedClock(DateTimeOffset now) : TimeProvider, IPreciseWal
     /// <summary>How many times the precise time was read before the clock's own time first was.</summary>
     public int PreciseReadsBeforeTheFirstRead { get; private set; }
 
+    /// <summary>How many times the precise time was read.</summary>
+    public int PreciseReads { get; private set; }
+
     public override DateTimeOffset GetUtcNow()
     {
         Reads++;
@@ -623,6 +1421,7 @@ internal sealed class FixedClock(DateTimeOffset now) : TimeProvider, IPreciseWal
 
     public DateTimeOffset GetPreciseUtcNow()
     {
+        PreciseReads++;
         if (Reads == 0) PreciseReadsBeforeTheFirstRead++;
         return now;
     }

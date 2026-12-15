@@ -1,4 +1,5 @@
 using InstallerClean.Helpers;
+using InstallerClean.Interop.Native;
 using InstallerClean.Models;
 using InstallerClean.Services;
 using Microsoft.Win32;
@@ -19,7 +20,7 @@ namespace InstallerClean.Tests.Services.Integration;
 /// THE CACHED FILES ARE CREATED, EMPTY, IN A FOLDER OF THE TEST'S OWN UNDER THE
 /// TEMPORARY FOLDER, and removed with it. A recorded path that exists resolves, so a
 /// claim reaches the dictionary as a location and not as a counted refusal, and the
-/// fallback's own existence check on an unclaimed path has something to find.
+/// fallback's own read of an unclaimed path has something to find.
 /// Claims are matched on their leaf names, which carry a GUID each, because what the
 /// resolver makes of the folder above them is a fact about the machine running the
 /// suite.
@@ -54,6 +55,31 @@ public class RegistryFallbackCachedPackageTests
         });
     }
 
+    [Fact]
+    public void A_product_key_whose_name_is_no_code_has_both_its_cached_packages_claimed_and_is_counted()
+    {
+        // What a key with no code for a name holds back rests on this: whatever the key is
+        // called, every cached-file value under it is claimed by path.
+        WithSubtree(f =>
+        {
+            var local = f.Files.Create("msi");
+            var managed = f.Files.Create("msi");
+            using (var props = f.Account.CreateSubKey(@"Products\NOT-A-PACKED-PRODUCT-CODE-ZZZZZZZZZZ\InstallProperties", writable: true)!)
+            {
+                props.SetValue("LocalPackage", local, RegistryValueKind.String);
+                props.SetValue("ManagedLocalPackage", managed, RegistryValueKind.String);
+            }
+
+            var (read, claimed) = Read(f);
+
+            Assert.Equal(0, read.Failures);
+            Assert.Single(claimed.Keys, k => EndsWithLeaf(k, local));
+            Assert.Single(claimed.Keys, k => EndsWithLeaf(k, managed));
+            Assert.Equal(2, read.PackageRecords!.Count(r => !r.IsPatch));
+            Assert.Equal(1, read.UnparseableProductKeyNames);
+        });
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -74,18 +100,18 @@ public class RegistryFallbackCachedPackageTests
 
             var product = InstallerQueryService.UnpackRegistryProductCode(PackedProduct)!;
             Assert.NotNull(read.PatchListings);
-            Assert.NotNull(read.PatchesReadAsZero);
+            Assert.NotNull(read.PatchesReadAsNotRemovable);
             if (patchesKey)
             {
                 Assert.Equal(new[] { PatchCode },
                     read.PatchListings[new InstallerQueryService.AccountCode(Sid, product)]);
                 Assert.Equal(new[] { PatchCode },
-                    read.PatchesReadAsZero[new InstallerQueryService.AccountCode(Sid, product)]);
+                    read.PatchesReadAsNotRemovable[new InstallerQueryService.AccountCode(Sid, product)]);
             }
             else
             {
                 Assert.Empty(read.PatchListings);
-                Assert.Empty(read.PatchesReadAsZero);
+                Assert.Empty(read.PatchesReadAsNotRemovable);
             }
             // The product's package record carries the account it was read under.
             Assert.Equal(Sid, Assert.Single(read.PackageRecords!, r => !r.IsPatch).Account);
@@ -223,6 +249,75 @@ public class RegistryFallbackCachedPackageTests
             Assert.Equal(1, disagreed);
             Assert.Equal(1, read.Failures);
             Assert.Equal(patchListFailures, read.PatchListFailures);
+        });
+    }
+
+    [Fact]
+    public void The_patch_keys_an_account_holds_are_listed_under_it_whatever_they_record()
+    {
+        WithSubtree(f =>
+        {
+            // A key with no value in it: it records no path, and it is there.
+            PatchValues(f).Dispose();
+
+            var (read, _) = Read(f);
+
+            Assert.Equal(0, read.Failures);
+            Assert.NotNull(read.PatchKeys);
+            Assert.Equal([PatchCode], read.PatchKeys[Sid]);
+        });
+    }
+
+    [Fact]
+    public void An_account_with_no_Patches_key_is_listed_as_holding_no_patch_key()
+    {
+        WithSubtree(f =>
+        {
+            using (var props = ProductValues(f))
+                props.SetValue("LocalPackage", f.Files.Create("msi"), RegistryValueKind.String);
+
+            var (read, _) = Read(f);
+
+            Assert.Equal(0, read.Failures);
+            Assert.NotNull(read.PatchKeys);
+            Assert.Empty(read.PatchKeys[Sid]);
+        });
+    }
+
+    [Theory]
+    // The account's Patches key would not list, so which patch keys it holds is not known.
+    [InlineData(false, false)]
+    // One patch's own key would not read. The listing above it ran to its end, and the key
+    // is in it.
+    [InlineData(true, true)]
+    public void An_accounts_patch_keys_are_listed_only_where_its_Patches_key_listed_to_the_end(
+        bool theFailureIsInsideOnePatchKey, bool listed)
+    {
+        WithSubtree(f =>
+        {
+            using (var values = PatchValues(f))
+                values.SetValue("LocalPackage", f.Files.Create("msp"), RegistryValueKind.String);
+            var keyEnd = theFailureIsInsideOnePatchKey ? $@"\{Sid}\Patches\{PackedPatch}" : $@"\{Sid}\Patches";
+
+            RegistryNames.CallsForTests = (key, calls) =>
+                key.Name.EndsWith(keyEnd, StringComparison.OrdinalIgnoreCase)
+                    ? new DisagreeingCalls(calls, cts: null)
+                    : calls;
+            InstallerQueryService.FallbackRead read;
+            try
+            {
+                (read, _) = Read(f);
+            }
+            finally
+            {
+                RegistryNames.CallsForTests = null;
+            }
+
+            Assert.Equal(1, read.Failures);
+            if (listed)
+                Assert.Equal([PatchCode], read.PatchKeys![Sid]);
+            else
+                Assert.Null(read.PatchKeys);
         });
     }
 
@@ -416,6 +511,88 @@ public class RegistryFallbackCachedPackageTests
         });
     }
 
+    // 5: refused. 21 and 53: the drive or share did not answer. 32 and 448: other refusals.
+    [Theory]
+    [InlineData(true, 5)]
+    [InlineData(false, 5)]
+    [InlineData(true, 32)]
+    [InlineData(false, 32)]
+    [InlineData(true, 448)]
+    [InlineData(false, 448)]
+    [InlineData(true, 21)]
+    [InlineData(false, 21)]
+    [InlineData(true, 53)]
+    [InlineData(false, 53)]
+    public void A_recorded_file_Windows_would_not_let_the_app_read_counts_as_there(bool patch, int error)
+    {
+        WithSubtree(f =>
+        {
+            using (var values = patch ? PatchValues(f) : ProductValues(f))
+                values.SetValue("LocalPackage", f.Files.Create(patch ? "msp" : "msi"), RegistryValueKind.String);
+
+            var (read, _) = Read(f, _ => (error, 0));
+
+            if (patch)
+            {
+                Assert.Equal([PatchCode], read.UnclaimedPatchFileCodes);
+                Assert.Empty(read.UnclaimedProductFileCodes!);
+            }
+            else
+            {
+                Assert.Equal([InstallerQueryService.UnpackRegistryProductCode(PackedProduct)],
+                    read.UnclaimedProductFileCodes);
+                Assert.Empty(read.UnclaimedPatchFileCodes!);
+            }
+        });
+    }
+
+    // 2 and 3: nothing at the name. 87, 123, 161 and 206: no file can have the name.
+    [Theory]
+    [InlineData(true, 2)]
+    [InlineData(false, 2)]
+    [InlineData(true, 3)]
+    [InlineData(false, 3)]
+    [InlineData(true, 87)]
+    [InlineData(false, 87)]
+    [InlineData(true, 123)]
+    [InlineData(false, 123)]
+    [InlineData(true, 161)]
+    [InlineData(false, 161)]
+    [InlineData(true, 206)]
+    [InlineData(false, 206)]
+    public void A_recorded_file_shown_to_be_gone_is_not_counted(bool patch, int error)
+    {
+        WithSubtree(f =>
+        {
+            var file = f.Files.Create(patch ? "msp" : "msi");
+            using (var values = patch ? PatchValues(f) : ProductValues(f))
+                values.SetValue("LocalPackage", file, RegistryValueKind.String);
+
+            var (read, claimed) = Read(f, _ => (error, 0));
+
+            Assert.Empty(read.UnclaimedPatchFileCodes!);
+            Assert.Empty(read.UnclaimedProductFileCodes!);
+            // The claim is made whatever the read says.
+            Assert.Single(claimed.Keys, k => EndsWithLeaf(k, file));
+        });
+    }
+
+    [Fact]
+    public void A_recorded_folder_is_not_counted_and_a_recorded_file_is()
+    {
+        WithSubtree(f =>
+        {
+            using (var values = PatchValues(f))
+                values.SetValue("LocalPackage", f.Files.Create("msp"), RegistryValueKind.String);
+
+            var (folder, _) = Read(f, _ => (0, Kernel32.FILE_ATTRIBUTE_DIRECTORY));
+            Assert.Empty(folder.UnclaimedPatchFileCodes!);
+
+            var (file, _) = Read(f, _ => (0, 0x20));
+            Assert.Equal([PatchCode], file.UnclaimedPatchFileCodes);
+        });
+    }
+
     private static IReadOnlyCollection<string>? RecordedPaths(InstallerQueryService.FallbackRead read)
     {
         Assert.NotNull(read.Reach.CachedPathsByPatchCode);
@@ -437,14 +614,15 @@ public class RegistryFallbackCachedPackageTests
     /// counted failure does not write to the real crash log.
     /// </summary>
     private static (InstallerQueryService.FallbackRead Read, Dictionary<string, RegisteredPackage> Claimed)
-        Read(Fixture f)
+        Read(Fixture f, Func<string, (int Error, uint Attributes)>? readRecordedFile = null)
     {
         var claimed = new Dictionary<string, RegisteredPackage>(StringComparer.OrdinalIgnoreCase);
         var read = InstallerQueryService.ReadFallbackSid(
             f.UserData, Sid, claimed,
             new HashSet<string>(StringComparer.OrdinalIgnoreCase),
             CancellationToken.None,
-            new PerItemFailureLog("Registry fallback", "Test run.", _ => { }));
+            new PerItemFailureLog("Registry fallback", "Test run.", _ => { }),
+            readRecordedFile);
         return (read, claimed);
     }
 
@@ -461,40 +639,23 @@ public class RegistryFallbackCachedPackageTests
     }
 
     /// <summary>
-    /// Builds a throwaway stand-in for <c>UserData</c> under HKCU holding one account's
-    /// subtree, and a throwaway folder for the cached files, runs the body, and removes
-    /// both whatever happens. The shared parent key is removed only when it is left
-    /// empty, so a concurrent run cannot delete another one's key out from under it.
+    /// Builds a throwaway stand-in for <c>UserData</c> under HKCU, a
+    /// <see cref="ScratchRegistryKey"/> holding one account's subtree, and a throwaway
+    /// folder for the cached files, runs the body, and removes both whatever happens.
     /// </summary>
     private static void WithSubtree(Action<Fixture> body)
     {
-        var keyPath = $@"Software\InstallerCleanTests\{Guid.NewGuid():N}";
         var folder = TestTemp.NewFolder("ictest-");
         try
         {
-            using var userData = Registry.CurrentUser.CreateSubKey(keyPath, writable: true);
-            Assert.NotNull(userData);
-            using var account = userData.CreateSubKey(Sid, writable: true);
+            using var scratch = new ScratchRegistryKey();
+            using var account = scratch.Key.CreateSubKey(Sid, writable: true);
             Assert.NotNull(account);
-            body(new Fixture(userData, account, new TempFiles(folder)));
+            body(new Fixture(scratch.Key, account, new TempFiles(folder)));
         }
         catch (Exception) when (TestTemp.KeepOnFailure(folder)) { }
         finally
         {
-            try { Registry.CurrentUser.DeleteSubKeyTree(keyPath, throwOnMissingSubKey: false); }
-            catch (Exception) { /* the test's verdict must not turn on the tidy-up */ }
-
-            try
-            {
-                using var parent = Registry.CurrentUser.OpenSubKey(@"Software\InstallerCleanTests");
-                if (parent is not null && parent.SubKeyCount == 0 && parent.ValueCount == 0)
-                {
-                    parent.Dispose();
-                    Registry.CurrentUser.DeleteSubKey(@"Software\InstallerCleanTests", throwOnMissingSubKey: false);
-                }
-            }
-            catch (Exception) { /* as above */ }
-
             TestTemp.Delete(folder);
         }
     }

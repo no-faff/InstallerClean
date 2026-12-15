@@ -16,7 +16,7 @@ namespace InstallerClean.Services;
 /// and refused unless it starts as every Windows program
 /// does, with "MZ", so a page some network puts in GitHub's place is never saved as
 /// the program to run. The file is written through
-/// <see cref="StorageHelpers.OpenAtomic"/> and flushed to the disk before the call
+/// <see cref="StorageHelpers.OpenAtomic(string, FileAccess, StorageHelpers.AtomicOpenMode)"/> and flushed to the disk before the call
 /// returns.
 /// </remarks>
 public sealed class UpdateDownloadService

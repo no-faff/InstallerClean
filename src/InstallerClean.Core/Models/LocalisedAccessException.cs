@@ -29,6 +29,21 @@ public sealed class LocalisedAccessException : UnauthorizedAccessException, IClo
     }
 
     /// <summary>
+    /// Where Windows refused a folder behind a link made without administrator rights
+    /// (<paramref name="refusedLink"/>), so that the window words it for itself where the
+    /// command line prints <paramref name="message"/>.
+    /// </summary>
+    internal LocalisedAccessException(string message, Exception innerException, RefusedLinkNotice refusedLink)
+        : base(message, innerException)
+    {
+        MessageWithoutClosingSentence = message;
+        RefusedLink = refusedLink;
+    }
+
+    /// <summary>The refused link this exception reports, or null where it reports another refusal.</summary>
+    internal RefusedLinkNotice? RefusedLink { get; }
+
+    /// <summary>
     /// <paramref name="message"/> followed by <paramref name="closingSentence"/>, joined
     /// as the language the app is showing joins two sentences. crash.log leaves the
     /// closing sentence out (<see cref="IClosingSentenceMessage"/>).

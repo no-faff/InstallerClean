@@ -32,7 +32,7 @@ public class InstallerPathTextCopyingTests
     [Fact]
     public void A_copy_of_a_drawn_message_is_the_message()
     {
-        var message = $"The scan could not read {InstallerCacheHelpers.InstallerFolder}. "
+        var message = $"The scan could not read {InstallerCacheHelpers.InstallerFolderAsShown}. "
             + $"Nothing has been removed. This is also recorded in {LogPath}.";
         var drawn = InstallerPathText.AllowFolderBreaksIn(InstallerPathText.KeepWhole(message), LogPath);
 
@@ -47,7 +47,7 @@ public class InstallerPathTextCopyingTests
     [Fact]
     public void A_copy_of_a_message_drawn_as_the_message_dialog_draws_it_is_the_message()
     {
-        var message = $"The scan could not read {InstallerCacheHelpers.InstallerFolder}. "
+        var message = $"The scan could not read {InstallerCacheHelpers.InstallerFolderAsShown}. "
             + $"This is also recorded in {CrashLog.LogPath}.";
         var drawn = InstallerPathText.ForDrawing(message);
 
@@ -78,7 +78,7 @@ public class InstallerPathTextCopyingTests
     [Fact]
     public void A_copy_of_part_of_the_text_is_that_part_as_it_was()
     {
-        var folder = InstallerCacheHelpers.InstallerFolder;
+        var folder = InstallerCacheHelpers.InstallerFolderAsShown;
         var message = $"The scan could not read {folder}.";
         var drawn = InstallerPathText.ForDrawing(message);
         var drawnFolder = InstallerPathText.KeepWhole(folder);
@@ -133,7 +133,7 @@ public class InstallerPathTextCopyingTests
         LooseXaml.OnStaThread(() =>
         {
             var path = Unescape(@"C:\Back\u200Bups\IC");
-            var message = $"Could not move to {path} or {InstallerCacheHelpers.InstallerFolder}.";
+            var message = $"Could not move to {path} or {InstallerCacheHelpers.InstallerFolderAsShown}.";
             var box = new TextBox();
             PlainCopy.SetUntreated(box, message);
             box.Text = InstallerPathText.AllowFolderBreaksInAnyPath(InstallerPathText.ForDrawing(message));
@@ -173,7 +173,7 @@ public class InstallerPathTextCopyingTests
     {
         LooseXaml.OnStaThread(() =>
         {
-            var message = $"The scan could not read {InstallerCacheHelpers.InstallerFolder}.";
+            var message = $"The scan could not read {InstallerCacheHelpers.InstallerFolderAsShown}.";
             var box = new TextBox();
             PlainCopy.SetUntreated(box, "another message");
             box.Text = InstallerPathText.ForDrawing(message);

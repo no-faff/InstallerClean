@@ -129,7 +129,7 @@ public class WithholdingSplitTests
         screen.Screen(Arg.Any<IReadOnlyList<OrphanedFile>>(), Arg.Any<IReadOnlyList<ListedInstallation>>(), Arg.Any<IReadOnlyList<UnlistedProductKey>>(),
                 Arg.Any<CancellationToken>(), Arg.Any<Action<Exception, string>?>(),
                 Arg.Any<Func<string, bool?>?>(), Arg.Any<Action<int>?>(), Arg.Any<Action<SourceFolderWait?>?>(), Arg.Any<string?>(),
-                Arg.Any<Func<string, bool?>?>())
+                Arg.Any<Func<string, bool?>?>(), Arg.Any<IReadOnlyDictionary<string, int>?>())
             .Returns(new DeclaredProductScreening([DeclaredProductOutcome.DeclaredProductNotInstalled], [], WaitCount: 0));
 
         var result = await Scan(
@@ -151,7 +151,7 @@ public class WithholdingSplitTests
         screen.Screen(Arg.Any<IReadOnlyList<OrphanedFile>>(), Arg.Any<IReadOnlyList<ListedInstallation>>(), Arg.Any<IReadOnlyList<UnlistedProductKey>>(),
                 Arg.Any<CancellationToken>(), Arg.Any<Action<Exception, string>?>(),
                 Arg.Any<Func<string, bool?>?>(), Arg.Any<Action<int>?>(), Arg.Any<Action<SourceFolderWait?>?>(), Arg.Any<string?>(),
-                Arg.Any<Func<string, bool?>?>())
+                Arg.Any<Func<string, bool?>?>(), Arg.Any<IReadOnlyDictionary<string, int>?>())
             .Returns(new DeclaredProductScreening([DeclaredProductOutcome.DeclaredProductNotInstalled], [], WaitCount: 0));
 
         await Scan(walked: new[] { $@"{Folder}\a.msi" }, registered: Array.Empty<string>(), screen: screen, unlisted: [key]);
@@ -168,7 +168,7 @@ public class WithholdingSplitTests
         screen.Screen(Arg.Any<IReadOnlyList<OrphanedFile>>(), Arg.Any<IReadOnlyList<ListedInstallation>>(), Arg.Any<IReadOnlyList<UnlistedProductKey>>(),
                 Arg.Any<CancellationToken>(), Arg.Any<Action<Exception, string>?>(),
                 Arg.Any<Func<string, bool?>?>(), Arg.Any<Action<int>?>(), Arg.Any<Action<SourceFolderWait?>?>(), Arg.Any<string?>(),
-                Arg.Any<Func<string, bool?>?>())
+                Arg.Any<Func<string, bool?>?>(), Arg.Any<IReadOnlyDictionary<string, int>?>())
             .Returns(new DeclaredProductScreening(outcomes, [], WaitCount: 0, UnlistedHolds: new UnlistedKeyHolds(1, 1)));
         return screen;
     }
@@ -260,7 +260,7 @@ public class WithholdingSplitTests
         screen.Screen(Arg.Any<IReadOnlyList<OrphanedFile>>(), Arg.Any<IReadOnlyList<ListedInstallation>>(), Arg.Any<IReadOnlyList<UnlistedProductKey>>(),
                 Arg.Any<CancellationToken>(), Arg.Any<Action<Exception, string>?>(),
                 Arg.Any<Func<string, bool?>?>(), Arg.Any<Action<int>?>(), Arg.Any<Action<SourceFolderWait?>?>(), Arg.Any<string?>(),
-                Arg.Any<Func<string, bool?>?>())
+                Arg.Any<Func<string, bool?>?>(), Arg.Any<IReadOnlyDictionary<string, int>?>())
             .Returns(call =>
             {
                 var handed = call.ArgAt<IReadOnlyList<OrphanedFile>>(0).Count;
@@ -317,7 +317,7 @@ public class WithholdingSplitTests
         screen.Screen(Arg.Any<IReadOnlyList<OrphanedFile>>(), Arg.Any<IReadOnlyList<ListedInstallation>>(), Arg.Any<IReadOnlyList<UnlistedProductKey>>(),
                 Arg.Any<CancellationToken>(), Arg.Any<Action<Exception, string>?>(),
                 Arg.Any<Func<string, bool?>?>(), Arg.Any<Action<int>?>(), Arg.Any<Action<SourceFolderWait?>?>(), Arg.Any<string?>(),
-                Arg.Any<Func<string, bool?>?>())
+                Arg.Any<Func<string, bool?>?>(), Arg.Any<IReadOnlyDictionary<string, int>?>())
             .Returns(call => new DeclaredProductScreening(
                 [.. Enumerable.Repeat(DeclaredProductOutcome.SecondCopyUnestablished,
                     call.ArgAt<IReadOnlyList<OrphanedFile>>(0).Count)],
@@ -345,7 +345,7 @@ public class WithholdingSplitTests
         screen.Screen(Arg.Any<IReadOnlyList<OrphanedFile>>(), Arg.Any<IReadOnlyList<ListedInstallation>>(), Arg.Any<IReadOnlyList<UnlistedProductKey>>(),
                 Arg.Any<CancellationToken>(), Arg.Any<Action<Exception, string>?>(),
                 Arg.Any<Func<string, bool?>?>(), Arg.Any<Action<int>?>(), Arg.Any<Action<SourceFolderWait?>?>(), Arg.Any<string?>(),
-                Arg.Any<Func<string, bool?>?>())
+                Arg.Any<Func<string, bool?>?>(), Arg.Any<IReadOnlyDictionary<string, int>?>())
             .Returns(new DeclaredProductScreening(
                 [
                     DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductOutcome.DeclaredProductInstalled,

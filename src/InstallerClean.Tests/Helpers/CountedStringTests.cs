@@ -52,6 +52,7 @@ public class CountedStringTests
     /// </summary>
     private static readonly string[] CountedPrefixes =
     {
+        "Cli.CoverLostFailedDelete", "Cli.CoverLostFailedMove",
         "Cli.DeletedFiles", "Cli.DeletingFiles", "Cli.EventLogMissingFromDisk",
         "Cli.EventLogScanWithheld", "Cli.EventLogScanWithheldPatchFiles",
         "Cli.EventLogSupersededHeldBack",
@@ -59,13 +60,17 @@ public class CountedStringTests
         "Cli.EventLogSourcesGivenUpCheckNotice",
         "Cli.FoundOrphans", "Cli.MissingFromDisk",
         "Cli.MovedFiles", "Cli.MovingFiles",
+        "Cli.PutBackLeftInHand", "Cli.ScanLeftInHand", "Cli.SpareCopy",
         "Completion.FailedCount", "Completion.FailedCountDelete",
         "Completion.HeldBack",
         "Completion.MoveCancelledSummary", "Completion.MoveSummary",
         "Completion.PermanentDeleteCancelledSummary", "Completion.PermanentDeleteSummary",
+        "Completion.SpareCopy",
         "Confirm.DeletePermanently", "Confirm.MoveDestination",
-        "Error.AccessDenied", "Error.FileInUse", "Error.IOFailure", "Error.UnknownError",
+        "Error.AccessDenied", "Error.CandidateOutsideCache", "Error.FileInUse", "Error.FileKeptChanging",
+        "Error.IOFailure", "Error.SourceIsReparsePoint", "Error.SpareCopyStayed", "Error.UnknownError",
         "Plural.Error", "Plural.File", "Plural.Package", "Plural.Patch", "Plural.Product",
+        "Summary.LeftInHand",
         "Summary.MissingFromDisk", "Summary.MissingFromDisk.OtherPrograms",
         "Summary.MissingFromDisk.Unnamed",
         "Summary.OrphanedToCleanUp", "Summary.RegisteredStillUsed",
@@ -79,6 +84,7 @@ public class CountedStringTests
     /// </summary>
     private static readonly string[] NewInThisRelease =
     {
+        "Cli.CoverLostFailedDelete", "Cli.CoverLostFailedMove",
         "Cli.DeletedFiles", "Cli.DeletingFiles", "Cli.EventLogMissingFromDisk",
         "Cli.EventLogScanWithheld", "Cli.EventLogScanWithheldPatchFiles",
         "Cli.EventLogSupersededHeldBack",
@@ -86,9 +92,12 @@ public class CountedStringTests
         "Cli.EventLogSourcesGivenUpCheckNotice",
         "Cli.FoundOrphans", "Cli.MissingFromDisk",
         "Cli.MovedFiles", "Cli.MovingFiles",
+        "Cli.PutBackLeftInHand", "Cli.ScanLeftInHand", "Cli.SpareCopy",
         "Completion.HeldBack",
-        "Completion.PermanentDeleteSummary",
+        "Completion.PermanentDeleteSummary", "Completion.SpareCopy",
         "Confirm.DeletePermanently", "Confirm.MoveDestination", "Error.FileInUse",
+        "Error.FileKeptChanging", "Error.SpareCopyStayed",
+        "Summary.LeftInHand",
         "Summary.MissingFromDisk.OtherPrograms", "Summary.MissingFromDisk.Unnamed",
         "Summary.RegisteredStillUsed", "Summary.RegisteredWindow",
         "Summary.RegisteredWindow.Missing",
@@ -205,7 +214,7 @@ public class CountedStringTests
     }
 
     /// <summary>
-    /// The five noun slots, and the only part of the classification that cannot be
+    /// The five noun slots, one of the two parts of the classification that cannot be
     /// read off the strings. Every other counted prefix declares itself: a one-form
     /// with a <c>{0}</c> in it shows the reader a numeral and has to agree with it,
     /// one without asserts oneness in words. These five carry no numeral and are
@@ -215,6 +224,20 @@ public class CountedStringTests
     private static readonly string[] NounSlots =
     {
         "Plural.Error", "Plural.File", "Plural.Package", "Plural.Patch", "Plural.Product",
+    };
+
+    /// <summary>
+    /// The other part: counted prefixes whose <c>{0}</c> is the files' paths and never
+    /// a number. Their one-form says "this file" in words, as a cardinality string
+    /// does, and the placeholder only lists what it names, so there is no numeral for
+    /// it to agree with. Read as grammatical, Russian would say "this file" before
+    /// twenty-one paths. Taken from the call sites, which format each with
+    /// <c>string.Join(", ", paths)</c>.
+    /// </summary>
+    private static readonly string[] PathListSlots =
+    {
+        "Cli.PutBackLeftInHand", "Cli.ScanLeftInHand", "Summary.LeftInHand",
+        "Cli.SpareCopy", "Completion.SpareCopy",
     };
 
     /// <summary>
@@ -228,7 +251,8 @@ public class CountedStringTests
     private static readonly string[] UnformattedPrefixes =
     {
         "Confirm.DeletePermanently", "Confirm.MoveDestination",
-        "Error.AccessDenied", "Error.FileInUse", "Error.IOFailure", "Error.UnknownError",
+        "Error.AccessDenied", "Error.CandidateOutsideCache", "Error.FileInUse", "Error.FileKeptChanging",
+        "Error.IOFailure", "Error.SourceIsReparsePoint", "Error.SpareCopyStayed", "Error.UnknownError",
     };
 
     [Theory]
@@ -265,7 +289,8 @@ public class CountedStringTests
         var (singular, _) = Forms(prefix);
 
         var expected =
-            NounSlots.Contains(prefix) || singular.Contains("{0}", StringComparison.Ordinal)
+            NounSlots.Contains(prefix)
+                || (singular.Contains("{0}", StringComparison.Ordinal) && !PathListSlots.Contains(prefix))
                 ? DisplayHelpers.CountQuestion.Grammatical
                 : DisplayHelpers.CountQuestion.Cardinality;
 

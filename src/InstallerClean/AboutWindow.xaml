@@ -20,38 +20,13 @@
     <Grid Margin="{StaticResource Margin.DetailWindow}">
         <Grid.RowDefinitions>
             <RowDefinition Height="32"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="6"/>
-            <!-- Version -->
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="10"/>
-            <!-- The five link lines (guide, this version's release page, issue
-                 tracker, licence, notices) at a tighter 6 apart: all five render
-                 as links, so they read as one block, and the wider gaps either
-                 side separate that block from the version above and the checkbox
-                 below. -->
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="6"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="6"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="6"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="6"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="10"/>
-            <!-- Auto-update checkbox: last, and alone, because it is the
-                 window's one setting rather than another link. -->
-            <RowDefinition Height="Auto"/>
-            <!-- Star spacer: the gap before the say-thanks block. Under
-                 SizeToContent="Height" it sits at MinHeight and expands past it
-                 only in the arrange pass, when the content is shorter than the
-                 window MinHeight (set in code-behind), taking up the slack to
-                 pin the say-thanks block to the bottom, the airy box. The
-                 MinHeight floor keeps a section gap above say-thanks if the
-                 window ever grows to fit taller content (a large OS text
-                 scale), rather than letting the spacer collapse to zero. -->
-            <RowDefinition Height="*" MinHeight="24"/>
+            <!-- Everything down to the checkbox, in a region that takes what the
+                 rows below leave. Where the content is shorter than the window's
+                 MinHeight (set in code-behind) the slack is here, pinning the
+                 say-thanks block to the bottom, the airy box; where it is taller
+                 than the window's MaxHeight, the work area, this scrolls and
+                 say-thanks and Close stay where they are. -->
+            <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="6"/>
             <RowDefinition Height="Auto"/>
@@ -68,101 +43,140 @@
                 Click="CloseClick" HorizontalAlignment="Right" VerticalAlignment="Top"
                 Margin="{StaticResource Margin.CloseButtonOverhang}" AutomationProperties.Name="{loc:Translate Automation.CloseWindow}"/>
 
-        <TextBlock Grid.Row="1" Text="{loc:Translate Window.Main.Title}"
-                   Foreground="{StaticResource Text.Heading}" FontSize="{DynamicResource Type.Heading.Md}" FontWeight="SemiBold"/>
+        <!-- The margins of FocusRing.Room, negative outside and positive inside,
+             draw the focus ring round a link, the version or the checkbox whole,
+             and move nothing. The section gap above say-thanks is 24: 16 inside
+             the region and 8 below it, which keeps a scrolled line and the
+             region's own ring clear of the heading. -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
+                      Style="{StaticResource BodyScrollRegion}"
+                      Margin="-4,-4,-4,8"
+                      AutomationProperties.Name="{loc:Translate Automation.Scroll.DialogBody}">
+            <Grid Margin="4,4,4,16" VerticalAlignment="Top">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="6"/>
+                    <!-- Version -->
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="10"/>
+                    <!-- The five link lines (guide, this version's release page,
+                         issue tracker, licence, notices) at a tighter 6 apart: all
+                         five render as links, so they read as one block, and the
+                         wider gaps either side separate that block from the version
+                         above and the checkbox below. -->
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="6"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="6"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="6"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="6"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="10"/>
+                    <!-- Auto-update checkbox: last, and alone, because it is the
+                         window's one setting rather than another link. -->
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
-        <!-- The version sits in a read-only TextBox so it can be selected and
-             copied, and it takes its accessible name from the app-name heading
-             directly above it, so the stop reads as a labelled value the way
-             every metadata row in the detail windows does.
+                <TextBlock Grid.Row="0" Text="{loc:Translate Window.Main.Title}"
+                           Foreground="{StaticResource Text.Heading}" FontSize="{DynamicResource Type.Heading.Md}" FontWeight="SemiBold"/>
 
-             It needs a name that is NOT its own text, and leaving the name off
-             would not have given it one. A WPF TextBox with no
-             AutomationProperties.Name and no LabeledBy reports its own text as
-             its UIA name: FrameworkElementAutomationPeer.GetNameCore falls
-             through to FrameworkElement.GetPlainText, which TextBox overrides
-             to return Text. A screen reader then says the version twice, once
-             as the name and once as the content it reads for a focused edit
-             control. NVDA is the readable case: it drops the UIA value for
-             anything with navigable text and speaks the caret line instead
-             (speech.py, _objectSpeech_calculateAllowedProps), after the name,
-             the role and the states. Naming the box with its own version
-             string, on the belief that an unnamed edit announces its control
-             type first, is inert either way: it supplies what WPF supplies
-             anyway, so adding it changes nothing and taking it away changes
-             nothing. Only a name that is not the content fixes it. -->
-        <TextBox Grid.Row="3" x:Name="VersionText" HorizontalAlignment="Left"
-                 Style="{StaticResource SelectableText}" Foreground="{StaticResource Text.Body}" FontSize="{DynamicResource Type.Body}"
-                 VerticalAlignment="Center" Margin="-2,0,0,0"
-                 AutomationProperties.Name="{loc:Translate Window.Main.Title}"/>
+                <!-- The version sits in a read-only TextBox so it can be selected and
+                     copied, and it takes its accessible name from the app-name heading
+                     directly above it, so the stop reads as a labelled value the way
+                     every metadata row in the detail windows does.
 
-        <!-- The guide link. Each supported language has its own README file,
-             so the target is resolved in code-behind (ReadmeLinks.Home)
-             against the language on screen rather than pinned here: it
-             should not open on English for someone reading the window in
-             Polish. -->
-        <TextBlock Grid.Row="5" Foreground="{StaticResource Text.Muted}" FontSize="{DynamicResource Type.Body}">
-            <Hyperlink x:Name="GuideLink"
-                       Click="Hyperlink_Click"
-                       Style="{StaticResource SubtleLink}"
-                       AutomationProperties.HelpText="{loc:Translate Automation.About.Guide.HelpText}"><Run Text="{loc:Translate About.Link.Guide}"/></Hyperlink>
-        </TextBlock>
+                     It needs a name that is NOT its own text, and leaving the name off
+                     would not have given it one. A WPF TextBox with no
+                     AutomationProperties.Name and no LabeledBy reports its own text as
+                     its UIA name: FrameworkElementAutomationPeer.GetNameCore falls
+                     through to FrameworkElement.GetPlainText, which TextBox overrides
+                     to return Text. A screen reader then says the version twice, once
+                     as the name and once as the content it reads for a focused edit
+                     control. NVDA is the readable case: it drops the UIA value for
+                     anything with navigable text and speaks the caret line instead
+                     (speech.py, _objectSpeech_calculateAllowedProps), after the name,
+                     the role and the states. Naming the box with its own version
+                     string, on the belief that an unnamed edit announces its control
+                     type first, is inert either way: it supplies what WPF supplies
+                     anyway, so adding it changes nothing and taking it away changes
+                     nothing. Only a name that is not the content fixes it. -->
+                <TextBox Grid.Row="2" x:Name="VersionText" HorizontalAlignment="Left"
+                         Style="{StaticResource SelectableText}" Foreground="{StaticResource Text.Body}" FontSize="{DynamicResource Type.Body}"
+                         VerticalAlignment="Center" Margin="-2,0,0,0"
+                         AutomationProperties.Name="{loc:Translate Window.Main.Title}"/>
 
-        <!-- This version's own release page on GitHub, which says what the version
-             changed. The address names the version shown above, so it is set in
-             code-behind (UpdateCheckService.ThisVersionReleasePageUrl). -->
-        <TextBlock Grid.Row="7" Foreground="{StaticResource Text.Muted}" FontSize="{DynamicResource Type.Body}">
-            <Hyperlink x:Name="WhatsNewLink"
-                       Click="Hyperlink_Click"
-                       Style="{StaticResource SubtleLink}"
-                       AutomationProperties.HelpText="{loc:Translate Automation.About.WhatsNew.HelpText}"><Run Text="{loc:Translate About.Link.WhatsNew}"/></Hyperlink>
-        </TextBlock>
+                <!-- The guide link. Each supported language has its own README file,
+                     so the target is resolved in code-behind (ReadmeLinks.Home)
+                     against the language on screen rather than pinned here: it
+                     should not open on English for someone reading the window in
+                     Polish. -->
+                <TextBlock Grid.Row="4" Foreground="{StaticResource Text.Muted}" FontSize="{DynamicResource Type.Body}">
+                    <Hyperlink x:Name="GuideLink"
+                               Click="Hyperlink_Click"
+                               Style="{StaticResource SubtleLink}"
+                               AutomationProperties.HelpText="{loc:Translate Automation.About.Guide.HelpText}"><Run Text="{loc:Translate About.Link.Guide}"/></Hyperlink>
+                </TextBlock>
 
-        <TextBlock Grid.Row="9" Foreground="{StaticResource Text.Muted}" FontSize="{DynamicResource Type.Body}">
-            <Hyperlink NavigateUri="https://github.com/no-faff/InstallerClean/issues"
-                       Click="Hyperlink_Click"
-                       Style="{StaticResource SubtleLink}"
-                       AutomationProperties.HelpText="{loc:Translate Automation.About.ReportProblem.HelpText}"><Run Text="{loc:Translate About.Link.ReportProblem}"/></Hyperlink>
-        </TextBlock>
+                <!-- This version's own release page on GitHub, which says what the version
+                     changed. The address names the version shown above, so it is set in
+                     code-behind (UpdateCheckService.ThisVersionReleasePageUrl). -->
+                <TextBlock Grid.Row="6" Foreground="{StaticResource Text.Muted}" FontSize="{DynamicResource Type.Body}">
+                    <Hyperlink x:Name="WhatsNewLink"
+                               Click="Hyperlink_Click"
+                               Style="{StaticResource SubtleLink}"
+                               AutomationProperties.HelpText="{loc:Translate Automation.About.WhatsNew.HelpText}"><Run Text="{loc:Translate About.Link.WhatsNew}"/></Hyperlink>
+                </TextBlock>
 
-        <TextBlock Grid.Row="11" Foreground="{StaticResource Text.Muted}" FontSize="{DynamicResource Type.Body}">
-            <Hyperlink NavigateUri="https://github.com/no-faff/InstallerClean/blob/main/LICENSE"
-                       Click="Hyperlink_Click"
-                       Style="{StaticResource SubtleLink}"
-                       AutomationProperties.HelpText="{loc:Translate Automation.Licence.HelpText}"><Run Text="{loc:Translate Action.Licence}"/></Hyperlink>
-        </TextBlock>
+                <TextBlock Grid.Row="8" Foreground="{StaticResource Text.Muted}" FontSize="{DynamicResource Type.Body}">
+                    <Hyperlink NavigateUri="https://github.com/no-faff/InstallerClean/issues"
+                               Click="Hyperlink_Click"
+                               Style="{StaticResource SubtleLink}"
+                               AutomationProperties.HelpText="{loc:Translate Automation.About.ReportProblem.HelpText}"><Run Text="{loc:Translate About.Link.ReportProblem}"/></Hyperlink>
+                </TextBlock>
 
-        <!-- The notices of the third-party work inside the app, from the copy of
-             THIRD-PARTY-NOTICES this exe carries, in a window of its own: the
-             one link here that stays inside the app. -->
-        <TextBlock Grid.Row="13" Foreground="{StaticResource Text.Muted}" FontSize="{DynamicResource Type.Body}">
-            <Hyperlink Click="NoticesClick"
-                       Style="{StaticResource SubtleLink}"
-                       AutomationProperties.HelpText="{loc:Translate Automation.About.Notices.HelpText}"><Run Text="{loc:Translate About.Link.Notices}"/></Hyperlink>
-        </TextBlock>
+                <TextBlock Grid.Row="10" Foreground="{StaticResource Text.Muted}" FontSize="{DynamicResource Type.Body}">
+                    <Hyperlink NavigateUri="https://github.com/no-faff/InstallerClean/blob/main/LICENSE"
+                               Click="Hyperlink_Click"
+                               Style="{StaticResource SubtleLink}"
+                               AutomationProperties.HelpText="{loc:Translate Automation.Licence.HelpText}"><Run Text="{loc:Translate Action.Licence}"/></Hyperlink>
+                </TextBlock>
 
-        <!-- The off switch for the automatic once-per-session update check.
-             That check is started on the splash path, before the main window
-             this window opens from exists, so it has already run or been
-             skipped by the time the box can be reached: a change here
-             governs the next launch and every one after. The main window's
-             update button is unaffected either way, it checks on demand
-             whatever this says.
+                <!-- The notices of the third-party work inside the app, from the copy of
+                     THIRD-PARTY-NOTICES this exe carries, in a window of its own: the
+                     one link here that stays inside the app. -->
+                <TextBlock Grid.Row="12" Foreground="{StaticResource Text.Muted}" FontSize="{DynamicResource Type.Body}">
+                    <Hyperlink Click="NoticesClick"
+                               Style="{StaticResource SubtleLink}"
+                               AutomationProperties.HelpText="{loc:Translate Automation.About.Notices.HelpText}"><Run Text="{loc:Translate About.Link.Notices}"/></Hyperlink>
+                </TextBlock>
 
-             Checked/Unchecked are attached in code-behind, not here: the
-             constructor's own assignment of IsChecked would otherwise fire
-             the handler and write the setting back on every open. -->
-        <CheckBox Grid.Row="15" x:Name="AutoUpdateCheckBox"
-                  HorizontalAlignment="Left"
-                  Content="{loc:Translate About.AutoUpdateCheck}"
-                  AutomationProperties.HelpText="{loc:Translate Automation.AutoUpdateCheck.HelpText}"/>
+                <!-- The off switch for the automatic once-per-session update check.
+                     That check is started on the splash path, before the main window
+                     this window opens from exists, so it has already run or been
+                     skipped by the time the box can be reached: a change here
+                     governs the next launch and every one after. The main window's
+                     update button is unaffected either way, it checks on demand
+                     whatever this says.
+
+                     Checked/Unchecked are attached in code-behind, not here: the
+                     constructor's own assignment of IsChecked would otherwise fire
+                     the handler and write the setting back on every open. -->
+                <CheckBox Grid.Row="14" x:Name="AutoUpdateCheckBox"
+                          HorizontalAlignment="Left"
+                          Content="{loc:Translate About.AutoUpdateCheck}"
+                          AutomationProperties.HelpText="{loc:Translate Automation.AutoUpdateCheck.HelpText}"/>
+            </Grid>
+        </ScrollViewer>
 
         <!-- Section header above the star and tip row. The
              resx value is already uppercased so screen readers don't
              see SmallCaps glyph mapping at all. Type.Heading.Sm +
              Text.Body matches MOVE LOCATION and the registered-
              window PRODUCTS / PATCHES / PRODUCT DETAILS labels. -->
-        <TextBlock Grid.Row="17" Text="{loc:Translate Section.SayThanks}"
+        <TextBlock Grid.Row="2" Text="{loc:Translate Section.SayThanks}"
                    Foreground="{StaticResource Text.Body}" FontSize="{DynamicResource Type.Heading.Sm}"
                    AutomationProperties.Name="{loc:Translate Automation.SayThanks}"/>
 
@@ -175,7 +189,7 @@
              absorb it, its Width being the scaled 500 ApplyScaledBounds clamps
              to the work area, so the asks give way instead: the WrapPanel drops
              the tip pill onto a second line in any language that needs it
-             and leaves the rest, English among them, on one. The extra line comes out of the star spacer row above,
+             and leaves the rest, English among them, on one. The extra line comes out of the region above,
              which gives up its slack before the window grows at all.
 
              Two details the layout depends on. The -12 left bleed sits on the
@@ -184,7 +198,7 @@
              margin of the last (or only) line, so an unwrapped row is exactly as
              tall as it was before. Tab order is untouched: a WrapPanel lays out
              in tree order, so star, tip, Close still runs across then down. -->
-        <Grid Grid.Row="19">
+        <Grid Grid.Row="4">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>

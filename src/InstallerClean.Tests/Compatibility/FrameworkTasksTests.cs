@@ -84,19 +84,30 @@ public class FrameworkTasksTests
     }
 
     [Fact]
-    public void RunContinuationsAsynchronously_keeps_the_continuation_off_the_completing_thread()
+    public async Task RunContinuationsAsynchronously_keeps_the_continuation_off_the_completing_thread()
     {
         var source = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var completing = Environment.CurrentManagedThreadId;
         var ranOn = new TaskCompletionSource<int>();
-        source.Task.ContinueWith(
+        _ = source.Task.ContinueWith(
             _ => ranOn.TrySetResult(Environment.CurrentManagedThreadId),
             TaskContinuationOptions.ExecuteSynchronously);
 
-        source.SetResult();
+        // Completed from a thread of its own, held until the assertions are made, so the
+        // continuation cannot be queued back to the thread that completed the task.
+        var completing = 0;
+        using var asserted = new ManualResetEventSlim();
+        var completer = new Thread(() =>
+        {
+            completing = Environment.CurrentManagedThreadId;
+            source.SetResult();
+            asserted.Wait(Bound);
+        });
+        completer.Start();
 
-        Assert.True(ranOn.Task.Wait(Bound));
-        Assert.NotEqual(completing, ranOn.Task.Result);
+        Assert.Same(ranOn.Task, await Task.WhenAny(ranOn.Task, Task.Delay(Bound)));
+        Assert.NotEqual(completing, await ranOn.Task);
+        asserted.Set();
+        Assert.True(completer.Join(Bound));
     }
 
     [Fact]

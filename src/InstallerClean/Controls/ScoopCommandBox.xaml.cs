@@ -7,8 +7,8 @@ namespace InstallerClean.Controls;
 
 /// <summary>
 /// Scoop's update command in a box, Copy beside it, and the line saying the copy failed.
-/// The update card and the notice at the top of the window each hold one, with the
-/// <see cref="ViewModels.ChromeViewModel"/> as the DataContext.
+/// The update card holds one, with the <see cref="ViewModels.ChromeViewModel"/> as the
+/// DataContext.
 /// </summary>
 internal sealed partial class ScoopCommandBox : UserControl
 {
@@ -16,7 +16,7 @@ internal sealed partial class ScoopCommandBox : UserControl
     public static readonly DependencyProperty OnCardProperty = DependencyProperty.Register(
         nameof(OnCard), typeof(bool), typeof(ScoopCommandBox), new PropertyMetadata(false));
 
-    /// <summary>The Copy button's style: the card's pill or the notice's compact pill.</summary>
+    /// <summary>The Copy button's style.</summary>
     public static readonly DependencyProperty CopyButtonStyleProperty = DependencyProperty.Register(
         nameof(CopyButtonStyle), typeof(Style), typeof(ScoopCommandBox), new PropertyMetadata(null));
 

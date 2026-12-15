@@ -46,7 +46,11 @@ public static class CoreComposition
         // Reads whether Windows Installer's in-progress file is in the cache folder,
         // for the pending-reboot gate alone.
         services.AddSingleton<IInstallerInProgressMarker, InstallerInProgressMarker>();
+        // Reads whether the Windows Installer service is stopped, for the same gate.
+        services.AddSingleton<IInstallerServiceState, InstallerServiceStateProbe>();
         services.AddSingleton<Interop.IMsiApi, Interop.MsiApi>();
+        // Arms a watch on the registry keys Windows Installer keeps its records in.
+        services.AddSingleton<IRecordsWatchFactory, RecordsWatchFactory>();
 
         // Win32 / registry / MSI-API wrappers.
         services.AddSingleton<IInstallerQueryService, InstallerQueryService>();
@@ -84,10 +88,25 @@ public static class CoreComposition
         // the scan's own steps on every file no record names, which is why it
         // takes the scan's readers.
         services.AddSingleton<IRemovableReverifier, RemovableReverifier>();
+        // Each file's stamp, read by that check before it reads anything else of the file.
+        services.AddSingleton<IFileStampReader, FileStampReader>();
+        // Makes that check stand: a watch on the records armed before it, each file's stamp,
+        // the signals read at both its ends, and the wait for a busy Windows Installer.
+        services.AddSingleton<IBatchCheck, BatchCheck>();
+        // The request that keeps the PC from sleeping by itself while that check and the batch it
+        // leads to run.
+        services.AddSingleton<IKeepAwake, WindowsKeepAwake>();
 
         // File-mutating services.
         services.AddSingleton<IFileSystemScanService, FileSystemScanService>();
         services.AddSingleton<IDestinationGuard, HandleDestinationGuard>();
+        // Holds a file open to the app alone and renames it through that handle.
+        services.AddSingleton<IInHandFolder, HandleInHandFolder>();
+        // The scheduled tasks that put such a file back at start-up or sign-in.
+        services.AddSingleton<IPutBackTasks, PutBackTasks>();
+        // Puts back, at the start of every scan, a file an earlier batch left in that
+        // folder, and removes each task with nothing left to put back.
+        services.AddSingleton<IInHandRecovery, InHandRecovery>();
         services.AddSingleton<IMoveFilesService, MoveFilesService>();
         services.AddSingleton<IDeleteFilesService, DeleteFilesService>();
 

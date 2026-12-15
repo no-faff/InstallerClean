@@ -101,12 +101,21 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Checking remaining files... | 正在检查其余文件… |
 | Waiting for drive {0} to respond... | 正在等待驱动器 {0} 响应… |
 | Waiting for {0} to respond... | 正在等待 {0} 响应… |
+| Waiting for InstallerClean to finish putting back files from an earlier Move or Delete... | 正在等待 InstallerClean 完成放回先前一次移动或删除留下的文件… |
 | Any file InstallerClean can't check without it will be left alone. | InstallerClean 没有它就无法核对的文件都将原样保留。 |
 | Scan complete ({0}) | 扫描完成（{0}） |
 | Found {0} {1} you can safely delete. | 找到 {0} 个{1}，可安全删除。 |
 | Preparing destination folder... | 正在准备目标文件夹… |
 | Moving unneeded files... | 正在移动不需要的文件… |
 | Deleting unneeded files... | 正在删除不需要的文件… |
+| Waiting for Windows Installer to finish... | 正在等待 Windows Installer 完成… |
+| Waiting for Windows Installer to stop... | 正在等待 Windows Installer 停止… |
+| Windows Installer is still running on this PC. It usually stops by itself within a few minutes, and InstallerClean then carries on. | 这台电脑上的 Windows Installer 仍在运行。它通常会在几分钟内自行停止，然后 InstallerClean 会继续。 |
+| If Windows Update is installing updates, let it finish. If a program's setup window is open, finish it or close it. | 如果 Windows 更新正在安装更新，请等待其完成。如果某个程序的安装窗口开着，请完成安装或关闭该窗口。 |
+| Or cancel, and try again later. | 或者取消，稍后再试。 |
+| Waiting so far: {0} | 已等待：{0} |
+| Waiting for an installation that has not finished. If nothing is being installed, cancel and restart Windows. | 正在等待一次尚未完成的安装。如果并没有在安装任何内容，请取消并重启 Windows。 |
+| Checking the remaining files again... | 正在再次检查剩余的文件… |
 | Move cancelled. {0} of {1} {2} processed. | 移动已取消。{1} 个{2}中已处理 {0} 个。 |
 | Delete cancelled. {0} of {1} {2} processed. | 删除已取消。{1} 个{2}中已处理 {0} 个。 |
 | {0}. Details are in {1}. | {0}。详情见 {1}。 |
@@ -116,6 +125,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Access denied. Windows refused the scan. | 访问被拒绝。Windows 拒绝了扫描。 |
 | Scan stopped. | 扫描已停止。 |
 | Scan cancelled. | 扫描已取消。 |
+| InstallerClean couldn't read its saved settings this time, so your backup folder and other choices aren't shown. Close InstallerClean and open it again to get them back. | 这次 InstallerClean 无法读取已保存的设置，因此没有显示您的备份文件夹和其他选择。请关闭 InstallerClean 并重新打开，即可恢复它们。 |
 | Ready | 就绪 |
 | Scan failed ({0}). Details in {1}. | 扫描失败（{0}）。详情见 {1}。 |
 | Scan failed ({0}). The crash log could not be written. | 扫描失败（{0}）。无法写入崩溃日志。 |
@@ -137,6 +147,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Windows refused InstallerClean permission to check whether Windows Installer is busy, so Move and Delete are paused and InstallerClean won't touch {InstallerFolder}. Restart Windows. InstallerClean will check again the next time you start it. If Windows still refuses, this isn't a machine InstallerClean can clean. | Windows 拒绝了 InstallerClean 检查 Windows Installer 是否正忙的权限，因此移动和删除已暂停，InstallerClean 不会去碰 {InstallerFolder}。请重启 Windows。下次启动 InstallerClean 时，它会再次进行检查。如果 Windows 仍然拒绝，这台机器就不是 InstallerClean 能清理的。 |
 | InstallerClean couldn't check whether Windows Installer is busy, so Move and Delete are paused and InstallerClean won't touch {InstallerFolder}. Restart Windows. InstallerClean will check again the next time you start it. If it still can't check, this isn't a machine InstallerClean can clean. | InstallerClean 无法检查 Windows Installer 是否正忙，因此移动和删除已暂停，InstallerClean 不会去碰 {InstallerFolder}。请重启 Windows。下次启动 InstallerClean 时，它会再次进行检查。如果仍然无法检查，这台机器就不是 InstallerClean 能清理的。 |
 | InstallerClean couldn't check whether Windows Installer is busy, because Windows gave an error: {0} (error {1}). Move and Delete are paused and InstallerClean won't touch {InstallerFolder}. Restart Windows. InstallerClean will check again the next time you start it. If it still can't check, this isn't a machine InstallerClean can clean. | InstallerClean 无法检查 Windows Installer 是否正忙，因为 Windows 报告了一个错误：{0}（错误 {1}）。移动和删除已暂停，InstallerClean 不会去碰 {InstallerFolder}。请重启 Windows。下次启动 InstallerClean 时，它会再次进行检查。如果仍然无法检查，这台机器就不是 InstallerClean 能清理的。 |
+| Windows Installer is still running, as it does for a few minutes after a program has been installed, updated or removed, and for as long as an installer's window is left open. Until it stops, InstallerClean won't move or delete anything. Close any installer you have open, wait a few minutes, then press Re-scan. | Windows Installer 仍在运行。在程序安装、更新或卸载后的几分钟内，以及只要还有安装程序的窗口开着，它都会如此。在它停止之前，InstallerClean 不会移动或删除任何内容。请关闭您打开的任何安装程序，等待几分钟，然后点击“重新扫描”。 |
 | An earlier Windows Installer installation hasn't finished, so Move and Delete are paused and InstallerClean won't touch {InstallerFolder}. Restart Windows. An installation waiting for a restart carries on after it, and InstallerClean will check again the next time you start it. If this message comes back, run the setup of the program that was being installed or removed again, and Windows Installer will offer to undo the installation it didn't finish. | Windows Installer 先前的一次安装尚未完成，因此移动和删除已暂停，InstallerClean 不会去碰 {InstallerFolder}。请重启 Windows。等待重启的安装会在重启后继续进行。下次启动 InstallerClean 时，它会再次进行检查。如果这条消息再次出现，请重新运行当时正在安装或卸载的那个程序的安装程序，Windows Installer 会询问您是否撤消它未完成的那次安装所作的更改。 |
 | Windows has a change to {InstallerFolder} waiting for the next restart, so Move and Delete are paused. Restart Windows. InstallerClean will check again the next time you start it. | Windows 有一项对 {InstallerFolder} 的更改在等待下次重启，因此移动和删除已暂停。请重启 Windows。下次启动 InstallerClean 时，它会再次进行检查。 |
 | Windows has a file change waiting for the next restart, and InstallerClean can't tell which files it affects, so it can't rule out that they're in {InstallerFolder}. Move and Delete are paused. Restart Windows. InstallerClean will check again the next time you start it. | Windows 有一项文件更改在等待下次重启，而 InstallerClean 无法得知它会影响哪些文件，因此无法排除这些文件位于 {InstallerFolder} 的可能。移动和删除已暂停。请重启 Windows。下次启动 InstallerClean 时，它会再次进行检查。 |
@@ -169,6 +180,8 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | {0} {1} ({2}) were left alone because Windows shows they changed after the scan started. If something was installing or updating, scan again once it has finished. | 已原样保留 {0} 个{1}（{2}），因为 Windows 显示它们在扫描开始后发生了更改。如果当时有安装或更新正在进行，请等它完成后重新扫描。 |
 | Delete that folder when you're satisfied all is well. | 等您确信一切正常时，再删除那个文件夹。 |
 | Delete that folder when you're satisfied all is well. You won't actually reclaim the space until you do. | 等您确信一切正常时，再删除那个文件夹。在那之前空间不会真正释放。 |
+| You can delete the spare copy of an installer file that InstallerClean left in your backup folder: {0}<br>The file itself was not moved and is still in {InstallerFolder}. Windows would not let InstallerClean delete the copy. | 您可以删除 InstallerClean 留在您备份文件夹中的某个安装程序文件的多余副本：{0}<br>文件本身没有被移动，仍在 {InstallerFolder} 中。Windows 不允许 InstallerClean 删除该副本。 |
+| You can delete the spare copies of installer files that InstallerClean left in your backup folder: {0}<br>The files themselves were not moved and are still in {InstallerFolder}. Windows would not let InstallerClean delete the copies. | 您可以删除 InstallerClean 留在您备份文件夹中的安装程序文件的多余副本：{0}<br>这些文件本身没有被移动，仍在 {InstallerFolder} 中。Windows 不允许 InstallerClean 删除这些副本。 |
 | {0} freed | 已释放 {0} |
 | {0} moved | 已移动 {0} |
 | Nothing was moved | 没有移动任何文件 |
@@ -188,18 +201,14 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | {0} {1} permanently deleted | 已永久删除 {0} 个{1} |
 | Any tip is much appreciated | 任何打赏都非常感谢 |
 | Send _anonymous report | 发送匿名报告(_A) |
+| This is a follow-up to this PC's first report. That first run had to leave some files alone because Windows Installer might have been busy or had work waiting for a restart. This report shows how today's run went, so I can see whether those files could be cleaned up this time. | 这是这台电脑第一份报告的后续报告。第一次运行时，由于 Windows Installer 当时可能正忙，或有等待重启后才能完成的工作，有些文件只能原样保留。这份报告显示今天这次运行的情况，让我能看到那些文件这次是否清理掉了。 |
 | The report adds your result to [this chart] on GitHub, which shows how much space people are reclaiming with InstallerClean. It also holds these technical details, to help me spot any bugs: | 报告会把您的结果添加到 GitHub 上的[这张图表]中，图表显示人们用 InstallerClean 释放了多少空间。报告还包含以下技术细节，帮助我发现程序错误： |
 | How much space was freed, and how many files were moved or deleted | 释放了多少空间，以及移动或删除了多少个文件 |
-| Whether a Move went to the same drive, another drive, a removable drive or a network share | 移动的目标是同一个驱动器、另一个驱动器、可移动驱动器还是网络共享 |
-| How long the scan and the Move or Delete took | 扫描以及移动或删除各用了多长时间 |
-| How many installer files there are of each kind, and how much space they take | 每种安装程序文件各有多少个，以及它们占用了多少空间 |
+| How long the scan took, and how long a Move or Delete took and whether it finished | 扫描用了多长时间，以及移动或删除用了多长时间、是否完成 |
 | How many files were left alone, and why | 有多少个文件原样保留，以及原因 |
-| How often InstallerClean waited for a slow drive or network share, and how many it stopped waiting for | InstallerClean 等待缓慢的驱动器或网络共享的次数，以及停止等待的数量 |
-| How many programs and patches Windows has a record of | Windows 记录了多少个程序和补丁 |
-| Whether Windows still makes old-style short file names | Windows 是否仍在生成旧式短文件名 |
-| Whether Windows is 10 or 11 and x64 or Arm, and which language and country or region it's set to | Windows 是 10 还是 11，是 x64 还是 Arm，以及设置的是哪种语言和哪个国家或地区 |
-| InstallerClean's version, how you got it (setup, portable, Scoop, the command-line tool on its own, built from source, or not known), whether the run was in InstallerClean or the command-line tool, and the language it was showing | InstallerClean 的版本、获取方式（setup、portable、Scoop、单独的命令行工具、从源代码构建，或未知）、本次运行是在 InstallerClean 还是命令行工具中进行的，以及其显示的语言 |
-| Counts of anything that went wrong | 所有出错情况的计数 |
+| Which Windows you have and the language it's set to, and which version of InstallerClean you ran | 您用的是哪个 Windows、它设置的是哪种语言，以及您运行的是哪个版本的 InstallerClean |
+| Anything that went wrong | 任何出错的情况 |
+| How many files your first run left alone, and why (only in a rare follow-up report) | 您第一次运行时原样保留了多少个文件，以及原因（仅见于少有的后续报告） |
 | A random code made for this report, so that it's only counted once if it's sent more than once | 为这份报告生成的随机代码，这样即使报告发送多次也只计一次 |
 | Apart from that code, each of these is a number or a label. Nothing in the report names you, your PC, your files or your programs, and I never see your IP address. | 除了这个代码，这些内容都是数字或标签。报告中没有任何内容会指明您、您的电脑、文件或程序，我也永远看不到您的 IP 地址。 |
 | See exactly what's sent | 查看发送的确切内容 |
@@ -230,7 +239,10 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | InstallerClean couldn't check whether Windows Installer was busy when the scan started, so it left alone the files it can't check while Windows Installer is busy. Restart Windows. InstallerClean will check again the next time you start it. | InstallerClean 无法检查扫描开始时 Windows Installer 是否正忙，因此 InstallerClean 把在 Windows Installer 忙碌期间无法核对的文件原样保留了下来。请重启 Windows。下次启动 InstallerClean 时，它会再次进行检查。 |
 | InstallerClean couldn't check whether Windows Installer was busy when the scan started. Windows gave an error: {0} (error {1}). It left alone the files it can't check while Windows Installer is busy. Restart Windows. InstallerClean will check again the next time you start it. | InstallerClean 无法检查扫描开始时 Windows Installer 是否正忙。Windows 报告了一个错误：{0}（错误 {1}）。InstallerClean 把在 Windows Installer 忙碌期间无法核对的文件原样保留了下来。请重启 Windows。下次启动 InstallerClean 时，它会再次进行检查。 |
 | Windows Installer had something unfinished when the scan started, so InstallerClean left alone the files it can't check until it has finished. Re-scan once it has finished. | 扫描开始时，Windows Installer 有未完成的操作，因此 InstallerClean 把在该操作完成之前无法核对的文件原样保留了下来。等它完成后，请点击“重新扫描”。 |
-| This PC's clock went back or lost time while the scan was running, so InstallerClean couldn't tell which files had just been added, and left alone every file that could have been. Re-scan. | 扫描期间这台计算机的时钟倒退或变慢了，因此 InstallerClean 无法判断哪些文件是刚添加的，于是把所有可能是刚添加的文件都原样保留了下来。请点击“重新扫描”。 |
+| This PC's clock went back or lost time while the scan was running, so InstallerClean couldn't tell whether some files had just been added or changed, and left them alone. Re-scan. | 扫描期间这台计算机的时钟倒退或变慢了，因此 InstallerClean 把无法判断是否刚被添加或更改的文件原样保留了下来。请点击“重新扫描”。 |
+| InstallerClean couldn't put this installer file back into {InstallerFolder}: {0}<br>Before it moves or deletes a file, InstallerClean sets it aside in its temporary folder there for one last check. An earlier Move or Delete left this one there, and Windows Installer may still need it to repair, change or remove a program.<br>You can move it back into {InstallerFolder} yourself. If Windows says a file with the same name is already there, choose Skip this file. InstallerClean also tries to put it back each time it scans. | InstallerClean 无法把这个安装程序文件放回 {InstallerFolder}：{0}<br>在移动或删除文件之前，InstallerClean 会先把它移到一旁，放进自己在那里的临时文件夹，做最后一次检查。先前的一次移动或删除把这个文件留在了那里，而 Windows Installer 可能仍需要它来修复、更改或卸载程序。<br>您可以自己把它移回 {InstallerFolder}。如果 Windows 提示那里已有同名文件，请选择“跳过该文件”。InstallerClean 每次扫描时也会尝试把它放回去。 |
+| InstallerClean couldn't put these installer files back into {InstallerFolder}: {0}<br>Before it moves or deletes a file, InstallerClean sets it aside in its temporary folder there for one last check. An earlier Move or Delete left them there, and Windows Installer may still need them to repair, change or remove a program.<br>You can move them back into {InstallerFolder} yourself. If Windows says files with the same names are already there, choose Skip these files. InstallerClean also tries to put them back each time it scans. | InstallerClean 无法把这些安装程序文件放回 {InstallerFolder}：{0}<br>在移动或删除文件之前，InstallerClean 会先把它移到一旁，放进自己在那里的临时文件夹，做最后一次检查。先前的一次移动或删除把这些文件留在了那里，而 Windows Installer 可能仍需要它们来修复、更改或卸载程序。<br>您可以自己把它们移回 {InstallerFolder}。如果 Windows 提示那里已有同名文件，请选择“跳过这些文件”。InstallerClean 每次扫描时也会尝试把它们放回去。 |
+| InstallerClean couldn't finish putting back installer files that an earlier Move or Delete set aside in its temporary folder in {InstallerFolder}. It tries again each time it scans. | 先前的一次移动或删除移到一旁、放进 {InstallerFolder} 中 InstallerClean 临时文件夹里的安装程序文件，InstallerClean 未能全部放回。它每次扫描时都会再试一次。 |
 | {0} of {1} {2} | {1} 个{2}中的 {0} 个 |
 | {0} unneeded {1} ({2}) | {0} 个不需要的{1}（{2}） |
 | {0} file left alone ({1}) | {0} 个文件原样保留（{1}） |
@@ -261,7 +273,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Scan failed | 扫描失败 |
 | Nothing has been removed. | 没有删除任何内容。 |
 | No file has been listed as safe to delete and nothing has been removed. | 没有任何文件被列为可安全删除，也没有移除任何内容。 |
-| The Windows Installer records came back completely empty: not one installed program or update claims a cached installer file. That doesn't happen on a working machine (even a fresh Windows install has some), so either the records are damaged or they couldn't be read, and a scan that believed this answer would wrongly call every file in {InstallerFolder} orphaned. InstallerClean stopped instead. | Windows Installer 记录返回的内容完全为空：没有任何一个已安装的程序或更新声称拥有缓存的安装文件。在正常工作的电脑上不会出现这种情况（即使是刚装好的 Windows 也会有一些），所以要么记录已损坏，要么无法读取；而一次相信这个结果的扫描，会把 {InstallerFolder} 中的每个文件都错误地判定为孤立。InstallerClean 没有那样做，而是停了下来。 |
+| Some of Windows Installer's records on this PC couldn't be read, so InstallerClean can't tell which files in {InstallerFolder} are still needed, and has stopped. | 无法读取这台电脑上的部分 Windows Installer 记录，因此 InstallerClean 无法判断 {InstallerFolder} 中哪些文件仍然需要，已停止。 |
 | Windows Installer refused to let InstallerClean list what's installed. InstallerClean was already running as administrator, so running it again as administrator won't change anything. Without that list there is no safe way to tell which cached files are still needed, so InstallerClean stopped. | Windows Installer 不允许 InstallerClean 列出已安装的内容。InstallerClean 本来就以管理员身份运行，所以再以管理员身份运行一次也不会有任何改变。没有这份清单，就无法安全地判断哪些缓存文件仍然需要，因此 InstallerClean 停了下来。 |
 | Windows Installer couldn't give InstallerClean a readable list of the installed programs: it read {1} {2}, then an entry came back unreadable (error code {0}). Rather than work from a part-read list, InstallerClean stopped. | Windows Installer 无法向 InstallerClean 提供一份可读的已安装程序清单：它读取了 {1} 个{2}，随后有一个条目返回时无法读取（错误代码为 {0}）。InstallerClean 没有基于只读到一半的清单继续，而是停了下来。 |
 | Windows Installer never signalled the end of the list of installed programs: InstallerClean read {2} {3}, then gave up after {0} entries (last error code {1}). A list with no end can't be trusted, so InstallerClean stopped. | Windows Installer 始终没有发出已安装程序清单结束的信号：InstallerClean 读取了 {2} 个{3}，随后在 {0} 个条目后放弃（最后的错误代码为 {1}）。没有尽头的清单无法信任，因此 InstallerClean 停了下来。 |
@@ -273,19 +285,18 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Windows reported an error when InstallerClean tried to list the files in {InstallerFolder}, so it couldn't get a complete list and stopped. | InstallerClean 尝试列出 {InstallerFolder} 中的文件时，Windows 报告了错误，因此 InstallerClean 无法获得完整的文件列表，已停止。 |
 | InstallerClean couldn't read enough of the Windows Installer records to be sure what's still needed: the list of installed programs came back short, and reading the same records straight from the registry hit errors too. A file could look orphaned just because the record naming it was one of the unreadable ones, so InstallerClean stopped. | InstallerClean 未能读取到足够的 Windows Installer 记录，无法确定哪些内容仍然需要：已安装程序的清单返回时并不完整，而直接从注册表读取同样的记录也遇到了错误。一个文件可能仅仅因为指明它的那条记录属于读不到的记录之一，就显得像是孤立的，因此 InstallerClean 停了下来。 |
 | InstallerClean couldn't get Windows to resolve the true path of {InstallerFolder}, so no file could be shown to be inside it and none was listed as safe to delete. This scan found nothing because that check failed, not because the folder is clean. | InstallerClean 未能让 Windows 解析出 {InstallerFolder} 的真实路径，因此无法证明任何文件位于其中，也没有任何文件被列为可安全删除。这次扫描一无所获是因为那项检查失败，而不是因为文件夹是干净的。 |
-| Nothing was deleted | 没有删除任何文件 |
-| Windows refused InstallerClean permission to check whether Windows Installer was busy, so it couldn't rule out a file becoming needed part-way through, and nothing has been deleted. | Windows 拒绝了 InstallerClean 检查 Windows Installer 是否正忙的权限，因此它无法排除某个文件在中途变得需要，没有删除任何文件。 |
-| Nothing was moved | 没有移动任何文件 |
-| Windows refused InstallerClean permission to check whether Windows Installer was busy, so it couldn't rule out a file becoming needed part-way through, and nothing has been moved. | Windows 拒绝了 InstallerClean 检查 Windows Installer 是否正忙的权限，因此它无法排除某个文件在中途变得需要，没有移动任何文件。 |
-| InstallerClean couldn't take the lock Windows Installer uses to stop two programs changing installed software at once, so it couldn't rule out a file becoming needed part-way through, and nothing has been deleted. Try again, and restart Windows if it keeps happening. | InstallerClean 未能取得 Windows Installer 用来防止两个程序同时更改已安装软件的锁，因此无法排除某个文件在中途变成必需的可能，也没有删除任何内容。请重试，若一直如此请重启 Windows。 |
-| InstallerClean couldn't take the lock Windows Installer uses to stop two programs changing installed software at once, so it couldn't rule out a file becoming needed part-way through, and nothing has been moved. Try again, and restart Windows if it keeps happening. | InstallerClean 未能取得 Windows Installer 用来防止两个程序同时更改已安装软件的锁，因此无法排除某个文件在中途变成必需的可能，也没有移动任何内容。请重试，若一直如此请重启 Windows。 |
 | Invalid destination | 目标无效 |
 | Move stopped | 移动已停止 |
+| Delete stopped | 删除已停止 |
+| InstallerClean stopped because Windows Installer's records kept changing while it checked the files, which happens while programs are being installed or updated. Files it had already moved or deleted stay that way. The rest were not touched. | InstallerClean 已停止，因为在它检查文件期间，Windows Installer 的记录一直在变化；在安装或更新程序时就会出现这种情况。它已经移动或删除的文件仍保持已移动或已删除的状态。其余文件未被触动。 |
+| InstallerClean stopped because Windows would not let it watch the registry keys where Windows Installer keeps its records, so it cannot tell whether they change while it works. Files it had already moved or deleted stay that way. The rest were not touched. | InstallerClean 已停止，因为 Windows 不允许它监视 Windows Installer 存放记录的注册表项，所以它无法判断这些记录在它工作期间是否发生变化。它已经移动或删除的文件仍保持已移动或已删除的状态。其余文件未被触动。 |
+| InstallerClean couldn't make a folder it needs inside {InstallerFolder} (Windows error {0}), so it didn't move or delete anything. Try again. If it keeps happening, please tell me about it with Report a problem in About, giving the error number. | InstallerClean 无法在 {InstallerFolder} 中创建它需要的文件夹（Windows 错误 {0}），因此没有移动或删除任何内容。请重试。如果问题一再出现，请通过“关于”中的“报告问题”告诉我，并附上错误编号。 |
 | Couldn't use that backup folder | 无法使用该备份文件夹 |
 | Move failed | 移动失败 |
 | Delete failed | 删除失败 |
 | Setting not saved | 设置未保存 |
 | The change could not be saved. InstallerClean will go back to the previous setting next time it starts. | 无法保存此更改。下次启动时，InstallerClean 将恢复为之前的设置。 |
+| The language wasn't changed, because InstallerClean couldn't save the setting. | InstallerClean 无法保存设置，因此语言未更改。 |
 | The destination cannot be inside the Windows Installer folder. | 目标不能位于 Windows Installer 文件夹内。 |
 | The destination {0} resolves under a Windows system folder. Pick a path outside %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% and %ProgramData%. | 目标 {0} 解析到了 Windows 系统文件夹之下。请选择 %SystemRoot%、%ProgramFiles%、%ProgramFiles(x86)% 和 %ProgramData% 之外的路径。 |
 | Not enough space | 空间不足 |
@@ -298,21 +309,30 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Cannot write to {0}.<br>Details in {1}. | 无法写入 {0}。<br>详情见 {1}。 |
 | Cannot write to {0}. The crash log could not be written. | 无法写入 {0}。无法写入崩溃日志。 |
 | File no longer exists. | 文件已不存在。 |
-| Source file is a symlink or junction; refused for safety. | 源文件是符号链接或目录联接；为安全起见已拒绝。 |
-| This file is not directly inside the Windows Installer folder; refused for safety. | 此文件不直接位于 Windows Installer 文件夹内；为安全起见已拒绝。 |
-| Windows refused access to this file; it was left in place. | Windows 拒绝了对此文件的访问；该文件已留在原处。 |
-| Windows refused access to these files; they were left in place. | Windows 拒绝了对这些文件的访问；这些文件已留在原处。 |
-| This file is open or locked by another program, so nothing can remove it just now. It was left in place; try again later. | 此文件正被另一个程序打开或锁定，因此暂时无法移除。它已保持原位；请稍后再试。 |
-| These files are open or locked by another program, so nothing can remove them just now. They were left in place; try again later. | 这些文件正被另一个程序打开或锁定，因此暂时无法移除。它们已保持原位；请稍后再试。 |
-| Windows reported a file error; the file was left in place. | Windows 报告了一个文件错误；该文件已留在原处。 |
-| Windows reported file errors; these files were left in place. | Windows 报告了文件错误；这些文件已留在原处。 |
-| Something went wrong with this file; it was left in place. | 此文件出了点问题；该文件已留在原处。 |
-| Something went wrong with these files; they were left in place. | 这些文件出了点问题；它们已留在原处。 |
+| InstallerClean could not move this file, because Windows would not let it remove its own earlier copy from the backup folder. | InstallerClean 无法移动此文件，因为 Windows 不允许它从备份文件夹中删除它自己先前的副本。 |
+| InstallerClean could not move these files, because Windows would not let it remove its own earlier copies from the backup folder. | InstallerClean 无法移动这些文件，因为 Windows 不允许它从备份文件夹中删除它自己先前的副本。 |
+| This file is stored in a special way that InstallerClean does not touch, so it was left alone. | 此文件以一种 InstallerClean 不去触碰的特殊方式存储，因此原样保留。 |
+| These files are stored in a special way that InstallerClean does not touch, so they were left alone. | 这些文件以一种 InstallerClean 不去触碰的特殊方式存储，因此原样保留。 |
+| This file is not directly inside the Windows Installer folder, so it was left alone. | 此文件并不直接位于 Windows Installer 文件夹中，因此原样保留。 |
+| These files are not directly inside the Windows Installer folder, so they were left alone. | 这些文件并不直接位于 Windows Installer 文件夹中，因此原样保留。 |
+| Windows refused InstallerClean access, so this file was left in place. | Windows 拒绝了 InstallerClean 的访问，因此该文件已留在原处。 |
+| Windows refused InstallerClean access, so these files were left in place. | Windows 拒绝了 InstallerClean 的访问，因此这些文件已留在原处。 |
+| Another program is using this file, so it was left in place. Try again later. | 另一个程序正在使用此文件，因此它已留在原处。请稍后再试。 |
+| Another program is using these files, so they were left in place. Try again later. | 另一个程序正在使用这些文件，因此它们已留在原处。请稍后再试。 |
+| This file kept changing while InstallerClean was working on it, so it was left in place. Try again later. | InstallerClean 处理此文件时它不断发生变化，因此它已留在原处。请稍后再试。 |
+| These files kept changing while InstallerClean was working on them, so they were left in place. Try again later. | InstallerClean 处理这些文件时它们不断发生变化，因此它们已留在原处。请稍后再试。 |
+| Reading or writing this file failed, so it was left in place. | 读取或写入此文件失败，因此该文件已留在原处。 |
+| Reading or writing these files failed, so they were left in place. | 读取或写入这些文件失败，因此这些文件已留在原处。 |
+| Something unexpected went wrong with this file, so it was left in place. | 此文件出现了意外问题，因此该文件已留在原处。 |
+| Something unexpected went wrong with these files, so they were left in place. | 这些文件出现了意外问题，因此它们已留在原处。 |
+| InstallerClean set this file aside for one last check and Windows would not let it put the file back. It is in {0}. The next scan tries again. | InstallerClean 为做最后一次检查而把这个文件移到一旁，但 Windows 不允许它把文件放回去。该文件位于 {0}。下次扫描时会再试一次。 |
 | Refusing to move files into the Windows Installer folder (destination: {0}). | 拒绝将文件移动到 Windows Installer 文件夹（目标：{0}）。 |
 | The backup folder needs to be a full path to a folder, starting with a drive letter or a network share (for example D:\Backup, or \\server\backup). InstallerClean can't use this one: {0} | 备份文件夹必须是指向某个文件夹的完整路径，以驱动器盘符或网络共享开头（例如 D:\Backup，或 \\server\backup）。InstallerClean 无法使用这个：{0} |
 | InstallerClean could no longer confirm the backup folder, so it went no further. Check {0}, then Re-scan and try again. | InstallerClean 已无法确认备份文件夹，因此停了下来。请检查 {0}，然后重新扫描并再试一次。 |
 | Cannot write to {0}. | 无法写入 {0}。 |
 | You can save files in {0} but not open them again, so InstallerClean won't move files there. | 您可以在 {0} 中保存文件，但无法再次打开它们，因此 InstallerClean 不会将文件移动到那里。 |
+| {0} leads to {1} through a link, and Windows won't let InstallerClean use links like this one at the moment. Choose {1} as the backup folder instead. | {0} 通过链接指向 {1}，而 Windows 目前不允许 InstallerClean 使用这类链接。请改为选择 {1} 作为备份文件夹。 |
+| {0} goes through a link, and Windows won't let InstallerClean use links like this one at the moment. Close InstallerClean, open it again and choose the folder again, or choose a folder that isn't behind a link. | {0} 经过一个链接，而 Windows 目前不允许 InstallerClean 使用这类链接。请关闭 InstallerClean，重新打开后再次选择该文件夹，或者选择一个不在链接之后的文件夹。 |
 | A file called '{0}' is already in the backup folder. | 备份文件夹中已经有一个名为“{0}”的文件。 |
 
 ## Update check
@@ -327,6 +347,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Download it from GitHub | 从 GitHub 下载 |
 | Download .NET Framework 4.8 from Microsoft | 从 Microsoft 下载 .NET Framework 4.8 |
 | Update now | 立即更新 |
+| InstallerClean will close, update, then open and scan again. | InstallerClean 将关闭并更新，然后重新打开并重新扫描。 |
 | This copy was installed by Scoop. To update it, close InstallerClean and run: | 此副本由 Scoop 安装。要更新，请关闭 InstallerClean 并运行： |
 | This copy was installed by Scoop for all users. To update it, close InstallerClean, open a terminal as administrator and run: | 此副本由 Scoop 为所有用户安装。要更新，请关闭 InstallerClean，以管理员身份打开终端并运行： |
 | It needs .NET Framework 4.8. Install it from Microsoft, restart the PC, then open InstallerClean to update. | 此版本需要 .NET Framework 4.8。请从 Microsoft 安装它，重启电脑，然后打开 InstallerClean 进行更新。 |
@@ -339,8 +360,7 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Checking the download... | 正在检查下载的文件… |
 | The update couldn't be downloaded. | 无法下载更新。 |
 | The update couldn't be installed. | 无法安装更新。 |
-| InstallerClean has been updated to {0}. | InstallerClean 已更新到 {0} 版。 |
-| What's new | 更新内容 |
+| What's new | 更新内容 |
 | Couldn't reach GitHub. Check your internet connection and try again. | 无法连接到 GitHub。请检查您的网络连接后重试。 |
 | The update check received an error instead of GitHub's releases page. Try again later, or open [the releases page] in your browser. | 更新检查收到的是一个错误，而不是 GitHub 的发布页面。请稍后重试，或在浏览器中打开[发布页面]。 |
 | The update check couldn't tell which version is the newest from GitHub's answer. Try again later, or open [the releases page] in your browser. | 更新检查无法从 GitHub 的响应中判断哪个版本是最新的。请稍后重试，或在浏览器中打开[发布页面]。 |
@@ -502,15 +522,28 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 
 | English | 简体中文 |
 | --- | --- |
+| Cannot use {0} as the backup folder: it leads to {1} through a link that Windows won't let InstallerClean use at the moment. Use {1} instead. | 无法将 {0} 用作备份文件夹：它通过链接指向 {1}，而 Windows 目前不允许 InstallerClean 使用该链接。请改用 {1}。 |
+| Cannot use {0} as the backup folder: it goes through a link that Windows won't let InstallerClean use at the moment. Run InstallerClean again, or use a folder that isn't behind a link. | 无法将 {0} 用作备份文件夹：它经过一个链接，而 Windows 目前不允许 InstallerClean 使用该链接。请重新运行 InstallerClean，或使用不在链接之后的文件夹。 |
 | InstallerClean needs .NET Framework 4.8. Install it from Microsoft, restart the PC, then run InstallerClean again. | InstallerClean 需要 .NET Framework 4.8。请从 Microsoft 安装它，重启电脑，然后再次运行 InstallerClean。 |
 | Error: unknown argument '{0}' | 错误：未知参数“{0}” |
 | Error: unexpected extra argument '{0}'. If your move folder has a space in it, put quotes around the whole path: /m "D:\My Backup" | 错误：出现意外的多余参数“{0}”。如果目标文件夹的路径中含有空格，请给整个路径加上引号：/m "D:\My Backup" |
 | Error: unexpected extra argument '{0}'. /s and /d take no further arguments, and only one flag can be used per run. | 错误：出现意外的多余参数“{0}”。/s 和 /d 不接受其他参数，每次运行也只能使用一个开关。 |
+| Error: unexpected extra argument '{0}'. /putback takes no further arguments. | 错误：意外的多余参数“{0}”。/putback 不接受其他参数。 |
 | Cancelling... | 正在取消… |
 | Cancelled. | 已取消。 |
 | Error: unexpected failure ({0}). Details written to {1}. | 错误：意外故障（{0}）。详情已写入 {1}。 |
 | Error: unexpected failure ({0}). The crash log could not be written. | 错误：意外故障（{0}）。崩溃日志无法写入。 |
 | Scanning {InstallerFolder}... | 正在扫描 {InstallerFolder}… |
+| This scan put back into {InstallerFolder} installer files an earlier Move or Delete had set aside and not put back: {0} | 本次扫描已把以下安装程序文件放回 {InstallerFolder}，它们是先前的一次移动或删除移到一旁后没有放回的：{0} |
+| This scan couldn't put this installer file back into {InstallerFolder}: {0}. Before it moves or deletes a file, InstallerClean sets it aside in its temporary folder there for one last check; an earlier Move or Delete left this one there, and Windows Installer may still need it. You can move it back into {InstallerFolder} yourself; if Windows says a file with the same name is already there, choose Skip this file. InstallerClean also tries again each time it scans. | 本次扫描无法把这个安装程序文件放回 {InstallerFolder}：{0}。在移动或删除文件之前，InstallerClean 会先把它移到一旁，放进自己在那里的临时文件夹，做最后一次检查；先前的一次移动或删除把这个文件留在了那里，而 Windows Installer 可能仍需要它。您可以自己把它移回 {InstallerFolder}；如果 Windows 提示那里已有同名文件，请选择“跳过该文件”。InstallerClean 每次扫描时也会再试一次。 |
+| This scan couldn't put these installer files back into {InstallerFolder}: {0}. Before it moves or deletes a file, InstallerClean sets it aside in its temporary folder there for one last check; an earlier Move or Delete left them there, and Windows Installer may still need them. You can move them back into {InstallerFolder} yourself; if Windows says files with the same names are already there, choose Skip these files. InstallerClean also tries again each time it scans. | 本次扫描无法把这些安装程序文件放回 {InstallerFolder}：{0}。在移动或删除文件之前，InstallerClean 会先把它移到一旁，放进自己在那里的临时文件夹，做最后一次检查；先前的一次移动或删除把这些文件留在了那里，而 Windows Installer 可能仍需要它们。您可以自己把它们移回 {InstallerFolder}；如果 Windows 提示那里已有同名文件，请选择“跳过这些文件”。InstallerClean 每次扫描时也会再试一次。 |
+| InstallerClean put back into {InstallerFolder} installer files an earlier Move or Delete had set aside and not put back: {0} | InstallerClean 已把以下安装程序文件放回 {InstallerFolder}，它们是先前的一次移动或删除移到一旁后没有放回的：{0} |
+| InstallerClean couldn't put this installer file back into {InstallerFolder}: {0}. Before it moves or deletes a file, InstallerClean sets it aside in its temporary folder there for one last check; an earlier Move or Delete left this one there, and Windows Installer may still need it. You can move it back into {InstallerFolder} yourself; if Windows says a file with the same name is already there, choose Skip this file. InstallerClean also tries again each time it scans. | InstallerClean 无法把这个安装程序文件放回 {InstallerFolder}：{0}。在移动或删除文件之前，InstallerClean 会先把它移到一旁，放进自己在那里的临时文件夹，做最后一次检查；先前的一次移动或删除把这个文件留在了那里，而 Windows Installer 可能仍需要它。您可以自己把它移回 {InstallerFolder}；如果 Windows 提示那里已有同名文件，请选择“跳过该文件”。InstallerClean 每次扫描时也会再试一次。 |
+| InstallerClean couldn't put these installer files back into {InstallerFolder}: {0}. Before it moves or deletes a file, InstallerClean sets it aside in its temporary folder there for one last check; an earlier Move or Delete left them there, and Windows Installer may still need them. You can move them back into {InstallerFolder} yourself; if Windows says files with the same names are already there, choose Skip these files. InstallerClean also tries again each time it scans. | InstallerClean 无法把这些安装程序文件放回 {InstallerFolder}：{0}。在移动或删除文件之前，InstallerClean 会先把它移到一旁，放进自己在那里的临时文件夹，做最后一次检查；先前的一次移动或删除把这些文件留在了那里，而 Windows Installer 可能仍需要它们。您可以自己把它们移回 {InstallerFolder}；如果 Windows 提示那里已有同名文件，请选择“跳过这些文件”。InstallerClean 每次扫描时也会再试一次。 |
+| InstallerClean couldn't finish putting back installer files that an earlier Move or Delete set aside in its temporary folder in {InstallerFolder}. It tries again each time it scans. | 先前的一次移动或删除移到一旁、放进 {InstallerFolder} 中 InstallerClean 临时文件夹里的安装程序文件，InstallerClean 未能全部放回。它每次扫描时都会再试一次。 |
+| Waiting for another InstallerClean run to finish putting files back into {InstallerFolder}... | 正在等待另一次 InstallerClean 运行把文件放回 {InstallerFolder} 完毕… |
+| Another InstallerClean run was still putting files back into {InstallerFolder}, so this scan went ahead without waiting for it to finish. | 另一次 InstallerClean 运行仍在把文件放回 {InstallerFolder}，因此本次扫描没有等它完成就继续进行了。 |
+| This run put nothing back: another InstallerClean run was still putting files back into {InstallerFolder} when this one stopped waiting for it. | 本次运行没有放回任何文件：在本次运行停止等待时，另一次 InstallerClean 运行仍在把文件放回 {InstallerFolder}。 |
 | Found {0} unneeded {1} to clean up ({2}). | 找到 {0} 个可清理的、不需要的{1}（{2}）。 |
 | No unneeded files identified. | 未识别出不需要的文件。 |
 | Windows has a record for {0} file that is not in {InstallerFolder}: {1}. It causes no trouble day to day, but an update or uninstall of that program can fail. To put the file back, you need the installer for the version you already have. Get it from the program's maker and run it over your existing copy. A newer version won't do: it has to remove the one you've got first, and that's the step that needs this file. Uninstalling first won't work either, for the same reason. This should restore the file and leave your settings alone, but Microsoft doesn't guarantee it. | Windows 有 {0} 个不在 {InstallerFolder} 中的文件的记录：{1}。日常使用不会有问题，但该程序的更新或卸载可能会失败。要把该文件放回去，您需要您当前所用版本的安装程序。请向该程序的开发者获取，然后直接运行它，覆盖安装现有的程序。更新的版本不行：新版本必须先移除您现有的版本，而正是这一步需要这个文件。先卸载同样行不通，原因相同。这应当会恢复该文件并保持您的设置不变，但 Microsoft 并不保证。 |
@@ -532,7 +565,17 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | Error: InstallerClean couldn't read one of the registry values it checks before touching {InstallerFolder}, so it can't tell whether Windows Installer is busy or has work waiting for a restart. /m and /d are blocked. Restart Windows and try again. If the read still fails, this isn't a machine InstallerClean can clean. | 错误：InstallerClean 无法读取它在碰 {InstallerFolder} 之前会检查的一项注册表值，因此无法判断 Windows Installer 是否正忙，或是否有等待重启的工作。/m 和 /d 会被阻止。请重启 Windows 后再试。如果仍然读不到，这台机器就不是 InstallerClean 能清理的。 |
 | Error: InstallerClean couldn't check whether Windows Installer is busy, so it can't rule out an installation in progress. /m and /d are blocked. Restart Windows and try again. If the check still fails, this isn't a machine InstallerClean can clean. | 错误：InstallerClean 无法检查 Windows Installer 是否正忙，因此无法排除有安装正在进行。/m 和 /d 会被阻止。请重启 Windows 后再试。如果检查仍然失败，这台机器就不是 InstallerClean 能清理的。 |
 | Error: InstallerClean couldn't check whether Windows Installer is busy, because Windows gave an error: {0} (error {1}), so it can't rule out an installation in progress. /m and /d are blocked. Restart Windows and try again. If the check still fails, this isn't a machine InstallerClean can clean. | 错误：InstallerClean 无法检查 Windows Installer 是否正忙，因为 Windows 报告了一个错误：{0}（错误 {1}），因此无法排除有安装正在进行。/m 和 /d 会被阻止。请重启 Windows 后再试。如果检查仍然失败，这台机器就不是 InstallerClean 能清理的。 |
+| Error: Windows Installer is still running, as it does for a few minutes after a program has been installed, updated or removed, and for as long as an installer's window is left open. /m and /d are blocked until it has stopped. Try again in a few minutes. | 错误：Windows Installer 仍在运行。在程序安装、更新或卸载后的几分钟内，以及只要还有安装程序的窗口开着，它都会如此。在它停止之前，/m 和 /d 会被阻止。请几分钟后再试。 |
 | Error: Windows Installer has something unfinished, so /m and /d are blocked and InstallerClean won't touch {InstallerFolder}. Try again once it has cleared. | 错误：Windows Installer 有未完成的操作，因此 /m 和 /d 会被阻止，InstallerClean 不会去碰 {InstallerFolder}。等它解决后再试。 |
+| Waiting for Windows Installer to finish. InstallerClean carries on by itself when it has. | 正在等待 Windows Installer 完成。完成后 InstallerClean 会自行继续。 |
+| Waiting for Windows Installer to stop. It usually stops by itself within a few minutes, and InstallerClean then carries on. If Windows Update is installing updates, let it finish. If a program's setup window is open, finish it or close it. Or press Ctrl+C to cancel, and try again later. | 正在等待 Windows Installer 停止。它通常会在几分钟内自行停止，然后 InstallerClean 会继续。如果 Windows 更新正在安装更新，请等待其完成。如果某个程序的安装窗口开着，请完成安装或关闭该窗口。或者按 Ctrl+C 取消，稍后再试。 |
+| Waiting for an installation that has not finished. If nothing is being installed, press Ctrl+C and restart Windows. | 正在等待一次尚未完成的安装。如果并没有在安装任何内容，请按 Ctrl+C 并重启 Windows。 |
+| Checking the remaining files again. | 正在再次检查剩余的文件。 |
+| Error: Windows Installer stayed busy for 30 minutes, so InstallerClean stopped. Files it had already moved or deleted stay that way. The rest were not touched. Run the command again later to carry on. | 错误：Windows Installer 持续忙碌了 30 分钟，因此 InstallerClean 已停止。它已经移动或删除的文件仍保持已移动或已删除的状态。其余文件未被触动。请稍后再次运行该命令以继续。 |
+| Error: Windows Installer's records kept changing while InstallerClean checked the files, which happens while programs are being installed or updated, so it stopped. Files it had already moved or deleted stay that way. The rest were not touched. Try again once the installations have finished. | 错误：在 InstallerClean 检查文件期间，Windows Installer 的记录一直在变化，在安装或更新程序时就会出现这种情况，因此它已停止。它已经移动或删除的文件仍保持已移动或已删除的状态。其余文件未被触动。请在安装结束后再试。 |
+| Error: Windows would not let InstallerClean watch the registry keys where Windows Installer keeps its records, so it cannot tell whether they change while it works, and it stopped. Files it had already moved or deleted stay that way. The rest were not touched. | 错误：Windows 不允许 InstallerClean 监视 Windows Installer 存放记录的注册表项，所以它无法判断这些记录在它工作期间是否发生变化，因此它已停止。它已经移动或删除的文件仍保持已移动或已删除的状态。其余文件未被触动。 |
+| Error: InstallerClean couldn't make a folder it needs inside {InstallerFolder} (Windows error {0}), so it didn't move or delete anything. | 错误：InstallerClean 无法在 {InstallerFolder} 中创建它需要的文件夹（Windows 错误 {0}），因此没有移动或删除任何内容。 |
+| Error: Windows refused InstallerClean permission to check whether Windows Installer was busy, so it stopped. Files it had already moved or deleted stay that way. The rest were not touched. | 错误：Windows 拒绝了 InstallerClean 检查 Windows Installer 是否正忙的权限，因此它已停止。它已经移动或删除的文件仍保持已移动或已删除的状态。其余文件未被触动。 |
 | Windows Installer was busy when the scan started, for example with Windows Update or a program being installed or removed, so InstallerClean left alone the files it can't check while it's busy. Run the command again once it has finished. | 扫描开始时，Windows Installer 正忙，比如正在处理 Windows 更新，或者某个正在安装或卸载的程序。因此 InstallerClean 把在 Windows Installer 忙碌期间无法核对的文件原样保留了下来。等 Windows Installer 忙完后，请重新运行该命令。 |
 | An earlier Windows Installer installation hadn't finished when the scan started, so InstallerClean left alone the files it can't check until it has. Restart Windows, then run the command again. An installation waiting for a restart carries on after it. If this message comes back, run the setup of the program that was being installed or removed again, and Windows Installer will offer to undo the installation it didn't finish. | 扫描开始时，Windows Installer 先前的一次安装尚未完成，因此 InstallerClean 把在那次安装完成之前无法核对的文件原样保留了下来。请重启 Windows，然后重新运行该命令。等待重启的安装会在重启后继续进行。如果这条消息再次出现，请重新运行当时正在安装或卸载的那个程序的安装程序，Windows Installer 会询问您是否撤消它未完成的那次安装所作的更改。 |
 | Windows had a change to {InstallerFolder} waiting for the next restart when the scan started, so InstallerClean left alone the files it can't check until that change is made. Restart Windows, then run the command again. | 扫描开始时，Windows 有一项对 {InstallerFolder} 的更改在等待下次重启，因此 InstallerClean 把在这项更改生效之前无法核对的文件原样保留了下来。请重启 Windows，然后重新运行该命令。 |
@@ -542,20 +585,21 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | InstallerClean couldn't check whether Windows Installer was busy when the scan started, so it left alone the files it can't check while Windows Installer is busy. Restart Windows, then run the command again. | InstallerClean 无法检查扫描开始时 Windows Installer 是否正忙，因此 InstallerClean 把在 Windows Installer 忙碌期间无法核对的文件原样保留了下来。请重启 Windows，然后重新运行该命令。 |
 | InstallerClean couldn't check whether Windows Installer was busy when the scan started. Windows gave an error: {0} (error {1}). It left alone the files it can't check while Windows Installer is busy. Restart Windows, then run the command again. | InstallerClean 无法检查扫描开始时 Windows Installer 是否正忙。Windows 报告了一个错误：{0}（错误 {1}）。InstallerClean 把在 Windows Installer 忙碌期间无法核对的文件原样保留了下来。请重启 Windows，然后重新运行该命令。 |
 | Windows Installer had something unfinished when the scan started, so InstallerClean left alone the files it can't check until it has finished. Run the command again once it has finished. | 扫描开始时，Windows Installer 有未完成的操作，因此 InstallerClean 把在该操作完成之前无法核对的文件原样保留了下来。等它完成后，请重新运行该命令。 |
-| This PC's clock went back or lost time while the scan was running, so InstallerClean couldn't tell which files had just been added, and left alone every file that could have been. Run the command again. | 扫描期间这台计算机的时钟倒退或变慢了，因此 InstallerClean 无法判断哪些文件是刚添加的，于是把所有可能是刚添加的文件都原样保留了下来。请重新运行该命令。 |
-| Error: InstallerClean couldn't take the Windows Installer lock that stops two programs changing installed software at once, so it couldn't rule out a file becoming needed part-way through. Nothing has been deleted. Try again, and restart Windows if it keeps happening. | 错误：InstallerClean 未能取得防止两个程序同时更改已安装软件的 Windows Installer 锁，因此无法排除某个文件在中途变成必需的可能。没有删除任何内容。请重试，若一直如此请重启 Windows。 |
-| Error: InstallerClean couldn't take the Windows Installer lock that stops two programs changing installed software at once, so it couldn't rule out a file becoming needed part-way through. Nothing has been moved. Try again, and restart Windows if it keeps happening. | 错误：InstallerClean 未能取得防止两个程序同时更改已安装软件的 Windows Installer 锁，因此无法排除某个文件在中途变成必需的可能。没有移动任何内容。请重试，若一直如此请重启 Windows。 |
+| This PC's clock went back or lost time while the scan was running, so InstallerClean couldn't tell whether some files had just been added or changed, and left them alone. Run the command again. | 扫描期间这台计算机的时钟倒退或变慢了，因此 InstallerClean 把无法判断是否刚被添加或更改的文件原样保留了下来。请重新运行该命令。 |
 | Error: Windows refused InstallerClean permission to check whether Windows Installer was busy, so it couldn't rule out a file becoming needed part-way through. Nothing has been deleted. | 错误：Windows 拒绝了 InstallerClean 检查 Windows Installer 是否正忙的权限，因此它无法排除某个文件在中途变得需要。没有删除任何文件。 |
 | Error: Windows refused InstallerClean permission to check whether Windows Installer was busy, so it couldn't rule out a file becoming needed part-way through. Nothing has been moved. | 错误：Windows 拒绝了 InstallerClean 检查 Windows Installer 是否正忙的权限，因此它无法排除某个文件在中途变得需要。没有移动任何文件。 |
 | Moving {0} unneeded {1} to {2}... | 正在把 {0} 个不需要的{1}移动到 {2}… |
 | Moved {0} unneeded {1}. | 已移动 {0} 个不需要的{1}。 |
 | Check that your programs still update and uninstall as normal, then delete {0}. | 请确认您的程序仍能照常更新和卸载，然后删除 {0}。 |
+| You can delete the spare copy of an installer file that InstallerClean left in your backup folder: {0}. The file itself was not moved and is still in {InstallerFolder}. Windows would not let InstallerClean delete the copy. | 您可以删除 InstallerClean 留在您备份文件夹中的某个安装程序文件的多余副本：{0}。文件本身没有被移动，仍在 {InstallerFolder} 中。Windows 不允许 InstallerClean 删除该副本。 |
+| You can delete the spare copies of installer files that InstallerClean left in your backup folder: {0}. The files themselves were not moved and are still in {InstallerFolder}. Windows would not let InstallerClean delete the copies. | 您可以删除 InstallerClean 留在您备份文件夹中的安装程序文件的多余副本：{0}。这些文件本身没有被移动，仍在 {InstallerFolder} 中。Windows 不允许 InstallerClean 删除这些副本。 |
 | InstallerClean is free. If it helped, a tip is much appreciated: {0} | InstallerClean 是免费的。如果它帮到了您，欢迎打赏，非常感谢：{0} |
 | Update now? It's strongly recommended to use the latest version. [{0}/{1}] | 立即更新？强烈建议使用最新版本。[{0}/{1}] |
 | Y | Y |
 | N | N |
 | No answer after a minute, so InstallerClean updates without asking, as it does when nobody is there to answer. | 一分钟内没有回答，因此 InstallerClean 会像无人可回答时一样，不询问直接更新。 |
 | Send an anonymous report of this run? It is saved at {0}. Type ? to see what it holds. [{1}/{2}/?] | 发送本次运行的匿名报告？报告已保存在 {0}。输入 ? 可查看其内容。[{1}/{2}/?] |
+| Send an anonymous follow-up to this PC's first report? That first run had to leave some files alone because Windows Installer might have been busy or had work waiting for a restart. This report shows how today's run went. It is saved at {0}. Type ? to see what it holds. [{1}/{2}/?] | 为这台电脑的第一份报告发送一份匿名的后续报告？第一次运行时，由于 Windows Installer 当时可能正忙，或有等待重启后才能完成的工作，有些文件只能原样保留。这份报告显示今天这次运行的情况。报告已保存在 {0}。输入 ? 可查看其内容。[{1}/{2}/?] |
 | the chart at {0} | 地址为 {0} 的图表 |
 | The report adds your result to {0}, which shows how much space people are reclaiming with InstallerClean. It also holds these technical details, to help me spot any bugs: | 报告会把您的结果添加到{0}中，图表显示人们用 InstallerClean 释放了多少空间。报告还包含以下技术细节，帮助我发现程序错误： |
 | The full report is printed below. | 完整报告打印在下方。 |
@@ -575,12 +619,17 @@ A few lines (the app name, version, file-size formats, and the command-line tool
 | It needs .NET Framework 4.8. Install it from Microsoft, restart the PC, then run InstallerClean again to update. | 此版本需要 .NET Framework 4.8。请从 Microsoft 安装它，重启电脑，然后再次运行 InstallerClean 进行更新。 |
 | It's simple to undo. Move them back from {0} into {InstallerFolder} and everything will be back to how it was. | 撤销很简单。把它们从 {0} 移回 {InstallerFolder}，一切就会恢复原样。 |
 | InstallerClean could no longer confirm the backup folder, so it went no further. Check {0}, then run the command again. | InstallerClean 已无法确认备份文件夹，因此停了下来。请检查 {0}，然后重新运行该命令。 |
-| Another InstallerClean process holds the single-instance lock (GUI or another CLI run). Exit 75 (transient); safe to retry later. | 另一个 InstallerClean 进程正持有单实例锁（GUI 或另一次 CLI 运行）。退出代码 75（暂时性）；稍后可安全重试。 |
+| Another InstallerClean process holds the single-instance lock (the app's window, another command-line run, or its uninstaller). Exit 75 (transient); safe to retry later. | 另一个 InstallerClean 进程正持有单实例锁（应用程序窗口、另一次命令行运行，或它的卸载程序）。退出代码 75（暂时性）；稍后可安全重试。 |
 | Stopped after deleting {0} of {1} {2}: InstallerClean could no longer be sure that no other InstallerClean was acting. Run the same command again. Exit 2 (partial). | 在 {1} 个{2}中删除 {0} 个后已停止：InstallerClean 已无法确定没有其他 InstallerClean 正在操作。请再次运行同一命令。退出代码 2（部分完成）。 |
 | Stopped after moving {0} of {1} {2} to {3}: InstallerClean could no longer be sure that no other InstallerClean was acting. Run the same command again. Exit 2 (partial). | 将 {1} 个{2}中的 {0} 个移动到 {3} 后已停止：InstallerClean 已无法确定没有其他 InstallerClean 正在操作。请再次运行同一命令。退出代码 2（部分完成）。 |
 | Stopped before deleting any file: InstallerClean could no longer be sure that no other InstallerClean was acting. Run the same command again. Exit 75 (transient). | 在删除任何文件之前已停止：InstallerClean 已无法确定没有其他 InstallerClean 正在操作。请再次运行同一命令。退出代码 75（暂时性）。 |
 | Stopped before moving any file: InstallerClean could no longer be sure that no other InstallerClean was acting. Run the same command again. Exit 75 (transient). | 在移动任何文件之前已停止：InstallerClean 已无法确定没有其他 InstallerClean 正在操作。请再次运行同一命令。退出代码 75（暂时性）。 |
+| Stopped with no file deleted: InstallerClean could no longer be sure that no other InstallerClean was acting. The file listed above could not be deleted. Run the same command again. Exit 1 (error). | 已停止，未删除任何文件：InstallerClean 已无法确定没有其他 InstallerClean 正在操作。上面列出的文件无法删除。请再次运行同一命令。退出代码 1（错误）。 |
+| Stopped with no file deleted: InstallerClean could no longer be sure that no other InstallerClean was acting. The {0} files listed above could not be deleted. Run the same command again. Exit 1 (error). | 已停止，未删除任何文件：InstallerClean 已无法确定没有其他 InstallerClean 正在操作。上面列出的 {0} 个文件无法删除。请再次运行同一命令。退出代码 1（错误）。 |
+| Stopped with no file moved: InstallerClean could no longer be sure that no other InstallerClean was acting. The file listed above could not be moved. Run the same command again. Exit 1 (error). | 已停止，未移动任何文件：InstallerClean 已无法确定没有其他 InstallerClean 正在操作。上面列出的文件无法移动。请再次运行同一命令。退出代码 1（错误）。 |
+| Stopped with no file moved: InstallerClean could no longer be sure that no other InstallerClean was acting. The {0} files listed above could not be moved. Run the same command again. Exit 1 (error). | 已停止，未移动任何文件：InstallerClean 已无法确定没有其他 InstallerClean 正在操作。上面列出的 {0} 个文件无法移动。请再次运行同一命令。退出代码 1（错误）。 |
 | InstallerClean needs administrator rights to see every program installed on this PC, and it isn't running as administrator, so it won't scan. Nothing has been changed. Run it again from an administrator prompt. | InstallerClean 需要管理员权限才能看到这台电脑上安装的每个程序，但它当前没有以管理员身份运行，所以不会扫描。没有做任何更改。请从管理员命令提示符重新运行。 |
+| InstallerClean needs administrator rights to put files back into {InstallerFolder}, and it isn't running as administrator, so it hasn't put anything back. Nothing has been changed. Run it again from an administrator prompt. | InstallerClean 需要管理员权限才能把文件放回 {InstallerFolder}，但它当前没有以管理员身份运行，所以没有放回任何文件。没有做任何更改。请从管理员命令提示符重新运行。 |
 | Note: Event Log writing failed. Check Application log permissions or Group Policy. | 注意：事件日志写入失败。请检查应用程序日志的权限或组策略。 |
 | InstallerClean - clean up {InstallerFolder} | InstallerClean - 清理 {InstallerFolder} |
 | Removes cached .msi and .msp files that no installed program still needs. | 移除没有任何已安装程序仍然需要的 .msi 和 .msp 缓存文件。 |

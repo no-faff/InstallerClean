@@ -4,8 +4,8 @@ namespace InstallerClean.Services;
 
 /// <summary>
 /// Registry-read abstraction. Every read is in the 64-bit (Registry64) view, and the keys checked are
-/// unwowed. Every read but <see cref="UserValues"/> targets HKLM; that one reads one account's own hive
-/// under HKEY_USERS.
+/// unwowed. Every read targets HKLM but <see cref="UserValues"/> and <see cref="UserHivePresence"/>,
+/// which read one account's own hive under HKEY_USERS.
 /// </summary>
 public interface IRegistryReader
 {

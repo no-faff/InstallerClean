@@ -350,7 +350,7 @@
   </data>
   <data name="Automation.UpdateNotice.Download" xml:space="preserve">
     <value>github'dan indirin</value>
-    <comment>Screen-reader name of the link on the card and the notice saying a newer version is
+    <comment>Screen-reader name of the link on the card saying a newer version is
     available, the visible UpdateNotice.Download cased for speech for the reason
     Automation.CheckForUpdates.HelpText carries. The same words as the link.</comment>
   </data>
@@ -365,13 +365,13 @@
   </data>
   <data name="Automation.UpdateNotice.CopyCommand" xml:space="preserve">
     <value>Komutu kopyala</value>
-    <comment>Screen-reader name of the Copy button beside Scoop's update command on the card and the
-    notice, on a copy installed by Scoop. It stays the same while the button reads UpdateNotice.CommandCopied.</comment>
+    <comment>Screen-reader name of the Copy button beside Scoop's update command on the
+    card, on a copy installed by Scoop. It stays the same while the button reads UpdateNotice.CommandCopied.</comment>
   </data>
   <data name="Automation.UpdateNotice.ScoopCommand" xml:space="preserve">
     <value>Scoop güncelleme komutu</value>
     <comment>Screen-reader name of the box holding Scoop's update command (scoop update followed by the app's
-    name, and --global after that on an install for all users) on the card and the notice, on a copy
+    name, and --global after that on an install for all users) on the card, on a copy
     installed by Scoop. A screen reader reads this, then the command.</comment>
   </data>
   <data name="Automation.Licence.HelpText" xml:space="preserve"><value>github.com üzerindeki lisans dosyasını tarayıcınızda açar.</value></data>
@@ -525,7 +525,7 @@
   </data>
   <data name="Body.NotScanned.Lead" xml:space="preserve">
     <value>Henüz tarama yapılmadı.</value>
-    <comment>Main window intro (heading tier) before any scan has completed, which the user reaches by cancelling the scan the app runs at startup. It replaces the three-key intro above, which describes files a scan found. Keep it one short clause.</comment>
+    <comment>Main window intro (heading tier) while there is no scan result and no message about a failed or unfinished scan. It replaces the three-key intro above, which describes files a scan found. Keep it one short clause.</comment>
   </data>
   <data name="Body.NotScanned.Why" xml:space="preserve">
     <value>Hiçbir programın hâlâ ihtiyaç duymadığı yükleyici dosyaları için {InstallerFolder} klasörüne bakmak üzere Yeniden tara'ya basın.</value>
@@ -576,6 +576,7 @@
        decimal. Cli.PendingRebootBlocked.MsiExecuteMutexUnreadable has the same pair. -->
   <data name="Body.PendingReboot.MsiExecuteMutexUnreadable" xml:space="preserve"><value>InstallerClean, Windows Installer'ın meşgul olup olmadığını denetleyemedi, bu yüzden Taşı ve Sil duraklatıldı ve InstallerClean {InstallerFolder} klasörüne dokunmayacak. Windows'u yeniden başlatın. InstallerClean, bir dahaki sefere açtığınızda yeniden denetleyecek. Yine denetleyemezse, burası InstallerClean'in temizleyebileceği bir makine değil.</value></data>
   <data name="Body.PendingReboot.MsiExecuteMutexUnreadableWindowsError" xml:space="preserve"><value>InstallerClean, Windows Installer'ın meşgul olup olmadığını denetleyemedi, çünkü Windows bir hata verdi: {0} (hata {1}). Taşı ve Sil duraklatıldı ve InstallerClean {InstallerFolder} klasörüne dokunmayacak. Windows'u yeniden başlatın. InstallerClean, bir dahaki sefere açtığınızda yeniden denetleyecek. Yine denetleyemezse, burası InstallerClean'in temizleyebileceği bir makine değil.</value></data>
+  <data name="Body.PendingReboot.InstallerServiceRunning" xml:space="preserve"><value>Windows Installer hâlâ çalışıyor; bu, bir program yüklendikten, güncellendikten ya da kaldırıldıktan sonra birkaç dakika boyunca ve bir yükleyicinin penceresi açık bırakıldığı sürece olur. Durana kadar InstallerClean hiçbir şeyi taşımayacak ya da silmeyecek. Açık olan yükleyicileri kapatın, birkaç dakika bekleyin, ardından Yeniden tara'ya basın.</value><comment>The banner for a Windows Installer service that is not stopped, with nothing else saying an installation is under way.</comment></data>
   <data name="Body.PendingReboot.InstallerInProgress" xml:space="preserve"><value>Windows Installer önceki bir kurulumu tamamlamadı, bu yüzden Taşı ve Sil duraklatıldı ve InstallerClean {InstallerFolder} klasörüne dokunmayacak. Windows'u yeniden başlatın. Yeniden başlatmayı bekleyen bir kurulum, yeniden başlatmadan sonra devam eder ve InstallerClean, bir dahaki sefere açtığınızda yeniden denetleyecek. Bu ileti yeniden görünürse, kurulmakta ya da kaldırılmakta olan programın kurulum programını tekrar çalıştırın, Windows Installer da tamamlamadığı kurulumun yaptığı değişiklikleri geri almayı önerecektir.</value></data>
   <data name="Body.PendingReboot.PendingRenameInCache" xml:space="preserve"><value>Windows'un bir sonraki yeniden başlatmada {InstallerFolder} klasörüne uygulamak üzere beklettiği bir değişiklik var, bu yüzden Taşı ve Sil duraklatıldı. Windows'u yeniden başlatın. InstallerClean, bir dahaki sefere açtığınızda yeniden denetleyecek.</value></data>
   <!-- The banner for an entry the gate cannot place. Names the folder with the
@@ -684,6 +685,11 @@ Geri koymak için, halihazırda sahip olduğunuz sürümün kurulum programına 
   <!-- As Status.WaitingForDrive, for a folder that is not on a drive letter.
        0 = a network share such as "\\fileserver\apps", or another path -->
   <data name="Status.WaitingForPath" xml:space="preserve"><value>{0} konumundan yanıt bekleniyor...</value></data>
+  <!-- The line over the scan's progress bar while the scan waits for another InstallerClean
+       run to finish putting files back into the Installer folder, shown once the wait has
+       lasted about a second and taken off when it ends. No placeholder. The scan goes on
+       by itself, after at most a minute. -->
+  <data name="Status.WaitingForAPutBack" xml:space="preserve"><value>InstallerClean'in önceki bir Taşı veya Sil işleminden kalan dosyaları geri koymayı bitirmesi bekleniyor...</value></data>
   <!-- The line under Action.StopWaiting's button, shown while the button is: what
        giving up on the drive or share costs. A file already checked against it keeps
        its answer; every file still to be checked against it is left alone rather than
@@ -714,6 +720,14 @@ Geri koymak için, halihazırda sahip olduğunuz sürümün kurulum programına 
        No placeholder: do not reintroduce one. -->
   <data name="Status.Moving" xml:space="preserve"><value>Gereksiz dosyalar taşınıyor...</value></data>
   <data name="Status.Deleting" xml:space="preserve"><value>Gereksiz dosyalar siliniyor...</value></data>
+  <data name="Status.WaitingForInstaller" xml:space="preserve"><value>Windows Installer'ın bitirmesi bekleniyor...</value><comment>The line over the progress bar while a Move or Delete waits for Windows Installer, other than for its service to stop or on an installation that has not finished. Nothing has gone wrong and the app carries on by itself.</comment></data>
+  <data name="Status.WaitingForInstallerService" xml:space="preserve"><value>Windows Installer'ın durması bekleniyor...</value><comment>The line over the progress bar while a Move or Delete waits because the Windows Installer service is still running with no installation seen under way. The three Status.InstallerService lines and Status.WaitingSoFar show under it.</comment></data>
+  <data name="Status.InstallerService.StillRunning" xml:space="preserve"><value>Windows Installer bu bilgisayarda hâlâ çalışıyor. Genellikle birkaç dakika içinde kendiliğinden durur ve InstallerClean ardından devam eder.</value><comment>The first line under Status.WaitingForInstallerService.</comment></data>
+  <data name="Status.InstallerService.SetupWindow" xml:space="preserve"><value>Windows Update güncelleme yüklüyorsa bitmesini bekleyin. Bir programın kurulum penceresi açıksa kurulumu tamamlayın ya da pencereyi kapatın.</value><comment>The second line under Status.WaitingForInstallerService.</comment></data>
+  <data name="Status.InstallerService.OrCancel" xml:space="preserve"><value>Ya da iptal edip daha sonra tekrar deneyin.</value><comment>The third line under Status.WaitingForInstallerService. "cancel" is the Cancel button under it.</comment></data>
+  <data name="Status.WaitingSoFar" xml:space="preserve"><value>Şu ana kadarki bekleme: {0}</value><comment>Under the three Status.InstallerService lines, counting up while the wait lasts. 0 = the time waited, as 2:14 or, past an hour, 1:02:14.</comment></data>
+  <data name="Status.WaitingForUnfinishedInstall" xml:space="preserve"><value>Tamamlanmamış bir kurulum bekleniyor. Hiçbir şey yüklenmiyorsa iptal edin ve Windows'u yeniden başlatın.</value><comment>The line over the progress bar while a Move or Delete waits on an installation that was interrupted and may be waiting for a restart, which waiting alone does not end.</comment></data>
+  <data name="Status.CheckingAgain" xml:space="preserve"><value>Kalan dosyalar yeniden denetleniyor...</value><comment>The line over the progress bar while a Move or Delete makes its check again in the middle of a batch.</comment></data>
   <!-- 0 = files processed before cancel, 1 = total files in the batch,
        2 = pluralised "file"/"files" agreeing with the total. -->
   <data name="Status.MoveCancelled.Partial" xml:space="preserve"><value>Taşıma iptal edildi. {1} {2} içinden {0} tanesi işlendi.</value></data>
@@ -740,6 +754,10 @@ Geri koymak için, halihazırda sahip olduğunuz sürümün kurulum programına 
        names none. -->
   <data name="Status.ScanStopped" xml:space="preserve"><value>Tarama durduruldu.</value></data>
   <data name="Status.ScanCancelled" xml:space="preserve"><value>Tarama iptal edildi.</value></data>
+  <!-- Under the main window's intro where settings.json could not be read because Windows
+       refused the path behind a link made without administrator rights. The backup folder
+       box is empty then, and nothing saved is lost. -->
+  <data name="Status.SettingsNotRead" xml:space="preserve"><value>InstallerClean bu kez kayıtlı ayarlarını okuyamadı, bu yüzden yedek klasörünüz ve diğer seçimleriniz gösterilmiyor. Geri getirmek için InstallerClean'i kapatıp yeniden açın.</value></data>
   <data name="Status.Ready" xml:space="preserve"><value>Hazır</value></data>
   <!-- 0 = exception type name. Full message + stack trace go only to
        the crash log because exception messages from elevated framework
@@ -778,7 +796,11 @@ Geri koymak için, halihazırda sahip olduğunuz sürümün kurulum programına 
        or Summary.SourcesGivenUp. -->
   <data name="Completion.NothingOffered" xml:space="preserve"><value>Hiçbir dosya silinemez</value></data>
   <!-- Files the scan left alone because the latest of their times, as Windows records
-       them, is at or after the moment the scan began. The window's finished cards, its
+       them, is at or after the moment the scan began, or because the volume's change
+       journal, read just before that moment, holds them whatever their times say: a record
+       after the reading shows a change to the file's contents or name, or the records
+       after the reading could not be read, when all the journal shows is that the file has
+       a record written after the reading. The window's finished cards, its
        "No files can be deleted" screen and the command line all print it, from
        RecentChangeReport.Line, and only where at least one file was left alone for that
        reason on a scan that found Windows Installer's in-progress signals clear. A file
@@ -786,11 +808,11 @@ Geri koymak için, halihazırda sahip olduğunuz sürümün kurulum programına 
        signal's own line instead (Summary.ScanSignal.* on the window, Cli.ScanSignal.* on
        the command line).
 
-       IT SAYS WHAT THE FILE'S TIMES SHOW AND GIVES AN INSTALL AS A POSSIBILITY, and must
-       not say an install was running or usually is: a clock set back puts a file here as
-       well.
+       IT SAYS WHAT WINDOWS SHOWS AND GIVES AN INSTALL AS A POSSIBILITY, and must not say
+       an install was running or usually is, or name the file's times: a clock set back
+       puts a file here as well, and a file the journal shows changed can have old times.
 
-       0 = files held back for their times, 1 = pluralised "file"/"files", 2 = their size.
+       0 = files held back as changed after the scan began, 1 = pluralised "file"/"files", 2 = their size.
        THE ONE-FORM NAMES THE SIZE AND NOT THE NUMERAL, so it spends 2 and leaves 0
        and 1 unused. -->
   <data name="Completion.RecentChange.Singular" xml:space="preserve"><value>Bir dosya ({2}), Windows'a göre tarama başladıktan sonra değiştiği için olduğu gibi bırakıldı. Bir şey kuruluyor ya da güncelleniyorduysa, bittiğinde yeniden tarayın.</value></data>
@@ -827,6 +849,13 @@ Geri koymak için, halihazırda sahip olduğunuz sürümün kurulum programına 
        emptier. It pairs with the heading above it, which reads "moved" rather
        than "freed" for the same reason. -->
   <data name="Completion.MoveRestoreHintSameDrive" xml:space="preserve"><value>Her şeyin yolunda olduğuna kanaat getirdiğinizde o klasörü silin. Yeri ancak o zaman gerçekten geri kazanırsınız.</value></data>
+  <!-- The finished card of a Move by copy, for each copy of an installer file that Windows would not let the app delete
+       after the file itself stayed where it was. 0 = the full path of each copy, comma-separated. Singular for one copy,
+       plural for more. -->
+  <data name="Completion.SpareCopy.Singular" xml:space="preserve"><value>InstallerClean'in yedek klasörünüzde bıraktığı bir yükleyici dosyasının fazladan kopyasını silebilirsiniz: {0}
+Dosyanın kendisi taşınmadı ve hâlâ {InstallerFolder} içinde. Windows, InstallerClean'in kopyayı silmesine izin vermedi.</value></data>
+  <data name="Completion.SpareCopy.Plural" xml:space="preserve"><value>InstallerClean'in yedek klasörünüzde bıraktığı yükleyici dosyalarının fazladan kopyalarını silebilirsiniz: {0}
+Dosyaların kendileri taşınmadı ve hâlâ {InstallerFolder} içinde. Windows, InstallerClean'in kopyaları silmesine izin vermedi.</value></data>
   <!-- Headline size figures. "freed" is used where space is genuinely
        reclaimed at that instant: a Delete, and a Move to another volume, which
        frees the system drive. A same-volume Move reads "moved", a rename
@@ -871,9 +900,9 @@ Geri koymak için, halihazırda sahip olduğunuz sürümün kurulum programına 
        sentence itself cannot differ between them.
 
        AND EACH HOST PRINTS IT ONCE PER RUN, WHICH IS THE OTHER HALF AND WAS NOT
-       TRUE UNTIL 3.0.0. Two producers hold files back, the pre-act re-verify and
-       the action service's re-read under the installer mutex, and each host ADDS
-       their tallies and prints the total. The command line printed one line each
+       TRUE UNTIL 3.0.0. The check before a batch holds files back and so can a
+       check made again in the middle of it, and each host ADDS their tallies and
+       prints the total. The command line printed one line each
        for a while, which read as two findings while the sentences named causes and
        as a repeat once they did not. A second print in one run is the fault rather
        than the wording.
@@ -946,61 +975,45 @@ Geri koymak için, halihazırda sahip olduğunuz sürümün kurulum programına 
     <value>_Anonim rapor gönder</value>
     <comment>The checkbox on the first completion card the PC shows, whatever kind of card it is. Ticked, the report goes as the card closes. The underscore marks the access key (Alt+A in English), which must not clash with the card's buttons: Action.Done, Action.DonateSmall, Action.Donate and Action.CloseWithoutDonating.</comment>
   </data>
+  <data name="Completion.FollowUpNote" xml:space="preserve">
+    <value>Bu, bu bilgisayarın ilk raporunu tamamlayan bir rapordur. O ilk çalıştırmada, Windows Installer meşgul olmuş ya da yeniden başlatma bekleyen işleri olmuş olabileceği için bazı dosyaların olduğu gibi bırakılması gerekti. Bu rapor bugünkü çalıştırmanın nasıl geçtiğini gösterir; böylece o dosyaların bu kez temizlenip temizlenemediğini görebilirim.</value>
+    <comment>A line under the Completion.SendReport box, shown only on the one card that carries a follow-up report: a later run after a first report whose scan left files alone because Windows Installer might have been busy or had work waiting for a restart. The box beside it is ticked, as on the first card.</comment>
+  </data>
   <data name="Completion.ReportPanel.Intro" xml:space="preserve">
     <value>Rapor, sonucunuzu GitHub'daki [bu grafiğe] ekler; bu grafik, insanların InstallerClean ile ne kadar yer açtığını gösterir. Ayrıca hataları fark etmeme yardımcı olacak şu teknik ayrıntıları da içerir:</value>
-    <comment>The opening of the panel the small &quot;i&quot; beside Completion.SendReport opens, saying what the report holds. The eleven Completion.ReportPanel.* lines follow it as a bulleted list, then Completion.ReportPanel.Closing. The phrase in [ ] is a link to the chart of results in the README: keep exactly one pair of brackets, around the words that name the chart. &quot;Me&quot; is the app's author.</comment>
+    <comment>The opening of the panel the small &quot;i&quot; beside Completion.SendReport opens, saying what the report holds. The seven Completion.ReportPanel.* lines follow it as a bulleted list, then Completion.ReportPanel.Closing. The phrase in [ ] is a link to the chart of results in the README: keep exactly one pair of brackets, around the words that name the chart. &quot;Me&quot; is the app's author.</comment>
   </data>
   <data name="Completion.ReportPanel.Freed" xml:space="preserve">
     <value>Ne kadar yer açıldığı ve kaç dosyanın taşındığı ya da silindiği</value>
-    <comment>Bullet 1 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.Destination" xml:space="preserve">
-    <value>Taşı işleminin aynı sürücüye mi, başka bir sürücüye mi, çıkarılabilir bir sürücüye mi yoksa bir ağ paylaşımına mı yapıldığı</value>
-    <comment>Bullet 2 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <comment>Bullet 1 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.Durations" xml:space="preserve">
-    <value>Taramanın ve Taşı ya da Sil işleminin ne kadar sürdüğü</value>
-    <comment>Bullet 3 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.InstallerFiles" xml:space="preserve">
-    <value>Her türden kaç yükleyici dosyası olduğu ve ne kadar yer kapladıkları</value>
-    <comment>Bullet 4 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <value>Taramanın ne kadar sürdüğü, Taşı ya da Sil işleminin ne kadar sürdüğü ve tamamlanıp tamamlanmadığı</value>
+    <comment>Bullet 3 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.LeftAlone" xml:space="preserve">
     <value>Kaç dosyanın olduğu gibi bırakıldığı ve neden</value>
-    <comment>Bullet 5 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.Waits" xml:space="preserve">
-    <value>InstallerClean'in yavaş bir sürücüyü veya ağ paylaşımını ne sıklıkla beklediği ve kaçını beklemeyi kestiği</value>
-    <comment>Bullet 6 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.Records" xml:space="preserve">
-    <value>Windows'ta kaydı bulunan program ve yama sayısı</value>
-    <comment>Bullet 7 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.ShortNames" xml:space="preserve">
-    <value>Windows'un hâlâ eski tarz kısa dosya adları oluşturup oluşturmadığı</value>
-    <comment>Bullet 8 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <comment>Bullet 2 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.Windows" xml:space="preserve">
-    <value>Windows'un 10 mu 11 mi, x64 mü Arm mı olduğu ve hangi dile ve ülke veya bölgeye ayarlandığı</value>
-    <comment>Bullet 9 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.AppVersion" xml:space="preserve">
-    <value>InstallerClean'in sürümü, nasıl edinildiği (setup, taşınabilir, Scoop, tek başına komut satırı aracı, kaynaktan derlenmiş veya bilinmiyor), çalıştırmanın InstallerClean'de mi yoksa komut satırı aracında mı yapıldığı ve gösterildiği dil</value>
-    <comment>Bullet 10 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <value>Hangi Windows'u kullandığınız ve hangi dile ayarlandığı, ayrıca InstallerClean'in hangi sürümünü çalıştırdığınız</value>
+    <comment>Bullet 5 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.Errors" xml:space="preserve">
-    <value>Ters giden her şeyin sayısı</value>
-    <comment>Bullet 11 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <value>Ters giden her şey</value>
+    <comment>Bullet 4 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+  </data>
+  <data name="Completion.ReportPanel.FollowUp" xml:space="preserve">
+    <value>İlk çalıştırmanızın kaç dosyayı olduğu gibi bıraktığı ve neden (yalnızca nadiren gönderilen bir tamamlayıcı raporda)</value>
+    <comment>Bullet 6 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list. A follow-up report is the one further report a later run can send after a first report whose scan left files alone for that reason; every other report leaves this line unused.</comment>
   </data>
   <data name="Completion.ReportPanel.ReportId" xml:space="preserve">
     <value>Rapor birden fazla kez gönderilirse yalnızca bir kez sayılması için bu rapora özel oluşturulan rastgele bir kod</value>
-    <comment>Bullet 12 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list. The code is made at random when the report is made, and every copy of the report sent again carries the same code, so the receiver keeps one copy.</comment>
+    <comment>Bullet 7 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list. The code is made at random when the report is made, and every copy of the report sent again carries the same code, so the receiver keeps one copy.</comment>
   </data>
   <data name="Completion.ReportPanel.Closing" xml:space="preserve">
     <value>Bu kod dışında, bunların her biri bir sayı ya da etikettir. Raporda hiçbir şey sizi, bilgisayarınızı, dosyalarınızı veya programlarınızı tanımlamaz ve IP adresinizi asla görmem.</value>
-    <comment>The closing line of the panel opened from the small &quot;i&quot; beside Completion.SendReport, under the twelve bullets. &quot;That code&quot; is the random code Completion.ReportPanel.ReportId names. &quot;I&quot; is the app's author.</comment>
+    <comment>The closing line of the panel opened from the small &quot;i&quot; beside Completion.SendReport, under the seven bullets. &quot;That code&quot; is the random code Completion.ReportPanel.ReportId names. &quot;I&quot; is the app's author.</comment>
   </data>
   <data name="Completion.ReportPanel.SeeReport" xml:space="preserve">
     <value>Tam olarak neyin gönderildiğini gör</value>
@@ -1112,11 +1125,30 @@ Geri koymak için, halihazırda sahip olduğunuz sürümün kurulum programına 
   <data name="Summary.ScanSignal.Other" xml:space="preserve"><value>Tarama başladığında Windows Installer'ın bitmemiş bir işi vardı, bu yüzden InstallerClean, o iş bitene kadar denetleyemediği dosyaları olduğu gibi bıraktı. O bittiğinde Yeniden tara'ya basın.</value></data>
   <!-- The window's line in the same place, where the system clock went back while the
        scan read the files' times (the wall clock advanced less than a monotonic timer by
-       more than a small allowance), so the scan held back every file in the folder no
-       record names. "Went back or lost time" covers a clock set back and one slowed
-       beyond the allowance. Never shown beside a Summary.ScanSignal.* line above: where a
-       signal was set, no file's times are read. -->
-  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>Tarama sürerken bu bilgisayarın saati geri gitti ya da geri kaldı, bu yüzden InstallerClean hangi dosyaların az önce eklendiğini bilemedi ve bunlardan biri olabilecek her dosyayı olduğu gibi bıraktı. Yeniden tara'ya basın.</value></data>
+       more than a small allowance), and the scan held back the files whose times it read
+       that the drive's change journal did not show unchanged since the scan began.
+       Files the journal shows unchanged are listed beside it, so "some files" and
+       "them" are the files left alone, never all. "Went back or lost time" covers a clock
+       set back and one slowed beyond the allowance. Never shown beside a
+       Summary.ScanSignal.* line above: where a signal was set, no file's times are read. -->
+  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>Tarama sürerken bu bilgisayarın saati geri gitti ya da geri kaldı, bu yüzden InstallerClean, az önce eklenmiş ya da değiştirilmiş olup olmadığını anlayamadığı dosyaları olduğu gibi bıraktı. Yeniden tara'ya basın.</value></data>
+  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
+       in the Installer folder, separated by a comma and a space. Three lines under the
+       left-alone count in the main window, shown with the result of the scan that left
+       them, and under the message of a scan that failed: files an earlier Move or Delete had left in InstallerClean's temporary folder that this
+       scan did not put back, because another file has the name, Windows refused, or
+       something other than a running batch has the file open. Every later scan tries
+       again. Singular for one file, plural for more. -->
+  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>InstallerClean bu yükleyici dosyasını {InstallerFolder} klasörüne geri koyamadı: {0}
+InstallerClean, bir dosyayı taşımadan ya da silmeden önce son bir denetim için onu oradaki geçici klasöründe kenara ayırır. Önceki bir Taşı veya Sil işlemi bu dosyayı orada bıraktı ve Windows Installer'ın bir programı onarmak, değiştirmek ya da kaldırmak için ona hâlâ ihtiyacı olabilir.
+Dosyayı {InstallerFolder} klasörüne kendiniz geri taşıyabilirsiniz. Windows aynı adda bir dosyanın zaten orada olduğunu söylerse “Bu dosyayı atla” seçeneğini belirleyin. InstallerClean de her taramada onu geri koymayı dener.</value></data>
+  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>InstallerClean bu yükleyici dosyalarını {InstallerFolder} klasörüne geri koyamadı: {0}
+InstallerClean, bir dosyayı taşımadan ya da silmeden önce son bir denetim için onu oradaki geçici klasöründe kenara ayırır. Önceki bir Taşı veya Sil işlemi bu dosyaları orada bıraktı ve Windows Installer'ın bir programı onarmak, değiştirmek ya da kaldırmak için onlara hâlâ ihtiyacı olabilir.
+Bu dosyaları {InstallerFolder} klasörüne kendiniz geri taşıyabilirsiniz. Windows aynı adlara sahip dosyaların zaten orada olduğunu söylerse “Bu dosyaları atla” seçeneğini belirleyin. InstallerClean de her taramada onları geri koymayı dener.</value></data>
+  <!-- Shown under the scan's results, under the lines naming any files left, when the scan's put-back
+       could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
+       would not open or list. Also added under the message of a scan that failed or was cancelled. -->
+  <data name="Summary.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean, önceki bir Taşı veya Sil işleminin {InstallerFolder} içindeki geçici klasöründe kenara ayırdığı yükleyici dosyalarını geri koymayı bitiremedi. Her taramada yeniden dener.</value></data>
   <!-- 0 = current file count, 1 = total count, 2 = pluralised noun. -->
   <data name="Summary.OperationFiles" xml:space="preserve"><value>{1} {2} içinden {0}</value></data>
   <!-- Orphaned-window footer summary. 0 = file count, 1 = pluralised
@@ -1252,7 +1284,7 @@ InstallerClean zaten yönetici olarak çalışıyordu, dolayısıyla onu yeniden
        Error.ScanNoRegisteredFileInFolder, Error.ScanInstallerFolderElsewhere,
        Error.ScanInstallerFolderNotFound and Error.ScanInstallerFolderListFailed. -->
   <data name="Error.NothingOfferedNothingRemoved" xml:space="preserve"><value>Hiçbir dosya silinmesi güvenli dosyalar arasında listelenmedi ve hiçbir şey kaldırılmadı.</value></data>
-  <data name="Error.InstallerDbEmpty" xml:space="preserve"><value>Windows Installer kayıtları tamamen boş döndü: tek bir yüklü program ya da güncelleştirme bile önbellekteki bir kurulum dosyasında hak iddia etmiyor. Çalışan bir makinede bu olmaz (yeni kurulmuş bir Windows'ta bile bunlardan vardır), yani kayıtlar ya bozuk ya da okunamadı, ve bu yanıta inanan bir tarama {InstallerFolder} içindeki her dosyayı yanlışlıkla sahipsiz sayardı. InstallerClean bunun yerine durdu.</value></data>
+  <data name="Error.InstallerDbEmpty" xml:space="preserve"><value>Bu bilgisayardaki Windows Installer kayıtlarının bazıları okunamadı, bu yüzden InstallerClean {InstallerFolder} içindeki hangi dosyaların hâlâ gerekli olduğunu bilemiyor ve durdu.</value></data>
   <data name="Error.MsiAccessDenied" xml:space="preserve"><value>Windows Installer, InstallerClean'in yüklü olanları listelemesine izin vermedi. InstallerClean zaten yönetici olarak çalışıyordu, dolayısıyla onu yeniden yönetici olarak çalıştırmak bir şey değiştirmez. Bu liste olmadan önbellekteki hangi dosyaların hâlâ gerekli olduğunu güvenle söylemenin yolu yok, bu yüzden InstallerClean durdu.</value></data>
   <!-- 0 = the Win32 error code the unreadable entry came back with (kept
        in the message because a sysadmin reading the dialog may want to
@@ -1352,60 +1384,6 @@ InstallerClean zaten yönetici olarak çalışıyordu, dolayısıyla onu yeniden
        the folder through the {InstallerFolder} token like its two siblings
        above. No placeholders. -->
   <data name="Error.ScanCacheRootUnresolved" xml:space="preserve"><value>InstallerClean, {InstallerFolder} klasörünün gerçek yolunu Windows'a çözdüremedi, bu yüzden hiçbir dosyanın onun içinde olduğu gösterilemedi ve hiçbiri silinmesi güvenli dosyalar arasında listelenmedi. Bu tarama, klasör temiz olduğu için değil, o denetim başarısız olduğu için hiçbir şey bulamadı.</value></data>
-  <!-- The next four keys are two PAIRS, one per action, for one condition: the
-       Windows Installer lock could not be taken and nothing was shown to be
-       holding it, so the batch was refused before it reached a file. The two
-       unprefixed keys are the delete half and the two Move* keys are the move
-       half. The delete half is unprefixed because it is the established name,
-       and an unprefixed name in this file promises nothing about being
-       action-neutral: Error.DestinationInSystemFolder is move-only and carries no
-       prefix either. Each half is word for word its sibling with the action word
-       changed, deliberately, because a second phrasing of one idea is worse than
-       a parallel one.
-
-       The heading over Error.InstallerLockUnavailable below. It is the first
-       thing a screen reader announces when that dialog opens and the first
-       thing a glancing eye takes, so it carries the outcome rather than the
-       condition: the delete was refused before it reached a file, and nothing
-       was attempted. A translation that reads as a failure part-way through, or
-       as a delete that went wrong, says the opposite of what happened. The same
-       sentence as Completion.NothingDeleted, which the completion overlay puts
-       over a delete that reached no file, so a language carries one wording for
-       the two rather than two wordings for one thing. No placeholders. -->
-  <data name="Error.InstallerLockUnavailableTitle" xml:space="preserve"><value>Hiçbir dosya silinmedi</value></data>
-  <!-- Shown when a Delete could not open Global\_MSIExecute because the object's
-       security refused this process the rights, so ownership was never sampled.
-       The pair of Error.InstallerLockUnavailable above: same outcome, different
-       cause, and the cause is the whole reason it is a separate sentence. It does
-       not tell the reader whether to try again: the app was refused the one
-       question that would have said. Takes the "Nothing was deleted" heading. No
-       placeholders. -->
-  <data name="Error.InstallerLockAccessRefused" xml:space="preserve"><value>Windows, InstallerClean'e Windows Installer'ın meşgul olup olmadığını denetleme izni vermedi, bu yüzden işlem sürerken bir dosyanın gerekli hale gelmesini dışlayamadı ve hiçbir şey silinmedi.</value></data>
-  <!-- The move half of the heading above, and it takes the same wording as
-       Completion.NothingMoved for the same reason its sibling takes
-       Completion.NothingDeleted's. No placeholders. -->
-  <data name="Error.MoveInstallerLockUnavailableTitle" xml:space="preserve"><value>Hiçbir dosya taşınmadı</value></data>
-  <!-- The move half of Error.InstallerLockAccessRefused. Takes the "Nothing was
-       moved" heading. No placeholders. -->
-  <data name="Error.MoveInstallerLockAccessRefused" xml:space="preserve"><value>Windows, InstallerClean'e Windows Installer'ın meşgul olup olmadığını denetleme izni vermedi, bu yüzden işlem sürerken bir dosyanın gerekli hale gelmesini dışlayamadı ve hiçbir şey taşınmadı.</value></data>
-  <!-- Shown when a Delete could not take Global\_MSIExecute for a reason that is
-       neither of the two with sentences of their own: another program holding the
-       object, and a security descriptor that refuses this process the rights to
-       open it. Every other non-fatal failure to acquire arrives here, with
-       nothing shown to be holding it. Without that hold nothing stops a program
-       registering a package part-way through the batch, so the proof the
-       act-time re-verify produced can go stale under the delete, and the batch
-       is refused rather than run. Written to the shape of
-       Error.ScanCacheRootUnresolved above, which supplies the middle step of
-       its own causal chain: what the app could not do, what followed from it,
-       and that nothing has been removed. No placeholders. -->
-  <data name="Error.InstallerLockUnavailable" xml:space="preserve"><value>InstallerClean, Windows Installer'ın iki programın yüklü yazılımı aynı anda değiştirmesini engellemek için kullandığı kilidi alamadı, bu yüzden bir dosyanın işin ortasında gerekli hale gelmeyeceğini kesinleştiremedi ve hiçbir şey silinmedi. Yeniden deneyin, sürerse Windows'u yeniden başlatın.</value></data>
-  <!-- The move half of the sentence above. Move refuses on the same condition
-       because its exposure to it is the delete's: a file moved out of the cache
-       is as absent from it as a deleted one, so a transaction starting part-way
-       through fails to find it either way, and the recovery a move leaves the
-       user does not make the batch safer to run. No placeholders. -->
-  <data name="Error.MoveInstallerLockUnavailable" xml:space="preserve"><value>InstallerClean, Windows Installer'ın iki programın yüklü yazılımı aynı anda değiştirmesini engellemek için kullandığı kilidi alamadı, bu yüzden bir dosyanın işin ortasında gerekli hale gelmeyeceğini kesinleştiremedi ve hiçbir şey taşınmadı. Yeniden deneyin, sürerse Windows'u yeniden başlatın.</value></data>
   <data name="Error.InvalidDestinationTitle" xml:space="preserve"><value>Geçersiz hedef</value></data>
   <!-- The heading over Error.DestinationChangedMidBatch, which is the one
        destination message that is not about a path being wrong. The guard behind
@@ -1416,6 +1394,10 @@ InstallerClean zaten yönetici olarak çalışıyordu, dolayısıyla onu yeniden
        Error.InvalidDestinationTitle are destinations that really are invalid. No
        placeholders. -->
   <data name="Error.MoveStoppedTitle" xml:space="preserve"><value>Taşıma durduruldu</value></data>
+  <data name="Error.DeleteStoppedTitle" xml:space="preserve"><value>Silme durduruldu</value><comment>Heading of the dialog shown when a Delete ends before its last file.</comment></data>
+  <data name="Error.BatchEnded.RecordsKeptChanging" xml:space="preserve"><value>InstallerClean durdu, çünkü dosyaları denetlerken Windows Installer'ın kayıtları değişip durdu; bu, programlar yüklenirken ya da güncellenirken olur. Daha önce taşıdığı ya da sildiği dosyalar taşınmış ya da silinmiş olarak kalır. Geri kalan dosyalara dokunulmadı.</value><comment>A Move or Delete ended because three checks running were each interrupted by a write to Windows Installer's records.</comment></data>
+  <data name="Error.BatchEnded.WatchUnavailable" xml:space="preserve"><value>InstallerClean durdu, çünkü Windows, Windows Installer'ın kayıtlarını tuttuğu kayıt defteri anahtarlarını izlemesine izin vermedi; bu yüzden InstallerClean, çalışırken bu kayıtların değişip değişmediğini anlayamıyor. Daha önce taşıdığı ya da sildiği dosyalar taşınmış ya da silinmiş olarak kalır. Geri kalan dosyalara dokunulmadı.</value><comment>A Move or Delete ended, or did not start, because the watch on Windows Installer's records could not be set.</comment></data>
+  <data name="Error.BatchEnded.InHandFolderUnavailable" xml:space="preserve"><value>InstallerClean, {InstallerFolder} içinde ihtiyaç duyduğu bir klasörü oluşturamadı (Windows hatası {0}), bu yüzden hiçbir şeyi taşımadı ya da silmedi. Yeniden deneyin. Bu durum tekrarlanırsa lütfen “Hakkında” penceresindeki “Sorun bildir” bağlantısıyla bana bildirin ve hata numarasını belirtin.</value><comment>{0} is a Windows error number.</comment></data>
   <!-- Raised only from the Move flow, so the folder it names is the backup folder
        the user nominated. EIGHT BODIES CAN FOLLOW IT and the heading has to hold
        over every one: five open on a form of "cannot write to", and three name a
@@ -1427,13 +1409,18 @@ InstallerClean zaten yönetici olarak çalışıyordu, dolayısıyla onu yeniden
   <data name="Error.DestinationWriteFailedTitle" xml:space="preserve"><value>Bu yedek klasörü kullanılamadı</value></data>
   <data name="Error.MoveFailedTitle" xml:space="preserve"><value>Taşıma başarısız</value></data>
   <data name="Error.DeleteFailedTitle" xml:space="preserve"><value>Silme başarısız</value></data>
-  <!-- Shown when the automatic-update-check tick box in About cannot write its
-       new value to settings.json (a redirected or read-only profile). The box
-       has already been put back to what the file holds by the time this shows,
-       so the second sentence is what the user will see happen. No
-       placeholders. -->
+  <!-- The title heads two boxes, so word it for any setting: the one below it,
+       shown when the automatic-update-check tick box in About cannot write its
+       new value to settings.json (a redirected or read-only profile), and
+       Error.LanguageNotChangedBody. In the first, the tick box has already been
+       put back to what the file holds by the time it shows, so the second
+       sentence is what the user will see happen. No placeholders. -->
   <data name="Error.SettingNotSavedTitle" xml:space="preserve"><value>Ayar kaydedilmedi</value></data>
   <data name="Error.SettingNotSavedBody" xml:space="preserve"><value>Değişiklik kaydedilemedi. Bir sonraki açılışta InstallerClean önceki ayara dönecek.</value></data>
+  <!-- Shown when a language picked in the language menu cannot be written to
+       settings.json. The window is not restarted and stays in the language it is
+       in. The title is Error.SettingNotSavedTitle. No placeholders. -->
+  <data name="Error.LanguageNotChangedBody" xml:space="preserve"><value>InstallerClean ayarı kaydedemediği için dil değiştirilmedi.</value></data>
   <data name="Error.DestinationInsideInstaller" xml:space="preserve"><value>Hedef, Windows Installer klasörünün içinde olamaz.</value></data>
   <!-- 0 = the destination path the user typed -->
   <data name="Error.DestinationInSystemFolder" xml:space="preserve"><value>{0} hedefi bir Windows sistem klasörünün altına çözümleniyor. %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)% ve %ProgramData% dışında bir yol seçin.</value></data>
@@ -1461,11 +1448,15 @@ Ayrıntılar {1} içinde.</value></data>
 Ayrıntılar {1} içinde.</value></data>
   <data name="Error.WriteDestination.NoLog" xml:space="preserve"><value>{0} konumuna yazılamıyor. Çökme günlüğü yazılamadı.</value></data>
   <data name="Error.MissingSourceFile" xml:space="preserve"><value>Dosya artık yok.</value></data>
-  <data name="Error.SourceIsReparsePoint" xml:space="preserve"><value>Kaynak dosya bir sembolik bağlantı ya da bağlantı noktası (junction); güvenlik için reddedildi.</value></data>
+  <data name="Error.SpareCopyStayed.Singular" xml:space="preserve"><value>InstallerClean bu dosyayı taşıyamadı, çünkü Windows yedek klasöründeki kendi önceki kopyasını kaldırmasına izin vermedi.</value><comment>A per-file error on the finished screen and in the command line's list: a Move by copy made a copy in the backup folder, the file stayed where it was, and the copy could not be deleted.</comment></data>
+  <data name="Error.SpareCopyStayed.Plural" xml:space="preserve"><value>InstallerClean bu dosyaları taşıyamadı, çünkü Windows yedek klasöründeki kendi önceki kopyalarını kaldırmasına izin vermedi.</value></data>
+  <data name="Error.SourceIsReparsePoint.Singular" xml:space="preserve"><value>Bu dosya, InstallerClean'in dokunmadığı özel bir biçimde saklanıyor, bu yüzden olduğu gibi bırakıldı.</value></data>
+  <data name="Error.SourceIsReparsePoint.Plural" xml:space="preserve"><value>Bu dosyalar, InstallerClean'in dokunmadığı özel bir biçimde saklanıyor, bu yüzden olduğu gibi bırakıldı.</value></data>
   <!-- Category-only, no path (elevated path-leak rule). Shown for a candidate
        that does not resolve inside C:\Windows\Installer, refused at the Move /
        Delete service boundary. Should never reach a user in practice. -->
-  <data name="Error.CandidateOutsideCache" xml:space="preserve"><value>Bu dosya doğrudan Windows Installer klasörünün içinde değil; güvenlik için reddedildi.</value></data>
+  <data name="Error.CandidateOutsideCache.Singular" xml:space="preserve"><value>Bu dosya doğrudan Windows Installer klasörünün içinde değil, bu yüzden olduğu gibi bırakıldı.</value></data>
+  <data name="Error.CandidateOutsideCache.Plural" xml:space="preserve"><value>Bu dosyalar doğrudan Windows Installer klasörünün içinde değil, bu yüzden olduğu gibi bırakıldı.</value></data>
   <!-- Category-only sentences for FileOperationError.LocalisedMessage.
        These intentionally do NOT include a path or framework message
        fragment: with the app running elevated, the per-file
@@ -1485,14 +1476,17 @@ Ayrıntılar {1} içinde.</value></data>
        violation from the IOException HResult and both leave the file where it
        is, so one sentence covers the pair and neither has a code worth showing
        (the detail goes to crash.log). -->
-  <data name="Error.AccessDenied.Singular" xml:space="preserve"><value>Windows bu dosyaya erişimi reddetti; dosya yerinde bırakıldı.</value></data>
-  <data name="Error.AccessDenied.Plural" xml:space="preserve"><value>Windows bu dosyalara erişimi reddetti; dosyalar yerinde bırakıldı.</value></data>
-  <data name="Error.FileInUse.Singular" xml:space="preserve"><value>Bu dosya başka bir program tarafından açılmış ya da kilitlenmiş, bu yüzden şu anda hiçbir şey onu kaldıramaz. Yerinde bırakıldı; daha sonra tekrar deneyin.</value></data>
-  <data name="Error.FileInUse.Plural" xml:space="preserve"><value>Bu dosyalar başka bir program tarafından açılmış ya da kilitlenmiş, bu yüzden şu anda hiçbir şey onları kaldıramaz. Yerlerinde bırakıldılar; daha sonra tekrar deneyin.</value></data>
-  <data name="Error.IOFailure.Singular" xml:space="preserve"><value>Windows bir dosya hatası bildirdi; dosya yerinde bırakıldı.</value></data>
-  <data name="Error.IOFailure.Plural" xml:space="preserve"><value>Windows dosya hataları bildirdi; bu dosyalar yerinde bırakıldı.</value></data>
-  <data name="Error.UnknownError.Singular" xml:space="preserve"><value>Bu dosyada bir şeyler ters gitti; dosya yerinde bırakıldı.</value></data>
-  <data name="Error.UnknownError.Plural" xml:space="preserve"><value>Bu dosyalarda bir şeyler ters gitti; dosyalar yerinde bırakıldı.</value></data>
+  <data name="Error.AccessDenied.Singular" xml:space="preserve"><value>Windows, InstallerClean'e erişim izni vermedi, bu yüzden bu dosya yerinde bırakıldı.</value></data>
+  <data name="Error.AccessDenied.Plural" xml:space="preserve"><value>Windows, InstallerClean'e erişim izni vermedi, bu yüzden bu dosyalar yerinde bırakıldı.</value></data>
+  <data name="Error.FileInUse.Singular" xml:space="preserve"><value>Başka bir program bu dosyayı kullanıyor, bu yüzden yerinde bırakıldı. Daha sonra tekrar deneyin.</value></data>
+  <data name="Error.FileInUse.Plural" xml:space="preserve"><value>Başka bir program bu dosyaları kullanıyor, bu yüzden yerlerinde bırakıldılar. Daha sonra tekrar deneyin.</value></data>
+  <data name="Error.FileKeptChanging.Singular" xml:space="preserve"><value>Bu dosya, InstallerClean üzerinde çalışırken sürekli değişti, bu yüzden yerinde bırakıldı. Daha sonra tekrar deneyin.</value></data>
+  <data name="Error.FileKeptChanging.Plural" xml:space="preserve"><value>Bu dosyalar, InstallerClean üzerlerinde çalışırken sürekli değişti, bu yüzden yerlerinde bırakıldılar. Daha sonra tekrar deneyin.</value></data>
+  <data name="Error.IOFailure.Singular" xml:space="preserve"><value>Bu dosyanın okunması ya da yazılması başarısız oldu, bu yüzden yerinde bırakıldı.</value></data>
+  <data name="Error.IOFailure.Plural" xml:space="preserve"><value>Bu dosyaların okunması ya da yazılması başarısız oldu, bu yüzden yerlerinde bırakıldılar.</value></data>
+  <data name="Error.UnknownError.Singular" xml:space="preserve"><value>Bu dosyada beklenmedik bir şeyler ters gitti, bu yüzden yerinde bırakıldı.</value></data>
+  <data name="Error.UnknownError.Plural" xml:space="preserve"><value>Bu dosyalarda beklenmedik bir şeyler ters gitti, bu yüzden yerlerinde bırakıldılar.</value></data>
+  <data name="Error.FileLeftInHand" xml:space="preserve"><value>InstallerClean bu dosyayı son bir denetim için kenara ayırdı ve Windows dosyayı geri koymasına izin vermedi. Dosya {0} içinde. Bir sonraki tarama yeniden dener.</value><comment>A per-file error on the finished screen and in the command line's list: the file was renamed into InstallerClean's temporary folder inside the Installer folder and could not be renamed back. 0 = the full path of that folder.</comment></data>
   <!-- 0 = destination -->
   <data name="Error.MoveIntoInstaller" xml:space="preserve"><value>Dosyaların Windows Installer klasörüne taşınması reddediliyor (hedef: {0}).</value></data>
   <!-- 0 = the relative path the caller passed. Shown to a user who typed a
@@ -1507,31 +1501,35 @@ Ayrıntılar {1} içinde.</value></data>
   <data name="UpdateCheck.Status.Checking" xml:space="preserve"><value>Denetleniyor...</value></data>
   <data name="UpdateCheck.Status.UpToDate" xml:space="preserve"><value>Güncel.</value></data>
   <!-- The card the main window opens with when the check made as the app starts
-       finds a newer version, and the notice at the top of the main window once a
-       check has found one. -->
+       finds a newer version, and once a check
+       has found one. -->
   <data name="UpdateNotice.Available" xml:space="preserve">
     <value>InstallerClean {0} sürümü mevcut. Sizdeki sürüm {1}.</value>
-    <comment>The first line of the card and of the notice, and the command line's first line where a newer version is found. {0} = the newer version number, as 3.9.0. {1} = the version of the copy running, as 3.8.0.</comment>
+    <comment>The first line of the card, and the command line's first line where a newer version is found. {0} = the newer version number, as 3.9.0. {1} = the version of the copy running, as 3.8.0.</comment>
   </data>
   <data name="UpdateNotice.Recommended" xml:space="preserve">
     <value>En son sürümü kullanmanız önemle tavsiye edilir.</value>
-    <comment>The second line of the card and of the notice, under UpdateNotice.Available. UpdateNotice.NeedsNetFramework48, UpdateNotice.CannotInstallAutomatically or UpdateNotice.CopyCannotTell takes its place where it applies.</comment>
+    <comment>The second line of the card, under UpdateNotice.Available. UpdateNotice.NeedsNetFramework48, UpdateNotice.CannotInstallAutomatically or UpdateNotice.CopyCannotTell takes its place where it applies.</comment>
   </data>
   <data name="UpdateNotice.Download" xml:space="preserve">
     <value>GitHub'dan indirin</value>
-    <comment>The link on the card and on the notice, which opens the newer version's release page on GitHub in the browser. Shown where the app cannot update itself or the newer version's release rules this copy out for any reason but .NET Framework 4.8, and after an update that failed. The command line prints it before the page's address (Cli.UpdateDownloadLink).</comment>
+    <comment>The link on the card, which opens the newer version's release page on GitHub in the browser. Shown where the app cannot update itself or the newer version's release rules this copy out for any reason but .NET Framework 4.8, and after an update that failed. The command line prints it before the page's address (Cli.UpdateDownloadLink).</comment>
   </data>
   <data name="UpdateNotice.DownloadNetFramework48" xml:space="preserve">
     <value>.NET Framework 4.8'i Microsoft'tan indirin</value>
-    <comment>The link on the card and on the notice under UpdateNotice.NeedsNetFramework48, in place of UpdateNotice.UpdateNow and UpdateNotice.Download. It downloads Microsoft's .NET Framework 4.8 installer in the browser. The command line prints it before the installer's address (Cli.UpdateDownloadLink). ".NET Framework 4.8" and "Microsoft" are names and are not translated.</comment>
+    <comment>The link on the card under UpdateNotice.NeedsNetFramework48, in place of UpdateNotice.UpdateNow and UpdateNotice.Download. It downloads Microsoft's .NET Framework 4.8 installer in the browser. The command line prints it before the installer's address (Cli.UpdateDownloadLink). ".NET Framework 4.8" and "Microsoft" are names and are not translated.</comment>
   </data>
   <data name="UpdateNotice.UpdateNow" xml:space="preserve">
     <value>Şimdi güncelle</value>
-    <comment>The button on the card and on the notice, which downloads the newer version, closes the app and opens the newer version in its place.</comment>
+    <comment>The button on the card, which downloads the newer version, closes the app and opens the newer version in its place.</comment>
+  </data>
+  <data name="UpdateNotice.UpdateNowNote" xml:space="preserve">
+    <value>InstallerClean kapanacak, güncellenecek, yeniden açılacak ve yeniden tarayacak.</value>
+    <comment>A small line directly under the Update now button (UpdateNotice.UpdateNow) on the card saying a newer version is available, shown only with that button: what pressing it does.</comment>
   </data>
   <data name="UpdateNotice.Scoop" xml:space="preserve">
     <value>Bu kopya Scoop ile yüklendi. Güncellemek için InstallerClean'i kapatıp şunu çalıştırın:</value>
-    <comment>A third line on the card and in the notice, under UpdateNotice.Recommended, on a copy installed by Scoop, which shows in place of UpdateNotice.UpdateNow. Scoop's update command (scoop update followed by the app's name, never translated) follows it in a box with a Copy button (Action.Copy). Scoop is the name of a program and is not translated.</comment>
+    <comment>A third line on the card, under UpdateNotice.Recommended, on a copy installed by Scoop, which shows in place of UpdateNotice.UpdateNow. Scoop's update command (scoop update followed by the app's name, never translated) follows it in a box with a Copy button (Action.Copy). Scoop is the name of a program and is not translated.</comment>
   </data>
   <data name="UpdateNotice.ScoopGlobal" xml:space="preserve">
     <value>Bu kopya Scoop ile tüm kullanıcılar için yüklendi. Güncellemek için InstallerClean'i kapatın, yönetici olarak bir terminal açın ve şunu çalıştırın:</value>
@@ -1539,15 +1537,15 @@ Ayrıntılar {1} içinde.</value></data>
   </data>
   <data name="UpdateNotice.NeedsNetFramework48" xml:space="preserve">
     <value>Bu sürüm .NET Framework 4.8 gerektiriyor. Microsoft'tan yükleyin, bilgisayarı yeniden başlatın, ardından güncellemek için InstallerClean'i açın.</value>
-    <comment>The second line of the card and of the notice, under UpdateNotice.Available and in place of UpdateNotice.Recommended, where the newer version's release says its download for this kind of copy needs .NET Framework 4.8 and the PC does not have it. "It" is the newer version UpdateNotice.Available names. Neither Update now nor the release link is shown; the link UpdateNotice.DownloadNetFramework48 is. "Open InstallerClean" means start the app again, after the restart. ".NET Framework 4.8" and "Microsoft" are names and are not translated.</comment>
+    <comment>The second line of the card, under UpdateNotice.Available and in place of UpdateNotice.Recommended, where the newer version's release says its download for this kind of copy needs .NET Framework 4.8 and the PC does not have it. "It" is the newer version UpdateNotice.Available names. Neither Update now nor the release link is shown; the link UpdateNotice.DownloadNetFramework48 is. "Open InstallerClean" means start the app again, after the restart. ".NET Framework 4.8" and "Microsoft" are names and are not translated.</comment>
   </data>
   <data name="UpdateNotice.CannotInstallAutomatically" xml:space="preserve">
     <value>InstallerClean {0} otomatik olarak yüklenemiyor.</value>
-    <comment>The second line of the card and of the notice, in place of UpdateNotice.Recommended, where the newer version's release rules out installing it from this copy for any other reason. Update now is not shown; the release link (UpdateNotice.Download) is, and the command line prints Cli.UpdateDownloadLink after it. {0} = the newer version number, as 3.6.0.</comment>
+    <comment>The second line of the card, in place of UpdateNotice.Recommended, where the newer version's release rules out installing it from this copy for any other reason. Update now is not shown; the release link (UpdateNotice.Download) is, and the command line prints Cli.UpdateDownloadLink after it. {0} = the newer version number, as 3.6.0.</comment>
   </data>
   <data name="UpdateNotice.CopyCannotTell" xml:space="preserve">
     <value>InstallerClean kendi kurulum programıyla yüklenip yüklenmediğini anlayamadığı için kendini güncelleyemiyor.</value>
-    <comment>The second line of the card and of the notice, in place of UpdateNotice.Recommended, on a copy that cannot tell from the setup's record in the registry whether the setup installed it. Update now is not shown; the release link (UpdateNotice.Download) is, and the command line prints Cli.UpdateDownloadLink after it.</comment>
+    <comment>The second line of the card, in place of UpdateNotice.Recommended, on a copy that cannot tell from the setup's record in the registry whether the setup installed it. Update now is not shown; the release link (UpdateNotice.Download) is, and the command line prints Cli.UpdateDownloadLink after it.</comment>
   </data>
   <data name="UpdateNotice.CommandCopied" xml:space="preserve">
     <value>Kopyalandı</value>
@@ -1571,19 +1569,15 @@ Ayrıntılar {1} içinde.</value></data>
   </data>
   <data name="UpdateNotice.DownloadFailed" xml:space="preserve">
     <value>Güncelleştirme indirilemedi.</value>
-    <comment>A third line on the card and in the notice, under UpdateNotice.Recommended, after the newer version could not be downloaded. Update now and the link show under it.</comment>
+    <comment>A third line on the card, under UpdateNotice.Recommended, after the newer version could not be downloaded. Update now and the link show under it.</comment>
   </data>
   <data name="UpdateNotice.InstallFailed" xml:space="preserve">
     <value>Güncelleştirme yüklenemedi.</value>
-    <comment>A third line on the card and in the notice, under UpdateNotice.Recommended, after the newer version downloaded but could not be put in place or started. Update now and the link show under it.</comment>
-  </data>
-  <data name="UpdateNotice.Updated" xml:space="preserve">
-    <value>InstallerClean {0} sürümüne güncellendi.</value>
-    <comment>A line at the top of the main window, the first time this version runs in a Windows account where an earlier version ran, followed by the link UpdateNotice.WhatsNew. It shows for that session and is gone at the next start. {0} = this version's number, as 3.8.0.</comment>
+    <comment>A third line on the card, under UpdateNotice.Recommended, after the newer version downloaded but could not be put in place or started. Update now and the link show under it.</comment>
   </data>
   <data name="UpdateNotice.WhatsNew" xml:space="preserve">
     <value>Yenilikler</value>
-    <comment>A link that opens InstallerClean's releases on GitHub in the browser, every release newest first with what each one changed. Beside UpdateNotice.Updated, and on the card and the notice saying a newer version is available, after their other steps. On the command line it is the label in Cli.UpdateDownloadLink, before the address. Keep it short, as a link label.</comment>
+    <comment>A link that opens InstallerClean's releases on GitHub in the browser, every release newest first with what each one changed. On the card saying a newer version is available it ends the second line, after that line's last sentence. On the command line it is the label in Cli.UpdateDownloadLink, before the address. Keep it short, as a link label.</comment>
   </data>
   <data name="UpdateCheck.Failed.NetworkUnavailable" xml:space="preserve"><value>GitHub'a ulaşılamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.</value></data>
   <!-- The next two are shown in the update check's warning box. The phrase in
@@ -1644,6 +1638,19 @@ Ayrıntılar {1} içinde.</value></data>
   <!-- 0 = folder, and nothing else, as above. Shown where the folder took the
        write test's file and would not let it be read back. -->
   <data name="Error.FolderWillNotGiveFilesBack" xml:space="preserve"><value>{0} konumuna dosya kaydedebilirsiniz ama onları yeniden açamazsınız, bu yüzden InstallerClean oraya dosya taşımaz.</value></data>
+  <!-- 0 = the folder the person chose, 1 = the folder the link leads to. Shown under
+       "Couldn't use that backup folder" where Windows refused a folder behind a junction
+       or symbolic link made without administrator rights. It names no cause for the
+       refusal, because the copy of InstallerClean got it from whatever started it. -->
+  <data name="Error.DestinationLinkRefused" xml:space="preserve"><value>{0}, bir bağlantı üzerinden {1} konumuna gidiyor ve Windows şu anda InstallerClean'in bu tür bağlantıları kullanmasına izin vermiyor. Bunun yerine yedek klasörü olarak {1} konumunu seçin.</value></data>
+  <!-- 0 = the folder the person chose. As above where the link's target is not a folder
+       that can be named. -->
+  <data name="Error.DestinationLinkRefusedNoFolder" xml:space="preserve"><value>{0}, bir bağlantıdan geçiyor ve Windows şu anda InstallerClean'in bu tür bağlantıları kullanmasına izin vermiyor. InstallerClean'i kapatıp yeniden açın ve klasörü yeniden seçin ya da bir bağlantının arkasında olmayan bir klasör seçin.</value></data>
+  <!-- 0 = the folder given, 1 = the folder the link leads to. The command line's form of
+       Error.DestinationLinkRefused, printed with no heading above it. -->
+  <data name="Cli.DestinationLinkRefused" xml:space="preserve"><value>{0} yedek klasörü olarak kullanılamıyor: bir bağlantı üzerinden {1} konumuna gidiyor ve Windows şu anda InstallerClean'in bu bağlantıyı kullanmasına izin vermiyor. Bunun yerine {1} konumunu kullanın.</value></data>
+  <!-- 0 = the folder given. The command line's form of Error.DestinationLinkRefusedNoFolder. -->
+  <data name="Cli.DestinationLinkRefusedNoFolder" xml:space="preserve"><value>{0} yedek klasörü olarak kullanılamıyor: Windows'un şu anda InstallerClean'in kullanmasına izin vermediği bir bağlantıdan geçiyor. InstallerClean'i yeniden çalıştırın ya da bir bağlantının arkasında olmayan bir klasör kullanın.</value></data>
   <!-- 0 = file name -->
   <data name="Error.DestinationCollision" xml:space="preserve"><value>'{0}' adlı bir dosya yedek klasöründe zaten var.</value></data>
 
@@ -1778,6 +1785,11 @@ InstallerClean'i yönetici olarak yeniden çalıştırın.</value></data>
        the user did not type. The way in is combining flags ("/s /d"), which is
        what the second sentence addresses. -->
   <data name="Cli.TooManyArgumentsNoPath" xml:space="preserve"><value>Hata: beklenmeyen fazladan argüman '{0}'. /s ve /d başka argüman almaz ve her çalıştırmada yalnızca bir bayrak kullanılabilir.</value></data>
+  <!-- 0 = the extra (unexpected) token, as typed. /putback takes no path or
+       second command (the run switches /noupdate and /noquestions are taken out
+       before the command is read), so the quoting advice of Cli.TooManyArguments
+       would answer about something the user did not type. -->
+  <data name="Cli.PutBackTooManyArguments" xml:space="preserve"><value>Hata: beklenmeyen fazladan argüman '{0}'. /putback başka argüman almaz.</value></data>
   <data name="Cli.Cancelling" xml:space="preserve"><value>İptal ediliyor...</value></data>
   <data name="Cli.Cancelled" xml:space="preserve"><value>İptal edildi.</value></data>
   <!-- 0 = exception type name (full message + stack trace go to the
@@ -1790,6 +1802,52 @@ InstallerClean'i yönetici olarak yeniden çalıştırın.</value></data>
   <data name="Cli.GenericError" xml:space="preserve"><value>Hata: beklenmeyen arıza ({0}). Ayrıntılar {1} konumuna yazıldı.</value></data>
   <data name="Cli.GenericError.NoLog" xml:space="preserve"><value>Hata: beklenmeyen arıza ({0}). Çökme günlüğü yazılamadı.</value></data>
   <data name="Cli.ScanningInstaller" xml:space="preserve"><value>{InstallerFolder} taranıyor...</value></data>
+  <!-- 0 = the names of the files put back, separated by a comma and a space.
+       Printed after the scanning line by /s, /d and /m where the scan put back
+       files an earlier Move or Delete had left in InstallerClean's temporary folder inside
+       the Installer folder. One sentence for one file or several. -->
+  <data name="Cli.ScanPutBack" xml:space="preserve"><value>Bu tarama, önceki bir Taşı veya Sil işleminin kenara ayırıp geri koymadığı yükleyici dosyalarını {InstallerFolder} klasörüne geri koydu: {0}</value></data>
+  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
+       in the Installer folder, separated by a comma and a space. Printed after the
+       put-back line, or after the scanning line where nothing was put back, by /s, /d
+       and /m: files an earlier Move or Delete had left in InstallerClean's temporary folder that this
+       scan did not put back, because another file has the name, Windows refused, or
+       something other than a running batch has the file open. Every later scan tries
+       again. Singular for one file, plural for more. -->
+  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>Bu tarama bu yükleyici dosyasını {InstallerFolder} klasörüne geri koyamadı: {0}. InstallerClean, bir dosyayı taşımadan ya da silmeden önce son bir denetim için onu oradaki geçici klasöründe kenara ayırır; önceki bir Taşı veya Sil işlemi bu dosyayı orada bıraktı ve Windows Installer'ın ona hâlâ ihtiyacı olabilir. Dosyayı {InstallerFolder} klasörüne kendiniz geri taşıyabilirsiniz; Windows aynı adda bir dosyanın zaten orada olduğunu söylerse “Bu dosyayı atla” seçeneğini belirleyin. InstallerClean de her taramada yeniden dener.</value></data>
+  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>Bu tarama bu yükleyici dosyalarını {InstallerFolder} klasörüne geri koyamadı: {0}. InstallerClean, bir dosyayı taşımadan ya da silmeden önce son bir denetim için onu oradaki geçici klasöründe kenara ayırır; önceki bir Taşı veya Sil işlemi bu dosyaları orada bıraktı ve Windows Installer'ın onlara hâlâ ihtiyacı olabilir. Bu dosyaları {InstallerFolder} klasörüne kendiniz geri taşıyabilirsiniz; Windows aynı adlara sahip dosyaların zaten orada olduğunu söylerse “Bu dosyaları atla” seçeneğini belirleyin. InstallerClean de her taramada yeniden dener.</value></data>
+  <!-- 0 = the names of the files put back, separated by a comma and a space.
+       Printed by the command line's /putback run when it has put back files an earlier Move or Delete had
+       left in InstallerClean's temporary folder inside the Installer folder. One sentence for
+       one file or several. -->
+  <data name="Cli.PutBackPutBack" xml:space="preserve"><value>InstallerClean, önceki bir Taşı veya Sil işleminin kenara ayırıp geri koymadığı yükleyici dosyalarını {InstallerFolder} klasörüne geri koydu: {0}</value></data>
+  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
+       in the Installer folder, separated by a comma and a space. Printed by the
+       command line's /putback run
+       for every file an earlier Move or Delete had left in InstallerClean's temporary folder that is
+       still there once it is done, whatever kept it there, but for a file taken to be
+       one a Move or Delete running now has set aside. Every later scan tries
+       again. Singular for one file, plural for more. -->
+  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>InstallerClean bu yükleyici dosyasını {InstallerFolder} klasörüne geri koyamadı: {0}. InstallerClean, bir dosyayı taşımadan ya da silmeden önce son bir denetim için onu oradaki geçici klasöründe kenara ayırır; önceki bir Taşı veya Sil işlemi bu dosyayı orada bıraktı ve Windows Installer'ın ona hâlâ ihtiyacı olabilir. Dosyayı {InstallerFolder} klasörüne kendiniz geri taşıyabilirsiniz; Windows aynı adda bir dosyanın zaten orada olduğunu söylerse “Bu dosyayı atla” seçeneğini belirleyin. InstallerClean de her taramada yeniden dener.</value></data>
+  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>InstallerClean bu yükleyici dosyalarını {InstallerFolder} klasörüne geri koyamadı: {0}. InstallerClean, bir dosyayı taşımadan ya da silmeden önce son bir denetim için onu oradaki geçici klasöründe kenara ayırır; önceki bir Taşı veya Sil işlemi bu dosyaları orada bıraktı ve Windows Installer'ın onlara hâlâ ihtiyacı olabilir. Bu dosyaları {InstallerFolder} klasörüne kendiniz geri taşıyabilirsiniz; Windows aynı adlara sahip dosyaların zaten orada olduğunu söylerse “Bu dosyaları atla” seçeneğini belirleyin. InstallerClean de her taramada yeniden dener.</value></data>
+  <!-- Printed by the command line's /putback run, and by the scan of /s, /d and /m, when the put-back
+       could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
+       would not open or list. No placeholder but the folder. Only /putback's exit code, 1 or 2, counts it. -->
+  <data name="Cli.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean, önceki bir Taşı veya Sil işleminin {InstallerFolder} içindeki geçici klasöründe kenara ayırdığı yükleyici dosyalarını geri koymayı bitiremedi. Her taramada yeniden dener.</value></data>
+  <!-- Printed by /s, /d and /m when the scan has waited about a second for another
+       InstallerClean run to finish putting files back into the Installer folder. Printed
+       once; nothing is printed when the wait ends. No placeholder but the folder. -->
+  <data name="Cli.WaitingForAPutBack" xml:space="preserve"><value>Başka bir InstallerClean çalıştırmasının dosyaları {InstallerFolder} klasörüne geri koymayı bitirmesi bekleniyor...</value></data>
+  <!-- Printed by /s, /d and /m after the scanning line when the scan waited a minute for
+       another InstallerClean run to finish putting files back into the Installer folder
+       and then went ahead without it. No placeholder but the folder. -->
+  <data name="Cli.ScanPutBackNoTurn" xml:space="preserve"><value>Başka bir InstallerClean çalıştırması hâlâ dosyaları {InstallerFolder} klasörüne geri koyuyordu, bu yüzden bu tarama onun bitirmesini beklemeden devam etti.</value></data>
+  <!-- Printed by the command line's /putback run and by the uninstaller's put-back, when another put-back
+       was still running after the run had waited for it, so this run put nothing back.
+       No placeholder but the folder. /putback then exits 75; the uninstaller's
+       put-back goes on to keep a start-up task for each file still out of its place,
+       and exits 3 where each has one and 75 otherwise. -->
+  <data name="Cli.PutBackNoTurn" xml:space="preserve"><value>Bu çalıştırma hiçbir şeyi geri koymadı: bu çalıştırma beklemeyi bıraktığında başka bir InstallerClean çalıştırması hâlâ dosyaları {InstallerFolder} klasörüne geri koyuyordu.</value></data>
   <!-- 0 = file count, 1 = pluralised noun, 2 = size display. Never reached with
        a count of zero: that run prints another line instead, so this one does not
        have to read sensibly at "0 ... (0 B)". -->
@@ -2061,6 +2119,7 @@ InstallerClean'i yönetici olarak yeniden çalıştırın.</value></data>
        Cli.PendingRebootBlocked.RegistryCheckUnreadable above. -->
   <data name="Cli.PendingRebootBlocked.MsiExecuteMutexUnreadable" xml:space="preserve"><value>Hata: InstallerClean, Windows Installer'ın meşgul olup olmadığını denetleyemedi, bu yüzden süren bir kurulumu dışlayamıyor. /m ve /d engellendi. Windows'u yeniden başlatın ve tekrar deneyin. Denetim yine başarısız olursa, burası InstallerClean'in temizleyebileceği bir makine değil.</value></data>
   <data name="Cli.PendingRebootBlocked.MsiExecuteMutexUnreadableWindowsError" xml:space="preserve"><value>Hata: InstallerClean, Windows Installer'ın meşgul olup olmadığını denetleyemedi, çünkü Windows bir hata verdi: {0} (hata {1}); bu yüzden süren bir kurulumu dışlayamıyor. /m ve /d engellendi. Windows'u yeniden başlatın ve tekrar deneyin. Denetim yine başarısız olursa, burası InstallerClean'in temizleyebileceği bir makine değil.</value></data>
+  <data name="Cli.PendingRebootBlocked.InstallerServiceRunning" xml:space="preserve"><value>Hata: Windows Installer hâlâ çalışıyor; bu, bir program yüklendikten, güncellendikten ya da kaldırıldıktan sonra birkaç dakika boyunca ve bir yükleyicinin penceresi açık bırakıldığı sürece olur. Windows Installer durana kadar /m ve /d engellendi. Birkaç dakika sonra yeniden deneyin.</value><comment>The command line's sentence for a Windows Installer service that is not stopped, with nothing else saying an installation is under way.</comment></data>
   <!-- What a blocking reason with no line of its own gets, so a reason added
        later cannot leave the command line reporting an unexpected crash for a
        run that was merely held. The command-line twin of Body.PendingReboot.Other,
@@ -2068,6 +2127,15 @@ InstallerClean'i yönetici olarak yeniden çalıştırın.</value></data>
        button names, "blocked" rather than "paused" to match them, and no Re-scan,
        there being nothing to re-scan on a command line. -->
   <data name="Cli.PendingRebootBlocked.Other" xml:space="preserve"><value>Hata: Windows Installer'ın bitmemiş bir işi var, bu yüzden /m ve /d engellendi ve InstallerClean {InstallerFolder} klasörüne dokunmayacak. O sonuçlandığında yeniden deneyin.</value></data>
+  <data name="Cli.WaitingForInstaller" xml:space="preserve"><value>Windows Installer'ın bitirmesi bekleniyor. Bitirdiğinde InstallerClean kendiliğinden devam eder.</value><comment>Printed when a /d or /m begins to wait for Windows Installer, at its start or in the middle of a batch, and the wait is for neither its service to stop nor an installation that has not finished.</comment></data>
+  <data name="Cli.WaitingForInstallerService" xml:space="preserve"><value>Windows Installer'ın durması bekleniyor. Genellikle birkaç dakika içinde kendiliğinden durur ve InstallerClean ardından devam eder. Windows Update güncelleme yüklüyorsa bitmesini bekleyin. Bir programın kurulum penceresi açıksa kurulumu tamamlayın ya da pencereyi kapatın. Ya da iptal etmek için Ctrl+C'ye basın ve daha sonra tekrar deneyin.</value><comment>Printed when a /d or /m waits because the Windows Installer service is still running with no installation seen under way.</comment></data>
+  <data name="Cli.WaitingForUnfinishedInstall" xml:space="preserve"><value>Tamamlanmamış bir kurulum bekleniyor. Hiçbir şey yüklenmiyorsa Ctrl+C'ye basın ve Windows'u yeniden başlatın.</value><comment>Printed when a /d or /m waits on an installation that was interrupted and may be waiting for a restart, which waiting alone does not end.</comment></data>
+  <data name="Cli.CheckingAgain" xml:space="preserve"><value>Kalan dosyalar yeniden denetleniyor.</value><comment>Printed when a /d or /m makes its check again in the middle of a batch.</comment></data>
+  <data name="Cli.BatchEnded.WaitBoundReached" xml:space="preserve"><value>Hata: Windows Installer 30 dakika boyunca meşgul kaldı, bu yüzden InstallerClean durdu. Daha önce taşıdığı ya da sildiği dosyalar taşınmış ya da silinmiş olarak kalır. Geri kalan dosyalara dokunulmadı. Devam etmek için komutu daha sonra yeniden çalıştırın.</value><comment>A /d or /m ended because Windows Installer stayed busy for the whole of the wait.</comment></data>
+  <data name="Cli.BatchEnded.RecordsKeptChanging" xml:space="preserve"><value>Hata: InstallerClean dosyaları denetlerken Windows Installer'ın kayıtları değişip durdu (bu, programlar yüklenirken ya da güncellenirken olur), bu yüzden InstallerClean durdu. Daha önce taşıdığı ya da sildiği dosyalar taşınmış ya da silinmiş olarak kalır. Geri kalan dosyalara dokunulmadı. Kurulumlar bittiğinde yeniden deneyin.</value><comment>The console form of Error.BatchEnded.RecordsKeptChanging.</comment></data>
+  <data name="Cli.BatchEnded.WatchUnavailable" xml:space="preserve"><value>Hata: Windows, InstallerClean'in, Windows Installer'ın kayıtlarını tuttuğu kayıt defteri anahtarlarını izlemesine izin vermedi; bu yüzden InstallerClean çalışırken bu kayıtların değişip değişmediğini anlayamıyor ve durdu. Daha önce taşıdığı ya da sildiği dosyalar taşınmış ya da silinmiş olarak kalır. Geri kalan dosyalara dokunulmadı.</value><comment>The console form of Error.BatchEnded.WatchUnavailable.</comment></data>
+  <data name="Cli.BatchEnded.InHandFolderUnavailable" xml:space="preserve"><value>Hata: InstallerClean, {InstallerFolder} içinde ihtiyaç duyduğu bir klasörü oluşturamadı (Windows hatası {0}), bu yüzden hiçbir şeyi taşımadı ya da silmedi.</value><comment>{0} is a Windows error number.</comment></data>
+  <data name="Cli.BatchEnded.AccessRefused" xml:space="preserve"><value>Hata: Windows, InstallerClean'e Windows Installer'ın meşgul olup olmadığını denetleme izni vermedi, bu yüzden InstallerClean durdu. Daha önce taşıdığı ya da sildiği dosyalar taşınmış ya da silinmiş olarak kalır. Geri kalan dosyalara dokunulmadı.</value><comment>A /d or /m ended in the middle of a batch because Windows refused a read of one of Windows Installer's signals.</comment></data>
   <!-- What the command line prints, on every mode, where the scan found one of the
        signals the Cli.PendingRebootBlocked.* lines name set when it read them just
        after its clock, and so held back every file in the folder no record names. They report and
@@ -2105,20 +2173,11 @@ InstallerClean'i yönetici olarak yeniden çalıştırın.</value></data>
   <data name="Cli.ScanSignal.Other" xml:space="preserve"><value>Tarama başladığında Windows Installer'ın bitmemiş bir işi vardı, bu yüzden InstallerClean, o iş bitene kadar denetleyemediği dosyaları olduğu gibi bıraktı. O bittiğinde komutu yeniden çalıştırın.</value></data>
   <!-- The command line's form of Summary.ScanSignal.ClockSetBack, printed where a
        Cli.ScanSignal.* line would be, ending with running it again. -->
-  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>Tarama sürerken bu bilgisayarın saati geri gitti ya da geri kaldı, bu yüzden InstallerClean hangi dosyaların az önce eklendiğini bilemedi ve bunlardan biri olabilecek her dosyayı olduğu gibi bıraktı. Komutu yeniden çalıştırın.</value></data>
-  <!-- The command line's twin of Error.InstallerLockUnavailable, and a separate
-       string rather than a shared one because this whole family is: all five
-       Cli.PendingRebootBlocked.* values open "Error: " and go lower case after
-       it, which is the console's shape and not the window's. Same condition,
-       same refusal, /d. No placeholders. -->
-  <data name="Cli.InstallerLockUnavailable" xml:space="preserve"><value>Hata: InstallerClean, iki programın yüklü yazılımı aynı anda değiştirmesini engelleyen Windows Installer kilidini alamadı, bu yüzden bir dosyanın işin ortasında gerekli hale gelmeyeceğini kesinleştiremedi. Hiçbir şey silinmedi. Yeniden deneyin, sürerse Windows'u yeniden başlatın.</value></data>
-  <!-- The /m half of the line above, the pair matching the two Error.* pairs in
-       the window's family. No placeholders. -->
-  <data name="Cli.MoveInstallerLockUnavailable" xml:space="preserve"><value>Hata: InstallerClean, iki programın yüklü yazılımı aynı anda değiştirmesini engelleyen Windows Installer kilidini alamadı, bu yüzden bir dosyanın işin ortasında gerekli hale gelmeyeceğini kesinleştiremedi. Hiçbir şey taşınmadı. Yeniden deneyin, sürerse Windows'u yeniden başlatın.</value></data>
-  <!-- The console pair of Error.InstallerLockAccessRefused, /d then /m. Opens
-       "Error: " like the rest of this family, and like it says nothing about
-       trying again. Printed for a refused lock wherever it is met, at the
-       pending-reboot check and at the acquire alike. No placeholders. -->
+  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>Tarama sürerken bu bilgisayarın saati geri gitti ya da geri kaldı, bu yüzden InstallerClean, az önce eklenmiş ya da değiştirilmiş olup olmadığını anlayamadığı dosyaları olduğu gibi bıraktı. Komutu yeniden çalıştırın.</value></data>
+  <!-- The console pair for a refused lock, /d then /m. Opens
+       "Error: " like the rest of this family, and says nothing about
+       trying again. Printed for a refused lock met before anything has been
+       moved or deleted. No placeholders. -->
   <data name="Cli.InstallerLockAccessRefused" xml:space="preserve"><value>Hata: Windows, InstallerClean'e Windows Installer'ın meşgul olup olmadığını denetleme izni vermedi, bu yüzden işlem sürerken bir dosyanın gerekli hale gelmesini dışlayamadı. Hiçbir şey silinmedi.</value></data>
   <data name="Cli.MoveInstallerLockAccessRefused" xml:space="preserve"><value>Hata: Windows, InstallerClean'e Windows Installer'ın meşgul olup olmadığını denetleme izni vermedi, bu yüzden işlem sürerken bir dosyanın gerekli hale gelmesini dışlayamadı. Hiçbir şey taşınmadı.</value></data>
   <!-- Short human labels for the EventLog ({1} slot in
@@ -2130,7 +2189,7 @@ InstallerClean'i yönetici olarak yeniden çalıştırın.</value></data>
   <!-- Longer than its siblings: besides the condition it says what the refusal leaves
        unknown and that nothing was moved or deleted, naming both actions because the
        line covers both modes. The line it completes is the one a refused lock writes
-       wherever it is met, at the pending-reboot check or at the acquire. -->
+       where it is met before anything has been moved or deleted. -->
   <!-- The detail Cli.EventLogPendingRebootBlocked carries where the Windows Installer
        lock's check failed on a Windows error: its number, in decimal, and not the text
        Windows gives for it, which is in the language Windows is shown in. English-only like every
@@ -2150,16 +2209,6 @@ InstallerClean'i yönetici olarak yeniden çalıştırın.</value></data>
        The detail arrives with its own leading separator rather than the template
        spacing it, so the five reasons that never carry one do not each log a
        line ending in a space. -->
-  <!-- 0 = arg ("/d" or "/m"). The audit twin of the two stdout lines above, and
-       ONE line for both modes where they are a pair, because a machine-read line
-       is matched on its shape and {0} already carries which mode ran. It cannot
-       share Cli.EventLogPendingRebootBlocked: that line names a reason from
-       Cli.EventLogReason.*, and none of those describes an acquire that failed
-       with nothing shown holding the object or refusing it. Machine-read like
-       every Cli.EventLog* line, so it is forced English at the emit site and
-       states the condition rather than the advice. The tail names both actions
-       because the line covers both modes; naming one would be false of a run in
-       the other. -->
   <!-- 0 = file count, 1 = pluralised noun "file"/"files", 2 = destination.
        Never printed at a count of zero; see Cli.DeletingFiles. -->
   <data name="Cli.MovingFiles" xml:space="preserve"><value>{0} gereksiz {1} şuraya taşınıyor: {2}...</value></data>
@@ -2196,6 +2245,10 @@ InstallerClean'i yönetici olarak yeniden çalıştırın.</value></data>
        event-log twin, which are about whether the move can start. There is
        nothing here for a same-drive form to correct. -->
   <data name="Cli.MoveRestoreHint" xml:space="preserve"><value>Programlarınızın hâlâ normal şekilde güncellendiğini ve kaldırıldığını doğrulayın, sonra {0} klasörünü silin.</value></data>
+  <!-- The command line's line for each copy of an installer file that a Move by copy made and Windows would not let the app
+       delete after the file itself stayed where it was. 0 = the full path of each copy, comma-separated. -->
+  <data name="Cli.SpareCopy.Singular" xml:space="preserve"><value>InstallerClean'in yedek klasörünüzde bıraktığı bir yükleyici dosyasının fazladan kopyasını silebilirsiniz: {0}. Dosyanın kendisi taşınmadı ve hâlâ {InstallerFolder} içinde. Windows, InstallerClean'in kopyayı silmesine izin vermedi.</value></data>
+  <data name="Cli.SpareCopy.Plural" xml:space="preserve"><value>InstallerClean'in yedek klasörünüzde bıraktığı yükleyici dosyalarının fazladan kopyalarını silebilirsiniz: {0}. Dosyaların kendileri taşınmadı ve hâlâ {InstallerFolder} içinde. Windows, InstallerClean'in kopyaları silmesine izin vermedi.</value></data>
   <!-- The last line of a Delete that deleted files or a Move that moved files, after
        a blank line, printed only to a console somebody is watching and never to the
        Application log. 0 = the tip page's address, printed as written. -->
@@ -2217,10 +2270,17 @@ InstallerClean'i yönetici olarak yeniden çalıştırın.</value></data>
        given with the newer version. -->
   <data name="Cli.UpdateNoAnswer" xml:space="preserve"><value>Bir dakika içinde yanıt gelmedi, bu yüzden InstallerClean, yanıtlayacak kimse olmadığında yaptığı gibi sormadan güncelleniyor.</value></data>
   <!-- The command line's offer to send the anonymous report, asked after the PC's first
-       finished run where somebody is at the console, once the run's work is done. 0 = the
+       run where somebody is at the console, once the run's work is done: a run whose
+       Delete or Move finished, ended before its last file or never began, and never a
+       cancelled one. 0 = the
        full path of last-run.json, which holds the report; 1 and 2 = the letters for yes
        and no, as in Cli.UpdatePrompt. The question mark is typed as it is. -->
   <data name="Cli.ReportPrompt" xml:space="preserve"><value>Bu çalıştırmanın anonim raporu gönderilsin mi? {0} konumuna kaydedildi. İçeriğini görmek için ? yazın. [{1}/{2}/?]</value></data>
+  <!-- Asked in place of Cli.ReportPrompt on the one run that carries a follow-up report: a later run after a
+       first report whose scan left files alone because Windows Installer might have been busy or had work
+       waiting for a restart. 0 = the full path of last-run.json, which holds the report; 1 and 2 = the
+       letters for yes and no, as in Cli.ReportPrompt. The question mark is typed as it is. -->
+  <data name="Cli.FollowUpReportPrompt" xml:space="preserve"><value>Bu bilgisayarın ilk raporunu tamamlayan anonim bir rapor gönderilsin mi? O ilk çalıştırmada, Windows Installer meşgul olmuş ya da yeniden başlatma bekleyen işleri olmuş olabileceği için bazı dosyaların olduğu gibi bırakılması gerekti. Bu rapor bugünkü çalıştırmanın nasıl geçtiğini gösterir. {0} konumuna kaydedildi. İçeriğini görmek için ? yazın. [{1}/{2}/?]</value></data>
   <!-- Fills the {0} in Cli.ReportIntro when the question mark is typed: the chart named by
        its address, since a console cannot show a link. 0 = the web address of the chart in
        the README. It stands in the sentence Cli.ReportIntro puts it in, so it takes the case
@@ -2250,7 +2310,7 @@ InstallerClean'i yönetici olarak yeniden çalıştırın.</value></data>
   <data name="Cli.ReportCouldNotBeSent" xml:space="preserve"><value>Rapor gönderilemedi. {0} konumunda saklanıyor.</value></data>
   <!-- A later run that could ask the report question, before it sends a report an earlier run left waiting.
        Nothing is asked. InstallerClean's window also sends one without asking, at every
-       start until a send is accepted. The line names no cause: more than one thing leaves a report waiting. -->
+       start where the setting can be saved until a send is accepted. The line names no cause: more than one thing leaves a report waiting. -->
   <data name="Cli.ReportWaiting" xml:space="preserve"><value>Daha önceki bir çalıştırmadan beri bekleyen bir rapor gönderiliyor.</value></data>
   <!-- After Cli.UpdateRunningNewer, where the person typed /d or /m and answered yes: the newer
        version scans and lists, as /s does, and moves or deletes nothing. /d and /m are the
@@ -2328,6 +2388,30 @@ InstallerClean'i yönetici olarak yeniden çalıştırın.</value></data>
        The command line cancels the run on Ctrl+C, Ctrl+Break, its console closing
        or Windows shutting down, or, where it is the newer version an update started,
        on the starting version's cancel, and the line names none of them. -->
+  <!-- 0 = mode arg, 1 = files processed, 2 = files in the batch, 3 = pluralised
+       "file"/"files" agreeing with the total, 4 = the reason, as an English label.
+       Audit entry for a /d or /m that ended before its last file. -->
+  <!-- 0 = mode arg, 1 = the reason, as an English label. -->
+  <!-- 0 = the names of the files put back, separated by a comma and a space.
+       Written by the scan as the files go back, in the window as on the command
+       line (Event ID 3008). -->
+  <!-- 0 = the names of the files, separated by a comma and a space. Written by the
+       scan on every scan that leaves such files, in the window as on the command line
+       (Event ID 3009, Warning). -->
+  <!-- 0 = the full path of the folder that is a junction or symbolic link. Written by any
+       process of the app, once in it, where a write to the app's own folder is refused
+       for that reason (Event ID 3010, Warning). Application Event Log, read by machines:
+       written in English whatever the language of the PC. -->
+  <!-- 0 = the names of the files put back, separated by a comma and a space.
+       Written by the command line's /putback run as the files go back, and in the same
+       English by the PowerShell of the start-up task that does the same, under the same Event ID as
+       Cli.EventLogScanPutBack (3008, Information). Application Event Log, read by
+       machines: written in English whatever the language of the PC. -->
+  <!-- 0 = the names of the files, separated by a comma and a space. Written by the
+       command line's /putback run, and in the same English by the PowerShell of the
+       start-up task that does the same, for files it did not put back, under the same
+       Event ID as Cli.EventLogScanLeftInHand (3009, Warning). Application Event
+       Log, read by machines: written in English whatever the language of the PC. -->
   <!-- 0 = mode arg. Audit entry for a run cancelled before its scan, and for a /s
        cancelled during it, so "each /s, /d or /m run writes one summary entry" holds
        for every run, not only the ones that committed work. -->
@@ -2368,10 +2452,11 @@ InstallerClean'i yönetici olarak yeniden çalıştırın.</value></data>
   <!-- Stdout when the CLI cannot acquire the single-instance mutex.
        The GUI variant (Strings.Startup_AlreadyRunningBody) is written
        for a user who tried to launch a second window; the CLI variant
-       names the contending parties (GUI or another CLI run) and
-       points at exit code 75 so an RMM operator parsing stdout
+       names the contending parties (the window, another CLI run, or
+       the uninstaller, which holds the lock while it removes the app)
+       and points at exit code 75 so an RMM operator parsing stdout
        knows it is transient and safe to retry. -->
-  <data name="Cli.MutexBlocked" xml:space="preserve"><value>Başka bir InstallerClean işlemi tek örnek kilidini tutuyor (GUI ya da başka bir CLI çalıştırması). Çıkış 75 (geçici); daha sonra yeniden denemek güvenli.</value></data>
+  <data name="Cli.MutexBlocked" xml:space="preserve"><value>Başka bir InstallerClean işlemi tek örnek kilidini tutuyor (uygulama penceresi, başka bir komut satırı çalıştırması ya da InstallerClean'in kaldırma programı). Çıkış 75 (geçici); daha sonra yeniden denemek güvenli.</value></data>
   <!-- 0 = files deleted, 1 = files the run set out to delete, 2 = Plural.File for the
        second. Stdout when a Delete run standing for an older copy stops before its next
        file because neither the older copy's hold nor the run's own covers it any longer.
@@ -2390,6 +2475,17 @@ InstallerClean'i yönetici olarak yeniden çalıştırın.</value></data>
   <data name="Cli.CoverLostNoWorkDelete" xml:space="preserve"><value>Herhangi bir dosya silinmeden önce durduruldu: InstallerClean, başka hiçbir InstallerClean'in işlem yapmadığından artık emin olamadı. Aynı komutu yeniden çalıştırın. Çıkış 75 (geçici).</value></data>
   <!-- As Cli.CoverLostNoWorkDelete, for a Move. -->
   <data name="Cli.CoverLostNoWorkMove" xml:space="preserve"><value>Herhangi bir dosya taşınmadan önce durduruldu: InstallerClean, başka hiçbir InstallerClean'in işlem yapmadığından artık emin olamadı. Aynı komutu yeniden çalıştırın. Çıkış 75 (geçici).</value></data>
+  <!-- 0 = the number of files that failed, for the plural. Stdout when a Delete run standing
+       for an older copy stops with nothing deleted and at least one file failed, in its
+       re-verify or before its next file, because neither the older copy's hold nor the run's own
+       covers it any longer. The files are listed above it with the run's other errors. As
+       Cli.CoverLostNoWorkDelete, it names no cause, and it ends on the error code, since a
+       file failed. Singular for one file, plural for more. -->
+  <data name="Cli.CoverLostFailedDelete.Singular" xml:space="preserve"><value>Hiçbir dosya silinmeden durduruldu: InstallerClean, başka hiçbir InstallerClean'in işlem yapmadığından artık emin olamadı. Yukarıda listelenen dosya silinemedi. Aynı komutu yeniden çalıştırın. Çıkış 1 (hata).</value></data>
+  <data name="Cli.CoverLostFailedDelete.Plural" xml:space="preserve"><value>Hiçbir dosya silinmeden durduruldu: InstallerClean, başka hiçbir InstallerClean'in işlem yapmadığından artık emin olamadı. Yukarıda listelenen {0} dosya silinemedi. Aynı komutu yeniden çalıştırın. Çıkış 1 (hata).</value></data>
+  <!-- As Cli.CoverLostFailedDelete, for a Move. -->
+  <data name="Cli.CoverLostFailedMove.Singular" xml:space="preserve"><value>Hiçbir dosya taşınmadan durduruldu: InstallerClean, başka hiçbir InstallerClean'in işlem yapmadığından artık emin olamadı. Yukarıda listelenen dosya taşınamadı. Aynı komutu yeniden çalıştırın. Çıkış 1 (hata).</value></data>
+  <data name="Cli.CoverLostFailedMove.Plural" xml:space="preserve"><value>Hiçbir dosya taşınmadan durduruldu: InstallerClean, başka hiçbir InstallerClean'in işlem yapmadığından artık emin olamadı. Yukarıda listelenen {0} dosya taşınamadı. Aynı komutu yeniden çalıştırın. Çıkış 1 (hata).</value></data>
   <!-- 0 = mode arg ("/d" or "/m"). Audit entry written when the CLI
        can't acquire the single-instance mutex, so an RMM consumer of
        the Application channel sees a record of every scheduled-job
@@ -2402,12 +2498,22 @@ InstallerClean'i yönetici olarak yeniden çalıştırın.</value></data>
   <!-- 0 = mode arg ("/d" or "/m"). Audit entry for a run standing for an older copy that
        stopped with nothing moved or deleted, files it reached and could not act on
        included, as Cli.EventLogMutexLostPartial, naming no cause. -->
+  <!-- 0 = mode arg ("/d" or "/m"), 1 = the number of files that failed, 2 = Plural.File for it.
+       As Cli.EventLogCoverLostNoWork, for a run in which files failed before it stopped; it is
+       written as an error, the files having failed. -->
   <!-- Stdout when a /s, /d or /m run is refused because the process holds no
        administrator rights (AdministratorRights). Nothing has been scanned. The
        window says the same in Startup.AdminRightsNeededBody. -->
   <data name="Cli.AdminRightsNeeded" xml:space="preserve"><value>InstallerClean'in bu bilgisayarda yüklü her programı görebilmesi için yönetici hakları gerekir; şu anda yönetici olarak çalışmıyor, bu yüzden tarama yapmayacak. Hiçbir şey değiştirilmedi. Bir yönetici komut isteminden yeniden çalıştırın.</value></data>
   <!-- 0 = mode arg ("/s", "/d" or "/m"). Audit entry for the refusal above;
        the run exits 1. -->
+  <!-- Stdout when a /putback run is refused because the process holds no
+       administrator rights (AdministratorRights). Nothing has been put back. The
+       run exits 1. -->
+  <data name="Cli.PutBackAdminRightsNeeded" xml:space="preserve"><value>InstallerClean'in dosyaları {InstallerFolder} klasörüne geri koyabilmesi için yönetici hakları gerekir; şu anda yönetici olarak çalışmıyor, bu yüzden hiçbir şeyi geri koymadı. Hiçbir şey değiştirilmedi. Bir yönetici komut isteminden yeniden çalıştırın.</value></data>
+  <!-- Audit entry for the /putback refusal above; the run exits 1. Application
+       Event Log, read by machines: written in English whatever the language of the
+       PC. -->
   <!-- 0 = the offending token (original case). Audit entry written when
        the CLI is invoked with an unrecognised or malformed argument, so a
        scheduled task with a fat-fingered flag leaves an Application-channel

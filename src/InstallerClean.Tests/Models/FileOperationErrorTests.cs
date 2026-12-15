@@ -12,13 +12,15 @@ public class FileOperationErrorTests
     public void FileInUse_reads_for_both_operations_and_names_neither()
     {
         // Move and Delete share this category, both reaching it by
-        // discriminating the same two HRESULTs off an IOException. So the verb
-        // has to cover the pair: "remove", not "move" or "delete", either of
-        // which is wrong to half the readers who see it.
+        // discriminating the same two HRESULTs off an IOException. So the
+        // sentence names neither verb: "move" or "delete" would be wrong to half
+        // the readers who see it.
         var err = new FileInUse(@"C:\Windows\Installer\x.msi");
 
         Assert.Equal(Strings.Error_FileInUse_Singular, err.LocalisedMessage);
-        Assert.Contains("remove it", err.LocalisedMessage);
+        Assert.Contains("Another program is using this file", err.LocalisedMessage);
+        Assert.DoesNotContain("move", err.LocalisedMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("delete", err.LocalisedMessage, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("x.msi", err.LocalisedMessage);
     }
 
@@ -40,7 +42,7 @@ public class FileOperationErrorTests
     }
 
     [Fact]
-    public void The_four_pluralising_categories_pick_their_plural_heading_for_a_bucket()
+    public void The_pluralising_categories_pick_their_plural_heading_for_a_bucket()
     {
         FileOperationError[] errors =
         [
@@ -48,6 +50,10 @@ public class FileOperationErrorTests
             new IOFailure(@"C:\Windows\Installer\b.msi"),
             new AccessDenied(@"C:\Windows\Installer\c.msi"),
             new UnknownError(@"C:\Windows\Installer\d.msi"),
+            new FileKeptChanging(@"C:\Windows\Installer\e.msi"),
+            new SourceIsReparsePoint(@"C:\Windows\Installer\f.msi"),
+            new CandidateOutsideCache(@"C:\Windows\Installer\g.msi"),
+            new SpareCopyStayed(@"C:\Windows\Installer\h.msi"),
         ];
         string[] plurals =
         [
@@ -55,6 +61,10 @@ public class FileOperationErrorTests
             Strings.Error_IOFailure_Plural,
             Strings.Error_AccessDenied_Plural,
             Strings.Error_UnknownError_Plural,
+            Strings.Error_FileKeptChanging_Plural,
+            Strings.Error_SourceIsReparsePoint_Plural,
+            Strings.Error_CandidateOutsideCache_Plural,
+            Strings.Error_SpareCopyStayed_Plural,
         ];
 
         for (int i = 0; i < errors.Length; i++)
@@ -64,16 +74,11 @@ public class FileOperationErrorTests
     [Fact]
     public void A_category_with_no_plural_form_heads_its_bucket_with_its_own_sentence()
     {
-        // The rare and the already-complete sentences (a missing source, a
-        // reparse point, an out-of-cache candidate) were deliberately left
-        // without plural variants, so the base class default has to carry them
-        // rather than a lookup missing and returning empty.
+        // A missing source reads as a complete statement whatever the count, so it
+        // has no plural variant and the base class default has to carry it rather
+        // than a lookup missing and returning empty.
         var missing = new MissingSourceFile(@"C:\Windows\Installer\x.msi");
-        var reparse = new SourceIsReparsePoint(@"C:\Windows\Installer\y.msi");
-        var outside = new CandidateOutsideCache(@"C:\Windows\Installer\z.msi");
 
         Assert.Equal(missing.LocalisedMessage, missing.LocalisedGroupHeading(5));
-        Assert.Equal(reparse.LocalisedMessage, reparse.LocalisedGroupHeading(5));
-        Assert.Equal(outside.LocalisedMessage, outside.LocalisedGroupHeading(5));
     }
 }

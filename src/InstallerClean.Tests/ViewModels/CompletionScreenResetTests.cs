@@ -62,13 +62,14 @@ public class CompletionScreenResetTests
     }
 
     /// <summary>
-    /// The three observable properties a <c>Show*</c> method is right not to touch.
+    /// The four observable properties a <c>Show*</c> method is right not to touch.
     /// They are the report box rather than the card's outcome. The first two are set
     /// by <see cref="CompletionViewModel.TakeReport"/> before the Show* method that
-    /// reveals the PC's first card, and cleared as that card closes, so a screen
+    /// reveals the card that carries the box, and cleared as that card closes, so a screen
     /// method setting either would take the box off the one card that carries it. The
     /// third is the panel the box's "i" opens, which only the "i" opens and which
-    /// closes as the box leaves the card.
+    /// closes as the box leaves the card. The fourth marks the box as a follow-up
+    /// report's: it is set with the box and cleared when the box leaves the card.
     ///
     /// Named rather than discovered because nothing in the type tells them apart, and
     /// <c>nameof</c> rather than a string so a rename cannot leave a dead exclusion
@@ -79,6 +80,7 @@ public class CompletionScreenResetTests
         nameof(CompletionViewModel.OffersReport),
         nameof(CompletionViewModel.SendsReport),
         nameof(CompletionViewModel.ReportPanelOpen),
+        nameof(CompletionViewModel.ReportIsFollowUp),
     };
 
     /// <summary>
@@ -166,6 +168,13 @@ public class CompletionScreenResetTests
                 ? Array.Empty<FileOperationError>()
                 : new FileOperationError[] { new FileInUse(@"C:\Windows\Installer\a.msi") };
 
+        // No spare copy on one vector and one on the other, so the Move screens are painted both
+        // with and without the line naming a copy Windows would not let the app delete.
+        if (type == typeof(IReadOnlyList<string>))
+            return run == Run.DidWork
+                ? Array.Empty<string>()
+                : new[] { @"D:\InstallerClean backup\a.msi" };
+
         if (type == typeof(ReverifyResult))
             return run == Run.DidWork
                 ? new ReverifyResult([], [])
@@ -251,7 +260,7 @@ public class CompletionScreenResetTests
         // moved by hand, so it is added with this rule in front of whoever adds it. A new
         // field the card shows joins the set every screen must paint; a new field that is
         // not part of the card goes in NotPaintedByAScreen with its reason.
-        Assert.Equal(8, Screens().Length);
+        Assert.Equal(9, Screens().Length);
         Assert.Equal(11, ScreenFields().Length);
     }
 }

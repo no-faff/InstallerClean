@@ -201,6 +201,12 @@ const QUOTES_A_LABEL = [
   { sentence: 'Summary.SourceGivenUp.Drive', label: 'Action.Rescan' },
   { sentence: 'Summary.SourceGivenUp.Path', label: 'Action.Rescan' },
   { sentence: 'Summary.SourcesGivenUp', label: 'Action.Rescan' },
+  // The banner for a Windows Installer service still running ends by saying which
+  // button to press once it has stopped.
+  { sentence: 'Body.PendingReboot.InstallerServiceRunning', label: 'Action.Rescan' },
+  // The box for a Move or Delete that could not make the app's own folder names the
+  // About window's link to report it with.
+  { sentence: 'Error.BatchEnded.InHandFolderUnavailable', label: 'About.Link.ReportProblem' },
 ];
 
 // ---------------------------------------------------------------------------

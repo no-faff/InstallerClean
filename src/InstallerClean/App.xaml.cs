@@ -329,9 +329,11 @@ public partial class App : Application
         // in OnExit. A process that ends without releasing it hands it to
         // the next instance, which InstanceLock counts as taken.
         //
-        // Before the handlers below are hooked too, so it carries its own catch, as the
-        // administrator check does: where Windows will not open the mutex, the app shows
-        // the dialog saying it failed to start, with the crash log, and closes.
+        // A mutex Windows refuses this process to open reads as held (InstanceLock), as one
+        // another copy holds. Before the handlers below are hooked too, so it carries its own
+        // catch, as the administrator check does: where the mutex fails to open for any other
+        // reason, or the wait fails, the app shows the dialog saying it failed to start, with
+        // the crash log, and closes.
         bool tookInstanceLock;
         try
         {
@@ -510,18 +512,12 @@ public partial class App : Application
                 return;
             }
 
-            // The record of the newest version run in this Windows account, read before
-            // anything this start does writes settings.json or last-run.json, whose presence
-            // is what shows an earlier version ran where there is no record. This version is
-            // recorded only as the main window is built, below.
-            var versionRecord = new NewestVersionRecord();
-            var versionReading = versionRecord.Read(NewestVersionRecord.Running());
-
             // What an update left behind, in the background: what a replace left beside this
             // exe, and the folder a newer setup ran from. After the signal, and only once this
             // version's own code is running, so a newer version that never starts never
             // deletes the older one kept beside it.
             _ = Task.Run(RemoveUpdateLeftoversAsync);
+            AppDataFolder.RemoveNewestVersionRecord();
 
             // Started before the startup scan, so it runs beside it and has usually
             // answered by the time the scan ends. What the scan finds is held until it
@@ -565,25 +561,30 @@ public partial class App : Application
             // to the dispatcher at all.
             var splashProgress = new ThrottledScanProgress(
                 new Progress<ScanProgressUpdate>(splash.OnScanProgress));
-            var cancelled = false;
             var sinceScanStart = Stopwatch.StartNew();
+            var cancelled = false;
             try
             {
                 await viewModel.Scan.ScanWithProgressAsync(splashProgress, startupCts.Token);
             }
             catch (OperationCanceledException)
             {
-                // Cancelled startup scan falls through to the main
-                // window in its empty pre-scan state. The user clicked
-                // Cancel intentionally; a silent process exit at this
-                // point is indistinguishable from a crash to the user.
                 cancelled = true;
             }
 
-            // A cancelled startup scan has nothing to hold, so the window opens at once
-            // and the notice at the top shows whenever the check finds a newer version.
-            //
-            // Otherwise, once the scan has finished, Cancel has nothing left to stop and
+            // Cancel at the start closes the app: closing is the ordinary answer to
+            // cancelling the only window there is. The token is asked as well as the
+            // exception, because a press in the scan's last step, which does not stop
+            // for it, and a scan that fails both return normally.
+            if (cancelled || startupCts.IsCancellationRequested)
+            {
+                _splashClosedByApp = true;
+                splash.Close();
+                Shutdown();
+                return;
+            }
+
+            // Once the scan has finished, Cancel has nothing left to stop and
             // the splash takes it out of use. The splash stays up until the update check
             // has answered or given up, which its own timeout bounds, and only then says
             // "Ready". The wait here is held to that timeout and a second more, counted
@@ -597,36 +598,18 @@ public partial class App : Application
             // check's own bound at most. Where the window opens with the card saying a
             // newer version is available there is nothing to wait for: the scan's card
             // waits for Continue without updating, and the window waits on it then.
-            if (cancelled)
-            {
-                viewModel.ShowStartupScan(mayOfferUpdate: false);
-                await viewModel.ScanCardDecided;
-            }
-            else
-            {
-                splash.ShowScanEnded();
-                var checkLeft = UpdateCheckService.RequestTimeout + UpdateCheckGrace - sinceCheckStart.Elapsed;
-                if (checkLeft > TimeSpan.Zero)
-                    await Task.WhenAny(viewModel.Chrome.AutomaticCheck, Task.Delay(checkLeft));
-                viewModel.ShowStartupScan(mayOfferUpdate: !StartedAfterLanguageChange(e.Args));
+            splash.ShowScanEnded();
+            var checkLeft = UpdateCheckService.RequestTimeout + UpdateCheckGrace - sinceCheckStart.Elapsed;
+            if (checkLeft > TimeSpan.Zero)
+                await Task.WhenAny(viewModel.Chrome.AutomaticCheck, Task.Delay(checkLeft));
+            viewModel.ShowStartupScan(mayOfferUpdate: !StartedAfterLanguageChange(e.Args));
 
-                var floorLeft = splashFloor - sinceScanStart.Elapsed;
-                var ease = (floorLeft > TimeSpan.Zero ? floorLeft : TimeSpan.Zero) + splashClose;
-                splash.ShowReady(ease);
-                await Task.WhenAll(
-                    viewModel.Chrome.IsOfferingUpdate ? Task.CompletedTask : viewModel.ScanCardDecided,
-                    Task.Delay(ease));
-            }
-
-            // This version is recorded as run once the start has come this far, so a start
-            // closed before the main window shows says InstallerClean has been updated at the
-            // next one. The line is set before the window is built, which reads it out. A
-            // start following a language change carries on its session, so it shows the line
-            // wherever that session still did.
-            if (versionRecord.Record(versionReading)
-                || (StartedAfterLanguageChange(e.Args) && args.Any(a =>
-                    string.Equals(a, SaidUpdatedArgument, StringComparison.OrdinalIgnoreCase))))
-                viewModel.Chrome.ShowUpdatedAtStart(versionReading.Running.ToString(3));
+            var floorLeft = splashFloor - sinceScanStart.Elapsed;
+            var ease = (floorLeft > TimeSpan.Zero ? floorLeft : TimeSpan.Zero) + splashClose;
+            splash.ShowReady(ease);
+            await Task.WhenAll(
+                viewModel.Chrome.IsOfferingUpdate ? Task.CompletedTask : viewModel.ScanCardDecided,
+                Task.Delay(ease));
 
             var window = new MainWindow(viewModel);
             Application.Current.MainWindow = window;
@@ -686,7 +669,7 @@ public partial class App : Application
 
     /// <summary>
     /// Once the automatic check has answered or its time is up, shows a dialog saying the
-    /// update couldn't be installed where no card or notice carries that line: where the
+    /// update couldn't be installed where no card carries that line: where the
     /// check has not found the newer version, or found one its release rules this copy out
     /// of, which takes the line off. Not where <paramref name="window"/> has closed
     /// meanwhile. A failure is written to crash.log and goes no further.
@@ -944,8 +927,9 @@ public partial class App : Application
     /// MoveDestination edit still inside its 400 ms debounce (see
     /// CleanupViewModel.Dispose, which names the language switch as one of the
     /// paths it exists for) and waits, for no more than two seconds, for the
-    /// report's sends and saves still running. The child reads that same file
-    /// twice early, in OnStartup for the language and in CleanupViewModel's
+    /// report's sends and saves still running, then hands back the claim of a send
+    /// cut off there, which can wait its turn on settings.json's mutex. The child
+    /// reads that same file twice early, in OnStartup for the language and in CleanupViewModel's
     /// constructor for the destination, so the writes are settled before
     /// Process.Start rather than racing those reads. The bounded wait sitting
     /// before the launch is the right side of that trade: the bound is only
@@ -963,10 +947,6 @@ public partial class App : Application
     /// </summary>
     public void RelaunchForLanguageChange()
     {
-        // Carried only while the line still shows: a check that found a newer version
-        // since has put the notice in its place.
-        var saidUpdated = _services?.GetService<MainViewModel>()?.Chrome.ShowsUpdatedNotice == true;
-
         // Nulled so OnExit's own _services?.Dispose() is a no-op rather than a
         // second teardown; the flush obligation stays in the one place that has
         // always held it, MainViewModel.Dispose.
@@ -977,8 +957,7 @@ public partial class App : Application
 
         var exePath = Environment.ProcessPath;
         if (exePath is not null)
-            Process.Start(new ProcessStartInfo(exePath,
-                saidUpdated ? $"{LanguageChangedArgument} {SaidUpdatedArgument}" : LanguageChangedArgument)
+            Process.Start(new ProcessStartInfo(exePath, LanguageChangedArgument)
             { UseShellExecute = true });
 
         Shutdown();
@@ -987,18 +966,10 @@ public partial class App : Application
     /// <summary>
     /// What the language relaunch passes the new process. That start carries on the
     /// session that changed the language, so it opens without the card saying a newer
-    /// version is available, and the notice at the top of the main window shows instead
-    /// where its check finds one. It changes nothing else.
+    /// version is available, and the automatic check puts none up later; Check for updates
+    /// still does. It changes nothing else.
     /// </summary>
     private const string LanguageChangedArgument = "/languagechanged";
-
-    /// <summary>
-    /// What the language relaunch passes beside <see cref="LanguageChangedArgument"/>
-    /// where the line saying InstallerClean has been updated still shows in the session
-    /// it carries on, so the new process shows it too, its own start having found this
-    /// version already recorded.
-    /// </summary>
-    private const string SaidUpdatedArgument = "/saidupdated";
 
     private static bool StartedAfterLanguageChange(string[] args) =>
         args.Any(a => string.Equals(a, LanguageChangedArgument, StringComparison.OrdinalIgnoreCase));

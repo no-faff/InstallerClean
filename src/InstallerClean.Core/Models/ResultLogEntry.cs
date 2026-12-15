@@ -8,8 +8,9 @@ using InstallerClean.Services;
 namespace InstallerClean.Models;
 
 /// <summary>
-/// The report of the PC's first finished run: a Move, a Delete, or a scan
-/// that offered nothing. Written once, as that run's card appears, to
+/// The report of the PC's first run: a Move or a Delete, whether it finished, ended
+/// before its last file or was cancelled having touched a file, or a scan that offered
+/// nothing. Written once, as that run's card appears, to
 /// <c>last-run.json</c> in <c>%LOCALAPPDATA%\InstallerClean</c>;
 /// the file's contents are exactly what is POSTed when the card closes
 /// with its report box ticked.
@@ -36,6 +37,15 @@ public sealed record ResultLogEntry(
     OperationInfo Operation,
     Guid ReportId)
 {
+    /// <summary>
+    /// Present only on the follow-up report, the one report a PC offers after a first report
+    /// whose scan a Windows Installer in-progress signal held: the files that signal held back
+    /// and the signal. Absent from every other report. Last in the report, after
+    /// <c>reportId</c>.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public FollowUpInfo? FollowUp { get; init; }
+
     /// <summary>
     /// Schema 2 separates <see cref="ScanInfo.ObsoletedCount"/>
     /// (PatchState=4) from <see cref="ScanInfo.SupersededCount"/>
@@ -190,6 +200,56 @@ public sealed record ResultLogEntry(
     /// <see cref="ScanInfo.SecondCopyKeepOrdinaryPackageCodeNotRuledOutCount"/>). A new
     /// top-level key, so the receiver deploys before a release sends it.
     ///
+    /// SCHEMA 14 ADDS KEYS UNDER <c>machine</c>, <c>scan</c> AND <c>operation</c>, ADDS ONE LABEL
+    /// TO <c>operation.outcome</c>, AND TAKES NONE AWAY. Under <c>machine</c>, last: the patches a
+    /// program's own list names whose registration has gone, and the misnamed product keys the
+    /// scan could not account for and those accounted for in the shapes that hold nothing back
+    /// (<see cref="MachineInfo.PatchesListedWithoutRegistrationCount"/> to
+    /// <see cref="MachineInfo.UnparseableKeyAccountedForCount"/>). Under <c>scan</c>, last:
+    /// the superseded patches' files kept for a program that lacks the patch, by Windows
+    /// Installer's answer, with their bytes; what the scan put back into the Installer folder and
+    /// left in the app's own folder there, by reason; and the lists of installed programs whose
+    /// walk stopped at an entry that is not a program code
+    /// (<see cref="ScanInfo.SupersededKeptWouldApplyCount"/> to
+    /// <see cref="ScanInfo.PublishedCodeAskedCount"/>); then what the age check had of the change
+    /// journal, the files the journal kept and the files it let through after the clock went back
+    /// (<see cref="ScanInfo.AgeCheckJournal"/> to <see cref="ScanInfo.ReleasedAfterClockStepCount"/>);
+    /// then the patch lists whose walk stopped at a row that did not read
+    /// (<see cref="ScanInfo.StoppedPatchListCount"/>); then the files held because the product keys no
+    /// installation accounts for were not all seen and how each key was not seen
+    /// (<see cref="ScanInfo.FilesHeldForKeysNotAllSeenCount"/> to
+    /// <see cref="ScanInfo.UnlistedKeysNoCachedPackageInstallerFolderCount"/>); the label of the
+    /// signal that held the scan (<see cref="ScanInfo.ScanSignalReason"/>); the files kept because a
+    /// program's sources did not settle, a recorded package named nothing or a package code no
+    /// installation shows, by place and by why they were not released, with their programs, package
+    /// codes and lengths (<see cref="ScanInfo.SourcesDifferAtSourceListKeyCount"/> to
+    /// <see cref="ScanInfo.UndeclaredPackageCodeRecordLessCount"/>); and the superseded files held only
+    /// by a patch listing, scan-wide and then for an installation found by name, each with their bytes
+    /// (<see cref="ScanInfo.SupersededHeldOnlyByPatchListingCount"/> to
+    /// <see cref="ScanInfo.SupersededHeldForRecoveredListingBytes"/>); then the size of the
+    /// superseded files offered (<see cref="ScanInfo.SupersededBytes"/>). Under <c>app</c>, last: the
+    /// Windows build number and its update revision (<see cref="AppInfo.WindowsBuild"/> and
+    /// <see cref="AppInfo.WindowsUpdateRevision"/>). Under <c>operation</c>, last: the sixth
+    /// cause of a file held back, the full checks and waits of the whole batch, the batch's
+    /// settles by what each look found, its put-backs, its files in use and not finished with,
+    /// a Move's copies, why the batch ended, and what became of its start-up put-back task with
+    /// the Windows error behind a failed one
+    /// (<see cref="OperationInfo.HeldBackLackingProgram"/> to <see cref="OperationInfo.PutBackTaskError"/>),
+    /// then the spare copies a Move left (<see cref="OperationInfo.SpareCopiesLeftCount"/>).
+    /// A BATCH THAT ENDED BEFORE ITS LAST FILE, OR WAS CANCELLED, REPORTS FROM 14: its outcome is
+    /// <c>endedEarly</c> or <c>cancelled</c>, which no earlier schema sends.
+    /// <c>scan.withheldClockSetBackCount</c> NARROWS AT 14: from 14 it leaves out the files the change
+    /// journal let through after the clock went back, which
+    /// <see cref="ScanInfo.ReleasedAfterClockStepCount"/> counts, so the two together are what the
+    /// first counted before. THESE KEYS COUNT SOMETHING OTHER THAN THEY DID AT 13, so a schema 13 report
+    /// and a schema 14 one are not one series for them: <c>scan.declaredInstalledSourcesRegistryDiffersCount</c>,
+    /// the five <c>scan.declaredInstalledSourcesForm*Count</c>,
+    /// <c>scan.declaredInstalledSourcePackageNotRuledOutCount</c>, <c>scan.declaredInstalledSourcesGivenUpCount</c>,
+    /// <c>scan.declaredInstalledUndeclaredPackageCodeIsItCount</c>,
+    /// <c>scan.secondCopyKeepOrdinaryPackageCodeNotRuledOutCount</c>, <c>scan.secondCopyKeepAnotherAccountCount</c>,
+    /// <c>scan.supersededScanWideWithheldCount</c>, <c>machine.unreadablePatchStateCount</c> and the
+    /// <c>IOFailure</c> and <c>DestinationCollision</c> error buckets.
+    ///
     /// A receiver that does not recognise a version stores the report under a
     /// lenient v&lt;n&gt;-unknown/ prefix rather than rejecting it, so a bump
     /// never loses data even if the allowlist has not caught up. THAT LENIENCE
@@ -198,7 +258,7 @@ public sealed record ResultLogEntry(
     /// <c>machine</c> arriving before the receiving end knows the name is a
     /// rejected report and a user told sending failed. The receiver ships first.
     /// </summary>
-    public const int CurrentSchemaVersion = 13;
+    public const int CurrentSchemaVersion = 14;
 
     // Each factory takes windowsRegion as IWindowsRegion.Read returned it when the
     // report box was put on the card, so the report carries that reading. The host is the
@@ -226,16 +286,19 @@ public sealed record ResultLogEntry(
         long operationDurationMs,
         string moveDestinationKind,
         ReverifyResult check,
+        BatchCheckCounts firstCheck,
         string? windowsRegion,
         ReportHost host,
-        AppCopyKind copy) =>
+        AppCopyKind copy,
+        bool destinationLost = false) =>
         new(
             CurrentSchemaVersion,
             AppInfo.Current(windowsRegion, host, copy),
             ResolveOs(),
             MachineInfo.From(scan),
             ScanInfo.From(scan, scanDurationMs),
-            OperationInfo.FromMove(move, bytesFreed, operationDurationMs, moveDestinationKind, check),
+            OperationInfo.FromMove(move, bytesFreed, operationDurationMs, moveDestinationKind, check, firstCheck,
+                destinationLost),
             NewReportId());
 
     public static ResultLogEntry ForDelete(
@@ -245,6 +308,7 @@ public sealed record ResultLogEntry(
         long bytesFreed,
         long operationDurationMs,
         ReverifyResult check,
+        BatchCheckCounts firstCheck,
         string? windowsRegion,
         ReportHost host,
         AppCopyKind copy) =>
@@ -254,7 +318,33 @@ public sealed record ResultLogEntry(
             ResolveOs(),
             MachineInfo.From(scan),
             ScanInfo.From(scan, scanDurationMs),
-            OperationInfo.FromDelete(delete, bytesFreed, operationDurationMs, check),
+            OperationInfo.FromDelete(delete, bytesFreed, operationDurationMs, check, firstCheck),
+            NewReportId());
+
+    /// <summary>
+    /// The report of a Move or Delete whose first check never stood, so that nothing was
+    /// touched: <paramref name="kind"/> is <see cref="OperationKinds.Move"/> or
+    /// <see cref="OperationKinds.Delete"/>, and <paramref name="fileCount"/> the files the check
+    /// was given (<see cref="OperationInfo.NotStarted"/>).
+    /// </summary>
+    public static ResultLogEntry ForBatchNotStarted(
+        ScanResult scan,
+        long scanDurationMs,
+        string kind,
+        string? moveDestinationKind,
+        BatchCheckResult firstCheck,
+        int fileCount,
+        long operationDurationMs,
+        string? windowsRegion,
+        ReportHost host,
+        AppCopyKind copy) =>
+        new(
+            CurrentSchemaVersion,
+            AppInfo.Current(windowsRegion, host, copy),
+            ResolveOs(),
+            MachineInfo.From(scan),
+            ScanInfo.From(scan, scanDurationMs),
+            OperationInfo.NotStarted(kind, moveDestinationKind, firstCheck, fileCount, operationDurationMs),
             NewReportId());
 
     /// <summary>
@@ -301,7 +391,7 @@ public sealed record ResultLogEntry(
 /// <see cref="SupportedLanguages.Active"/> resolves it from
 /// <see cref="Localisation.UiCulture"/>, the culture the app's strings are looked up
 /// in, which is the same answer the language menu ticks. It follows a language picked
-/// in the app, and on Automatic, the Windows display language resolved the way the app's
+/// in the app and, on Automatic, the Windows display language resolved the way the app's
 /// own strings resolve, so a display language the app has no translation for reports
 /// <see cref="SupportedLanguages.Neutral"/>, the English the user saw.
 ///
@@ -341,21 +431,35 @@ public sealed record ResultLogEntry(
 /// could not say. It names how the program came to be on the PC and
 /// nothing about the PC or its user.
 /// </param>
+/// <param name="WindowsBuild">
+/// The build number of the Windows the program ran on: the <c>CurrentBuild</c> value Windows keeps under
+/// <c>HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion</c> (<see cref="WindowsVersionCheck"/>), a whole
+/// number the same on every PC running that build. 22000 and above is Windows 11. Never the product name,
+/// which says Windows 10 on Windows 11. Null where it does not read.
+/// </param>
+/// <param name="WindowsUpdateRevision">
+/// The update revision, the <c>UBR</c> value beside the build: the number of the cumulative update the
+/// build has had applied. Null where it does not read.
+/// </param>
 public sealed record AppInfo(
     string Version,
     string Language,
     string WindowsLanguage,
     string WindowsRegion,
     string Host,
-    string CopyKind)
+    string CopyKind,
+    int? WindowsBuild,
+    int? WindowsUpdateRevision)
 {
     /// <summary>
     /// This build and this user's languages, with <paramref name="windowsRegion"/>, a value
     /// <see cref="IWindowsRegion.Read"/> returned, and the program and the kind of copy
     /// that made the run.
     /// </summary>
-    public static AppInfo Current(string? windowsRegion, ReportHost host, AppCopyKind copy) =>
-        new(Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0",
+    public static AppInfo Current(string? windowsRegion, ReportHost host, AppCopyKind copy)
+    {
+        var (build, updateRevision) = WindowsVersionCheck.NumbersOfThisPc();
+        return new(Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0",
             // The UI culture rather than the format culture, resolved to the
             // language whose strings were shown: a UI culture with no satellite of
             // its own, the invariant culture included, shows the neutral English.
@@ -363,7 +467,10 @@ public sealed record AppInfo(
             WindowsDisplayLanguage.Current(),
             WindowsRegionLabel.For(windowsRegion),
             ReportHostLabel.For(host),
-            AppCopyLabel.For(copy));
+            AppCopyLabel.For(copy),
+            build,
+            updateRevision);
+    }
 }
 
 /// <summary>
@@ -407,7 +514,8 @@ public sealed record AppInfo(
 /// </param>
 /// <param name="UnreadablePatchStateCount">
 /// Patches whose State or Uninstallable read failed during the scan, or came back
-/// empty where the pairing's verdict turns on it, one per product-to-patch pairing.
+/// empty where the pairing's verdict turns on it and the patch's own record was not read
+/// as holding no Uninstallable value, one per product-to-patch pairing.
 /// Each such pairing keeps its file, so the count says how often a machine cannot
 /// answer the question, and never counts a file lost.
 /// </param>
@@ -443,11 +551,13 @@ public sealed record AppInfo(
 /// behind. It sits here beside <see cref="ProductCount"/> rather than under the scan
 /// because two scans of one machine agree about it.
 ///
-/// The app derives nothing from the difference between the two. Each product the
-/// registry names with a code and the enumeration did not return is asked about by
-/// name: one found installed travels as the recovered count, one Windows would not
-/// answer about as the unanswered count, and one the keyed walk does not list travels in
-/// neither.
+/// The app derives nothing from the difference between the two. A product the
+/// enumeration did not return is asked about by name where the registry names it with a
+/// code: a product key under <c>UserData</c>, a list whose walk stopped at an entry that is
+/// not a program code, or a published list read because a key under <c>UserData</c> in its
+/// account has a name that yields no code. One found installed travels as the recovered
+/// count, one Windows would not answer about as the unanswered count, and one the keyed
+/// walk does not list travels in neither.
 /// A key whose name yields no code travels as the unparseable count. The pair travels because
 /// how far a machine's registry runs ahead of its enumeration is a fact only these
 /// reports can establish.
@@ -487,7 +597,12 @@ public sealed record AppInfo(
 /// machine that did not answer rather than a machine with none. A product the
 /// enumeration never returned is asked only once Windows confirms it installed. One
 /// Windows would not answer about travels as the unanswered count and a key whose name
-/// yields no code as the unparseable count, and both arm the same rule.
+/// yields no code as the unparseable count. The unanswered count withholds every superseded
+/// patch and the walk-derived offer. The unparseable count withholds the walk-derived offer
+/// where no published list accounts for the key, and every superseded patch but for a key
+/// whose account's lists all read and name only per-machine programs, under the system
+/// account, or only programs that account installed for itself, managed or not, under any
+/// other, every one settled, or name nothing.
 /// </param>
 /// <param name="SupersededRegistrationCount">
 /// Cached patch paths whose merged row Windows reports superseded: one per path however
@@ -697,7 +812,28 @@ public sealed record AppInfo(
 /// (<see cref="EnumerationCensus.ProductPatchListReadFailures"/>). Such a failure leaves the
 /// program's patch set unestablished, so it holds back every superseded patch. That key
 /// records no cached file, so these failures neither hold back the files no record names
-/// nor stop the scan. Appended last.
+/// nor stop the scan. Appended after the recovered count.
+/// </param>
+/// <param name="PatchesListedWithoutRegistrationCount">
+/// Patches a program's own patch list names whose registration has gone, one for each program
+/// and patch (<see cref="EnumerationCensus.PatchesListedWithoutRegistrationCount"/>). It counts
+/// those pairings, not files: such a pairing names no cached file. Appended last, with the two
+/// below.
+/// </param>
+/// <param name="UnparseableProductKeyUnreachableCount">
+/// The part of <see cref="UnparseableProductKeyCount"/> that its account's published lists of
+/// programs do not account for: the lists could not all be read, a name in them is not a program
+/// code, a code they name has no installation found in that account, or its own answer did not
+/// settle (<see cref="EnumerationCensus.UnparseableProductKeysUnreachable"/>). One count for every
+/// reason.
+/// </param>
+/// <param name="UnparseableKeyAccountedForCount">
+/// The part of <see cref="UnparseableProductKeyCount"/> whose account's published lists all read
+/// and name nothing or, every one settled, only programs installed for the whole
+/// machine, under the system account, or only programs that account installed for itself,
+/// managed or not, under any other (<see cref="EnumerationCensus.UnparseableKeysAccountedFor"/>). These hold nothing back. It
+/// is at most <see cref="UnparseableProductKeyCount"/> less
+/// <see cref="UnparseableProductKeyUnreachableCount"/>.
 /// </param>
 public sealed record MachineInfo(
     string ShortNameCreation,
@@ -742,7 +878,10 @@ public sealed record MachineInfo(
     int CandidateIdentityFaultedCount,
     int RegistryKeyReadFailureCount,
     int RecoveredPatchSetUnestablishedCount,
-    int ProductPatchListReadFailureCount)
+    int ProductPatchListReadFailureCount,
+    int PatchesListedWithoutRegistrationCount,
+    int UnparseableProductKeyUnreachableCount,
+    int UnparseableKeyAccountedForCount)
 {
     public static MachineInfo From(ScanResult scan) =>
         new(
@@ -792,7 +931,10 @@ public sealed record MachineInfo(
             scan.CandidateIdentityReads.FaultedCount,
             scan.Census.RegistryKeyReadFailures,
             scan.Census.RecoveredPatchSetUnestablishedCount,
-            scan.Census.ProductPatchListReadFailures);
+            scan.Census.ProductPatchListReadFailures,
+            scan.Census.PatchesListedWithoutRegistrationCount,
+            scan.Census.UnparseableProductKeysUnreachable,
+            scan.Census.UnparseableKeysAccountedFor);
 
     /// <summary>
     /// Every recorded value this scan could not turn into a path, whatever refused
@@ -952,16 +1094,18 @@ public sealed record MachineInfo(
 /// Products whose records came back short. An exact per-product tally.
 /// </param>
 /// <param name="SkippedProductRowCount">
-/// Rows the product walk passed without reading. This code always sends zero: the
-/// walk refuses the scan on a row it cannot read, and a refused scan sends no report.
+/// Rows the product walk passed without reading. This code always sends zero: a row
+/// the walk cannot read ends it, and the scan then either settles the list that row
+/// sits in by name or refuses, and a refused scan sends no report.
 /// Counted inside <paramref name="UnreadableProductCount"/> as well.
 /// </param>
 /// <param name="UnclaimedProductFileCount">
-/// Product registrations naming a cached file that is really on the disk and that
-/// the enumeration never claimed.
+/// Product registrations naming a cached file that is not shown to be gone (a file that
+/// could not be read counts as there) and that the enumeration never claimed.
 /// </param>
 /// <param name="RecoveredProductCount">
-/// Installations of products the registry named, this enumeration never returned, and
+/// Installations of products the registry named with a code (the sources are on
+/// <see cref="MachineInfo.RegistryProductKeyCount"/>), this enumeration never returned, and
 /// a keyed ask then found installed: each one named and confirmed, not inferred from two
 /// totals. Installations the same ask found of a product the enumeration did return are
 /// <paramref name="RecoveredEnumeratedInstallationCount"/>.
@@ -974,8 +1118,9 @@ public sealed record MachineInfo(
 /// short, so two scans of one machine need not agree about it.
 /// </param>
 /// <param name="UnansweredProductCount">
-/// Products the registry named, this enumeration never returned, and Windows would
-/// then not say were installed or not. A question that was put and got no answer,
+/// Products the registry named with a code (the sources are on
+/// <see cref="MachineInfo.RegistryProductKeyCount"/>), this enumeration never returned, and
+/// Windows would then not say were installed or not. A question that was put and got no answer,
 /// which holds back every superseded patch and the whole walk-derived offer,
 /// because nothing about an enumeration's completeness follows from silence.
 ///
@@ -1110,8 +1255,9 @@ public sealed record MachineInfo(
 /// </param>
 /// <param name="WithheldNotBeforeTheClockCount">
 /// Candidates the age check kept back because the latest of their times is not before
-/// the scan's clock, Windows Installer's in-progress signals having read clear just after
-/// it: <c>ScanResult.WithheldBy.NotBeforeTheClockCount</c>. A time equal to the clock is
+/// the scan's clock, or the volume's change journal holds a record for the file written
+/// after the journal was read just before the clock, Windows Installer's in-progress
+/// signals having read clear just after it: <c>ScanResult.WithheldBy.NotBeforeTheClockCount</c>. A time equal to the clock is
 /// among them. The count that keeps the window's all-clear off
 /// (<c>ScanResult.UnsettledHeldBackCount</c>) takes them in, and both hosts give them a line
 /// of their own. They are among the files left alone.
@@ -1205,7 +1351,7 @@ public sealed record MachineInfo(
 /// whose records came back short where the registry does not hold, under that
 /// installation's own account, what the failed read would have returned, or a code whose
 /// own keyed answer did not settle and whose registry entry names a cached file the
-/// enumeration never claimed that is on the disk. One per code. Every installation whose
+/// enumeration never claimed and that is not shown to be gone. One per code. Every installation whose
 /// records came back short is in <c>UnreadableProductCount</c> whatever the registry
 /// holds.
 ///
@@ -1349,8 +1495,9 @@ public sealed record MachineInfo(
 /// well-formed GUID, or reads as a patch.
 /// </param>
 /// <param name="SecondCopyKeepAnotherAccountCount">
-/// The same installations, where the installation is per-user and not shown to belong to
-/// the account the app runs as, so its record was not read.
+/// The same installations, where the installation's record was not read: it is recorded under
+/// the local system's account, or per-user unmanaged and not shown to belong to the account
+/// the app runs as, or managed under a name that is not an account.
 /// </param>
 /// <param name="SecondCopyKeepPackageCodeUnansweredCount">
 /// The same, where the record's <c>PackageCode</c> did not read as a value.
@@ -1558,9 +1705,10 @@ public sealed record MachineInfo(
 /// (<see cref="DeclaredProductInstalledCauses.SourcesWouldNotRead"/>).
 /// </param>
 /// <param name="DeclaredInstalledSourcesRegistryDiffersCount">
-/// Those whose program has an installation whose source list, package name, media package path,
-/// source used last or <c>InstallSource</c> the registry holds otherwise than Windows Installer
-/// answers (<see cref="DeclaredProductInstalledCauses.SourcesRegistryDiffers"/>).
+/// Those whose program has an installation whose registry holds no <c>SourceList</c> key where
+/// Windows Installer answers the package name, no <c>InstallProperties</c> key where its recorded
+/// package code does not read, or an <c>InstallSource</c> otherwise than Windows Installer answers it
+/// where it has no source list (<see cref="DeclaredProductInstalledCauses.SourcesRegistryDiffers"/>).
 /// </param>
 /// <param name="DeclaredInstalledSourcesFormNotComparedCount">
 /// Those whose program has an installation whose sources hold something the screen does not
@@ -1609,7 +1757,8 @@ public sealed record MachineInfo(
 /// </param>
 /// <param name="WithheldClockSetBackCount">
 /// Candidates the age check kept back because the system clock went back or lost time while
-/// the scan read their times, their own times having passed:
+/// the scan read their times, their own times having passed and the change journal not showing
+/// their contents and name unchanged since it was read:
 /// <c>ScanResult.WithheldBy.ClockSetBackCount</c>, an arm of the split of
 /// <see cref="WithheldCandidateCount"/>. The count that keeps the window's all-clear off
 /// (<c>ScanResult.UnsettledHeldBackCount</c>) and the command line's held-back Application log
@@ -1708,6 +1857,210 @@ public sealed record MachineInfo(
 /// installation package all the same: the package code their record holds did not read as a GUID
 /// both through Windows Installer and from the registry, and their sources could not be ruled out
 /// (<see cref="CachedPackageCensus.KeptOrdinaryPackageCodeNotRuledOut"/>). Installations, not files.
+/// </param>
+/// <param name="SupersededKeptWouldApplyCount">
+/// Superseded patches' files kept because a program the patch is for does not hold it and
+/// Windows Installer answers that the patch would apply to it
+/// (<see cref="ScanResult.SupersededKeptForLackingProgramCount"/>, <see cref="LackingProgramKeep.WouldApply"/>).
+/// A file is under one answer, the strongest of its programs', so the three counts add up to every
+/// file kept this way. Appended last, with the fifteen below.
+/// </param>
+/// <param name="SupersededKeptWouldApplyBytes">The bytes of those files.</param>
+/// <param name="SupersededKeptSupersededThereCount">
+/// The same, where Windows Installer answers that the patch is superseded on that program
+/// (<see cref="LackingProgramKeep.SupersededThere"/>).
+/// </param>
+/// <param name="SupersededKeptSupersededThereBytes">The bytes of those files.</param>
+/// <param name="SupersededKeptAnswerNotHadCount">
+/// The same, where the answer could not be had (<see cref="LackingProgramKeep.AnswerNotHad"/>).
+/// </param>
+/// <param name="SupersededKeptAnswerNotHadBytes">The bytes of those files.</param>
+/// <param name="InHandPutBackCount">
+/// Files the scan put back into the Installer folder that an earlier Move or Delete had left in the
+/// app's own folder there (<see cref="Services.InHandRecoveryResult.PutBack"/>).
+/// </param>
+/// <param name="InHandRemovedAsCopyCount">
+/// Those among them whose place in the Installer folder already held the same file, byte for byte,
+/// so that the copy in the app's folder was deleted (<see cref="Services.InHandRecoveryResult.RemovedAsCopies"/>).
+/// </param>
+/// <param name="InHandLeftNameTakenCount">
+/// Such files the scan left where they lie because another file has their name in the Installer
+/// folder (<see cref="Services.InHandRecoveryResult.LeftNameTaken"/>).
+/// </param>
+/// <param name="InHandLeftRefusedCount">
+/// Those left because Windows refused the open or the rename, the app's own empty probe file among
+/// them. A file found in use is in none of these counts.
+/// </param>
+/// <param name="StoppedProductListCount">
+/// Lists of installed programs whose walk stopped at an entry that did not read, and which the scan
+/// settled by reading the list by name (<see cref="EnumerationCensus.StoppedProductLists"/>).
+/// </param>
+/// <param name="UnnamedProductListEntryCount">
+/// Entries of those lists whose name is not a program code (<see cref="EnumerationCensus.UnnamedProductListEntries"/>).
+/// </param>
+/// <param name="StoppedListInstallationCount">
+/// Installations no walk returned and Windows listed when asked by code about a program an entry
+/// of a stopped list names (<see cref="EnumerationCensus.StoppedListInstallations"/>).
+/// </param>
+/// <param name="PublishedCodeAskedCount">
+/// Program codes a published list names and the registry's records do not, asked by code because a
+/// key under <c>UserData</c> has a name that is not a code (<see cref="EnumerationCensus.PublishedCodesAsked"/>).
+/// </param>
+/// <param name="AgeCheckJournal">
+/// What the age check had of the change journal of the Installer folder's volume, one of
+/// <see cref="AgeCheckJournalLabels"/>: <c>read</c>, <c>notRead</c> or <c>recordsNotRead</c>
+/// (<see cref="ScanResult.AgeCheckJournal"/>).
+/// </param>
+/// <param name="WithheldJournalCount">
+/// Candidates the age check kept back whose times are before the scan's clock and which the change
+/// journal kept: their records after the journal reading showed a change to their contents or name,
+/// or their records did not read (<see cref="ScanResult.WithheldByTheJournalCount"/>). A part of
+/// <see cref="WithheldNotBeforeTheClockCount"/>, never added to it. Where the clock went back and the
+/// records read after the close records did not read, the files kept for that are counted in
+/// <see cref="WithheldClockSetBackCount"/>, not here, and the journal's value is still
+/// <c>recordsNotRead</c>.
+/// </param>
+/// <param name="WithheldJournalNoEarlierRecordCount">
+/// Of <see cref="WithheldJournalCount"/>, the candidates kept on their first record in the journal
+/// alone: no earlier record of them was left in the journal, and that record records no creation
+/// (<see cref="ScanResult.WithheldByTheJournalWithNoEarlierRecordCount"/>). A part of
+/// <see cref="WithheldJournalCount"/>, never added to it.
+/// </param>
+/// <param name="ReleasedAfterClockStepCount">
+/// Candidates the age check let through where the system clock went back or lost time while the
+/// scan read their times, the change journal alone showing their contents and name unchanged since
+/// the scan began (<see cref="ScanResult.ReleasedAfterClockStepCount"/>). They are listed, so they
+/// are in no held-back count; beside <see cref="WithheldClockSetBackCount"/>, the files the clock
+/// kept, the two are every file the times passed on such a scan. 0 where the clock did not go back.
+/// </param>
+/// <param name="StoppedPatchListCount">
+/// Patch lists whose walk stopped at a row that did not read (<see cref="EnumerationCensus.StoppedPatchLists"/>):
+/// the lists walked one at a time that had stopped when that walk ended, and 1 where the walk of
+/// every list at once stopped and no list walked alone was seen to stop. 0 where the walk of every
+/// list at once did not stop at such a row, a walk refused access included. It does not say
+/// whether the map of holders stood.
+/// </param>
+/// <param name="FilesHeldForKeysNotAllSeenCount">
+/// FILES, of <see cref="FilesHeldForKeysWithInstallPropertiesCount"/>: those kept because the keys no
+/// installation accounts for that have an <c>InstallProperties</c> key were not all seen
+/// (<see cref="Services.UnlistedKeyHolds.NotAllSeen"/>), after the key's own code did not hold them. A
+/// part of <see cref="WithheldCandidateCount"/>, <see cref="WithheldSecondCopyUnestablishedCount"/> and
+/// <see cref="FilesHeldForKeysWithInstallPropertiesCount"/>, added to none.
+/// </param>
+/// <param name="UnlistedKeysRecordUnsaidCount">
+/// KEYS, of <see cref="UnlistedKeysWithInstallPropertiesCount"/> that were not all seen, cached half,
+/// first met: no cached package path was read and the key's record does not say it records none. With
+/// the next two, at most <see cref="UnlistedKeysWithInstallPropertiesCount"/>.
+/// </param>
+/// <param name="UnlistedKeysCachedPackageGoneCount">
+/// KEYS, of the same, cached half, first met: the first cached package that did not read names a file
+/// that is not there.
+/// </param>
+/// <param name="UnlistedKeysCachedPackageUnsaidCount">
+/// KEYS, of the same, cached half, first met: the first cached package that did not read had no reader,
+/// would not identify, or declared nothing usable.
+/// </param>
+/// <param name="UnlistedKeysHiveNotLoadedCount">
+/// KEYS, of the same, with a source list refused because its account's hive is not loaded, wherever met
+/// in the sources half. A key can be counted here and in either of the next two. 0 where the check had
+/// no way to read sources.
+/// </param>
+/// <param name="UnlistedKeysSourcesUnreadCount">
+/// KEYS, of the same, sources half, first met: the check had no way to read sources; an
+/// <c>InstallSource</c> in a form not compared; a place's list refused; a list in a form not compared;
+/// a package at a folder not ruled out or at a root given up; or no list with an <c>InstallSource</c>
+/// that is, or is not shown not to be, the Installer folder.
+/// </param>
+/// <param name="UnlistedKeysNoCachedPackageInstallerFolderCount">
+/// KEYS, of the same, sources half, a key recording no cached package that was installed from the
+/// Installer folder and whose source lists name no package, or did not all read. With the one before it,
+/// at most <see cref="UnlistedKeysWithInstallPropertiesCount"/>.
+/// </param>
+/// <param name="ScanSignalReason">
+/// A LABEL (<see cref="ScanSignalReasons"/>) for what Windows Installer's in-progress signals said when
+/// the scan read them (<see cref="ScanResult.InstallerActivityAtScan"/>), whether or not any file was
+/// then held: <c>none</c> where they were read and none blocked, <c>notAsked</c> where the scan had no
+/// way to read them, and otherwise one label for the reason that blocked, never grouped. The files held
+/// for it are <see cref="WithheldScanSignalCount"/>.
+/// </param>
+/// <param name="SupersededHeldOnlyByPatchListingCount">
+/// FILES, of <see cref="SupersededScanWideWithheldCount"/>: those held where the only cause of the
+/// scan-wide hold was installations whose patch list came back short and whose registry listing of their
+/// patches, though it named every patch returned, could not be shown to be the whole list: which other
+/// key, if any, Windows Installer reads their patch list from was not established, that key's list was
+/// not read, or it named a patch the listing leaves out
+/// (<see cref="ScanResult.SupersededHeldOnlyByPatchListingCount"/>). 0 on any other scan. A later check
+/// may still hold some of them for a reason of its own.
+/// </param>
+/// <param name="SupersededHeldOnlyByPatchListingBytes">BYTES: the sizes of those files, summed.</param>
+/// <param name="SupersededHeldForRecoveredListingCount">
+/// FILES: the superseded files the scan held on an unestablished patch set where every program
+/// judged against the file would have been clean had each installation the scan recovered by name
+/// had a patch listing shown to be the whole list
+/// (<see cref="ScanResult.SupersededHeldForRecoveredListingCount"/>). 0 on a scan held scan-wide. A
+/// later check may still hold some of them for a reason of its own.
+/// </param>
+/// <param name="SupersededHeldForRecoveredListingBytes">BYTES: the sizes of those files, summed.</param>
+/// <param name="SupersededBytes">
+/// BYTES: the sizes of the files <paramref name="SupersededCount"/> counts, summed. Part of
+/// <paramref name="RemovableBytes"/>, never added to it.
+/// </param>
+/// <param name="SourcesDifferAtSourceListKeyCount">
+/// FILES, of those kept as <see cref="DeclaredInstalledSourcesRegistryDiffersCount"/>: those kept
+/// because the <c>SourceList</c> key is absent where Windows Installer answers the package name.
+/// With the next two it adds up to <see cref="DeclaredInstalledSourcesRegistryDiffersCount"/>.
+/// </param>
+/// <param name="SourcesDifferAtInstallPropertiesKeyCount">
+/// FILES, of the same: kept because the <c>InstallProperties</c> key is absent on an installation
+/// whose recorded package code does not read.
+/// </param>
+/// <param name="SourcesDifferAtInstallSourceCount">
+/// FILES, of the same: kept because an installation with no source list has its <c>InstallSource</c>
+/// held in the registry otherwise than Windows Installer answers it.
+/// </param>
+/// <param name="SourcesUnsettledProgramCount">
+/// PROGRAMS: the different product codes the files kept for sources that did not settle declare. Those
+/// files are the ones kept for <see cref="DeclaredInstalledSourcesRegistryDiffersCount"/>, the five
+/// <c>DeclaredInstalledSourcesForm*Count</c> causes, <see cref="DeclaredInstalledSourcePackageNotRuledOutCount"/>
+/// and <see cref="DeclaredInstalledSourcesGivenUpCount"/>, taken together where each is a refusal of an
+/// installation's own sources. 0 exactly when there are none.
+/// </param>
+/// <param name="SourcesUnsettledPackageCodeCount">
+/// PACKAGE CODES: the different package codes those files carry, over the files whose package code reads.
+/// </param>
+/// <param name="SourcesUnsettledPackageCodeAndSizeCount">
+/// PAIRS: the different pairs of package code and length in bytes over the same files. At least
+/// <see cref="SourcesUnsettledPackageCodeCount"/>.
+/// </param>
+/// <param name="SourcesUnsettledRecordUnreadCount">
+/// FILES, of the files kept for sources that did not settle: those for which the answer gave no package
+/// codes to compare the file's with, because an installation's recorded package code did not read or the
+/// refusal was not one the check weighs. With the next two it adds up to the files kept for sources that
+/// did not settle.
+/// </param>
+/// <param name="SourcesUnsettledCarriesRecordedPackageCodeCount">
+/// FILES, of the same: the file's package code reads and is one of the codes the answer carries.
+/// </param>
+/// <param name="SourcesUnsettledPackageCodeUnreadCount">
+/// FILES, of the same: the file's package code does not read and it is not shown to have no Revision Number.
+/// </param>
+/// <param name="MissingSparePackageCodeCount">
+/// PACKAGE CODES: the different package codes over the files kept as a missing cached package
+/// (<see cref="DeclaredInstalledMissingSpareIsItCount"/>).
+/// </param>
+/// <param name="MissingSparePackageCodeAndSizeCount">
+/// PAIRS: the different pairs of package code and length in bytes over the same files.
+/// </param>
+/// <param name="UndeclaredPackageCodePackageCodeCount">
+/// PACKAGE CODES: the different package codes over the files kept for a package code no installation
+/// shows (<see cref="DeclaredInstalledUndeclaredPackageCodeIsItCount"/>).
+/// </param>
+/// <param name="UndeclaredPackageCodePackageCodeAndSizeCount">
+/// PAIRS: the different pairs of package code and length in bytes over the same files.
+/// </param>
+/// <param name="UndeclaredPackageCodeRecordLessCount">
+/// FILES, of <see cref="DeclaredInstalledUndeclaredPackageCodeIsItCount"/>: those carrying the code of an
+/// installation found to have no package to open and no <c>InstallProperties</c> key.
 /// </param>
 public sealed record ScanInfo(
     long DurationMs,
@@ -1820,7 +2173,53 @@ public sealed record ScanInfo(
     int UnlistedKeysWithoutInstallPropertiesListUnreadCount,
     int DeclaredInstalledUndeclaredPackageCodeIsItCount,
     int DeclaredInstalledUndeclaredPackageCodeUnreadCount,
-    int SecondCopyKeepOrdinaryPackageCodeNotRuledOutCount)
+    int SecondCopyKeepOrdinaryPackageCodeNotRuledOutCount,
+    int SupersededKeptWouldApplyCount,
+    long SupersededKeptWouldApplyBytes,
+    int SupersededKeptSupersededThereCount,
+    long SupersededKeptSupersededThereBytes,
+    int SupersededKeptAnswerNotHadCount,
+    long SupersededKeptAnswerNotHadBytes,
+    int InHandPutBackCount,
+    int InHandRemovedAsCopyCount,
+    int InHandLeftNameTakenCount,
+    int InHandLeftRefusedCount,
+    int StoppedProductListCount,
+    int UnnamedProductListEntryCount,
+    int StoppedListInstallationCount,
+    int PublishedCodeAskedCount,
+    string AgeCheckJournal,
+    int WithheldJournalCount,
+    int WithheldJournalNoEarlierRecordCount,
+    int ReleasedAfterClockStepCount,
+    int StoppedPatchListCount,
+    int FilesHeldForKeysNotAllSeenCount,
+    int UnlistedKeysRecordUnsaidCount,
+    int UnlistedKeysCachedPackageGoneCount,
+    int UnlistedKeysCachedPackageUnsaidCount,
+    int UnlistedKeysHiveNotLoadedCount,
+    int UnlistedKeysSourcesUnreadCount,
+    int UnlistedKeysNoCachedPackageInstallerFolderCount,
+    string ScanSignalReason,
+    int SourcesDifferAtSourceListKeyCount,
+    int SourcesDifferAtInstallPropertiesKeyCount,
+    int SourcesDifferAtInstallSourceCount,
+    int SourcesUnsettledProgramCount,
+    int SourcesUnsettledPackageCodeCount,
+    int SourcesUnsettledPackageCodeAndSizeCount,
+    int SourcesUnsettledRecordUnreadCount,
+    int SourcesUnsettledCarriesRecordedPackageCodeCount,
+    int SourcesUnsettledPackageCodeUnreadCount,
+    int MissingSparePackageCodeCount,
+    int MissingSparePackageCodeAndSizeCount,
+    int UndeclaredPackageCodePackageCodeCount,
+    int UndeclaredPackageCodePackageCodeAndSizeCount,
+    int UndeclaredPackageCodeRecordLessCount,
+    int SupersededHeldOnlyByPatchListingCount,
+    long SupersededHeldOnlyByPatchListingBytes,
+    int SupersededHeldForRecoveredListingCount,
+    long SupersededHeldForRecoveredListingBytes,
+    long SupersededBytes)
 {
     public static ScanInfo From(ScanResult scan, long durationMs)
     {
@@ -1990,7 +2389,60 @@ public sealed record ScanInfo(
             // arm, and those installations that kept every package.
             installedBy.UndeclaredPackageCodeIsIt,
             installedBy.UndeclaredPackageCodeUnread,
-            cachedPackages.KeptOrdinaryPackageCodeNotRuledOut);
+            cachedPackages.KeptOrdinaryPackageCodeNotRuledOut,
+            // What the O14 rule kept, by Windows Installer's answer; what the scan put back and
+            // left in the app's own folder; the lists whose walk stopped. Appended after the
+            // arguments before them for the same reason.
+            scan.SupersededKeptForLackingProgramCount(LackingProgramKeep.WouldApply),
+            scan.SupersededKeptForLackingProgramBytes(LackingProgramKeep.WouldApply),
+            scan.SupersededKeptForLackingProgramCount(LackingProgramKeep.SupersededThere),
+            scan.SupersededKeptForLackingProgramBytes(LackingProgramKeep.SupersededThere),
+            scan.SupersededKeptForLackingProgramCount(LackingProgramKeep.AnswerNotHad),
+            scan.SupersededKeptForLackingProgramBytes(LackingProgramKeep.AnswerNotHad),
+            scan.PutBack.PutBack.Count,
+            scan.PutBack.RemovedAsCopies,
+            scan.PutBack.LeftNameTaken,
+            scan.PutBack.LeftRefused,
+            scan.Census.StoppedProductLists,
+            scan.Census.UnnamedProductListEntries,
+            scan.Census.StoppedListInstallations,
+            scan.Census.PublishedCodesAsked,
+            // What the age check had of the change journal, the files it kept, and the files it
+            // let through after the clock went back.
+            AgeCheckJournalLabels.Of(scan.AgeCheckJournal),
+            scan.WithheldByTheJournalCount,
+            scan.WithheldByTheJournalWithNoEarlierRecordCount,
+            scan.ReleasedAfterClockStepCount,
+            scan.Census.StoppedPatchLists,
+            scan.UnlistedKeyHolds.NotAllSeen,
+            scan.UnlistedKeyHolds.KeysRecordUnsaid,
+            scan.UnlistedKeyHolds.KeysCachedPackageGone,
+            scan.UnlistedKeyHolds.KeysCachedPackageUnsaid,
+            scan.UnlistedKeyHolds.KeysHiveNotLoaded,
+            scan.UnlistedKeyHolds.KeysSourcesUnread,
+            scan.UnlistedKeyHolds.KeysNoCachedPackageInstallerFolder,
+            ScanSignalReasons.For(scan.InstallerActivityAtScan),
+            scan.SourcesHolds.DifferAtSourceListKey,
+            scan.SourcesHolds.DifferAtInstallPropertiesKey,
+            scan.SourcesHolds.DifferAtInstallSource,
+            scan.SourcesHolds.UnsettledPrograms,
+            scan.SourcesHolds.UnsettledPackageCodes,
+            scan.SourcesHolds.UnsettledPackageCodesAndSizes,
+            scan.SourcesHolds.UnsettledRecordUnread,
+            scan.SourcesHolds.UnsettledCarriesRecordedPackageCode,
+            scan.SourcesHolds.UnsettledPackageCodeUnread,
+            scan.SourcesHolds.MissingSparePackageCodes,
+            scan.SourcesHolds.MissingSparePackageCodesAndSizes,
+            scan.SourcesHolds.UndeclaredPackageCodes,
+            scan.SourcesHolds.UndeclaredPackageCodesAndSizes,
+            scan.SourcesHolds.UndeclaredRecordLess,
+            scan.SupersededHeldOnlyByPatchListingCount,
+            scan.SupersededHeldOnlyByPatchListingBytes,
+            scan.SupersededHeldForRecoveredListingCount,
+            scan.SupersededHeldForRecoveredListingBytes,
+            // The size of the rows supersededCount counts. removableBytes less this is the
+            // size of the orphans and of any obsoleted rows.
+            scan.RemovableFiles.Where(f => f.IsRemovablePatch && !f.IsObsoleted).Sum(f => f.SizeBytes));
     }
 }
 
@@ -2038,6 +2490,109 @@ public sealed record ScanInfo(
 /// <see cref="HeldBackOwnershipUnestablished"/> and counted there, so it is a part of those
 /// two and never added to them. All of them are nought on a scan-only report.
 /// </summary>
+/// <param name="HeldBackLackingProgram">
+/// The sixth cause of a file held back: a superseded patch's file kept because a program the
+/// patch is for does not hold it (<see cref="HeldBackReasons.LackingProgram"/>). With it the six
+/// causes add up to the files the checks held back. Appended last, with the counts below.
+/// </param>
+/// <param name="HeldBackByLaterChecksCount">
+/// The part of the six causes that a check made in the middle of the batch held back, never added
+/// to them (<see cref="MoveResult.HeldBack"/>, <see cref="DeleteResult.HeldBack"/>).
+/// </param>
+/// <param name="FullCheckCount">
+/// Full checks of the files the batch began, the first check's included
+/// (<see cref="BatchCheckCounts.ChecksMade"/>, the first check's and the later ones').
+/// </param>
+/// <param name="FullCheckNotStandingCount">Of those, the ones thrown away because Windows Installer was busy or its records changed while the check ran.</param>
+/// <param name="FullCheckMs">The time spent in all of them.</param>
+/// <param name="LaterFullCheckCount">The full checks begun after the first one stood.</param>
+/// <param name="InstallerWaitMs">The time spent waiting for Windows Installer, the first check's wait included.</param>
+/// <param name="WaitsForMutexCount">Waits that began on the Windows Installer mutex being held.</param>
+/// <param name="WaitsForInProgressKeyCount">Waits that began on the InProgress registry key.</param>
+/// <param name="WaitsForInProgressFileCount">Waits that began on Windows Installer's in-progress file.</param>
+/// <param name="WaitsForServiceCount">Waits that began on the Windows Installer service running.</param>
+/// <param name="SettleCount">
+/// Times a look was not clean, or a file held was not as the check read it, and the batch checked its
+/// files again (<see cref="BatchRunCounts.Settles"/>). Each counts under one of the seven below or
+/// under <paramref name="SettlesForChangedSinceCheckCount"/>, which add up to it.
+/// </param>
+/// <param name="SettlesForRecordsChangedCount">
+/// Those whose look found the records changed, a change of which accounts' registry hives are loaded
+/// (an account signing in or out) among them.
+/// </param>
+/// <param name="SettlesForWatchUnestablishedCount">Those whose look found the watch on the records not established.</param>
+/// <param name="SettlesForMutexCount">Those whose look found the Windows Installer mutex held.</param>
+/// <param name="SettlesForInProgressKeyCount">Those whose look found the InProgress registry key.</param>
+/// <param name="SettlesForInProgressFileCount">Those whose look found Windows Installer's in-progress file.</param>
+/// <param name="SettlesForServiceCount">Those whose look found the Windows Installer service running.</param>
+/// <param name="SettlesForOtherSignalCount">Those whose look found any other sign of Windows Installer, a read refused or unanswered among them.</param>
+/// <param name="SettlesForRecordsChangedNotBusyCount">
+/// Of <paramref name="SettlesForRecordsChangedCount"/>, those whose check call returned having
+/// found Windows Installer not busy at every read it made of it
+/// (<see cref="BatchRunCounts.SettlesForRecordsChangedNotBusy"/>). A settle whose check call threw
+/// or was cancelled is not among them.
+/// </param>
+/// <param name="FullChecksForRecordsChangedNotBusyCount">The full checks those settles began.</param>
+/// <param name="FullChecksForRecordsChangedNotBusyMs">The time spent in them.</param>
+/// <param name="PutBackCount">Files put back in their place because the look made with them out of it was not clean.</param>
+/// <param name="InUseAtTakeCount">Files refused as in use when they were opened or taken, on their first try.</param>
+/// <param name="InUseTakenAtSecondTryCount">Of those, the files moved or deleted at the one more try after the last file.</param>
+/// <param name="FilesNotFinishedCount">
+/// Files of the batch neither moved nor deleted, filed as an error or held back, because the batch
+/// ended or was cancelled first. With <paramref name="FilesProcessed"/>, <paramref name="FilesFailed"/>
+/// and <paramref name="HeldBackByLaterChecksCount"/> it adds up to the files the first check handed
+/// over. For a batch whose first check never stood, every file the check was given.
+/// </param>
+/// <param name="MovedByCopyCount">Files a Move sent to its destination by copying them. Nought for a Delete.</param>
+/// <param name="CopiesMadeAgainCount">Copies a Move began again because the file had changed since the last. Nought for a Delete.</param>
+/// <param name="SettlesForChangedSinceCheckCount">
+/// Settles begun because a file held was not as the standing check read it, by its identity, length,
+/// last-write time or change time, or could not be read when it was held
+/// (<see cref="BatchRunCounts.SettlesForChangedSinceCheck"/>). Appended after <see cref="CopiesMadeAgainCount"/>, with the four below.
+/// </param>
+/// <param name="FilesRefusedUnreadAtTakeCount">
+/// Of <paramref name="FilesFailed"/>, the files filed as an IO failure because they could not be read
+/// when they were held, for the second time in the batch (<see cref="BatchRunCounts.FilesRefusedUnreadAtTake"/>).
+/// </param>
+/// <param name="BaselineReadsFailedCount">
+/// Readings of a file that failed in the checks that stood, one for each file in each such check, so
+/// that the file was not compared when it was held under that check
+/// (<see cref="BatchCheckCounts.BaselineReadsFailed"/>, the first check's and the later ones').
+/// </param>
+/// <param name="FilesRefusedChangedAtTakeCount">
+/// Of <paramref name="FilesFailed"/>, the files filed as having kept changing because they were not as
+/// the check read them when they were held, for the third time in the batch
+/// (<see cref="BatchRunCounts.FilesRefusedChangedAtTake"/>). Each begins no settle, so none is in
+/// <paramref name="SettleCount"/>.
+/// </param>
+/// <param name="FilesRefusedCopyKeptChangingCount">
+/// Of <paramref name="FilesFailed"/>, the files a Move filed as having kept changing because each of
+/// three copies made of the file differed from it when it came to be taken
+/// (<see cref="BatchRunCounts.FilesRefusedCopyKeptChanging"/>). Nought for a Delete.
+/// </param>
+/// <param name="EndedReason">
+/// Why the batch ended before its last file, as <see cref="OperationEndedReasons"/> labels it, or
+/// <c>none</c> where it did not, a cancelled batch included, whose cancel is its
+/// <paramref name="Outcome"/>.
+/// </param>
+/// <param name="PutBackTask">
+/// What became of the batch's start-up put-back task, as <see cref="PutBackTaskLabels"/> labels it:
+/// <c>none</c> where none was asked for, which is every scan-only operation and every batch that
+/// made no folder.
+/// </param>
+/// <param name="PutBackTaskError">
+/// The Windows error behind <paramref name="PutBackTask"/> where it is <c>failed</c> and the
+/// failure carried one, from Task Scheduler or from reading what the task would run;
+/// otherwise null.
+/// </param>
+/// <param name="SpareCopiesLeftCount">
+/// FILES: the copies a Move by copy left in the Move folder while the original stayed in the Installer
+/// folder (<see cref="MoveResult.SpareCopiesLeft"/>). 0 for a Delete and for a scan-only report. NOT THE
+/// SAME FILES AS THE <c>SpareCopyStayed</c> ERROR BUCKET, in either direction: a copy discarded where the
+/// Move ends on an exception, a cancel, a host stop or an ended reason is listed with no error filed,
+/// and a later file whose destination name is a spare copy already left in the batch files the error and
+/// adds no copy.
+/// </param>
 public sealed record OperationInfo(
     string Kind,
     string Outcome,
@@ -2058,32 +2613,110 @@ public sealed record OperationInfo(
     int SourcesGivenUpFailedReadsCount,
     int SourcesGivenUpReadTimeCount,
     int FilesKeptForSourcesGivenUpCount,
-    int SourceWaitsShownCount)
+    int SourceWaitsShownCount,
+    int HeldBackLackingProgram,
+    int HeldBackByLaterChecksCount,
+    int FullCheckCount,
+    int FullCheckNotStandingCount,
+    long FullCheckMs,
+    int LaterFullCheckCount,
+    long InstallerWaitMs,
+    int WaitsForMutexCount,
+    int WaitsForInProgressKeyCount,
+    int WaitsForInProgressFileCount,
+    int WaitsForServiceCount,
+    int SettleCount,
+    int SettlesForRecordsChangedCount,
+    int SettlesForWatchUnestablishedCount,
+    int SettlesForMutexCount,
+    int SettlesForInProgressKeyCount,
+    int SettlesForInProgressFileCount,
+    int SettlesForServiceCount,
+    int SettlesForOtherSignalCount,
+    int SettlesForRecordsChangedNotBusyCount,
+    int FullChecksForRecordsChangedNotBusyCount,
+    long FullChecksForRecordsChangedNotBusyMs,
+    int PutBackCount,
+    int InUseAtTakeCount,
+    int InUseTakenAtSecondTryCount,
+    int FilesNotFinishedCount,
+    int MovedByCopyCount,
+    int CopiesMadeAgainCount,
+    int SettlesForChangedSinceCheckCount,
+    int FilesRefusedUnreadAtTakeCount,
+    int BaselineReadsFailedCount,
+    int FilesRefusedChangedAtTakeCount,
+    int FilesRefusedCopyKeptChangingCount,
+    string EndedReason,
+    string PutBackTask,
+    int? PutBackTaskError,
+    int SpareCopiesLeftCount)
 {
-    // Every held-back cause and every give-up count nought, no check having run.
+    // Every held-back cause, every give-up count and every count of the batch nought, no
+    // check having run.
     public static OperationInfo ScanOnly() =>
         new(OperationKinds.Scan, OperationOutcomes.NoFiles, 0, 0, 0, 0,
             Array.Empty<ErrorBucket>(), null, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0);
+            0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0,
+            OperationEndedReasons.None, PutBackTaskLabels.None, null, 0);
 
     /// <summary>
     /// The operation block of a Move. <paramref name="check"/> is the result of the check made
-    /// when Move was clicked, with what the re-read under the installer lock held back added to
-    /// it.
+    /// when Move was clicked, with what the checks made in the middle of the batch held back
+    /// added to it, and <paramref name="firstCheck"/> the counts of the call that made it.
+    /// <paramref name="destinationLost"/> is true for a Move the destination guard stopped
+    /// part-way (<see cref="Services.MoveAbortedException"/>), whose result carries no end.
     /// </summary>
     public static OperationInfo FromMove(MoveResult result, long bytesFreed, long durationMs,
-        string moveDestinationKind, ReverifyResult check)
+        string moveDestinationKind, ReverifyResult check, BatchCheckCounts firstCheck,
+        bool destinationLost = false) =>
+        Build(OperationKinds.Move, result.MovedCount, result.Errors, result.Cancelled,
+            destinationLost ? OperationEndedReasons.DestinationLost : OperationEndedReasons.For(result.Ended),
+            bytesFreed, durationMs, moveDestinationKind, check, firstCheck, result.CheckCounts,
+            result.Counts, result.HeldBack.Count, result.PutBackTask, result.SpareCopiesLeft.Count);
+
+    /// <summary>
+    /// The operation block of a Delete, <paramref name="check"/> and
+    /// <paramref name="firstCheck"/> being as <see cref="FromMove"/> takes them.
+    /// </summary>
+    public static OperationInfo FromDelete(DeleteResult result, long bytesFreed, long durationMs,
+        ReverifyResult check, BatchCheckCounts firstCheck) =>
+        Build(OperationKinds.Delete, result.DeletedCount, result.Errors, result.Cancelled,
+            OperationEndedReasons.For(result.Ended), bytesFreed, durationMs, null, check, firstCheck,
+            result.CheckCounts, result.Counts, result.HeldBack.Count, result.PutBackTask, 0);
+
+    /// <summary>
+    /// The operation block of a Move or Delete whose first check never stood
+    /// (<see cref="BatchCheckResult.Ended"/>): nothing was moved, deleted or held back, the
+    /// counts are the check's, and every one of the <paramref name="fileCount"/> files the check
+    /// was given is counted as not finished with.
+    /// </summary>
+    public static OperationInfo NotStarted(string kind, string? moveDestinationKind, BatchCheckResult firstCheck,
+        int fileCount, long durationMs) =>
+        Build(kind, 0, Array.Empty<FileOperationError>(), cancelled: false,
+            OperationEndedReasons.For(firstCheck.Ended), 0, durationMs, moveDestinationKind,
+            new ReverifyResult(Array.Empty<string>(), Array.Empty<string>()), firstCheck.Counts,
+            default, new BatchRunCounts(FilesNotFinished: fileCount), 0, default, 0);
+
+    private static OperationInfo Build(
+        string kind, int processed, IReadOnlyList<FileOperationError> errors, bool cancelled, string endedReason,
+        long bytesFreed, long durationMs, string? moveDestinationKind, ReverifyResult check,
+        BatchCheckCounts first, BatchCheckCounts later, BatchRunCounts run, int heldBackByLaterChecks,
+        PutBackTaskMade putBack, int spareCopiesLeft)
     {
         var heldBack = check.Reasons;
         var givenUp = SourcesGivenUpCounts.Of(check);
+        var checks = first + later;
         return new(
-            OperationKinds.Move,
-            ClassifyOutcome(result.MovedCount, result.Errors.Count),
+            kind,
+            OutcomeOf(processed, errors.Count, endedReason, cancelled),
             durationMs,
-            result.MovedCount,
-            result.Errors.Count,
+            processed,
+            errors.Count,
             bytesFreed,
-            BucketErrors(result.Errors),
+            BucketErrors(errors),
             moveDestinationKind,
             heldBack.Reclaimed,
             heldBack.RecordsChanged,
@@ -2096,43 +2729,58 @@ public sealed record OperationInfo(
             givenUp.FailedReads,
             givenUp.ReadTime,
             givenUp.FilesKept,
-            givenUp.WaitsShown);
+            givenUp.WaitsShown,
+            heldBack.LackingProgram,
+            heldBackByLaterChecks,
+            checks.ChecksMade,
+            checks.ChecksThatDidNotStand,
+            checks.CheckMilliseconds,
+            later.ChecksMade,
+            checks.WaitMilliseconds,
+            checks.WaitsForMutex,
+            checks.WaitsForInProgressKey,
+            checks.WaitsForInProgressFile,
+            checks.WaitsForService,
+            run.Settles,
+            run.SettlesForRecordsChanged,
+            run.SettlesForWatchUnestablished,
+            run.SettlesForMutex,
+            run.SettlesForInProgressKey,
+            run.SettlesForInProgressFile,
+            run.SettlesForService,
+            run.SettlesForOtherSignal,
+            run.SettlesForRecordsChangedNotBusy,
+            run.ChecksForRecordsChangedNotBusy,
+            run.CheckMillisecondsForRecordsChangedNotBusy,
+            run.PutBacks,
+            run.InUseAtTake,
+            run.InUseTakenAtSecondTry,
+            run.FilesNotFinished,
+            run.MovedByCopy,
+            run.CopiesMadeAgain,
+            run.SettlesForChangedSinceCheck,
+            run.FilesRefusedUnreadAtTake,
+            checks.BaselineReadsFailed,
+            run.FilesRefusedChangedAtTake,
+            run.FilesRefusedCopyKeptChanging,
+            endedReason,
+            PutBackTaskLabels.For(putBack.Outcome),
+            putBack.Outcome == PutBackTaskOutcome.Failed ? putBack.WindowsError : null,
+            spareCopiesLeft);
     }
 
     /// <summary>
-    /// The operation block of a Delete, <paramref name="check"/> being as
-    /// <see cref="FromMove"/> takes it.
+    /// The outcome label: <c>endedEarly</c> for a batch that ended before its last file,
+    /// <c>cancelled</c> for one the person or the host stopped, and otherwise
+    /// <see cref="ClassifyOutcome"/>'s answer for a batch that reached its end.
     /// </summary>
-    public static OperationInfo FromDelete(DeleteResult result, long bytesFreed, long durationMs,
-        ReverifyResult check)
-    {
-        var heldBack = check.Reasons;
-        var givenUp = SourcesGivenUpCounts.Of(check);
-        return new(
-            OperationKinds.Delete,
-            ClassifyOutcome(result.DeletedCount, result.Errors.Count),
-            durationMs,
-            result.DeletedCount,
-            result.Errors.Count,
-            bytesFreed,
-            BucketErrors(result.Errors),
-            null,
-            heldBack.Reclaimed,
-            heldBack.RecordsChanged,
-            heldBack.RecordsUnreadable,
-            heldBack.OwnershipUnestablished,
-            heldBack.FileNotConfirmed,
-            givenUp.Stopped,
-            givenUp.NoAnswer,
-            givenUp.SlowFailure,
-            givenUp.FailedReads,
-            givenUp.ReadTime,
-            givenUp.FilesKept,
-            givenUp.WaitsShown);
-    }
+    private static string OutcomeOf(int processed, int failed, string endedReason, bool cancelled) =>
+        endedReason != OperationEndedReasons.None ? OperationOutcomes.EndedEarly
+        : cancelled ? OperationOutcomes.Cancelled
+        : ClassifyOutcome(processed, failed);
 
     /// <summary>
-    /// The outcome label, decided from the two counts the finished batch
+    /// The outcome label of a batch that reached its end, decided from the two counts it
     /// reports and nothing else. Deliberately the same rule as
     /// <see cref="Helpers.CliContract.ClassifyFileOperation"/>, which reaches
     /// the same three answers for the CLI's exit code: the two surfaces
@@ -2244,6 +2892,133 @@ public static class OperationOutcomes
     public const string Partial = "partial";
     public const string Failed = "failed";
     public const string NoFiles = "noFiles";
+    public const string Cancelled = "cancelled";
+    public const string EndedEarly = "endedEarly";
+}
+
+/// <summary>
+/// The <c>followUp</c> mark of a follow-up report: how many files the earlier report's scan held
+/// back because a Windows Installer in-progress signal was set, and the label of that signal. It
+/// carries nothing that identifies the earlier report.
+/// </summary>
+/// <param name="EarlierWithheldScanSignalCount">The earlier report's <c>scan.withheldScanSignalCount</c>.</param>
+/// <param name="EarlierScanSignalReason">The earlier report's <c>scan.scanSignalReason</c>.</param>
+public sealed record FollowUpInfo(int EarlierWithheldScanSignalCount, string EarlierScanSignalReason);
+
+/// <summary>The labels of <see cref="ScanInfo.ScanSignalReason"/>.</summary>
+public static class ScanSignalReasons
+{
+    public const string None = "none";
+    public const string NotAsked = "notAsked";
+    public const string MsiExecuteMutexHeld = "msiExecuteMutexHeld";
+    public const string MsiExecuteMutexAccessRefused = "msiExecuteMutexAccessRefused";
+    public const string InstallerInProgress = "installerInProgress";
+    public const string PendingRenameInCache = "pendingRenameInCache";
+    public const string PendingRenameUnresolved = "pendingRenameUnresolved";
+    public const string RegistryCheckUnreadable = "registryCheckUnreadable";
+    public const string InstallerInProgressMarker = "installerInProgressMarker";
+    public const string InstallerInProgressMarkerAccessRefused = "installerInProgressMarkerAccessRefused";
+    public const string MsiExecuteMutexUnreadable = "msiExecuteMutexUnreadable";
+    public const string InstallerServiceRunning = "installerServiceRunning";
+    public const string InstallerServiceUnreadable = "installerServiceUnreadable";
+
+    /// <summary>
+    /// The label for what the scan's read of the signals answered: <see cref="NotAsked"/> where
+    /// <paramref name="read"/> is null, <see cref="None"/> where it did not block, and otherwise the
+    /// label of the reason that blocked.
+    ///
+    /// A REASON WITH NO LABEL HERE THROWS, so the first report meeting it fails rather than
+    /// sending a label the receiver does not know. A member added to
+    /// <see cref="PendingRebootReason"/> gains a label here, and in the receiver's list, in the same edit.
+    /// The last two labels are given only by the read of the busy signals alone, which a scan does not
+    /// make, so they are here to keep the mapping total.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">A reason with no label, a defect in this type.</exception>
+    internal static string For(PendingRebootResult? read) =>
+        read is null ? NotAsked
+        : !read.IsBlocked ? None
+        : read.Reason switch
+        {
+            PendingRebootReason.MsiExecuteMutexHeld => MsiExecuteMutexHeld,
+            PendingRebootReason.MsiExecuteMutexAccessRefused => MsiExecuteMutexAccessRefused,
+            PendingRebootReason.InstallerInProgress => InstallerInProgress,
+            PendingRebootReason.PendingRenameInCache => PendingRenameInCache,
+            PendingRebootReason.PendingRenameUnresolved => PendingRenameUnresolved,
+            PendingRebootReason.RegistryCheckUnreadable => RegistryCheckUnreadable,
+            PendingRebootReason.InstallerInProgressMarker => InstallerInProgressMarker,
+            PendingRebootReason.InstallerInProgressMarkerAccessRefused => InstallerInProgressMarkerAccessRefused,
+            PendingRebootReason.MsiExecuteMutexUnreadable => MsiExecuteMutexUnreadable,
+            PendingRebootReason.InstallerServiceRunning => InstallerServiceRunning,
+            PendingRebootReason.InstallerServiceUnreadable => InstallerServiceUnreadable,
+            { } reason => throw new ArgumentOutOfRangeException(nameof(read), reason,
+                "A signal reason with no report label. Add it here and to the receiver's list in the same edit."),
+            null => throw new ArgumentOutOfRangeException(nameof(read), "A blocked read with no reason."),
+        };
+}
+
+/// <summary>The labels of <see cref="OperationInfo.EndedReason"/>.</summary>
+public static class OperationEndedReasons
+{
+    public const string None = "none";
+    public const string SignalNotClearing = "signalNotClearing";
+    public const string WaitBound = "waitBound";
+    public const string RecordsKeptChanging = "recordsKeptChanging";
+    public const string WatchNotArmed = "watchNotArmed";
+    public const string BatchFolderNotMade = "batchFolderNotMade";
+    public const string CheckFailed = "checkFailed";
+    public const string DestinationLost = "destinationLost";
+
+    /// <summary>
+    /// The label for <paramref name="ended"/>, or <see cref="None"/> where the batch did not end.
+    ///
+    /// A REASON WITH NO LABEL HERE THROWS, so the first report meeting it fails rather than
+    /// sending a label the receiver does not know. A member added to
+    /// <see cref="BatchEndReason"/> gains a label here, and in the receiver's list, in the same edit.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">A reason with no label, a defect in this type.</exception>
+    internal static string For(BatchEnd? ended) => ended?.Reason switch
+    {
+        null => None,
+        BatchEndReason.SignalWaitCannotClear => SignalNotClearing,
+        BatchEndReason.WaitBoundReached => WaitBound,
+        BatchEndReason.RecordsKeptChanging => RecordsKeptChanging,
+        BatchEndReason.WatchUnavailable => WatchNotArmed,
+        BatchEndReason.InHandFolderUnavailable => BatchFolderNotMade,
+        BatchEndReason.CheckFailed => CheckFailed,
+        { } reason => throw new ArgumentOutOfRangeException(nameof(ended), reason,
+            "A batch end with no report label. Add it here and to the receiver's list in the same edit."),
+    };
+}
+
+/// <summary>The labels of <see cref="OperationInfo.PutBackTask"/>.</summary>
+public static class PutBackTaskLabels
+{
+    public const string None = "none";
+    public const string MadePowerShell = "madePowerShell";
+    public const string Failed = "failed";
+    public const string PowerShellWritable = "powerShellWritable";
+    public const string PowerShellMissing = "powerShellMissing";
+    public const string NotOnWindowsVolume = "notOnWindowsVolume";
+
+    /// <summary>
+    /// The label for <paramref name="outcome"/>.
+    ///
+    /// AN OUTCOME WITH NO LABEL HERE THROWS, so the first report meeting it fails rather than
+    /// sending a label the receiver does not know. A member added to
+    /// <see cref="PutBackTaskOutcome"/> gains a label here, and in the receiver's list, in the same edit.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">An outcome with no label, a defect in this type.</exception>
+    internal static string For(PutBackTaskOutcome outcome) => outcome switch
+    {
+        PutBackTaskOutcome.NotAsked => None,
+        PutBackTaskOutcome.MadePowerShell => MadePowerShell,
+        PutBackTaskOutcome.Failed => Failed,
+        PutBackTaskOutcome.PowerShellWritable => PowerShellWritable,
+        PutBackTaskOutcome.PowerShellMissing => PowerShellMissing,
+        PutBackTaskOutcome.NotOnWindowsVolume => NotOnWindowsVolume,
+        _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome,
+            "A put-back task outcome with no report label. Add it here and to the receiver's list in the same edit."),
+    };
 }
 
 public static class MoveDestinationKinds

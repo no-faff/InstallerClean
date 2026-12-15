@@ -6,7 +6,7 @@ namespace InstallerClean.Tests.Helpers;
 /// <summary>
 /// Who says the run is cancelling while the update starts the newer version. From the
 /// moment it is being started with the event that passes it Ctrl+C, the newer version
-/// says so, and where that start then fails, this run says the line it held back. The
+/// says so and, where that start then fails, this run says the line it held back. The
 /// console is read back through <c>Console.SetOut</c>, which is process-wide; the
 /// assembly runs no tests in parallel, for a reason of its own in AssemblyInfo.cs.
 /// </summary>

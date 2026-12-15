@@ -16,16 +16,11 @@ internal static class ReportPanelText
     internal static string[] Lines =>
     [
         Strings.Completion_ReportPanel_Freed,
-        Strings.Completion_ReportPanel_Destination,
-        Strings.Completion_ReportPanel_Durations,
-        Strings.Completion_ReportPanel_InstallerFiles,
         Strings.Completion_ReportPanel_LeftAlone,
-        Strings.Completion_ReportPanel_Waits,
-        Strings.Completion_ReportPanel_Records,
-        Strings.Completion_ReportPanel_ShortNames,
-        Strings.Completion_ReportPanel_Windows,
-        Strings.Completion_ReportPanel_AppVersion,
+        Strings.Completion_ReportPanel_Durations,
         Strings.Completion_ReportPanel_Errors,
+        Strings.Completion_ReportPanel_Windows,
+        Strings.Completion_ReportPanel_FollowUp,
         Strings.Completion_ReportPanel_ReportId,
     ];
 

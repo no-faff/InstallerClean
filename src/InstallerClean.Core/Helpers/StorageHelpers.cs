@@ -17,13 +17,22 @@ internal static class StorageHelpers
     /// <list type="bullet">
     ///   <item>OpenExisting: read or read/write an existing real file.</item>
     ///   <item>CreateAlways: create a fresh real file, truncating any
-    ///   pre-existing content (e.g. write to a freshly-named temp file).</item>
+    ///   pre-existing content (e.g. a file the app is about to download into).</item>
     ///   <item>CreateNew: create a file that did not exist, failing where one
     ///   does. A file created this way takes the folder's inherited permissions.</item>
     /// </list>
     /// </param>
     internal static SafeFileHandle? OpenAtomic(
-        string path, FileAccess access, AtomicOpenMode mode)
+        string path, FileAccess access, AtomicOpenMode mode) =>
+        OpenAtomic(path, access, mode, out _);
+
+    /// <summary>
+    /// <see cref="OpenAtomic(string, FileAccess, AtomicOpenMode)"/>, with the Win32 error
+    /// Windows gave in <paramref name="error"/> where the open is refused, or 0 where the
+    /// final component is a reparse point (a handle is never returned for one).
+    /// </summary>
+    internal static SafeFileHandle? OpenAtomic(
+        string path, FileAccess access, AtomicOpenMode mode, out int error)
     {
         uint desired = access switch
         {
@@ -39,13 +48,14 @@ internal static class StorageHelpers
             AtomicOpenMode.CreateNew => Kernel32.CREATE_NEW,
             _ => Kernel32.OPEN_EXISTING,
         };
-        return Open(path, desired, disposition);
+        return Open(path, desired, disposition, out error);
     }
 
     /// <summary>
-    /// Opens <paramref name="path"/> for appending only, creating it if it does
-    /// not exist, with the same reparse-point refusal as
-    /// <see cref="OpenAtomic"/>. Returns null on any failure.
+    /// Opens the file <paramref name="name"/> inside <paramref name="folder"/> for appending
+    /// only, creating it if it does not exist, resolved against that handle and without
+    /// following a link in <paramref name="name"/>. Returns null on any failure, a link at
+    /// the name among them.
     ///
     /// The handle carries FILE_APPEND_DATA and not FILE_WRITE_DATA, so Win32
     /// resolves the end of the file and writes there as one atomic step and no
@@ -55,11 +65,52 @@ internal static class StorageHelpers
     /// other's calls both write at the same offset, so the second silently
     /// overwrites the first. The length can still be read (FILE_READ_ATTRIBUTES),
     /// which is what an append-only log needs to know whether it is fresh.
+    ///
+    /// The handle shares reading and writing and not delete, so while it is held the
+    /// file can be neither renamed nor removed under any of its names, and
+    /// <see cref="HasOtherNames"/> answers for the file the write goes to. An open
+    /// refused with a sharing violation, as another handle renaming the file causes, is
+    /// tried again for a moment (<see cref="OpenWhenFree"/>).
     /// </summary>
-    internal static SafeFileHandle? OpenAtomicAppend(string path) =>
-        Open(path,
-            Kernel32.FILE_APPEND_DATA | Kernel32.FILE_READ_ATTRIBUTES,
-            Kernel32.OPEN_ALWAYS);
+    /// <param name="folder">The folder holding the file.</param>
+    /// <param name="name">The file to append to.</param>
+    /// <param name="beforeRetryForTests">Called before each retry. Null in the app.</param>
+    internal static SafeFileHandle? OpenAtomicAppend(
+        SafeFileHandle folder, string name, Action? beforeRetryForTests = null) =>
+        OpenWhenFree(
+            (out int error) => DirectoryGuard.OpenChildFileNoFollow(
+                folder, name, Kernel32.FILE_APPEND_DATA,
+                Kernel32.FILE_SHARE_READ | Kernel32.FILE_SHARE_WRITE, Ntdll.FILE_OPEN_IF, out error),
+            beforeRetryForTests);
+
+    /// <summary>One open of a file, with the Win32 error in <paramref name="error"/> where it is refused.</summary>
+    internal delegate SafeFileHandle? OpenAttempt(out int error);
+
+    /// <summary>
+    /// What <paramref name="open"/> answers, asked up to ten times with a short wait between
+    /// while it is refused with a sharing violation. For an open sharing no delete, which another
+    /// handle renaming the file refuses for as long as that rename takes.
+    /// </summary>
+    internal static SafeFileHandle? OpenWhenFree(OpenAttempt open, Action? beforeRetryForTests = null)
+    {
+        const int Attempts = 10, WaitMilliseconds = 10;
+        for (var attempt = 1; ; attempt++)
+        {
+            var handle = open(out var error);
+            if (handle is not null || error != Kernel32.ERROR_SHARING_VIOLATION || attempt == Attempts)
+                return handle;
+            beforeRetryForTests?.Invoke();
+            Thread.Sleep(WaitMilliseconds);
+        }
+    }
+
+    /// <summary>
+    /// Whether the file <paramref name="handle"/> names is also at another name, as a hard
+    /// link, so that what is written to it or read from it is that other file's too. True
+    /// where that cannot be read.
+    /// </summary>
+    internal static bool HasOtherNames(SafeFileHandle handle) =>
+        !Kernel32.GetFileInformationByHandle(handle, out var info) || info.nNumberOfLinks > 1;
 
     /// <summary>
     /// A stream that writes to <paramref name="handle"/> with no buffer of its own, so each
@@ -78,7 +129,7 @@ internal static class StorageHelpers
 
     /// <summary>
     /// Creates <paramref name="path"/> as a new file, with the same reparse-point refusal as
-    /// <see cref="OpenAtomic"/>, shared with nothing, and deleted by Windows as the handle
+    /// <see cref="OpenAtomic(string, FileAccess, StorageHelpers.AtomicOpenMode)"/>, shared with nothing, and deleted by Windows as the handle
     /// closes, however the process holding it ends. Returns null on any failure, a file
     /// already at the name among them, with the error Windows gave in
     /// <paramref name="error"/>, or 0 where the name is a reparse point.
@@ -91,7 +142,7 @@ internal static class StorageHelpers
 
     /// <summary>
     /// Opens the existing file <paramref name="path"/> to read it, with the same reparse-point
-    /// refusal as <see cref="OpenAtomic"/>, shared only for reading, so nobody else can write,
+    /// refusal as <see cref="OpenAtomic(string, FileAccess, StorageHelpers.AtomicOpenMode)"/>, shared only for reading, so nobody else can write,
     /// rename or delete it while the handle is held. Returns null on any failure, another
     /// handle already open to write or delete it among them, with the error Windows gave in
     /// <paramref name="error"/>, or 0 where the name is a reparse point.
@@ -150,13 +201,9 @@ internal static class StorageHelpers
     }
 
     /// <summary>
-    /// Deletes the temp file a failed write-temp-then-rename left behind, for
-    /// the two savers that pair with <see cref="OpenAtomic"/>. Each failure
-    /// names a fresh temp file, so without this one every one of them strands
-    /// another file in <c>%LOCALAPPDATA%</c> that no later run ever removes.
-    /// Swallows everything it meets: the caller is already returning "the write
-    /// did not land", and a cleanup that threw would escalate a handled failure
-    /// into an unhandled one, on a thread-pool thread in the debounced case.
+    /// Deletes the part of a download that a failed one left behind. Swallows
+    /// everything it meets: the caller is already throwing its own failure, and
+    /// a cleanup that threw would take its place.
     /// </summary>
     internal static void TryDeleteTempFile(string path)
     {
@@ -553,7 +600,7 @@ internal static class StorageHelpers
     /// and not the target, and refuses on the plainer ground that a link is not
     /// the file the app was told about.
     ///
-    /// The check is best-effort against a TOCTOU swap; <see cref="OpenAtomic"/>
+    /// The check is best-effort against a TOCTOU swap; <see cref="OpenAtomic(string, FileAccess, StorageHelpers.AtomicOpenMode)"/>
     /// is the race-free path for the write side.
     ///
     /// A path with nothing at it is <see cref="ReparseCheck.No"/> rather than

@@ -452,11 +452,10 @@ internal static class Program
         // left untouched, so sizes format in the OS region ("3,2 GB"). The lines
         // other software reads stay English regardless: the Application-channel
         // Event Log (RMM greps it for known English phrases) and the
-        // "\d+ errors:" stdout header, whose shape is held for a script scrape,
-        // are built through MachineContract, which forces en-GB at the emit
-        // site. The count in that header and the "[i/total]" progress lines are
-        // plain integers that group in no culture, so only the "errors" noun
-        // needs forcing, not the numbers.
+        // "N errors:" stdout header (see ErrorsHeader) are built through
+        // MachineContract, which forces en-GB at the emit site. The count in that
+        // header and the "[i/total]" progress lines are plain integers that group
+        // in no culture, so only the "error" noun needs forcing, not the numbers.
 
         var invocation = CliContract.ParseArguments(args);
         switch (invocation.Command)
@@ -482,6 +481,24 @@ internal static class Program
                 MachineContract.WriteEventLog(CliEventClass.HardError, () => Strings.Cli_EventLogNoArguments);
                 NoteEventLogUnavailable();
                 return ExitError;
+            case CliCommand.PutBack:
+            case CliCommand.UninstallPutBack:
+                // Refused without administrator rights as a scan is: the put-back reaches the
+                // Installer folder and the put-back tasks, which SYSTEM and administrators
+                // alone may change.
+                if (!AdministratorRights.Held())
+                {
+                    Console.WriteLine(Strings.Cli_PutBackAdminRightsNeeded);
+                    MachineContract.WriteEventLog(CliEventClass.HardError, () => Strings.Cli_EventLogPutBackAdminRightsNeeded);
+                    NoteEventLogUnavailable();
+                    return ExitError;
+                }
+                var hand = new HandleInHandFolder();
+                var tasks = new PutBackTasks();
+                var recovery = new InHandRecovery(hand, tasks, InHandRecoveryRun.PutBack);
+                return invocation.Command == CliCommand.PutBack
+                    ? RunPutBack(recovery, hand, InstallerCacheHelpers.InstallerFolder)
+                    : RunUninstallPutBack(recovery, hand, tasks, InstallerCacheHelpers.InstallerFolder, holdsLock: invocation.HoldsLock);
             case CliCommand.UnknownArgument:
                 return ReportBadArguments(invocation,
                     string.Format(Strings.Cli_UnknownArgument, invocation.OffendingArgument));
@@ -491,14 +508,13 @@ internal static class Program
                 // the answer. /m takes a path, so the extra token is usually an
                 // unquoted one with a space ("/m D:\My Backup" splits into three,
                 // leaving "Backup" over) and the hint names the quoting fix rather
-                // than calling the user's own path fragment an unknown flag. /s and
-                // /d take no path, so the way in is combining flags, which the
-                // quoting advice answers about a flag they did not type. The audit
-                // entry and exit code are identical either way; only the hint moves.
-                var takesAPath = string.Equals(CliContract.CommandToken(args), "/m", StringComparison.OrdinalIgnoreCase);
+                // than calling the user's own path fragment an unknown flag. /s, /d
+                // and /putback take no path, so the way in is combining flags, which
+                // the quoting advice answers about a flag they did not type, and
+                // /putback's hint names it. The audit entry and exit code are
+                // identical either way; only the hint moves.
                 return ReportBadArguments(invocation, string.Format(
-                    takesAPath ? Strings.Cli_TooManyArguments : Strings.Cli_TooManyArgumentsNoPath,
-                    invocation.OffendingArgument));
+                    TooManyArgumentsHint(CliContract.CommandToken(args)), invocation.OffendingArgument));
             }
         }
 
@@ -566,12 +582,9 @@ internal static class Program
             UpdateStagingFolder.RemoveLeftovers(UpdateStagingFolder.DefaultRoot);
         }
 
-        // On an account's first run, this version is recorded as run, so the window opening
-        // later as the same version does not take what this run writes for an earlier
-        // version's. A run standing for another copy is a newer version that has not yet
-        // taken that copy's place, so it leaves the record alone.
-        if (s_standsFor is null)
-            new NewestVersionRecord().RecordFirstRun(NewestVersionRecord.Running());
+        // 3.8.0's newest-version-run.txt. A run standing for another copy leaves it, as that
+        // copy stays where the replace fails, and 3.8.0 reads the file.
+        if (s_standsFor is null) AppDataFolder.RemoveNewestVersionRecord();
 
         var update = cts.IsCancellationRequested
             ? UpdateConclusion.GoesOn
@@ -649,7 +662,7 @@ internal static class Program
 
     /// <summary>
     /// After the work of a run, at a console somebody can answer in: offers to send the
-    /// report of a run that was the PC's first and finished
+    /// report of a run that was the PC's first and was not cancelled
     /// (<see cref="RunReport.Entry"/>), or sends the report an earlier run was told to
     /// send and could not, and then prints the tip line a Delete or Move held back
     /// (<see cref="WriteHeldDonation"/>). Nothing is asked or sent where nobody can answer,
@@ -692,7 +705,8 @@ internal static class Program
     /// The run's own take of the single-instance mutex, and the line saying it runs with this
     /// version. Mutate-the-cache operations (/d and /m) take the same mutex the WPF GUI uses,
     /// so a command-line run cannot race the GUI mid-delete or mid-move, and a second
-    /// command-line run is turned away too. /s is read-only and takes none.
+    /// command-line run is turned away too. /s removes nothing and takes none: before it scans,
+    /// it puts back what an earlier Move or Delete left aside, under the put-back's own turn.
     /// For /d and /m the copy a run stands for (<paramref name="standsForCopy"/>) holds it until
     /// this run has ended (HandOverContract.ReadReplaceRequest), so such a run takes no lock
     /// here and is given the cover <paramref name="newCover"/> makes
@@ -931,6 +945,217 @@ internal static class Program
     }
 
     /// <summary>
+    /// The message for a command carrying an extra token, by the command
+    /// <paramref name="command"/> names, as typed: <c>/m</c>'s names the quoting fix,
+    /// <see cref="CliContract.PutBackSwitch"/>'s names it, and <c>/s</c>'s and <c>/d</c>'s
+    /// name both of them.
+    /// </summary>
+    internal static string TooManyArgumentsHint(string? command) =>
+        string.Equals(command, "/m", StringComparison.OrdinalIgnoreCase) ? Strings.Cli_TooManyArguments
+        : string.Equals(command, CliContract.PutBackSwitch, StringComparison.OrdinalIgnoreCase)
+            ? Strings.Cli_PutBackTooManyArguments
+            : Strings.Cli_TooManyArgumentsNoPath;
+
+    /// <summary>
+    /// The <see cref="CliContract.PutBackSwitch"/> run: <paramref name="recovery"/> puts back
+    /// what earlier batches left in the app's temporary folder inside
+    /// <paramref name="installerFolder"/>, the Installer folder, and
+    /// removes each put-back task with nothing left to put back, and the run prints what it
+    /// put back and what it left, and nothing else. The Application log and the crash log
+    /// have what the put-back writes there. Exit code from
+    /// <see cref="CliContract.PutBackExitCode"/>, or <see cref="ExitCancelled"/> on Ctrl+C,
+    /// with whatever was put back by then staying back and printed.
+    ///
+    /// A PUT-BACK WHOSE WAIT FOR ITS TURN RAN OUT (<see cref="InHandRecoveryResult.NoTurn"/>) did
+    /// nothing while another put-back had the files in hand: the run says so in one line,
+    /// reads nothing, writes no entry and answers <see cref="ExitTransient"/>.
+    ///
+    /// WHAT IT SAYS IT LEFT IS READ OFF THE FOLDER AFTERWARDS (<see cref="AsTheFolderStands"/>),
+    /// so a file still out of its place never lets the run exit <see cref="CliExitCode.Ok"/>,
+    /// but for one taken to be a running batch's: one the put-back reached and did not name, in
+    /// a folder something holds so that it cannot be deleted
+    /// (<see cref="ILeftInHand.BatchFolderHeld"/>).
+    ///
+    /// IT TAKES NO SINGLE-INSTANCE LOCK. A file a batch running in another process has out
+    /// of its place is held by that batch so that nothing else can open it, and the
+    /// put-back leaves it; a put-back waiting for the lock would wait out the whole of that
+    /// batch. Its put-back takes the put-back's own turn
+    /// (<see cref="PutBackTurn"/>), which another put-back holds only for its own run and
+    /// which is waited for no longer than <see cref="PutBackTurn.Wait"/>.
+    /// </summary>
+    internal static int RunPutBack(
+        IInHandRecovery recovery, IInHandFolder hand, string installerFolder, CancelKey? cancelKey = null)
+    {
+        using var cts = new RunCancellation();
+        using var onCtrlC = (cancelKey ?? CancelKey.Process).Answer(() =>
+        {
+            try
+            {
+                cts.Cancel();
+            }
+            catch (Exception ex)
+            {
+                CrashLog.TryWrite(ex);
+            }
+        });
+
+        InHandRecoveryResult result;
+        try
+        {
+            // A put-back waiting for another's turn says so, as a scan does.
+            result = recovery.RecoverAsync(installerFolder, cts.Token,
+                waiting => { if (waiting) Console.WriteLine(Strings.Cli_WaitingForAPutBack); }).GetAwaiter().GetResult();
+        }
+        catch (OperationCanceledException ex) when (cts.IsCancellationRequested)
+        {
+            if (ex is InHandRecoveryCancelledException cancelled)
+                foreach (var line in PutBackReport.PutBackRunLines(cancelled.SoFar)) Console.WriteLine(line);
+            Console.WriteLine(Strings.Cli_Cancelled);
+            NoteEventLogUnavailable();
+            return ExitCancelled;
+        }
+
+        if (result.NoTurn)
+        {
+            // Another put-back has the files in hand, so the folder is not read: what it holds
+            // now says nothing of what that put-back leaves.
+            Console.WriteLine(Strings.Cli_PutBackNoTurn);
+            NoteEventLogUnavailable();
+            return ExitTransient;
+        }
+
+        result = AsTheFolderStands(result, hand, installerFolder);
+        foreach (var line in PutBackReport.PutBackRunLines(result)) Console.WriteLine(line);
+        NoteEventLogUnavailable();
+        return CliContract.PutBackExitCode(result);
+    }
+
+    /// <summary>
+    /// The <see cref="CliContract.UninstallPutBackSwitch"/> run: the put-back of
+    /// <see cref="RunPutBack"/>, then the tasks kept for what it left
+    /// (<see cref="IPutBackTasks.KeepForUninstall"/>), and the exit code
+    /// <see cref="CliContract.UninstallPutBackExitCode"/> gives. A put-back whose wait for its
+    /// turn ran out still has its tasks kept: the task of every batch whose folder is still there
+    /// is made again, and one made for each batch whose folder holds a file and has none, to
+    /// need nothing the uninstall removes, whatever the put-back holding the turn then does with
+    /// it, or deleted where Windows PowerShell may not be named in a task. With
+    /// <paramref name="holdsLock"/> the tasks' folder in Task Scheduler is deleted where no task
+    /// is left in it.
+    /// </summary>
+    internal static int RunUninstallPutBack(
+        IInHandRecovery recovery, IInHandFolder hand, IPutBackTasks tasks, string installerFolder,
+        CancelKey? cancelKey = null, bool holdsLock = false)
+    {
+        var putBack = RunPutBack(recovery, hand, installerFolder, cancelKey);
+        if (putBack == ExitCancelled) return putBack;
+
+        var batches = BatchesWithFilesLeft(hand, installerFolder);
+        // Where the folder will not list, each task is still kept or deleted by its own batch's
+        // folder, and the exit code counts on none.
+        var kept = tasks.KeepForUninstall(installerFolder, batches ?? Array.Empty<string>(), holdsLock);
+        return CliContract.UninstallPutBackExitCode(putBack, batches, kept);
+    }
+
+    /// <summary>
+    /// The batches whose folder inside the app's temporary folder in <paramref name="installerFolder"/>
+    /// still holds a file other than the app's own empty ones, or null where a folder will not
+    /// list or the read fails.
+    /// </summary>
+    internal static IReadOnlyCollection<string>? BatchesWithFilesLeft(IInHandFolder hand, string installerFolder)
+    {
+        try
+        {
+            using var left = hand.OpenLeft(installerFolder, out var unopened);
+            if (left is null) return unopened ? null : Array.Empty<string>();
+            if (!left.EveryBatchListed) return null;
+            return left.Batches.SelectMany(batch => batch.Files).Where(file => !file.IsProbe)
+                .Select(file => file.Batch).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            CrashLog.TryWrite(ex);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// <paramref name="result"/> with the files it left read off the app's temporary folder inside
+    /// <paramref name="installerFolder"/> once the put-back is over: every installer file still
+    /// in a batch's folder, by its full path there, whatever the put-back counted, but for those
+    /// of a batch running in another process. The Application log gets a 3009 entry naming each
+    /// file the put-back had not named itself.
+    ///
+    /// A RUNNING BATCH'S FILE IS OUT OF ITS PLACE FOR A MOMENT AND IS THAT BATCH'S, as the
+    /// put-back treats it. A file is left out, and named in the crash log, where something holds
+    /// its batch's folder (<see cref="ILeftInHand.BatchFolderHeld"/>), which is taken to be a
+    /// batch running in it, and the put-back reached the file and did not name it. A file the
+    /// put-back named stays: it could not be put back, whatever holds the folder now. So does a
+    /// file it did not reach (<see cref="InHandRecoveryResult.DidNotReach"/>), held folder or
+    /// not. A file no longer in its batch's folder once that folder has been asked about
+    /// (<see cref="ILeftInHand.IsGone"/>) is not out of its place and is left out too.
+    ///
+    /// The read settles whether the put-back stopped part way: it did where a batch's folder is
+    /// there and will not list, where the app's folder is there and will not open or list, or
+    /// where the read fails, and did not where the folder lists whole, is gone or is being
+    /// removed. The counts by cause stay the put-back's.
+    /// </summary>
+    internal static InHandRecoveryResult AsTheFolderStands(
+        InHandRecoveryResult result, IInHandFolder hand, string installerFolder)
+    {
+        try
+        {
+            using var left = hand.OpenLeft(installerFolder, out var unopened);
+            if (left is null)
+                return unopened
+                    ? result with { StoppedPartWay = true }
+                    : result with { LeftForALaterScan = Array.Empty<string>(), StoppedPartWay = false };
+
+            var inHand = PathText.Combine(installerFolder, InHandFolders.FolderName);
+            var still = new List<string>();
+            foreach (var batch in left.Batches)
+            {
+                var files = batch.Files.Where(file => !file.IsProbe).ToList();
+                if (files.Count == 0) continue;
+
+                var running = left.BatchFolderHeld(batch.Name);
+                foreach (var file in files)
+                {
+                    if (left.IsGone(file)) continue;
+                    var path = PathText.Combine(PathText.Combine(inHand, file.Batch), file.Name);
+                    if (running && !result.DidNotReach(path)
+                        && !result.LeftForALaterScan.Contains(path, StringComparer.OrdinalIgnoreCase))
+                    {
+                        CrashLog.TryWrite(new IOException(
+                            $"A file in '{InHandFolders.FolderName}\\{file.Batch}' inside the Installer folder, '{file.Name}', is in a folder held open when the folder is read after the put-back, which reads as a batch still running, so it is not reported as left."));
+                        continue;
+                    }
+
+                    still.Add(path);
+                }
+            }
+
+            var unnamed = still.Except(result.LeftForALaterScan, StringComparer.OrdinalIgnoreCase).ToList();
+            if (unnamed.Count > 0)
+                MachineContract.WriteEventLog(CliEventClass.ScanLeftInHandNotice,
+                    () => string.Format(Strings.Cli_EventLogPutBackLeftInHand, PutBackReport.Names(unnamed)));
+            return result with { LeftForALaterScan = still, StoppedPartWay = !left.EveryBatchListed };
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            CrashLog.TryWrite(ex);
+            return result with { StoppedPartWay = true };
+        }
+    }
+
+    /// <summary>The line a /d or /m prints while it waits for Windows Installer on <paramref name="reason"/>.</summary>
+    private static string WaitingLine(PendingRebootReason? reason) => reason switch
+    {
+        PendingRebootReason.InstallerServiceRunning => Strings.Cli_WaitingForInstallerService,
+        { } r when r.MayBeAnInterruptedInstallation() => Strings.Cli_WaitingForUnfinishedInstall,
+        _ => Strings.Cli_WaitingForInstaller,
+    };
+
+    /// <summary>
     /// Ends a run cancelled before any work was done, with the same line, entry and code
     /// as a run cancelled during its scan.
     /// </summary>
@@ -1040,6 +1265,25 @@ internal static class Program
 
 
     /// <summary>
+    /// The header over a run's list of per-file errors: "1 error:" for one, "N errors:" for more, in
+    /// English whatever the machine's language. A script reading it matches <c>[0-9]+ errors?:</c>.
+    /// </summary>
+    internal static string ErrorsHeader(int count) =>
+        MachineContract.English(() => $"{count} {DisplayHelpers.PluraliseError(count)}:");
+
+    /// <summary>
+    /// Prints the line naming each spare copy a Move by copy left in the backup folder
+    /// (<see cref="SpareCopyReport"/>). A Move that left none prints nothing. Not a
+    /// machine-read line: the run's exit code and the Application-channel summary are what
+    /// a script reads.
+    /// </summary>
+    internal static void ReportSpareCopies(IReadOnlyList<string> copies)
+    {
+        var line = SpareCopyReport.CommandLine(copies);
+        if (line.Length > 0) Console.WriteLine(line);
+    }
+
+    /// <summary>
     /// Prints what a run held back, in the operator's language: ONE counted
     /// sentence naming no cause, from <see cref="HeldBackReport.Line"/>, which the
     /// window renders from as well. The two hosts must not answer differently for
@@ -1047,9 +1291,9 @@ internal static class Program
     /// and neither host composes anything.
     ///
     /// CALLED ONCE PER RUN, ON A TALLY THE CALLER HAS ALREADY FOLDED. Both the
-    /// pre-act re-verify and the action services' under-lease re-read hold files
-    /// back, and which side of the installer mutex a file was condemned on is a
-    /// fact about how the check is built rather than about the file. The sentence
+    /// check before a batch and a check made in the middle of one hold files
+    /// back, and which of them a file was dropped by is a fact about how the
+    /// batch ran rather than about the file. The sentence
     /// names no cause, so two printings in one run read as one finding repeated
     /// rather than as two. ADD THE TALLIES AND CALL THIS ONCE; a second call in one
     /// run is the fault rather than the wording.
@@ -1100,6 +1344,21 @@ internal static class Program
         if (roots.Count == 0) return;
         MachineContract.WriteEventLog(CliEventClass.SourcesGivenUpNotice,
             () => SourcesGivenUpNoticeEventLogLine(arg, roots, duringTheCheck));
+    }
+
+    /// <summary>
+    /// Adds the drives and shares the checks made in the middle of a batch stopped
+    /// waiting for, where files were kept at them, to the first check's list, writes
+    /// the notice for them, and returns the whole list for the console line. With none,
+    /// it writes nothing and returns <paramref name="soFar"/>.
+    /// </summary>
+    private static IReadOnlyList<SourceRootGivenUp> NoteLaterSourcesGivenUp(
+        string arg, IReadOnlyList<SourceRootGivenUp> soFar, IReadOnlyList<SourceRootGivenUp> later)
+    {
+        var keepingFiles = SourceRootGivenUp.KeepingFiles(later);
+        if (keepingFiles.Count == 0) return soFar;
+        NoteSourcesGivenUp(arg, keepingFiles, duringTheCheck: true);
+        return soFar.Concat(keepingFiles).ToList();
     }
 
     /// <summary>
@@ -1260,6 +1519,9 @@ internal static class Program
         // saying one and the batch having done none, and exit 2 is defined as work
         // committed.
         int committedCount = 0;
+        // The files that failed in a batch a cancellation then ended, read where committedCount is,
+        // for the same reason: a cover lost with none moved or deleted is an error where one failed.
+        int failedCount = 0;
         int totalToProcess = 0;
         // The backup folder a cancelled Move left files in, for the undo line the
         // catch below prints. Hoisted out of the try for the same reason
@@ -1268,10 +1530,10 @@ internal static class Program
         string cancelledMoveDestination = string.Empty;
 
         // The scan and the re-verify stop on Ctrl+C and where the run's cover is lost. The
-        // batch asks the cover as the last thing before each file (mayAct), never waiting,
-        // since it holds the Windows Installer mutex meanwhile; where the run is not covered
-        // the batch stops before that file, and this is cancelled once the batch has
-        // returned, so the run ends in the catch for a stopped cover.
+        // batch asks the cover as the last thing before it opens each file (mayAct), never
+        // waiting; where the run is not covered the batch stops before that file, and this
+        // is cancelled once the batch has returned, so the run ends in the catch for a
+        // stopped cover.
         using var workSource = cover is null ? null : CancellationTokenSource.CreateLinkedTokenSource(token, cover.Lost);
         var workToken = workSource?.Token ?? token;
         var coverStopped = false;
@@ -1319,16 +1581,34 @@ internal static class Program
                 return pcHadEarlierRun.Value;
             }
 
-            // Carries the report of a run that finished, where this is the PC's first run:
+            // Carries the report of a run that finished, or whose batch ended before its last
+            // file or never began, where this is the PC's first run:
             // builds it, then claims the PC-wide mark, so a Ctrl+C at the question leaves
             // this the PC's first run all the same. A claim that is refused, the mark being
             // set already by a window or another run that finished first, carries nothing. A
             // report that cannot be built is left out and the run ends as it would have.
+            //
+            // WHERE THE PC HAD AN EARLIER RUN, the report carried is the follow-up, when this
+            // account's settings hold one (FollowUpRecord): the same report, marked with the
+            // earlier report it follows. The record is cleared as the report is carried, so the
+            // follow-up is asked for once, and a record that cannot be cleared carries nothing.
             async Task CarryReportAsync(Func<ResultLogEntry> build)
             {
-                if (!reporting || await PcHadEarlierRunAsync()) return;
+                if (!reporting) return;
                 try
                 {
+                    if (await PcHadEarlierRunAsync())
+                    {
+                        var accountSettings = services.GetRequiredService<ISettingsService>();
+                        if (!accountSettings.TryLoad(out var current)
+                            || FollowUpRecord.MarkFor(current) is not { } mark)
+                            return;
+                        var followUp = build() with { FollowUp = mark };
+                        if (!FollowUpRecord.TryTake(accountSettings)) return;
+                        report!.Entry = followUp;
+                        return;
+                    }
+
                     var entry = build();
                     if (!services.GetRequiredService<IFirstRunMark>().TryClaim()) return;
                     report!.Entry = entry;
@@ -1375,7 +1655,27 @@ internal static class Program
 
             Console.WriteLine(Strings.Cli_ScanningInstaller);
             var scanTimer = Stopwatch.StartNew();
-            var scanResult = await scanService.ScanAsync(cancellationToken: workToken);
+            // A FILE THE SCAN PUT BACK IS SAID AS IT GOES BACK, IN A LINE OF ITS OWN, ahead
+            // of everything the scan finds and of any error it ends in: the scan reports
+            // it before it reads anything else. So are the files it left where they lie,
+            // in a line naming them, and a put-back that could not finish, in a line of
+            // its own. The scan writes the Application log's entry for a file put
+            // back itself (Event ID 3008).
+            var scanResult = await scanService.ScanAsync(
+                new SynchronousProgress<ScanProgressUpdate>(update =>
+                {
+                    // The scan waiting for another put-back's turn says so, once; the end of
+                    // that wait and the waits on source folders print nothing.
+                    if (update.IsPutBackWait)
+                    {
+                        if (update.Message.Length > 0) Console.WriteLine(Strings.Cli_WaitingForAPutBack);
+                        return;
+                    }
+
+                    if (update.PutBack is not { } putBack) return;
+                    foreach (var line in PutBackReport.CommandLines(putBack)) Console.WriteLine(line);
+                }),
+                workToken);
             var scanDurationMs = scanTimer.ElapsedMilliseconds;
 
             var count = scanResult.RemovableFiles.Count;
@@ -1541,52 +1841,110 @@ internal static class Program
                 return EndScanOnly(arg, output, NothingOfferedSummary);
             }
 
-            // /s acts on nothing, so it skips the gate here. The scan's own read of the same
-            // signals, made on every mode, is in the scan.
-            if (arg is "/d" or "/m")
+            // Guarded here as well as by ConsoleGuard, so the lines hold wherever
+            // RunWorkAsync is called from. The action services report from inside
+            // their per-file try, so a throw out of a progress line is filed as an
+            // error against a file that is perfectly fine. A failed write is a fact
+            // about the console and never about the file being deleted or moved.
+            //
+            // One crash-log entry per run rather than one per line. One cause, such
+            // as a full disk, can refuse many lines in a row, so an entry each would
+            // spend crash.log's rotation budget on copies of a cause already recorded
+            // and evict the history behind them, which is the failure
+            // PerItemFailureLog exists to prevent on the service side of the same
+            // batch.
+            var progressWriteFailed = false;
+            void SayProgress(string line)
             {
-                var rebootService = services.GetRequiredService<IPendingRebootService>();
-                var rebootCheck = rebootService.Check();
-                if (rebootCheck.IsBlocked)
-                    // Block + null Reason is unreachable per the PendingRebootResult.Block
-                    // factory contract; .Value is safe inside this IsBlocked branch.
-                    return EmitPendingRebootBlocked(
-                        arg, rebootCheck.Reason!.Value, rebootCheck.Detail, rebootCheck.WindowsError);
+                try
+                {
+                    Console.WriteLine(line);
+                }
+                catch (Exception ex)
+                {
+                    if (progressWriteFailed) return;
+                    progressWriteFailed = true;
+                    Helpers.CrashLog.TryWrite(ex);
+                }
             }
 
-            // Re-verify the removable set immediately before acting: the Windows
-            // Installer records are enumerated again, and every file no record
-            // names is judged again the way the scan judged it (see
-            // IRemovableReverifier). It runs inside this try, so a re-verify that
-            // throws (the enumeration can fail, e.g. LocalisedAccessException)
-            // stops the batch through the existing error path rather than acting
-            // on an un-verified set, and a cancellation routes to the OCE catch.
-            // It runs synchronously before the batch; the CLI blocks on it
-            // naturally.
-            var reverifier = services.GetRequiredService<IRemovableReverifier>();
-            var reverify = await reverifier.ReverifyAsync(
-                scanResult.RemovableFiles.Select(f => f.FullPath).ToList(), workToken);
+            // A wait for Windows Installer prints a line for what it waits on when it
+            // begins, at the start of the run or in the middle of a batch, and another
+            // when what it waits on comes to need a different line. A check made in the
+            // middle of a batch prints one too; the check before the batch does not, the
+            // run having said nothing yet that it would follow. A check's own waits on a
+            // source folder print nothing here. The same waiting line is never printed
+            // twice with nothing between: the check before the batch prints no line, so a
+            // signal that throws it away is followed by the same wait.
+            string? lastWaitingLine = null;
+            void SayCheckStage(BatchCheckProgress stage, bool inTheBatch)
+            {
+                if (stage.Stage == BatchCheckStage.Waiting)
+                {
+                    var line = WaitingLine(stage.Signals?.Reason);
+                    if (line == lastWaitingLine) return;
+                    lastWaitingLine = line;
+                    SayProgress(line);
+                }
+                else if (stage.Stage == BatchCheckStage.Checking && inTheBatch)
+                {
+                    lastWaitingLine = null;
+                    SayProgress(Strings.Cli_CheckingAgain);
+                }
+            }
+
+            // The check the batch acts on, made immediately before it (IBatchCheck).
+            // /s acts on nothing and has returned above; the scan's own read of
+            // Windows Installer's signals, made on every mode, is in the scan.
+            //
+            // It waits first for as long as Windows Installer is busy, up to
+            // BusyWaitBound. Then the Windows Installer records are enumerated again
+            // and every file no record names is judged again the way the scan judged
+            // it (see IRemovableReverifier), under a watch on those records, until one
+            // such check stands. It runs inside this try, so a check that throws (the
+            // enumeration can fail, e.g. LocalisedAccessException) stops the batch
+            // through the existing error path rather than acting on an un-verified
+            // set, and a cancellation routes to the OCE catch.
+            //
+            // Disposed of when this try is left, which releases its watch on every
+            // return below that comes before the service is handed the check. The
+            // service disposes of it too, which is safe twice.
+            var batchCheck = services.GetRequiredService<IBatchCheck>();
+            var checkTimer = Stopwatch.StartNew();
+            using var firstCheck = await batchCheck.RunAsync(
+                scanResult.RemovableFiles.Select(f => f.FullPath).ToList(), BusyWaitBound,
+                new SynchronousProgress<BatchCheckProgress>(stage => SayCheckStage(stage, inTheBatch: false)),
+                workToken);
+            lastWaitingLine = null;
+
+            // No check stood, so nothing has been touched. One of the two is always
+            // set (BatchCheckResult). The run carries its report all the same: a PC on
+            // which the app could not begin is one the reports most need to hear from.
+            if (firstCheck.Stood is not { } standing)
+            {
+                var checkDurationMs = checkTimer.ElapsedMilliseconds;
+                await CarryReportAsync(() => ResultLogEntry.ForBatchNotStarted(
+                    scanResult, scanDurationMs,
+                    arg == "/m" ? OperationKinds.Move : OperationKinds.Delete,
+                    arg == "/m" ? MoveDestinationClassifier.Classify(moveDest) : null,
+                    firstCheck, scanResult.RemovableFiles.Count, checkDurationMs,
+                    WindowsRegion(), ReportHost.CommandLine, RunningCopy(services)));
+                return EmitBatchEnded(arg, firstCheck.Ended!, 0, 0, 0);
+            }
+            var reverify = standing.Result;
 
             // THE DRIVES AND SHARES THIS CHECK STOPPED WAITING FOR WHILE FILES STILL HAD TO
-            // BE CHECKED AGAINST THEM, read once. The action services' own re-read gives
-            // none up, so this list is everything the run gives up after the scan.
+            // BE CHECKED AGAINST THEM, read once. A check made in the middle of the batch
+            // can give up more, which are added to this list when the batch returns
+            // (NoteLaterSourcesGivenUp).
             //
             // ITS NOTICE IS WRITTEN HERE, AHEAD OF EVERY RETURN THE RUN CAN TAKE FROM NOW
             // ON, as ReportScanSignals writes the scan's ahead of every return after the
-            // scan. A run the action then refuses still left those files alone, so the
-            // notice is true of it. The console line waits for the held-back line below
-            // and is silent wherever that line is.
+            // scan. A run that then ends before its first file still left those files
+            // alone, so the notice is true of it. The console line waits for the
+            // held-back line below and is silent wherever that line is.
             var checkSourcesGivenUp = reverify.SourceRootsGivenUpKeepingFiles;
             NoteSourcesGivenUp(arg, checkSourcesGivenUp, duringTheCheck: true);
-
-            // A Windows Installer transaction under way when the re-verify read the
-            // in-progress signals refuses the run as the gate above refuses it, with the same
-            // line, entry and exit code. The re-verify itself holds back only the files no
-            // record names on such a read, and a superseded patch in the same batch is
-            // stopped here. Block + null Reason is unreachable, as at the gate.
-            if (reverify.InstallerActivity is { IsBlocked: true } installerActivity)
-                return EmitPendingRebootBlocked(arg, installerActivity.Reason!.Value,
-                    installerActivity.Detail, installerActivity.WindowsError);
 
             var survivingSet = new HashSet<string>(reverify.Surviving, StringComparer.OrdinalIgnoreCase);
             var survivingFiles = scanResult.RemovableFiles
@@ -1594,26 +1952,25 @@ internal static class Program
 
             // The counts and byte figures further down are recomputed from the
             // survivor subset, so "X of Y" and the freed-space total describe what
-            // was acted on rather than the pre-reverify scan.
+            // was acted on rather than the scan before the check.
             //
-            // NOTHING IS PRINTED HERE, AND THAT IS THE FOLD. What this pass held
-            // back and what the action service's own re-read holds back are one
+            // NOTHING IS PRINTED HERE, AND THAT IS THE FOLD. What this check held back
+            // and what a check made in the middle of the batch holds back are one
             // account of one batch, so the tally is carried down in heldBack and
             // printed ONCE beside the service's, which is what the window does when
             // it folds both into a single ReverifyResult before the completion
-            // overlay reads it. The two producers print the same sentence, so
-            // printing here as well would put it on stdout twice for one batch with
-            // nothing to tell the two numbers apart.
+            // overlay reads it. The checks print the same sentence, so printing here
+            // as well would put it on stdout twice for one batch with nothing to tell
+            // the two numbers apart.
             //
-            // THE PATHS THAT PRINT NOTHING ARE THE ONES THE WINDOW IS ALSO SILENT
-            // ON: an installer-busy refusal, a refused lock, an unavailable lock and
-            // a free-space refusal all return before the print, and none of them
-            // commits anything, so there is no completed-of-intended count for the
-            // sentence to sit beside. The window reaches no completion screen on
-            // any of the four either.
+            // THE PATHS THAT PRINT NOTHING ARE THE ONES THE WINDOW IS ALSO SILENT ON: a
+            // batch that ended before it moved or deleted anything and a free-space
+            // refusal return before the print, and neither commits anything, so there
+            // is no completed-of-intended count for the sentence to sit beside. The
+            // window reaches no completion screen on either.
             //
             // A MACHINE THE SCAN WOULD NOW OFFER NO WALKED FILE ON DOES NOT REFUSE
-            // THE RUN. The re-verify drops the walk-derived half of the batch and any
+            // THE RUN. The check drops the walk-derived half of the batch and any
             // superseded file a fresh scan would now hold back, each counted in
             // heldBack, and the rest of the batch goes on.
             var heldBack = reverify.Reasons;
@@ -1629,31 +1986,15 @@ internal static class Program
             // print after the post-await summary ("Deleted N files."),
             // breaking the stdout line order an RMM scrapes.
             totalToProcess = count;
-            // Guarded here as well as by ConsoleGuard, so the handler holds wherever
-            // RunWorkAsync is called from. The action services report from inside
-            // their per-file try, so a throw out of this handler is filed as an
-            // error against a file that is perfectly fine. A failed write is a fact
-            // about the console and never about the file being deleted or moved.
-            //
-            // One crash-log entry per run rather than one per file. One cause, such
-            // as a full disk, can refuse many reports in a row, so an entry each
-            // would spend crash.log's rotation budget on copies of a cause already
-            // recorded and evict the history behind them, which is the failure
-            // PerItemFailureLog exists to prevent on the service side of the same
-            // batch.
-            var progressWriteFailed = false;
+            // Each line is written through SayProgress, above, which holds a failed
+            // write to the console away from the file being acted on.
             var progress = new SynchronousProgress<OperationProgress>(p =>
             {
-                try
-                {
-                    Console.WriteLine($"  [{p.CurrentFile}/{p.TotalFiles}] {p.CurrentFileName}");
-                }
-                catch (Exception ex)
-                {
-                    if (progressWriteFailed) return;
-                    progressWriteFailed = true;
-                    Helpers.CrashLog.TryWrite(ex);
-                }
+                // A wait or a check made in the middle of the batch has a line of its
+                // own, and a file its count and name, once: the batch going on after a
+                // check, or trying a file a second time, prints nothing more.
+                if (p.Check is { } stage) SayCheckStage(stage, inTheBatch: true);
+                else if (!p.Resumed) SayProgress($"  [{p.CurrentFile}/{p.TotalFiles}] {p.CurrentFileName}");
             });
 
             // Set where a batch moves or deletes a file, or ends where how far it got is
@@ -1688,37 +2029,31 @@ internal static class Program
                     () => filePaths.Count == 0
                         ? Task.FromResult(new DeleteResult(0, Array.Empty<FileOperationError>()))
                         : deleteService.DeleteFilesAsync(
-                            filePaths, UnderLeaseClaims.From(reverify),
-                            progress: progress, cancellationToken: workToken, mayAct: mayAct),
-                    r => r.DeletedCount);
+                            standing, progress: progress, cancellationToken: workToken, mayAct: mayAct),
+                    r => r.DeletedCount, workToken);
                 var operationDurationMs = operationTimer.ElapsedMilliseconds;
 
-                // A Windows Installer transaction grabbed Global\_MSIExecute in the
-                // race after the gate check passed, so the service refused and
-                // touched nothing. Report it identically to a pre-act gate block.
-                if (result.InstallerBusy)
-                    return EmitPendingRebootBlocked(arg, PendingRebootReason.MsiExecuteMutexHeld, null);
+                // A batch that ended with nothing deleted and nothing failed prints no
+                // summary: there is no completed-of-intended count for one to state. Its
+                // reason, its entry and its exit code are the whole of what it reports.
+                if (result.Ended is { } endedEarly && result.DeletedCount == 0 && result.Errors.Count == 0)
+                {
+                    if (!endedEarly.EndsAsAFailure(0))
+                        await CarryReportAsync(() => ResultLogEntry.ForDelete(
+                            scanResult, scanDurationMs, result, 0, operationDurationMs,
+                            reverify.WithLaterChecks(result.HeldBack, result.HeldBackReasons,
+                                result.SourceRootsGivenUp, result.SourceWaitCount),
+                            firstCheck.Counts, WindowsRegion(), ReportHost.CommandLine, RunningCopy(services)));
+                    return EmitBatchEnded(arg, endedEarly, 0, count, 0);
+                }
 
-                // The security on Global\_MSIExecute refused the service the rights
-                // to open it, a refusal that began after the gate check passed, so
-                // it refused and touched nothing. Reported under the gate's own
-                // reason for the same refusal, so the run reads identically wherever
-                // the refusal was met.
-                if (result.InstallerLockAccessRefused)
-                    return EmitPendingRebootBlocked(arg, PendingRebootReason.MsiExecuteMutexAccessRefused, null);
-
-                // The service could not take Global\_MSIExecute and nothing was
-                // shown to be holding it, so it refused and touched nothing.
-                if (result.InstallerLockUnavailable)
-                    return EmitInstallerLockUnavailable(arg);
-
-                // THE RUN'S ONE HELD-BACK LINE, printed here because this is the
-                // last of the two producers to answer: the service takes the
-                // installer mutex and re-reads the batch's patch claims inside it,
-                // so anything condemned there is condemned after the pre-act pass
-                // has already finished. Adding rather than replacing, because the
-                // two hold back DIFFERENT files and the number on the line is every
-                // file the run held back.
+                // THE RUN'S ONE HELD-BACK LINE, printed here because the batch is the
+                // last thing that can hold a file back: where a look finds Windows
+                // Installer's records changed or Windows Installer busy, the service
+                // makes the check again over the files not yet done, and anything that
+                // check drops is dropped after the first check has finished. Adding
+                // rather than replacing, because the checks hold back DIFFERENT files
+                // and the number on the line is every file the run held back.
                 //
                 // Ahead of the "deleted N" line, so the run reads in the order it
                 // happened: what was intended, what was held back, what was done.
@@ -1733,6 +2068,7 @@ internal static class Program
                 // held back by that check, so it reads under the count of them, and it
                 // goes ahead of the cancel re-entry with it.
                 heldBack += result.HeldBackReasons;
+                checkSourcesGivenUp = NoteLaterSourcesGivenUp(arg, checkSourcesGivenUp, result.SourceRootsGivenUp);
                 ReportHeldBack(heldBack);
                 ReportSourcesGivenUp(checkSourcesGivenUp);
                 // Held-back files were never touched, so they leave the tally the
@@ -1755,20 +2091,31 @@ internal static class Program
                     DisplayHelpers.PluraliseFile(result.DeletedCount)));
                 if (result.Errors.Count > 0)
                 {
-                    // Plural "errors:" whatever the count, so that
-                    // `grep -E '[0-9]+ errors:'` matches a one-error run too. The
-                    // grammar ("1 errors:") is the price and is paid on purpose,
-                    // and the noun is forced English (MachineContract) so it stays
-                    // "errors" on a non-English machine.
-                    //
-                    // The shape is held; it is not published. Neither the README's
-                    // "## Command line" section nor --help names it, and the
-                    // README tells scripters to key off the exit code rather than
-                    // parse the text.
-                    Console.WriteLine(MachineContract.English(
-                        () => $"{result.Errors.Count} {Strings.Plural_Error_Plural}:"));
+                    // "1 error:" for one and "N errors:" for more, the noun forced English
+                    // (MachineContract) so it stays "error" and "errors" on a non-English
+                    // machine. The line is not published: neither the README's
+                    // "## Command line" section nor --help names it, and the README
+                    // tells scripters to key off the exit code rather than parse the
+                    // text. A script that does read it matches `[0-9]+ errors?:`.
+                    Console.WriteLine(ErrorsHeader(result.Errors.Count));
                     foreach (var err in result.Errors)
                         Console.WriteLine($"  {PathText.GetFileName(err.FilePath)}: {err.LocalisedMessage}");
+                }
+
+                // A batch that ended before its last file has printed what it did, above:
+                // the held-back line, the count and the errors. It carries its report,
+                // unless its end is a failure the run ends in (BatchEnd.EndsAsAFailure), and its
+                // reason follows, with the entry and the exit code for it.
+                if (result.Ended is { } ended)
+                {
+                    if (!ended.EndsAsAFailure(result.DeletedCount))
+                        await CarryReportAsync(() => ResultLogEntry.ForDelete(
+                            scanResult, scanDurationMs, result,
+                            CompletedBytes(survivingFiles, result.DeletedCount, result.Errors), operationDurationMs,
+                            reverify.WithLaterChecks(result.HeldBack, result.HeldBackReasons,
+                                result.SourceRootsGivenUp, result.SourceWaitCount),
+                            firstCheck.Counts, WindowsRegion(), ReportHost.CommandLine, RunningCopy(services)));
+                    return EmitBatchEnded(arg, ended, result.DeletedCount, count, result.Errors.Count);
                 }
 
                 // The service returns its partial result on a mid-batch cancel
@@ -1780,6 +2127,7 @@ internal static class Program
                 if (result.Cancelled)
                 {
                     committedCount = result.DeletedCount;
+                    failedCount = result.Errors.Count;
                     if (coverStopped) workSource!.Cancel();
                     workToken.ThrowIfCancellationRequested();
                 }
@@ -1792,12 +2140,13 @@ internal static class Program
                     ? totalBytes
                     : SumBytesExcludingErrors(survivingFiles, result.Errors);
                 var outcome = CliContract.ClassifyFileOperation(result.DeletedCount, result.Errors.Count);
-                // The folded check, so the under-lease re-read's own held-back files are
-                // counted with the pre-act ones, as the window's report counts them.
+                // The folded check, so what the checks made in the middle of the batch held
+                // back is counted with the first check's, as the window's report counts it.
                 await CarryReportAsync(() => ResultLogEntry.ForDelete(
                     scanResult, scanDurationMs, result, actualBytes, operationDurationMs,
-                    reverify.WithHeldBack(result.HeldBack, result.HeldBackReasons),
-                    WindowsRegion(), ReportHost.CommandLine, RunningCopy(services)));
+                    reverify.WithLaterChecks(result.HeldBack, result.HeldBackReasons,
+                        result.SourceRootsGivenUp, result.SourceWaitCount),
+                    firstCheck.Counts, WindowsRegion(), ReportHost.CommandLine, RunningCopy(services)));
 
                 // After the cancel re-entry, so a cancelled run never prints it: there
                 // the undo, or the cancellation itself, stays the last line.
@@ -1868,9 +2217,8 @@ internal static class Program
                 moveResult = await HandOverBatchAsync(firstRunMark,
                     () => filePaths.Count == 0
                         ? Task.FromResult(new MoveResult(0, Array.Empty<FileOperationError>()))
-                        : moveService.MoveFilesAsync(filePaths, moveDest,
-                            UnderLeaseClaims.From(reverify), progress, workToken, mayAct),
-                    r => r.MovedCount);
+                        : moveService.MoveFilesAsync(standing, moveDest, progress, workToken, mayAct),
+                    r => r.MovedCount, workToken);
             }
             catch (MoveAbortedException ex)
             {
@@ -1891,6 +2239,7 @@ internal static class Program
                 // rows. The count goes the same way, being the "of N" in the
                 // Application-log line an RMM audits.
                 heldBack += ex.Partial.HeldBackReasons;
+                checkSourcesGivenUp = NoteLaterSourcesGivenUp(arg, checkSourcesGivenUp, ex.Partial.SourceRootsGivenUp);
                 ReportHeldBack(heldBack);
                 ReportSourcesGivenUp(checkSourcesGivenUp);
                 if (ex.Partial.HeldBack.Count > 0)
@@ -1898,32 +2247,42 @@ internal static class Program
                     survivingFiles = FoldHeldBack(survivingFiles, ex.Partial.HeldBack);
                     count = survivingFiles.Count;
                 }
+                // It carries its report as a batch that ended part-way does.
+                var abortedDurationMs = moveTimer.ElapsedMilliseconds;
+                await CarryReportAsync(() => ResultLogEntry.ForMove(
+                    scanResult, scanDurationMs, ex.Partial,
+                    CompletedBytes(survivingFiles, ex.Partial.MovedCount, ex.Partial.Errors), abortedDurationMs,
+                    MoveDestinationClassifier.Classify(moveDest),
+                    reverify.WithLaterChecks(ex.Partial.HeldBack, ex.Partial.HeldBackReasons,
+                        ex.Partial.SourceRootsGivenUp, ex.Partial.SourceWaitCount),
+                    firstCheck.Counts, WindowsRegion(), ReportHost.CommandLine, RunningCopy(services),
+                    destinationLost: true));
                 return ReportAbortedMove(arg, ex, moveDest, count, survivingFiles);
             }
 
             var moveDurationMs = moveTimer.ElapsedMilliseconds;
 
-            // Global\_MSIExecute found held at the service boundary: same outcome
-            // as a gate block.
-            if (moveResult.InstallerBusy)
-                return EmitPendingRebootBlocked(arg, PendingRebootReason.MsiExecuteMutexHeld, null);
+            // A batch that ended with nothing moved and nothing failed prints no
+            // summary. See the /d branch.
+            if (moveResult.Ended is { } moveEndedEarly && moveResult.MovedCount == 0 && moveResult.Errors.Count == 0)
+            {
+                ReportSpareCopies(moveResult.SpareCopiesLeft);
+                if (!moveEndedEarly.EndsAsAFailure(0))
+                    await CarryReportAsync(() => ResultLogEntry.ForMove(
+                        scanResult, scanDurationMs, moveResult, 0, moveDurationMs,
+                        MoveDestinationClassifier.Classify(moveDest),
+                        reverify.WithLaterChecks(moveResult.HeldBack, moveResult.HeldBackReasons,
+                            moveResult.SourceRootsGivenUp, moveResult.SourceWaitCount),
+                        firstCheck.Counts, WindowsRegion(), ReportHost.CommandLine, RunningCopy(services)));
+                return EmitBatchEnded(arg, moveEndedEarly, 0, count, 0);
+            }
 
-            // Global\_MSIExecute refused the service the rights to open it: same
-            // outcome as the gate meeting that refusal. See the /d branch.
-            if (moveResult.InstallerLockAccessRefused)
-                return EmitPendingRebootBlocked(arg, PendingRebootReason.MsiExecuteMutexAccessRefused, null);
-
-            // The service could not take Global\_MSIExecute and nothing was shown
-            // to be holding it, so it refused and touched nothing, its own
-            // destination folder included.
-            if (moveResult.InstallerLockUnavailable)
-                return EmitInstallerLockUnavailable(arg);
-
-            // The run's one held-back line, and the check's line naming the drives
-            // and shares under it. See the /d branch for why the two producers'
-            // tallies are added and printed here rather than one each, and for why
-            // both come ahead of the cancel re-entry.
+            // The run's one held-back line, and the line naming the drives and shares
+            // under it. See the /d branch for why the checks' tallies are added and
+            // printed here rather than one each, and for why both come ahead of the
+            // cancel re-entry.
             heldBack += moveResult.HeldBackReasons;
+            checkSourcesGivenUp = NoteLaterSourcesGivenUp(arg, checkSourcesGivenUp, moveResult.SourceRootsGivenUp);
             ReportHeldBack(heldBack);
             ReportSourcesGivenUp(checkSourcesGivenUp);
             if (moveResult.HeldBack.Count > 0)
@@ -1940,16 +2299,19 @@ internal static class Program
                 DisplayHelpers.PluraliseFile(moveResult.MovedCount)));
             if (moveResult.Errors.Count > 0)
             {
-                // See the matching block in the /d branch for the always-plural
-                // rationale, the English-forced noun, and what is and is not
-                // published about the "\d+ errors:" shape.
-                Console.WriteLine(MachineContract.English(
-                    () => $"{moveResult.Errors.Count} {Strings.Plural_Error_Plural}:"));
+                // See the matching block in the /d branch for the English-forced
+                // noun and what is and is not published about this line.
+                Console.WriteLine(ErrorsHeader(moveResult.Errors.Count));
                 foreach (var err in moveResult.Errors)
                     Console.WriteLine($"  {PathText.GetFileName(err.FilePath)}: {err.LocalisedMessage}");
             }
+            // The spare copies a Move by copy could not delete, after the error block for the
+            // same reason as the line below, and before it, so the line naming the backup
+            // folder to delete comes last.
+            ReportSpareCopies(moveResult.SpareCopiesLeft);
+
             // AFTER THE ERROR BLOCK RATHER THAN BETWEEN IT AND THE SUMMARY, so a
-            // script scraping the "\d+ errors:" shape finds that block straight under
+            // script scraping the "N errors:" header finds that block straight under
             // the line counting what was moved.
             //
             // Only where something moved, on the silent-at-zero rule the run lines
@@ -1967,12 +2329,29 @@ internal static class Program
             if (moveResult.MovedCount > 0 && !moveResult.Cancelled)
                 Console.WriteLine(string.Format(Strings.Cli_MoveRestoreHint, moveDest));
 
+            // A batch that ended before its last file has printed what it did, above;
+            // its report, its reason, its entry and its exit code are next. See the /d
+            // branch.
+            if (moveResult.Ended is { } moveEnded)
+            {
+                if (!moveEnded.EndsAsAFailure(moveResult.MovedCount))
+                    await CarryReportAsync(() => ResultLogEntry.ForMove(
+                        scanResult, scanDurationMs, moveResult,
+                        CompletedBytes(survivingFiles, moveResult.MovedCount, moveResult.Errors), moveDurationMs,
+                        MoveDestinationClassifier.Classify(moveDest),
+                        reverify.WithLaterChecks(moveResult.HeldBack, moveResult.HeldBackReasons,
+                            moveResult.SourceRootsGivenUp, moveResult.SourceWaitCount),
+                        firstCheck.Counts, WindowsRegion(), ReportHost.CommandLine, RunningCopy(services)));
+                return EmitBatchEnded(arg, moveEnded, moveResult.MovedCount, count, moveResult.Errors.Count);
+            }
+
             // Partial result returned on a mid-batch cancel; re-enter the OCE catch
             // so the machine contract matches a thrown cancellation. See the /d
             // branch above.
             if (moveResult.Cancelled)
             {
                 committedCount = moveResult.MovedCount;
+                failedCount = moveResult.Errors.Count;
                 // Only where a file actually reached the destination: a cancel that
                 // moved nothing has left nothing to put back, on the same
                 // silent-at-zero rule the run lines follow.
@@ -1989,8 +2368,9 @@ internal static class Program
             await CarryReportAsync(() => ResultLogEntry.ForMove(
                 scanResult, scanDurationMs, moveResult, actualMovedBytes, moveDurationMs,
                 MoveDestinationClassifier.Classify(moveDest),
-                reverify.WithHeldBack(moveResult.HeldBack, moveResult.HeldBackReasons),
-                WindowsRegion(), ReportHost.CommandLine, RunningCopy(services)));
+                reverify.WithLaterChecks(moveResult.HeldBack, moveResult.HeldBackReasons,
+                    moveResult.SourceRootsGivenUp, moveResult.SourceWaitCount),
+                firstCheck.Counts, WindowsRegion(), ReportHost.CommandLine, RunningCopy(services)));
 
             // See the /d branch. The stopped Move returns through ReportAbortedMove
             // above and never reaches this.
@@ -2006,7 +2386,7 @@ internal static class Program
                     DisplayHelpers.PluraliseError(moveResult.Errors.Count)));
             return moveOutcome.ExitCode;
         }
-        catch (Exception ex) when (Classify(ex) == WorkFailure.Cancelled
+        catch (Exception ex) when (Classify(ex, workToken) == WorkFailure.Cancelled
             && cover is not null && workSource is { IsCancellationRequested: true } && !token.IsCancellationRequested)
         {
             // The run stopped because the cover no longer covered it: before its next file, or
@@ -2015,6 +2395,23 @@ internal static class Program
             // a Move into which folder, and that the same command run again finishes it, with
             // no undo, the run being one to finish rather than put back. With nothing moved
             // or deleted it is a run to try again, as one turned away before it started is.
+            if (committedCount == 0 && failedCount > 0)
+            {
+                // The files that failed are listed above, with the run's other errors, and
+                // the run is an error: it did not stop before trying anything.
+                ReportMutexStop(
+                    () => [string.Format(
+                        arg == "/m"
+                            ? DisplayHelpers.Pluralise(failedCount, Strings.Cli_CoverLostFailedMove_Singular,
+                                Strings.Cli_CoverLostFailedMove_Plural, "Cli.CoverLostFailedMove")
+                            : DisplayHelpers.Pluralise(failedCount, Strings.Cli_CoverLostFailedDelete_Singular,
+                                Strings.Cli_CoverLostFailedDelete_Plural, "Cli.CoverLostFailedDelete"),
+                        DisplayHelpers.FormatCount(failedCount))],
+                    CliEventClass.HardError,
+                    () => string.Format(Strings.Cli_EventLogCoverLostFailed,
+                        arg, failedCount, DisplayHelpers.PluraliseFile(failedCount)));
+                return ExitError;
+            }
             if (committedCount == 0)
             {
                 ReportMutexStop(
@@ -2036,7 +2433,7 @@ internal static class Program
                     arg, committedCount, totalToProcess, DisplayHelpers.PluraliseFile(totalToProcess)));
             return ExitPartial;
         }
-        catch (Exception ex) when (Classify(ex) == WorkFailure.Cancelled)
+        catch (Exception ex) when (Classify(ex, workToken) == WorkFailure.Cancelled)
         {
             // EventLog the cancellation so a Task Scheduler audit can see how far the run
             // got, and pick ExitPartial when work committed before the cancellation
@@ -2073,7 +2470,7 @@ internal static class Program
             if (!closing) WriteEntry();
             return committedCount > 0 ? ExitPartial : ExitCancelled;
         }
-        catch (Exception ex) when (Classify(ex) == WorkFailure.Localised)
+        catch (Exception ex) when (Classify(ex, workToken) == WorkFailure.Localised)
         {
             // LocalisedAccessException and LocalisedInvalidOperationException
             // are the contract: services that raise them have built the
@@ -2156,7 +2553,8 @@ internal static class Program
     /// <summary>
     /// Whether an earlier run left a report waiting to be sent, which
     /// <see cref="OfferReport(RunReport, IConsolePrompt, CancellationToken)"/> sends with
-    /// a line of its own where the saved report is still there.
+    /// a line of its own where the saved report is still there and this run is given the claim on
+    /// it (<see cref="ConsoleReportOffer.TryClaimSend"/>).
     /// </summary>
     private static bool ReportIsWaiting(IServiceProvider services) =>
         services.GetRequiredService<ISettingsService>().TryLoad(out var current)
@@ -2183,7 +2581,9 @@ internal static class Program
     private enum WorkFailure { Cancelled, Localised, Unforeseen }
 
     /// <summary>
-    /// Which of <see cref="DoWorkAsync"/>'s catches reports a failure: a cancellation; a
+    /// Which of <see cref="DoWorkAsync"/>'s catches reports a failure: a cancellation, which
+    /// is an <see cref="OperationCanceledException"/> while <paramref name="run"/> has been
+    /// asked to stop, and otherwise unforeseen, as an aborted read (Windows error 995) is; a
     /// localised exception, whose message the app built from its own strings and which is
     /// safe to echo; or anything else, which the last catch reports without its message.
     /// <see cref="HandOverBatchAsync{TResult}"/> reads the same answer to decide whether a
@@ -2196,9 +2596,9 @@ internal static class Program
     /// the catches run it as an exception filter, ahead of the finally blocks between
     /// the throw and the catch, so it must not log, write or read a service.
     /// </summary>
-    private static WorkFailure Classify(Exception ex) => ex switch
+    private static WorkFailure Classify(Exception ex, CancellationToken run) => ex switch
     {
-        OperationCanceledException => WorkFailure.Cancelled,
+        OperationCanceledException when run.IsCancellationRequested => WorkFailure.Cancelled,
         LocalisedAccessException or LocalisedInvalidOperationException => WorkFailure.Localised,
         _ => WorkFailure.Unforeseen,
     };
@@ -2222,14 +2622,14 @@ internal static class Program
     /// this filter without setting the mark.
     /// </summary>
     private static async Task<TResult> HandOverBatchAsync<TResult>(
-        IFirstRunMark mark, Func<Task<TResult>> batch, Func<TResult, int> actedOn)
+        IFirstRunMark mark, Func<Task<TResult>> batch, Func<TResult, int> actedOn, CancellationToken run)
     {
         TResult result;
         try
         {
             result = await batch();
         }
-        catch (Exception ex) when (Classify(ex) == WorkFailure.Unforeseen)
+        catch (Exception ex) when (Classify(ex, run) == WorkFailure.Unforeseen)
         {
             mark.Set();
             throw;
@@ -2258,7 +2658,7 @@ internal static class Program
     /// checked against them (<paramref name="sourcesGivenUp"/>, the scan's
     /// <see cref="ScanResult.SourceRootsGivenUpKeepingFiles"/> as the caller read
     /// it), superseded files kept back, every file the folder walk found where the scan found
-    /// an in-progress signal set, files kept back because their times are not before the
+    /// an in-progress signal set, files kept back because Windows shows them changed after the
     /// moment the scan began,
     /// records the scan could not fully read, and registrations naming a file that is
     /// not there.
@@ -2335,8 +2735,9 @@ internal static class Program
         }
 
         // WHY EVERY FILE THE FOLDER WALK FOUND WAS HELD BACK, WHERE THE SCAN FOUND ONE OF
-        // WINDOWS INSTALLER'S IN-PROGRESS SIGNALS SET JUST AFTER ITS CLOCK, OR THE SYSTEM
-        // CLOCK WENT BACK WHILE IT READ THE FILES' TIMES. On every mode and on stdout alone:
+        // WINDOWS INSTALLER'S IN-PROGRESS SIGNALS SET JUST AFTER ITS CLOCK, OR WHY SOME WERE
+        // HELD BACK, WHERE THE SYSTEM CLOCK WENT BACK WHILE IT READ THEIR TIMES AND THE CHANGE
+        // JOURNAL DID NOT SHOW THEM UNCHANGED. On every mode and on stdout alone:
         // the left-alone line above already counts those files, and the held-back entry is
         // the Application log's record of them. This says which signal, in the terms the
         // gate's own sentences use, or that the clock went back, and refuses nothing: where
@@ -2437,7 +2838,7 @@ internal static class Program
                     arg, scanResult.MissingAffectedCount));
         }
 
-        // FILES HELD BACK BECAUSE THEIR TIMES ARE NOT BEFORE THE MOMENT THE SCAN BEGAN: the
+        // FILES HELD BACK BECAUSE WINDOWS SHOWS THEM CHANGED AFTER THE SCAN BEGAN: the
         // sentence the window's cards carry (RecentChangeReport.Line), printed wherever the
         // scan held at least one file back for that reason, on every mode and whatever
         // else was offered. It is on stdout only, for whoever reads the console; no
@@ -2590,8 +2991,9 @@ internal static class Program
     /// </summary>
     /// <remarks>
     /// The summary and the error block come first, in the shape and the order an
-    /// ordinary <c>/m</c> prints them, so a script's <c>\d+ errors:</c> scrape lands
-    /// where it always does. The guard's reason follows, and the line naming the
+    /// ordinary <c>/m</c> prints them, so a script reading the error header finds it
+    /// where it always does. The line naming each spare copy a Move by copy left follows the
+    /// error block. The guard's reason follows, and the line naming the
     /// backup folder comes last, under the news rather than above it.
     /// </remarks>
     private static int ReportAbortedMove(
@@ -2605,13 +3007,12 @@ internal static class Program
             DisplayHelpers.PluraliseFile(partial.MovedCount)));
         if (partial.Errors.Count > 0)
         {
-            // See the /d branch for the always-plural rationale and the
-            // English-forced noun.
-            Console.WriteLine(MachineContract.English(
-                () => $"{partial.Errors.Count} {Strings.Plural_Error_Plural}:"));
+            // See the /d branch for the English-forced noun.
+            Console.WriteLine(ErrorsHeader(partial.Errors.Count));
             foreach (var err in partial.Errors)
                 Console.WriteLine($"  {PathText.GetFileName(err.FilePath)}: {err.LocalisedMessage}");
         }
+        ReportSpareCopies(partial.SpareCopiesLeft);
         // The command line's wording of the guard's sentence rather than
         // ex.Message, which is the window's: that one closes on Re-scan, a button
         // this surface has not got. Substituting it is sound because
@@ -2676,71 +3077,164 @@ internal static class Program
     }
 
     /// <summary>
-    /// The stdout sentence for a run refused because <c>Global\_MSIExecute</c>
-    /// could not be taken and nothing could be shown to be holding it, chosen by
-    /// the flag that ran. <paramref name="arg"/> is the lower-cased flag, so the
-    /// comparison needs no casing rules.
-    /// </summary>
-    /// <remarks>
-    /// Two sentences rather than one, because each closes by naming what did not
-    /// happen to the files and neither ending is true of the other's run. Keyed
-    /// off the flag rather than a bool the caller passes, so a caller cannot hand
-    /// this the wrong one; a third mutating mode would have to come here for a
-    /// sentence of its own, which is the failure worth having.
-    /// </remarks>
-    internal static string InstallerLockUnavailableLine(string arg) =>
-        arg == "/m" ? Strings.Cli_MoveInstallerLockUnavailable : Strings.Cli_InstallerLockUnavailable;
-
-    /// <summary>
-    /// The Application-channel line for that same refusal. ONE line covers both
-    /// flags and <c>{0}</c> names which one ran, so its tail has to be true of a
-    /// move and of a delete alike: an ending naming a single action is false of
-    /// half the runs that can produce it.
-    /// </summary>
-    /// <remarks>
-    /// Built outside the en-GB scope, like <see cref="AbortedMoveEventLogLine"/>:
-    /// the caller wraps it, so the line renders English in production and in the
-    /// ambient culture anywhere else.
-    /// </remarks>
-    internal static string InstallerLockUnavailableEventLogLine(string arg) =>
-        string.Format(Strings.Cli_EventLogInstallerLockUnavailable, arg);
-
-    /// <summary>
-    /// The stdout sentence for a run refused because the security on
-    /// <c>Global\_MSIExecute</c> would not let the app open it, wherever the
-    /// refusal was met: <see cref="PendingRebootBlockedMessage"/> prints it for
-    /// <see cref="PendingRebootReason.MsiExecuteMutexAccessRefused"/>, which covers the
-    /// gate and the action services' acquire alike. Keyed off the flag exactly as
-    /// <see cref="InstallerLockUnavailableLine"/> is, and separate from it because
-    /// the two refusals are different facts about the machine: one says nothing
-    /// could be shown to hold the lock, this one says the app was not allowed to
-    /// look.
+    /// The stdout sentence for a run refused because Windows would not let the app
+    /// read one of Windows Installer's signals:
+    /// <see cref="PendingRebootBlockedMessage"/> prints it for
+    /// <see cref="PendingRebootReason.MsiExecuteMutexAccessRefused"/> and
+    /// <see cref="PendingRebootReason.InstallerInProgressMarkerAccessRefused"/>. Two
+    /// sentences, chosen by the flag that ran, because each closes by naming what did
+    /// not happen to the files and neither ending is true of the other's run.
+    /// <paramref name="arg"/> is the lower-cased flag, so the comparison needs no
+    /// casing rules.
     /// </summary>
     internal static string InstallerLockAccessRefusedLine(string arg) =>
         arg == "/m" ? Strings.Cli_MoveInstallerLockAccessRefused : Strings.Cli_InstallerLockAccessRefused;
 
     /// <summary>
-    /// Reports a <c>/d</c> or <c>/m</c> the action service refused because it could
-    /// not take <c>Global\_MSIExecute</c> and nothing was shown to be holding it, and
-    /// returns the exit code for it.
+    /// How long a <c>/d</c> or <c>/m</c> goes on waiting for a busy Windows Installer
+    /// before it ends the run. The command line runs unattended, so its wait has a
+    /// bound; the window's has none, its user being able to see the wait and cancel it.
+    /// </summary>
+    internal static readonly TimeSpan BusyWaitBound = Durations.FromMinutes(30);
+
+    /// <summary>
+    /// The stdout sentence for a <c>/d</c> or <c>/m</c> that ended before its last file,
+    /// or before its first, for a reason of its own (<see cref="BatchEnd"/>).
     /// </summary>
     /// <remarks>
-    /// Deliberately NOT routed through <see cref="EmitPendingRebootBlocked"/>: no
-    /// <see cref="PendingRebootReason"/> describes it. The gate's probe reads the
-    /// same failure as not held, so the gate never reports this condition and has no
-    /// sentence for it. TransientSkip and ExitTransient, on the reasoning that
-    /// method gives its transient reasons: the condition can clear on its own, so a
-    /// scheduler should come back rather than treat the machine as broken.
+    /// A read of the signals takes the sentence its reason has at the gate
+    /// (<see cref="PendingRebootBlockedMessage"/>), with one exception. The two reasons
+    /// that say Windows refused the app permission to look close, at the gate, by saying
+    /// nothing has been moved or deleted, which is not true of a batch that ended in the
+    /// middle, so here they take a sentence that says what such a batch did.
     ///
-    /// The two lines it emits are built by methods of their own, so their wording
-    /// can be read back without driving a run.
+    /// Every reason is named and the default throws, so a reason added to
+    /// <see cref="BatchEndReason"/> later is never printed under another reason's
+    /// sentence. A check that threw has no sentence here: its exception is raised again
+    /// and reported as any other failure of the run is.
     /// </remarks>
-    private static int EmitInstallerLockUnavailable(string arg)
+    internal static string BatchEndedLine(string arg, BatchEnd ended) => ended.Reason switch
     {
-        Console.WriteLine(InstallerLockUnavailableLine(arg));
-        MachineContract.WriteEventLog(CliEventClass.TransientSkip,
-            () => InstallerLockUnavailableEventLogLine(arg));
-        return ExitTransient;
+        BatchEndReason.SignalWaitCannotClear when ended.Signals is { Reason: { } reason } signals =>
+            reason is PendingRebootReason.MsiExecuteMutexAccessRefused
+                or PendingRebootReason.InstallerInProgressMarkerAccessRefused
+                ? Strings.Cli_BatchEnded_AccessRefused
+                : PendingRebootBlockedMessage(arg, reason, signals.Detail, signals.WindowsError),
+        BatchEndReason.WaitBoundReached => Strings.Cli_BatchEnded_WaitBoundReached,
+        BatchEndReason.RecordsKeptChanging => Strings.Cli_BatchEnded_RecordsKeptChanging,
+        BatchEndReason.WatchUnavailable => Strings.Cli_BatchEnded_WatchUnavailable,
+        BatchEndReason.InHandFolderUnavailable => string.Format(
+            Strings.Cli_BatchEnded_InHandFolderUnavailable, ended.WindowsError),
+        _ => throw new ArgumentOutOfRangeException(nameof(ended), ended.Reason,
+            "A reason a batch ended for with no sentence. Add it to BatchEndedLine in the same edit as the enum member."),
+    };
+
+    /// <summary>
+    /// The Application-channel line for that same end: what was done, where anything
+    /// was, and the reason as an English label, which is the reason's own name, with the
+    /// signal's own name after it where a read of the signals ended the batch, or the
+    /// exception's type where a check that threw did. The names are used and not the
+    /// gate's labels for the signals, some of which say that nothing was moved or
+    /// deleted.
+    /// </summary>
+    /// <remarks>
+    /// Built outside the en-GB scope, like <see cref="AbortedMoveEventLogLine"/>: the
+    /// caller wraps it, so the line renders English in production and in the ambient
+    /// culture anywhere else.
+    /// </remarks>
+    internal static string BatchEndedEventLogLine(string arg, BatchEnd ended, int committed, int total)
+    {
+        var reason = ended.Signals is { Reason: { } signal } ? $"{ended.Reason}: {signal}"
+            : ended.Failure is { } failure ? $"{ended.Reason}: {failure.GetType().Name}"
+            : ended.Reason.ToString();
+        return committed > 0
+            ? string.Format(Strings.Cli_EventLogEndedPartial,
+                arg, committed, total, DisplayHelpers.PluraliseFile(total), reason)
+            : string.Format(Strings.Cli_EventLogEndedNoWork, arg, reason);
+    }
+
+    /// <summary>
+    /// Reports a <c>/d</c> or <c>/m</c> that ended before its last file, or before its
+    /// first, and returns the exit code for it.
+    /// </summary>
+    /// <remarks>
+    /// A CHECK THAT THREW WITH NOTHING MOVED OR DELETED IS RAISED AGAIN, so the run
+    /// reports it as it reports a check that fails before a batch. With files moved or
+    /// deleted, the failure is printed and the run is a partial one, as below.
+    ///
+    /// WITH NOTHING MOVED OR DELETED, a read of the signals that waiting does not
+    /// change is reported as the gate reports it
+    /// (<see cref="EmitPendingRebootBlocked"/>). Any other reason prints its own
+    /// sentence and takes the code that is true of it: transient where coming back
+    /// later finds the machine in a different state (Windows Installer was busy for the
+    /// whole wait, or installations kept writing its records), and an error where
+    /// nothing about waiting changes the answer.
+    ///
+    /// WITH FILES MOVED OR DELETED it is a partial run, whatever ended it.
+    ///
+    /// WITH A FILE THAT FAILED AND NONE MOVED OR DELETED it is an error whatever ended the
+    /// run, as a run that ends normally with the same result is
+    /// (<see cref="CliContract.ClassifyFileOperation"/>): <paramref name="errors"/> is the
+    /// count of files that failed. Only a run that moved or deleted nothing and had no
+    /// file fail is transient, because only then has nothing been tried.
+    ///
+    /// A RUN THAT WAITED OUT ITS BOUND PRINTS THE SIGNAL'S OWN SENTENCE UNDER ITS OWN.
+    /// The signals it waits on do not all end the same way: an installation under way
+    /// finishes, and one left unfinished waits for a restart. The sentence the gate has
+    /// for the signal still up says which, so the reader is told whether to try again
+    /// later or to restart Windows.
+    /// </remarks>
+    private static int EmitBatchEnded(string arg, BatchEnd ended, int committed, int total, int errors)
+    {
+        if (ended.Reason == BatchEndReason.CheckFailed && ended.Failure is { } thrown)
+        {
+            // A cancellation that reached here is not the run's own, which the batch
+            // reports as a cancelled run and not as a check that failed. It goes on as
+            // another type: raised as it is while the run has also been asked to stop, it
+            // would be reported as the run being cancelled.
+            if (committed == 0)
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(
+                    thrown is OperationCanceledException
+                        ? new InvalidOperationException(
+                            "A check made in the middle of a batch was cancelled by something other than the run.", thrown)
+                        : thrown).Throw();
+
+            // Files were moved or deleted, so the run is a partial one. The failure is
+            // printed as the run prints a failure met anywhere else: its own sentence
+            // where it carries one written for a person, and otherwise its type and
+            // where the detail was written, never its message.
+            // A cancellation is never the localised kind, so the token is not asked for.
+            if (Classify(thrown, CancellationToken.None) == WorkFailure.Localised)
+            {
+                Console.WriteLine(thrown.Message);
+            }
+            else
+            {
+                var crash = Helpers.CrashLog.TryWrite(thrown);
+                var typeName = thrown.GetType().Name;
+                Console.WriteLine(crash.Written
+                    ? string.Format(Strings.Cli_GenericError, typeName, crash.Path)
+                    : string.Format(Strings.Cli_GenericError_NoLog, typeName));
+            }
+            MachineContract.WriteEventLog(CliEventClass.Partial,
+                () => BatchEndedEventLogLine(arg, ended, committed, total));
+            return ExitPartial;
+        }
+
+        if (committed == 0 && errors == 0 && ended.Reason == BatchEndReason.SignalWaitCannotClear
+            && ended.Signals is { Reason: { } reason } signals)
+            return EmitPendingRebootBlocked(arg, reason, signals.Detail, signals.WindowsError);
+
+        Console.WriteLine(BatchEndedLine(arg, ended));
+        if (ended.Reason == BatchEndReason.WaitBoundReached && ended.Signals is { Reason: { } stillUp } waitedOn)
+            Console.WriteLine(PendingRebootBlockedMessage(arg, stillUp, waitedOn.Detail, waitedOn.WindowsError));
+        var (exitCode, entryClass) =
+            committed > 0 ? (ExitPartial, CliEventClass.Partial)
+            : errors == 0 && ended.Reason is (BatchEndReason.WaitBoundReached or BatchEndReason.RecordsKeptChanging)
+                ? (ExitTransient, CliEventClass.TransientSkip)
+            : (ExitError, CliEventClass.HardError);
+        MachineContract.WriteEventLog(entryClass, () => BatchEndedEventLogLine(arg, ended, committed, total));
+        return exitCode;
     }
 
     /// <summary>
@@ -2749,7 +3243,7 @@ internal static class Program
     /// <c>{0}</c> names which one ran.
     /// </summary>
     /// <remarks>
-    /// Built outside the en-GB scope, like <see cref="InstallerLockUnavailableEventLogLine"/>:
+    /// Built outside the en-GB scope, like <see cref="AbortedMoveEventLogLine"/>:
     /// the caller wraps it, so the line renders English in production and in the
     /// ambient culture anywhere else.
     /// </remarks>
@@ -2770,8 +3264,8 @@ internal static class Program
     /// does.
     ///
     /// The event-log line it writes (<see cref="AdminRightsNeededEventLogLine"/>) is
-    /// reachable separately and this method is not, for the reason
-    /// <see cref="EmitInstallerLockUnavailable"/> gives.
+    /// built by a method of its own, so its wording can be read back without driving a
+    /// run.
     /// </remarks>
     private static int RefuseWithoutAdministratorRights(string arg)
     {
@@ -2831,6 +3325,15 @@ internal static class Program
                 WindowsErrors.Sentence(windowsError,
                     Strings.Cli_PendingRebootBlocked_MsiExecuteMutexUnreadable,
                     Strings.Cli_PendingRebootBlocked_MsiExecuteMutexUnreadableWindowsError),
+            PendingRebootReason.InstallerServiceRunning =>
+                Strings.Cli_PendingRebootBlocked_InstallerServiceRunning,
+            // The Windows Installer service's state would not read: the sentence for a
+            // lock that could not be sampled says the app could not check whether
+            // Windows Installer is busy, which is as true of this read as of that one.
+            PendingRebootReason.InstallerServiceUnreadable =>
+                WindowsErrors.Sentence(windowsError,
+                    Strings.Cli_PendingRebootBlocked_MsiExecuteMutexUnreadable,
+                    Strings.Cli_PendingRebootBlocked_MsiExecuteMutexUnreadableWindowsError),
             // What a reason with no line of its own gets: a sentence true of the
             // whole family, where a throw would reach the generic catch and report
             // a held run as an unexpected crash. It cannot fire for a null reason
@@ -2876,6 +3379,12 @@ internal static class Program
                 nameof(PendingRebootReason.InstallerInProgressMarkerAccessRefused),
             PendingRebootReason.MsiExecuteMutexUnreadable =>
                 Strings.Cli_EventLogReason_MsiExecuteMutexUnreadable,
+            // The two reasons the Windows Installer service's state gives are labelled
+            // with their own names, as the in-progress file's are.
+            PendingRebootReason.InstallerServiceRunning =>
+                nameof(PendingRebootReason.InstallerServiceRunning),
+            PendingRebootReason.InstallerServiceUnreadable =>
+                nameof(PendingRebootReason.InstallerServiceUnreadable),
             _ => reason.ToString(),
         };
 
@@ -2922,21 +3431,10 @@ internal static class Program
     /// Emits the pending-reboot-blocked outcome: the localised stdout reason
     /// sentence, the English Application-log entry, and the exit code its reason
     /// takes.
-    /// Shared by the pre-act gate check and the action services' own boundary
-    /// refusal. When a Move or Delete service acquires <c>Global\_MSIExecute</c>
-    /// and finds it held
-    /// (<see cref="MoveResult.InstallerBusy"/> /
-    /// <see cref="DeleteResult.InstallerBusy"/>), a Windows Installer
-    /// transaction took it after the gate check passed; mapping that to
-    /// <see cref="PendingRebootReason.MsiExecuteMutexHeld"/> here
-    /// makes the service-boundary refusal produce the identical machine contract
-    /// (stdout line, event-log entry, exit code) a gate block does, so an RMM
-    /// consumer cannot tell the two apart. A service refused the rights to open the
-    /// object (<see cref="MoveResult.InstallerLockAccessRefused"/> /
-    /// <see cref="DeleteResult.InstallerLockAccessRefused"/>) maps to
-    /// <see cref="PendingRebootReason.MsiExecuteMutexAccessRefused"/> on the same
-    /// terms, so one refusal carries one sentence and one exit code wherever it is
-    /// met.
+    /// Reached where no check stood before a batch, and where a batch ended in the
+    /// middle on a read of the signals with nothing moved or deleted
+    /// (<see cref="EmitBatchEnded"/>), so one reason carries one sentence, one entry
+    /// and one exit code wherever it is met.
     /// </summary>
     private static int EmitPendingRebootBlocked(
         string arg, PendingRebootReason reason, string? detail, int? windowsError = null)
@@ -2951,8 +3449,9 @@ internal static class Program
         //
         // THE REASONS THAT ASSERT SOMETHING IS IN FLIGHT TAKE THE TRANSIENT CODE. An
         // install holding the mutex, a suspended transaction, Windows Installer's
-        // in-progress file, a queued rename: each of those ends by itself, so a
-        // scheduler that comes back finds the machine in a different state.
+        // in-progress file, a queued rename, the Windows Installer service still
+        // running: each of those ends by itself, so a scheduler that comes back finds
+        // the machine in a different state.
         //
         // A READ THE APP COULD NOT MAKE IS NOT ONE OF THEM, and this is the arm the
         // default falls to. A sample of the lock that failed is such a read. Nothing
@@ -2976,7 +3475,8 @@ internal static class Program
             PendingRebootReason.InstallerInProgress or
             PendingRebootReason.InstallerInProgressMarker or
             PendingRebootReason.PendingRenameInCache or
-            PendingRebootReason.PendingRenameUnresolved =>
+            PendingRebootReason.PendingRenameUnresolved or
+            PendingRebootReason.InstallerServiceRunning =>
                 (ExitTransient, CliEventClass.TransientSkip),
             _ => (ExitError, CliEventClass.HardError),
         };

@@ -101,6 +101,31 @@ public class ScanViewModelStopWaitingTests
     }
 
     [Fact]
+    public async Task A_wait_for_another_put_backs_turn_shows_its_line_with_no_button_and_its_end_puts_the_line_back()
+    {
+        var vm = NewViewModel();
+        bool? upWithNoButton = null, back = null;
+        ScanReports(
+            (p, _) => ShowAsync(p, new ScanProgressUpdate(Milestone)),
+            async (p, _) =>
+            {
+                await ShowAsync(p, ScanProgressUpdate.WaitingForAPutBack(true));
+                upWithNoButton = vm.ScanProgress == Strings.Status_WaitingForAPutBack
+                    && !vm.CanStopWaiting && vm.WaitShown is null && vm.ScanProgressName == Strings.Status_WaitingForAPutBack;
+            },
+            async (p, _) =>
+            {
+                await ShowAsync(p, ScanProgressUpdate.WaitingForAPutBack(false));
+                back = vm.ScanProgress == Milestone && !vm.CanStopWaiting;
+            });
+
+        await RescanAsync(vm);
+
+        Assert.True(upWithNoButton);
+        Assert.True(back);
+    }
+
+    [Fact]
     public async Task The_button_stops_the_wait_its_line_names()
     {
         var vm = NewViewModel();

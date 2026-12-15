@@ -108,47 +108,24 @@ public sealed class ResultLogService : IResultLogService
 
     private async Task<bool> WriteCoreAsync(ResultLogEntry entry, CancellationToken cancellationToken)
     {
-        // Named outside the try so every failure path below can remove it,
-        // matching SettingsService.TrySave. A refused open, a cancelled token, a
-        // full disk or a failed rename all leave the temp file on disk otherwise,
-        // and it shares a folder with settings.json for the life of the install.
-        var tempFile = _logFile + "." + Path.GetRandomFileName() + ".tmp";
         try
         {
-            // GetDirectoryName is null for a root, an empty path and one of spaces
-            // alone, and empty for a bare file name, which names the current folder:
-            // there is no folder to make for any of them.
-            var folder = PathText.GetDirectoryName(_logFile);
-            if (folder is { Length: > 0 }) FrameworkDirectory.CreateDirectory(folder);
+            using var folder = AppDataFolder.OpenFolderToWrite(_logFile);
+            if (folder is null) return false;
 
             var json = Serialize(entry);
 
-            // OpenAtomic + MoveFileEx(REPLACE_EXISTING) keeps the swap
-            // race-free: the temp open refuses a symlink, and the
-            // rename replaces a symlink at the destination rather than
-            // following it.
-            using (var handle = StorageHelpers.OpenAtomic(
-                       tempFile, FileAccess.Write, StorageHelpers.AtomicOpenMode.CreateAlways))
-            {
-                // Null means the open was refused after CREATE_ALWAYS had already
-                // made the file (a reparse point at the name, or an attribute read
-                // that failed), so there is something to clean up here too.
-                if (handle is null)
-                {
-                    StorageHelpers.TryDeleteTempFile(tempFile);
-                    return false;
-                }
-                using var fs = new FileStream(handle, FileAccess.Write);
-                await fs.WriteAsync(Encoding.UTF8.GetBytes(json), cancellationToken).ConfigureAwait(false);
-            }
-
-            File.Move(tempFile, _logFile, overwrite: true);
+            // Written under a random name and renamed onto the report in one step, which
+            // replaces a symlink at that name rather than following it. A write that
+            // stops short of the rename leaves no file behind.
+            using var replacement = ReplacementFile.Create(folder, _logFile);
+            await replacement.Stream.WriteAsync(Encoding.UTF8.GetBytes(json), cancellationToken).ConfigureAwait(false);
+            replacement.Commit();
             return true;
         }
         catch (Exception ex)
         {
             CrashLog.TryWrite(ex);
-            StorageHelpers.TryDeleteTempFile(tempFile);
             return false;
         }
     }

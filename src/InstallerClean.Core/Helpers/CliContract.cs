@@ -32,7 +32,10 @@ internal enum CliCommand
     /// </summary>
     Notices,
 
-    /// <summary><c>/s</c>: scan and list removable files, read-only.</summary>
+    /// <summary>
+    /// <c>/s</c>: scan and list removable files, removing nothing; the scan first puts back
+    /// what an earlier Move or Delete left aside.
+    /// </summary>
     ScanOnly,
 
     /// <summary><c>/d</c>: scan, then delete removable files permanently.</summary>
@@ -40,6 +43,18 @@ internal enum CliCommand
 
     /// <summary><c>/m</c>: scan, then move removable files to a destination.</summary>
     Move,
+
+    /// <summary>
+    /// <see cref="CliContract.PutBackSwitch"/>: put back what earlier batches left in the
+    /// app's own folder inside the Installer folder, and nothing else.
+    /// </summary>
+    PutBack,
+
+    /// <summary>
+    /// <see cref="CliContract.UninstallPutBackSwitch"/>: the put-back the uninstaller runs before
+    /// it removes any file.
+    /// </summary>
+    UninstallPutBack,
 
     /// <summary>
     /// No argument at all. Treated as a usage error (non-zero exit), not a
@@ -79,12 +94,17 @@ internal enum CliCommand
 /// Whether <c>/noquestions</c> was given, which turns off every question for this run
 /// (<see cref="CliContract.NoQuestionsSwitch"/>).
 /// </param>
+/// <param name="HoldsLock">
+/// Whether <see cref="CliContract.UninstallLockHeldSwitch"/> followed the uninstall put-back
+/// switch.
+/// </param>
 internal readonly record struct CliInvocation(
     CliCommand Command,
     string? OffendingArgument,
     string? MoveDestination,
     bool SkipUpdate = false,
-    bool NoQuestions = false);
+    bool NoQuestions = false,
+    bool HoldsLock = false);
 
 /// <summary>
 /// The CLI process exit codes, the contract RMM tooling and scheduled tasks
@@ -151,9 +171,21 @@ internal static class CliExitCode
     public const int Partial = 2;
 
     /// <summary>
+    /// 3: the uninstaller's put-back (<see cref="CliContract.UninstallPutBackSwitch"/>) left
+    /// files in the app's own folder inside the Installer folder, and each batch's folder holding
+    /// one has its start-up put-back task, made to run Windows PowerShell, the put-back having had
+    /// its turn or not. No other run answers it, and no failure does, so the uninstaller tells
+    /// the person a task will put the files back only on this code.
+    /// </summary>
+    public const int LeftWithATask = 3;
+
+    /// <summary>
     /// 75 (POSIX EX_TEMPFAIL): a temporary condition blocked the run, the
-    /// single-instance mutex was held, or a pending Windows Installer
-    /// transaction blocks cache changes. Distinct from <see cref="Error"/> so a
+    /// single-instance mutex was held, a pending Windows Installer
+    /// transaction blocks cache changes, or the put-back of
+    /// <see cref="CliContract.PutBackSwitch"/> or <see cref="CliContract.UninstallPutBackSwitch"/>
+    /// waited out another put-back's turn (<see cref="Services.InHandRecoveryResult.NoTurn"/>),
+    /// the second answering <see cref="LeftWithATask"/> instead where every file left has its task. Distinct from <see cref="Error"/> so a
     /// retry-on-transient policy can fire here and back off on hard failure.
     /// </summary>
     public const int Transient = 75;
@@ -316,6 +348,38 @@ internal enum CliEventClass
     /// <see cref="CliContract.EntryTypeFor"/>: the update fell short.
     /// </summary>
     UpdateNotInstalledNotice,
+
+    /// <summary>
+    /// Notice: a scan, or the command line's put-back run (<see cref="CliContract.PutBackSwitch"/>),
+    /// put back into the Installer folder one or more files an earlier Move or Delete had
+    /// left in the app's own folder there. The entry names them and opens with the run it
+    /// was part of. Written by whichever process made the put-back, the window's among
+    /// them, at the moment the files go back, so it stands whatever the run then comes
+    /// to. INFORMATION, on the rule at <see cref="CliContract.EntryTypeFor"/>: the run
+    /// fell short of nothing.
+    /// </summary>
+    ScanPutBackNotice,
+
+    /// <summary>
+    /// Notice: a scan, or the command line's put-back run, left where they lie, in the app's
+    /// own folder inside the Installer folder, files an earlier Move or Delete had left
+    /// there, and every later scan tries again to put them back. The entry names them and
+    /// opens with the run it was part of. Written by whichever process made the put-back,
+    /// the window's among them, on every put-back that leaves them.
+    /// WARNING, on the rule at <see cref="CliContract.EntryTypeFor"/>: the run fell short
+    /// of putting those files back, and they are neither listed nor freed meanwhile.
+    /// </summary>
+    ScanLeftInHandNotice,
+
+    /// <summary>
+    /// Notice: a write to the app's own folder was refused because the folder, or the
+    /// NoFaff folder holding it, is a junction or symbolic link, so nothing was written
+    /// through it. The entry names the linked folder. Written once in a process, by
+    /// whichever process of the app made the write.
+    /// WARNING, on the rule at <see cref="CliContract.EntryTypeFor"/>: the run did not
+    /// save what it set out to.
+    /// </summary>
+    AppFolderLinkedNotice,
 }
 
 /// <summary>The exit code and Event-log class chosen for a finished file operation.</summary>
@@ -363,6 +427,39 @@ internal static class CliContract
     /// <see cref="HandOverContract.ReplaceArguments"/> builds.
     /// </summary>
     internal const string CancelEventSwitch = "/cancelevent:";
+
+    /// <summary>
+    /// The command line's put-back run (a put-back task runs its own put-back in Windows
+    /// PowerShell, <see cref="PutBackTaskDefinition.PowerShellScript"/>): put back
+    /// into the Installer folder what earlier batches left in the app's own folder there,
+    /// print what it did, and remove each put-back task with nothing left to put back. It
+    /// asks nothing, reads no update, sends no report and takes no single-instance lock, as a
+    /// scan's put-back runs beside a batch in another process. Not in the help.
+    /// </summary>
+    internal const string PutBackSwitch = "/putback";
+
+    /// <summary>
+    /// The command the uninstaller runs before it removes any file: the put-back of
+    /// <see cref="PutBackSwitch"/>, then each put-back task whose batch's folder is still there,
+    /// and one for each batch whose folder holds a file, made again to run Windows PowerShell (<see cref="IPutBackTasks.KeepForUninstall"/>),
+    /// which needs nothing the uninstall removes, or deleted where it may not be named in a
+    /// task, every other put-back task deleted, and, with <see cref="UninstallLockHeldSwitch"/>
+    /// after it, the tasks' folder in Task Scheduler deleted where no task is left in it. Its
+    /// exit code is <see cref="UninstallPutBackExitCode"/>.
+    /// Not in the help.
+    ///
+    /// DO NOT RENAME IT: the uninstaller runs it by this name.
+    /// </summary>
+    internal const string UninstallPutBackSwitch = "/uninstall-putback";
+
+    /// <summary>
+    /// The one token that may follow <see cref="UninstallPutBackSwitch"/>: the uninstaller holds
+    /// InstallerClean's lock, so no batch can be registering a task, and the put-back may
+    /// delete the tasks' folder in Task Scheduler where none is left in it. Not in the help.
+    ///
+    /// DO NOT RENAME IT: the uninstaller passes it by this name.
+    /// </summary>
+    internal const string UninstallLockHeldSwitch = "/lock-held";
 
     /// <summary>
     /// The name of the event <paramref name="id"/> stands for, in the session's own
@@ -461,6 +558,22 @@ internal static class CliContract
         if (first is "--notices")
             return new CliInvocation(CliCommand.Notices, null, null);
 
+        if (first == PutBackSwitch)
+            return args.Length > 1
+                ? new CliInvocation(CliCommand.TooManyArguments, args[1], null)
+                : new CliInvocation(CliCommand.PutBack, null, null);
+
+        // Only the uninstaller runs it, with nothing after it or the lock-held token.
+        if (first == UninstallPutBackSwitch)
+        {
+            if (args.Length == 1) return new CliInvocation(CliCommand.UninstallPutBack, null, null);
+            if (Is(args[1], UninstallLockHeldSwitch))
+                return args.Length == 2
+                    ? new CliInvocation(CliCommand.UninstallPutBack, null, null, HoldsLock: true)
+                    : new CliInvocation(CliCommand.UnknownArgument, args[2], null);
+            return new CliInvocation(CliCommand.UnknownArgument, args[1], null);
+        }
+
         if (first is not "/d" and not "/m" and not "/s")
             return new CliInvocation(CliCommand.UnknownArgument, args[0], null);
 
@@ -480,6 +593,44 @@ internal static class CliContract
         var destination = command == CliCommand.Move && args.Length > 1 ? args[1] : null;
         return new CliInvocation(command, null, destination);
     }
+
+    /// <summary>
+    /// The exit code of a <see cref="PutBackSwitch"/> run that did what
+    /// <paramref name="recovery"/> says: <see cref="CliExitCode.Ok"/> where it left no file,
+    /// <see cref="CliExitCode.Partial"/> where it put a file back and left another, and
+    /// <see cref="CliExitCode.Error"/> where it left a file and put none back. A file left is
+    /// still out of its place, whatever kept it there, so the run fell short of its job and
+    /// the code is never <see cref="CliExitCode.Transient"/>, a run that did no work: the run
+    /// answers that before it gets here, where its put-back's wait for its turn ran out. The run reads the files left off
+    /// the folder afterwards, so a file in use is counted unless it is a running batch's; the
+    /// app's own empty file a batch makes is not counted, and the run does not name it either.
+    /// A put-back that stopped part way counts as having left a file.
+    /// </summary>
+    internal static int PutBackExitCode(InHandRecoveryResult recovery)
+    {
+        if (recovery.LeftForALaterScan.Count == 0 && !recovery.StoppedPartWay) return CliExitCode.Ok;
+        return recovery.PutBack.Count > 0 ? CliExitCode.Partial : CliExitCode.Error;
+    }
+
+    /// <summary>
+    /// The exit code of a <see cref="UninstallPutBackSwitch"/> run whose put-back ended with
+    /// <paramref name="putBack"/>, <see cref="PutBackExitCode"/>'s code, and whose read of the
+    /// folder afterwards found files left in <paramref name="batchesWithFilesLeft"/>' folders
+    /// (null where a folder would not list), each of whose tasks was kept where
+    /// <paramref name="kept"/>:
+    /// <list type="bullet">
+    /// <item>no batch with a file left: <paramref name="putBack"/>;</item>
+    /// <item>some, every one with its task: <see cref="CliExitCode.LeftWithATask"/>, whether or
+    /// not the put-back's wait for its turn ran out;</item>
+    /// <item>otherwise <paramref name="putBack"/>, and <see cref="CliExitCode.Error"/> where that
+    /// is <see cref="CliExitCode.Ok"/>, so a file left never answers as nothing left.</item>
+    /// </list>
+    /// </summary>
+    internal static int UninstallPutBackExitCode(int putBack, IReadOnlyCollection<string>? batchesWithFilesLeft, bool kept) =>
+        batchesWithFilesLeft is { Count: 0 } ? putBack
+        : batchesWithFilesLeft is not null && kept ? CliExitCode.LeftWithATask
+        : putBack == CliExitCode.Ok ? CliExitCode.Error
+        : putBack;
 
     /// <summary>
     /// Maps a finished move/delete batch to its exit code and Event-log
@@ -551,6 +702,9 @@ internal static class CliContract
         CliEventClass.UpdatedNotice => 3005,
         CliEventClass.UpdateFailedNotice or CliEventClass.UpdateNotPossibleNotice => 3006,
         CliEventClass.UpdateNotInstalledNotice => 3007,
+        CliEventClass.ScanPutBackNotice => 3008,
+        CliEventClass.ScanLeftInHandNotice => 3009,
+        CliEventClass.AppFolderLinkedNotice => 3010,
         _ => 0,
     };
 
@@ -582,12 +736,15 @@ internal static class CliContract
     /// update to it for a reason true on every run, since a Warning there would post nightly
     /// on a healthy PC. A run that did not run it for a reason that can pass did its job with
     /// an older version than it set out to use, and one where Ctrl+C came did not do it, so
-    /// those notices are Warning. The two classes sharing 3006 differ in it.
+    /// those notices are Warning. The two classes sharing 3006 differ in it. Files a later
+    /// scan tries again with are a run that fell short of putting them back, so their notice
+    /// is Warning. So is the notice for a linked app folder: the run did not save its
+    /// settings, report or crash log.
     /// </summary>
     internal static EventLogEntryType EntryTypeFor(CliEventClass outcome) => outcome switch
     {
         CliEventClass.Ok or CliEventClass.ScanMissingFilesNotice or CliEventClass.UpdatedNotice
-            or CliEventClass.UpdateNotPossibleNotice
+            or CliEventClass.UpdateNotPossibleNotice or CliEventClass.ScanPutBackNotice
             => EventLogEntryType.Information,
         _ => EventLogEntryType.Warning,
     };

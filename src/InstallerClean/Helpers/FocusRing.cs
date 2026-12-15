@@ -68,8 +68,8 @@ public static class FocusRing
     ///
     /// <para>
     /// The scrolling regions holding a link or a control at an edge keep the same room
-    /// in their XAML, as margins of 4 in MainWindow.xaml and RegisteredFilesWindow.xaml.
-    /// A change here is a change to those as well.
+    /// in their XAML, as margins of 4 in AboutWindow.xaml, MainWindow.xaml and
+    /// RegisteredFilesWindow.xaml. A change here is a change to those as well.
     /// </para>
     /// </summary>
     public const double Room = 4;

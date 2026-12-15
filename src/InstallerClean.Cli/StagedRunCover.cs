@@ -51,7 +51,7 @@ internal sealed class StagedRunCover : IRunCover, IDisposable
     internal StagedRunCover(string mutexName, SafeHandle olderCopy)
     {
         _olderCopy = olderCopy;
-        _mutex = new Mutex(initiallyOwned: false, mutexName);
+        _mutex = SharedMutex.Open(mutexName);
         _thread = new Thread(Hold) { IsBackground = true, Name = "InstallerClean mutex cover" };
         try
         {

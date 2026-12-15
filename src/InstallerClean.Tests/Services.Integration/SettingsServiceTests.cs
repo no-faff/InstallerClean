@@ -1,3 +1,5 @@
+using System.Security.Principal;
+using InstallerClean.Helpers;
 using InstallerClean.Models;
 using InstallerClean.Services;
 using InstallerClean.Tests.Helpers;
@@ -7,6 +9,12 @@ namespace InstallerClean.Tests.Services.Integration;
 public class SettingsServiceTests : IDisposable
 {
     private readonly string _tempFile;
+
+    // A mutex of this test's own, so no test takes the one the app takes.
+    private readonly string _lockName = @"Global\InstallerClean_SettingsTest_" + Guid.NewGuid().ToString("N");
+
+    private SettingsService Service(string file, TimeSpan? lockWait = null) =>
+        new(file, _lockName, lockWait ?? TimeSpan.FromSeconds(30));
 
     public SettingsServiceTests()
     {
@@ -28,7 +36,7 @@ public class SettingsServiceTests : IDisposable
     [Fact]
     public void Load_returns_defaults_when_no_file_exists()
     {
-        var svc = new SettingsService(_tempFile);
+        var svc = Service(_tempFile);
 
         var settings = svc.Load();
 
@@ -38,7 +46,7 @@ public class SettingsServiceTests : IDisposable
     [Fact]
     public void Save_then_Load_round_trips()
     {
-        var svc = new SettingsService(_tempFile);
+        var svc = Service(_tempFile);
         var original = new AppSettings
         {
             MoveDestination = @"D:\Backup"
@@ -51,6 +59,20 @@ public class SettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public void A_settings_file_carrying_a_key_this_build_does_not_have_loads_and_drops_it_at_the_next_save()
+    {
+        var svc = Service(_tempFile);
+        File.WriteAllText(_tempFile,
+            "{ \"moveDestination\": \"D:\\\\Backup\", \"mainWindowPlacement\": { \"left\": 10, \"top\": 10 } }");
+
+        var loaded = svc.Load();
+
+        Assert.Equal(@"D:\Backup", loaded.MoveDestination);
+        svc.TrySave(loaded);
+        Assert.DoesNotContain("mainWindowPlacement", File.ReadAllText(_tempFile));
+    }
+
+    [Fact]
     public void A_failed_save_leaves_no_temp_file_behind()
     {
         // A directory standing where settings.json belongs makes the closing
@@ -60,7 +82,7 @@ public class SettingsServiceTests : IDisposable
         // or overwritten: it is permanent litter in the folder settings.json
         // and last-run.json share.
         Directory.CreateDirectory(_tempFile);
-        var svc = new SettingsService(_tempFile);
+        var svc = Service(_tempFile);
 
         var saved = svc.TrySave(new AppSettings { MoveDestination = @"D:\Backup" });
 
@@ -73,7 +95,7 @@ public class SettingsServiceTests : IDisposable
     public void Load_returns_defaults_when_file_is_corrupt()
     {
         File.WriteAllText(_tempFile, "this is not valid json {{{");
-        var svc = new SettingsService(_tempFile);
+        var svc = Service(_tempFile);
 
         var settings = svc.Load();
 
@@ -84,7 +106,7 @@ public class SettingsServiceTests : IDisposable
     public void Load_renames_corrupt_file_to_dot_bad()
     {
         File.WriteAllText(_tempFile, "this is not valid json {{{");
-        var svc = new SettingsService(_tempFile);
+        var svc = Service(_tempFile);
 
         svc.Load();
 
@@ -98,7 +120,7 @@ public class SettingsServiceTests : IDisposable
         var badFile = _tempFile + ".bad";
         File.WriteAllText(badFile, "previous bad");
         File.WriteAllText(_tempFile, "new corrupt {{{");
-        var svc = new SettingsService(_tempFile);
+        var svc = Service(_tempFile);
 
         svc.Load();
 
@@ -114,17 +136,17 @@ public class SettingsServiceTests : IDisposable
         // where the branch that has to keep them apart is. Real filesystem,
         // because sharing modes are a Windows behaviour.
         var written = new AppSettings { MoveDestination = @"D:\backup" };
-        Assert.True(new SettingsService(_tempFile).TrySave(written));
+        Assert.True(Service(_tempFile).TrySave(written));
 
         using (File.Open(_tempFile, FileMode.Open, FileAccess.Read, FileShare.None))
         {
-            var settings = new SettingsService(_tempFile).Load();
+            var settings = Service(_tempFile).Load();
             Assert.Equal(string.Empty, settings.MoveDestination);
         }
 
         Assert.True(File.Exists(_tempFile), "A file that could not be read must still be there");
         Assert.False(File.Exists(_tempFile + ".bad"), "An unreadable file is not a corrupt one");
-        Assert.Equal(@"D:\backup", new SettingsService(_tempFile).Load().MoveDestination);
+        Assert.Equal(@"D:\backup", Service(_tempFile).Load().MoveDestination);
     }
 
     [Fact]
@@ -134,14 +156,14 @@ public class SettingsServiceTests : IDisposable
         // read that answered with defaults would write every other field back
         // at its default. Refusing is what the bool return has always been for.
         var written = new AppSettings { MoveDestination = @"D:\backup", Language = "fr-FR" };
-        Assert.True(new SettingsService(_tempFile).TrySave(written));
+        Assert.True(Service(_tempFile).TrySave(written));
 
         using (File.Open(_tempFile, FileMode.Open, FileAccess.Read, FileShare.None))
         {
-            Assert.False(new SettingsService(_tempFile).Update(s => s.AutoUpdateCheck = false));
+            Assert.False(Service(_tempFile).Update(s => s.AutoUpdateCheck = false));
         }
 
-        var after = new SettingsService(_tempFile).Load();
+        var after = Service(_tempFile).Load();
         Assert.Equal(@"D:\backup", after.MoveDestination);
         Assert.Equal("fr-FR", after.Language);
     }
@@ -149,7 +171,7 @@ public class SettingsServiceTests : IDisposable
     [Fact]
     public void TrySave_returns_true_on_success()
     {
-        var svc = new SettingsService(_tempFile);
+        var svc = Service(_tempFile);
 
         var result = svc.TrySave(new AppSettings { MoveDestination = @"D:\Backup" });
 
@@ -162,7 +184,7 @@ public class SettingsServiceTests : IDisposable
     {
         var invalidPath = Path.Combine(_tempFile, "sub", "settings.json");
         File.WriteAllText(_tempFile, "not a directory");
-        var svc = new SettingsService(invalidPath);
+        var svc = Service(invalidPath);
 
         var result = svc.TrySave(new AppSettings());
 
@@ -174,7 +196,7 @@ public class SettingsServiceTests : IDisposable
     {
         var invalidPath = Path.Combine(_tempFile, "sub", "settings.json");
         File.WriteAllText(_tempFile, "not a directory");
-        var svc = new SettingsService(invalidPath);
+        var svc = Service(invalidPath);
 
         var ex = Record.Exception(() => svc.TrySave(new AppSettings()));
 
@@ -187,7 +209,7 @@ public class SettingsServiceTests : IDisposable
         // An older settings.json predating the field must deserialise
         // cleanly to null (Automatic), never trip the .bad recovery.
         File.WriteAllText(_tempFile, "{\"moveDestination\":\"D:\\\\Backup\"}");
-        var svc = new SettingsService(_tempFile);
+        var svc = Service(_tempFile);
 
         var loaded = svc.Load();
 
@@ -198,11 +220,188 @@ public class SettingsServiceTests : IDisposable
     [Fact]
     public void Language_round_trips()
     {
-        var svc = new SettingsService(_tempFile);
+        var svc = Service(_tempFile);
 
         svc.TrySave(new AppSettings { Language = "it" });
         var loaded = svc.Load();
 
         Assert.Equal("it", loaded.Language);
+    }
+
+    [Fact]
+    public void A_claim_read_back_from_the_file_is_the_one_that_was_made()
+    {
+        // A claim is handed back by the time it carries, so the time has to come back from
+        // the file to the tick.
+        Assert.True(Service(_tempFile).Update(s => s.ReportSendPending = true));
+        var claim = DateTime.UtcNow;
+        Assert.Equal(ReportClaim.Claimed, ConsoleReportOffer.TryClaimSend(Service(_tempFile), claim));
+        Assert.Equal(claim, Service(_tempFile).Load().ReportSendClaimedUtc);
+
+        ConsoleReportOffer.ReleaseClaim(Service(_tempFile), claim);
+
+        Assert.Null(Service(_tempFile).Load().ReportSendClaimedUtc);
+    }
+
+    // The window and the command line are separate processes, each with its own service.
+    // Two services here stand for the two, and each runs on a thread of its own.
+
+    [Fact]
+    public void A_save_made_while_another_is_in_hand_keeps_both_changes()
+    {
+        Assert.True(Service(_tempFile).TrySave(new AppSettings()));
+        using var firstIsInside = new ManualResetEventSlim();
+        using var letFirstFinish = new ManualResetEventSlim();
+        var firstSaved = false;
+        var secondSaved = false;
+
+        var first = new Thread(() => firstSaved = Service(_tempFile).Update(s =>
+        {
+            firstIsInside.Set();
+            letFirstFinish.Wait(TimeSpan.FromSeconds(30));
+            s.Language = "it";
+        }));
+        var second = new Thread(() => secondSaved = Service(_tempFile).Update(
+            s => s.MoveDestination = @"D:\second"));
+
+        first.Start();
+        Assert.True(firstIsInside.Wait(TimeSpan.FromSeconds(30)));
+        second.Start();
+        // Long enough for a second save that does not wait for the first to be made.
+        second.Join(TimeSpan.FromSeconds(1));
+        letFirstFinish.Set();
+        Assert.True(first.Join(TimeSpan.FromSeconds(30)));
+        Assert.True(second.Join(TimeSpan.FromSeconds(30)));
+
+        Assert.True(firstSaved);
+        Assert.True(secondSaved);
+        var after = Service(_tempFile).Load();
+        Assert.Equal("it", after.Language);
+        Assert.Equal(@"D:\second", after.MoveDestination);
+    }
+
+    [Fact]
+    public void Update_answers_false_where_the_lock_is_held_past_the_wait()
+    {
+        Assert.True(Service(_tempFile).TrySave(new AppSettings { Language = "it" }));
+        using var log = TestCrashLog.OwnFolder();
+
+        using (HoldLockElsewhere())
+            Assert.False(Service(_tempFile, TimeSpan.FromMilliseconds(200)).Update(s => s.Language = "fr"));
+
+        Assert.Contains("settings.json was not saved", TestCrashLog.Text());
+
+        Assert.Equal("it", Service(_tempFile).Load().Language);
+    }
+
+    [Fact]
+    public void The_lock_is_named_for_the_account_the_process_runs_as()
+    {
+        // Each account has its own settings.json, so each takes a mutex of its own.
+        using var identity = WindowsIdentity.GetCurrent();
+
+        Assert.Equal(
+            @"Global\InstallerClean_Settings_" + identity.User!.Value, SettingsService.AccountLockName());
+    }
+
+    [Fact]
+    public void A_service_given_no_name_takes_the_account_s_lock()
+    {
+        // Constructing it takes nothing: the mutex is opened by a load or a save.
+        Assert.Equal(SettingsService.AccountLockName(), new SettingsService(_tempFile).MutexName);
+        using var identity = WindowsIdentity.GetCurrent();
+        Assert.EndsWith("_" + identity.User!.Value, new SettingsService(_tempFile).MutexName);
+    }
+
+    [Fact]
+    public void A_save_does_not_wait_for_a_lock_of_another_name()
+    {
+        using (HoldLockElsewhere())
+        {
+            var other = new SettingsService(
+                _tempFile, _lockName + "_other", TimeSpan.FromMilliseconds(200));
+
+            Assert.True(other.Update(s => s.Language = "it"));
+        }
+
+        Assert.Equal("it", Service(_tempFile).Load().Language);
+    }
+
+    [Fact]
+    public void A_corrupt_file_is_not_renamed_aside_by_a_load_that_did_not_get_the_lock()
+    {
+        File.WriteAllText(_tempFile, "not json");
+
+        using (HoldLockElsewhere())
+        {
+            var read = Service(_tempFile, TimeSpan.FromMilliseconds(200)).TryLoad(out _);
+            Assert.False(read);
+        }
+
+        Assert.True(File.Exists(_tempFile));
+        Assert.False(File.Exists(_tempFile + ".bad"));
+    }
+
+    [Fact]
+    public void A_lock_its_holder_ended_without_releasing_is_taken()
+    {
+        // Kept open for the length of the test: a mutex with no handle left is gone, and
+        // nothing is then abandoned.
+        using var mutex = new Mutex(false, _lockName);
+        var holder = new Thread(() => mutex.WaitOne());
+        holder.Start();
+        Assert.True(holder.Join(TimeSpan.FromSeconds(30)));
+
+        Assert.True(Service(_tempFile).Update(s => s.Language = "it"));
+        Assert.Equal("it", Service(_tempFile).Load().Language);
+    }
+
+    [Fact]
+    public void A_save_is_refused_while_a_read_of_the_file_is_open()
+    {
+        // The read shares delete, and Windows still refuses to rename another file onto the
+        // one it has open, so a load in one copy can stop a save in the other.
+        Assert.True(Service(_tempFile).TrySave(new AppSettings { Language = "it" }));
+
+        using (var read = StorageHelpers.OpenAtomic(
+            _tempFile, FileAccess.Read, StorageHelpers.AtomicOpenMode.OpenExisting))
+        {
+            Assert.NotNull(read);
+            Assert.False(Service(_tempFile).TrySave(new AppSettings { Language = "fr" }));
+        }
+
+        Assert.Equal("it", Service(_tempFile).Load().Language);
+    }
+
+    /// <summary>Takes this test's mutex on a thread of its own until the answer is disposed.</summary>
+    private IDisposable HoldLockElsewhere() => new LockHolder(_lockName);
+
+    private sealed class LockHolder : IDisposable
+    {
+        private readonly ManualResetEventSlim _taken = new();
+        private readonly ManualResetEventSlim _release = new();
+        private readonly Thread _thread;
+
+        public LockHolder(string name)
+        {
+            _thread = new Thread(() =>
+            {
+                using var mutex = new Mutex(false, name);
+                mutex.WaitOne();
+                _taken.Set();
+                _release.Wait(TimeSpan.FromSeconds(60));
+                mutex.ReleaseMutex();
+            }) { IsBackground = true };
+            _thread.Start();
+            Assert.True(_taken.Wait(TimeSpan.FromSeconds(30)));
+        }
+
+        public void Dispose()
+        {
+            _release.Set();
+            _thread.Join(TimeSpan.FromSeconds(30));
+            _taken.Dispose();
+            _release.Dispose();
+        }
     }
 }

@@ -169,19 +169,26 @@ public class NativeDeclarationTests
     // passed to Windows that is missing here fails the test below until its size is added.
     private static readonly Dictionary<Type, int> HeaderSize = new()
     {
+        [typeof(Advapi32.SERVICE_STATUS_PROCESS)] = 36,
         [typeof(Kernel32.WIN32_FIND_DATA)] = 592,
         [typeof(Kernel32.WIN32_FILE_ATTRIBUTE_DATA)] = 36,
         [typeof(Kernel32.FILETIME)] = 8,
+        // REASON_CONTEXT: a version and flags, then the union, whose detailed form is the larger.
+        [typeof(Kernel32.ReasonContext)] = 32,
         [typeof(Kernel32.BY_HANDLE_FILE_INFORMATION)] = 52,
         [typeof(Kernel32.FILE_ID_INFO)] = 24,
         [typeof(Kernel32.FILE_ID_DESCRIPTOR)] = 24,
         [typeof(Kernel32.FILE_BASIC_INFO)] = 40,
+        [typeof(Kernel32.USN_JOURNAL_DATA_V2)] = 80,
+        [typeof(Kernel32.READ_FILE_USN_DATA)] = 4,
+        [typeof(Kernel32.READ_USN_JOURNAL_DATA_V0)] = 40,
         [typeof(Kernel32.SECURITY_ATTRIBUTES)] = 24,
         [typeof(Kernel32.FILE_DISPOSITION_INFO_EX)] = 4,
         [typeof(Kernel32.FILE_DISPOSITION_INFO)] = 1,
         [typeof(Kernel32.STARTUPINFO)] = 104,
         [typeof(Kernel32.PROCESS_INFORMATION)] = 24,
         [typeof(Kernel32.SYSTEM_INFO)] = 48,
+        [typeof(Msi.PatchSequenceInfo)] = 24,
         [typeof(Netapi32.SHARE_INFO_2)] = 56,
         [typeof(Ntdll.UNICODE_STRING)] = 16,
         [typeof(Ntdll.OBJECT_ATTRIBUTES)] = 48,
@@ -189,10 +196,13 @@ public class NativeDeclarationTests
         [typeof(Ntdll.FILE_FULL_DIR_INFORMATION)] = 72,
         [typeof(Ntdll.MUTANT_BASIC_INFORMATION)] = 8,
         [typeof(User32.MONITORINFO)] = 40,
+        [typeof(User32.POINT)] = 8,
         [typeof(User32.RECT)] = 16,
         [typeof(User32.USEROBJECTFLAGS)] = 12,
         [typeof(VARIANT)] = 24,
         [typeof(Guid)] = 16,
+        // OVERLAPPED, which ReadFile takes for the offset a synchronous read starts at.
+        [typeof(System.Threading.NativeOverlapped)] = 32,
     };
 
     /// <summary>

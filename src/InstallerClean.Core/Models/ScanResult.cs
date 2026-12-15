@@ -130,7 +130,8 @@ namespace InstallerClean.Models;
 /// withhold every such row at once (<see cref="RegisteredPackage.WithheldScanWide"/>): a
 /// program entry the scan could not check, a cached patch file it could not match to a
 /// program it asks about, a recorded path it could not settle, a machine-wide list of
-/// patch registrations that did not run to its end, a product key no installation
+/// patch registrations that did not run to its end or listed a patch with no program it
+/// could not account for, a product key no installation
 /// accounts for whose patch listing was not established, or a failed read of Windows
 /// Installer's records in the registry.
 /// <see cref="SupersededScanWideWithheldCount"/> counts the rows those withheld, and
@@ -226,7 +227,8 @@ namespace InstallerClean.Models;
 /// a superseded row whose removable verdict the scan took away, because it could not
 /// establish something the offer needs, is in <see cref="RegisteredWithheldCount"/>;
 /// and a patch whose State read gave 2 or 4 and whose Uninstallable read then failed,
-/// or gave 2 and whose Uninstallable came back empty, is in
+/// or gave 2 and whose Uninstallable came back empty unless its own record was read
+/// as holding no Uninstallable value, is in
 /// <see cref="RegisteredUnjudgedCount"/>. So it is added to none of them.
 /// A superseded or obsoleted row whose file has already gone is in one of the two
 /// missing counts instead, decided by <c>MissingFilesReport.Affected</c> rather than
@@ -440,6 +442,34 @@ namespace InstallerClean.Models;
 /// (<see cref="Services.IDeclaredProductCheck.CountKeysWithAListUnread"/>), each key counted once,
 /// asked of every such key whatever the screen read. 0 where the scan has no declared-product check.
 /// </param>
+/// <param name="PutBack">
+/// What the scan put back into the Installer folder before it listed anything, and what it left
+/// in the app's own folder there (<see cref="Services.IInHandRecovery"/>). Null from a scan built
+/// without one, which reads as <see cref="Services.InHandRecoveryResult.None"/>.
+/// </param>
+/// <param name="AgeCheckJournal">
+/// What the age check had of the change journal of the Installer folder's volume
+/// (<see cref="Services.AgeCheckJournal"/>).
+/// </param>
+/// <param name="WithheldByTheJournalCount">
+/// The files <see cref="WithholdingSplit.NotBeforeTheClockCount"/> counts whose times are
+/// before the scan's clock and which the change journal kept: their records after the journal
+/// reading showed a change to their contents or name, or their records did not read
+/// (<see cref="Services.AgeCheckJudgements.ByTheJournal"/>). A part of that count, never added
+/// to it.
+/// </param>
+/// <param name="WithheldByTheJournalWithNoEarlierRecordCount">
+/// Of <see cref="WithheldByTheJournalCount"/>, the files kept on their first record in the journal
+/// alone, no earlier record of them being left there and that record recording no creation
+/// (<see cref="Services.AgeCheckJudgements.WithNoEarlierRecord"/>). A part of that count, never
+/// added to it.
+/// </param>
+/// <param name="ReleasedAfterClockStepCount">
+/// The files the age check let through, and the scan lists, where the system clock went back or
+/// lost time while it read their times, the change journal alone showing their contents and name
+/// unchanged since the scan began (<see cref="Services.CachedFileAge.ReleaseAfterClockStep"/>). Not
+/// held, so in no count of the held-back split; 0 on every scan where the clock did not go back.
+/// </param>
 public record ScanResult(
     IReadOnlyList<OrphanedFile> RemovableFiles,
     IReadOnlyList<RegisteredPackage> RegisteredPackages,
@@ -474,8 +504,22 @@ public record ScanResult(
     int UnlistedKeysWithInstallProperties = 0,
     int UnlistedKeysWithoutInstallProperties = 0,
     Services.UnlistedKeyHolds? UnlistedKeyHolds = null,
-    int UnlistedKeysWithoutInstallPropertiesListUnread = 0)
+    int UnlistedKeysWithoutInstallPropertiesListUnread = 0,
+    Services.InHandRecoveryResult? PutBack = null,
+    Services.AgeCheckJournal AgeCheckJournal = Services.AgeCheckJournal.NotRead,
+    int WithheldByTheJournalCount = 0,
+    int WithheldByTheJournalWithNoEarlierRecordCount = 0,
+    int ReleasedAfterClockStepCount = 0,
+    Services.SourcesHolds? SourcesHolds = null)
 {
+    /// <summary>Never null: a result built without them reads as a scan that kept nothing for these causes.</summary>
+    public Services.SourcesHolds SourcesHolds { get; init; }
+        = SourcesHolds ?? Services.SourcesHolds.None;
+
+    /// <summary>Never null: a result built without one reads as a scan that found nothing left in the app's own folder.</summary>
+    public Services.InHandRecoveryResult PutBack { get; init; }
+        = PutBack ?? Services.InHandRecoveryResult.None;
+
     /// <summary>Never null: a result built without them reads as a scan that kept nothing for a key.</summary>
     public Services.UnlistedKeyHolds UnlistedKeyHolds { get; init; }
         = UnlistedKeyHolds ?? Services.UnlistedKeyHolds.None;
@@ -754,6 +798,31 @@ public record ScanResult(
         RegisteredPackages.Count(p => p.WithheldOnUnlistedKey && p.FileExists);
 
     /// <summary>
+    /// How many superseded files a program that does not hold their patch kept, under one
+    /// answer: rows carrying <paramref name="answer"/> in
+    /// <see cref="RegisteredPackage.KeptForLackingProgram"/> whose file is on disk.
+    ///
+    /// A FILE IS UNDER ONE ANSWER, so the three add up to every file such a program keeps
+    /// (<see cref="LackingProgramKeeps.Stronger"/> says which, where two programs keep one
+    /// file). The files kept because the answer was not had are in
+    /// <see cref="WithheldCount"/> as well; the other two are kept on an answer Windows
+    /// gave and are not. A row an earlier pass had already taken carries no answer, that
+    /// pass's reason being the one that decided it.
+    /// </summary>
+    public int SupersededKeptForLackingProgramCount(LackingProgramKeep answer) =>
+        answer == LackingProgramKeep.None
+            ? 0
+            : RegisteredPackages.Count(p => p.KeptForLackingProgram == answer && p.FileExists);
+
+    /// <summary>The bytes of the files <see cref="SupersededKeptForLackingProgramCount"/> counts.</summary>
+    public long SupersededKeptForLackingProgramBytes(LackingProgramKeep answer) =>
+        answer == LackingProgramKeep.None
+            ? 0
+            : RegisteredPackages
+                .Where(p => p.KeptForLackingProgram == answer && p.FileExists)
+                .Sum(p => p.FileSizeBytes);
+
+    /// <summary>
     /// How many superseded files a condition on the whole machine held back: rows carrying
     /// <see cref="RegisteredPackage.WithheldScanWide"/> whose file is on disk. The
     /// conditions are named there. The opt-in report carries it as a count of its own.
@@ -767,6 +836,34 @@ public record ScanResult(
     /// </summary>
     public int SupersededScanWideWithheldCount =>
         RegisteredPackages.Count(p => p.WithheldScanWide && p.FileExists);
+
+    /// <summary>
+    /// Of <see cref="SupersededScanWideWithheldCount"/>, the files held where the only cause of the
+    /// scan-wide hold was installations whose patch list came back short and whose registry listing
+    /// of their patches, though it named every patch returned, could not be shown to be the whole
+    /// list (<see cref="RegisteredPackage.WithheldOnlyByPatchListing"/>). 0 on any other scan.
+    /// </summary>
+    public int SupersededHeldOnlyByPatchListingCount =>
+        RegisteredPackages.Count(p => p.WithheldOnlyByPatchListing && p.WithheldScanWide && p.FileExists);
+
+    /// <summary>The sizes of the files <see cref="SupersededHeldOnlyByPatchListingCount"/> counts, summed.</summary>
+    public long SupersededHeldOnlyByPatchListingBytes =>
+        RegisteredPackages.Where(p => p.WithheldOnlyByPatchListing && p.WithheldScanWide && p.FileExists)
+            .Sum(p => p.FileSizeBytes);
+
+    /// <summary>
+    /// The superseded files the judging pass held only because the patch listing of an installation
+    /// the scan recovered by name could not be shown to be the whole list
+    /// (<see cref="RegisteredPackage.WithheldOnlyByRecoveredListing"/>). 0 on a scan the scan-wide
+    /// withholding held.
+    /// </summary>
+    public int SupersededHeldForRecoveredListingCount =>
+        RegisteredPackages.Count(p => p.WithheldOnlyByRecoveredListing && p.FileExists);
+
+    /// <summary>The sizes of the files <see cref="SupersededHeldForRecoveredListingCount"/> counts, summed.</summary>
+    public long SupersededHeldForRecoveredListingBytes =>
+        RegisteredPackages.Where(p => p.WithheldOnlyByRecoveredListing && p.FileExists)
+            .Sum(p => p.FileSizeBytes);
 
     /// <summary>
     /// Whether this scan held back a file <see cref="UnsettledHeldBackCount"/> counts. It is
@@ -793,8 +890,9 @@ public record ScanResult(
     /// <summary>
     /// Whether this scan has a line to give about recently changed files
     /// (<see cref="Helpers.RecentChangeReport.Line(ScanResult)"/>): it held back at least
-    /// one file whose times are not before its clock, with Windows Installer's in-progress
-    /// signals clear when it read them. Such a file is one <see cref="UnsettledHeldBackCount"/>
+    /// one file whose times are not before its clock, or that the change journal shows changed
+    /// after the scan read it, with Windows Installer's in-progress signals clear when it read
+    /// them. Such a file is one <see cref="UnsettledHeldBackCount"/>
     /// counts, so a scan with this line is never <see cref="IsAllClear"/>.
     /// </summary>
     public bool HasRecentChangeLine => WithheldBy.NotBeforeTheClockCount > 0;
@@ -946,6 +1044,34 @@ public readonly record struct FileIdentityReadTally(
 }
 
 /// <summary>
+/// The report's labels for <see cref="Services.AgeCheckJournal"/>, the value of
+/// <c>scan.ageCheckJournal</c>. The receiver accepts these and no others, so a label added here
+/// is added there first.
+/// </summary>
+public static class AgeCheckJournalLabels
+{
+    /// <summary><see cref="Services.AgeCheckJournal.Read"/>.</summary>
+    public const string Read = "read";
+
+    /// <summary><see cref="Services.AgeCheckJournal.NotRead"/>.</summary>
+    public const string NotRead = "notRead";
+
+    /// <summary><see cref="Services.AgeCheckJournal.RecordsNotRead"/>.</summary>
+    public const string RecordsNotRead = "recordsNotRead";
+
+    /// <summary>
+    /// The label for <paramref name="journal"/>. A value the enum does not declare reads as
+    /// <see cref="NotRead"/>, the one that claims nothing was read.
+    /// </summary>
+    public static string Of(Services.AgeCheckJournal journal) => journal switch
+    {
+        Services.AgeCheckJournal.Read => Read,
+        Services.AgeCheckJournal.RecordsNotRead => RecordsNotRead,
+        _ => NotRead,
+    };
+}
+
+/// <summary>
 /// Where a machine is still generating 8dot3 short names, as the opt-in report
 /// records it. The four settings are Microsoft's, from the fsutil 8dot3name
 /// reference; the three beyond them are the three ways of having no setting to
@@ -1035,8 +1161,9 @@ public static class ShortNameCreationLabels
 /// </summary>
 /// <param name="NotBeforeTheClockCount">
 /// Candidates the age check kept back because their times were read on a local NTFS
-/// volume and the latest of them is not before the scan's clock
-/// (<see cref="Services.CachedFileAgeVerdict.NotBeforeTheClock"/>), every other decision
+/// volume and the latest of them is not before the scan's clock, or the volume's change
+/// journal holds a record for the file written after the journal was read just before the
+/// clock (<see cref="Services.CachedFileAgeVerdict.NotBeforeTheClock"/>), every other decision
 /// having let the file through and Windows Installer's in-progress signals having read
 /// clear just after the clock. See <see cref="Services.CachedFileAge"/>.
 ///
@@ -1127,10 +1254,11 @@ public static class ShortNameCreationLabels
 /// the scan read their times
 /// (<see cref="Services.CachedFileAge.ClockWentBack(TimeProvider, Services.WallClockReading)"/>),
 /// their own times having been before the scan's clock and every other decision having let
-/// them through.
-/// Where it did, every candidate reaching the age check is kept: the ones
-/// whose times kept them are counted in <see cref="NotBeforeTheClockCount"/> and
-/// <see cref="AgeUnestablishedCount"/>, and the rest here.
+/// them through, and the change journal not showing their contents and name unchanged since it
+/// was read (<see cref="Services.CachedFileAge.ReleaseAfterClockStep"/>).
+/// Where it did, every candidate reaching the age check is kept but those the journal shows
+/// unchanged: the ones whose times kept them are counted in <see cref="NotBeforeTheClockCount"/>
+/// and <see cref="AgeUnestablishedCount"/>, and the rest here.
 ///
 /// NOT TO BE ADDED TO <see cref="ScanSignalCount"/>. That one is a finding about Windows
 /// Installer; this is a finding about the system clock, and a total over the pair would

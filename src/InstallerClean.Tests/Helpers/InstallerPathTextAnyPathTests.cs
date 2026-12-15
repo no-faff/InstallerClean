@@ -6,7 +6,7 @@ namespace InstallerClean.Tests.Helpers;
 /// <summary>
 /// A path found by its backslashes rather than matched: in the line saying what a
 /// scan is waiting for, which names a share, a drive or a path wherever each
-/// language's word order puts it, and in the folder a Move sends files to, a path
+/// language's word order puts it and, in the folder a Move sends files to, a path
 /// on its own. A share's leading pair is joined, and each backslash inside the path
 /// takes a break opportunity after it. The converter on the main window's two lines
 /// that can show a wait first gives the crash log's path the treatment the intro line

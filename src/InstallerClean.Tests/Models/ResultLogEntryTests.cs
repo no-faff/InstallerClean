@@ -45,7 +45,44 @@ public class ResultLogEntryTests
         SourcesGivenUpFailedReadsCount: 0,
         SourcesGivenUpReadTimeCount: 0,
         FilesKeptForSourcesGivenUpCount: 0,
-        SourceWaitsShownCount: 0);
+        SourceWaitsShownCount: 0,
+        HeldBackLackingProgram: 0,
+        HeldBackByLaterChecksCount: 0,
+        FullCheckCount: 1,
+        FullCheckNotStandingCount: 0,
+        FullCheckMs: 40,
+        LaterFullCheckCount: 0,
+        InstallerWaitMs: 0,
+        WaitsForMutexCount: 0,
+        WaitsForInProgressKeyCount: 0,
+        WaitsForInProgressFileCount: 0,
+        WaitsForServiceCount: 0,
+        SettleCount: 0,
+        SettlesForRecordsChangedCount: 0,
+        SettlesForWatchUnestablishedCount: 0,
+        SettlesForMutexCount: 0,
+        SettlesForInProgressKeyCount: 0,
+        SettlesForInProgressFileCount: 0,
+        SettlesForServiceCount: 0,
+        SettlesForOtherSignalCount: 0,
+        SettlesForRecordsChangedNotBusyCount: 0,
+        FullChecksForRecordsChangedNotBusyCount: 0,
+        FullChecksForRecordsChangedNotBusyMs: 0,
+        PutBackCount: 0,
+        InUseAtTakeCount: 0,
+        InUseTakenAtSecondTryCount: 0,
+        FilesNotFinishedCount: 0,
+        MovedByCopyCount: 0,
+        CopiesMadeAgainCount: 0,
+        SettlesForChangedSinceCheckCount: 0,
+        FilesRefusedUnreadAtTakeCount: 0,
+        BaselineReadsFailedCount: 0,
+        FilesRefusedChangedAtTakeCount: 0,
+        FilesRefusedCopyKeptChangingCount: 0,
+        EndedReason: OperationEndedReasons.None,
+        PutBackTask: PutBackTaskLabels.None,
+        PutBackTaskError: null,
+        SpareCopiesLeftCount: 0);
 
     /// <summary>A check made when Move or Delete is clicked that held back by <paramref name="reasons"/>.</summary>
     private static ReverifyResult Check(HeldBackReasons reasons = default) => new([], [], reasons);
@@ -161,7 +198,53 @@ public class ResultLogEntryTests
         UnlistedKeysWithoutInstallPropertiesListUnreadCount: 0,
         DeclaredInstalledUndeclaredPackageCodeIsItCount: 0,
         DeclaredInstalledUndeclaredPackageCodeUnreadCount: 0,
-        SecondCopyKeepOrdinaryPackageCodeNotRuledOutCount: 0);
+        SecondCopyKeepOrdinaryPackageCodeNotRuledOutCount: 0,
+        SupersededKeptWouldApplyCount: 0,
+        SupersededKeptWouldApplyBytes: 0,
+        SupersededKeptSupersededThereCount: 0,
+        SupersededKeptSupersededThereBytes: 0,
+        SupersededKeptAnswerNotHadCount: 0,
+        SupersededKeptAnswerNotHadBytes: 0,
+        InHandPutBackCount: 0,
+        InHandRemovedAsCopyCount: 0,
+        InHandLeftNameTakenCount: 0,
+        InHandLeftRefusedCount: 0,
+        StoppedProductListCount: 0,
+        UnnamedProductListEntryCount: 0,
+        StoppedListInstallationCount: 0,
+        PublishedCodeAskedCount: 0,
+        AgeCheckJournal: AgeCheckJournalLabels.Read,
+        WithheldJournalCount: 0,
+        WithheldJournalNoEarlierRecordCount: 0,
+        ReleasedAfterClockStepCount: 0,
+        StoppedPatchListCount: 0,
+        FilesHeldForKeysNotAllSeenCount: 0,
+        UnlistedKeysRecordUnsaidCount: 0,
+        UnlistedKeysCachedPackageGoneCount: 0,
+        UnlistedKeysCachedPackageUnsaidCount: 0,
+        UnlistedKeysHiveNotLoadedCount: 0,
+        UnlistedKeysSourcesUnreadCount: 0,
+        UnlistedKeysNoCachedPackageInstallerFolderCount: 0,
+        ScanSignalReason: ScanSignalReasons.None,
+        SourcesDifferAtSourceListKeyCount: 0,
+        SourcesDifferAtInstallPropertiesKeyCount: 0,
+        SourcesDifferAtInstallSourceCount: 0,
+        SourcesUnsettledProgramCount: 0,
+        SourcesUnsettledPackageCodeCount: 0,
+        SourcesUnsettledPackageCodeAndSizeCount: 0,
+        SourcesUnsettledRecordUnreadCount: 0,
+        SourcesUnsettledCarriesRecordedPackageCodeCount: 0,
+        SourcesUnsettledPackageCodeUnreadCount: 0,
+        MissingSparePackageCodeCount: 0,
+        MissingSparePackageCodeAndSizeCount: 0,
+        UndeclaredPackageCodePackageCodeCount: 0,
+        UndeclaredPackageCodePackageCodeAndSizeCount: 0,
+        UndeclaredPackageCodeRecordLessCount: 0,
+        SupersededHeldOnlyByPatchListingCount: 0,
+        SupersededHeldOnlyByPatchListingBytes: 0,
+        SupersededHeldForRecoveredListingCount: 0,
+        SupersededHeldForRecoveredListingBytes: 0,
+        SupersededBytes: 0);
 
     private static MachineInfo SampleMachine() => new(
         ShortNameCreation: ShortNameCreationLabels.NoVolumes,
@@ -206,11 +289,14 @@ public class ResultLogEntryTests
         CandidateIdentityFaultedCount: 0,
         RegistryKeyReadFailureCount: 0,
         RecoveredPatchSetUnestablishedCount: 0,
-        ProductPatchListReadFailureCount: 0);
+        ProductPatchListReadFailureCount: 0,
+        PatchesListedWithoutRegistrationCount: 0,
+        UnparseableProductKeyUnreachableCount: 0,
+        UnparseableKeyAccountedForCount: 0);
 
     private static ResultLogEntry SampleEntry() => new(
         SchemaVersion: ResultLogEntry.CurrentSchemaVersion,
-        App: new AppInfo("1.8.0", "en-GB", "en", "GB", "window", "setup"),
+        App: new AppInfo("1.8.0", "en-GB", "en", "GB", "window", "setup", 26300, 1000),
         Os: "Windows 11 (X64)",
         Machine: SampleMachine(),
         Scan: SampleScan(),
@@ -238,15 +324,130 @@ public class ResultLogEntryTests
     }
 
     [Fact]
-    public void Schema_version_is_thirteen()
+    public void Schema_version_is_fourteen()
     {
         // The receiving Edge Function field-validates per version and holds each version a
         // release sends to its exact set of keys, every count in it required; a version it
         // does not know goes to its lenient v<n>-unknown/ path. So a key added to or taken
         // from what a version carries moves the version once a release sends it, and this
-        // pin makes that move a deliberate, reviewed act. Schema 13 adds reportId at the top
-        // level, two keys under machine and three under scan.
-        Assert.Equal(13, ResultLogEntry.CurrentSchemaVersion);
+        // pin makes that move a deliberate, reviewed act. Schema 14 adds keys under machine,
+        // scan and operation, and the outcomes endedEarly and cancelled.
+        Assert.Equal(14, ResultLogEntry.CurrentSchemaVersion);
+    }
+
+    [Theory]
+    [InlineData("26300", 26300)]
+    [InlineData("7601", 7601)]
+    [InlineData("", null)]
+    [InlineData("Windows 11", null)]
+    [InlineData("-1", null)]
+    [InlineData(null, null)]
+    public void The_windows_build_is_a_whole_number_or_nothing(string? read, int? expected) =>
+        Assert.Equal(expected, WindowsVersionCheck.BuildNumberOf(read));
+
+    [Fact]
+    public void The_update_revision_is_a_non_negative_number_or_nothing()
+    {
+        Assert.Equal(1000, WindowsVersionCheck.UpdateRevisionOf(1000));
+        Assert.Equal(0, WindowsVersionCheck.UpdateRevisionOf(0));
+        Assert.Null(WindowsVersionCheck.UpdateRevisionOf(-1));
+        Assert.Null(WindowsVersionCheck.UpdateRevisionOf("1000"));
+        Assert.Null(WindowsVersionCheck.UpdateRevisionOf(null));
+    }
+
+    [Fact]
+    public void A_windows_build_that_did_not_read_is_sent_as_null()
+    {
+        var json = JsonSerializer.Serialize(new AppInfo("1.8.0", "en", "en", "GB", "window", "setup", null, null), JsonOptions);
+
+        Assert.Contains("\"windowsBuild\":null,\"windowsUpdateRevision\":null", json);
+    }
+
+    [Fact]
+    public void A_move_reports_how_many_spare_copies_it_left_and_a_delete_and_a_scan_none()
+    {
+        var move = new MoveResult(1, [], SpareCopiesLeft: [@"D:\a.msi", @"D:\b.msi"]);
+
+        Assert.Equal(
+            2,
+            OperationInfo.FromMove(move, 0, 0, MoveDestinationKinds.SameDrive, Check(), default).SpareCopiesLeftCount);
+        Assert.Equal(
+            0, OperationInfo.FromDelete(new DeleteResult(1, []), 0, 0, Check(), default).SpareCopiesLeftCount);
+        Assert.Equal(0, OperationInfo.ScanOnly().SpareCopiesLeftCount);
+    }
+
+    [Fact]
+    public void The_files_held_only_by_a_patch_listing_are_counted_with_their_bytes_among_the_scan_wide_holds()
+    {
+        RegisteredPackage Row(bool onlyListing, bool exists, long size) =>
+            new(@"C:\Windows\Installer\a.msp", "", "", WithheldScanWide: true, FileExists: exists,
+                FileSizeBytes: size, WithheldOnlyByPatchListing: onlyListing);
+
+        var scan = new ScanResult(
+            [], [Row(true, true, 100), Row(true, true, 50), Row(true, false, 7), Row(false, true, 9)], 0);
+
+        Assert.Equal(2, scan.SupersededHeldOnlyByPatchListingCount);
+        Assert.Equal(150, scan.SupersededHeldOnlyByPatchListingBytes);
+        Assert.True(scan.SupersededHeldOnlyByPatchListingCount <= scan.SupersededScanWideWithheldCount);
+    }
+
+    [Fact]
+    public void The_files_held_only_by_a_recovered_programs_patch_listing_are_counted_with_their_bytes()
+    {
+        RegisteredPackage Row(bool onlyListing, bool exists, long size) =>
+            new(@"C:\Windows\Installer\a.msp", "", "", RemovableWithheld: true, FileExists: exists,
+                FileSizeBytes: size, WithheldOnlyByRecoveredListing: onlyListing);
+
+        var scan = new ScanResult(
+            [], [Row(true, true, 100), Row(true, true, 50), Row(true, false, 7), Row(false, true, 9)], 0);
+
+        Assert.Equal(2, scan.SupersededHeldForRecoveredListingCount);
+        Assert.Equal(150, scan.SupersededHeldForRecoveredListingBytes);
+    }
+
+    [Fact]
+    public void Every_reason_a_scan_signal_can_hold_a_scan_for_has_its_own_label()
+    {
+        var labels = Enum.GetValues<PendingRebootReason>()
+            .Select(reason => ScanSignalReasons.For(PendingRebootResult.Block(reason, "x", 5)))
+            .ToList();
+
+        Assert.Equal(11, labels.Count);
+        Assert.Equal(labels.Count, labels.Distinct().Count());
+        Assert.DoesNotContain(ScanSignalReasons.None, labels);
+        Assert.DoesNotContain(ScanSignalReasons.NotAsked, labels);
+        Assert.All(labels, label => Assert.Equal(char.ToLowerInvariant(label[0]), label[0]));
+    }
+
+    [Fact]
+    public void A_scan_that_read_the_signals_clean_or_could_not_read_them_says_so()
+    {
+        Assert.Equal(ScanSignalReasons.None, ScanSignalReasons.For(PendingRebootResult.Clean));
+        Assert.Equal(ScanSignalReasons.NotAsked, ScanSignalReasons.For(null));
+        Assert.Equal(
+            ScanSignalReasons.PendingRenameInCache,
+            ScanSignalReasons.For(PendingRebootResult.Block(PendingRebootReason.PendingRenameInCache, "x")));
+    }
+
+    [Fact]
+    public void The_follow_up_mark_is_the_last_key_and_is_sent_only_on_a_follow_up()
+    {
+        using var plain = JsonDocument.Parse(ResultLogService.Serialize(SampleEntry()));
+        Assert.False(plain.RootElement.TryGetProperty("followUp", out _));
+
+        var marked = SampleEntry() with
+        {
+            FollowUp = new FollowUpInfo(5, ScanSignalReasons.InstallerInProgress),
+        };
+        using var doc = JsonDocument.Parse(ResultLogService.Serialize(marked));
+
+        Assert.Equal(
+            ["schemaVersion", "app", "os", "machine", "scan", "operation", "reportId", "followUp"],
+            doc.RootElement.EnumerateObject().Select(p => p.Name));
+        var mark = doc.RootElement.GetProperty("followUp");
+        Assert.Equal(["earlierWithheldScanSignalCount", "earlierScanSignalReason"], mark.EnumerateObject().Select(p => p.Name));
+        Assert.Equal(5, mark.GetProperty("earlierWithheldScanSignalCount").GetInt32());
+        Assert.Equal("installerInProgress", mark.GetProperty("earlierScanSignalReason").GetString());
     }
 
     [Fact]
@@ -267,7 +468,7 @@ public class ResultLogEntryTests
             root.EnumerateObject().Select(p => p.Name));
 
         Assert.Equal(
-            ["version", "language", "windowsLanguage", "windowsRegion", "host", "copyKind"],
+            ["version", "language", "windowsLanguage", "windowsRegion", "host", "copyKind", "windowsBuild", "windowsUpdateRevision"],
             root.GetProperty("app").EnumerateObject().Select(p => p.Name));
 
         Assert.Equal(
@@ -311,6 +512,11 @@ public class ResultLogEntryTests
                 // The part of registryKeyReadFailureCount that is a program's own
                 // Patches key, appended in schema 13.
                 "productPatchListReadFailureCount",
+                // Schema 14's three: the patches a program's own list names whose registration
+                // has gone, and the misnamed product keys the scan could not account for and
+                // those it did.
+                "patchesListedWithoutRegistrationCount", "unparseableProductKeyUnreachableCount",
+                "unparseableKeyAccountedForCount",
                 // THE DERIVED TOTALS COME LAST AS A BLOCK, not beside their parts:
                 // each is a property rather than a constructor parameter, so a total
                 // contradicting its own breakdown inside one object is impossible
@@ -464,6 +670,49 @@ public class ResultLogEntryTests
                 "declaredInstalledUndeclaredPackageCodeIsItCount",
                 "declaredInstalledUndeclaredPackageCodeUnreadCount",
                 "secondCopyKeepOrdinaryPackageCodeNotRuledOutCount",
+                // Schema 14's: the superseded patches' files kept for a program that lacks the
+                // patch, by Windows Installer's answer, with their bytes; what the scan put back
+                // and left in the app's temporary folder, by what was done; the lists whose walk stopped.
+                "supersededKeptWouldApplyCount", "supersededKeptWouldApplyBytes",
+                "supersededKeptSupersededThereCount", "supersededKeptSupersededThereBytes",
+                "supersededKeptAnswerNotHadCount", "supersededKeptAnswerNotHadBytes",
+                "inHandPutBackCount", "inHandRemovedAsCopyCount", "inHandLeftNameTakenCount",
+                "inHandLeftRefusedCount",
+                "stoppedProductListCount", "unnamedProductListEntryCount", "stoppedListInstallationCount",
+                "publishedCodeAskedCount",
+                // What the age check had of the change journal, the files the journal kept, and the
+                // files it let through after the clock went back.
+                "ageCheckJournal", "withheldJournalCount", "withheldJournalNoEarlierRecordCount",
+                "releasedAfterClockStepCount",
+                // The patch lists whose walk stopped at a row that did not read.
+                "stoppedPatchListCount",
+                "filesHeldForKeysNotAllSeenCount",
+                "unlistedKeysRecordUnsaidCount",
+                "unlistedKeysCachedPackageGoneCount",
+                "unlistedKeysCachedPackageUnsaidCount",
+                "unlistedKeysHiveNotLoadedCount",
+                "unlistedKeysSourcesUnreadCount",
+                "unlistedKeysNoCachedPackageInstallerFolderCount",
+                "scanSignalReason",
+                "sourcesDifferAtSourceListKeyCount",
+                "sourcesDifferAtInstallPropertiesKeyCount",
+                "sourcesDifferAtInstallSourceCount",
+                "sourcesUnsettledProgramCount",
+                "sourcesUnsettledPackageCodeCount",
+                "sourcesUnsettledPackageCodeAndSizeCount",
+                "sourcesUnsettledRecordUnreadCount",
+                "sourcesUnsettledCarriesRecordedPackageCodeCount",
+                "sourcesUnsettledPackageCodeUnreadCount",
+                "missingSparePackageCodeCount",
+                "missingSparePackageCodeAndSizeCount",
+                "undeclaredPackageCodePackageCodeCount",
+                "undeclaredPackageCodePackageCodeAndSizeCount",
+                "undeclaredPackageCodeRecordLessCount",
+                "supersededHeldOnlyByPatchListingCount",
+                "supersededHeldOnlyByPatchListingBytes",
+                "supersededHeldForRecoveredListingCount",
+                "supersededHeldForRecoveredListingBytes",
+                "supersededBytes",
             ],
             root.GetProperty("scan").EnumerateObject().Select(p => p.Name));
 
@@ -486,6 +735,25 @@ public class ResultLogEntryTests
                 "sourcesGivenUpSlowFailureCount", "sourcesGivenUpFailedReadsCount",
                 "sourcesGivenUpReadTimeCount", "filesKeptForSourcesGivenUpCount",
                 "sourceWaitsShownCount",
+                // Schema 14's: the sixth cause of a file held back and the part later checks
+                // held back; the batch's full checks and waits; its settles by what each look
+                // found; its put-backs, files in use and files not finished with; a Move's
+                // copies; why the batch ended; and what became of its start-up put-back task.
+                "heldBackLackingProgram", "heldBackByLaterChecksCount",
+                "fullCheckCount", "fullCheckNotStandingCount", "fullCheckMs", "laterFullCheckCount",
+                "installerWaitMs", "waitsForMutexCount", "waitsForInProgressKeyCount",
+                "waitsForInProgressFileCount", "waitsForServiceCount",
+                "settleCount", "settlesForRecordsChangedCount", "settlesForWatchUnestablishedCount",
+                "settlesForMutexCount", "settlesForInProgressKeyCount", "settlesForInProgressFileCount",
+                "settlesForServiceCount", "settlesForOtherSignalCount",
+                "settlesForRecordsChangedNotBusyCount", "fullChecksForRecordsChangedNotBusyCount",
+                "fullChecksForRecordsChangedNotBusyMs",
+                "putBackCount", "inUseAtTakeCount", "inUseTakenAtSecondTryCount", "filesNotFinishedCount",
+                "movedByCopyCount", "copiesMadeAgainCount",
+                "settlesForChangedSinceCheckCount", "filesRefusedUnreadAtTakeCount", "baselineReadsFailedCount",
+                "filesRefusedChangedAtTakeCount", "filesRefusedCopyKeptChangingCount",
+                "endedReason",
+                "putBackTask", "putBackTaskError", "spareCopiesLeftCount",
             ],
             root.GetProperty("operation").EnumerateObject().Select(p => p.Name));
     }
@@ -569,7 +837,13 @@ public class ResultLogEntryTests
             .Replace("unlistedKeysWithInstallPropertiesCount", "")
             .Replace("unlistedKeysWithoutInstallPropertiesCount", "")
             .Replace("unlistedKeysWithoutInstallPropertiesListUnreadCount", "")
-            .Replace("supersededHeldForUnlistedKeyCount", "");
+            .Replace("supersededHeldForUnlistedKeyCount", "")
+            .Replace("unlistedKeysRecordUnsaidCount", "")
+            .Replace("unlistedKeysCachedPackageGoneCount", "")
+            .Replace("unlistedKeysCachedPackageUnsaidCount", "")
+            .Replace("unlistedKeysHiveNotLoadedCount", "")
+            .Replace("unlistedKeysSourcesUnreadCount", "")
+            .Replace("unlistedKeysNoCachedPackageInstallerFolderCount", "");
         Assert.DoesNotContain("unlisted", withoutTheKeyCounts, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -611,7 +885,7 @@ public class ResultLogEntryTests
 
         var op = OperationInfo.FromDelete(
             new DeleteResult(0, Array.Empty<FileOperationError>()),
-            bytesFreed: 0, durationMs: 0, check: Check(reasons));
+            bytesFreed: 0, durationMs: 0, check: Check(reasons), firstCheck: default);
 
         Assert.Equal(1, op.HeldBackReclaimed);
         Assert.Equal(2, op.HeldBackRecordsChanged);
@@ -639,7 +913,7 @@ public class ResultLogEntryTests
         var op = OperationInfo.FromMove(
             new MoveResult(0, Array.Empty<FileOperationError>()),
             bytesFreed: 0, durationMs: 0,
-            moveDestinationKind: MoveDestinationKinds.SameDrive, check: Check(reasons));
+            moveDestinationKind: MoveDestinationKinds.SameDrive, check: Check(reasons), firstCheck: default);
 
         Assert.Equal(1, op.HeldBackReclaimed);
         Assert.Equal(2, op.HeldBackRecordsChanged);
@@ -946,7 +1220,7 @@ public class ResultLogEntryTests
 
         var op = OperationInfo.FromDelete(
             new DeleteResult(0, Array.Empty<FileOperationError>()),
-            bytesFreed: 0, durationMs: 0, check: check);
+            bytesFreed: 0, durationMs: 0, check: check, firstCheck: default);
 
         Assert.Equal([1, 2, 3, 4, 5], GivenUpByRoute(op));
         Assert.Equal(32767, op.FilesKeptForSourcesGivenUpCount);
@@ -963,7 +1237,7 @@ public class ResultLogEntryTests
         var op = OperationInfo.FromMove(
             new MoveResult(0, Array.Empty<FileOperationError>()),
             bytesFreed: 0, durationMs: 0,
-            moveDestinationKind: MoveDestinationKinds.SameDrive, check: check);
+            moveDestinationKind: MoveDestinationKinds.SameDrive, check: check, firstCheck: default);
 
         Assert.Equal([1, 2, 3, 4, 5], GivenUpByRoute(op));
         Assert.Equal(32767, op.FilesKeptForSourcesGivenUpCount);
@@ -982,7 +1256,7 @@ public class ResultLogEntryTests
             SourceRootsGivenUp: [new("E:", SourceRootGiveUpRoute.StoppedWaiting, 5)], SourceWaitCount: 7);
 
         var entry = ResultLogEntry.ForDelete(
-            scan, 100, new DeleteResult(1, Array.Empty<FileOperationError>()), 10, 20, check, "GB",
+            scan, 100, new DeleteResult(1, Array.Empty<FileOperationError>()), 10, 20, check, default, "GB",
             ReportHost.Window, AppCopyKind.Setup);
 
         Assert.Equal([0, 0, 1, 0, 0], GivenUpByRoute(entry.Scan));
@@ -1137,10 +1411,10 @@ public class ResultLogEntryTests
             ResultLogEntry.ForScanOnly(scan, 10, "GB", host, copy),
             ResultLogEntry.ForMove(
                 scan, 10, new MoveResult(0, Array.Empty<FileOperationError>()), 0, 20, "sameDrive",
-                new ReverifyResult([], []), "GB", host, copy),
+                new ReverifyResult([], []), default, "GB", host, copy),
             ResultLogEntry.ForDelete(
                 scan, 10, new DeleteResult(0, Array.Empty<FileOperationError>()), 0, 20,
-                new ReverifyResult([], []), "GB", host, copy),
+                new ReverifyResult([], []), default, "GB", host, copy),
         };
 
         foreach (var entry in entries)
@@ -1163,10 +1437,10 @@ public class ResultLogEntryTests
             ResultLogEntry.ForScanOnly(scan, 10, "GB", ReportHost.Window, AppCopyKind.Setup),
             ResultLogEntry.ForMove(
                 scan, 10, new MoveResult(0, Array.Empty<FileOperationError>()), 0, 20, "sameDrive",
-                new ReverifyResult([], []), "GB", ReportHost.Window, AppCopyKind.Setup),
+                new ReverifyResult([], []), default, "GB", ReportHost.Window, AppCopyKind.Setup),
             ResultLogEntry.ForDelete(
                 scan, 10, new DeleteResult(0, Array.Empty<FileOperationError>()), 0, 20,
-                new ReverifyResult([], []), "GB", ReportHost.CommandLine, AppCopyKind.Setup),
+                new ReverifyResult([], []), default, "GB", ReportHost.CommandLine, AppCopyKind.Setup),
         }.Select(entry =>
         {
             using var doc = JsonDocument.Parse(ResultLogService.Serialize(entry));
@@ -1236,7 +1510,7 @@ public class ResultLogEntryTests
         var op = OperationInfo.FromMove(new MoveResult(0, errors),
             bytesFreed: 0, durationMs: 0,
             moveDestinationKind: MoveDestinationKinds.DifferentFixedDrive,
-            check: Check());
+            check: Check(), firstCheck: default);
 
         var inUse = Assert.Single(op.Errors, b => b.Category == "FileInUse");
         Assert.Equal(2, inUse.Count);
@@ -1253,7 +1527,7 @@ public class ResultLogEntryTests
         var errors = new List<FileOperationError> { new MissingSourceFile(@"C:\Windows\Installer\gone.msi") };
 
         var op = OperationInfo.FromDelete(new DeleteResult(0, errors),
-            bytesFreed: 0, durationMs: 0, check: Check());
+            bytesFreed: 0, durationMs: 0, check: Check(), firstCheck: default);
 
         var bucket = Assert.Single(op.Errors);
         Assert.Equal("MissingSourceFile", bucket.Category);
@@ -1308,7 +1582,7 @@ public class ResultLogEntryTests
 
         var op = OperationInfo.FromDelete(new DeleteResult(0, errors),
             bytesFreed: 0, durationMs: 0,
-            check: Check(new HeldBackReasons(Reclaimed: 3)));
+            check: Check(new HeldBackReasons(Reclaimed: 3)), firstCheck: default);
 
         Assert.Equal(OperationOutcomes.Failed, op.Outcome);
         Assert.Equal(0, op.FilesProcessed);
@@ -1327,7 +1601,7 @@ public class ResultLogEntryTests
         // reached by the CLI and must not invent a failure from two zeroes.)
         var op = OperationInfo.FromMove(new MoveResult(0, Array.Empty<FileOperationError>()),
             bytesFreed: 0, durationMs: 0,
-            moveDestinationKind: MoveDestinationKinds.SameDrive, check: Check());
+            moveDestinationKind: MoveDestinationKinds.SameDrive, check: Check(), firstCheck: default);
 
         Assert.Equal(OperationOutcomes.Complete, op.Outcome);
         Assert.Equal(0, op.FilesProcessed);
@@ -1340,7 +1614,7 @@ public class ResultLogEntryTests
         var errors = new List<FileOperationError> { new FileInUse(@"C:\Windows\Installer\a.msi") };
 
         var op = OperationInfo.FromDelete(new DeleteResult(1, errors),
-            bytesFreed: 1024, durationMs: 0, check: Check());
+            bytesFreed: 1024, durationMs: 0, check: Check(), firstCheck: default);
 
         Assert.Equal(OperationOutcomes.Partial, op.Outcome);
     }
@@ -1360,7 +1634,7 @@ public class ResultLogEntryTests
                 .Select(i => (FileOperationError)new FileInUse($@"C:\Windows\Installer\{i}.msi"))
                 .ToList();
             var outcome = OperationInfo.FromDelete(new DeleteResult(processed, errors),
-                bytesFreed: 0, durationMs: 0, check: Check()).Outcome;
+                bytesFreed: 0, durationMs: 0, check: Check(), firstCheck: default).Outcome;
             var cli = CliContract.ClassifyFileOperation(processed, failed);
 
             var expected = cli.ExitCode switch
@@ -1405,6 +1679,29 @@ public class ResultLogEntryTests
         Assert.Equal(3, info.SupersededCount);
         Assert.Equal(1, info.ObsoletedCount);
         Assert.Equal(500, info.DurationMs);
+    }
+
+    [Fact]
+    public void ScanInfo_From_sizes_the_superseded_files_offered_apart_from_the_orphans()
+    {
+        var offered = new List<OrphanedFile>
+        {
+            new(@"C:\a.msi", 100, false, IsRemovablePatch: false, IsObsoleted: false, "Orphaned"),
+            new(@"C:\b.msp", 200, true,  IsRemovablePatch: false, IsObsoleted: false, "Orphaned"),
+            new(@"C:\c.msp", 4_000, true, IsRemovablePatch: true, IsObsoleted: false, "Superseded"),
+            new(@"C:\d.msp", 50_000, true, IsRemovablePatch: true, IsObsoleted: false, "Superseded"),
+            new(@"C:\e.msp", 600_000, true, IsRemovablePatch: true, IsObsoleted: true, "Obsoleted"),
+        };
+
+        var info = ScanInfo.From(new ScanResult(offered, Array.Empty<RegisteredPackage>(), 0), 500);
+
+        Assert.Equal(54_000, info.SupersededBytes);
+        Assert.Equal(654_300, info.RemovableBytes);
+
+        var orphansOnly = ScanInfo.From(
+            new ScanResult(offered.GetRange(0, 2), Array.Empty<RegisteredPackage>(), 0), 500);
+
+        Assert.Equal(0, orphansOnly.SupersededBytes);
     }
 
     [Fact]
@@ -1618,7 +1915,10 @@ public class ResultLogEntryTests
                 PathFlaggedSpellingCount: 128,
                 RegistryKeyReadFailures: 141,
                 RecoveredPatchSetUnestablishedCount: 142,
-                ProductPatchListReadFailures: 143),
+                ProductPatchListReadFailures: 143,
+                PatchesListedWithoutRegistrationCount: 144,
+                UnparseableProductKeysUnreachable: 145,
+                UnparseableKeysAccountedFor: 146),
             ShortNameCreation: ShortNameCreationLabels.PerVolume,
             SupersededRegistrationCount: 112,
             ObsoletedRegistrationCount: 113,
@@ -1670,5 +1970,283 @@ public class ResultLogEntryTests
         Assert.Equal(141, machine.RegistryKeyReadFailureCount);
         Assert.Equal(142, machine.RecoveredPatchSetUnestablishedCount);
         Assert.Equal(143, machine.ProductPatchListReadFailureCount);
+        Assert.Equal(144, machine.PatchesListedWithoutRegistrationCount);
+        Assert.Equal(145, machine.UnparseableProductKeyUnreachableCount);
+        Assert.Equal(146, machine.UnparseableKeyAccountedForCount);
+    }
+
+    // Schema 14's scan keys.
+
+    [Fact]
+    public void The_scan_block_carries_the_files_kept_for_a_lacking_program_what_was_put_back_and_left_and_the_stopped_lists()
+    {
+        static RegisteredPackage Kept(string name, LackingProgramKeep answer, long bytes) =>
+            new(@"C:\Windows\Installer\" + name, "Product", "{11111111-1111-1111-1111-111111111111}", PatchState: 2,
+                RemovableWithheld: answer == LackingProgramKeep.AnswerNotHad,
+                FileSizeBytes: bytes, FileExists: true, KeptForLackingProgram: answer);
+        var scan = new ScanResult(
+            Array.Empty<OrphanedFile>(),
+            [Kept("a.msp", LackingProgramKeep.WouldApply, 10), Kept("b.msp", LackingProgramKeep.WouldApply, 20),
+             Kept("c.msp", LackingProgramKeep.SupersededThere, 300), Kept("d.msp", LackingProgramKeep.AnswerNotHad, 4000)],
+            0,
+            Census: new EnumerationCensus(
+                StoppedProductLists: 5, UnnamedProductListEntries: 6, StoppedListInstallations: 7, PublishedCodesAsked: 8,
+                StoppedPatchLists: 9),
+            PutBack: new InHandRecoveryResult(
+                [@"C:\Windows\Installer\x.msi", @"C:\Windows\Installer\y.msi"], LeftNameTaken: 12, LeftRefused: 15,
+                RemovedAsCopies: 1));
+
+        var s = ScanInfo.From(scan, 0);
+
+        Assert.Equal((2, 30L), (s.SupersededKeptWouldApplyCount, s.SupersededKeptWouldApplyBytes));
+        Assert.Equal((1, 300L), (s.SupersededKeptSupersededThereCount, s.SupersededKeptSupersededThereBytes));
+        Assert.Equal((1, 4000L), (s.SupersededKeptAnswerNotHadCount, s.SupersededKeptAnswerNotHadBytes));
+        Assert.Equal(
+            (2, 1, 12, 15),
+            (s.InHandPutBackCount, s.InHandRemovedAsCopyCount, s.InHandLeftNameTakenCount, s.InHandLeftRefusedCount));
+        Assert.Equal(
+            (5, 6, 7, 8),
+            (s.StoppedProductListCount, s.UnnamedProductListEntryCount, s.StoppedListInstallationCount,
+             s.PublishedCodeAskedCount));
+        Assert.Equal(9, s.StoppedPatchListCount);
+    }
+
+    [Theory]
+    [InlineData(AgeCheckJournal.Read, "read")]
+    [InlineData(AgeCheckJournal.NotRead, "notRead")]
+    [InlineData(AgeCheckJournal.RecordsNotRead, "recordsNotRead")]
+    public void The_scan_block_carries_what_the_age_check_had_of_the_change_journal_and_the_files_it_kept(
+        AgeCheckJournal journal, string label)
+    {
+        var scan = new ScanResult(Array.Empty<OrphanedFile>(), Array.Empty<RegisteredPackage>(), 0,
+            WithheldBy: new WithholdingSplit(NotBeforeTheClockCount: 5),
+            AgeCheckJournal: journal, WithheldByTheJournalCount: 3, WithheldByTheJournalWithNoEarlierRecordCount: 2,
+            ReleasedAfterClockStepCount: 7);
+
+        var s = ScanInfo.From(scan, 0);
+
+        Assert.Equal(label, s.AgeCheckJournal);
+        Assert.Equal(3, s.WithheldJournalCount);
+        Assert.Equal(2, s.WithheldJournalNoEarlierRecordCount);
+        Assert.Equal(7, s.ReleasedAfterClockStepCount);
+        Assert.Equal(5, s.WithheldNotBeforeTheClockCount);
+    }
+
+    [Fact]
+    public void Every_age_check_journal_value_has_a_label_of_its_own()
+    {
+        var labels = Enum.GetValues(typeof(AgeCheckJournal)).Cast<AgeCheckJournal>().Select(AgeCheckJournalLabels.Of).ToList();
+
+        Assert.Equal(labels.Count, labels.Distinct().Count());
+        Assert.Equal(new[] { "notRead", "read", "recordsNotRead" }, labels.OrderBy(l => l, StringComparer.Ordinal));
+    }
+
+    // Schema 14's operation keys.
+
+    [Fact]
+    public void The_operation_block_adds_the_first_checks_counts_to_the_later_ones_and_carries_the_batchs_own()
+    {
+        var first = new BatchCheckCounts(ChecksMade: 2, ChecksThatDidNotStand: 1, CheckMilliseconds: 100,
+            WaitMilliseconds: 1000, WaitsForMutex: 1, WaitsForService: 2, BaselineReadsFailed: 1);
+        var later = new BatchCheckCounts(ChecksMade: 3, ChecksThatDidNotStand: 2, CheckMilliseconds: 50,
+            WaitMilliseconds: 500, WaitsForInProgressKey: 4, WaitsForInProgressFile: 5, BaselineReadsFailed: 2);
+        var run = new BatchRunCounts(Settles: 11, SettlesForRecordsChanged: 2, SettlesForWatchUnestablished: 1,
+            SettlesForMutex: 1, SettlesForInProgressKey: 1, SettlesForInProgressFile: 1, SettlesForService: 2,
+            SettlesForOtherSignal: 1, SettlesForChangedSinceCheck: 2, SettlesForRecordsChangedNotBusy: 1,
+            ChecksForRecordsChangedNotBusy: 2, CheckMillisecondsForRecordsChangedNotBusy: 30, PutBacks: 3,
+            InUseAtTake: 4, InUseTakenAtSecondTry: 2, FilesNotFinished: 0, MovedByCopy: 6, CopiesMadeAgain: 1,
+            FilesRefusedUnreadAtTake: 1, FilesRefusedChangedAtTake: 2, FilesRefusedCopyKeptChanging: 3);
+        var result = new MoveResult(6, Array.Empty<FileOperationError>(), HeldBack: [@"C:\Windows\Installer\h.msi"],
+            CheckCounts: later, Counts: run);
+
+        var op = OperationInfo.FromMove(result, bytesFreed: 0, durationMs: 0,
+            moveDestinationKind: MoveDestinationKinds.DifferentFixedDrive,
+            check: Check(new HeldBackReasons(LackingProgram: 7)), firstCheck: first);
+
+        Assert.Equal(7, op.HeldBackLackingProgram);
+        Assert.Equal(1, op.HeldBackByLaterChecksCount);
+        Assert.Equal((5, 3, 150L, 3, 1500L), (op.FullCheckCount, op.FullCheckNotStandingCount, op.FullCheckMs,
+            op.LaterFullCheckCount, op.InstallerWaitMs));
+        Assert.Equal((1, 4, 5, 2), (op.WaitsForMutexCount, op.WaitsForInProgressKeyCount,
+            op.WaitsForInProgressFileCount, op.WaitsForServiceCount));
+        Assert.Equal((2, 1, 3, 2, 3), (op.SettlesForChangedSinceCheckCount, op.FilesRefusedUnreadAtTakeCount,
+            op.BaselineReadsFailedCount, op.FilesRefusedChangedAtTakeCount, op.FilesRefusedCopyKeptChangingCount));
+        Assert.Equal((11, 2, 1, 1, 1, 1, 2, 1), (op.SettleCount, op.SettlesForRecordsChangedCount,
+            op.SettlesForWatchUnestablishedCount, op.SettlesForMutexCount, op.SettlesForInProgressKeyCount,
+            op.SettlesForInProgressFileCount, op.SettlesForServiceCount, op.SettlesForOtherSignalCount));
+        Assert.Equal((1, 2, 30L), (op.SettlesForRecordsChangedNotBusyCount, op.FullChecksForRecordsChangedNotBusyCount,
+            op.FullChecksForRecordsChangedNotBusyMs));
+        Assert.Equal((3, 4, 2, 0, 6, 1), (op.PutBackCount, op.InUseAtTakeCount, op.InUseTakenAtSecondTryCount,
+            op.FilesNotFinishedCount, op.MovedByCopyCount, op.CopiesMadeAgainCount));
+        Assert.Equal(OperationOutcomes.Complete, op.Outcome);
+        Assert.Equal(OperationEndedReasons.None, op.EndedReason);
+    }
+
+    [Theory]
+    [InlineData(BatchEndReason.SignalWaitCannotClear, "signalNotClearing")]
+    [InlineData(BatchEndReason.WaitBoundReached, "waitBound")]
+    [InlineData(BatchEndReason.RecordsKeptChanging, "recordsKeptChanging")]
+    [InlineData(BatchEndReason.WatchUnavailable, "watchNotArmed")]
+    [InlineData(BatchEndReason.InHandFolderUnavailable, "batchFolderNotMade")]
+    [InlineData(BatchEndReason.CheckFailed, "checkFailed")]
+    public void A_batch_that_ended_part_way_is_endedEarly_with_its_reason_whatever_its_counts(
+        BatchEndReason reason, string label)
+    {
+        var result = new DeleteResult(2, [new FileInUse(@"C:\Windows\Installer\a.msi")],
+            Ended: new BatchEnd(reason), Counts: new BatchRunCounts(FilesNotFinished: 3));
+
+        var op = OperationInfo.FromDelete(result, bytesFreed: 0, durationMs: 0, check: Check(), firstCheck: default);
+
+        Assert.Equal(OperationOutcomes.EndedEarly, op.Outcome);
+        Assert.Equal(label, op.EndedReason);
+        Assert.Equal((2, 1, 3), (op.FilesProcessed, op.FilesFailed, op.FilesNotFinishedCount));
+    }
+
+    [Fact]
+    public void Every_batch_end_reason_has_a_label()
+    {
+        foreach (BatchEndReason reason in Enum.GetValues(typeof(BatchEndReason)))
+            Assert.NotEqual(OperationEndedReasons.None, OperationEndedReasons.For(new BatchEnd(reason)));
+    }
+
+    [Fact]
+    public void A_batch_end_reason_with_no_label_fails_rather_than_sending_one_the_receiver_does_not_know() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => OperationEndedReasons.For(new BatchEnd((BatchEndReason)99)));
+
+    [Fact]
+    public void A_cancelled_batch_is_cancelled_and_ended_for_no_reason()
+    {
+        var result = new MoveResult(1, Array.Empty<FileOperationError>(), Cancelled: true);
+
+        var op = OperationInfo.FromMove(result, bytesFreed: 0, durationMs: 0,
+            moveDestinationKind: MoveDestinationKinds.SameDrive, check: Check(), firstCheck: default);
+
+        Assert.Equal(OperationOutcomes.Cancelled, op.Outcome);
+        Assert.Equal(OperationEndedReasons.None, op.EndedReason);
+    }
+
+    [Fact]
+    public void A_move_the_destination_guard_stopped_is_endedEarly_for_its_destination()
+    {
+        var op = OperationInfo.FromMove(new MoveResult(1, Array.Empty<FileOperationError>()), bytesFreed: 0,
+            durationMs: 0, moveDestinationKind: MoveDestinationKinds.UncShare, check: Check(), firstCheck: default,
+            destinationLost: true);
+
+        Assert.Equal(OperationOutcomes.EndedEarly, op.Outcome);
+        Assert.Equal(OperationEndedReasons.DestinationLost, op.EndedReason);
+    }
+
+    [Fact]
+    public void A_batch_whose_first_check_never_stood_counts_every_file_given_as_not_finished_and_the_checks_counts()
+    {
+        var first = new BatchCheckResult(null, new BatchEnd(BatchEndReason.WaitBoundReached),
+            new BatchCheckCounts(ChecksMade: 2, ChecksThatDidNotStand: 2, CheckMilliseconds: 70, WaitMilliseconds: 1_800_000,
+                WaitsForService: 1));
+
+        var op = OperationInfo.NotStarted(OperationKinds.Delete, null, first, fileCount: 12, durationMs: 1_800_100);
+
+        Assert.Equal(OperationKinds.Delete, op.Kind);
+        Assert.Equal(OperationOutcomes.EndedEarly, op.Outcome);
+        Assert.Equal(OperationEndedReasons.WaitBound, op.EndedReason);
+        Assert.Equal((0, 0, 0L, 12), (op.FilesProcessed, op.FilesFailed, op.BytesFreed, op.FilesNotFinishedCount));
+        Assert.Equal((2, 2, 0, 1_800_000L, 1), (op.FullCheckCount, op.FullCheckNotStandingCount, op.LaterFullCheckCount,
+            op.InstallerWaitMs, op.WaitsForServiceCount));
+        Assert.Equal(1_800_100, op.DurationMs);
+    }
+
+    [Theory]
+    [InlineData(PutBackTaskOutcome.NotAsked, "none")]
+    [InlineData(PutBackTaskOutcome.MadePowerShell, "madePowerShell")]
+    [InlineData(PutBackTaskOutcome.Failed, "failed")]
+    [InlineData(PutBackTaskOutcome.PowerShellWritable, "powerShellWritable")]
+    [InlineData(PutBackTaskOutcome.PowerShellMissing, "powerShellMissing")]
+    [InlineData(PutBackTaskOutcome.NotOnWindowsVolume, "notOnWindowsVolume")]
+    public void Each_put_back_task_outcome_of_a_delete_and_of_a_move_is_its_label(
+        PutBackTaskOutcome outcome, string label)
+    {
+        var made = new PutBackTaskMade(outcome);
+
+        var delete = OperationInfo.FromDelete(
+            new DeleteResult(1, Array.Empty<FileOperationError>(), PutBackTask: made),
+            bytesFreed: 0, durationMs: 0, check: Check(), firstCheck: default);
+        var move = OperationInfo.FromMove(
+            new MoveResult(1, Array.Empty<FileOperationError>(), PutBackTask: made), bytesFreed: 0, durationMs: 0,
+            moveDestinationKind: MoveDestinationKinds.SameDrive, check: Check(), firstCheck: default);
+
+        Assert.Equal(label, delete.PutBackTask);
+        Assert.Equal(label, move.PutBackTask);
+        Assert.Equal(label, PutBackTaskLabels.For(outcome));
+    }
+
+    [Fact]
+    public void A_failed_put_back_task_carries_its_windows_error_and_no_other_outcome_carries_one()
+    {
+        var failed = OperationInfo.FromDelete(
+            new DeleteResult(1, Array.Empty<FileOperationError>(),
+                PutBackTask: new PutBackTaskMade(PutBackTaskOutcome.Failed, 5)),
+            bytesFreed: 0, durationMs: 0, check: Check(), firstCheck: default);
+        var failedWithoutAnError = OperationInfo.FromMove(
+            new MoveResult(1, Array.Empty<FileOperationError>(),
+                PutBackTask: new PutBackTaskMade(PutBackTaskOutcome.Failed)),
+            bytesFreed: 0, durationMs: 0, moveDestinationKind: MoveDestinationKinds.SameDrive, check: Check(),
+            firstCheck: default);
+
+        Assert.Equal(("failed", 5), (failed.PutBackTask, failed.PutBackTaskError));
+        Assert.Equal(("failed", (int?)null), (failedWithoutAnError.PutBackTask, failedWithoutAnError.PutBackTaskError));
+
+        foreach (var outcome in Enum.GetValues(typeof(PutBackTaskOutcome)).Cast<PutBackTaskOutcome>()
+                     .Where(o => o != PutBackTaskOutcome.Failed))
+        {
+            var op = OperationInfo.FromDelete(
+                new DeleteResult(1, Array.Empty<FileOperationError>(), PutBackTask: new PutBackTaskMade(outcome, 5)),
+                bytesFreed: 0, durationMs: 0, check: Check(), firstCheck: default);
+            Assert.Null(op.PutBackTaskError);
+        }
+    }
+
+    [Fact]
+    public void Every_put_back_task_outcome_has_its_own_label()
+    {
+        var labels = Enum.GetValues(typeof(PutBackTaskOutcome)).Cast<PutBackTaskOutcome>()
+            .Select(PutBackTaskLabels.For).ToList();
+
+        Assert.Equal(labels.Count, labels.Distinct().Count());
+        Assert.Equal(typeof(PutBackTaskLabels).GetFields().Select(f => (string)f.GetValue(null)!).OrderBy(l => l),
+            labels.OrderBy(l => l));
+    }
+
+    [Fact]
+    public void A_put_back_task_outcome_with_no_label_fails_rather_than_sending_one_the_receiver_does_not_know() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => PutBackTaskLabels.For((PutBackTaskOutcome)99));
+
+    [Fact]
+    public void A_scan_only_report_and_a_batch_whose_first_check_never_stood_have_no_put_back_task()
+    {
+        var scanOnly = OperationInfo.ScanOnly();
+        var first = new BatchCheckResult(null, new BatchEnd(BatchEndReason.WaitBoundReached), default);
+        var notStarted = OperationInfo.NotStarted(OperationKinds.Move, MoveDestinationKinds.SameDrive, first,
+            fileCount: 3, durationMs: 10);
+
+        Assert.Equal(("none", (int?)null), (scanOnly.PutBackTask, scanOnly.PutBackTaskError));
+        Assert.Equal(("none", (int?)null), (notStarted.PutBackTask, notStarted.PutBackTaskError));
+    }
+
+    [Fact]
+    public void A_scan_only_report_ended_for_no_reason() =>
+        Assert.Equal(OperationEndedReasons.None, OperationInfo.ScanOnly().EndedReason);
+
+    [Fact]
+    public void Every_ended_reason_outcome_and_put_back_task_label_is_one_the_receiver_accepts_from_schema_14()
+    {
+        // The receiver's OPERATION_ENDED_REASONS and OPERATION_OUTCOMES_V14, as at schema 14.
+        string[] reasons = ["none", "signalNotClearing", "waitBound", "recordsKeptChanging", "watchNotArmed",
+            "batchFolderNotMade", "checkFailed", "destinationLost"];
+        string[] outcomes = ["complete", "partial", "cancelled", "failed", "noFiles", "endedEarly"];
+        string[] putBackTasks = ["none", "madePowerShell", "failed", "powerShellWritable", "powerShellMissing", "notOnWindowsVolume"];
+
+        Assert.Equal(reasons, typeof(OperationEndedReasons).GetFields().Select(f => (string)f.GetValue(null)!));
+        Assert.Equal(outcomes.OrderBy(o => o),
+            typeof(OperationOutcomes).GetFields().Select(f => (string)f.GetValue(null)!).OrderBy(o => o));
+        Assert.Equal(putBackTasks, typeof(PutBackTaskLabels).GetFields().Select(f => (string)f.GetValue(null)!));
     }
 }

@@ -36,7 +36,7 @@ public sealed class TranslateExtension : MarkupExtension
 
     public override object ProvideValue(IServiceProvider serviceProvider)
     {
-        if (string.IsNullOrEmpty(Key))
+        if (Key is not { Length: > 0 })
             return string.Empty;
 
         // Strings.Get, not a lookup of this class's own: it is the single door

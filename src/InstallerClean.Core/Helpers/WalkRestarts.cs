@@ -19,8 +19,8 @@ namespace InstallerClean.Helpers;
 /// The reads of one property of one installation, patch or source list are made again the
 /// same way where an answer does not stand (<see cref="KeyedRead"/>).
 ///
-/// One of these serves one pass over the lists, one part of a pass that keeps a budget of its
-/// own, or one check under a Move or Delete's lease, on the thread that makes it.
+/// One of these serves one pass over the lists, or one part of a pass that keeps a budget of
+/// its own, on the thread that makes it.
 /// </summary>
 /// <param name="pause">The wait before a restart.</param>
 /// <param name="keyedPauseLimit">
@@ -40,9 +40,8 @@ internal sealed class WalkRestarts(Action<TimeSpan> pause, TimeSpan? keyedPauseL
     /// the scan ends the wait with OperationCanceledException
     /// (<see cref="RegistryNames.Pause"/>).
     /// </summary>
-    internal static WalkRestarts For(
-        CancellationToken cancellationToken, Action<TimeSpan>? pause = null, TimeSpan? keyedPauseLimit = null) =>
-        new(pause ?? PauseForTests ?? RegistryNames.Pause(cancellationToken), keyedPauseLimit);
+    internal static WalkRestarts For(CancellationToken cancellationToken, Action<TimeSpan>? pause = null) =>
+        new(pause ?? PauseForTests ?? RegistryNames.Pause(cancellationToken));
 
     /// <summary>
     /// Restarts that make no property read again (<see cref="KeyedRead"/>; never hand them to a
@@ -94,7 +93,7 @@ internal sealed class WalkRestarts(Action<TimeSpan> pause, TimeSpan? keyedPauseL
     /// One read of one property of the installation, patch or source list that
     /// <paramref name="key"/> names, made again where its answer does not stand, with the
     /// pauses keyed walks make and sharing the keyed pause limit with them.
-    /// <paramref name="stands"/> says which answers stand on the first read, and where none
+    /// <paramref name="stands"/> says which answers stand on the first read and, where none
     /// stands, the first read is the answer.
     ///
     /// A READ MADE AFTER ONE THAT DID NOT STAND IS TAKEN ONLY WHERE THE READ AFTER IT, MADE

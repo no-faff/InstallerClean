@@ -19,6 +19,8 @@ internal sealed class FirstRunMark : IFirstRunMark
     /// their read and write of the mark. It is not the single-instance lock
     /// (<see cref="InstanceLock"/>), which a window holds for its whole life; this one is
     /// held for the length of a registry read and write, so nothing waits on it for long.
+    /// Made where it is not there so that an administrator and SYSTEM can each take it
+    /// (<see cref="SharedMutex"/>).
     /// </summary>
     internal const string ClaimLockName = @"Global\InstallerClean_FirstReportClaim";
 
@@ -85,7 +87,7 @@ internal sealed class FirstRunMark : IFirstRunMark
         {
             try
             {
-                claimLock = new Mutex(initiallyOwned: false, _claimLockName);
+                claimLock = SharedMutex.Open(_claimLockName);
                 held = WaitForClaimLock(claimLock);
             }
             catch (Exception ex)
@@ -184,7 +186,7 @@ internal sealed class FirstRunMark : IFirstRunMark
         var held = false;
         try
         {
-            claimLock = new Mutex(initiallyOwned: false, _claimLockName);
+            claimLock = SharedMutex.Open(_claimLockName);
             held = WaitForClaimLock(claimLock);
             if (!held) return false;
 

@@ -360,7 +360,8 @@ internal static class DisplayHelpers
     /// with a {0} in it shows the reader a numeral and must agree with it, so it is
     /// grammatical. A one-form asserting oneness in words, with no placeholder to put
     /// a number in, is cardinality: nothing in it can agree with anything, and its
-    /// only claim is that there is one.
+    /// only claim is that there is one. A {0} that lists the files' paths carries no
+    /// number either, so a one-form with one is cardinality too.
     /// </summary>
     internal enum CountQuestion { Grammatical, Cardinality }
 
@@ -423,14 +424,22 @@ internal static class DisplayHelpers
         // their singular, which is why the classification reads the one-form alone.
         "Confirm.DeletePermanently" or "Confirm.MoveDestination"
             or "Error.AccessDenied" or "Error.FileInUse" or "Error.IOFailure"
-            or "Error.UnknownError"
+            or "Error.UnknownError" or "Error.FileKeptChanging" or "Error.SpareCopyStayed"
+            or "Error.SourceIsReparsePoint" or "Error.CandidateOutsideCache"
             or "Completion.RecentChange"
+            // "This file" against "these files", where {0} is the files' paths and
+            // never a number.
+            or "Cli.PutBackLeftInHand" or "Cli.ScanLeftInHand" or "Summary.LeftInHand"
+            or "Cli.SpareCopy" or "Completion.SpareCopy"
+            // "The file listed above" against "the 3 files listed above": the one-form
+            // names no number.
+            or "Cli.CoverLostFailedDelete" or "Cli.CoverLostFailedMove"
             => CountQuestion.Cardinality,
 
         _ => throw new ArgumentOutOfRangeException(nameof(keyPrefix), keyPrefix,
             "A counted string with no class. Add it to QuestionFor and to "
             + "CountedStringTests.CountedPrefixes in the same edit as the resx key. "
-            + "It is Cardinality if its one-form asserts oneness in words with no {0} "
+            + "It is Cardinality if its one-form asserts oneness in words with no number "
             + "in it, Grammatical otherwise."),
     };
 

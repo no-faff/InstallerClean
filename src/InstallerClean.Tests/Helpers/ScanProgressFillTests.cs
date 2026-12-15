@@ -317,7 +317,7 @@ public class ScanProgressAgainstTheScanTests
         screen.Screen(Arg.Any<IReadOnlyList<OrphanedFile>>(), Arg.Any<IReadOnlyList<ListedInstallation>>(), Arg.Any<IReadOnlyList<UnlistedProductKey>>(),
                 Arg.Any<CancellationToken>(), Arg.Any<Action<Exception, string>?>(), Arg.Any<Func<string, bool?>?>(),
                 Arg.Any<Action<int>?>(), Arg.Any<Action<SourceFolderWait?>?>(), Arg.Any<string?>(),
-                Arg.Any<Func<string, bool?>?>())
+                Arg.Any<Func<string, bool?>?>(), Arg.Any<IReadOnlyDictionary<string, int>?>())
             .Returns(call =>
             {
                 var waitingOn = call.ArgAt<Action<SourceFolderWait?>?>(7);

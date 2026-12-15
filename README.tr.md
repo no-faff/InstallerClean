@@ -23,6 +23,19 @@
   <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-158k-brightgreen" alt="Toplam indirme"></a>
 </p>
 
+- **Ne:** `C:\Windows\Installer`, bir `.msi` paketinden kurulan programların (Adobe Acrobat Reader, LibreOffice ve başka yazılımların beraberinde getirdiği Visual C++ çalışma zamanları gibi) yükleyicilerinin ve güncellemelerinin Windows tarafından tutulduğu gizli bir klasördür. Zamanla içinde, bilgisayardaki hiçbir şeyin artık ihtiyaç duymadığı dosyalar birikir. Windows'la gelen Disk Temizleme ve Akıllı Depolama ona dokunmaz, CCleaner ve BleachBit gibi üçüncü taraf temizleyiciler de dokunmaz. InstallerClean yalnızca bu işi yapar: o dosyaları bulur ve siler ya da bir yedeğe taşır.
+
+- **Birkaç dakikaya değer:** Çalıştırın; özellikle [WinDirStat](https://github.com/windirstat/windirstat), WizTree ya da TreeSize gibi bir disk alanı aracı `C:\Windows\Installer` klasörünün büyük olduğunu size göstermişse ya da C: sürücünüzde yalnızca daha fazla yere ihtiyacınız varsa. Açılırken kendiliğinden tarar (genellikle birkaç saniyede) ve ne kadar yer açabileceğini gösterir. Dosyaları silmek tek tıklama, onaylamak için bir tıklama daha. Deneyin, görün: çoğu bilgisayarda açılacak biraz yer vardır ve dosyaların ne olduğunu bilmeniz gerekmez.
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/tr-1-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/tr-1-light.svg"><img src="docs/quotes/tr-1-light.svg" width="400" alt="Legally_Alienated, YouTube (İngilizce orijinalinden çevrilmiştir): Vay, az önce yaklaşık 200GB disk alanı açtım - neredeyse 10 yıllık makinemde disk alanının nereye gittiğini anlamak için saatler harcamıştım - artık biliyorum ve düzeltebilirim, çok teşekkürler"></picture></a>
+  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/tr-2-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/tr-2-light.svg"><img src="docs/quotes/tr-2-light.svg" width="400" alt="Nazik bir bağışçı (İngilizce orijinalinden çevrilmiştir): Kurması ve kullanması kolay, talimatlar da açık. Eline sağlık!"></picture></a>
+  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/tr-3-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/tr-3-light.svg"><img src="docs/quotes/tr-3-light.svg" width="400" alt="Nazik bir bağışçı (İngilizce orijinalinden çevrilmiştir): 1 dakikada 12 GB kazandırdı. Helal."></picture></a>
+  <a href="https://www.reddit.com/r/sysadmin/comments/1ucp6kd/adobe_updates_in_cwindowsinstaller/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/tr-4-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/tr-4-light.svg"><img src="docs/quotes/tr-4-light.svg" width="400" alt="BSRider, r/sysadmin (İngilizce orijinalinden çevrilmiştir): InstallerClean&#x27;i [...] kullanmanızı öneririm, çünkü yalnızca CLI seçeneği var (GUI isterseniz taşınabilir sürümü), bunu zamanlanmış bir görevle kolayca betikleyebilirsiniz [...]"></picture></a>
+  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/tr-5-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/tr-5-light.svg"><img src="docs/quotes/tr-5-light.svg" width="400" alt="leehelck4606, YouTube (İngilizce orijinalinden çevrilmiştir): bununla 4 gb geri kazandım. çok değil ama damlaya damlaya göl olur."></picture></a>
+  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/tr-6-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/tr-6-light.svg"><img src="docs/quotes/tr-6-light.svg" width="400" alt="Nazik bir bağışçı (İngilizce orijinalinden çevrilmiştir): Uygulama için teşekkürler! Artık dizüstü bilgisayarımı kullanmaya devam edebilirim!"></picture></a>
+</p>
+
 <a id="reports-stats"></a>
 
 <!-- reports-stats-start chart-only (generated; do not hand-edit between these markers) -->
@@ -35,12 +48,10 @@
 </p>
 <!-- reports-stats-end -->
 
-- **Ne yapar:** InstallerClean tek bir iş yapar: yazılım kurdukça ve güncelledikçe dolan gizli bir klasör olan `C:\Windows\Installer` içindeki gereksiz dosyaları kaldırır. Kısa bir taramanın ardından böyle dosyalarınız olup olmadığını size söyler, merak edenler için daha fazla ayrıntı gösterir ve C: sürücünüzde yer açmak için onları başka bir yere taşımanıza ya da silmenize olanak tanır.
-- **Buraya gelme nedeniniz belki de şu:** [WinDirStat](https://github.com/windirstat/windirstat), WizTree ya da TreeSize kullandınız, `C:\Windows\Installer`'ın çok yer kapladığını gördünüz ama içinde ne olduğunu bilmiyordunuz. InstallerClean, `9f05cba.msi` gibi rastgele görünen adlara sahip o dosyaların içinde ne olduğunu bilir ve hangilerini güvenle kaldırabileceğinizi size söyler.
-- **Ne kadar yer:** Yukarıdaki grafik, uygulamadan gönderilen isteğe bağlı raporların sonuçlarını gösteriyor (herkese teşekkürler). Yer açan raporların oranı <!-- reports-freedpct-start -->%64<!-- reports-freedpct-end -->; bunlarda kurtarılan alanın ortancası <!-- reports-median-start -->1,5 GB<!-- reports-median-end -->. Bunlar, muhtemelen varlığından haberiniz bile olmayan, öylece yer kaplayan dosyalar. *Tüm* makinelerin <!-- reports-over5gb-start -->%20,6<!-- reports-over5gb-end --> kadarı 5 GB üzerinde yer kazandı, bazı kişiler de yüzlerce GB açtı. Ne kadar çok MSI tabanlı yazılım kurarsanız o kadar çok gereksiz dosyanız olur.
+- **Ne kadar yer:** Yukarıdaki grafik, uygulamadan gönderilen isteğe bağlı raporların sonuçlarını gösteriyor (herkese teşekkürler). Yer açan raporların oranı <!-- reports-freedpct-start -->%64<!-- reports-freedpct-end -->; bunlarda geri kazanılan alanın ortancası <!-- reports-median-start -->1,5 GB<!-- reports-median-end -->. Bunlar, muhtemelen varlığından haberiniz bile olmayan, öylece yer kaplayan dosyalar. *Tüm* makinelerin <!-- reports-over5gb-start -->%20,6<!-- reports-over5gb-end --> kadarı 5 GB ya da daha fazla yer kazandı; bazıları yüzlerce GB açtı. Ne kadar çok MSI tabanlı yazılım kurarsanız o kadar çok gereksiz dosyanız olur.
   <!-- reports-scaled-start -->
   <details>
-  <summary><kbd>Görmek için tıklayın</kbd>: raporlar 158.024 indirmenin tamamının birebir bir yansıması olsaydı grafik nasıl görünürdü</summary>
+  <summary><kbd>Görmek için tıklayın</kbd>: raporlar 158.144 indirmenin tamamının birebir bir yansıması olsaydı grafik nasıl görünürdü</summary>
   <p align="center">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/reports-tr-scaled-dark.svg" />
@@ -50,8 +61,8 @@
   </p>
   </details>
   <!-- reports-scaled-end -->
-- **Güvenli mi:** Evet. InstallerClean yalnızca `C:\Windows\Installer` içindeki dosyalara dokunur. Hâlâ nelerin gerekli olduğunu Windows Installer'a sorar, aynı kayıtları bir de kayıt defterinden okur. Bir dosyayı silinmesi güvenli dosyalar arasında ancak makinede kurulu hiçbir şey onu sahiplenmiyorsa ya da daha yeni bir yama onun yerine geçmişse ve buradaki hiçbir program eskisine geri dönemiyorsa listeler. Net bir yanıt alamadığı her şeyi olduğu gibi bırakır. [Daha fazlası aşağıda](#nasıl-çalışır).
-- **InstallerClean sizinle ilgili hiçbir şey öğrenmez:** Açık kaynak (Apache 2.0). Hesap yok, reklam yok, takip yok, arka planda çalışan hiçbir şey yok. Siz çalıştırdığınızda GitHub'da daha yeni bir sürüm olup olmadığına bakar, bunu kapatabilirsiniz; bir bilgisayarda işini ilk kez bitirdiğinde de çalıştırmanın nasıl geçtiğine dair tek bir anonim rapor gönderir, sonuç ekranındaki kutunun işaretini kaldırırsanız göndermez.
+- <a id="is-it-safe"></a>**Güvenli mi:** Evet. Bir dosyayı yalnızca Windows Installer'ın kayıtları, iki yoldan okunduğunda, bilgisayarda kurulu hiçbir şeyin ona ihtiyaç duymadığını gösteriyorsa listeler ve her dosyayı taşımadan ya da silmeden hemen önce yeniden denetler. Karara bağlayamadığı her şeyi olduğu gibi bırakır. Ayrıntı için [Nasıl çalışır](#nasıl-çalışır) bölümüne bakın. InstallerClean 150.000'den fazla kez indirildi ve 6.000'den fazla bilgisayar, ilk çalıştırmasının nasıl geçtiğine dair isteğe bağlı, ayrıntılı raporu gönderdi. İnsanların açtığı [konuların](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue) hiçbiri onun bir şeyi bozmasıyla ilgili değil; dosyalar konusunda yanıldığı yerde de temkinli yönde yanıldı ve bu düzeltildi. Bilgisayarları WSUS ya da paylaşımlı bir kurulum noktası üzerinden yönetiyorsanız, [önce bunu okuyun](#sysadmins).
+- **Sizinle ilgili hiçbir şey yok:** Açık kaynak (Apache 2.0). Hesap yok, reklam yok, takip yok, arka planda çalışan hiçbir şey yok; yalnızca bir Taşı ya da Sil yarıda kalırsa bir başlangıç görevi dosyaları yerine koyar. Siz çalıştırdığınızda GitHub'da daha yeni bir sürüm olup olmadığına bakar, bunu kapatabilirsiniz; bir bilgisayarda ilk kez çalıştırdığınızda da çalıştırmanın nasıl geçtiğine dair tek bir anonim rapor (ve nadir durumlarda bir takip raporu) gönderir, sonuç ekranındaki kutunun işaretini kaldırırsanız göndermez.
 - **Edinme:** [En son sürümü indirin](../../releases/latest). Çalıştırın; [Windows'un göstereceği uyarıya](#unknown-publisher) ve [yönetici istemine](#admin) tıklayıp geçin. Bulduklarını taşıyın ya da silin. Bu kadar.
 
 [![Ko-fi'de beni destekleyin](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nofaff)
@@ -61,13 +72,13 @@
 - [Kimsenin size bahsetmediği klasör](#kimsenin-size-bahsetmediği-klasör)
 - [Yardım arayışı](#yardım-arayışı)
 - [InstallerClean ne yapar](#installerclean-ne-yapar)
-- [Kullanıcılar ne diyor](#kullanıcılar-ne-diyor)
 - [Ekran görüntüleri](#ekran-görüntüleri)
 - [Nasıl çalışır](#nasıl-çalışır)
 - [İndirme](#indirme)
   - [Dosyanın kendisini denetleme](#dosyanın-kendisini-denetleme)
 - [SSS](#sss)
 - [Komut satırı](#komut-satırı)
+  - [Bilgisayarları WSUS ya da paylaşımlı bir kurulum noktası üzerinden yönetiyorsanız](#sysadmins)
 - [Erişilebilirlik](#erişilebilirlik)
 - [Kod imzalama politikası](#kod-imzalama-politikası)
 - [Gizlilik](#gizlilik)
@@ -85,11 +96,11 @@
 
 ## Kimsenin size bahsetmediği klasör
 
-Her Windows bilgisayarında `C:\Windows\Installer` adlı gizli bir klasör vardır. Windows Installer sistemini kullanan bir yazılım her kurduğunuzda ya da Microsoft Office, Adobe Acrobat, Visual Studio veya `.msi` tabanlı başka bir uygulamaya bir yama uyguladığınızda, o yükleyicinin veya `.msp` yama dosyasının bir kopyası bu klasöre düşer ve orada kalır.
+Her Windows bilgisayarında `C:\Windows\Installer` adlı gizli bir klasör vardır. Windows Installer sistemini kullanan bir yazılımı her kurduğunuzda ya da Microsoft Office, Adobe Acrobat, Visual Studio veya `.msi` tabanlı başka bir uygulamaya bir yama uyguladığınızda, o yükleyicinin veya `.msp` yama dosyasının bir kopyası bu klasöre düşer ve orada kalır.
 
-Daha yeni bir yama eskisinin yerine geçtiğinde ikisi de kalır. Uzun zaman önce kaldırdığınız yazılımların yükleyicileri de öyle. Disk Temizleme bunların hiçbirine dokunmaz, Akıllı Depolama da dokunmaz. DISM ise bambaşka bir klasör içindir. Zamanla klasör büyür: 1 GB, 5 GB, 20 GB, 50 GB. MSI kullanan ağır yazılımların bulunduğu makinelerde (Acrobat sık rastlanan bir suçludur) [100 GB'ı geçebilir](https://www.reddit.com/r/sysadmin/comments/1oxcrmh/acrobat_filling_up_the_cwindowsinstaller_folder/).
+Daha yeni bir yama eskisinin yerine geçtiğinde ikisi de kalır. Uzun zaman önce kaldırdığınız yazılımların yükleyicileri de öyle. DISM ise bambaşka bir klasör içindir. Zamanla klasör büyür: 1 GB, 5 GB, 20 GB, 50 GB. MSI'ı yoğun kullanan yazılımların bulunduğu makinelerde (Acrobat sık rastlanan bir suçludur) [100 GB'ı geçebilir](https://www.reddit.com/r/sysadmin/comments/1oxcrmh/acrobat_filling_up_the_cwindowsinstaller_folder/).
 
-Bunlar kendiliğinden geri gelen geçici dosyalar değildir. Gerçek bir ölü yüktürler: yıllar önce kaldırdığınız yazılımlardan kalma eski yükleyiciler ve defalarca yerine yenisi gelmiş yamalar. Bir kez gittiklerinde geri gelmezler.
+Bunlar kendiliğinden yeniden dolan geçici dosyalar değildir. Gerçek bir ölü yüktürler: artık bilgisayarda olmayan yazılımlardan kalma eski yükleyiciler ve defalarca yerine yenisi gelmiş yamalar. Bir kez gittiklerinde geri gelmezler.
 
 InstallerClean gereksiz dosyaları bulup güvenle kaldırır.
 
@@ -113,27 +124,16 @@ Sıradan tavsiyeler iki ayrı şeyi birbirine karıştırır. Dosyaları gelişi
 4. Ne kadar yer açabileceğinizi ve ne kadarını olduğu gibi bıraktığını, her dosyayı listeleyen isteğe bağlı ayrıntı pencereleriyle **gösterir**
 5. Gereksiz dosyaları **kaldırır**: seçtiğiniz bir yedek klasörüne taşıyın ya da kalıcı olarak silin
 
-## Kullanıcılar ne diyor
-
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/tr-1-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/tr-1-light.svg"><img src="docs/quotes/tr-1-light.svg" width="400" alt="Legally_Alienated, YouTube (İngilizce orijinalinden çevrilmiştir): Vay, az önce yaklaşık 200GB disk alanı açtım - neredeyse 10 yıllık makinemde disk alanının nereye gittiğini anlamak için saatler harcamıştım - artık biliyorum ve düzeltebilirim, çok teşekkürler"></picture></a>
-  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/tr-2-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/tr-2-light.svg"><img src="docs/quotes/tr-2-light.svg" width="400" alt="Bir Ko-fi destekçisi (İngilizce orijinalinden çevrilmiştir): Kurması ve kullanması kolay, talimatlar da açık. Eline sağlık!"></picture></a>
-  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/tr-3-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/tr-3-light.svg"><img src="docs/quotes/tr-3-light.svg" width="400" alt="Bir Ko-fi destekçisi (İngilizce orijinalinden çevrilmiştir): 1 dakikada 12 GB kazandırdı. Helal."></picture></a>
-  <a href="https://www.reddit.com/r/sysadmin/comments/1ucp6kd/adobe_updates_in_cwindowsinstaller/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/tr-4-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/tr-4-light.svg"><img src="docs/quotes/tr-4-light.svg" width="400" alt="BSRider, r/sysadmin (İngilizce orijinalinden çevrilmiştir): InstallerClean&#x27;i [...] kullanmanızı öneririm, çünkü yalnızca CLI seçeneği var (GUI isterseniz taşınabilir sürümü), bunu zamanlanmış bir görevle kolayca betikleyebilirsiniz [...]"></picture></a>
-  <a href="https://www.youtube.com/watch?v=cRTUhWCEs-c"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/tr-5-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/tr-5-light.svg"><img src="docs/quotes/tr-5-light.svg" width="400" alt="leehelck4606, YouTube (İngilizce orijinalinden çevrilmiştir): bununla 4 gb geri kazandım. çok değil ama her parça işe yarar."></picture></a>
-  <a href="https://ko-fi.com/nofaff"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/quotes/tr-6-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/quotes/tr-6-light.svg"><img src="docs/quotes/tr-6-light.svg" width="400" alt="Bir Ko-fi destekçisi (İngilizce orijinalinden çevrilmiştir): Uygulama için teşekkürler! Artık dizüstü bilgisayarımı kullanmaya devam edebilirim!"></picture></a>
-</p>
-
 ## Ekran görüntüleri
 
 <p>
-  <img src="docs/screenshots/tr/01-initial-scan.webp" alt="Tarama sürerken InstallerClean logosunun yer aldığı açılış ekranı" width="900"><br>
+  <img src="docs/screenshots/tr/01-initial-scan.webp" alt="Tarama biterken InstallerClean logosunun yer aldığı açılış ekranı" width="900"><br>
   <em>İlk tarama.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/tr/02-main-window.webp" alt="Ana pencere: temizlenecek 77 gereksiz dosya (2,88 GB) ve 149 dosya olduğu gibi bırakıldı (3,07 GB), yanlarında yedek klasörü kutusu ile Kalıcı olarak sil ve Taşı düğmeleri" width="900"><br>
+  <img src="docs/screenshots/tr/02-main-window.webp" alt="Ana pencere: temizlenecek 109 gereksiz dosya (5,56 GB) ve 34 dosya olduğu gibi bırakıldı (785,8 MB), yanlarında yedek klasörü kutusu ile Kalıcı olarak sil ve Taşı düğmeleri" width="900"><br>
   <em>Sonuçlar: ne kadarı kaldırılabilir, ne kadarı olduğu gibi bırakıldı.</em>
   <br><br>
 </p>
@@ -151,19 +151,19 @@ Sıradan tavsiyeler iki ayrı şeyi birbirine karıştırır. Dosyaları gelişi
 </p>
 
 <p>
-  <img src="docs/screenshots/tr/05-move-dialog.webp" alt="77 dosyanın (2,88 GB) seçilen yedek klasörüne taşınmasını soran taşıma onayı" width="900"><br>
+  <img src="docs/screenshots/tr/05-move-dialog.webp" alt="109 dosyanın (5,56 GB) seçilen yedek klasörüne taşınmasını soran taşıma onayı" width="900"><br>
   <em>Her iki işlemden önce onay. Taşı, dosyaları seçtiğiniz bir klasöre yedekler. Ya da onları kalıcı olarak silin.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/tr/06-moving.webp" alt="Taşıma sürerken görünen ilerleme katmanı: 77 dosya içinden 41'i bitti (%53), o anda taşınan dosya ve bir İptal düğmesi" width="900"><br>
+  <img src="docs/screenshots/tr/06-moving.webp" alt="Taşıma sürerken görünen ilerleme katmanı: 109 dosya içinden 76 (%62), o anda taşınan dosya ve bir İptal düğmesi" width="900"><br>
   <em>Taşıma işlemi sürerken. Aynı sürücüye anında olur. Başka bir sürücüye ise GB arttıkça daha uzun sürer.</em>
   <br><br>
 </p>
 
 <p>
-  <img src="docs/screenshots/tr/07-success-done.webp" alt="2,88 GB yer açıldığını, 77 dosyanın yedek klasörüne taşındığını ve her şeyin yolunda olduğuna kanaat getirildiğinde o klasörün silinmesi gerektiğini gösteren başarı katmanı" width="900"><br>
+  <img src="docs/screenshots/tr/07-success-done.webp" alt="5,56 GB yer açıldığını, 109 dosyanın yedek klasörüne taşındığını ve her şeyin yolunda olduğuna kanaat getirildiğinde o klasörün silinmesi gerektiğini gösteren başarı katmanı" width="900"><br>
   <em>Bitti. Yer geri kazanıldı. Her şeyin yolunda olduğuna kanaat getirene kadar dosyalar yedekte. Sonra yedek klasörünü silin.</em>
   <br><br>
 </p>
@@ -174,46 +174,80 @@ Sıradan tavsiyeler iki ayrı şeyi birbirine karıştırır. Dosyaları gelişi
   <br><br>
 </p>
 
-<a id="is-it-safe"></a>
 ## Nasıl çalışır
 
-Windows Installer bir programı kurduğunda yükleyicinin bir kopyasını `C:\Windows\Installer` içinde tutar; bir yama bir programa kaydedildiğinde o yamanın da bir kopyasını tutar. Yazılımı sonradan onarırken, güncellerken ya da kaldırırken çalıştığı şey bu kopyalardır; kurulum bittikten çok sonra bile orada durmalarının nedeni budur. Klasöre iki tür kopya da düşer: `.msi` yükleyiciler ve zaten sahip olduğunuz bir programı değiştirmek yerine güncelleyen `.msp` yamalar.
+Windows Installer bir programı kurduğunda yükleyicinin bir kopyasını (bir `.msi` dosyası) `C:\Windows\Installer` içinde tutar; bir güncelleme (bir `.msp` yaması) uyguladığında da onun bir kopyasını tutar. Program sonradan onarılırken, güncellenirken ya da kaldırılırken bu kopyalarla çalışır; kurulum bittikten çok sonra bile orada durmalarının nedeni budur. Artık hiçbir şeyin ihtiyaç duymadığı kopyalar da kalır, örneğin sonradan kaldırılmış programlarınkiler ve yerine daha yenisi geçmiş eski güncellemelerinkiler.
 
-InstallerClean bir dosyayı iki nedenden biriyle silinmesi güvenli dosyalar arasında listeler.
+InstallerClean bir dosyayı iki nedenden biriyle silinmesi güvenli dosyalar arasında listeler:
 
-**Sahipsiz**, makinedeki hiçbir şeyin o dosyayı sahiplenmediği anlamına gelir. Ne kurulu bir ürün ne de kayıtlı bir yama o dosyanın adını verir.
+- **Sahipsiz:** bilgisayardaki hiçbir şey onu sahiplenmiyor. Hiçbir kurulu program ve hiçbir kayıtlı güncelleme onun adını vermiyor.
+- **Yerine geçilmiş:** Windows, yerine daha yeni bir güncellemenin geçtiğini kaydetmiş ve buradaki hiçbir program ona geri dönemiyor. Windows böyle bir dosyayı, ait olduğu her program kaldırılana ya da güncelleme hepsinden kaldırılana kadar tutar; bu yüzden Adobe Acrobat'ın bir süredir kurulu olduğu bir bilgisayarda bunlardan birkaç tane olabilir.
 
-**Yerine geçilmiş**, Windows'un bu yamanın yerine daha yenisinin geçtiğini kaydettiği, dosyayı ise yine de tuttuğu anlamına gelir. Bir yama ancak kayıtlı olduğu her program kaldırıldığında ya da yama hepsinden sökülüp alındığında silinir. Yerine daha yenisinin geçmesi bunların ikisi de değildir, dolayısıyla dosya kalır. Adobe Acrobat Windows'ta böyle çalışır: güncelleştirmeleri yepyeni birer yükleyici olarak değil, bir asıl kuruluma uygulanan yamalar olarak gelir; dolayısıyla Acrobat'ı bir süredir barındıran bir makinede bunlardan birkaç tane birikmiş olabilir.
+InstallerClean, tarama sırasında bilgisayarda Windows Installer'ın kaydını tuttuğu programları bilir ve aşağıda anlatılanların hepsi onlarla ilgilidir.
 
-InstallerClean bu ikisini birbirinin tersi yönlerden saptar ve klasörün içine bakmak yalnızca birincisinde devreye girer.
+### Hangi dosyalara hiçbir şeyin ihtiyaç duymadığına karar verme
 
-**Klasörü listeleme.** InstallerClean, doğrudan `C:\Windows\Installer` içinde duran `.msi` ve `.msp` dosyalarını listeler. Alt klasörlere girmez.
+**Windows Installer'a sorar ve aynı kayıtları ikinci bir yoldan okur.** Windows Installer'a, `msi.dll` içindeki API'si üzerinden, bilgisayardaki her hesaptaki kurulu her programı ve her birine kayıtlı her güncellemeyi, adını verdikleri önbellek dosyasıyla birlikte sorar. Windows bunları artık kalmadığını söyleyene kadar birer birer verir ve erken duran bir liste, sona ulaşmış olandan ayırt edilemez. Bu yüzden InstallerClean aynı kayıtları her hesap için doğrudan kayıt defterinden de okur; orada bir anahtar listenin tamamını tek seferde verir. Kayıt defterinin adını verdiği ve ilk okumanın atladığı her programı da ayrıca sorar. İkinci okuma, hâlâ gerekli olanlara yalnızca ekleme yapabilir.
 
-**Kayıtları iki kez okuma.** InstallerClean, `msi.dll` içindeki Windows Installer API'sini çağırarak Windows Installer'dan kurulu her ürünü, kayıtlı her yamayı ve her birinin adını verdiği önbellek dosyasını ister. Sonra aynı kayıtları ikinci bir yoldan, doğrudan kayıt defterinden okur; çünkü sorma işi hiç belli etmeden eksik dönebilir: Windows kayıtları, artık kalmadığını söyleyene kadar birer birer verir ve iki yüz kaydın üçüncüsünde duran bir çalıştırma, sona ulaşmış olanla birebir aynı görünür. Bir kayıt defteri anahtarı ise adların tamamını tek seferde verir, dolayısıyla eksik bir liste tam görünemez. Kayıt defterinin adını verdiği, sormanın ise atladığı her ürün, sonra adıyla ve birer birer Windows'a geri sorulur. Bu ikinci okuma bir dosyayı yalnızca “hâlâ gerekli” tarafına geçirebilir. Onu kaldırılacak dosyalar listesine koyabileceği bir yol yoktur.
+**Her kaydı dosyanın kendisiyle eşleştirir, adının yazılışıyla değil.** Bir kayıt önbellekteki dosyasının adını bir yol olarak verir ve aynı dosyaya birkaç yoldan ulaşılabilir (kısa bir ad, bir bağlantı, aynı klasöre giden başka bir yol). InstallerClean her yolun diskte gerçekte hangi dosya olduğunu Windows'a sorar ve adları değil dosyaları karşılaştırır. Windows bir kaydın dosyasını tanımlamazsa ya da kayıtlı bir yolun nereyi gösterdiğini söylemezse, klasörü listeleyerek bulunan hiçbir dosya o seferlik listelenmez, çünkü hangisinin o kaydın kastettiği dosya olduğu bilinemez.
 
-**Bir kaydı dosyasıyla eşleştirme.** Bir kayıt, önbellekteki dosyasının adını bir yol olarak verir ve aynı klasör bu yollarda her zaman aynı şekilde yazılmaz. Bu yüzden InstallerClean yazılışa güvenmek yerine, kayıtlı her yolun gerçekte nereyi gösterdiğini Windows'a sorar ve bunu klasörde listelediği dosyalarla karşılaştırır. Hâlâ sahiplenilmemiş olan her şey, adların hiç işe karışmadığı ikinci bir karşılaştırmadan geçer: InstallerClean dosyayı açıp Windows'tan onu tanımlamasını ister, böylece aynı dosyanın iki farklı adı tek bir dosya olarak tanınır.
+**Öbür uçtan da sorar.** Bir dosyanın Sahipsiz sayılması bir şeyin yokluğuna dayanır ve InstallerClean'in bir kaydı bulamaması da aynı görünürdü. Bu yüzden sahiplenilmemiş bir yükleyiciyi listelemeden önce dosyayı açar, hangi program için olduğunu okur ve o programın kurulu olup olmadığını Windows'a sorar. Kuruluysa dosya kalır; ancak o programın her kurulumunun başka bir dosya kullandığı gösterilebiliyorsa kalmaz. Dosyayı her programın kurulduğu kaynak konumlarla da karşılaştırır, çünkü bir program oralara geri dönebilir. Sahiplenilmemiş bir güncelleme dosyasına hangi güncelleme olduğu sorulur ve Windows o güncellemeyi hâlâ kayıtlı tutuyorsa dosya kalır; ancak kayıtlı güncellemenin kendi önbellek kopyası, orada bulunan farklı bir dosyaysa kalmaz. Açamadığı, tanımlayamadığı ya da karşılaştıramadığı dosya kalır. Zamanında yanıt vermeyen bir ağ sürücüsünden ya da paylaşımından o tarama için vazgeçilir: ona bağlı her dosya kalır ve InstallerClean sürücünün ya da paylaşımın adını söyler, böylece yanıt verdiğinde yeniden tarayabilirsiniz.
 
-**Eşleştirilemeyen kayıtlar.** Windows kayıtlı bir yolun nereyi gösterdiğini söylemezse ya da yolun ucundaki dosya tanımlanamazsa, InstallerClean o kaydın hangi dosyayla ilgili olduğunu bilmez ve listelediği dosyaların herhangi biri o dosya olabilir. Bir program birden fazla kez kurulmuş olabiliyorsa da aynısı geçerlidir, çünkü o zaman InstallerClean hangi önbellek dosyasının hangi kuruluma ait olduğunu ayırt edemez. Bu durumların herhangi birinde, o seferki klasör listelemesinde bulduğu hiçbir dosya silinmesi güvenli dosyalar arasında listelenmez. Çoktan gitmiş bir dosyayı gösteren kayıt farklıdır: kastetmiş olabileceği bir şey kalmamıştır, dolayısıyla klasörde hâlâ duran dosyaların hiçbiriyle ilgili olamaz.
+**Yerine geçilmiş bir güncelleme ancak hiçbir program ona geri dönemiyorsa listelenir.** Bir güncelleme birkaç programa kayıtlı olabilir ve yalnızca birinde yerine başkası geçmiş olabilir. Bu yüzden yerine geçilmiş bir dosya ancak şu durumda listelenir:
 
-**Öbür uçtan sorma.** Sahipsizliğe bir yokluk karar verir ve bir yokluk, uygulamanın kaydı bulamamış olması anlamına da gelebilir. Bu yüzden InstallerClean bir `.msi` yükleyiciyi silinmesi güvenli dosyalar arasında listelemeden önce dosyayı açar, dosyanın kendi taşıdığı ürün kodunu okur ve o ürünün kurulu olup olmadığını Windows'a sorar. Kuruluysa, taramanın geri kalanı ne bulmuş olursa olsun dosya kalır. Bu denetim bir dosyayı listeden yalnızca çıkarabilir. Verebileceği hiçbir yanıt listeye dosya eklemez.
+- Windows güncellemenin kaldırılamayacağını kaydetmişse;
+- bilgisayardaki her programa güncellemeyi barındırıp barındırmadığı sorulmuş ve hiçbirinde hâlâ uygulanmış değilse;
+- güncelleme dosyasının kendisinin adını verdiği programlara da sorulmuşsa;
+- güncellemeyi barındıran ya da dosyanın adını verdiği programların hiçbiri, Windows'un kaldırılabilir dediği bir güncelleme barındırmıyorsa, çünkü birini geri almak eski dosyaya kadar uzanabilir;
+- güncellemenin hâlâ uygulanabileceği kurulu hiçbir program onsuz değilse.
 
-**Bir `.msp` yamaya neyin karar verdiği.** Bir yama açılıp hangi programa ait olduğu kendisine sorulmaz. Bunun yerine işi bağlayan şey, bir yama kaydının önbellekteki dosyasının adını iki yerde vermesidir: her ürüne kayıtlı yamalar; makinedeki her yama kaydını içeren tek bir kayıt defteri listesi. Bir yama, ancak bu iki yerden hiçbiri o yamanın önbellekteki dosyasının adını vermiyorsa silinmesi güvenli dosyalar arasında listelenir.
+Bunların herhangi biri yanıtlanamazsa dosya kalır ve tarama bir programı ya da kaydı hiç karara bağlayamadıysa o seferlik yerine geçilmiş hiçbir dosya listelenmez.
 
-**Yerine geçilmiş bir yamanın farkı.** Böyle bir yama bunların hiçbirinden geçmez, çünkü sahiplenilmemiş bir dosya değildir. Windows'un o yamaya dair bir kaydı vardır ve yerine başkasının geçtiğini söyleyen de o kayıttır. Buradaki risk başkadır: bir yama birkaç programa birden kayıtlı olabilir ve bunlardan yalnızca birinin onunla işi bitmiştir. Bu yüzden yerine geçilmiş bir yama ancak şu durumda silinmesi güvenli dosyalar arasında listelenir: Windows onun kaldırılamayacağını kaydetmişse, kayıtlı olduğu her programa sorulmuşsa, hiçbirinde hâlâ uygulanmış değilse ve hiçbiri Windows'un kaldırılabilir dediği bir yama barındırmıyorsa. Sonuncusu şunun için var: bir programdaki bir yamayı geri almak, eski dosyaya kadar uzanabilir. Bunların herhangi biri yanıtlanamazsa dosya kalır.
+**Yeterince okuyamazsa hiçbir şey listelemez.** Okunamayan, Windows'un reddettiği ya da sonu gelmeyen bir program ya da güncelleme listesi, yeniden denedikten sonra taramayı durdurur. Tam listelenemeyen bir klasör ve klasördeki dosyaları hiç göstermeyen kayıtlar da öyle. InstallerClean nedenini söyler ve hiçbir şey listelemez.
+
+**Değişiyor olabilecek her şeyi olduğu gibi bırakır.** Klasörü kayıtları okumadan önce listeler, dolayısıyla ondan sonra eklenen bir dosya aday olmaz. Tarama başlarken Windows Installer meşgulse (Windows Update ya da kurulan ya da kaldırılan bir programla), bir kurulum bitmemişse ya da klasörde bir değişiklik yeniden başlatma bekliyorsa, o seferlik sahiplenilmemiş her dosyayı olduğu gibi bırakır ve yeniden taramanızı söyler. Tarama başladıktan sonra değişen sahiplenilmemiş bir dosya da kalır; bu, dosyanın zamanlarına ve eski zamanlarla kopyalanmış bir dosyayı da yakalayan NTFS değişiklik günlüğüne bakılarak belirlenir. Bilgisayarın saati tarama sırasında geri giderse yalnızca değişiklik günlüğünün değişmediğini gösterdiği sahiplenilmemiş dosyalar listelenir.
+
+**Yalnızca doğrudan `C:\Windows\Installer` içindeki `.msi` ve `.msp` dosyalarına dokunur.** Alt klasörlere girmez; bağlantı olan ya da Windows'un klasörün dışında bir yere çözdüğü dosyaları olduğu gibi bırakır.
 
 <details>
-<summary>Bunun kullandığı Windows Installer çağrıları</summary>
+<summary>Bunun için kullanılan Windows Installer çağrıları</summary>
 
-- Kurulu her ürünü listelemek için `MsiEnumProductsEx`; belirli bir ürünün kurulu olup olmadığını sormak için de tek bir ürün koduyla yine o
-- Kayıtlı yamaları hem ürün başına hem de makinenin tamamında listelemek için `MsiEnumPatchesEx`
-- Bir ürünün adını, adını verdiği önbellek dosyasını ve aynı ürünün birkaç kurulumundan biri olup olmadığını okumak için `MsiGetProductInfoEx`
-- Bir yamanın durumunu, Windows'un onu kaldırıp kaldıramayacağını ve o yamanın adını verdiği önbellek dosyasını okumak için `MsiGetPatchInfoEx`
-- Bir yama dosyasının içinden hangi programlara uygulanabileceğini okumak için `MsiGetSummaryInformation` ve `MsiSummaryInfoGetProperty`
-- Bir yükleyici dosyasının içinden, o dosyanın bildirdiği ürün kodunu okumak için `MsiOpenDatabase`, `MsiDatabaseOpenView`, `MsiViewExecute`, `MsiViewFetch` ve `MsiRecordGetString`
+- Kurulu her programı listelemek için `MsiEnumProductsEx`; belirli bir programın kurulu olup olmadığını sormak için de tek bir ürün koduyla bir kez daha
+- Kayıtlı güncellemeleri hem program başına hem de bilgisayarın tamamında listelemek için `MsiEnumPatchesEx`
+- Bir programın adını, adını verdiği önbellek dosyasını ve aynı programın birkaç kurulumundan biri olup olmadığını okumak için `MsiGetProductInfoEx`
+- Bir güncellemenin durumunu, Windows'un onu kaldırıp kaldıramayacağını ve o güncellemenin adını verdiği önbellek dosyasını okumak için `MsiGetPatchInfoEx`
+- Her programın nereden kurulduğunu okumak için `MsiSourceListEnumSources`, `MsiSourceListEnumMediaDisks` ve `MsiSourceListGetInfo`
+- Yerine geçilmiş bir güncellemenin, onu barındırmayan bir programa yine de uygulanıp uygulanmayacağını sormak için `MsiDeterminePatchSequence`
+- Bir güncelleme dosyasının içinden hangi programlara uygulanabileceğini okumak için `MsiGetSummaryInformation` ve `MsiSummaryInfoGetProperty`
+- Bir yükleyici dosyasının içinden, hangi program için olduğunu okumak için `MsiOpenDatabase`, `MsiDatabaseOpenView`, `MsiViewExecute`, `MsiViewFetch` ve `MsiRecordGetString`
 
 </details>
 
-Bütün bunlara rağmen uygulama sizi dosyaları bir yedek klasörüne taşımaya yönlendirir (C'de yer açmak istiyorsanız başka bir sürücüde/bölümde olsun). Böylece gereksiz dosyaları en sonunda silmeden önce her şeyin gerçekten yolunda olduğuna kanaat getirme fırsatınız olur.
+### Taşı ya da Sil'e bastığınızda
+
+**Önce yeniden denetler.** Siz onaylayana kadar hiçbir şey olmaz. Sonra InstallerClean, Windows Installer meşgul olmayana kadar bekler ve listelenen her dosya için kararın tamamını, kayıtları baştan okuyarak yeniden verir; bu sırada Windows Installer'ın kayıt defterindeki kayıtlarını izler. Denetim sırasında değişirlerse yeniden denetler. İkinci denetimin onaylamadığı dosya olduğu gibi bırakılır ve bitiş ekranı kaç tane olduğunu söyler. Pencere Windows Installer'ı gerektiği kadar bekler, bu sırada İptal düğmesi de oradadır; komut satırı 30 dakikaya kadar bekler ([Betik yazmadan önce](#betik-yazmadan-önce)).
+
+**Sonra dosyaları birer birer işler.** Her dosya için:
+
+1. dosyayı başka hiçbir şey açamayacak şekilde açar ve denetimin okuduğu dosya olduğunu doğrular;
+2. yerinden alıp InstallerClean'in geçici klasörüne, `C:\Windows\Installer\InstallerClean-temp` içine taşır ve kayıtlara ve Windows Installer'a yeniden bakar. Windows Installer bir dosyayı aramadan önce onu kullanacağını kaydeder; bu yüzden kayıtlar aynı kalırken yerinden alınmış bir dosya kullanılmaya başlanmamış demektir;
+3. dosyayı siler ya da yedek klasörünüze taşır.
+
+Yol boyunca bir şey değişirse ya da ters giderse dosya doğrudan eski yerine döner ve InstallerClean devam etmeden önce yeniden denetler. Aynı anda yalnızca bir dosya yerinden alınmıştır ve yalnızca 2. ile 3. adım arasında. InstallerClean çalışırken Windows Installer'ın kendi kilidini almaz, dolayısıyla bu arada başlayan bir kurulum engellenmez: InstallerClean bir sonraki bakışında bunu görür, yerinden almış olduğu dosyayı yerine koyar ve bekler.
+
+**Bir Taşı ya da Sil çalışırken bilgisayarı uyanık tutar.** Windows'tan bilgisayarın kendiliğinden uyku moduna geçmesine izin vermemesini ister ve çalışma bitince bu isteği geri çeker. Ekran yine de kapanabilir ve kapağı kapatmak ya da Uyku'yu seçmek bilgisayarı yine uyku moduna geçirir.
+
+**Taşı, geri koyabileceğiniz bir yedektir.** Başlamadan önce InstallerClean yedek klasörünü denetler: tam bir yol olmalı, `C:\Windows\Installer` ya da bir Windows sistem klasörünün içinde olmamalı, bir dosya yazıp geri okuyabileceği bir yer olmalı ve dosyalar başka bir sürücüye gidiyorsa onlara yetecek yer bulunmalı. Aynı sürücüde Taşı bir yeniden adlandırmadır, dolayısıyla yedeği silene kadar yer geri gelmez. Başka bir sürücüye her dosyayı kopyalar, kopyanın eksiksiz ve diskte olduğunu denetler ve ancak sonra aslını kaldırır. Yedek klasöründe aynı adda bir dosya zaten varsa hiçbir şeyin üzerine yazmaz: ikisini de olduğu yerde bırakır ve o dosyanın adını söyler; böylece taşıdığı her dosya kendi adıyla geri dönebilir. Sonradan bir kurulum, güncelleme ya da onarım bunlardan birine ihtiyaç duyarsa dosyaları `C:\Windows\Installer` içine geri koyarsınız.
+
+### Bir Taşı ya da Sil yarıda kalırsa
+
+Elektrik giderse, uygulama kapatılırsa ya da Windows bir dosyanın geri dönmesine izin vermezse, bir dosya InstallerClean'in geçici klasöründe, `C:\Windows\Installer\InstallerClean-temp` içinde kalabilir. Windows Installer oradaki bir dosyayı kullanamaz ve ona hâlâ ihtiyacı olabilir, bu yüzden silmeyin. InstallerClean onu yerine koyar:
+
+- bir sonraki taramada, herhangi bir şey listelemeden önce;
+- bir sonraki başlangıçta ya da oturum açışta, InstallerClean'i yeniden açsanız da açmasanız da, her Taşı ya da Sil'in elinden geldiğinde oluşturduğu zamanlanmış bir görev aracılığıyla. Görev, geri konacak bir şey kalmayınca ya da 30 gün sonra kendini kaldırır;
+- InstallerClean kaldırıldığında.
+
+Bir dosyayı geri koymak hiçbir şeyin üzerine yazmaz. Biri geri gidemezse InstallerClean hangi dosya olduğunu, neden orada olduğunu ve onu kendiniz nasıl geri taşıyacağınızı söyler.
 
 <a id="indirme"></a>
 ## İndirme
@@ -221,10 +255,10 @@ Bütün bunlara rağmen uygulama sizi dosyaları bir yedek klasörüne taşımay
 Üç yapı, birini seçin:
 
 - **Taşınabilir** (`InstallerClean-portable.exe`): tek bir dosya. Kurulum yok, kaldırıcı yok: çift tıklayın, çalışır. Dosyayı bir sonraki sefer için bir yerde tutun ya da işiniz bitince silin.
-- **Kurulum** (`InstallerClean-3.8.0-setup.exe`): sıradan bir Windows yükleyicisi. Başlat menüsüne bir giriş ekler ve temizce kaldırılır. Programların arasına yerleşir, böylece altı ay sonra bulması kolay olur; bol bol yazılım kurup kaldırıyorsanız daha sık çalıştırmak da kolay olur.
+- **Kurulum** (`InstallerClean-3.8.0-setup.exe`): sıradan bir Windows yükleyicisi. Başlat menüsüne bir giriş ve bir kaldırıcı ekler. Programların arasına yerleşir, böylece altı ay sonra bulması kolay olur; bol bol yazılım kurup kaldırıyorsanız daha sık çalıştırmak da kolay olur.
 - **CLI** (`installerclean-cli.exe`): komut satırı sürümü tek başına, tek bir dosya. Kurulum yok, kaldırıcı yok. Bir istemciye bırakın, bir tarama ya da temizlik çalıştırın, silin. Betik yazma, zamanlanmış görevler ve istemcide bir masaüstü uygulaması istemediğiniz toplu dağıtım için yapıldı. Argümanlar ve çıkış kodları için [Komut satırı](#komut-satırı) bölümüne bakın.
 
-2.2.0'dan itibaren kurulum ve taşınabilir sürümlerin dosya adları sürüm numarasını taşıyor, böylece indirilen bir kopya ne olduğunu her zaman söylüyor; komut satırı aracı ise sade `installerclean-cli.exe` adını koruyor, ki ona işaret eden zamanlanmış görevler ve betikler güncellemeler boyunca çalışmayı sürdürsün.
+Kurulumun dosya adı sürüm numarasını taşır, böylece indirilen bir kopya ne olduğunu söyler. Komut satırı aracı sade `installerclean-cli.exe` adını korur, ki ona işaret eden zamanlanmış görevler ve betikler güncellemeler boyunca çalışmayı sürdürsün.
 
 [Sürümler sayfasından](../../releases/latest) indirin, sonra çalıştırın. İmzasızdır, dolayısıyla Windows “bilinmeyen yayımcı” uyarısı gösterir; [SSS](#unknown-publisher) ne göreceğinizi ve neden güvenli olduğunu açıklar.
 
@@ -242,6 +276,12 @@ Ya da [Scoop](https://scoop.sh) ile kurun:
 scoop install installerclean
 ```
 
+Ya da [Chocolatey](https://community.chocolatey.org/packages/installerclean) ile kurun:
+
+```
+choco install installerclean
+```
+
 ### Dosyanın kendisini denetleme
 
 InstallerClean imzasızdır. Çalıştırmadan önce neleri denetleyebileceğiniz şöyle:
@@ -249,7 +289,7 @@ InstallerClean imzasızdır. Çalıştırmadan önce neleri denetleyebileceğini
 - Her indirmenin SHA-256 karması sürüm sayfasındadır.
 - VirusTotal: her yapı çıkmadan önce taranır ve sürüm sayfası her indirme için motor motor tam sonucu taşır.
 - Kaynak kod burada, [github.com/no-faff/InstallerClean](https://github.com/no-faff/InstallerClean) adresinde. Tarama, sorgulama, taşıma, silme, ayarlar ve bekleyen yeniden başlatma hizmetleri, `main` dalına her gönderimde ve her çekme isteğinde Windows üzerinde çalışan otomatik bir test paketiyle kapsanır; bu sayfanın başındaki CI rozeti de sonucu bildirir.
-- Sürüm yapıları deterministiktir: aynı kaynak, aynı SDK ve aynı yayımlama bayrakları aynı baytları üretir; ayrıca her yapı girdisi o etiketteki kaynakla eşleşmedikçe bir sürüme etiket konulamaz. Yani etikete geçip kendiniz derleyebilir, karmaları yayımlananlarla karşılaştırabilirsiniz. Bunun için gerekenler her sürümün notlarındadır: hangi SDK sürümüyle derlendiği ve varsayılanlarla derlenmemiş indirmeler için yayımlama bayrakları. Kurulum SDK ile değil Inno Setup ile derlenir, dolayısıyla karmasını yeniden üretmek aynı Inno Setup sürümünü ve `scripts/compile-setup.ps1` üzerinden bir derlemeyi de gerektirir; bu betik, kurulumun paketlediği her dosyaya Commit'in tarihini ve saatini verir.
+- Sürüm yapıları deterministiktir: aynı kaynak, aynı SDK ve aynı yayımlama bayrakları aynı baytları üretir; ayrıca her yapı girdisi o etiketteki kaynakla eşleşmedikçe bir sürüme etiket konulamaz. Yani etikete geçip kendiniz derleyebilir, karmaları yayımlananlarla karşılaştırabilirsiniz. Bunun için gerekenler her sürümün notlarındadır: hangi SDK sürümüyle derlendiği ve varsayılanlarla derlenmemiş indirmeler için yayımlama bayrakları. Kurulum SDK ile değil Inno Setup ile derlenir, dolayısıyla karmasını yeniden üretmek aynı Inno Setup sürümünü ve `scripts/compile-setup.ps1` üzerinden bir derlemeyi de gerektirir; bu betik, kurulumun paketlediği her dosyaya commit'in tarihini ve saatini verir.
 - GitHub, MajorGeeks ve Softpedia üzerinden <!-- downloads-start -->158.000+<!-- downloads-end --> indirme.
 - [MajorGeeks](https://www.majorgeeks.com/files/details/installerclean.html) her gönderimi bir sanal makinede test eder ve yalnızca incelemelerinden geçerse listeler.<br><a href="https://www.majorgeeks.com/files/details/installerclean.html"><img src="docs/badges/majorgeeks-certified.webp" alt="MajorGeeks tarafından %100 temiz olarak onaylandı" width="263"></a>
 - [Softpedia](https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml) inceledi ve casus yazılım, reklam yazılımı ile virüs içermediğini onayladı.<br><a href="https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml"><img src="docs/badges/softpedia-100-free2.webp" alt="Softpedia %100 ücretsiz ödülü; casus yazılım, reklam yazılımı ve virüs içermediği onaylı" width="190"></a>
@@ -258,31 +298,33 @@ InstallerClean imzasızdır. Çalıştırmadan önce neleri denetleyebileceğini
 
 <a id="admin"></a>
 
-**Neden Yönetici istiyor?** İki nedenle. `C:\Windows\Installer` yöneticilere kilitlidir; onu okumak, Windows Installer'ı sorgulamak ve dosyaları taşımak ya da silmek bunu gerektirir. Bir de yönetici, makinedeki herhangi bir hesap altında kurulu programları Windows'a sorabilirken yönetici olmayan soramaz: yönetici olmadan çalıştırın, bir dosyanın hâlâ gerekli olup olmadığına karar veren denetimin içinde Windows, kurulu olan bir programa kurulu değil diyecektir.
+**Neden Yönetici istiyor?** İki nedenle. `C:\Windows\Installer` klasörünü herkes okuyabilir, ama onu yalnızca bir yönetici değiştirebilir: orada dosya taşımak ya da silmek ve içinde InstallerClean'in geçici klasörünü oluşturmak yönetici hakları gerektirir. Bir de yönetici, makinedeki herhangi bir hesap altında kurulu programları Windows'a sorabilirken yönetici olmayan soramaz: yönetici olmadan çalıştırın, bir dosyanın hâlâ gerekli olup olmadığına karar veren denetimin içinde Windows, kurulu olan bir programa kurulu değil diyecektir.
 
 <a id="unknown-publisher"></a>
 
-**Windows neden “Bilinmeyen yayımcı” diyor?** InstallerClean kod imzalı değil ve Windows internetten indirilen dosyaları işaretliyor; bu yüzden ilk çalıştırmada SmartScreen genellikle “Windows kişisel bilgisayarınızı korudu” gösterir ve yayımcıyı bilinmeyen olarak listeler. Ücretli bir imzalama sertifikası her yıl para tutar ve ben bunun için ödeme yapmaktansa uygulamayı ücretsiz tutmayı yeğliyorum; bu yüzden açık kaynak yazılımları karşılıksız imzalayan SignPath Foundation'a başvurdum ve InstallerClean kabul edildi (bkz. [Kod imzalama politikası](#kod-imzalama-politikası)). Sertifika henüz düzenlenmedi, dolayısıyla şimdilik **Ek bilgi**'ye, ardından **Yine de çalıştır**'a tıklayın. Bunu yapmak güvenlidir: kaynak kod herkese açık ve her sürümde önceden kontrol edebileceğiniz VirusTotal bağlantıları ile SHA-256 karmaları var.
+**Windows neden “Bilinmeyen yayımcı” diyor?** InstallerClean kod imzalı değil ve Windows internetten indirilen dosyaları işaretliyor; bu yüzden ilk çalıştırmada SmartScreen genellikle “Windows kişisel bilgisayarınızı korudu” gösterir ve yayımcıyı bilinmeyen olarak listeler. Ücretli bir imzalama sertifikası her yıl para tutar ve ben bunun için ödeme yapmaktansa uygulamayı ücretsiz tutmayı yeğliyorum; bu yüzden açık kaynak yazılımları karşılıksız imzalayan SignPath Foundation'a başvurdum ve InstallerClean kabul edildi (bkz. [Kod imzalama politikası](#kod-imzalama-politikası)). Sertifika henüz düzenlenmedi, dolayısıyla şimdilik **Daha fazla bilgi**'ye, ardından **Yine de çalıştır**'a tıklayın. Bunu yapmak güvenlidir: kaynak kod herkese açık ve her sürümde önceden kontrol edebileceğiniz VirusTotal bağlantıları ile SHA-256 karmaları var.
 
 **Windows 7 veya 8'de çalışır mı?** Hayır. Windows 10 sürüm 1607 ya da üzerini veya Windows 11'i gerektirir. Kurulum daha eskisine kurulmayı reddeder, taşınabilir yapı ile komut satırı da bunu söyleyip durur.
 
 ## Komut satırı
 
-`installerclean-cli.exe`, GUI'nin yanına kurulan ayrı bir konsol yürütülebilir dosyasıdır. Aynı tarama, aynı taşıma, aynı silme, penceresiz. Bitene kadar komut istemini bloke eder, böylece bir betik ya da zamanlanmış görev onu bekleyebilir.
+`installerclean-cli.exe` komut satırı sürümüdür: aynı tarama, Taşı ve Sil, penceresiz. Bitirene kadar geri dönmez, böylece bir betik ya da zamanlanmış görev onu bekleyebilir.
 
 ### Bayraklar
 
 | Bayrak | Ne yapar | Ayrıca kabul ettiği |
 |---|---|---|
-| `/s` | Yalnızca tarar. Kaldıracaklarını, her birinin adı, boyutu ve nedeniyle listeler. Hiçbir şeyi değiştirmez. | |
-| `/d` | Tarar, sonra gereksiz dosyaları kalıcı olarak siler. | |
-| `/m` | Tarar, sonra onları GUI'de kaydedilmiş klasöre taşır. | |
-| `/m YOL` | Tarar, sonra onları `YOL` konumuna taşır. İçinde boşluk varsa tırnak içine alın. | |
+| `/s` | Yalnızca tarar. Kaldıracaklarını, her birinin adı, boyutu ve nedeniyle listeler. Hiçbir şeyi kaldırmaz. | |
+| `/d` | Tarar, yeniden denetler, sonra gereksiz dosyaları kalıcı olarak siler. | |
+| `/m` | Tarar, yeniden denetler, sonra onları GUI'de kaydedilmiş klasöre taşır. | |
+| `/m YOL` | Tarar, yeniden denetler, sonra onları `YOL` konumuna taşır; `YOL`, `C:\Windows\Installer` ve Windows sistem klasörlerinin dışında tam bir yol olmalıdır. İçinde boşluk varsa tırnak içine alın. | |
 | `--help` | Kullanımı yazdırır ve `0` ile çıkar. | `/?`, `-h` |
 | `--version` | Sürümü yazdırır ve `0` ile çıkar. | `-v` |
 | `--notices` | InstallerClean'in içindeki üçüncü taraf çalışmalarının bildirimlerini ve lisanslarını yazdırır ve `0` ile çıkar. | |
 
-Bayraklar büyük/küçük harfe duyarsızdır, dolayısıyla `/S` ve `/D` de `/s` ve `/d` kadar iyi çalışır. Çalıştırma başına tek bayrak: birleştirilemezler ve `/s` ile `/d` kendilerinden sonra bir şey almaz.
+Bayraklar büyük/küçük harfe duyarsızdır, dolayısıyla `/S` ve `/D` de `/s` ve `/d` kadar iyi çalışır. Çalıştırma başına bu bayraklardan yalnızca biri: birleştirilemezler ve `/s` ile `/d` ardından bir yol kabul etmez. `/noupdate`, bunlardan herhangi birine, öncesine ya da sonrasına eklenebilir ([Betik yazmadan önce](#betik-yazmadan-önce)).
+
+Tarayan her çalıştırma, `/s` dahil, önce yarıda kalmış bir Taşı ya da Sil'in InstallerClean'in geçici klasöründe bıraktığı yükleyici dosyalarını, Windows izin veriyorsa, yerine koyar ve bunu söyler. `/d` ve `/m` sonra, pencerenin yaptığı gibi, işlem yapmadan önce her dosyayı yeniden denetler ([Nasıl çalışır](#nasıl-çalışır)).
 
 Argümansız çalıştırın, kullanımı yazdırır ve `1` ile çıkar; böylece bayrağını düşüren zamanlanmış bir görev, sessizce hiçbir şey yapmak yerine görünür biçimde başarısız olur. Tanımadığı bir bayrak için bir hata satırı, ardından kullanımı yazdırır ve yine `1` ile çıkar. İçinde boşluk olan, tırnağa alınmamış bir taşıma yolu da sessizce kırpılmak yerine aynı şekilde geri çevrilir ve ileti size tırnak içine almanızı söyler.
 
@@ -294,15 +336,15 @@ Aracın `--help` içinde kendi belgelediği kodlar şunlar:
 |---|---|
 | `0` | Başarılı. Çalıştırma isteneni yaptı ve hiçbir şey başarısız olmadı. |
 | `1` | Hiçbir şey işlenmedi. Çalıştırma başarısız oldu ya da geri çevrildi. |
-| `2` | Kısmi. Bir kısmı işlendi, bir kısmı işlenmedi; yarıda basılan bir Ctrl+C de buraya girer. |
-| `75` | Geçici. Geçici bir durum çalıştırmayı engelledi; yazdırılan ileti hangisi olduğunu söyler. |
+| `2` | Kısmi. Bir kısmı işlendi, bir kısmı işlenmedi; yarıda basılan bir Ctrl+C de, bazı dosyalar bittikten sonra Windows Installer'ın 30 dakika boyunca meşgul kalması da buraya girer. |
+| `75` | Geçici. Kendiliğinden geçen bir şey, hiçbir şey işlenmeden önce çalıştırmayı engelledi: kilidi tutan pencere ya da başka bir InstallerClean çalıştırması, 30 dakika boyunca meşgul kalan Windows Installer, her denetimde değişen kayıtları ya da yeniden başlatma bekleyen bir klasör değişikliği. Yazdırılan ileti hangisi olduğunu söyler. |
 | `130` | Hiçbir şey işlenmeden önce Ctrl+C ile iptal edildi. |
 
-`1`, başarısızlığın yanı sıra geri çevrilmeyi de kapsar ve geri çevrilme bir kusur değildir: yalnızca dolu olan bir hedef de, uygulamanın hiçbir şeye dokunmadan önce okuyamadığı bir kayıt defteri değeri de buraya düşer. `0`, hiçbir şeyin başarısız olmadığı anlamına gelir, geriye bir şey kalmadığı değil: `--help`, `--version` ve yalnızca tarama çalıştırması, tarama altmış sekiz dosya bulmuş da olsa hiç bulmamış da olsa `0` ile çıkar.
+`1`, başarısızlığın yanı sıra geri çevrilmeyi de kapsar ve geri çevrilme bir kusur değildir: yalnızca dolu olan bir hedef de, uygulamanın hiçbir şeye dokunmadan önce okuyamadığı bir kayıt defteri değeri de buraya düşer. `0`, hiçbir şeyin başarısız olmadığı anlamına gelir, geriye bir şey kalmadığı değil: `--help`, `--version` ve yalnızca tarama çalıştırması, tarama altmış sekiz dosya bulmuş da olsa hiç bulmamış da olsa `0` ile çıkar; işlem yapmadan önceki denetimin artık onaylamadığı bir dosya da olduğu gibi bırakılır ve bildirilir, başarısızlık olarak sayılmaz.
 
 ### Olay günlüğü
 
-Her çalıştırma uygulama günlüğüne bir sonuç girişi yazar ve yanına bir ya da daha fazla bildirim ekleyebilir. Olay kimliği makineler için kararlı bir sözleşmedir, dolayısıyla bir RMM hiçbir metni ayrıştırmadan numaraya göre süzebilir:
+Her tarama, Silme ya da Taşıma, uygulama günlüğüne bir sonuç girişi yazar ve yanına bir ya da daha fazla bildirim ekleyebilir. Olay kimliği makineler için kararlı bir sözleşmedir, dolayısıyla bir RMM hiçbir metni ayrıştırmadan numaraya göre filtreleyebilir:
 
 | Kimlik | Anlamı |
 |---|---|
@@ -313,12 +355,20 @@ Her çalıştırma uygulama günlüğüne bir sonuç girişi yazar ve yanına bi
 | `3000` | Bildirim: tarama kurulu her ürünü kapsayamadı |
 | `3001` | Bildirim: Windows'un beklediği dosyalar klasörde yok |
 | `3002` | Bildirim: InstallerClean'in emin olamadığı dosyalar olduğu gibi bırakıldı |
+| `3003` | Bildirim: InstallerClean'in emin olamadığı yerine geçilmiş dosyalar olduğu gibi bırakıldı |
+| `3004` | Bildirim: tarama ya da bir Taşı ya da Sil öncesinde veya sırasında yapılan bir denetim, bir sürücü ya da paylaşımı beklemeyi bıraktı ve ona karşı hâlâ denetlemesi gereken dosyaları olduğu gibi bıraktı |
+| `3005` | Bildirim: komut satırı aracı daha yeni bir sürüm buldu ve komutu onunla çalıştırıyor |
+| `3006` | Bildirim: komut satırı aracı daha yeni bir sürüme kendini güncelleyemedi ve nedeni |
+| `3007` | Bildirim: güncellenen kopyanın yerine InstallerClean'in daha yeni bir sürümü kurulmadı |
+| `3008` | Bildirim: önceki bir Taşı ya da Sil'in InstallerClean'in geçici klasöründe bıraktığı dosyalar Installer klasörüne geri konuldu |
+| `3009` | Bildirim: önceki bir Taşı ya da Sil'in InstallerClean'in geçici klasöründe bıraktığı dosyalar henüz geri konulamadı |
+| `3010` | Bildirim: InstallerClean ayarlarını, raporunu ya da çökme günlüğünü kaydetmedi, çünkü klasörü ya da onu barındıran NoFaff klasörü bir bağlantı noktası (junction) ya da sembolik bağlantı |
 
-`3000` bandı bir sonuç değil bir bildirimdir ve çalıştırma sonucu sayılmaz. Giriş türü, çalıştırmada ters giden bir şey olmadığında Bilgi, olduğunda Uyarı'dır. **Olay günlüğü her zaman İngilizcedir**, makinenin görüntü dili ne olursa olsun; böylece bilinen bir ifadeye yapılan bir grep'in kararlı bir hedefi olur. Çevrilen kısım konsoldur: makinenin kendi dilini izler, boyutları ve tarihleri de kendi bölgesine göre biçimlendirir.
+`3000` bandı bir sonuç değil bir bildirimdir ve çalıştırma sonucu sayılmaz, bir istisnayla: güncellemesi başarısız olduktan sonra iptal edilen bir çalıştırma tek girişi olarak `3006`'sını yazar. Uygulamanın penceresi ve dosyaları yerine koyan zamanlanmış görev de `3008` ile `3009`'u yazar, pencere komut satırı gibi `3010`'u yazabilir ve ikisinden birinin güncellemesinin başlattığı daha yeni sürüm `3007`'yi yazar. Giriş türü, çalıştırmada ters giden bir şey olmadığında Bilgi, olduğunda Uyarı'dır; `4000` dahil: hiçbir şey Hata düzeyinde yazılmaz. **Olay günlüğü her zaman İngilizcedir**, makinenin görüntü dili ne olursa olsun; böylece bilinen bir ifadeye yapılan bir grep'in kararlı bir hedefi olur. Çevrilen kısım konsoldur: makinenin kendi dilini izler, boyutları ve tarihleri de kendi bölgesine göre biçimlendirir.
 
 ### Örnekler
 
-Hiçbir şeyi değiştirmeden bir dosyaya denetim çıkarmak:
+Hiçbir şeyi kaldırmadan bir dosyaya denetim çıkarmak:
 
 ```
 installerclean-cli /s > audit.txt
@@ -337,7 +387,7 @@ PowerShell'den:
 ```powershell
 & 'C:\Tools\installerclean-cli.exe' /m D:\InstallerBackup
 switch ($LASTEXITCODE) {
-    0       { 'Temiz' }
+    0       { 'Bitti, hiçbir şey başarısız olmadı' }
     2       { 'Kısmi, çıktıyı denetleyin' }
     75      { 'Engellendi, sonra yeniden deneyin' }
     default { "Başarısız ($LASTEXITCODE)" }
@@ -346,25 +396,48 @@ switch ($LASTEXITCODE) {
 
 ### Betik yazmadan önce
 
-- **Yükseltme gerektirir.** Hepsi gerektirir, `/s` dahil. Yükseltilmemiş bir komut isteminden Windows onu başlatmayı reddeder ve kabuğunuza `740` verir.
+- **Yeni kurulumlara verilen eski güncellemeler.** Bilgisayarlarınız güncellemeleri WSUS ya da paylaşımlı bir kurulum noktası üzerinden alıyorsa, önce [bu nota](#sysadmins) bakın.
+- **Yükseltilmiş yetki gerektirir.** Hepsi gerektirir, `/s` dahil. Yükseltilmemiş bir komut isteminden Windows onu başlatmayı reddeder ve kabuğunuza `740` verir.
 - **GUI'nin kaydettiği klasör kullanıcı başınadır.** SYSTEM ya da bir hizmet hesabı olarak çalışan bir görev onu göremez, dolayısıyla o çalıştırmaların `/m YOL` vermesi gerekir.
 - **SYSTEM ağa makine hesabı olarak erişir**, dolayısıyla bir `\\sunucu\paylaşım` hedefi için o hesaba hak verilmesi gerekir.
-- **`/s` hiçbir zaman bloke etmez.** Salt okunurdur ve kilit almaz, dolayısıyla masaüstü uygulaması açıkken tarama yapabilirsiniz. `/d` ve `/m` makine genelinde bir kilit alır ve kilidi başka bir InstallerClean çalıştırması tutuyorsa `75` ile çıkar.
-- **Her şey stdout'a gider**, hatalar dahil; stderr yoktur. Metni ayrıştırmak yerine çıkış koduna dayanın.
+- **Kendini günceller.** Taramadan önce GitHub'da daha yeni bir sürüm olup olmadığına bakar ve varsa onu indirir, komutu o sürümle çalıştırır. Soracak kimsenin olmadığı bir konsolda (zamanlanmış görev ya da yönlendirilmiş çıktı) sormadan günceller. Elinizdeki sürümü korumak için `/noupdate` ekleyin ya da görevin çalıştığı hesap için Hakkında'dan otomatik güncelleme denetimlerini kapatın.
+- **`/d` ve `/m` Windows Installer'ı bekler.** Meşgulse (bir kurulum çalışıyor ya da bitmemiş, ya da bir kurulumdan sonra hizmeti hâlâ çalışıyor), ilk dosyadan önce ve çalıştırma sırasında yeniden meşgul olduğunda her seferinde beklerler. Ara vermeden 30 dakika meşgul kalırsa çalıştırma durur: henüz hiçbir dosya denenmediyse `75`, bir dosya başarısız olduysa ve hiçbiri yapılmadıysa `1`, bazı dosyalar yapıldıysa `2`. Yeniden başlatma bekleyen bir klasör değişikliği beklenmez: çalıştırma hemen `75` ile çıkar. Zamanlanmış bir göreve ya da RMM işine 30 dakikanın epey üzerinde bir zaman sınırı verin.
+- **`/s` masaüstü uygulamasının yanında çalışır.** Makine genelindeki kilidi almaz, dolayısıyla uygulama açıkken tarama yapabilirsiniz. O sırada başka bir InstallerClean çalıştırması dosyaları yerine koyuyorsa `/s` onu bir dakikaya kadar bekler, sonra her durumda tarar. `/d` ve `/m` kilidi alır ve uygulamanın penceresi açıksa ya da kilidi başka bir InstallerClean çalıştırması veya kaldırıcı tutuyorsa hemen `75` ile çıkar.
+- **Her şey stdout'a gider**, başladıktan sonra hatalar dahil. Metni ayrıştırmak yerine çıkış koduna dayanın. Çalışamayacağı bir bilgisayardaki geri çevirmeler (1607 sürümünden eski Windows 10 ya da .NET Framework 4.8'in olmaması) ve yanına yerleştirilmiş bir yapılandırma dosyası için olan geri çevirme stderr'e gider ve `1` ile çıkar.
 - **Taşıma, yeniden adlandırmak yerine geri çevirir.** Hedefte o adda bir dosya zaten varsa, o dosya önbellekte bırakılır ve çıktıda adı verilir; toplu işin geri kalanı yine taşınır. Her dosyanın çakıştığı bir çalıştırma hiçbir şey işlemez ve `1` ile çıkar.
 - **Yedek klasörünü boşaltan hiçbir şey yok.** `/m` yalnızca ekler. Onu ayrıca sizin temizlemeniz gerekir.
-- **`taskkill /pid` düzgün bir iptal değildir.** Tek örnek kilidini bir sonraki çalıştırma kurtarır.
+- **`taskkill /pid` düzgün bir iptal değildir.** Tek örnek kilidini bir sonraki çalıştırma kurtarır. Bir dosya InstallerClean'in geçici klasöründeyken öldürülen bir çalıştırma, onu bir sonraki tarama ya da başlangıç yerine koyana kadar orada bırakır.
 - **İlk çalıştırma bir olay günlüğü kaynağı kaydeder**, şurada: `HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\InstallerClean`. Onu yerinde bırakın: Olay Görüntüleyicisi bir girişin açıklamasını kaynağı üzerinden okur, dolayısıyla kaynağı kaldırmak, aracın daha önce yazdığı her girişi bilinmeyen kaynak hatasına çevirir.
 
 ### Neden `installerclean-cli`, `installerclean.exe` değil
 
 `InstallerClean.exe` penceredir ve komut satırı argümanlarını yok sayar. `installerclean-cli.exe` gerçek bir konsol sürecidir, dolayısıyla bitene kadar komut istemini bloke eder, diğer her şey gibi yönlendirilir ve boruyla aktarılır. Kurulum ikisini de kurar. Taşınabilir indirme yalnızca GUI'dir; komut satırını penceresiz istiyorsanız `installerclean-cli.exe` dosyasını [sürümler sayfasından](../../releases/latest) tek başına indirin.
 
+<a id="sysadmins"></a>
+### Bilgisayarları WSUS ya da paylaşımlı bir kurulum noktası üzerinden yönetiyorsanız
+
+*Bilgisayarlarınız güncellemelerini yalnızca Windows Update'ten ya da programların kendi güncelleyicilerinden alıyorsa bu sizin durumunuz değil: onlar bir programa en yeni güncellemeyi verir ve en yenisi çalışır.*
+
+**Ne olabilir.** InstallerClean, taradığı sırada bilgisayardaki programlara bakar. Sonradan kurulan ya da yeniden kurulan bir programa, yerine daha yenisi geçmiş eski bir güncelleme verilirse, Windows'un o eski güncellemeden tuttuğu kopya gitmiş olacağından kurulum başarısız olabilir. Yalnızca Yerine geçilmiş olarak listelenen dosyalar söz konusudur. Bu durum yalnızca bu amaçla hazırlanmış test programlarıyla oluşturulabildi ve bildiren olmadı.
+
+**Sizin durumunuz mu.** Bilgisayarlarınızdaki yeni kurulumlar güncellemelerini, hâlâ eski ve yerine geçilmiş olanları barındıran bir yerden alıyorsa evet:
+
+- bir Updates klasörü olan paylaşımlı bir kurulum noktası (Office 2007, 2010, 2013 ve 2016 bu şekilde kurulabilir);
+- yerine geçilmiş güncellemelerin hâlâ onaylı olduğu WSUS ya da Configuration Manager;
+- sabit bir `.msp` güncelleme listesi kuran bir betik ya da paket;
+- temizlikten sonra kurulan bir programa elle uygulanan eski bir güncelleme dosyası.
+
+**Ne yapmalı.** Şunlardan biri:
+
+- önce eski, yerine geçilmiş güncellemeleri kurulum klasöründen, WSUS onaylarından ya da güncelleme listesinden çıkarın, yalnızca güncel olanları bırakın, sonra InstallerClean'i çalıştırın. WSUS yerine geçilmiş güncellemeleri reddetmenize izin verir, Configuration Manager onları belirli bir süre sonra süresi dolmuş sayar ve Office 2013 ile 2016 için Microsoft en son güncellemeleri listeler;
+- ya da Taşı'yı kullanın ve yedeği saklayın: bir kurulum bundan sonra başarısız olursa dosyaları `C:\Windows\Installer` içine geri koyun ve kurulumu yeniden çalıştırın;
+- ya da o bilgisayarlarda InstallerClean kullanmayın.
+
 ## Erişilebilirlik
 
 InstallerClean, tümüyle klavyeden ve bir ekran okuyucusuyla kullanılabilecek şekilde yapılmıştır.
 
-- **Baştan sona klavyeyle kullanılabilir.** Uygulamanın yaptığı her şeye klavyeden ulaşılır ve ayrıntı pencerelerinin sütunları da klavyeden sıralanır, dolayısıyla burada hiçbir şey fare gerektirmez. Başlık çubuğu düğmeleri Windows'unkiler gibi davranır ve Alt+Boşluk ya da Alt+F4 ile açılır. Klavye odağı, nereye giderse gitsin görünür kalır.
+- **Baştan sona klavyeyle kullanılabilir.** Uygulamanın yaptığı her şeye klavyeden ulaşılır ve ayrıntı pencerelerinin sütunları da klavyeden sıralanır, dolayısıyla burada hiçbir şey fare gerektirmez. Başlık çubuğu düğmeleri Windows'unkiler gibi davranır ve onlara Alt+Boşluk ya da Alt+F4 ile ulaşılır. Klavye odağı, nereye giderse gitsin görünür kalır.
 - **Ekran Okuyucusu ve Sesli erişim.** Her denetim etiketlidir ve bir düğmenin üzerinde görünen sözcük, onu sesle çalıştıran sözcüktür. Bir Taşı veya Sil işlemi bittiğinde sonuç sesli okunur.
 - **Okunmak için yapıldı.** Metin, koyu temanın her yerinde WCAG AA kontrastını karşılar.
 
@@ -380,16 +453,16 @@ Düzenlendiğinde her sürüm, SignPath'in istediği şu satırı taşıyacak: �
 
 ## Gizlilik
 
-InstallerClean bir bilgisayarda işini ilk kez bitirdiğinde, sonuç ekranında “Anonim rapor gönder” kutusu bulunur ve işaretini kaldırmazsanız rapor, o ekranı kapattığınızda gider. Bir bilgisayardan hiçbir zaman birden fazla rapor gelmez. Raporun içinde şunlar var: taramanın ne bulduğu, neyi neden olduğu gibi bıraktığı, taşıma mı silme mi yaptığınız, bunun ne kadar yer açtığı, ne kadar sürdüğü ve başarısız olan her şey; yanında uygulamanın sürümü, onu hangi dilde okuduğunuz, Windows'un hangi dile ayarlı olduğu, Windows sürümünüz ve rapor için üretilmiş rastgele bir kod, böylece rapor birden fazla kez gönderilirse yalnızca bir kez sayılır. Dosya adı yok, klasör adı yok, hesap adı yok, makinenizi tanımlayan hiçbir şey yok ve iki raporu birbirine bağlayabilecek hiçbir şey yok. Kutunun yanındaki küçük “i” raporun içinde neler olduğunu listeler, “Tam olarak neyin gönderildiğini gör” ise raporun kendisini gösterir. Bu sayfanın en üstündeki grafik bu raporlardan çizilir; böylece herkes, insanların gerçekte ne kadar yer kazandığını görebilir. Raporlar ayrıca uygulamanın kendi makinem dışındaki makinelerde çalışıp çalışmadığını ve neyi olduğu gibi bıraktığını bana söyler.
+InstallerClean'i bir bilgisayarda ilk kez çalıştırdığınızda, sonuç ekranında “Anonim rapor gönder” kutusu bulunur ve işaretini kaldırmazsanız rapor, o ekranı kapattığınızda gider. Nadir durumlarda sonraki bir çalıştırma bir takip raporu daha sunar, böylece ilk çalıştırmanın olduğu gibi bırakmak zorunda kaldığı dosyaların ikinci seferde temizlenip temizlenemeyeceğini görebilirim. Raporun içinde şunlar var: taramanın ne bulduğu, neyi neden olduğu gibi bıraktığı, taşıma mı silme mi yaptığınız, bunun ne kadar yer açtığı, ne kadar sürdüğü ve başarısız olan her şey; yanında uygulamanın sürümü, onu hangi dilde okuduğunuz, Windows'un hangi dile ayarlı olduğu, Windows sürümünüz ve rapor için üretilmiş rastgele bir kod, böylece rapor birden fazla kez gönderilirse yalnızca bir kez sayılır. Dosya adı yok, klasör adı yok, hesap adı yok, makinenizi tanımlayan hiçbir şey yok ve iki raporu birbirine bağlayabilecek hiçbir şey yok. Kutunun yanındaki küçük “i” raporun içinde neler olduğunu listeler, “Tam olarak neyin gönderildiğini gör” ise raporun kendisini gösterir. Bu sayfanın en üstündeki grafik bu raporlardan çizilir; böylece herkes, insanların gerçekte ne kadar yer kazandığını görebilir. Raporlar ayrıca uygulamanın kendi makinem dışındaki makinelerde çalışıp çalışmadığını ve neyi olduğu gibi bıraktığını bana söyler.
 
 Reklam yok. Diğer bağlantılar yalnızca şunlardır: uygulama açılırken yapılan sürüm denetimi (GitHub'a tek bir istek; Hakkında penceresinden kapatabilirsiniz) ve GitHub'a ve gönlünüzden koparsa bağış yapabileceğiniz bir sayfaya götüren düğmeler. [Gizlilik politikasının](PRIVACY.md) tamamı (İngilizce).
 
 ## Neleri yapmaz
 
 - WinSxS (`C:\Windows\WinSxS`) farklı kurallara sahip farklı bir klasördür. Onun için, yükseltilmiş bir komut isteminden `Dism /Online /Cleanup-Image /StartComponentCleanup` komutunu çalıştırın.
-- Arka plan hizmeti yok, zamanlanmış görev yok, otomatik temizlik yok. Uygulama yalnızca siz başlattığınızda çalışır.
-- Yüklü programlarınızı ya da Windows Installer veritabanını değiştirmez, yalnızca okur. Kayıt defterine iki şey yazar: komut satırı aracının çalıştırmalarının Windows Olay Günlüğü'nde görünebilmesi için ihtiyaç duyduğu tek seferlik olay kaynağı kaydı ve anonim raporun yalnızca bir kez sunulması için bu bilgisayarda ilk çalıştırmanın yapıldığını kaydeden bir değer.
-- Kendiliğinden kurduğu iki bağlantı türü var: siz çalıştırdığınızda GitHub'ın sürümler sayfasında daha yeni bir sürüm olup olmadığına hızlıca bakması (bunu Hakkında penceresinden kapatabilirsiniz) ve bir bilgisayardaki ilk tamamlanan çalıştırmadan gönderilen anonim rapor (çalıştırmaya dair sayılar; adınızı ya da dosya adlarınızı içeren hiçbir şey yok); kutusunun işaretini kaldırırsanız bu rapor gönderilmez. Geri kalan her şey yalnızca siz söylediğinizde olur: GitHub belgelerine ve bir bağış sayfasına giden, tıklarsanız tarayıcınızda açılan bağlantılar.
+- Arka plan hizmeti yok, otomatik temizlik yok. Uygulama yalnızca siz başlattığınızda çalışır. Bir Taşı ya da Sil yarıda kalırsa, bir başlangıç görevi dosyaları yerine koyar, sonra kendini kaldırır.
+- Yüklü programlarınızı ya da Windows Installer veritabanını değiştirmez, yalnızca okur. Kayıt defterine iki şey yazar: girdilerinin Windows Olay Günlüğü'nde görünebilmesini sağlayan tek seferlik olay kaynağı kaydı (bir girdiyi ilk yazan hangisiyse onun yaptığı: komut satırı aracı, uygulama ya da dosyaları yerine koyan zamanlanmış görev) ve ilk anonim raporun yalnızca bir kez sunulması için bu bilgisayarda ilk çalıştırmanın yapıldığını kaydeden bir değer.
+- Kendiliğinden kurduğu iki bağlantı türü var: siz çalıştırdığınızda GitHub'ın sürümler sayfasında daha yeni bir sürüm olup olmadığına hızlıca bakması (bunu Hakkında penceresinden kapatabilirsiniz) ve bir bilgisayardaki ilk çalıştırmaya dair anonim bir rapor, nadir durumlarda da bir takip raporu (çalıştırmaya dair sayılar; adınızı ya da dosya adlarınızı içeren hiçbir şey yok); kutusunun işaretini kaldırırsanız bu rapor gönderilmez. Geri kalan her şey yalnızca siz söylediğinizde olur: GitHub belgelerine ve bir bağış sayfasına giden, tıklarsanız tarayıcınızda açılan bağlantılar.
 - Araç çubuğu yok, paketlenmiş yazılım yok, reklam yazılımı yok.
 
 ## Alternatifler
@@ -408,7 +481,7 @@ Onunla birlikte gelen filtre, bir dosyanın meta verisinde ve imzasında “Acro
 >
 > HeatherBunny1111, [r/techsupport](https://www.reddit.com/r/techsupport/comments/1qc4tcf/how_to_delete_msp_files_safely/) (İngilizce orijinalinden çevrilmiştir)
 
-İki araç arasındaki fark burada, her birinin Windows'tan ne istediğidir; Adobe hakkında bir görüş ayrılığı değil. Windows'un, bir ürüne *uygulanmış* yamaları veren listesi, yerine daha yeni bir yama geçmiş olanları dışarıda bırakır; dolayısıyla bu listeyi okuyan bir araç, yerine geçilmiş bir yamanın dosyasıyla, diğerleri gibi hiçbir şeyin sahiplenmediği bir dosya olarak karşılaşır. Adobe'ninkileri adından yakalayan şey, hariç tutma filtresidir. InstallerClean ise Windows'a yama durumunu sorar, dolayısıyla yerine geçilmiş bir yama öyle etiketlenmiş olarak gelir ve ona ne olacağına, adının ne dediğine değil Windows'un onun hakkında kaydettiğine bakılarak karar verilir. İkisi şöyle karşılaştırılır:
+İki araç arasındaki fark burada, her birinin Windows'tan ne istediğidir; Adobe hakkında bir görüş ayrılığı değil. Windows Installer'ın, bir ürüne *uygulanmış* yamaları veren listesi, yerine daha yeni bir yama geçmiş olanları dışarıda bırakır; dolayısıyla bu listeyi okuyan bir araç, yerine geçilmiş bir yamanın dosyasıyla, diğerleri gibi hiçbir şeyin sahiplenmediği bir dosya olarak karşılaşır. Adobe'ninkileri adından yakalayan şey, hariç tutma filtresidir. InstallerClean ise Windows'a yama durumunu sorar, dolayısıyla yerine geçilmiş bir yama öyle etiketlenmiş olarak gelir ve ona ne olacağına, adının ne dediğine değil Windows'un onun hakkında kaydettiğine bakılarak karar verilir. İkisi şöyle karşılaştırılır:
 
 | | **InstallerClean** | **PatchCleaner** |
 |---|---|---|
@@ -416,24 +489,22 @@ Onunla birlikte gelen filtre, bir dosyanın meta verisinde ve imzasında “Acro
 | Kaynak kod | Açık kaynak (Apache 2.0) | Kapalı kaynak |
 | Çalışma zamanı | .NET Framework 4.8 | .NET Framework 4.5.2 + VBScript |
 | API | `msi.dll` içindeki Windows Installer API'si (süreç içi) | Windows Installer COM (VBScript ile süreç dışı) |
-| Yerine geçilmiş yamalar | Windows'un yama kayıtlarından saptanır | Sahiplenilmemiş dosyalardan ayırt edilmez |
+| Yerine geçilmiş yamalar | Windows Installer'ın yama kayıtlarından saptanır | Sahiplenilmemiş dosyalardan ayırt edilmez |
 | Adobe dosyaları | Yerine geçilmiş yamalar saptanır ve etiketlenir | Varsayılan olarak açık bir ad filtresiyle hariç tutulur |
 
 > **`Win32_Product` hakkında bir not:** Kurulu ürünleri listelemek için yaygın ama bozuk olan yaklaşım, sayım sırasında [her üründe MSI onarım işlemlerini tetikleyen](https://gregramsey.net/2012/02/20/win32_product-is-evil/) `Win32_Product` (WMI) yaklaşımıdır. Hem InstallerClean hem de PatchCleaner ondan kaçınır. InstallerClean `msi.dll` içindeki Windows Installer API'sini çağırır; PatchCleaner ise Windows Installer COM nesnesini kullanan bir yardımcı betik çalıştırır. O betiğin adı `WMIProducts.vbs`, bu da onu başka türlü gösteriyor; ama dosya, Microsoft'un kendi örnek betiğinin düzenlenmiş hâli ve WMI'ya değil Windows Installer'a soruyor. Onunla ilgili yanıltıcı olan tek şey adı.
-
-Disk Temizleme, Akıllı Depolama, CCleaner ve BleachBit `C:\Windows\Installer` klasörünü temizlemez.
 
 <a id="recovery"></a>
 ## `C:\Windows\Installer` içinde bir dosya eksik kalırsa
 
 O klasörden bir dosya gerçekten eksikse, ait olduğu program yine de normal çalışır. Ama o programı güncellemeye ya da kaldırmaya çalıştığınızda büyük olasılıkla başarısız olur. Windows dosyayı aramaya gider, bulamaz ve adım durur.
 
-InstallerClean bir dosyayı silinmesi güvenli dosyalar arasında yalnızca gerekli *olmadığında* listeler; ama bir dosyanın eksik olduğunu da anlar, dolayısıyla bulduklarını bir uyarı üçgeni ve buraya götüren bir bağlantıyla işaretler. Programı onarmayı denemek için yapılacaklar şunlar:
+InstallerClean bir dosyayı silinmesi güvenli dosyalar arasında yalnızca gerekli olmadığında listeler; ama bir dosyanın eksik olduğunu da anlar, dolayısıyla bulduklarını bir uyarı üçgeni ve buraya götüren bir bağlantıyla işaretler. Programı onarmayı denemek için yapılacaklar şunlar:
 
 - Kurulu programınızın sürüm numarasını öğrenin (Ayarlar, Uygulamalar, Yüklü uygulamalar)
 - **O sürümün** yükleyicisini üreticisinden indirin. Daha yenisi işe yaramaz, önce kaldırmak da yaramaz: ikisi de devam edebilmek için kurulu olanı kaldırmak zorundadır ve eksik dosyaya ihtiyaç duyan adım tam da o kaldırma adımıdır.
 - O yükleyiciyi çalıştırın
-- Bu, dosyayı geri getirmeli ve ayarlarınıza dokunmamalı. InstallerClean'de **Yeniden tara** düğmesine tıklayın; işe yaradıysa uyarı kaybolmuş olacak.
+- Bu, dosyayı geri getirmeli ve ayarlarınıza dokunmamalı. InstallerClean'de yeniden tarayın; işe yaradıysa uyarı kaybolmuş olur.
 
 Yine de Microsoft bunun işe yarayacağını garanti etmiyor. Aşağıdaki, onun kendi daha ayrıntılı açıklaması:
 
@@ -473,7 +544,7 @@ Bir dosyanın eksik olmasının nedeni InstallerClean ise bunu bilmek isterim. [
 - Windows 10 (sürüm 1607 / derleme 14393 veya üzeri) ya da Windows 11
 - .NET Framework 4.8; Windows 10'a 1903 sürümünden beri dahildir, Windows 11'de her zaman vardır. Bu olmayan daha eski bir Windows 10'da kurulum ve uygulama bunu söyler ve Microsoft'un indirme sayfasına bağlantı verir.
 - 64 bit Windows. Kurulum 32 bit sistemlere kurulmaz ve bunu size söyler.
-- Kurulum için ve uygulama için yönetici ayrıcalıkları (`C:\Windows\Installer` yalnızca yöneticilere açıktır)
+- Kurulum için ve uygulama için yönetici hakları (`C:\Windows\Installer` klasörünü yalnızca bir yönetici değiştirebilir)
 
 Kurulum, taşınabilir ve CLI yapı seçenekleri için [İndirme](#indirme) bölümüne bakın.
 
@@ -495,7 +566,7 @@ dotnet test src/InstallerClean.Tests/
 
 Bir hata mı buldunuz ya da bir öneriniz mi var? [Bir konu açın](../../issues) ya da bir [tartışma](../../discussions) başlatın. Çekme istekleri memnuniyetle karşılanır. Lütfen göndermeden önce `dotnet test` çalıştırın.
 
-InstallerClean 17 dilde geliyor ve her biri onun tamamını kapsıyor: uygulama, kurulum, komut satırı ve bu README. Uygulamada, kurulumda ve komut satırında Japoncanın ve Felemenkçenin tamamı coolvitto ile RijckAlex'ten geldi, İtalyanca ise kendi makine çevirimin bovirus tarafından düzeltilip onaylanmış hâli; üçü de anadili konuşuru. Geri kalanı kendi makine çevirilerim. Her dildeki her README benim. Onlara epey emek verdim, ama kusursuz olmayacaklar; her birini anadili konuşuru biri denetleyene kadar bekletmektense oldukları gibi yayımlamaya karar verdim. İngilizceyi ve bu dillerden birini biliyorsanız ve geliştirilebilecek bir şey fark ederseniz, bunu bir [konu](../../issues/new?template=translation_review.md), bir çekme isteği ya da bir [tartışma](../../discussions) yoluyla duymaktan memnuniyet duyarım.
+Uygulama, kurulum, komut satırı ve bu README 17 dilde geliyor, ayrıca bir de Arapça README var. Uygulamada, kurulumda ve komut satırında Japoncanın ve Felemenkçenin tamamı coolvitto ile RijckAlex'ten geldi, İtalyanca ise kendi makine çevirimin bovirus tarafından düzeltilip onaylanmış hâli; üçü de bu dilleri ana dili olarak konuşuyor. Geri kalanı kendi makine çevirilerim. Her dildeki her README benim. Onlara epey emek verdim, ama kusursuz olmayacaklar; her birini ana dili o olan biri denetleyene kadar bekletmektense oldukları gibi yayımlamaya karar verdim. İngilizceyi ve bu dillerden birini biliyorsanız ve geliştirilebilecek bir şey fark ederseniz, bunu bir [konu](../../issues/new?template=translation_review.md), bir çekme isteği ya da bir [tartışma](../../discussions) yoluyla duymaktan memnuniyet duyarım.
 
 ## Projeyi destekleyin
 

@@ -44,13 +44,52 @@ public sealed class AppSettings
     /// accepted: set as the first finished card closes with its box ticked, which
     /// closing the window with the card up does too, and as the command line's
     /// question is answered yes. It is set false once the report is accepted, and
-    /// where the command line's send is cancelled. A start that finds it true with
+    /// where the command line's send is cancelled; a send that ends either way
+    /// leaves it as it is where another copy has claimed the report since
+    /// (<see cref="ReportSendClaimedUtc"/>). A start that finds it true with
     /// <see cref="HasSentResultLog"/> false sends <c>last-run.json</c>, and every
-    /// later start tries again until one is accepted. A <c>last-run.json</c> with no
+    /// later start tries again until one is accepted, each only where it can claim the
+    /// report (<see cref="ReportSendClaimedUtc"/>), which takes a settings save, so that
+    /// the send can be recorded. A <c>last-run.json</c> with no
     /// true beside it is never sent: a box left unticked, a question answered no, a
     /// process that crashed or was ended while its card was still up.
     /// </summary>
     public bool ReportSendPending { get; set; }
+
+    /// <summary>
+    /// The files the report this account sent had held back because a Windows Installer
+    /// in-progress signal was set (its <c>scan.withheldScanSignalCount</c>), kept from the
+    /// moment that report is accepted until the follow-up report is put on a card or asked
+    /// for. Nought where there is none. A start that finds it above nought offers the follow-up
+    /// at the next card or run that would have carried a first report, and clears it as that
+    /// follow-up is put on the card or asked for, so a follow-up is offered once. Read off the
+    /// body the server accepted (<see cref="Services.FollowUpRecord"/>).
+    /// </summary>
+    public int FollowUpEarlierHeldCount { get; set; }
+
+    /// <summary>
+    /// The <c>scan.scanSignalReason</c> label of the report <see cref="FollowUpEarlierHeldCount"/>
+    /// counts the files of, set and cleared with it.
+    /// </summary>
+    public string? FollowUpEarlierReason { get; set; }
+
+    /// <summary>
+    /// True from the person's yes to the follow-up report until it is accepted, as
+    /// <see cref="ReportSendPending"/> is for the first report: a later start sends
+    /// <c>last-run.json</c> again until one send is accepted, or until the file is gone.
+    /// </summary>
+    public bool FollowUpSendPending { get; set; }
+
+    /// <summary>
+    /// When a copy of the app claimed the saved report to send it (UTC), or null where none
+    /// has it. The window and the command line each claim a report before they send it, so a
+    /// report waiting under <see cref="ReportSendPending"/> or <see cref="FollowUpSendPending"/>
+    /// is sent by one of them (<see cref="Services.ConsoleReportOffer.TryClaimSend"/>). The copy
+    /// that made it clears it as its send ends, a claim another copy has made since staying,
+    /// and one more than a minute from the present time is taken over, so a copy that ended
+    /// with the claim leaves the report to a later start.
+    /// </summary>
+    public DateTime? ReportSendClaimedUtc { get; set; }
 
     /// <summary>
     /// Whether the app asks GitHub for a newer version once per session,
@@ -60,8 +99,8 @@ public sealed class AppSettings
     /// typical session lasts seconds, so the check races the startup scan
     /// rather than waiting behind it: any delay would routinely land the
     /// answer after the user had closed the window. The check itself stays
-    /// quiet but for a newer version, which shows the notice at the top of the
-    /// main window; an up-to-date result and a failure both say nothing. The off
+    /// quiet but for a newer version, which puts up the card saying a newer
+    /// version is available; an up-to-date result and a failure both say nothing. The off
     /// switch is the checkbox in the About window; the check reads this file as it
     /// fires, on the startup path, before there is a window to untick it
     /// from, so a change made in one session governs the next launch and

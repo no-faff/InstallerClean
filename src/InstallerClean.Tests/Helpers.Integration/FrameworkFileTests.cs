@@ -3,9 +3,8 @@ using InstallerClean.Services;
 namespace InstallerClean.Tests.Helpers.Integration;
 
 /// <summary>
-/// <c>File.Move(source, destination, overwrite)</c> and <see cref="FrameworkDirectory.Move"/>
-/// move files and folders on a real volume as .NET 10's <c>File.Move</c> and
-/// <c>Directory.Move</c> do, with the exceptions and HResults .NET 10 gives, and
+/// <c>File.Move(source, destination, overwrite)</c> moves files on a real volume as .NET
+/// 10's <c>File.Move</c> does, with the exceptions and HResults .NET 10 gives, and
 /// <see cref="AppFileSystem"/>'s <c>File.Move</c> moves through the same code.
 /// </summary>
 /// <remarks>
@@ -195,82 +194,5 @@ public sealed class FrameworkFileTests : IDisposable
 
         Assert.False(File.Exists(source));
         Assert.True(File.Exists(@"\\?\" + far));
-    }
-
-    [Fact]
-    public void A_folder_moves_with_what_is_in_it()
-    {
-        var folder = Path.Combine(_root, "earlier");
-        Directory.CreateDirectory(folder);
-        File.WriteAllText(Path.Combine(folder, "settings.json"), "{}");
-        var destination = Path.Combine(_root, "current");
-
-        FrameworkDirectory.Move(folder, destination);
-
-        Assert.False(Directory.Exists(folder));
-        Assert.Equal("{}", File.ReadAllText(Path.Combine(destination, "settings.json")));
-    }
-
-    [Fact]
-    public void A_folder_rename_that_changes_only_the_case_is_made()
-    {
-        var folder = Path.Combine(_root, "folder");
-        Directory.CreateDirectory(folder);
-        var renamed = Path.Combine(_root, "FOLDER");
-
-        FrameworkDirectory.Move(folder, renamed);
-
-        Assert.Equal(new[] { renamed }, Directory.GetDirectories(_root));
-    }
-
-    [Fact]
-    public void A_folder_moved_onto_itself_is_refused_before_Windows_is_asked()
-    {
-        var folder = Path.Combine(_root, "folder");
-        Directory.CreateDirectory(folder);
-
-        var ex = Assert.Throws<IOException>(() => FrameworkDirectory.Move(folder, folder + Path.DirectorySeparatorChar));
-
-        Assert.Equal("Source and destination path must be different.", ex.Message);
-        Assert.True(Directory.Exists(folder));
-    }
-
-    [Fact]
-    public void A_folder_moved_to_another_root_is_refused_before_Windows_is_asked()
-    {
-        var folder = Path.Combine(_root, "folder");
-        Directory.CreateDirectory(folder);
-        var otherRoot = string.Equals(Path.GetPathRoot(_root), @"Z:\", StringComparison.OrdinalIgnoreCase) ? @"Y:\x" : @"Z:\x";
-
-        var ex = Assert.Throws<IOException>(() => FrameworkDirectory.Move(folder, otherRoot));
-
-        Assert.Equal("Source and destination path must have identical roots. Move will not work across volumes.", ex.Message);
-        Assert.True(Directory.Exists(folder));
-    }
-
-    [Fact]
-    public void A_folder_whose_destination_exists_is_refused_naming_the_destination()
-    {
-        var folder = Path.Combine(_root, "earlier");
-        var destination = Path.Combine(_root, "current");
-        Directory.CreateDirectory(folder);
-        Directory.CreateDirectory(destination);
-
-        var ex = Assert.Throws<IOException>(() => FrameworkDirectory.Move(folder, destination));
-
-        Assert.Equal(unchecked((int)0x800700B7), ex.HResult);
-        Assert.Contains($"'{destination}'", ex.Message, StringComparison.Ordinal);
-        Assert.True(Directory.Exists(folder));
-    }
-
-    [Fact]
-    public void A_missing_folder_is_DirectoryNotFoundException_naming_it()
-    {
-        var folder = Path.Combine(_root, "absent");
-
-        var ex = Assert.Throws<DirectoryNotFoundException>(
-            () => FrameworkDirectory.Move(folder, Path.Combine(_root, "current")));
-
-        Assert.Contains($"'{folder}'", ex.Message, StringComparison.Ordinal);
     }
 }

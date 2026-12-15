@@ -6,9 +6,11 @@ namespace InstallerClean.Models;
 ///
 /// NEARLY EVERY ROW IS KEPT, AND ONE NARROW SHAPE LEAVES FOR THE OFFER. A row is
 /// offered only where Windows positively reported the patch SUPERSEDED, its own
-/// <c>Uninstallable</c> positively read zero, <see cref="ProductPatchSetVerdict"/>
-/// came back clean across every product sharing the patch, the file is on disk and
-/// the containment guard passed it. Everything else on this record is kept, and
+/// <c>Uninstallable</c> positively read zero or its own record holds no
+/// <c>Uninstallable</c> value, <see cref="ProductPatchSetVerdict"/>
+/// came back clean across every product sharing the patch, no program the patch is for
+/// that does not hold it keeps the file (<see cref="KeptForLackingProgram"/>), the file
+/// is on disk and the containment guard passed it. Everything else on this record is kept, and
 /// nothing here grants that verdict on its own: see
 /// <see cref="Services.IFileSystemScanService"/> for where the row is read and
 /// <see cref="ProductPatchSetVerdict"/> for what the flags do and do not establish.
@@ -30,7 +32,8 @@ namespace InstallerClean.Models;
 /// RemovableWithheld and VerdictUnreadable are both live and neither is machinery
 /// kept against a class coming back. VerdictUnreadable means a patch's State or
 /// Uninstallable read failed, or came back empty where the pairing's verdict turns on
-/// it, so nothing was established about that registration either way.
+/// it and the patch's own record does not answer for it, so nothing was established
+/// about that registration either way.
 /// RemovableWithheld means a removable verdict was taken away, which is a thing that
 /// happens on any scan that withholds one. Nothing may put a row carrying either flag
 /// under a sentence that names a claim, because there is no claim to name.
@@ -42,8 +45,8 @@ namespace InstallerClean.Models;
 ///
 /// SEPARATE FROM <paramref name="IsRemovable"/> BECAUSE THAT FLAG CONFLATES THREE
 /// FACTS AND THIS IS ONLY ONE OF THEM. A row is removable where the state read
-/// SUPERSEDED, its own <c>Uninstallable</c> positively read zero, AND this verdict is
-/// clean. So a clean verdict cannot be recovered from the flag: an OBSOLETED row on
+/// SUPERSEDED, its own <c>Uninstallable</c> positively read zero or its own record
+/// holds no <c>Uninstallable</c> value, AND this verdict is clean. So a clean verdict cannot be recovered from the flag: an OBSOLETED row on
 /// entirely clean products is not removable, because the rule gates on superseded, and
 /// is then indistinguishable from a superseded row that failed this very condition.
 /// Those two need opposite treatment where a missing file is being judged, which is
@@ -106,13 +109,30 @@ namespace InstallerClean.Models;
 /// condition holds back whatever else fired: see <see cref="ScanResult.SupersededRecordedPathUnestablishedCount"/>.
 /// It decides nothing.
 /// </param>
+/// <param name="WithheldOnlyByPatchListing">
+/// The scan-wide withholding that took this row's removable verdict away had no cause but one or
+/// more installations whose patch list came back short and whose registry listing of their patches,
+/// though it named every patch returned, could not be shown to be the whole list: which other key, if
+/// any, Windows Installer reads their patch list from was not established, that key's list was not
+/// read, or it named a patch the listing leaves out
+/// (<see cref="Services.InstallerQueryService"/>). Set with <see cref="WithheldScanWide"/> and never
+/// alone. It says which hold this was, and decides nothing.
+/// </param>
+/// <param name="WithheldOnlyByRecoveredListing">
+/// The judging pass took this superseded row's removable verdict away on an unestablished patch
+/// set, and would have found every program it judged the row against clean had each installation
+/// the scan recovered by name had a patch listing shown to be the whole list
+/// (<see cref="Services.InstallerQueryService"/>). Never set on a scan the scan-wide withholding
+/// held. It says which hold this was, and decides nothing.
+/// </param>
 /// <param name="WithheldScanWide">
 /// A condition on the whole machine took this row's removable verdict away. The scan-wide
 /// withholding sets it on a program entry the scan could not check, a cached patch file it
 /// could not match to a program it asks about, and a recorded path it could not settle. The
-/// two passes that judge a patch against its products set it on a machine-wide list of patch
-/// registrations that did not run to its end, wherever they withhold the row while that list
-/// is short. The pass over the product keys no installation accounts for sets it on every
+/// two passes that judge a patch against its products set it where the machine-wide list of patch
+/// registrations cannot be used: it did not run to its end, or it listed a patch with no program
+/// that walks of it did not agree on or that an installation answered for outside its own patch
+/// set. They set it wherever they withhold the row for that. The pass over the product keys no installation accounts for sets it on every
 /// row it withholds where such a key's patch listing was not established, or where a read of
 /// the registry's product and patch records failed.
 ///
@@ -148,6 +168,14 @@ namespace InstallerClean.Models;
 /// it. A failed read of the registry alone takes the verdict with no key to name, and does not
 /// set it.
 /// </param>
+/// <param name="KeptForLackingProgram">
+/// A program the patch is for, which does not hold it, took this row's removable verdict
+/// away, and the answer Windows Installer gave about that program
+/// (<see cref="LackingProgramKeep"/>). Set where the row still carried the verdict and every
+/// installation asked about the patch had answered, so a row an earlier pass had already
+/// taken never carries it. A row kept on an answer Windows gave carries no
+/// <paramref name="RemovableWithheld"/>; one kept because the answer was not had carries it.
+/// </param>
 public record RegisteredPackage(
     string LocalPackagePath,
     string ProductName,
@@ -163,7 +191,10 @@ public record RegisteredPackage(
     bool WithheldOnRecordedPathUnestablished = false,
     bool WithheldScanWide = false,
     bool OtherHoldNotRuledOut = false,
-    bool WithheldOnUnlistedKey = false)
+    bool WithheldOnUnlistedKey = false,
+    LackingProgramKeep KeptForLackingProgram = LackingProgramKeep.None,
+    bool WithheldOnlyByPatchListing = false,
+    bool WithheldOnlyByRecoveredListing = false)
 {
     /// <summary>
     /// Windows holds a record naming this file and the file is not there. The one

@@ -27,13 +27,15 @@ namespace InstallerClean.Models;
 /// value, patch list or patch <c>LocalPackage</c> value would not read, where the
 /// registry does not hold what that read would have returned under the installation's own
 /// account, or a code whose own keyed answer did not settle and whose registry entry
-/// names a cached file the enumeration never claimed that is on the disk
+/// names a cached file the enumeration never claimed that is not shown to be gone
 /// (<see cref="EnumerationCensus.UnsettledEnumeratedProductCount"/>).
 /// A code the enumeration never returned that Windows would not say was installed
 /// (<see cref="EnumerationCensus.UnansweredProductCount"/>). And a registry product key
-/// whose name is no code (<see cref="EnumerationCensus.UnparseableProductKeyNames"/>). The
-/// first are codes the enumeration returned, the second codes it did not, and the third
-/// have no code, so the sum is exact.
+/// whose name is no code (<see cref="EnumerationCensus.UnparseableProductKeyNames"/>), but
+/// for one its account's published lists account for in the shapes that withhold no
+/// superseded patch (<see cref="EnumerationCensus.UnparseableKeysAccountedFor"/>). The first are codes
+/// the enumeration returned, the second codes it did not, and the third have no code, so the
+/// sum is exact: the first two and the third's count less those it leaves out.
 ///
 /// It counts ENTRIES rather than programs because the third kind is a registry key, which
 /// need not be a program. Any sentence built on this number is a sentence about all three
@@ -45,8 +47,9 @@ namespace InstallerClean.Models;
 /// <param name="PatchClaims">
 /// Every product-to-patch claim this enumeration read, one entry per claim
 /// rather than per path. <see cref="Packages"/> answers what a path's verdict is;
-/// this answers who to ask about it, which the merge behind
-/// <see cref="Packages"/> cannot keep (see <see cref="PatchClaim"/>). Empty on a
+/// this keeps which product holds which patch, which the merge behind
+/// <see cref="Packages"/> cannot keep (see <see cref="PatchClaim"/>). The
+/// enumeration's own later passes read the list; nothing outside it does. Empty on a
 /// machine with no registered patches, and empty on a result built by anything
 /// that does not enumerate patches.
 /// </param>
@@ -69,22 +72,19 @@ namespace InstallerClean.Models;
 /// contradicts this enumeration (see <see cref="Services.IDeclaredProductCheck"/>). Empty
 /// on a result built by anything that does not enumerate.
 /// </param>
-/// <param name="PairingsHeldByName">
-/// Each installation that, asked by name about a patch on a path still removable, answered
-/// that it holds the patch superseded and declaring zero, where that pairing is not one of
-/// <see cref="PatchClaims"/>. The check made under the lease just before a Move or Delete
-/// re-reads these with the claims. Empty on a machine whose enumeration reached every
-/// holder of every patch it offers.
-/// </param>
-/// <param name="PairingsOfHoldersWithNoClaims">
-/// Every patch Windows lists for each installation in <see cref="PairingsHeldByName"/> that
-/// holds no claim, for that check to read as the installation's other patches. They carry
-/// no path.
-/// </param>
 /// <param name="UnlistedProductKeys">
 /// Every product key under <c>UserData</c> no installation in <see cref="Installations"/>
 /// accounts for. The declared-product screen is handed it beside that list, and holds a
 /// file such a key could need.
+/// </param>
+/// <param name="PatchListsReadByInstallation">
+/// The accounts whose program keys under <c>UserData</c> with a name that is not a program code
+/// are all accounted for, each with how many such keys it holds, at least one. A patch list of
+/// one of these that stops at a row that did not read is read one installation at a time, by
+/// this enumeration and by the declared-product screen it is handed to, where the account's
+/// keys under <c>UserData</c> still hold that many such keys and every other key is an
+/// installation in <see cref="Installations"/>. Empty on a result built by anything that does
+/// not enumerate.
 /// </param>
 public record InstallerQueryResult(
     IReadOnlyList<RegisteredPackage> Packages,
@@ -92,9 +92,8 @@ public record InstallerQueryResult(
     IReadOnlyList<PatchClaim>? PatchClaims = null,
     EnumerationCensus Census = default,
     IReadOnlyList<ListedInstallation>? Installations = null,
-    IReadOnlyList<PatchClaim>? PairingsHeldByName = null,
-    IReadOnlyList<PatchClaim>? PairingsOfHoldersWithNoClaims = null,
-    IReadOnlyList<UnlistedProductKey>? UnlistedProductKeys = null)
+    IReadOnlyList<UnlistedProductKey>? UnlistedProductKeys = null,
+    IReadOnlyDictionary<string, int>? PatchListsReadByInstallation = null)
 {
     /// <summary>Never null: an absent list reads as no claims rather than as a fault.</summary>
     public IReadOnlyList<PatchClaim> PatchClaims { get; init; } = PatchClaims ?? Array.Empty<PatchClaim>();
@@ -103,17 +102,13 @@ public record InstallerQueryResult(
     public IReadOnlyList<ListedInstallation> Installations { get; init; } =
         Installations ?? Array.Empty<ListedInstallation>();
 
-    /// <summary>Never null: an absent list reads as no pairing found by name.</summary>
-    public IReadOnlyList<PatchClaim> PairingsHeldByName { get; init; } =
-        PairingsHeldByName ?? Array.Empty<PatchClaim>();
-
-    /// <summary>Never null: an absent list reads as no other patches to re-read.</summary>
-    public IReadOnlyList<PatchClaim> PairingsOfHoldersWithNoClaims { get; init; } =
-        PairingsOfHoldersWithNoClaims ?? Array.Empty<PatchClaim>();
-
     /// <summary>Never null: an absent list reads as no key left out of the enumeration.</summary>
     public IReadOnlyList<UnlistedProductKey> UnlistedProductKeys { get; init; } =
         UnlistedProductKeys ?? Array.Empty<UnlistedProductKey>();
+
+    /// <summary>Never null: an absent map reads as no account whose patch list is read one installation at a time.</summary>
+    public IReadOnlyDictionary<string, int> PatchListsReadByInstallation { get; init; } =
+        PatchListsReadByInstallation ?? new Dictionary<string, int>();
 }
 
 /// <summary>
@@ -146,11 +141,15 @@ public record InstallerQueryResult(
 /// withholding reads counts one of these only where the registry does not hold, under
 /// that installation's own account, what its failed reads would have returned, and then
 /// once per code (<see cref="UnsettledEnumeratedProductCount"/>). The refusal of a scan
-/// whose registry reads failed as well weighs every one of them.
+/// whose registry reads failed as well weighs every one of them. A product whose only
+/// short read is of a patch whose registration has gone lost no record and is not one of
+/// them (<see cref="PatchesListedWithoutRegistrationCount"/>).
 /// </param>
 /// <param name="SkippedProductRows">
 /// Rows the product walk passed without reading, one per row. It is zero on every
-/// scan that produces a result: the walk refuses the scan on a row it cannot read.
+/// scan that produces a result: a row the walk cannot read ends it, and the scan then
+/// either settles the list that row sits in by name (<see cref="StoppedProductLists"/>)
+/// or refuses.
 /// <see cref="UnreadableProducts"/> is seeded from it, so a row the walk ever passed
 /// would count there as well.
 /// </param>
@@ -162,14 +161,15 @@ public record InstallerQueryResult(
 /// </param>
 /// <param name="UnclaimedProductFiles">
 /// Product registry entries whose cached path the API's own loop never claimed
-/// AND whose file is really on the disk. Both halves are load-bearing and both
-/// are observed rather than inferred.
+/// AND whose file is not shown to be gone, a file that could not be read counting as
+/// there. Both halves are load-bearing.
 ///
 /// A TALLY THAT DECIDES NOTHING BY ITSELF. Every entry behind it is under a code the
 /// enumeration returned, one the recovery by name found installed or not installed, one
 /// Windows would not answer about, or no code at all, and only the kinds already counted
 /// in <see cref="UnsettledEnumeratedProductCount"/>, <see cref="UnansweredProductCount"/>
-/// and <see cref="UnparseableProductKeyNames"/> withhold.
+/// and <see cref="UnparseableProductKeyNames"/> withhold, the last less
+/// <see cref="UnparseableKeysAccountedFor"/>.
 /// </param>
 /// <param name="UnclaimedPatchFiles">
 /// The same for patch entries. <see cref="UnattributedPatchFileCount"/> is the part of it
@@ -192,7 +192,8 @@ public record InstallerQueryResult(
 /// <param name="UnreadablePatchStates">
 /// Patch claims whose <c>State</c> or <c>Uninstallable</c> read failed, or came back
 /// empty where the pairing's verdict turns on it (an empty State, or an empty
-/// Uninstallable beside a superseded State), one per (patch, product) pairing asked.
+/// Uninstallable beside a superseded State whose own record was not read as holding no
+/// Uninstallable value), one per (patch, product) pairing asked.
 /// No file turns on it, a registration whose read did not answer being kept; the
 /// number says how often a machine cannot answer a plain question about its own
 /// installer records at all.
@@ -270,10 +271,34 @@ public record InstallerQueryResult(
 /// Counted while walking every product key, not only the ones the enumeration
 /// missed, so it is a property of the registry's contents rather than of a run.
 ///
-/// It withholds on the same two terms as the count above, the whole walk-derived offer
-/// included, through <see cref="RegistryProductUnaskable"/>: a key whose name yields no
-/// code cannot be matched to any product that was asked, so nothing shows the product it
-/// belongs to was asked its <c>InstanceType</c> or whether it holds a patch.
+/// IT WITHHOLDS THE SUPERSEDED CLASS, as the count above does, but for a key its account's
+/// published lists, read whole, account for where every name in them, if any,
+/// is the code of a per-machine program, under the system account, or of a program that
+/// account installed per user, managed or not, under any other account
+/// (<see cref="UnparseableKeysAccountedFor"/>). Such a key can hold a program's records under
+/// a name that is not its code, while Windows Installer lists the program by the code its
+/// published key carries, so every superseded patch is withheld unless every program the key
+/// could belong to has been asked about its patches. A per-machine program, any user account's
+/// managed program, or the running account's own unmanaged program, whose key under UserData
+/// alone is misnamed is listed by Windows Installer in its own account and context, which
+/// lists its patches and answers each one's State there, a managed program's from its key
+/// under <c>Installer\Managed</c> as well, so it is asked about each superseded patch as every
+/// listed installation is. An unmanaged program of another account is found only through its
+/// key under UserData by its code, so it is in this shape only where Windows Installer
+/// answered for it, and then the misnamed key is not its key.
+///
+/// THE WALK-DERIVED OFFER IS WITHHELD FOR SUCH A KEY UNLESS ITS ACCOUNT'S PUBLISHED LISTS
+/// ACCOUNT FOR IT (<see cref="UnparseableProductKeysUnreachable"/>). A program's source list
+/// is in its published key, not under <c>UserData</c>, so every code the account's published
+/// lists name is asked by code, and the key is accounted for only where those lists hold no
+/// name that is not a code and each of their codes has an installation the walk returned or
+/// the recovery found, in the account and context of the list naming it, and is not a code
+/// whose own keyed answer did not settle: each such program is then asked its
+/// <c>InstanceType</c>, and its packages are compared as any listed installation's are. A
+/// program whose published key has no code for a name is named by no Windows Installer call,
+/// so nothing asks it and the key could be its: such a name leaves the key unaccounted for, and
+/// a list holding only such names accounts for nothing. Every cached-file value under such a
+/// key, product or patch, is claimed by path by the registry fallback whatever the key's name.
 ///
 /// Between them these three report, per machine, how many of its registry keys no walk
 /// and no keyed ask lists. The difference between the two product totals cannot answer
@@ -321,8 +346,9 @@ public record InstallerQueryResult(
 /// resolved as installed (<see cref="RecoveredProductCount"/>), which are asked one keyed
 /// read each. A product the walk never reached goes unasked only in the two states the
 /// recovery cannot settle: a code Windows would not answer about
-/// (<see cref="UnansweredProductCount"/>) and a registry key whose name yielded no code
-/// (<see cref="UnparseableProductKeyNames"/>). Either of those non-zero, or
+/// (<see cref="UnansweredProductCount"/>) and a registry key whose name yielded no code that
+/// its account's published lists do not account for
+/// (<see cref="UnparseableProductKeysUnreachable"/>). Either of those non-zero, or
 /// <see cref="UnreadableProducts"/> on a run where no fallback named the lost product,
 /// makes both counts a floor.
 /// </param>
@@ -361,10 +387,11 @@ public record InstallerQueryResult(
 /// </param>
 /// <param name="RecoveredPatchSetUnestablishedCount">
 /// Installations the recovery found by name whose patch set the scan left unestablished
-/// on Windows Installer's own answers: a patch Windows lists whose Uninstallable it will
-/// not give and that the installation's own registry listing does not name, or a patch
-/// list that did not come back whole and that listing does not answer for. Each holds its
-/// product's superseded patches back. It counts installations, not patches, and is
+/// on Windows Installer's own answers: a patch Windows lists whose Uninstallable it does
+/// not give, unless the read failed or answered empty and the registry shows that Windows
+/// Installer will refuse to uninstall the patch, or a patch list that did not come back
+/// whole and that the installation's own registry listing does not answer for. Each holds
+/// its product's superseded patches back. It counts installations, not patches, and is
 /// apart from <see cref="ProductsWithPatchSetUnestablishedCount"/>, which counts the
 /// registry's own reading.
 /// </param>
@@ -522,9 +549,10 @@ public readonly record struct EnumerationCensus(
     // read would have returned under that installation's own account, a code whose own
     // keyed answer would not come or left out an installation the enumeration listed
     // and whose registry entry names a cached file the enumeration never claimed that
-    // is on the disk, and any product row the walk passed without reading. With
-    // UnansweredProductCount and UnparseableProductKeyNames it is the whole of that
-    // figure, so the report carries the three and never the sum.
+    // is not shown to be gone, and any product row the walk passed without reading. With
+    // UnansweredProductCount, and UnparseableProductKeyNames less
+    // UnparseableKeysAccountedFor, it is the whole of that figure, so the report
+    // carries the four and never the sum.
     int UnsettledEnumeratedProductCount = 0,
     // RecoveredEnumeratedInstallationCount: installations of a code the enumeration
     // returned, listed by the keyed ask for that code under an account or context the
@@ -542,7 +570,57 @@ public readonly record struct EnumerationCensus(
     // program's own Patches key failing to read, one per key. Carried for
     // RegistryRecordsUnread and not reported: registryKeyReadFailureCount counts them
     // with the rest.
-    int ProductPatchListReadFailures = 0)
+    int ProductPatchListReadFailures = 0,
+    // PatchesListedWithoutRegistrationCount: patches a program's own patch list names
+    // whose registration has gone, one per program and patch. Windows Installer answered
+    // that it holds no record of the patch when asked for the patch's cached file, and
+    // the registry's listing of the patch keys under the program's account, read to its
+    // end, holds no key for the patch. Such a pairing names no cached file, so nothing
+    // is withheld for it and its product is not counted in UnreadableProducts.
+    int PatchesListedWithoutRegistrationCount = 0,
+    // StoppedProductLists: the lists of installed programs whose walk stopped at an entry
+    // that did not read, and which were settled by reading the list by name and asking
+    // Windows about each program code after the entry. Zero on a machine whose list reads
+    // whole.
+    int StoppedProductLists = 0,
+    // UnnamedProductListEntries: the entries in those lists whose name is not a program
+    // code. Windows Installer has no call that names such an entry, so the count decides
+    // nothing. A name that is not a code in the published lists of an account holding a
+    // misnamed key under UserData is counted apart, when those lists are read, and is one of
+    // the reasons in UnparseableProductKeysUnreachable.
+    int UnnamedProductListEntries = 0,
+    // StoppedListInstallations: installations no walk returned that Windows listed when
+    // asked by code about a program named after the entry in a stopped list. Each is read
+    // by the product loop as a walked installation is, and none is in RecoveredProductCount.
+    int StoppedListInstallations = 0,
+    // UnparseableProductKeysUnreachable: the members of UnparseableProductKeyNames that the
+    // published lists of their account do not account for: the account's lists could not all
+    // be read (its hive not loaded, a hive loaded that is not the one in its own profile
+    // folder, or a list that would not read), a name in them is not a
+    // program code, or a code they name has no installation the walk returned or the
+    // recovery found in that list's account and context, or its own keyed answer did not
+    // settle. Each withholds the walk-derived offer
+    // (RegistryProductUnaskable). One count for every reason; the census does not say which.
+    int UnparseableProductKeysUnreachable = 0,
+    // PublishedCodesAsked: program codes a published list names that neither the registry's
+    // own records under UserData nor a stopped list name, asked by code because a key under
+    // UserData has a name that is not a code. Zero on every machine with no such key.
+    int PublishedCodesAsked = 0,
+    // UnparseableKeysAccountedFor: the members of UnparseableProductKeyNames whose account's
+    // published lists read whole and account for them in one of two shapes, every program
+    // they name settled. Under the system account, every name in those lists is the
+    // code of a per-machine program; under any other account, the code of a program that
+    // account installed per user, managed or not. These keys withhold neither the superseded class nor the
+    // walk-derived offer, and are the part of UnparseableProductKeyNames that
+    // InstallerQueryResult.UnaccountedProductCount does not add.
+    int UnparseableKeysAccountedFor = 0,
+    // StoppedPatchLists: the patch lists whose walk stopped at a row that did not read, in the
+    // walk of the patch lists whose answer the scan took: the lists walked one at a time that
+    // had stopped when that walk ended, and 1 where the walk of every list at once stopped and
+    // no list walked alone was seen to stop. Zero where the walk of every list at once did not
+    // stop at such a row, a walk refused access included. It does not say whether the map of
+    // holders stood.
+    int StoppedPatchLists = 0)
 {
     /// <summary>
     /// Every recorded value this scan could not turn into a path, whatever refused
@@ -614,8 +692,10 @@ public readonly record struct EnumerationCensus(
     /// <summary>
     /// Whether the registry names a product this scan could not put a question to by
     /// name: a code Windows would not say was installed
-    /// (<see cref="UnansweredProductCount"/>), or a product key whose name yields no code
-    /// (<see cref="UnparseableProductKeyNames"/>). THE ONE THING THE WITHHOLDING LEG OF THE
+    /// (<see cref="UnansweredProductCount"/>), or a product key whose name yields no code that
+    /// its account's published lists, where its programs' own codes are, do not account for
+    /// (<see cref="UnparseableProductKeysUnreachable"/>). A key they do account for is not a
+    /// member (<see cref="UnparseableProductKeyNames"/> says why). THE ONE THING THE WITHHOLDING LEG OF THE
     /// SAME NAME FIRES ON, and it is here rather than in the service that acts on it for the reason
     /// <see cref="AnyRecordedPathUnestablished"/> is: a rule that named the members itself
     /// would be one edit away from silently not acting on a member added later, while a
@@ -655,7 +735,7 @@ public readonly record struct EnumerationCensus(
     /// </summary>
     public bool RegistryProductUnaskable =>
         UnansweredProductCount > 0
-        || UnparseableProductKeyNames > 0;
+        || UnparseableProductKeysUnreachable > 0;
 
     /// <summary>
     /// Whether a read of Windows Installer's own records in the registry failed on a key

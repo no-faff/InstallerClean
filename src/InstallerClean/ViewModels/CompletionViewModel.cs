@@ -35,7 +35,7 @@ public enum MoveSpaceOutcome
 /// <summary>
 /// Completion-screen slice. Holds what the card shows after a scan that
 /// offers nothing and at the end of a Move or Delete, and the report box the
-/// PC's first finished card carries.
+/// PC's first card carries.
 ///
 /// THE REPORT IS THE PC'S FIRST RUN AND NO OTHER. A card that writes a report
 /// asks <see cref="ReportIsFreeAsync"/> before it is revealed and takes the box
@@ -43,11 +43,11 @@ public enum MoveSpaceOutcome
 /// carries it, and the PC-wide mark (<see cref="IFirstRunMark"/>) keeps every
 /// later sitting, in any account, from carrying it either. The report is written
 /// once the card is up (<see cref="WriteReportAsync"/>) and sent as the card
-/// closes with the box ticked, whatever closes it. A cancelled or stopped run
-/// that moved or deleted files carries no box and still counts as the first run
-/// (<see cref="RecordFirstRun"/>), and so does a Move or Delete that finishes
-/// after the window has been asked to close, its card going with the window
-/// unseen.
+/// closes with the box ticked, whatever closes it. The card of a Move or Delete
+/// that finished, ended before its last file or was cancelled having touched a
+/// file takes the box. One that moved or deleted files after the window was asked
+/// to close carries no box and still counts as the first run
+/// (<see cref="RecordFirstRun"/>), its card going with the window unseen.
 /// </summary>
 public partial class CompletionViewModel : ObservableObject
 {
@@ -112,7 +112,8 @@ public partial class CompletionViewModel : ObservableObject
     /// shown under <see cref="Skipped"/>: how many files changed after it began
     /// (<see cref="RecentChangeReport.Line(ScanResult)"/>), and, after a Move or Delete, that
     /// it held back every file from the folder because Windows Installer was busy as it
-    /// began or the clock went back while it ran (<see cref="ScanSignalReport.WindowLine(ScanResult)"/>).
+    /// began, or held back files because the clock went back while it ran
+    /// (<see cref="ScanSignalReport.WindowLine(ScanResult)"/>).
     /// Each reason that applies has its own line. A scan that held files for a signal read
     /// no file's times, so the signal's line never meets the first; the clock's line can, and
     /// then both are shown. Empty on every card whose scan held no file back for any of them,
@@ -184,9 +185,18 @@ public partial class CompletionViewModel : ObservableObject
     /// </summary>
     [ObservableProperty] private bool _reportPanelOpen;
 
+    /// <summary>
+    /// Whether the box on the card is the follow-up report's, which puts the line saying
+    /// what the follow-up is beside it. Set where the follow-up is taken for the card and
+    /// cleared whenever the box leaves the card.
+    /// </summary>
+    [ObservableProperty] private bool _reportIsFollowUp;
+
     partial void OnOffersReportChanged(bool value)
     {
-        if (!value) ReportPanelOpen = false;
+        if (value) return;
+        ReportPanelOpen = false;
+        ReportIsFollowUp = false;
     }
 
     /// <summary>
@@ -198,8 +208,10 @@ public partial class CompletionViewModel : ObservableObject
 
     /// <summary>
     /// How long closing the app waits for the report's send and its settings saves
-    /// before it lets the process go. A report cut off here is still waiting
-    /// (<see cref="AppSettings.ReportSendPending"/>) and goes from a later start.
+    /// before it lets the process go. A send cut off here leaves the report waiting
+    /// (<see cref="AppSettings.ReportSendPending"/>) for a later start, with its claim
+    /// handed back (<see cref="SettleReportOnExit"/>), a save that can wait its turn on
+    /// settings.json's mutex after this wait.
     /// </summary>
     internal static readonly TimeSpan ExitWaitBound = Durations.FromSeconds(2);
 
@@ -212,8 +224,8 @@ public partial class CompletionViewModel : ObservableObject
     private readonly Func<ScanResult?> _lastScan;
 
     /// <summary>
-    /// True once this sitting has had the PC's first run: a card took the report,
-    /// or a cancelled or stopped run moved or deleted files. The start check's
+    /// True once this sitting has had the PC's first run: a card took the report, or
+    /// a run moved or deleted files with no card to carry it. The start check's
     /// answer is taken once per start and does not change when this sitting sets the
     /// mark, and the mark itself is not read back, so a mark that failed to save
     /// still leaves every later card in this sitting without the box.
@@ -227,6 +239,15 @@ public partial class CompletionViewModel : ObservableObject
     private volatile bool _reportTicked;
 
     /// <summary>
+    /// Whether <see cref="ReportIsFreeAsync"/> found the follow-up report due and no first
+    /// report free, so that <see cref="TakeReport"/> carries the follow-up.
+    /// </summary>
+    private bool _followUpFree;
+
+    /// <summary>Whether the box now on the card is the follow-up report's.</summary>
+    private bool _boxIsFollowUp;
+
+    /// <summary>
     /// Completes with whether this sitting's report was written. Set before the write
     /// is started, so a card closed while the write is still running finds it.
     /// </summary>
@@ -238,6 +259,10 @@ public partial class CompletionViewModel : ObservableObject
     /// </summary>
     private Task _reportWork = Task.CompletedTask;
     private readonly object _reportWorkGate = new();
+
+    // The claim the latest send of this window took on the report, which closing the app
+    // hands back where it does not wait the send out. Read and set under _reportWorkGate.
+    private DateTime? _sendClaim;
 
     /// <summary>
     /// <paramref name="resultLogService"/> writes and sends the report and
@@ -317,7 +342,7 @@ public partial class CompletionViewModel : ObservableObject
     /// <see cref="ScanResult.IsAllClear"/>. A file kept because Windows holds a record of
     /// the program or patch it declares does not choose this screen, except where its
     /// check stopped at a drive or share the scan gave up. Every other file held back
-    /// chooses it, a file whose times are not before the scan's clock, a file the scan held
+    /// chooses it, a file Windows shows changed after the scan began, a file the scan held
     /// because an in-progress signal was set, a file the containment check refused or could
     /// not answer for and a superseded patch included.
     ///
@@ -405,6 +430,14 @@ public partial class CompletionViewModel : ObservableObject
                 SourcesGivenUpReport.WindowLine(reverify.SourceRootsGivenUpKeepingFiles));
 
     /// <summary>
+    /// <see cref="SkippedText"/> and, on a line of its own after it, the line naming each spare
+    /// copy a Move by copy left in the backup folder (<see cref="SpareCopyReport"/>). Either is
+    /// empty where it has nothing to say, and the card's muted block collapses where both are.
+    /// </summary>
+    private static string SkippedAndSpareText(ReverifyResult? reverify, IReadOnlyList<string>? spareCopies) =>
+        JoinLines(SkippedText(reverify), SpareCopyReport.WindowLine(spareCopies ?? Array.Empty<string>()));
+
+    /// <summary>
     /// <paramref name="first"/> and <paramref name="second"/> on lines of their own, leaving
     /// out whichever is empty, so a card never draws a blank line.
     /// </summary>
@@ -442,7 +475,7 @@ public partial class CompletionViewModel : ObservableObject
     }
 
     /// <summary>
-    /// The line under a Move summary: when to delete the backup folder, and for
+    /// The line under a Move summary: when to delete the backup folder and, for
     /// a move that stayed on the drive the files came from, why the space has
     /// not come back yet. Picks between two strings on the one thing that
     /// varies.
@@ -464,8 +497,10 @@ public partial class CompletionViewModel : ObservableObject
     /// claim-less verb and the restore line that names no drive.
     /// </summary>
     public void ShowMoveSummary(int movedCount, long movedBytes, string destination,
-        IReadOnlyList<FileOperationError> errors, MoveSpaceOutcome space, ReverifyResult? reverify = null) =>
-        ShowMoveCard(movedCount, movedBytes, destination, errors, space, reverify, stopped: false);
+        IReadOnlyList<FileOperationError> errors, MoveSpaceOutcome space, ReverifyResult? reverify = null,
+        IReadOnlyList<string>? spareCopies = null) =>
+        ShowMoveCard(movedCount, movedBytes, destination, errors, space, reverify, stopped: false,
+            spareCopies: spareCopies);
 
     /// <summary>
     /// Shows the card after a Move the app stopped itself, which is what the
@@ -483,10 +518,17 @@ public partial class CompletionViewModel : ObservableObject
     /// dialog builds the same sentence from the folder the caller asked for,
     /// because that is the one they configured and can go and look at, and the
     /// two are not always the same place.
+    ///
+    /// A Move that ended before its last file for another reason
+    /// (<see cref="BatchEnd"/>) passes that reason's sentence as
+    /// <paramref name="stopLine"/>, the one its dialog showed, and the card
+    /// carries it in the same place.
     /// </summary>
     public void ShowMoveStoppedSummary(int movedCount, long movedBytes, string destination,
-        IReadOnlyList<FileOperationError> errors, MoveSpaceOutcome space, ReverifyResult? reverify = null) =>
-        ShowMoveCard(movedCount, movedBytes, destination, errors, space, reverify, stopped: true);
+        IReadOnlyList<FileOperationError> errors, MoveSpaceOutcome space, ReverifyResult? reverify = null,
+        string? stopLine = null, IReadOnlyList<string>? spareCopies = null) =>
+        ShowMoveCard(movedCount, movedBytes, destination, errors, space, reverify, stopped: true, stopLine,
+            spareCopies);
 
     // One body for both, because everything except the last line is the same
     // card and a second copy of it would drift. The flag is read once, at that
@@ -495,7 +537,7 @@ public partial class CompletionViewModel : ObservableObject
     // after it would be drawn but never spoken.
     private void ShowMoveCard(int movedCount, long movedBytes, string destination,
         IReadOnlyList<FileOperationError> errors, MoveSpaceOutcome space, ReverifyResult? reverify,
-        bool stopped)
+        bool stopped, string? stopLine = null, IReadOnlyList<string>? spareCopies = null)
     {
         // The heading states one outcome and only one. A partial failure still
         // freed what it freed, so it keeps the size heading and lets the count
@@ -536,10 +578,10 @@ public partial class CompletionViewModel : ObservableObject
         // the folder, and it is the only line on the card saying the run did not
         // reach the end.
         Restore = stopped
-            ? string.Format(Strings.Error_DestinationChangedMidBatch, destination)
+            ? stopLine ?? string.Format(Strings.Error_DestinationChangedMidBatch, destination)
             : HeadingIsWarning ? string.Empty : MoveRestoreText(space);
         Errors = errors.Count > 0 ? FormatErrorBreakdown(errors) : string.Empty;
-        Skipped = SkippedText(reverify);
+        Skipped = SkippedAndSpareText(reverify, spareCopies);
         ScanStartLine = AfterTheOperationLine(_lastScan());
         // The card after a Move the app stopped keeps Done.
         AsksForDonation = movedBytes > 0 && !stopped;
@@ -551,14 +593,30 @@ public partial class CompletionViewModel : ObservableObject
     /// and no third: the heading reads "freed", because a delete reclaims the
     /// disk at the instant it happens, and the summary states what was done.
     ///
-    /// <see cref="Restore"/> is deliberately left empty, which is the one thing
+    /// <see cref="Restore"/> is deliberately left empty here, which is the one thing
     /// about this screen worth defending. The app's claim is not that a delete
     /// can be undone, it is that these files do not need undoing, so a recovery
     /// line here would be the app hedging against the thing it has just said
     /// will not happen.
     /// </summary>
     public void ShowDeleteSummary(int deletedCount, long deletedBytes,
-        IReadOnlyList<FileOperationError> errors, ReverifyResult? reverify = null)
+        IReadOnlyList<FileOperationError> errors, ReverifyResult? reverify = null) =>
+        ShowDeleteCard(deletedCount, deletedBytes, errors, reverify, stopLine: null);
+
+    /// <summary>
+    /// Shows the card after a Delete that ended before its last file
+    /// (<see cref="BatchEnd"/>), once the dialog naming the reason is dismissed.
+    /// Everything on it is <see cref="ShowDeleteSummary"/>'s and is still true of
+    /// the files that went. <paramref name="stopLine"/>, the sentence the dialog
+    /// showed, is the last line, and is the only line on the card saying the run
+    /// did not reach the end. Such a card keeps Done, as a stopped Move's does.
+    /// </summary>
+    public void ShowDeleteStoppedSummary(int deletedCount, long deletedBytes,
+        IReadOnlyList<FileOperationError> errors, ReverifyResult? reverify, string stopLine) =>
+        ShowDeleteCard(deletedCount, deletedBytes, errors, reverify, stopLine);
+
+    private void ShowDeleteCard(int deletedCount, long deletedBytes,
+        IReadOnlyList<FileOperationError> errors, ReverifyResult? reverify, string? stopLine)
     {
         // See ShowMoveSummary for why a partial failure keeps the size heading
         // and only a delete that reached no file at all swaps to the warning.
@@ -578,11 +636,11 @@ public partial class CompletionViewModel : ObservableObject
                     Strings.Completion_PermanentDeleteSummary_Plural,
                     "Completion.PermanentDeleteSummary"),
                 DisplayHelpers.FormatCount(deletedCount), deletedLabel);
-        Restore = string.Empty;
+        Restore = stopLine ?? string.Empty;
         Errors = errors.Count > 0 ? FormatErrorBreakdown(errors) : string.Empty;
         Skipped = SkippedText(reverify);
         ScanStartLine = AfterTheOperationLine(_lastScan());
-        AsksForDonation = deletedBytes > 0;
+        AsksForDonation = deletedBytes > 0 && stopLine is null;
         IsComplete = true;
     }
 
@@ -612,7 +670,7 @@ public partial class CompletionViewModel : ObservableObject
     /// </summary>
     public void ShowMoveCancelledSummary(int movedCount, int totalCount, long movedBytes,
         string destination, IReadOnlyList<FileOperationError> errors, MoveSpaceOutcome space,
-        ReverifyResult? reverify = null)
+        ReverifyResult? reverify = null, IReadOnlyList<string>? spareCopies = null)
     {
         // The same test ShowMoveSummary applies, and for the same reason: a cancel
         // that reached no file and hit an error has nothing to put in a size
@@ -654,7 +712,7 @@ public partial class CompletionViewModel : ObservableObject
         // with zero moved and a non-zero error count still raises a summary.
         Restore = movedCount == 0 ? string.Empty : Strings.Completion_MoveCancelledRestoreHint;
         Errors = errors.Count > 0 ? FormatErrorBreakdown(errors) : string.Empty;
-        Skipped = SkippedText(reverify);
+        Skipped = SkippedAndSpareText(reverify, spareCopies);
         ScanStartLine = AfterTheOperationLine(_lastScan());
         AsksForDonation = movedBytes > 0;
         IsComplete = true;
@@ -777,9 +835,19 @@ public partial class CompletionViewModel : ObservableObject
     /// </summary>
     public async Task<bool> ReportIsFreeAsync()
     {
-        if (_firstRunTaken) return false;
-        return !await _earlierRunCheck.ShowsAnEarlierRunWithinAsync(ReportCheckBound);
+        _followUpFree = false;
+        if (_firstRunTaken) return _followUpFree = FollowUpIsDue() && !_boxOpen;
+        if (!await _earlierRunCheck.ShowsAnEarlierRunWithinAsync(ReportCheckBound)) return true;
+        return _followUpFree = FollowUpIsDue() && !_boxOpen;
     }
+
+    /// <summary>
+    /// Whether this account's settings hold a follow-up report that has not been offered
+    /// (<see cref="AppSettings.FollowUpEarlierHeldCount"/>). Where the PC's first report is
+    /// not free, a card carries the follow-up instead, whether the first run was this
+    /// sitting's or an earlier one's.
+    /// </summary>
+    private bool FollowUpIsDue() => _settingsService.TryLoad(out var settings) && FollowUpRecord.IsDue(settings);
 
     /// <summary>
     /// Takes the report for the card about to be revealed: records the PC's first run,
@@ -792,12 +860,86 @@ public partial class CompletionViewModel : ObservableObject
     /// leaves, or cannot be written. Either way this sitting's first run has passed, so no
     /// later card carries a box.
     /// </summary>
-    public bool TakeReport()
+    /// <summary>
+    /// Takes the report for the card about to be revealed, building it with
+    /// <paramref name="build"/> BEFORE ANYTHING IS CLAIMED: the Country or region is read
+    /// into <see cref="ReportRegion"/> for the build, the report is built, and only then is
+    /// the mark claimed and the box put on. The report, or null where this sitting has
+    /// already had its first run or the claim is refused. A build that throws is written to the
+    /// crash log and claims nothing, so that the PC's one report is not spent on a report
+    /// that was never made: a later run can still carry it.
+    /// </summary>
+    public ResultLogEntry? TakeReport(Func<ResultLogEntry> build)
+    {
+        if (_followUpFree) return TakeFollowUp(build);
+        if (_firstRunTaken) return null;
+        var before = ReportRegion;
+        var region = _windowsRegion.Read();
+        ReportRegion = region;
+        ResultLogEntry entry;
+        try
+        {
+            entry = build();
+        }
+        catch (Exception ex)
+        {
+            ReportRegion = before;
+            CrashLog.TryWrite(ex);
+            return null;
+        }
+        if (Claim(region)) return entry;
+        ReportRegion = before;
+        return null;
+    }
+
+    /// <summary>
+    /// <see cref="TakeReport(Func{ResultLogEntry})"/> for the follow-up report: builds the
+    /// report, marks it with the earlier report it follows, clears the record in
+    /// <c>settings.json</c> so that the follow-up is offered once, and puts the box on the
+    /// card, ticked. Null where the record is gone, the build throws, or the record cannot be
+    /// cleared; nothing is taken then.
+    /// </summary>
+    private ResultLogEntry? TakeFollowUp(Func<ResultLogEntry> build)
+    {
+        _followUpFree = false;
+        if (_boxOpen || !_settingsService.TryLoad(out var settings)
+            || FollowUpRecord.MarkFor(settings) is not { } mark)
+            return null;
+        var before = ReportRegion;
+        var region = _windowsRegion.Read();
+        ReportRegion = region;
+        ResultLogEntry entry;
+        try
+        {
+            entry = build() with { FollowUp = mark };
+        }
+        catch (Exception ex)
+        {
+            ReportRegion = before;
+            CrashLog.TryWrite(ex);
+            return null;
+        }
+        if (!FollowUpRecord.TryTake(_settingsService))
+        {
+            ReportRegion = before;
+            return null;
+        }
+        _reportTicked = true;
+        _boxOpen = true;
+        _boxIsFollowUp = true;
+        ReportIsFollowUp = true;
+        SendsReport = true;
+        OffersReport = true;
+        return entry;
+    }
+
+    /// <summary>The claim <see cref="TakeReport(Func{ResultLogEntry})"/> makes once its report is built, with the region already read.</summary>
+    private bool Claim(string? region)
     {
         if (_firstRunTaken) return false;
         _firstRunTaken = true;
         if (!_firstRunMark.TryClaim()) return false;
-        ReportRegion = _windowsRegion.Read();
+        ReportRegion = region;
         _reportTicked = true;
         _boxOpen = true;
         SendsReport = true;
@@ -806,10 +948,10 @@ public partial class CompletionViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Records the PC's first run where a cancelled or stopped Move or Delete moved or
-    /// deleted files, or a finished one did after the window was asked to close, or one
-    /// ended where how far it got is not known. Its card carries no box and no report
-    /// is written, and no later card in this sitting carries one.
+    /// Records the PC's first run where a Move or Delete moved or deleted files after the
+    /// window was asked to close, so that its card goes unseen, or ended where how far it got
+    /// is not known. Its card carries no box and no report is written, and no later card in
+    /// this sitting carries one.
     /// </summary>
     public void RecordFirstRun()
     {
@@ -865,20 +1007,30 @@ public partial class CompletionViewModel : ObservableObject
 
     /// <summary>
     /// Sends this account's saved report where it is still waiting from an earlier
-    /// start: <see cref="AppSettings.ReportSendPending"/> true and
-    /// <see cref="AppSettings.HasSentResultLog"/> false. Runs in the background and
+    /// start (<see cref="ConsoleReportOffer.IsWaiting"/>): a first report, where
+    /// <see cref="AppSettings.ReportSendPending"/> is true and
+    /// <see cref="AppSettings.HasSentResultLog"/> false, or a follow-up, where
+    /// <see cref="AppSettings.FollowUpSendPending"/> is true. Runs in the background and
     /// waits for the window's start check first, so its settings read and save never
-    /// meet the check's read. Every start tries until one send is accepted.
+    /// meet the check's read. Every start tries until one send is accepted, and sends nothing
+    /// where it is not given the claim on the report
+    /// (<see cref="ConsoleReportOffer.TryClaimSend"/>): another copy is sending it, or the
+    /// send could not be recorded.
     /// </summary>
     public void StartSavedReportRetry() => Track(Task.Run(async () =>
     {
         try
         {
             await _earlierRunCheck.ShowsAnEarlierRunAsync().ConfigureAwait(false);
-            if (!_settingsService.TryLoad(out var settings)
-                || !settings.ReportSendPending || settings.HasSentResultLog)
+            if (!_settingsService.TryLoad(out var settings) || !ConsoleReportOffer.IsWaiting(settings))
                 return;
-            await SendSavedReportAsync().ConfigureAwait(false);
+            // A report whose file is gone is claimed too, and the send below drops its wait.
+            var claim = DateTime.UtcNow;
+            // Noted before it is saved, so a close that lands during the save hands it back.
+            lock (_reportWorkGate) _sendClaim = claim;
+            if (ConsoleReportOffer.TryClaimSend(_settingsService, claim) != ReportClaim.Claimed)
+                return;
+            await SendSavedReportAsync(claim).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -893,7 +1045,9 @@ public partial class CompletionViewModel : ObservableObject
     /// <remarks>
     /// Runs on the window's thread as the app closes, an update's hand-over included. The
     /// wait dispatches nothing (<see cref="HandleWait"/>), so no message sent to the thread
-    /// is handled while it waits. Work still running at the bound is written to crash.log.
+    /// is handled while it waits. Work still running at the bound is written to crash.log,
+    /// and the claim on the report it was sending is handed back, the send ending with the
+    /// process, so the next start can send it at once.
     /// Where Windows refuses the wait, that is written instead and nothing is waited for.
     /// </remarks>
     public void SettleReportOnExit()
@@ -905,8 +1059,14 @@ public partial class CompletionViewModel : ObservableObject
         try
         {
             if (HandleWait.One(((IAsyncResult)work).AsyncWaitHandle.SafeWaitHandle, ExitWaitBound) == HandleWaitResult.TimedOut)
+            {
                 CrashLog.TryWrite(new TimeoutException(
                     $"A send or save of the report was still running {ExitWaitBound.TotalSeconds:0} seconds after the app began to close, and was left."));
+                DateTime? claim;
+                lock (_reportWorkGate) claim = _sendClaim;
+                // Only the claim this window made: one another copy has made since stays.
+                if (claim is { } mine) ConsoleReportOffer.ReleaseClaim(_settingsService, mine);
+            }
         }
         catch (Exception ex) { CrashLog.TryWrite(ex); }
     }
@@ -923,6 +1083,8 @@ public partial class CompletionViewModel : ObservableObject
         if (!_boxOpen) return;
         _boxOpen = false;
         OffersReport = false;
+        var followUp = _boxIsFollowUp;
+        _boxIsFollowUp = false;
         if (!_reportTicked) return;
 
         var written = _reportWritten;
@@ -931,10 +1093,20 @@ public partial class CompletionViewModel : ObservableObject
             try
             {
                 if (written is null || !await written.ConfigureAwait(false)) return;
-                if (!_settingsService.Update(s => s.ReportSendPending = true))
+                // Claimed in the save that records the report as waiting, so no other copy
+                // takes it between the two. The save replaces any claim already there, and a
+                // copy still sending under that one leaves this wait alone.
+                var claim = DateTime.UtcNow;
+                lock (_reportWorkGate) _sendClaim = claim;
+                if (!_settingsService.Update(s =>
+                    {
+                        if (followUp) s.FollowUpSendPending = true;
+                        else s.ReportSendPending = true;
+                        s.ReportSendClaimedUtc = claim;
+                    }))
                     CrashLog.TryWrite(new InvalidOperationException(
                         "settings.json could not record that the report is waiting to be sent."));
-                await SendSavedReportAsync().ConfigureAwait(false);
+                await SendSavedReportAsync(claim).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -951,22 +1123,39 @@ public partial class CompletionViewModel : ObservableObject
 
     /// <summary>
     /// Reads <c>last-run.json</c> and sends it, and where the send is accepted records
-    /// that this account's report has gone. On a thread-pool thread throughout, so the
-    /// exit wait on the dispatcher cannot hold it up.
+    /// that this account's report has gone. <paramref name="claim"/> is the claim this send
+    /// holds on the report, handed back where the report is not accepted. On a thread-pool
+    /// thread throughout, so the exit wait on the dispatcher cannot hold it up.
     /// </summary>
-    private async Task SendSavedReportAsync()
+    private async Task SendSavedReportAsync(DateTime claim)
+    {
+        await SendClaimedReportAsync(claim).ConfigureAwait(false);
+        // The send has ended, so closing the app has no claim to hand back for it.
+        lock (_reportWorkGate)
+            if (_sendClaim == claim) _sendClaim = null;
+    }
+
+    private async Task SendClaimedReportAsync(DateTime claim)
     {
         var body = await _resultLogService.ReadLastLogAsync().ConfigureAwait(false);
-        if (body is null) return;
+        if (body is null)
+        {
+            // A report whose file is gone has nothing to send and nothing to wait for.
+            if (!_resultLogService.LastLogExists())
+                ConsoleReportOffer.DropWait(_settingsService, claim);
+            else
+                ConsoleReportOffer.ReleaseClaim(_settingsService, claim);
+            return;
+        }
 
         var outcome = await _resultLogService.SendAsync(body).ConfigureAwait(false);
-        if (outcome != ResultLogSendOutcome.Sent) return;
+        if (outcome != ResultLogSendOutcome.Sent)
+        {
+            ConsoleReportOffer.ReleaseClaim(_settingsService, claim);
+            return;
+        }
 
-        if (!_settingsService.Update(s =>
-            {
-                s.HasSentResultLog = true;
-                s.ReportSendPending = false;
-            }))
+        if (!_settingsService.Update(s => FollowUpRecord.Accepted(s, body, claim)))
             CrashLog.TryWrite(new InvalidOperationException(
                 "The report was sent and settings.json could not record it."));
     }

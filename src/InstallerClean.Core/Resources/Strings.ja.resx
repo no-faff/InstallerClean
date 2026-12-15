@@ -350,7 +350,7 @@
   </data>
   <data name="Automation.UpdateNotice.Download" xml:space="preserve">
     <value>github からダウンロード</value>
-    <comment>Screen-reader name of the link on the card and the notice saying a newer version is
+    <comment>Screen-reader name of the link on the card saying a newer version is
     available, the visible UpdateNotice.Download cased for speech for the reason
     Automation.CheckForUpdates.HelpText carries. The same words as the link.</comment>
   </data>
@@ -365,13 +365,13 @@
   </data>
   <data name="Automation.UpdateNotice.CopyCommand" xml:space="preserve">
     <value>コマンドをコピー</value>
-    <comment>Screen-reader name of the Copy button beside Scoop's update command on the card and the
-    notice, on a copy installed by Scoop. It stays the same while the button reads UpdateNotice.CommandCopied.</comment>
+    <comment>Screen-reader name of the Copy button beside Scoop's update command on the
+    card, on a copy installed by Scoop. It stays the same while the button reads UpdateNotice.CommandCopied.</comment>
   </data>
   <data name="Automation.UpdateNotice.ScoopCommand" xml:space="preserve">
     <value>Scoop の更新コマンド</value>
     <comment>Screen-reader name of the box holding Scoop's update command (scoop update followed by the app's
-    name, and --global after that on an install for all users) on the card and the notice, on a copy
+    name, and --global after that on an install for all users) on the card, on a copy
     installed by Scoop. A screen reader reads this, then the command.</comment>
   </data>
   <data name="Automation.Licence.HelpText" xml:space="preserve"><value>ブラウザで github.com のライセンスファイルを開きます。</value></data>
@@ -525,7 +525,7 @@
   </data>
   <data name="Body.NotScanned.Lead" xml:space="preserve">
     <value>まだ何もスキャンしていません。</value>
-    <comment>Main window intro (heading tier) before any scan has completed, which the user reaches by cancelling the scan the app runs at startup. It replaces the three-key intro above, which describes files a scan found. Keep it one short clause.</comment>
+    <comment>Main window intro (heading tier) while there is no scan result and no message about a failed or unfinished scan. It replaces the three-key intro above, which describes files a scan found. Keep it one short clause.</comment>
   </data>
   <data name="Body.NotScanned.Why" xml:space="preserve">
     <value>「再スキャン」を押すと、{InstallerFolder} を調べて、どのプログラムも必要としなくなったインストーラーファイルを探します。</value>
@@ -576,6 +576,7 @@
        decimal. Cli.PendingRebootBlocked.MsiExecuteMutexUnreadable has the same pair. -->
   <data name="Body.PendingReboot.MsiExecuteMutexUnreadable" xml:space="preserve"><value>InstallerClean は Windows Installer が処理中かどうかを確認できなかったため、移動と削除は一時停止し、InstallerClean は {InstallerFolder} に触れません。Windows を再起動してください。InstallerClean は次回の起動時にもう一度確認します。それでも確認できない場合、この PC は InstallerClean がクリーンアップできる PC ではありません。</value></data>
   <data name="Body.PendingReboot.MsiExecuteMutexUnreadableWindowsError" xml:space="preserve"><value>Windows がエラーを返したため、InstallerClean は Windows Installer が処理中かどうかを確認できませんでした: {0}(エラー {1})。移動と削除は一時停止し、InstallerClean は {InstallerFolder} に触れません。Windows を再起動してください。InstallerClean は次回の起動時にもう一度確認します。それでも確認できない場合、この PC は InstallerClean がクリーンアップできる PC ではありません。</value></data>
+  <data name="Body.PendingReboot.InstallerServiceRunning" xml:space="preserve"><value>Windows Installer がまだ実行中です。プログラムのインストール、更新、アンインストールの後の数分間や、インストーラーのウィンドウが開いたままの間は、このように実行されます。停止するまで、InstallerClean は何も移動または削除しません。開いているインストーラーがあれば閉じ、数分待ってから「再スキャン」を押してください。</value><comment>The banner for a Windows Installer service that is not stopped, with nothing else saying an installation is under way.</comment></data>
   <data name="Body.PendingReboot.InstallerInProgress" xml:space="preserve"><value>Windows Installer による以前のインストールが完了していないため、移動と削除は一時停止し、InstallerClean は {InstallerFolder} に触れません。Windows を再起動してください。再起動を待っているインストールは再起動後に続行され、InstallerClean は次回の起動時にもう一度確認します。このメッセージが再び表示される場合は、インストールまたはアンインストール中だったプログラムのセットアップをもう一度実行してください。Windows Installer から、完了しなかったインストールによる変更を取り消すかどうかの確認が表示されます。</value></data>
   <data name="Body.PendingReboot.PendingRenameInCache" xml:space="preserve"><value>Windows には、次回の再起動時に行われる {InstallerFolder} への変更が保留されているため、移動と削除は一時停止しています。Windows を再起動してください。InstallerClean は次回の起動時にもう一度確認します。</value></data>
   <!-- The banner for an entry the gate cannot place. Names the folder with the
@@ -684,6 +685,11 @@
   <!-- As Status.WaitingForDrive, for a folder that is not on a drive letter.
        0 = a network share such as "\\fileserver\apps", or another path -->
   <data name="Status.WaitingForPath" xml:space="preserve"><value>{0} の応答を待機中...</value></data>
+  <!-- The line over the scan's progress bar while the scan waits for another InstallerClean
+       run to finish putting files back into the Installer folder, shown once the wait has
+       lasted about a second and taken off when it ends. No placeholder. The scan goes on
+       by itself, after at most a minute. -->
+  <data name="Status.WaitingForAPutBack" xml:space="preserve"><value>以前の移動または削除によるファイルを InstallerClean が戻し終えるのを待機中...</value></data>
   <!-- The line under Action.StopWaiting's button, shown while the button is: what
        giving up on the drive or share costs. A file already checked against it keeps
        its answer; every file still to be checked against it is left alone rather than
@@ -714,6 +720,14 @@
        No placeholder: do not reintroduce one. -->
   <data name="Status.Moving" xml:space="preserve"><value>不要ファイルを移動しています...</value></data>
   <data name="Status.Deleting" xml:space="preserve"><value>不要ファイルを削除しています...</value></data>
+  <data name="Status.WaitingForInstaller" xml:space="preserve"><value>Windows Installer の完了を待機中...</value><comment>The line over the progress bar while a Move or Delete waits for Windows Installer, other than for its service to stop or on an installation that has not finished. Nothing has gone wrong and the app carries on by itself.</comment></data>
+  <data name="Status.WaitingForInstallerService" xml:space="preserve"><value>Windows Installer の停止を待機中...</value><comment>The line over the progress bar while a Move or Delete waits because the Windows Installer service is still running with no installation seen under way. The three Status.InstallerService lines and Status.WaitingSoFar show under it.</comment></data>
+  <data name="Status.InstallerService.StillRunning" xml:space="preserve"><value>この PC では Windows Installer がまだ実行中です。通常は数分以内に自然に停止し、その後 InstallerClean が続行します。</value><comment>The first line under Status.WaitingForInstallerService.</comment></data>
+  <data name="Status.InstallerService.SetupWindow" xml:space="preserve"><value>Windows Update が更新プログラムをインストールしている場合は、完了するまでお待ちください。プログラムのセットアップ画面が開いている場合は、セットアップを完了するか、画面を閉じてください。</value><comment>The second line under Status.WaitingForInstallerService.</comment></data>
+  <data name="Status.InstallerService.OrCancel" xml:space="preserve"><value>または、キャンセルして後でもう一度お試しください。</value><comment>The third line under Status.WaitingForInstallerService. "cancel" is the Cancel button under it.</comment></data>
+  <data name="Status.WaitingSoFar" xml:space="preserve"><value>これまでの待ち時間: {0}</value><comment>Under the three Status.InstallerService lines, counting up while the wait lasts. 0 = the time waited, as 2:14 or, past an hour, 1:02:14.</comment></data>
+  <data name="Status.WaitingForUnfinishedInstall" xml:space="preserve"><value>完了していないインストールを待機中です。何もインストールしていない場合は、キャンセルして Windows を再起動してください。</value><comment>The line over the progress bar while a Move or Delete waits on an installation that was interrupted and may be waiting for a restart, which waiting alone does not end.</comment></data>
+  <data name="Status.CheckingAgain" xml:space="preserve"><value>残りのファイルをもう一度チェック中...</value><comment>The line over the progress bar while a Move or Delete makes its check again in the middle of a batch.</comment></data>
   <!-- 0 = files processed before cancel, 1 = total files in the batch,
        2 = pluralised "file"/"files" agreeing with the total. -->
   <data name="Status.MoveCancelled.Partial" xml:space="preserve"><value>移動がキャンセルされました。{1} 個中 {0} 個の{2}を処理しました。</value></data>
@@ -740,6 +754,10 @@
        names none. -->
   <data name="Status.ScanStopped" xml:space="preserve"><value>スキャンを中止しました。</value></data>
   <data name="Status.ScanCancelled" xml:space="preserve"><value>スキャンがキャンセルされました。</value></data>
+  <!-- Under the main window's intro where settings.json could not be read because Windows
+       refused the path behind a link made without administrator rights. The backup folder
+       box is empty then, and nothing saved is lost. -->
+  <data name="Status.SettingsNotRead" xml:space="preserve"><value>今回は保存済みの設定を InstallerClean が読み取れなかったため、バックアップフォルダーなどの選択内容が表示されていません。InstallerClean を閉じてもう一度開くと、元に戻ります。</value></data>
   <data name="Status.Ready" xml:space="preserve"><value>準備完了</value></data>
   <!-- 0 = exception type name. Full message + stack trace go only to
        the crash log because exception messages from elevated framework
@@ -778,7 +796,11 @@
        or Summary.SourcesGivenUp. -->
   <data name="Completion.NothingOffered" xml:space="preserve"><value>削除できるファイルはありません</value></data>
   <!-- Files the scan left alone because the latest of their times, as Windows records
-       them, is at or after the moment the scan began. The window's finished cards, its
+       them, is at or after the moment the scan began, or because the volume's change
+       journal, read just before that moment, holds them whatever their times say: a record
+       after the reading shows a change to the file's contents or name, or the records
+       after the reading could not be read, when all the journal shows is that the file has
+       a record written after the reading. The window's finished cards, its
        "No files can be deleted" screen and the command line all print it, from
        RecentChangeReport.Line, and only where at least one file was left alone for that
        reason on a scan that found Windows Installer's in-progress signals clear. A file
@@ -786,11 +808,11 @@
        signal's own line instead (Summary.ScanSignal.* on the window, Cli.ScanSignal.* on
        the command line).
 
-       IT SAYS WHAT THE FILE'S TIMES SHOW AND GIVES AN INSTALL AS A POSSIBILITY, and must
-       not say an install was running or usually is: a clock set back puts a file here as
-       well.
+       IT SAYS WHAT WINDOWS SHOWS AND GIVES AN INSTALL AS A POSSIBILITY, and must not say
+       an install was running or usually is, or name the file's times: a clock set back
+       puts a file here as well, and a file the journal shows changed can have old times.
 
-       0 = files held back for their times, 1 = pluralised "file"/"files", 2 = their size.
+       0 = files held back as changed after the scan began, 1 = pluralised "file"/"files", 2 = their size.
        THE ONE-FORM NAMES THE SIZE AND NOT THE NUMERAL, so it spends 2 and leaves 0
        and 1 unused. -->
   <data name="Completion.RecentChange.Singular" xml:space="preserve"><value>1 個のファイル({2})は、スキャン開始後に変更されたと Windows が示しているため、そのままにしました。何かのインストールや更新が行われていた場合は、それが終わってからもう一度スキャンしてください。</value></data>
@@ -827,6 +849,13 @@
        emptier. It pairs with the heading above it, which reads "moved" rather
        than "freed" for the same reason. -->
   <data name="Completion.MoveRestoreHintSameDrive" xml:space="preserve"><value>問題ないと納得できたら、そのフォルダーを削除してください。削除するまで空き容量は実際には戻りません。</value></data>
+  <!-- The finished card of a Move by copy, for each copy of an installer file that Windows would not let the app delete
+       after the file itself stayed where it was. 0 = the full path of each copy, comma-separated. Singular for one copy,
+       plural for more. -->
+  <data name="Completion.SpareCopy.Singular" xml:space="preserve"><value>InstallerClean がバックアップフォルダーに残した、インストーラーファイルの余分なコピーは削除してかまいません: {0}
+ファイル本体は移動されておらず、{InstallerFolder} にそのまま残っています。Windows は InstallerClean がコピーを削除することを許可しませんでした。</value></data>
+  <data name="Completion.SpareCopy.Plural" xml:space="preserve"><value>InstallerClean がバックアップフォルダーに残した、インストーラーファイルの余分なコピーは削除してかまいません: {0}
+ファイル本体はいずれも移動されておらず、{InstallerFolder} にそのまま残っています。Windows は InstallerClean がこれらのコピーを削除することを許可しませんでした。</value></data>
   <!-- Headline size figures. "freed" is used where space is genuinely
        reclaimed at that instant: a Delete, and a Move to another volume, which
        frees the system drive. A same-volume Move reads "moved", a rename
@@ -871,9 +900,9 @@
        sentence itself cannot differ between them.
 
        AND EACH HOST PRINTS IT ONCE PER RUN, WHICH IS THE OTHER HALF AND WAS NOT
-       TRUE UNTIL 3.0.0. Two producers hold files back, the pre-act re-verify and
-       the action service's re-read under the installer mutex, and each host ADDS
-       their tallies and prints the total. The command line printed one line each
+       TRUE UNTIL 3.0.0. The check before a batch holds files back and so can a
+       check made again in the middle of it, and each host ADDS their tallies and
+       prints the total. The command line printed one line each
        for a while, which read as two findings while the sentences named causes and
        as a repeat once they did not. A second print in one run is the fault rather
        than the wording.
@@ -946,61 +975,45 @@
     <value>匿名レポートを送信(_A)</value>
     <comment>The checkbox on the first completion card the PC shows, whatever kind of card it is. Ticked, the report goes as the card closes. The underscore marks the access key (Alt+A in English), which must not clash with the card's buttons: Action.Done, Action.DonateSmall, Action.Donate and Action.CloseWithoutDonating.</comment>
   </data>
+  <data name="Completion.FollowUpNote" xml:space="preserve">
+    <value>これは、この PC の最初のレポートに続くフォローアップレポートです。最初の実行では、Windows Installer が処理中だったか、再起動待ちの作業があった可能性があるため、一部のファイルをそのままにせざるを得ませんでした。このレポートは今日の実行がどうなったかを示すもので、それらのファイルを今回は整理できたかどうかを私が確認できます。</value>
+    <comment>A line under the Completion.SendReport box, shown only on the one card that carries a follow-up report: a later run after a first report whose scan left files alone because Windows Installer might have been busy or had work waiting for a restart. The box beside it is ticked, as on the first card.</comment>
+  </data>
   <data name="Completion.ReportPanel.Intro" xml:space="preserve">
     <value>レポートは、あなたの結果を GitHub の[このグラフ]に追加します。このグラフには、InstallerClean でどれだけの容量が取り戻されているかが示されています。また、バグを見つけるのに役立つ、次の技術情報も含まれます：</value>
-    <comment>The opening of the panel the small &quot;i&quot; beside Completion.SendReport opens, saying what the report holds. The eleven Completion.ReportPanel.* lines follow it as a bulleted list, then Completion.ReportPanel.Closing. The phrase in [ ] is a link to the chart of results in the README: keep exactly one pair of brackets, around the words that name the chart. &quot;Me&quot; is the app's author.</comment>
+    <comment>The opening of the panel the small &quot;i&quot; beside Completion.SendReport opens, saying what the report holds. The seven Completion.ReportPanel.* lines follow it as a bulleted list, then Completion.ReportPanel.Closing. The phrase in [ ] is a link to the chart of results in the README: keep exactly one pair of brackets, around the words that name the chart. &quot;Me&quot; is the app's author.</comment>
   </data>
   <data name="Completion.ReportPanel.Freed" xml:space="preserve">
     <value>解放された容量と、移動または削除されたファイルの数</value>
-    <comment>Bullet 1 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.Destination" xml:space="preserve">
-    <value>移動先が同じドライブ、別のドライブ、リムーバブル ドライブ、ネットワーク共有のどれだったか</value>
-    <comment>Bullet 2 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <comment>Bullet 1 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.Durations" xml:space="preserve">
-    <value>スキャンと、移動または削除にかかった時間</value>
-    <comment>Bullet 3 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.InstallerFiles" xml:space="preserve">
-    <value>種類ごとのインストーラーファイルの数と、それらが占める容量</value>
-    <comment>Bullet 4 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <value>スキャンにかかった時間、移動または削除にかかった時間と、それが完了したかどうか</value>
+    <comment>Bullet 3 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.LeftAlone" xml:space="preserve">
     <value>そのままにしたファイルの数とその理由</value>
-    <comment>Bullet 5 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.Waits" xml:space="preserve">
-    <value>InstallerClean が低速なドライブやネットワーク共有を待った回数と、待機をやめた数</value>
-    <comment>Bullet 6 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.Records" xml:space="preserve">
-    <value>Windows に登録情報がある、プログラムとパッチの数</value>
-    <comment>Bullet 7 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.ShortNames" xml:space="preserve">
-    <value>Windows が今も旧式の短いファイル名を作成しているかどうか</value>
-    <comment>Bullet 8 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <comment>Bullet 2 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.Windows" xml:space="preserve">
-    <value>Windows が 10 か 11 か、x64 か Arm か、そしてどの言語と国または地域に設定されているか</value>
-    <comment>Bullet 9 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.AppVersion" xml:space="preserve">
-    <value>InstallerClean のバージョン、入手方法（setup、portable、Scoop、単体のコマンドラインツール、ソースからのビルド、不明のいずれか）、実行が InstallerClean とコマンドラインツールのどちらで行われたか、そして表示していた言語</value>
-    <comment>Bullet 10 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <value>お使いの Windows の種類と設定されている言語、そして実行した InstallerClean のバージョン</value>
+    <comment>Bullet 5 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.Errors" xml:space="preserve">
-    <value>うまくいかなかったことの件数</value>
-    <comment>Bullet 11 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <value>うまくいかなかったこと</value>
+    <comment>Bullet 4 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+  </data>
+  <data name="Completion.ReportPanel.FollowUp" xml:space="preserve">
+    <value>最初の実行でそのままにしたファイルの数とその理由 (まれにあるフォローアップレポートのみ)</value>
+    <comment>Bullet 6 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list. A follow-up report is the one further report a later run can send after a first report whose scan left files alone for that reason; every other report leaves this line unused.</comment>
   </data>
   <data name="Completion.ReportPanel.ReportId" xml:space="preserve">
     <value>複数回送信されても 1 回だけ数えられるよう、このレポート用に作られるランダムなコード</value>
-    <comment>Bullet 12 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list. The code is made at random when the report is made, and every copy of the report sent again carries the same code, so the receiver keeps one copy.</comment>
+    <comment>Bullet 7 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list. The code is made at random when the report is made, and every copy of the report sent again carries the same code, so the receiver keeps one copy.</comment>
   </data>
   <data name="Completion.ReportPanel.Closing" xml:space="preserve">
     <value>そのコードを除き、これらはいずれも数値かラベルです。レポートには、あなた自身、あなたの PC、ファイル、プログラムを特定するものは一切含まれず、私があなたの IP アドレスを見ることもありません。</value>
-    <comment>The closing line of the panel opened from the small &quot;i&quot; beside Completion.SendReport, under the twelve bullets. &quot;That code&quot; is the random code Completion.ReportPanel.ReportId names. &quot;I&quot; is the app's author.</comment>
+    <comment>The closing line of the panel opened from the small &quot;i&quot; beside Completion.SendReport, under the seven bullets. &quot;That code&quot; is the random code Completion.ReportPanel.ReportId names. &quot;I&quot; is the app's author.</comment>
   </data>
   <data name="Completion.ReportPanel.SeeReport" xml:space="preserve">
     <value>送信される内容をそのまま見る</value>
@@ -1112,11 +1125,30 @@
   <data name="Summary.ScanSignal.Other" xml:space="preserve"><value>スキャン開始時に、Windows Installer に完了していない処理があったため、InstallerClean はその処理が終わるまで確認できないファイルをそのままにしました。それが終わったら「再スキャン」を押してください。</value></data>
   <!-- The window's line in the same place, where the system clock went back while the
        scan read the files' times (the wall clock advanced less than a monotonic timer by
-       more than a small allowance), so the scan held back every file in the folder no
-       record names. "Went back or lost time" covers a clock set back and one slowed
-       beyond the allowance. Never shown beside a Summary.ScanSignal.* line above: where a
-       signal was set, no file's times are read. -->
-  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>スキャン中にこの PC の時計が戻ったか遅れたため、InstallerClean はどのファイルが追加されたばかりなのか判断できず、追加されたばかりの可能性があるファイルをすべてそのままにしました。「再スキャン」を押してください。</value></data>
+       more than a small allowance), and the scan held back the files whose times it read
+       that the drive's change journal did not show unchanged since the scan began.
+       Files the journal shows unchanged are listed beside it, so "some files" and
+       "them" are the files left alone, never all. "Went back or lost time" covers a clock
+       set back and one slowed beyond the allowance. Never shown beside a
+       Summary.ScanSignal.* line above: where a signal was set, no file's times are read. -->
+  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>スキャン中にこの PC の時計が戻ったか遅れたため、InstallerClean は追加または変更されたばかりかどうか判断できなかったファイルをそのままにしました。「再スキャン」を押してください。</value></data>
+  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
+       in the Installer folder, separated by a comma and a space. Three lines under the
+       left-alone count in the main window, shown with the result of the scan that left
+       them, and under the message of a scan that failed: files an earlier Move or Delete had left in InstallerClean's temporary folder that this
+       scan did not put back, because another file has the name, Windows refused, or
+       something other than a running batch has the file open. Every later scan tries
+       again. Singular for one file, plural for more. -->
+  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>InstallerClean はこのインストーラーファイルを {InstallerFolder} に戻せませんでした: {0}
+InstallerClean は、ファイルを移動または削除する前に、最終確認のためそのファイルをその中にある一時フォルダーに移しておきます。以前の移動または削除でこのファイルがそこに残されました。Windows Installer がプログラムの修復、変更、アンインストールのために、まだこのファイルを必要とする可能性があります。
+このファイルは自分で {InstallerFolder} に戻すことができます。同じ名前のファイルがすでにあると Windows に表示された場合は、「ファイルは置き換えずスキップする」を選択してください。InstallerClean もスキャンのたびにこのファイルを戻そうとします。</value></data>
+  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>InstallerClean はこれらのインストーラーファイルを {InstallerFolder} に戻せませんでした: {0}
+InstallerClean は、ファイルを移動または削除する前に、最終確認のためそのファイルをその中にある一時フォルダーに移しておきます。以前の移動または削除でこれらのファイルがそこに残されました。Windows Installer がプログラムの修復、変更、アンインストールのために、まだこれらのファイルを必要とする可能性があります。
+これらのファイルは自分で {InstallerFolder} に戻すことができます。同じ名前のファイルがすでにあると Windows に表示された場合は、「ファイルは置き換えずスキップする」を選択してください。InstallerClean もスキャンのたびにこれらのファイルを戻そうとします。</value></data>
+  <!-- Shown under the scan's results, under the lines naming any files left, when the scan's put-back
+       could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
+       would not open or list. Also added under the message of a scan that failed or was cancelled. -->
+  <data name="Summary.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean は、以前の移動または削除で {InstallerFolder} 内の一時フォルダーに移しておかれたインストーラーファイルを戻す作業を完了できませんでした。スキャンのたびに再試行します。</value></data>
   <!-- 0 = current file count, 1 = total count, 2 = pluralised noun. -->
   <data name="Summary.OperationFiles" xml:space="preserve"><value>{2} {1} 個中 {0} 個</value></data>
   <!-- Orphaned-window footer summary. 0 = file count, 1 = pluralised
@@ -1252,7 +1284,7 @@ InstallerClean はすでに管理者として実行されていたため、同�
        Error.ScanNoRegisteredFileInFolder, Error.ScanInstallerFolderElsewhere,
        Error.ScanInstallerFolderNotFound and Error.ScanInstallerFolderListFailed. -->
   <data name="Error.NothingOfferedNothingRemoved" xml:space="preserve"><value>削除しても安全なファイルとして一覧に表示されたものはなく、何も取り除かれていません。</value></data>
-  <data name="Error.InstallerDbEmpty" xml:space="preserve"><value>Windows Installer の登録情報が完全に空の状態で返されました。インストール済みのプログラムも更新プログラムも、キャッシュされたインストーラーファイルを一つも要求していません。正常に動作しているコンピューターでは起こらないこと (インストール直後の Windows にも該当するファイルはあります) なので、登録情報が破損しているか、読み取れなかったかのいずれかです。この答えを信じたスキャンは、{InstallerFolder} 内のすべてのファイルを誤って孤立と判定してしまいます。InstallerClean はそうせずに中止しました。</value></data>
+  <data name="Error.InstallerDbEmpty" xml:space="preserve"><value>この PC の Windows Installer の登録情報の一部を読み取れなかったため、InstallerClean は {InstallerFolder} 内のどのファイルがまだ必要かを判断できず、中止しました。</value></data>
   <data name="Error.MsiAccessDenied" xml:space="preserve"><value>Windows Installer が InstallerClean にインストール済みの一覧表示を許可しませんでした。InstallerClean はすでに管理者として実行されていたため、管理者として実行し直しても何も変わりません。この一覧がなければ、キャッシュされたどのファイルがまだ必要なのかを安全に判断する方法はないため、InstallerClean は中止しました。</value></data>
   <!-- 0 = the Win32 error code the unreadable entry came back with (kept
        in the message because a sysadmin reading the dialog may want to
@@ -1352,60 +1384,6 @@ InstallerClean はすでに管理者として実行されていたため、同�
        the folder through the {InstallerFolder} token like its two siblings
        above. No placeholders. -->
   <data name="Error.ScanCacheRootUnresolved" xml:space="preserve"><value>InstallerClean は {InstallerFolder} の実際のパスを Windows に解決させられなかったため、どのファイルについてもその中にあることを示せず、削除しても安全なファイルとして一覧に表示されたものもありません。今回のスキャンで何も見つからなかったのは、フォルダーがきれいだからではなく、その確認が失敗したためです。</value></data>
-  <!-- The next four keys are two PAIRS, one per action, for one condition: the
-       Windows Installer lock could not be taken and nothing was shown to be
-       holding it, so the batch was refused before it reached a file. The two
-       unprefixed keys are the delete half and the two Move* keys are the move
-       half. The delete half is unprefixed because it is the established name,
-       and an unprefixed name in this file promises nothing about being
-       action-neutral: Error.DestinationInSystemFolder is move-only and carries no
-       prefix either. Each half is word for word its sibling with the action word
-       changed, deliberately, because a second phrasing of one idea is worse than
-       a parallel one.
-
-       The heading over Error.InstallerLockUnavailable below. It is the first
-       thing a screen reader announces when that dialog opens and the first
-       thing a glancing eye takes, so it carries the outcome rather than the
-       condition: the delete was refused before it reached a file, and nothing
-       was attempted. A translation that reads as a failure part-way through, or
-       as a delete that went wrong, says the opposite of what happened. The same
-       sentence as Completion.NothingDeleted, which the completion overlay puts
-       over a delete that reached no file, so a language carries one wording for
-       the two rather than two wordings for one thing. No placeholders. -->
-  <data name="Error.InstallerLockUnavailableTitle" xml:space="preserve"><value>何も削除されませんでした</value></data>
-  <!-- Shown when a Delete could not open Global\_MSIExecute because the object's
-       security refused this process the rights, so ownership was never sampled.
-       The pair of Error.InstallerLockUnavailable above: same outcome, different
-       cause, and the cause is the whole reason it is a separate sentence. It does
-       not tell the reader whether to try again: the app was refused the one
-       question that would have said. Takes the "Nothing was deleted" heading. No
-       placeholders. -->
-  <data name="Error.InstallerLockAccessRefused" xml:space="preserve"><value>Windows は InstallerClean に Windows Installer が処理中かどうかを確認する権限を与えなかったため、途中でファイルが必要になる可能性を排除できず、何も削除されませんでした。</value></data>
-  <!-- The move half of the heading above, and it takes the same wording as
-       Completion.NothingMoved for the same reason its sibling takes
-       Completion.NothingDeleted's. No placeholders. -->
-  <data name="Error.MoveInstallerLockUnavailableTitle" xml:space="preserve"><value>何も移動されませんでした</value></data>
-  <!-- The move half of Error.InstallerLockAccessRefused. Takes the "Nothing was
-       moved" heading. No placeholders. -->
-  <data name="Error.MoveInstallerLockAccessRefused" xml:space="preserve"><value>Windows は InstallerClean に Windows Installer が処理中かどうかを確認する権限を与えなかったため、途中でファイルが必要になる可能性を排除できず、何も移動されませんでした。</value></data>
-  <!-- Shown when a Delete could not take Global\_MSIExecute for a reason that is
-       neither of the two with sentences of their own: another program holding the
-       object, and a security descriptor that refuses this process the rights to
-       open it. Every other non-fatal failure to acquire arrives here, with
-       nothing shown to be holding it. Without that hold nothing stops a program
-       registering a package part-way through the batch, so the proof the
-       act-time re-verify produced can go stale under the delete, and the batch
-       is refused rather than run. Written to the shape of
-       Error.ScanCacheRootUnresolved above, which supplies the middle step of
-       its own causal chain: what the app could not do, what followed from it,
-       and that nothing has been removed. No placeholders. -->
-  <data name="Error.InstallerLockUnavailable" xml:space="preserve"><value>二つのプログラムが同時にインストール済みソフトウェアを変更しないよう Windows Installer が使うロックを InstallerClean が取得できなかったため、途中でファイルが必要になる可能性を排除できず、何も削除していません。もう一度お試しください。繰り返す場合は Windows を再起動してください。</value></data>
-  <!-- The move half of the sentence above. Move refuses on the same condition
-       because its exposure to it is the delete's: a file moved out of the cache
-       is as absent from it as a deleted one, so a transaction starting part-way
-       through fails to find it either way, and the recovery a move leaves the
-       user does not make the batch safer to run. No placeholders. -->
-  <data name="Error.MoveInstallerLockUnavailable" xml:space="preserve"><value>二つのプログラムが同時にインストール済みソフトウェアを変更しないよう Windows Installer が使うロックを InstallerClean が取得できなかったため、途中でファイルが必要になる可能性を排除できず、何も移動していません。もう一度お試しください。繰り返す場合は Windows を再起動してください。</value></data>
   <data name="Error.InvalidDestinationTitle" xml:space="preserve"><value>無効な移動先</value></data>
   <!-- The heading over Error.DestinationChangedMidBatch, which is the one
        destination message that is not about a path being wrong. The guard behind
@@ -1416,6 +1394,10 @@ InstallerClean はすでに管理者として実行されていたため、同�
        Error.InvalidDestinationTitle are destinations that really are invalid. No
        placeholders. -->
   <data name="Error.MoveStoppedTitle" xml:space="preserve"><value>移動を停止しました</value></data>
+  <data name="Error.DeleteStoppedTitle" xml:space="preserve"><value>削除を停止しました</value><comment>Heading of the dialog shown when a Delete ends before its last file.</comment></data>
+  <data name="Error.BatchEnded.RecordsKeptChanging" xml:space="preserve"><value>ファイルを確認している間に Windows Installer の登録情報が変わり続けたため、InstallerClean は停止しました。これはプログラムのインストール中や更新中に起こります。すでに移動または削除したファイルはそのままです。残りのファイルには手を付けていません。</value><comment>A Move or Delete ended because three checks running were each interrupted by a write to Windows Installer's records.</comment></data>
+  <data name="Error.BatchEnded.WatchUnavailable" xml:space="preserve"><value>Windows Installer が登録情報を保存しているレジストリキーの監視を Windows が許可しなかったため、InstallerClean は停止しました。そのため、作業中に登録情報が変わったかどうかを判断できません。すでに移動または削除したファイルはそのままです。残りのファイルには手を付けていません。</value><comment>A Move or Delete ended, or did not start, because the watch on Windows Installer's records could not be set.</comment></data>
+  <data name="Error.BatchEnded.InHandFolderUnavailable" xml:space="preserve"><value>InstallerClean は {InstallerFolder} 内に必要なフォルダーを作成できなかったため (Windows エラー {0})、何も移動または削除しませんでした。もう一度お試しください。何度も起こる場合は、お手数ですが「InstallerClean について」の「問題を報告」から、エラー番号を添えてお知らせください。</value><comment>{0} is a Windows error number.</comment></data>
   <!-- Raised only from the Move flow, so the folder it names is the backup folder
        the user nominated. EIGHT BODIES CAN FOLLOW IT and the heading has to hold
        over every one: five open on a form of "cannot write to", and three name a
@@ -1427,13 +1409,18 @@ InstallerClean はすでに管理者として実行されていたため、同�
   <data name="Error.DestinationWriteFailedTitle" xml:space="preserve"><value>そのバックアップフォルダーは使えませんでした</value></data>
   <data name="Error.MoveFailedTitle" xml:space="preserve"><value>移動に失敗しました</value></data>
   <data name="Error.DeleteFailedTitle" xml:space="preserve"><value>削除に失敗しました</value></data>
-  <!-- Shown when the automatic-update-check tick box in About cannot write its
-       new value to settings.json (a redirected or read-only profile). The box
-       has already been put back to what the file holds by the time this shows,
-       so the second sentence is what the user will see happen. No
-       placeholders. -->
+  <!-- The title heads two boxes, so word it for any setting: the one below it,
+       shown when the automatic-update-check tick box in About cannot write its
+       new value to settings.json (a redirected or read-only profile), and
+       Error.LanguageNotChangedBody. In the first, the tick box has already been
+       put back to what the file holds by the time it shows, so the second
+       sentence is what the user will see happen. No placeholders. -->
   <data name="Error.SettingNotSavedTitle" xml:space="preserve"><value>設定の保存に失敗しました</value></data>
   <data name="Error.SettingNotSavedBody" xml:space="preserve"><value>変更を保存できませんでした。次回の起動時に、InstallerClean は以前の設定に戻ります。</value></data>
+  <!-- Shown when a language picked in the language menu cannot be written to
+       settings.json. The window is not restarted and stays in the language it is
+       in. The title is Error.SettingNotSavedTitle. No placeholders. -->
+  <data name="Error.LanguageNotChangedBody" xml:space="preserve"><value>InstallerClean が設定を保存できなかったため、言語は変更されませんでした。</value></data>
   <data name="Error.DestinationInsideInstaller" xml:space="preserve"><value>移動先を Windows Installer フォルダー内にすることはできません。</value></data>
   <!-- 0 = the destination path the user typed -->
   <data name="Error.DestinationInSystemFolder" xml:space="preserve"><value>移動先 {0} は Windows のシステムフォルダー配下に解決されます。%SystemRoot%、%ProgramFiles%、%ProgramFiles(x86)%、%ProgramData% の外にあるパスを選んでください。</value></data>
@@ -1461,11 +1448,15 @@ InstallerClean はすでに管理者として実行されていたため、同�
 詳細は{1}をご覧ください。</value></data>
   <data name="Error.WriteDestination.NoLog" xml:space="preserve"><value>{0} に書き込めません。クラッシュログを書き込めませんでした。</value></data>
   <data name="Error.MissingSourceFile" xml:space="preserve"><value>ファイルはもう存在しません。</value></data>
-  <data name="Error.SourceIsReparsePoint" xml:space="preserve"><value>ソースファイルはシンボリックリンクまたはジャンクションです。安全のために拒否されました。</value></data>
+  <data name="Error.SpareCopyStayed.Singular" xml:space="preserve"><value>以前に作成したコピーをバックアップフォルダーから削除することを Windows が許可しなかったため、InstallerClean はこのファイルを移動できませんでした。</value><comment>A per-file error on the finished screen and in the command line's list: a Move by copy made a copy in the backup folder, the file stayed where it was, and the copy could not be deleted.</comment></data>
+  <data name="Error.SpareCopyStayed.Plural" xml:space="preserve"><value>以前に作成したコピーをバックアップフォルダーから削除することを Windows が許可しなかったため、InstallerClean はこれらのファイルを移動できませんでした。</value></data>
+  <data name="Error.SourceIsReparsePoint.Singular" xml:space="preserve"><value>このファイルは InstallerClean が手を付けない特殊な方法で保存されているため、そのままにしてあります。</value></data>
+  <data name="Error.SourceIsReparsePoint.Plural" xml:space="preserve"><value>これらのファイルは InstallerClean が手を付けない特殊な方法で保存されているため、そのままにしてあります。</value></data>
   <!-- Category-only, no path (elevated path-leak rule). Shown for a candidate
        that does not resolve inside C:\Windows\Installer, refused at the Move /
        Delete service boundary. Should never reach a user in practice. -->
-  <data name="Error.CandidateOutsideCache" xml:space="preserve"><value>このファイルは Windows Installer フォルダーの直下にありません。安全のために拒否されました。</value></data>
+  <data name="Error.CandidateOutsideCache.Singular" xml:space="preserve"><value>このファイルは Windows Installer フォルダーの直下にないため、そのままにしてあります。</value></data>
+  <data name="Error.CandidateOutsideCache.Plural" xml:space="preserve"><value>これらのファイルは Windows Installer フォルダーの直下にないため、そのままにしてあります。</value></data>
   <!-- Category-only sentences for FileOperationError.LocalisedMessage.
        These intentionally do NOT include a path or framework message
        fragment: with the app running elevated, the per-file
@@ -1485,14 +1476,17 @@ InstallerClean はすでに管理者として実行されていたため、同�
        violation from the IOException HResult and both leave the file where it
        is, so one sentence covers the pair and neither has a code worth showing
        (the detail goes to crash.log). -->
-  <data name="Error.AccessDenied.Singular" xml:space="preserve"><value>Windows がこのファイルへのアクセスを拒否しました。ファイルはそのままにしてあります。</value></data>
-  <data name="Error.AccessDenied.Plural" xml:space="preserve"><value>Windows がこれらのファイルへのアクセスを拒否しました。ファイルはそのままにしてあります。</value></data>
-  <data name="Error.FileInUse.Singular" xml:space="preserve"><value>このファイルは別のプログラムによって開かれているかロックされているため、今は取り除けません。そのままにしてあります。後でもう一度お試しください。</value></data>
-  <data name="Error.FileInUse.Plural" xml:space="preserve"><value>これらのファイルは別のプログラムによって開かれているかロックされているため、今は取り除けません。そのままにしてあります。後でもう一度お試しください。</value></data>
-  <data name="Error.IOFailure.Singular" xml:space="preserve"><value>Windows がファイルエラーを報告しました。ファイルはそのままにしてあります。</value></data>
-  <data name="Error.IOFailure.Plural" xml:space="preserve"><value>Windows がファイルエラーを報告しました。これらのファイルはそのままにしてあります。</value></data>
-  <data name="Error.UnknownError.Singular" xml:space="preserve"><value>このファイルで何らかの問題が発生しました。ファイルはそのままにしてあります。</value></data>
-  <data name="Error.UnknownError.Plural" xml:space="preserve"><value>これらのファイルで何らかの問題が発生しました。ファイルはそのままにしてあります。</value></data>
+  <data name="Error.AccessDenied.Singular" xml:space="preserve"><value>Windows が InstallerClean のアクセスを拒否したため、このファイルはそのままにしてあります。</value></data>
+  <data name="Error.AccessDenied.Plural" xml:space="preserve"><value>Windows が InstallerClean のアクセスを拒否したため、これらのファイルはそのままにしてあります。</value></data>
+  <data name="Error.FileInUse.Singular" xml:space="preserve"><value>別のプログラムがこのファイルを使用しているため、そのままにしてあります。後でもう一度お試しください。</value></data>
+  <data name="Error.FileInUse.Plural" xml:space="preserve"><value>別のプログラムがこれらのファイルを使用しているため、そのままにしてあります。後でもう一度お試しください。</value></data>
+  <data name="Error.FileKeptChanging.Singular" xml:space="preserve"><value>InstallerClean の処理中にこのファイルが何度も変化したため、そのままにしてあります。後でもう一度お試しください。</value></data>
+  <data name="Error.FileKeptChanging.Plural" xml:space="preserve"><value>InstallerClean の処理中にこれらのファイルが何度も変化したため、そのままにしてあります。後でもう一度お試しください。</value></data>
+  <data name="Error.IOFailure.Singular" xml:space="preserve"><value>このファイルの読み取りまたは書き込みに失敗したため、そのままにしてあります。</value></data>
+  <data name="Error.IOFailure.Plural" xml:space="preserve"><value>これらのファイルの読み取りまたは書き込みに失敗したため、そのままにしてあります。</value></data>
+  <data name="Error.UnknownError.Singular" xml:space="preserve"><value>このファイルで予期しない問題が発生したため、そのままにしてあります。</value></data>
+  <data name="Error.UnknownError.Plural" xml:space="preserve"><value>これらのファイルで予期しない問題が発生したため、そのままにしてあります。</value></data>
+  <data name="Error.FileLeftInHand" xml:space="preserve"><value>InstallerClean は最終確認のためにこのファイルを移しておきましたが、Windows がファイルを元の場所に戻すことを許可しませんでした。ファイルは {0} にあります。次回のスキャンで再試行します。</value><comment>A per-file error on the finished screen and in the command line's list: the file was renamed into InstallerClean's temporary folder inside the Installer folder and could not be renamed back. 0 = the full path of that folder.</comment></data>
   <!-- 0 = destination -->
   <data name="Error.MoveIntoInstaller" xml:space="preserve"><value>Windows Installerフォルダー内へのファイル移動を拒否します (移動先：{0})。</value></data>
   <!-- 0 = the relative path the caller passed. Shown to a user who typed a
@@ -1507,31 +1501,35 @@ InstallerClean はすでに管理者として実行されていたため、同�
   <data name="UpdateCheck.Status.Checking" xml:space="preserve"><value>確認中...</value></data>
   <data name="UpdateCheck.Status.UpToDate" xml:space="preserve"><value>最新です。</value></data>
   <!-- The card the main window opens with when the check made as the app starts
-       finds a newer version, and the notice at the top of the main window once a
-       check has found one. -->
+       finds a newer version, and once a check
+       has found one. -->
   <data name="UpdateNotice.Available" xml:space="preserve">
     <value>InstallerClean {0} が利用可能です。お使いのバージョンは {1} です。</value>
-    <comment>The first line of the card and of the notice, and the command line's first line where a newer version is found. {0} = the newer version number, as 3.9.0. {1} = the version of the copy running, as 3.8.0.</comment>
+    <comment>The first line of the card, and the command line's first line where a newer version is found. {0} = the newer version number, as 3.9.0. {1} = the version of the copy running, as 3.8.0.</comment>
   </data>
   <data name="UpdateNotice.Recommended" xml:space="preserve">
     <value>最新バージョンの使用を強くおすすめします。</value>
-    <comment>The second line of the card and of the notice, under UpdateNotice.Available. UpdateNotice.NeedsNetFramework48, UpdateNotice.CannotInstallAutomatically or UpdateNotice.CopyCannotTell takes its place where it applies.</comment>
+    <comment>The second line of the card, under UpdateNotice.Available. UpdateNotice.NeedsNetFramework48, UpdateNotice.CannotInstallAutomatically or UpdateNotice.CopyCannotTell takes its place where it applies.</comment>
   </data>
   <data name="UpdateNotice.Download" xml:space="preserve">
     <value>GitHub からダウンロード</value>
-    <comment>The link on the card and on the notice, which opens the newer version's release page on GitHub in the browser. Shown where the app cannot update itself or the newer version's release rules this copy out for any reason but .NET Framework 4.8, and after an update that failed. The command line prints it before the page's address (Cli.UpdateDownloadLink).</comment>
+    <comment>The link on the card, which opens the newer version's release page on GitHub in the browser. Shown where the app cannot update itself or the newer version's release rules this copy out for any reason but .NET Framework 4.8, and after an update that failed. The command line prints it before the page's address (Cli.UpdateDownloadLink).</comment>
   </data>
   <data name="UpdateNotice.DownloadNetFramework48" xml:space="preserve">
     <value>Microsoft から .NET Framework 4.8 をダウンロード</value>
-    <comment>The link on the card and on the notice under UpdateNotice.NeedsNetFramework48, in place of UpdateNotice.UpdateNow and UpdateNotice.Download. It downloads Microsoft's .NET Framework 4.8 installer in the browser. The command line prints it before the installer's address (Cli.UpdateDownloadLink). ".NET Framework 4.8" and "Microsoft" are names and are not translated.</comment>
+    <comment>The link on the card under UpdateNotice.NeedsNetFramework48, in place of UpdateNotice.UpdateNow and UpdateNotice.Download. It downloads Microsoft's .NET Framework 4.8 installer in the browser. The command line prints it before the installer's address (Cli.UpdateDownloadLink). ".NET Framework 4.8" and "Microsoft" are names and are not translated.</comment>
   </data>
   <data name="UpdateNotice.UpdateNow" xml:space="preserve">
     <value>今すぐ更新</value>
-    <comment>The button on the card and on the notice, which downloads the newer version, closes the app and opens the newer version in its place.</comment>
+    <comment>The button on the card, which downloads the newer version, closes the app and opens the newer version in its place.</comment>
+  </data>
+  <data name="UpdateNotice.UpdateNowNote" xml:space="preserve">
+    <value>InstallerClean を閉じて更新し、再び開いて再スキャンします。</value>
+    <comment>A small line directly under the Update now button (UpdateNotice.UpdateNow) on the card saying a newer version is available, shown only with that button: what pressing it does.</comment>
   </data>
   <data name="UpdateNotice.Scoop" xml:space="preserve">
     <value>このコピーは Scoop でインストールされています。更新するには、InstallerClean を閉じてから次を実行してください：</value>
-    <comment>A third line on the card and in the notice, under UpdateNotice.Recommended, on a copy installed by Scoop, which shows in place of UpdateNotice.UpdateNow. Scoop's update command (scoop update followed by the app's name, never translated) follows it in a box with a Copy button (Action.Copy). Scoop is the name of a program and is not translated.</comment>
+    <comment>A third line on the card, under UpdateNotice.Recommended, on a copy installed by Scoop, which shows in place of UpdateNotice.UpdateNow. Scoop's update command (scoop update followed by the app's name, never translated) follows it in a box with a Copy button (Action.Copy). Scoop is the name of a program and is not translated.</comment>
   </data>
   <data name="UpdateNotice.ScoopGlobal" xml:space="preserve">
     <value>このコピーは Scoop ですべてのユーザー向けにインストールされています。更新するには、InstallerClean を閉じ、管理者としてターミナルを開いて、次を実行してください：</value>
@@ -1539,15 +1537,15 @@ InstallerClean はすでに管理者として実行されていたため、同�
   </data>
   <data name="UpdateNotice.NeedsNetFramework48" xml:space="preserve">
     <value>このバージョンには .NET Framework 4.8 が必要です。Microsoft からインストールして PC を再起動し、InstallerClean を開いて更新してください。</value>
-    <comment>The second line of the card and of the notice, under UpdateNotice.Available and in place of UpdateNotice.Recommended, where the newer version's release says its download for this kind of copy needs .NET Framework 4.8 and the PC does not have it. "It" is the newer version UpdateNotice.Available names. Neither Update now nor the release link is shown; the link UpdateNotice.DownloadNetFramework48 is. "Open InstallerClean" means start the app again, after the restart. ".NET Framework 4.8" and "Microsoft" are names and are not translated.</comment>
+    <comment>The second line of the card, under UpdateNotice.Available and in place of UpdateNotice.Recommended, where the newer version's release says its download for this kind of copy needs .NET Framework 4.8 and the PC does not have it. "It" is the newer version UpdateNotice.Available names. Neither Update now nor the release link is shown; the link UpdateNotice.DownloadNetFramework48 is. "Open InstallerClean" means start the app again, after the restart. ".NET Framework 4.8" and "Microsoft" are names and are not translated.</comment>
   </data>
   <data name="UpdateNotice.CannotInstallAutomatically" xml:space="preserve">
     <value>InstallerClean {0} は自動ではインストールできません。</value>
-    <comment>The second line of the card and of the notice, in place of UpdateNotice.Recommended, where the newer version's release rules out installing it from this copy for any other reason. Update now is not shown; the release link (UpdateNotice.Download) is, and the command line prints Cli.UpdateDownloadLink after it. {0} = the newer version number, as 3.6.0.</comment>
+    <comment>The second line of the card, in place of UpdateNotice.Recommended, where the newer version's release rules out installing it from this copy for any other reason. Update now is not shown; the release link (UpdateNotice.Download) is, and the command line prints Cli.UpdateDownloadLink after it. {0} = the newer version number, as 3.6.0.</comment>
   </data>
   <data name="UpdateNotice.CopyCannotTell" xml:space="preserve">
     <value>InstallerClean は自身のセットアップでインストールされたかどうかを判断できないため、自身を更新できません。</value>
-    <comment>The second line of the card and of the notice, in place of UpdateNotice.Recommended, on a copy that cannot tell from the setup's record in the registry whether the setup installed it. Update now is not shown; the release link (UpdateNotice.Download) is, and the command line prints Cli.UpdateDownloadLink after it.</comment>
+    <comment>The second line of the card, in place of UpdateNotice.Recommended, on a copy that cannot tell from the setup's record in the registry whether the setup installed it. Update now is not shown; the release link (UpdateNotice.Download) is, and the command line prints Cli.UpdateDownloadLink after it.</comment>
   </data>
   <data name="UpdateNotice.CommandCopied" xml:space="preserve">
     <value>コピー済み</value>
@@ -1571,19 +1569,15 @@ InstallerClean はすでに管理者として実行されていたため、同�
   </data>
   <data name="UpdateNotice.DownloadFailed" xml:space="preserve">
     <value>更新をダウンロードできませんでした。</value>
-    <comment>A third line on the card and in the notice, under UpdateNotice.Recommended, after the newer version could not be downloaded. Update now and the link show under it.</comment>
+    <comment>A third line on the card, under UpdateNotice.Recommended, after the newer version could not be downloaded. Update now and the link show under it.</comment>
   </data>
   <data name="UpdateNotice.InstallFailed" xml:space="preserve">
     <value>更新をインストールできませんでした。</value>
-    <comment>A third line on the card and in the notice, under UpdateNotice.Recommended, after the newer version downloaded but could not be put in place or started. Update now and the link show under it.</comment>
-  </data>
-  <data name="UpdateNotice.Updated" xml:space="preserve">
-    <value>InstallerClean は {0} に更新されました。</value>
-    <comment>A line at the top of the main window, the first time this version runs in a Windows account where an earlier version ran, followed by the link UpdateNotice.WhatsNew. It shows for that session and is gone at the next start. {0} = this version's number, as 3.8.0.</comment>
+    <comment>A third line on the card, under UpdateNotice.Recommended, after the newer version downloaded but could not be put in place or started. Update now and the link show under it.</comment>
   </data>
   <data name="UpdateNotice.WhatsNew" xml:space="preserve">
     <value>更新内容</value>
-    <comment>A link that opens InstallerClean's releases on GitHub in the browser, every release newest first with what each one changed. Beside UpdateNotice.Updated, and on the card and the notice saying a newer version is available, after their other steps. On the command line it is the label in Cli.UpdateDownloadLink, before the address. Keep it short, as a link label.</comment>
+    <comment>A link that opens InstallerClean's releases on GitHub in the browser, every release newest first with what each one changed. On the card saying a newer version is available it ends the second line, after that line's last sentence. On the command line it is the label in Cli.UpdateDownloadLink, before the address. Keep it short, as a link label.</comment>
   </data>
   <data name="UpdateCheck.Failed.NetworkUnavailable" xml:space="preserve"><value>GitHub に到達できませんでした。インターネット接続を確認して再試行してください。</value></data>
   <!-- The next two are shown in the update check's warning box. The phrase in
@@ -1644,6 +1638,19 @@ InstallerClean はすでに管理者として実行されていたため、同�
   <!-- 0 = folder, and nothing else, as above. Shown where the folder took the
        write test's file and would not let it be read back. -->
   <data name="Error.FolderWillNotGiveFilesBack" xml:space="preserve"><value>{0} にはファイルを保存できますが、もう一度開くことはできないため、InstallerClean はそこへファイルを移動しません。</value></data>
+  <!-- 0 = the folder the person chose, 1 = the folder the link leads to. Shown under
+       "Couldn't use that backup folder" where Windows refused a folder behind a junction
+       or symbolic link made without administrator rights. It names no cause for the
+       refusal, because the copy of InstallerClean got it from whatever started it. -->
+  <data name="Error.DestinationLinkRefused" xml:space="preserve"><value>{0} はリンクを経由して {1} に至りますが、現時点では Windows が InstallerClean によるこのようなリンクの使用を許可していません。代わりに {1} をバックアップフォルダーとして選んでください。</value></data>
+  <!-- 0 = the folder the person chose. As above where the link's target is not a folder
+       that can be named. -->
+  <data name="Error.DestinationLinkRefusedNoFolder" xml:space="preserve"><value>{0} はリンクを経由していますが、現時点では Windows が InstallerClean によるこのようなリンクの使用を許可していません。InstallerClean を閉じてもう一度開き、フォルダーを選び直すか、リンクの先にないフォルダーを選んでください。</value></data>
+  <!-- 0 = the folder given, 1 = the folder the link leads to. The command line's form of
+       Error.DestinationLinkRefused, printed with no heading above it. -->
+  <data name="Cli.DestinationLinkRefused" xml:space="preserve"><value>{0} をバックアップフォルダーとして使用できません。このフォルダーはリンクを経由して {1} に至りますが、現時点では Windows が InstallerClean によるそのリンクの使用を許可していません。代わりに {1} を使用してください。</value></data>
+  <!-- 0 = the folder given. The command line's form of Error.DestinationLinkRefusedNoFolder. -->
+  <data name="Cli.DestinationLinkRefusedNoFolder" xml:space="preserve"><value>{0} をバックアップフォルダーとして使用できません。このフォルダーはリンクを経由していますが、現時点では Windows が InstallerClean によるそのリンクの使用を許可していません。InstallerClean をもう一度実行するか、リンクの先にないフォルダーを使用してください。</value></data>
   <!-- 0 = file name -->
   <data name="Error.DestinationCollision" xml:space="preserve"><value>'{0}' という名前のファイルはすでにバックアップフォルダーにあります。</value></data>
 
@@ -1778,6 +1785,11 @@ InstallerClean を管理者としてもう一度実行してください。</val
        the user did not type. The way in is combining flags ("/s /d"), which is
        what the second sentence addresses. -->
   <data name="Cli.TooManyArgumentsNoPath" xml:space="preserve"><value>エラー：予期しない余分な引数 '{0}'。/s と /d は他の引数を取らず、1 回の実行で使えるフラグは 1 つだけです。</value></data>
+  <!-- 0 = the extra (unexpected) token, as typed. /putback takes no path or
+       second command (the run switches /noupdate and /noquestions are taken out
+       before the command is read), so the quoting advice of Cli.TooManyArguments
+       would answer about something the user did not type. -->
+  <data name="Cli.PutBackTooManyArguments" xml:space="preserve"><value>エラー：予期しない追加の引数 '{0}' があります。/putback はこれ以上の引数を受け付けません。</value></data>
   <data name="Cli.Cancelling" xml:space="preserve"><value>キャンセル中...</value></data>
   <data name="Cli.Cancelled" xml:space="preserve"><value>キャンセルされました。</value></data>
   <!-- 0 = exception type name (full message + stack trace go to the
@@ -1790,6 +1802,52 @@ InstallerClean を管理者としてもう一度実行してください。</val
   <data name="Cli.GenericError" xml:space="preserve"><value>エラー：予期しない障害 ({0})。詳細を {1} に書き込みました。</value></data>
   <data name="Cli.GenericError.NoLog" xml:space="preserve"><value>エラー：予期しない障害 ({0})。クラッシュログを書き込めませんでした。</value></data>
   <data name="Cli.ScanningInstaller" xml:space="preserve"><value>{InstallerFolder} をスキャン中...</value></data>
+  <!-- 0 = the names of the files put back, separated by a comma and a space.
+       Printed after the scanning line by /s, /d and /m where the scan put back
+       files an earlier Move or Delete had left in InstallerClean's temporary folder inside
+       the Installer folder. One sentence for one file or several. -->
+  <data name="Cli.ScanPutBack" xml:space="preserve"><value>今回のスキャンで、次のインストーラーファイルを {InstallerFolder} に戻しました。以前の移動または削除で移しておかれたまま、戻されていなかったファイルです: {0}</value></data>
+  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
+       in the Installer folder, separated by a comma and a space. Printed after the
+       put-back line, or after the scanning line where nothing was put back, by /s, /d
+       and /m: files an earlier Move or Delete had left in InstallerClean's temporary folder that this
+       scan did not put back, because another file has the name, Windows refused, or
+       something other than a running batch has the file open. Every later scan tries
+       again. Singular for one file, plural for more. -->
+  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>このスキャンでは、このインストーラーファイルを {InstallerFolder} に戻せませんでした: {0}。InstallerClean は、ファイルを移動または削除する前に、最終確認のためそのファイルをその中にある一時フォルダーに移しておきます。以前の移動または削除でこのファイルがそこに残されており、Windows Installer がまだこのファイルを必要とする可能性があります。このファイルは自分で {InstallerFolder} に戻すことができます。同じ名前のファイルがすでにあると Windows に表示された場合は、「ファイルは置き換えずスキップする」を選択してください。InstallerClean もスキャンのたびに再試行します。</value></data>
+  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>このスキャンでは、これらのインストーラーファイルを {InstallerFolder} に戻せませんでした: {0}。InstallerClean は、ファイルを移動または削除する前に、最終確認のためそのファイルをその中にある一時フォルダーに移しておきます。以前の移動または削除でこれらのファイルがそこに残されており、Windows Installer がまだこれらのファイルを必要とする可能性があります。これらのファイルは自分で {InstallerFolder} に戻すことができます。同じ名前のファイルがすでにあると Windows に表示された場合は、「ファイルは置き換えずスキップする」を選択してください。InstallerClean もスキャンのたびに再試行します。</value></data>
+  <!-- 0 = the names of the files put back, separated by a comma and a space.
+       Printed by the command line's /putback run when it has put back files an earlier Move or Delete had
+       left in InstallerClean's temporary folder inside the Installer folder. One sentence for
+       one file or several. -->
+  <data name="Cli.PutBackPutBack" xml:space="preserve"><value>InstallerClean は、次のインストーラーファイルを {InstallerFolder} に戻しました。以前の移動または削除で移しておかれたまま、戻されていなかったファイルです: {0}</value></data>
+  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
+       in the Installer folder, separated by a comma and a space. Printed by the
+       command line's /putback run
+       for every file an earlier Move or Delete had left in InstallerClean's temporary folder that is
+       still there once it is done, whatever kept it there, but for a file taken to be
+       one a Move or Delete running now has set aside. Every later scan tries
+       again. Singular for one file, plural for more. -->
+  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>InstallerClean はこのインストーラーファイルを {InstallerFolder} に戻せませんでした: {0}。InstallerClean は、ファイルを移動または削除する前に、最終確認のためそのファイルをその中にある一時フォルダーに移しておきます。以前の移動または削除でこのファイルがそこに残されており、Windows Installer がまだこのファイルを必要とする可能性があります。このファイルは自分で {InstallerFolder} に戻すことができます。同じ名前のファイルがすでにあると Windows に表示された場合は、「ファイルは置き換えずスキップする」を選択してください。InstallerClean もスキャンのたびに再試行します。</value></data>
+  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>InstallerClean はこれらのインストーラーファイルを {InstallerFolder} に戻せませんでした: {0}。InstallerClean は、ファイルを移動または削除する前に、最終確認のためそのファイルをその中にある一時フォルダーに移しておきます。以前の移動または削除でこれらのファイルがそこに残されており、Windows Installer がまだこれらのファイルを必要とする可能性があります。これらのファイルは自分で {InstallerFolder} に戻すことができます。同じ名前のファイルがすでにあると Windows に表示された場合は、「ファイルは置き換えずスキップする」を選択してください。InstallerClean もスキャンのたびに再試行します。</value></data>
+  <!-- Printed by the command line's /putback run, and by the scan of /s, /d and /m, when the put-back
+       could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
+       would not open or list. No placeholder but the folder. Only /putback's exit code, 1 or 2, counts it. -->
+  <data name="Cli.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean は、以前の移動または削除で {InstallerFolder} 内の一時フォルダーに移しておかれたインストーラーファイルを戻す作業を完了できませんでした。スキャンのたびに再試行します。</value></data>
+  <!-- Printed by /s, /d and /m when the scan has waited about a second for another
+       InstallerClean run to finish putting files back into the Installer folder. Printed
+       once; nothing is printed when the wait ends. No placeholder but the folder. -->
+  <data name="Cli.WaitingForAPutBack" xml:space="preserve"><value>別の InstallerClean の実行が {InstallerFolder} にファイルを戻し終えるのを待っています...</value></data>
+  <!-- Printed by /s, /d and /m after the scanning line when the scan waited a minute for
+       another InstallerClean run to finish putting files back into the Installer folder
+       and then went ahead without it. No placeholder but the folder. -->
+  <data name="Cli.ScanPutBackNoTurn" xml:space="preserve"><value>別の InstallerClean の実行がまだ {InstallerFolder} にファイルを戻している最中だったため、このスキャンはその完了を待たずに続行しました。</value></data>
+  <!-- Printed by the command line's /putback run and by the uninstaller's put-back, when another put-back
+       was still running after the run had waited for it, so this run put nothing back.
+       No placeholder but the folder. /putback then exits 75; the uninstaller's
+       put-back goes on to keep a start-up task for each file still out of its place,
+       and exits 3 where each has one and 75 otherwise. -->
+  <data name="Cli.PutBackNoTurn" xml:space="preserve"><value>この実行では何も戻しませんでした: この実行が待機をやめた時点で、別の InstallerClean の実行がまだ {InstallerFolder} にファイルを戻している最中でした。</value></data>
   <!-- 0 = file count, 1 = pluralised noun, 2 = size display. Never reached with
        a count of zero: that run prints another line instead, so this one does not
        have to read sensibly at "0 ... (0 B)". -->
@@ -2066,6 +2124,7 @@ InstallerClean を管理者としてもう一度実行してください。</val
        Cli.PendingRebootBlocked.RegistryCheckUnreadable above. -->
   <data name="Cli.PendingRebootBlocked.MsiExecuteMutexUnreadable" xml:space="preserve"><value>エラー: InstallerClean は Windows Installer が処理中かどうかを確認できなかったため、インストールが進行中である可能性を除外できません。/m と /d はブロックされています。Windows を再起動してから再試行してください。それでも確認に失敗する場合、この PC は InstallerClean がクリーンアップできる PC ではありません。</value></data>
   <data name="Cli.PendingRebootBlocked.MsiExecuteMutexUnreadableWindowsError" xml:space="preserve"><value>エラー: Windows がエラーを返したため、InstallerClean は Windows Installer が処理中かどうかを確認できませんでした: {0}(エラー {1})。そのため、インストールが進行中である可能性を除外できません。/m と /d はブロックされています。Windows を再起動してから再試行してください。それでも確認に失敗する場合、この PC は InstallerClean がクリーンアップできる PC ではありません。</value></data>
+  <data name="Cli.PendingRebootBlocked.InstallerServiceRunning" xml:space="preserve"><value>エラー：Windows Installer がまだ実行中です。プログラムのインストール、更新、アンインストールの後の数分間や、インストーラーのウィンドウが開いたままの間は、このように実行されます。停止するまで /m と /d はブロックされます。数分後にもう一度お試しください。</value><comment>The command line's sentence for a Windows Installer service that is not stopped, with nothing else saying an installation is under way.</comment></data>
   <!-- What a blocking reason with no line of its own gets, so a reason added
        later cannot leave the command line reporting an unexpected crash for a
        run that was merely held. The command-line twin of Body.PendingReboot.Other,
@@ -2073,6 +2132,15 @@ InstallerClean を管理者としてもう一度実行してください。</val
        button names, "blocked" rather than "paused" to match them, and no Re-scan,
        there being nothing to re-scan on a command line. -->
   <data name="Cli.PendingRebootBlocked.Other" xml:space="preserve"><value>エラー：Windows Installer に完了していない処理があるため、/m と /d はブロックされ、InstallerClean は {InstallerFolder} に触れません。それが解消してから、もう一度お試しください。</value></data>
+  <data name="Cli.WaitingForInstaller" xml:space="preserve"><value>Windows Installer の完了を待っています。完了すると、InstallerClean は自動的に処理を続行します。</value><comment>Printed when a /d or /m begins to wait for Windows Installer, at its start or in the middle of a batch, and the wait is for neither its service to stop nor an installation that has not finished.</comment></data>
+  <data name="Cli.WaitingForInstallerService" xml:space="preserve"><value>Windows Installer の停止を待っています。通常は数分以内に自然に停止し、その後 InstallerClean が続行します。Windows Update が更新プログラムをインストールしている場合は、完了するまでお待ちください。プログラムのセットアップ画面が開いている場合は、セットアップを完了するか、画面を閉じてください。または、Ctrl+C を押してキャンセルし、後でもう一度お試しください。</value><comment>Printed when a /d or /m waits because the Windows Installer service is still running with no installation seen under way.</comment></data>
+  <data name="Cli.WaitingForUnfinishedInstall" xml:space="preserve"><value>完了していないインストールを待っています。何もインストールしていない場合は、Ctrl+C を押して Windows を再起動してください。</value><comment>Printed when a /d or /m waits on an installation that was interrupted and may be waiting for a restart, which waiting alone does not end.</comment></data>
+  <data name="Cli.CheckingAgain" xml:space="preserve"><value>残りのファイルをもう一度チェックしています。</value><comment>Printed when a /d or /m makes its check again in the middle of a batch.</comment></data>
+  <data name="Cli.BatchEnded.WaitBoundReached" xml:space="preserve"><value>エラー：Windows Installer が 30 分間処理中のままだったため、InstallerClean は停止しました。すでに移動または削除したファイルはそのままです。残りのファイルには手を付けていません。続行するには、後でコマンドをもう一度実行してください。</value><comment>A /d or /m ended because Windows Installer stayed busy for the whole of the wait.</comment></data>
+  <data name="Cli.BatchEnded.RecordsKeptChanging" xml:space="preserve"><value>エラー：InstallerClean がファイルを確認している間に Windows Installer の登録情報が変わり続けたため、停止しました。これはプログラムのインストール中や更新中に起こります。すでに移動または削除したファイルはそのままです。残りのファイルには手を付けていません。インストールが終わってから、もう一度お試しください。</value><comment>The console form of Error.BatchEnded.RecordsKeptChanging.</comment></data>
+  <data name="Cli.BatchEnded.WatchUnavailable" xml:space="preserve"><value>エラー：Windows Installer が登録情報を保存しているレジストリキーの監視を Windows が InstallerClean に許可しなかったため、作業中に登録情報が変わったかどうかを判断できず、InstallerClean は停止しました。すでに移動または削除したファイルはそのままです。残りのファイルには手を付けていません。</value><comment>The console form of Error.BatchEnded.WatchUnavailable.</comment></data>
+  <data name="Cli.BatchEnded.InHandFolderUnavailable" xml:space="preserve"><value>エラー：InstallerClean は {InstallerFolder} 内に必要なフォルダーを作成できなかったため (Windows エラー {0})、何も移動または削除しませんでした。</value><comment>{0} is a Windows error number.</comment></data>
+  <data name="Cli.BatchEnded.AccessRefused" xml:space="preserve"><value>エラー：Windows は InstallerClean に Windows Installer が処理中かどうかを確認する権限を与えなかったため、InstallerClean は停止しました。すでに移動または削除したファイルはそのままです。残りのファイルには手を付けていません。</value><comment>A /d or /m ended in the middle of a batch because Windows refused a read of one of Windows Installer's signals.</comment></data>
   <!-- What the command line prints, on every mode, where the scan found one of the
        signals the Cli.PendingRebootBlocked.* lines name set when it read them just
        after its clock, and so held back every file in the folder no record names. They report and
@@ -2110,20 +2178,11 @@ InstallerClean を管理者としてもう一度実行してください。</val
   <data name="Cli.ScanSignal.Other" xml:space="preserve"><value>スキャン開始時に、Windows Installer に完了していない処理があったため、InstallerClean はその処理が終わるまで確認できないファイルをそのままにしました。それが終わったら、コマンドをもう一度実行してください。</value></data>
   <!-- The command line's form of Summary.ScanSignal.ClockSetBack, printed where a
        Cli.ScanSignal.* line would be, ending with running it again. -->
-  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>スキャン中にこの PC の時計が戻ったか遅れたため、InstallerClean はどのファイルが追加されたばかりなのか判断できず、追加されたばかりの可能性があるファイルをすべてそのままにしました。コマンドをもう一度実行してください。</value></data>
-  <!-- The command line's twin of Error.InstallerLockUnavailable, and a separate
-       string rather than a shared one because this whole family is: all five
-       Cli.PendingRebootBlocked.* values open "Error: " and go lower case after
-       it, which is the console's shape and not the window's. Same condition,
-       same refusal, /d. No placeholders. -->
-  <data name="Cli.InstallerLockUnavailable" xml:space="preserve"><value>エラー：二つのプログラムが同時にインストール済みソフトウェアを変更しないようにする Windows Installer のロックを InstallerClean が取得できなかったため、途中でファイルが必要になる可能性を排除できませんでした。何も削除されていません。もう一度お試しください。繰り返す場合は Windows を再起動してください。</value></data>
-  <!-- The /m half of the line above, the pair matching the two Error.* pairs in
-       the window's family. No placeholders. -->
-  <data name="Cli.MoveInstallerLockUnavailable" xml:space="preserve"><value>エラー：二つのプログラムが同時にインストール済みソフトウェアを変更しないようにする Windows Installer のロックを InstallerClean が取得できなかったため、途中でファイルが必要になる可能性を排除できませんでした。何も移動されていません。もう一度お試しください。繰り返す場合は Windows を再起動してください。</value></data>
-  <!-- The console pair of Error.InstallerLockAccessRefused, /d then /m. Opens
-       "Error: " like the rest of this family, and like it says nothing about
-       trying again. Printed for a refused lock wherever it is met, at the
-       pending-reboot check and at the acquire alike. No placeholders. -->
+  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>スキャン中にこの PC の時計が戻ったか遅れたため、InstallerClean は追加または変更されたばかりかどうか判断できなかったファイルをそのままにしました。コマンドをもう一度実行してください。</value></data>
+  <!-- The console pair for a refused lock, /d then /m. Opens
+       "Error: " like the rest of this family, and says nothing about
+       trying again. Printed for a refused lock met before anything has been
+       moved or deleted. No placeholders. -->
   <data name="Cli.InstallerLockAccessRefused" xml:space="preserve"><value>エラー: Windows は InstallerClean に Windows Installer が処理中かどうかを確認する権限を与えなかったため、途中でファイルが必要になる可能性を排除できませんでした。何も削除されていません。</value></data>
   <data name="Cli.MoveInstallerLockAccessRefused" xml:space="preserve"><value>エラー: Windows は InstallerClean に Windows Installer が処理中かどうかを確認する権限を与えなかったため、途中でファイルが必要になる可能性を排除できませんでした。何も移動されていません。</value></data>
   <!-- Short human labels for the EventLog ({1} slot in
@@ -2138,7 +2197,7 @@ InstallerClean を管理者としてもう一度実行してください。</val
   <!-- Longer than its siblings: besides the condition it says what the refusal leaves
        unknown and that nothing was moved or deleted, naming both actions because the
        line covers both modes. The line it completes is the one a refused lock writes
-       wherever it is met, at the pending-reboot check or at the acquire. -->
+       where it is met before anything has been moved or deleted. -->
   <!-- The detail Cli.EventLogPendingRebootBlocked carries where the Windows Installer
        lock's check failed on a Windows error: its number, in decimal, and not the text
        Windows gives for it, which is in the language Windows is shown in. English-only like every
@@ -2158,16 +2217,6 @@ InstallerClean を管理者としてもう一度実行してください。</val
        The detail arrives with its own leading separator rather than the template
        spacing it, so the five reasons that never carry one do not each log a
        line ending in a space. -->
-  <!-- 0 = arg ("/d" or "/m"). The audit twin of the two stdout lines above, and
-       ONE line for both modes where they are a pair, because a machine-read line
-       is matched on its shape and {0} already carries which mode ran. It cannot
-       share Cli.EventLogPendingRebootBlocked: that line names a reason from
-       Cli.EventLogReason.*, and none of those describes an acquire that failed
-       with nothing shown holding the object or refusing it. Machine-read like
-       every Cli.EventLog* line, so it is forced English at the emit site and
-       states the condition rather than the advice. The tail names both actions
-       because the line covers both modes; naming one would be false of a run in
-       the other. -->
   <!-- 0 = file count, 1 = pluralised noun "file"/"files", 2 = destination.
        Never printed at a count of zero; see Cli.DeletingFiles. -->
   <data name="Cli.MovingFiles" xml:space="preserve"><value>{0} 個の不要な{1}を {2} へ移動しています...</value></data>
@@ -2204,6 +2253,10 @@ InstallerClean を管理者としてもう一度実行してください。</val
        event-log twin, which are about whether the move can start. There is
        nothing here for a same-drive form to correct. -->
   <data name="Cli.MoveRestoreHint" xml:space="preserve"><value>プログラムがこれまでどおり更新およびアンインストールできることを確認してから、{0} を削除してください。</value></data>
+  <!-- The command line's line for each copy of an installer file that a Move by copy made and Windows would not let the app
+       delete after the file itself stayed where it was. 0 = the full path of each copy, comma-separated. -->
+  <data name="Cli.SpareCopy.Singular" xml:space="preserve"><value>InstallerClean がバックアップフォルダーに残した、インストーラーファイルの余分なコピーは削除してかまいません: {0}。ファイル本体は移動されておらず、{InstallerFolder} にそのまま残っています。Windows は InstallerClean がコピーを削除することを許可しませんでした。</value></data>
+  <data name="Cli.SpareCopy.Plural" xml:space="preserve"><value>InstallerClean がバックアップフォルダーに残した、インストーラーファイルの余分なコピーは削除してかまいません: {0}。ファイル本体はいずれも移動されておらず、{InstallerFolder} にそのまま残っています。Windows は InstallerClean がこれらのコピーを削除することを許可しませんでした。</value></data>
   <!-- The last line of a Delete that deleted files or a Move that moved files, after
        a blank line, printed only to a console somebody is watching and never to the
        Application log. 0 = the tip page's address, printed as written. -->
@@ -2225,10 +2278,17 @@ InstallerClean を管理者としてもう一度実行してください。</val
        given with the newer version. -->
   <data name="Cli.UpdateNoAnswer" xml:space="preserve"><value>1 分たっても応答がないため、応答できる人がいない場合と同じく、確認なしで InstallerClean を更新します。</value></data>
   <!-- The command line's offer to send the anonymous report, asked after the PC's first
-       finished run where somebody is at the console, once the run's work is done. 0 = the
+       run where somebody is at the console, once the run's work is done: a run whose
+       Delete or Move finished, ended before its last file or never began, and never a
+       cancelled one. 0 = the
        full path of last-run.json, which holds the report; 1 and 2 = the letters for yes
        and no, as in Cli.UpdatePrompt. The question mark is typed as it is. -->
   <data name="Cli.ReportPrompt" xml:space="preserve"><value>この実行の匿名レポートを送信しますか？ 保存先は {0} です。? と入力すると内容を確認できます。[{1}/{2}/?]</value></data>
+  <!-- Asked in place of Cli.ReportPrompt on the one run that carries a follow-up report: a later run after a
+       first report whose scan left files alone because Windows Installer might have been busy or had work
+       waiting for a restart. 0 = the full path of last-run.json, which holds the report; 1 and 2 = the
+       letters for yes and no, as in Cli.ReportPrompt. The question mark is typed as it is. -->
+  <data name="Cli.FollowUpReportPrompt" xml:space="preserve"><value>この PC の最初のレポートに続く匿名のフォローアップレポートを送信しますか？ 最初の実行では、Windows Installer が処理中だったか、再起動待ちの作業があった可能性があるため、一部のファイルをそのままにせざるを得ませんでした。このレポートは、今日の実行がどうなったかを示します。保存先は {0} です。? と入力すると内容を確認できます。[{1}/{2}/?]</value></data>
   <!-- Fills the {0} in Cli.ReportIntro when the question mark is typed: the chart named by
        its address, since a console cannot show a link. 0 = the web address of the chart in
        the README. It stands in the sentence Cli.ReportIntro puts it in, so it takes the case
@@ -2258,7 +2318,7 @@ InstallerClean を管理者としてもう一度実行してください。</val
   <data name="Cli.ReportCouldNotBeSent" xml:space="preserve"><value>レポートを送信できませんでした。{0} に保存されています。</value></data>
   <!-- A later run that could ask the report question, before it sends a report an earlier run left waiting.
        Nothing is asked. InstallerClean's window also sends one without asking, at every
-       start until a send is accepted. The line names no cause: more than one thing leaves a report waiting. -->
+       start where the setting can be saved until a send is accepted. The line names no cause: more than one thing leaves a report waiting. -->
   <data name="Cli.ReportWaiting" xml:space="preserve"><value>以前の実行から送信待ちになっているレポートを送信しています。</value></data>
   <!-- After Cli.UpdateRunningNewer, where the person typed /d or /m and answered yes: the newer
        version scans and lists, as /s does, and moves or deletes nothing. /d and /m are the
@@ -2337,6 +2397,30 @@ InstallerClean を管理者としてもう一度実行してください。</val
        The command line cancels the run on Ctrl+C, Ctrl+Break, its console closing
        or Windows shutting down, or, where it is the newer version an update started,
        on the starting version's cancel, and the line names none of them. -->
+  <!-- 0 = mode arg, 1 = files processed, 2 = files in the batch, 3 = pluralised
+       "file"/"files" agreeing with the total, 4 = the reason, as an English label.
+       Audit entry for a /d or /m that ended before its last file. -->
+  <!-- 0 = mode arg, 1 = the reason, as an English label. -->
+  <!-- 0 = the names of the files put back, separated by a comma and a space.
+       Written by the scan as the files go back, in the window as on the command
+       line (Event ID 3008). -->
+  <!-- 0 = the names of the files, separated by a comma and a space. Written by the
+       scan on every scan that leaves such files, in the window as on the command line
+       (Event ID 3009, Warning). -->
+  <!-- 0 = the full path of the folder that is a junction or symbolic link. Written by any
+       process of the app, once in it, where a write to the app's own folder is refused
+       for that reason (Event ID 3010, Warning). Application Event Log, read by machines:
+       written in English whatever the language of the PC. -->
+  <!-- 0 = the names of the files put back, separated by a comma and a space.
+       Written by the command line's /putback run as the files go back, and in the same
+       English by the PowerShell of the start-up task that does the same, under the same Event ID as
+       Cli.EventLogScanPutBack (3008, Information). Application Event Log, read by
+       machines: written in English whatever the language of the PC. -->
+  <!-- 0 = the names of the files, separated by a comma and a space. Written by the
+       command line's /putback run, and in the same English by the PowerShell of the
+       start-up task that does the same, for files it did not put back, under the same
+       Event ID as Cli.EventLogScanLeftInHand (3009, Warning). Application Event
+       Log, read by machines: written in English whatever the language of the PC. -->
   <!-- 0 = mode arg. Audit entry for a run cancelled before its scan, and for a /s
        cancelled during it, so "each /s, /d or /m run writes one summary entry" holds
        for every run, not only the ones that committed work. -->
@@ -2377,10 +2461,11 @@ InstallerClean を管理者としてもう一度実行してください。</val
   <!-- Stdout when the CLI cannot acquire the single-instance mutex.
        The GUI variant (Strings.Startup_AlreadyRunningBody) is written
        for a user who tried to launch a second window; the CLI variant
-       names the contending parties (GUI or another CLI run) and
-       points at exit code 75 so an RMM operator parsing stdout
+       names the contending parties (the window, another CLI run, or
+       the uninstaller, which holds the lock while it removes the app)
+       and points at exit code 75 so an RMM operator parsing stdout
        knows it is transient and safe to retry. -->
-  <data name="Cli.MutexBlocked" xml:space="preserve"><value>別の InstallerClean プロセスが単一インスタンスロックを保持しています (GUIまたは別のCLI実行)。終了コード75 (一時的)。後で再試行しても安全です。</value></data>
+  <data name="Cli.MutexBlocked" xml:space="preserve"><value>別の InstallerClean プロセスが単一インスタンスロックを保持しています (アプリのウィンドウ、別のコマンドライン実行、または InstallerClean のアンインストーラー)。終了コード75 (一時的)。後で再試行しても安全です。</value></data>
   <!-- 0 = files deleted, 1 = files the run set out to delete, 2 = Plural.File for the
        second. Stdout when a Delete run standing for an older copy stops before its next
        file because neither the older copy's hold nor the run's own covers it any longer.
@@ -2399,11 +2484,21 @@ InstallerClean を管理者としてもう一度実行してください。</val
   <data name="Cli.CoverLostNoWorkDelete" xml:space="preserve"><value>ファイルを削除する前に停止しました: InstallerClean は、ほかの InstallerClean が動作していないことを確認できなくなりました。同じコマンドをもう一度実行してください。終了コード75 (一時的)。</value></data>
   <!-- As Cli.CoverLostNoWorkDelete, for a Move. -->
   <data name="Cli.CoverLostNoWorkMove" xml:space="preserve"><value>ファイルを移動する前に停止しました: InstallerClean は、ほかの InstallerClean が動作していないことを確認できなくなりました。同じコマンドをもう一度実行してください。終了コード75 (一時的)。</value></data>
+  <!-- 0 = the number of files that failed, for the plural. Stdout when a Delete run standing
+       for an older copy stops with nothing deleted and at least one file failed, in its
+       re-verify or before its next file, because neither the older copy's hold nor the run's own
+       covers it any longer. The files are listed above it with the run's other errors. As
+       Cli.CoverLostNoWorkDelete, it names no cause, and it ends on the error code, since a
+       file failed. Singular for one file, plural for more. -->
+  <data name="Cli.CoverLostFailedDelete.Singular" xml:space="preserve"><value>ファイルを削除せずに停止しました: InstallerClean は、ほかの InstallerClean が動作していないことを確認できなくなりました。上に一覧表示されたファイルを削除することができませんでした。同じコマンドをもう一度実行してください。終了コード1 (エラー)。</value></data>
+  <data name="Cli.CoverLostFailedDelete.Plural" xml:space="preserve"><value>ファイルを削除せずに停止しました: InstallerClean は、ほかの InstallerClean が動作していないことを確認できなくなりました。上に一覧表示された {0} 個のファイルを削除することができませんでした。同じコマンドをもう一度実行してください。終了コード1 (エラー)。</value></data>
+  <!-- As Cli.CoverLostFailedDelete, for a Move. -->
+  <data name="Cli.CoverLostFailedMove.Singular" xml:space="preserve"><value>ファイルを移動せずに停止しました: InstallerClean は、ほかの InstallerClean が動作していないことを確認できなくなりました。上に一覧表示されたファイルを移動することができませんでした。同じコマンドをもう一度実行してください。終了コード1 (エラー)。</value></data>
+  <data name="Cli.CoverLostFailedMove.Plural" xml:space="preserve"><value>ファイルを移動せずに停止しました: InstallerClean は、ほかの InstallerClean が動作していないことを確認できなくなりました。上に一覧表示された {0} 個のファイルを移動することができませんでした。同じコマンドをもう一度実行してください。終了コード1 (エラー)。</value></data>
   <!-- 0 = mode arg ("/d" or "/m"). Audit entry written when the CLI
        can't acquire the single-instance mutex, so an RMM consumer of
        the Application channel sees a record of every scheduled-job
        firing whether or not it was able to run. -->
-  <data name="Cli.EventLogMutexBlocked" xml:space="preserve"><value>{0}モードはスキップされました：GUI または別の CLI 実行が既に単一インスタンスミューテックスを保持しています。</value></data>
   <!-- 0 = mode arg ("/d" or "/m"), 1 = processed count, 2 = total count, 3 = pluralised
        noun. Audit entry for a run standing for an older copy whose Move or Delete stopped
        before the next file, after some files were processed, because neither the older
@@ -2412,12 +2507,22 @@ InstallerClean を管理者としてもう一度実行してください。</val
   <!-- 0 = mode arg ("/d" or "/m"). Audit entry for a run standing for an older copy that
        stopped with nothing moved or deleted, files it reached and could not act on
        included, as Cli.EventLogMutexLostPartial, naming no cause. -->
+  <!-- 0 = mode arg ("/d" or "/m"), 1 = the number of files that failed, 2 = Plural.File for it.
+       As Cli.EventLogCoverLostNoWork, for a run in which files failed before it stopped; it is
+       written as an error, the files having failed. -->
   <!-- Stdout when a /s, /d or /m run is refused because the process holds no
        administrator rights (AdministratorRights). Nothing has been scanned. The
        window says the same in Startup.AdminRightsNeededBody. -->
   <data name="Cli.AdminRightsNeeded" xml:space="preserve"><value>InstallerClean がこの PC にインストールされているすべてのプログラムを確認するには管理者権限が必要ですが、管理者として実行されていないため、スキャンしません。何も変更していません。管理者権限のプロンプトからもう一度実行してください。</value></data>
   <!-- 0 = mode arg ("/s", "/d" or "/m"). Audit entry for the refusal above;
        the run exits 1. -->
+  <!-- Stdout when a /putback run is refused because the process holds no
+       administrator rights (AdministratorRights). Nothing has been put back. The
+       run exits 1. -->
+  <data name="Cli.PutBackAdminRightsNeeded" xml:space="preserve"><value>InstallerClean が {InstallerFolder} にファイルを戻すには管理者権限が必要ですが、管理者として実行されていないため、何も戻していません。何も変更していません。管理者権限のプロンプトからもう一度実行してください。</value></data>
+  <!-- Audit entry for the /putback refusal above; the run exits 1. Application
+       Event Log, read by machines: written in English whatever the language of the
+       PC. -->
   <!-- 0 = the offending token (original case). Audit entry written when
        the CLI is invoked with an unrecognised or malformed argument, so a
        scheduled task with a fat-fingered flag leaves an Application-channel

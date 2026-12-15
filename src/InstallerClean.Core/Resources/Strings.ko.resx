@@ -350,7 +350,7 @@
   </data>
   <data name="Automation.UpdateNotice.Download" xml:space="preserve">
     <value>github에서 내려받기</value>
-    <comment>Screen-reader name of the link on the card and the notice saying a newer version is
+    <comment>Screen-reader name of the link on the card saying a newer version is
     available, the visible UpdateNotice.Download cased for speech for the reason
     Automation.CheckForUpdates.HelpText carries. The same words as the link.</comment>
   </data>
@@ -365,13 +365,13 @@
   </data>
   <data name="Automation.UpdateNotice.CopyCommand" xml:space="preserve">
     <value>명령 복사</value>
-    <comment>Screen-reader name of the Copy button beside Scoop's update command on the card and the
-    notice, on a copy installed by Scoop. It stays the same while the button reads UpdateNotice.CommandCopied.</comment>
+    <comment>Screen-reader name of the Copy button beside Scoop's update command on the
+    card, on a copy installed by Scoop. It stays the same while the button reads UpdateNotice.CommandCopied.</comment>
   </data>
   <data name="Automation.UpdateNotice.ScoopCommand" xml:space="preserve">
     <value>Scoop 업데이트 명령</value>
     <comment>Screen-reader name of the box holding Scoop's update command (scoop update followed by the app's
-    name, and --global after that on an install for all users) on the card and the notice, on a copy
+    name, and --global after that on an install for all users) on the card, on a copy
     installed by Scoop. A screen reader reads this, then the command.</comment>
   </data>
   <data name="Automation.Licence.HelpText" xml:space="preserve"><value>브라우저에서 github.com의 라이선스 파일을 엽니다.</value></data>
@@ -525,7 +525,7 @@
   </data>
   <data name="Body.NotScanned.Lead" xml:space="preserve">
     <value>아직 검사하지 않았습니다.</value>
-    <comment>Main window intro (heading tier) before any scan has completed, which the user reaches by cancelling the scan the app runs at startup. It replaces the three-key intro above, which describes files a scan found. Keep it one short clause.</comment>
+    <comment>Main window intro (heading tier) while there is no scan result and no message about a failed or unfinished scan. It replaces the three-key intro above, which describes files a scan found. Keep it one short clause.</comment>
   </data>
   <data name="Body.NotScanned.Why" xml:space="preserve">
     <value>다시 검사를 눌러 {InstallerFolder}에서 더 이상 어떤 프로그램도 필요로 하지 않는 설치 관리자 파일을 찾아보세요.</value>
@@ -576,6 +576,7 @@
        decimal. Cli.PendingRebootBlocked.MsiExecuteMutexUnreadable has the same pair. -->
   <data name="Body.PendingReboot.MsiExecuteMutexUnreadable" xml:space="preserve"><value>InstallerClean이 Windows Installer가 사용 중인지 확인할 수 없어서, 이동과 삭제가 일시 중지되었고 InstallerClean은 {InstallerFolder}를 건드리지 않습니다. Windows를 다시 시작하세요. InstallerClean은 다음에 실행할 때 다시 확인합니다. 그래도 확인할 수 없다면, 이 PC는 InstallerClean이 정리할 수 있는 PC가 아닙니다.</value></data>
   <data name="Body.PendingReboot.MsiExecuteMutexUnreadableWindowsError" xml:space="preserve"><value>Windows가 오류를 반환해서 InstallerClean이 Windows Installer가 사용 중인지 확인할 수 없었습니다: {0}(오류 {1}). 이동과 삭제가 일시 중지되었고 InstallerClean은 {InstallerFolder}를 건드리지 않습니다. Windows를 다시 시작하세요. InstallerClean은 다음에 실행할 때 다시 확인합니다. 그래도 확인할 수 없다면, 이 PC는 InstallerClean이 정리할 수 있는 PC가 아닙니다.</value></data>
+  <data name="Body.PendingReboot.InstallerServiceRunning" xml:space="preserve"><value>Windows Installer가 아직 실행 중입니다. 프로그램을 설치, 업데이트 또는 제거한 뒤 몇 분 동안, 그리고 설치 프로그램 창이 열려 있는 동안에는 이렇게 실행됩니다. Windows Installer가 멈출 때까지 InstallerClean은 아무것도 이동하거나 삭제하지 않습니다. 열려 있는 설치 프로그램을 모두 닫고 몇 분 기다린 다음 다시 검사를 누르세요.</value><comment>The banner for a Windows Installer service that is not stopped, with nothing else saying an installation is under way.</comment></data>
   <data name="Body.PendingReboot.InstallerInProgress" xml:space="preserve"><value>Windows Installer를 통한 이전 설치가 아직 끝나지 않아 이동과 삭제가 일시 중지되었고, InstallerClean은 {InstallerFolder}를 건드리지 않습니다. Windows를 다시 시작하세요. 재시작을 기다리던 설치는 재시작 후에 이어서 진행되며, InstallerClean은 다음에 실행할 때 다시 확인합니다. 이 메시지가 다시 나타나면, 설치 또는 제거 중이던 프로그램의 설치 프로그램을 다시 실행하세요. 그러면 Windows Installer가 끝나지 않은 설치로 변경된 내용을 취소할지 묻습니다.</value></data>
   <data name="Body.PendingReboot.PendingRenameInCache" xml:space="preserve"><value>Windows에 다음 재시작 때 적용될 {InstallerFolder}에 대한 변경이 대기 중이라 이동과 삭제가 일시 중지되었습니다. Windows를 다시 시작하세요. InstallerClean은 다음에 실행할 때 다시 확인합니다.</value></data>
   <!-- The banner for an entry the gate cannot place. Names the folder with the
@@ -684,6 +685,11 @@
   <!-- As Status.WaitingForDrive, for a folder that is not on a drive letter.
        0 = a network share such as "\\fileserver\apps", or another path -->
   <data name="Status.WaitingForPath" xml:space="preserve"><value>{0}의 응답을 기다리는 중...</value></data>
+  <!-- The line over the scan's progress bar while the scan waits for another InstallerClean
+       run to finish putting files back into the Installer folder, shown once the wait has
+       lasted about a second and taken off when it ends. No placeholder. The scan goes on
+       by itself, after at most a minute. -->
+  <data name="Status.WaitingForAPutBack" xml:space="preserve"><value>InstallerClean이 이전의 이동 또는 삭제에서 남은 파일을 되돌려 놓기를 마칠 때까지 기다리는 중...</value></data>
   <!-- The line under Action.StopWaiting's button, shown while the button is: what
        giving up on the drive or share costs. A file already checked against it keeps
        its answer; every file still to be checked against it is left alone rather than
@@ -714,6 +720,14 @@
        No placeholder: do not reintroduce one. -->
   <data name="Status.Moving" xml:space="preserve"><value>불필요한 파일 이동 중...</value></data>
   <data name="Status.Deleting" xml:space="preserve"><value>불필요한 파일 삭제 중...</value></data>
+  <data name="Status.WaitingForInstaller" xml:space="preserve"><value>Windows Installer가 끝나기를 기다리는 중...</value><comment>The line over the progress bar while a Move or Delete waits for Windows Installer, other than for its service to stop or on an installation that has not finished. Nothing has gone wrong and the app carries on by itself.</comment></data>
+  <data name="Status.WaitingForInstallerService" xml:space="preserve"><value>Windows Installer가 멈추기를 기다리는 중...</value><comment>The line over the progress bar while a Move or Delete waits because the Windows Installer service is still running with no installation seen under way. The three Status.InstallerService lines and Status.WaitingSoFar show under it.</comment></data>
+  <data name="Status.InstallerService.StillRunning" xml:space="preserve"><value>이 PC에서 Windows Installer가 아직 실행 중입니다. 보통 몇 분 안에 스스로 멈추며, 그러면 InstallerClean이 계속 진행합니다.</value><comment>The first line under Status.WaitingForInstallerService.</comment></data>
+  <data name="Status.InstallerService.SetupWindow" xml:space="preserve"><value>Windows 업데이트가 업데이트를 설치하는 중이라면 끝날 때까지 기다리세요. 프로그램의 설치 창이 열려 있다면 설치를 마치거나 창을 닫으세요.</value><comment>The second line under Status.WaitingForInstallerService.</comment></data>
+  <data name="Status.InstallerService.OrCancel" xml:space="preserve"><value>또는 취소하고 나중에 다시 시도하세요.</value><comment>The third line under Status.WaitingForInstallerService. "cancel" is the Cancel button under it.</comment></data>
+  <data name="Status.WaitingSoFar" xml:space="preserve"><value>지금까지 기다린 시간: {0}</value><comment>Under the three Status.InstallerService lines, counting up while the wait lasts. 0 = the time waited, as 2:14 or, past an hour, 1:02:14.</comment></data>
+  <data name="Status.WaitingForUnfinishedInstall" xml:space="preserve"><value>끝나지 않은 설치를 기다리는 중입니다. 설치 중인 것이 없다면 취소하고 Windows를 다시 시작하세요.</value><comment>The line over the progress bar while a Move or Delete waits on an installation that was interrupted and may be waiting for a restart, which waiting alone does not end.</comment></data>
+  <data name="Status.CheckingAgain" xml:space="preserve"><value>남은 파일을 다시 확인하는 중...</value><comment>The line over the progress bar while a Move or Delete makes its check again in the middle of a batch.</comment></data>
   <!-- 0 = files processed before cancel, 1 = total files in the batch,
        2 = pluralised "file"/"files" agreeing with the total. -->
   <data name="Status.MoveCancelled.Partial" xml:space="preserve"><value>이동이 취소되었습니다. {2} {1}개 중 {0}개를 처리했습니다.</value></data>
@@ -740,6 +754,10 @@
        names none. -->
   <data name="Status.ScanStopped" xml:space="preserve"><value>검사가 중지되었습니다.</value></data>
   <data name="Status.ScanCancelled" xml:space="preserve"><value>검사가 취소되었습니다.</value></data>
+  <!-- Under the main window's intro where settings.json could not be read because Windows
+       refused the path behind a link made without administrator rights. The backup folder
+       box is empty then, and nothing saved is lost. -->
+  <data name="Status.SettingsNotRead" xml:space="preserve"><value>이번에는 InstallerClean이 저장된 설정을 읽지 못해 백업 폴더와 다른 선택 사항이 표시되지 않습니다. InstallerClean을 닫았다가 다시 열면 되돌아옵니다.</value></data>
   <data name="Status.Ready" xml:space="preserve"><value>준비됨</value></data>
   <!-- 0 = exception type name. Full message + stack trace go only to
        the crash log because exception messages from elevated framework
@@ -778,7 +796,11 @@
        or Summary.SourcesGivenUp. -->
   <data name="Completion.NothingOffered" xml:space="preserve"><value>삭제할 수 있는 파일이 없습니다</value></data>
   <!-- Files the scan left alone because the latest of their times, as Windows records
-       them, is at or after the moment the scan began. The window's finished cards, its
+       them, is at or after the moment the scan began, or because the volume's change
+       journal, read just before that moment, holds them whatever their times say: a record
+       after the reading shows a change to the file's contents or name, or the records
+       after the reading could not be read, when all the journal shows is that the file has
+       a record written after the reading. The window's finished cards, its
        "No files can be deleted" screen and the command line all print it, from
        RecentChangeReport.Line, and only where at least one file was left alone for that
        reason on a scan that found Windows Installer's in-progress signals clear. A file
@@ -786,11 +808,11 @@
        signal's own line instead (Summary.ScanSignal.* on the window, Cli.ScanSignal.* on
        the command line).
 
-       IT SAYS WHAT THE FILE'S TIMES SHOW AND GIVES AN INSTALL AS A POSSIBILITY, and must
-       not say an install was running or usually is: a clock set back puts a file here as
-       well.
+       IT SAYS WHAT WINDOWS SHOWS AND GIVES AN INSTALL AS A POSSIBILITY, and must not say
+       an install was running or usually is, or name the file's times: a clock set back
+       puts a file here as well, and a file the journal shows changed can have old times.
 
-       0 = files held back for their times, 1 = pluralised "file"/"files", 2 = their size.
+       0 = files held back as changed after the scan began, 1 = pluralised "file"/"files", 2 = their size.
        THE ONE-FORM NAMES THE SIZE AND NOT THE NUMERAL, so it spends 2 and leaves 0
        and 1 unused. -->
   <data name="Completion.RecentChange.Singular" xml:space="preserve"><value>파일 하나({2})는 Windows에서 검사가 시작된 뒤에 변경된 것으로 표시되어 그대로 두었습니다. 무언가가 설치나 업데이트 중이었다면, 끝난 뒤에 다시 검사하세요.</value></data>
@@ -827,6 +849,13 @@
        emptier. It pairs with the heading above it, which reads "moved" rather
        than "freed" for the same reason. -->
   <data name="Completion.MoveRestoreHintSameDrive" xml:space="preserve"><value>모든 것이 괜찮다고 확신하게 되면 그 폴더를 삭제하세요. 그때까지는 공간이 실제로 확보되지 않습니다.</value></data>
+  <!-- The finished card of a Move by copy, for each copy of an installer file that Windows would not let the app delete
+       after the file itself stayed where it was. 0 = the full path of each copy, comma-separated. Singular for one copy,
+       plural for more. -->
+  <data name="Completion.SpareCopy.Singular" xml:space="preserve"><value>InstallerClean이 백업 폴더에 남겨 둔 설치 관리자 파일의 여분 복사본은 삭제해도 됩니다: {0}
+파일 자체는 이동되지 않았고 {InstallerFolder}에 그대로 있습니다. Windows가 InstallerClean이 복사본을 삭제하도록 허용하지 않았습니다.</value></data>
+  <data name="Completion.SpareCopy.Plural" xml:space="preserve"><value>InstallerClean이 백업 폴더에 남겨 둔 설치 관리자 파일의 여분 복사본들은 삭제해도 됩니다: {0}
+파일 자체는 이동되지 않았고 {InstallerFolder}에 그대로 있습니다. Windows가 InstallerClean이 복사본을 삭제하도록 허용하지 않았습니다.</value></data>
   <!-- Headline size figures. "freed" is used where space is genuinely
        reclaimed at that instant: a Delete, and a Move to another volume, which
        frees the system drive. A same-volume Move reads "moved", a rename
@@ -871,9 +900,9 @@
        sentence itself cannot differ between them.
 
        AND EACH HOST PRINTS IT ONCE PER RUN, WHICH IS THE OTHER HALF AND WAS NOT
-       TRUE UNTIL 3.0.0. Two producers hold files back, the pre-act re-verify and
-       the action service's re-read under the installer mutex, and each host ADDS
-       their tallies and prints the total. The command line printed one line each
+       TRUE UNTIL 3.0.0. The check before a batch holds files back and so can a
+       check made again in the middle of it, and each host ADDS their tallies and
+       prints the total. The command line printed one line each
        for a while, which read as two findings while the sentences named causes and
        as a repeat once they did not. A second print in one run is the fault rather
        than the wording.
@@ -946,61 +975,45 @@
     <value>익명 보고서 보내기(_A)</value>
     <comment>The checkbox on the first completion card the PC shows, whatever kind of card it is. Ticked, the report goes as the card closes. The underscore marks the access key (Alt+A in English), which must not clash with the card's buttons: Action.Done, Action.DonateSmall, Action.Donate and Action.CloseWithoutDonating.</comment>
   </data>
+  <data name="Completion.FollowUpNote" xml:space="preserve">
+    <value>이 보고서는 이 PC의 첫 보고서에 대한 후속 보고서입니다. 첫 실행에서는 Windows Installer가 사용 중이었거나 다시 시작을 기다리는 작업이 있었을 수 있어서 일부 파일을 그대로 두어야 했습니다. 이 보고서는 오늘 실행이 어떻게 되었는지 보여 주므로, 이번에는 그 파일들을 정리할 수 있었는지 제가 확인할 수 있습니다.</value>
+    <comment>A line under the Completion.SendReport box, shown only on the one card that carries a follow-up report: a later run after a first report whose scan left files alone because Windows Installer might have been busy or had work waiting for a restart. The box beside it is ticked, as on the first card.</comment>
+  </data>
   <data name="Completion.ReportPanel.Intro" xml:space="preserve">
     <value>보고서는 사용자의 결과를 GitHub의 [이 차트]에 추가하며, 이 차트는 사람들이 InstallerClean으로 얼마나 많은 공간을 확보하고 있는지 보여 줍니다. 또한 버그를 찾는 데 도움이 되는 다음 기술 정보도 포함됩니다:</value>
-    <comment>The opening of the panel the small &quot;i&quot; beside Completion.SendReport opens, saying what the report holds. The eleven Completion.ReportPanel.* lines follow it as a bulleted list, then Completion.ReportPanel.Closing. The phrase in [ ] is a link to the chart of results in the README: keep exactly one pair of brackets, around the words that name the chart. &quot;Me&quot; is the app's author.</comment>
+    <comment>The opening of the panel the small &quot;i&quot; beside Completion.SendReport opens, saying what the report holds. The seven Completion.ReportPanel.* lines follow it as a bulleted list, then Completion.ReportPanel.Closing. The phrase in [ ] is a link to the chart of results in the README: keep exactly one pair of brackets, around the words that name the chart. &quot;Me&quot; is the app's author.</comment>
   </data>
   <data name="Completion.ReportPanel.Freed" xml:space="preserve">
     <value>확보된 공간의 양과 이동하거나 삭제한 파일 수</value>
-    <comment>Bullet 1 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.Destination" xml:space="preserve">
-    <value>이동 대상이 같은 드라이브, 다른 드라이브, 이동식 드라이브, 네트워크 공유 중 어디였는지</value>
-    <comment>Bullet 2 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <comment>Bullet 1 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.Durations" xml:space="preserve">
-    <value>검사와 이동 또는 삭제에 걸린 시간</value>
-    <comment>Bullet 3 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.InstallerFiles" xml:space="preserve">
-    <value>종류별 설치 관리자 파일 수와 차지하는 공간</value>
-    <comment>Bullet 4 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <value>검사에 걸린 시간, 이동 또는 삭제에 걸린 시간과 작업이 끝났는지 여부</value>
+    <comment>Bullet 3 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.LeftAlone" xml:space="preserve">
     <value>그대로 둔 파일 수와 그 이유</value>
-    <comment>Bullet 5 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.Waits" xml:space="preserve">
-    <value>InstallerClean이 느린 드라이브나 네트워크 공유를 기다린 횟수와 대기를 중단한 수</value>
-    <comment>Bullet 6 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.Records" xml:space="preserve">
-    <value>Windows에 기록이 있는 프로그램과 패치의 수</value>
-    <comment>Bullet 7 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.ShortNames" xml:space="preserve">
-    <value>Windows가 아직도 예전 방식의 짧은 파일 이름을 만드는지 여부</value>
-    <comment>Bullet 8 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <comment>Bullet 2 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.Windows" xml:space="preserve">
-    <value>Windows가 10인지 11인지, x64인지 Arm인지, 그리고 어떤 언어와 국가 또는 지역으로 설정되어 있는지</value>
-    <comment>Bullet 9 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
-  </data>
-  <data name="Completion.ReportPanel.AppVersion" xml:space="preserve">
-    <value>InstallerClean의 버전, 받은 방법(setup, portable, Scoop, 단독 명령줄 도구, 소스에서 빌드, 또는 알 수 없음), 실행이 InstallerClean과 명령줄 도구 중 어느 쪽에서 이루어졌는지, 그리고 표시하던 언어</value>
-    <comment>Bullet 10 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <value>어떤 Windows를 쓰고 어떤 언어로 설정되어 있는지, 그리고 어떤 버전의 InstallerClean을 실행했는지</value>
+    <comment>Bullet 5 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
   </data>
   <data name="Completion.ReportPanel.Errors" xml:space="preserve">
-    <value>문제가 생긴 일의 횟수</value>
-    <comment>Bullet 11 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+    <value>문제가 생긴 모든 일</value>
+    <comment>Bullet 4 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list.</comment>
+  </data>
+  <data name="Completion.ReportPanel.FollowUp" xml:space="preserve">
+    <value>첫 실행에서 그대로 둔 파일 수와 그 이유(드물게 보내는 후속 보고서에만 포함)</value>
+    <comment>Bullet 6 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list. A follow-up report is the one further report a later run can send after a first report whose scan left files alone for that reason; every other report leaves this line unused.</comment>
   </data>
   <data name="Completion.ReportPanel.ReportId" xml:space="preserve">
     <value>보고서가 여러 번 전송되어도 한 번만 집계되도록 이 보고서용으로 만든 임의의 코드</value>
-    <comment>Bullet 12 of twelve in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list. The code is made at random when the report is made, and every copy of the report sent again carries the same code, so the receiver keeps one copy.</comment>
+    <comment>Bullet 7 of seven in the panel opened from the small &quot;i&quot; beside Completion.SendReport, each naming one kind of thing the report carries. A fragment with no full stop, like the others in the list. The code is made at random when the report is made, and every copy of the report sent again carries the same code, so the receiver keeps one copy.</comment>
   </data>
   <data name="Completion.ReportPanel.Closing" xml:space="preserve">
     <value>그 코드를 제외하면 이 항목은 모두 수치 또는 라벨입니다. 보고서에는 사용자나 사용자의 PC, 파일, 프로그램을 가리키는 정보가 없으며, 저에게는 사용자의 IP 주소가 전혀 보이지 않습니다.</value>
-    <comment>The closing line of the panel opened from the small &quot;i&quot; beside Completion.SendReport, under the twelve bullets. &quot;That code&quot; is the random code Completion.ReportPanel.ReportId names. &quot;I&quot; is the app's author.</comment>
+    <comment>The closing line of the panel opened from the small &quot;i&quot; beside Completion.SendReport, under the seven bullets. &quot;That code&quot; is the random code Completion.ReportPanel.ReportId names. &quot;I&quot; is the app's author.</comment>
   </data>
   <data name="Completion.ReportPanel.SeeReport" xml:space="preserve">
     <value>보내는 내용 그대로 보기</value>
@@ -1112,11 +1125,30 @@
   <data name="Summary.ScanSignal.Other" xml:space="preserve"><value>검사가 시작될 때 Windows Installer에 끝나지 않은 작업이 있었기 때문에, InstallerClean은 그 작업이 끝날 때까지 확인할 수 없는 파일을 그대로 두었습니다. 그 작업이 끝나면 다시 검사를 누르세요.</value></data>
   <!-- The window's line in the same place, where the system clock went back while the
        scan read the files' times (the wall clock advanced less than a monotonic timer by
-       more than a small allowance), so the scan held back every file in the folder no
-       record names. "Went back or lost time" covers a clock set back and one slowed
-       beyond the allowance. Never shown beside a Summary.ScanSignal.* line above: where a
-       signal was set, no file's times are read. -->
-  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>검사하는 동안 이 PC의 시계가 뒤로 돌아가거나 느려져서, InstallerClean은 어떤 파일이 방금 추가되었는지 알 수 없었고, 방금 추가되었을 수 있는 파일을 모두 그대로 두었습니다. 다시 검사를 누르세요.</value></data>
+       more than a small allowance), and the scan held back the files whose times it read
+       that the drive's change journal did not show unchanged since the scan began.
+       Files the journal shows unchanged are listed beside it, so "some files" and
+       "them" are the files left alone, never all. "Went back or lost time" covers a clock
+       set back and one slowed beyond the allowance. Never shown beside a
+       Summary.ScanSignal.* line above: where a signal was set, no file's times are read. -->
+  <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>검사하는 동안 이 PC의 시계가 뒤로 돌아가거나 느려져서, InstallerClean은 방금 추가되거나 변경되었는지 알 수 없었던 파일을 그대로 두었습니다. 다시 검사를 누르세요.</value></data>
+  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
+       in the Installer folder, separated by a comma and a space. Three lines under the
+       left-alone count in the main window, shown with the result of the scan that left
+       them, and under the message of a scan that failed: files an earlier Move or Delete had left in InstallerClean's temporary folder that this
+       scan did not put back, because another file has the name, Windows refused, or
+       something other than a running batch has the file open. Every later scan tries
+       again. Singular for one file, plural for more. -->
+  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>InstallerClean이 이 설치 관리자 파일을 {InstallerFolder}에 되돌려 놓지 못했습니다: {0}
+InstallerClean은 파일을 이동하거나 삭제하기 전에 마지막 확인을 위해 그 파일을 그 안의 임시 폴더에 따로 옮겨 둡니다. 이전의 이동 또는 삭제가 이 파일을 그곳에 남겨 두었으며, Windows Installer가 프로그램을 복구, 변경 또는 제거하는 데 아직 이 파일이 필요할 수 있습니다.
+이 파일을 직접 {InstallerFolder}에 되돌려 놓을 수 있습니다. 같은 이름의 파일이 이미 있다고 Windows에 표시되면 '이 파일 건너뛰기'를 선택하세요. InstallerClean도 검사할 때마다 이 파일을 되돌려 놓으려고 시도합니다.</value></data>
+  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>InstallerClean이 이 설치 관리자 파일들을 {InstallerFolder}에 되돌려 놓지 못했습니다: {0}
+InstallerClean은 파일을 이동하거나 삭제하기 전에 마지막 확인을 위해 그 파일을 그 안의 임시 폴더에 따로 옮겨 둡니다. 이전의 이동 또는 삭제가 이 파일들을 그곳에 남겨 두었으며, Windows Installer가 프로그램을 복구, 변경 또는 제거하는 데 아직 이 파일들이 필요할 수 있습니다.
+이 파일들을 직접 {InstallerFolder}에 되돌려 놓을 수 있습니다. 같은 이름의 파일들이 이미 있다고 Windows에 표시되면 '이 파일 건너뛰기'를 선택하세요. InstallerClean도 검사할 때마다 이 파일들을 되돌려 놓으려고 시도합니다.</value></data>
+  <!-- Shown under the scan's results, under the lines naming any files left, when the scan's put-back
+       could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
+       would not open or list. Also added under the message of a scan that failed or was cancelled. -->
+  <data name="Summary.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean이 이전의 이동 또는 삭제가 {InstallerFolder} 안의 임시 폴더에 따로 옮겨 둔 설치 관리자 파일을 되돌려 놓는 작업을 끝내지 못했습니다. 검사할 때마다 다시 시도합니다.</value></data>
   <!-- 0 = current file count, 1 = total count, 2 = pluralised noun. -->
   <data name="Summary.OperationFiles" xml:space="preserve"><value>{2} {1}개 중 {0}개</value></data>
   <!-- Orphaned-window footer summary. 0 = file count, 1 = pluralised
@@ -1252,7 +1284,7 @@ InstallerClean은 이미 관리자 권한으로 실행 중이었으므로 그런
        Error.ScanNoRegisteredFileInFolder, Error.ScanInstallerFolderElsewhere,
        Error.ScanInstallerFolderNotFound and Error.ScanInstallerFolderListFailed. -->
   <data name="Error.NothingOfferedNothingRemoved" xml:space="preserve"><value>안전하게 삭제할 수 있다고 목록에 올린 파일이 없고, 아무것도 제거하지 않았습니다.</value></data>
-  <data name="Error.InstallerDbEmpty" xml:space="preserve"><value>Windows Installer 기록이 완전히 비어서 돌아왔습니다. 설치된 프로그램도, 업데이트도 캐시된 설치 파일을 하나도 요구하지 않습니다. 정상적으로 작동하는 컴퓨터에서는 이런 일이 없으므로(갓 설치한 Windows에도 그런 파일이 있습니다) 기록이 손상되었거나 읽을 수 없었던 것이고, 이 답을 그대로 믿은 검사는 {InstallerFolder}의 모든 파일을 잘못 고립된 것으로 판단했을 것입니다. InstallerClean은 그러지 않고 멈췄습니다.</value></data>
+  <data name="Error.InstallerDbEmpty" xml:space="preserve"><value>이 PC의 Windows Installer 기록 일부를 읽을 수 없어서, InstallerClean은 {InstallerFolder}의 어떤 파일이 아직 필요한지 알 수 없으며 중지했습니다.</value></data>
   <data name="Error.MsiAccessDenied" xml:space="preserve"><value>Windows Installer가 InstallerClean에게 설치된 항목의 목록 표시를 허용하지 않았습니다. InstallerClean은 이미 관리자 권한으로 실행 중이었으므로 관리자 권한으로 다시 실행해도 달라지는 것이 없습니다. 그 목록이 없으면 캐시된 파일 중 어느 것이 아직 필요한지 안전하게 알아낼 방법이 없으므로 InstallerClean은 멈췄습니다.</value></data>
   <!-- 0 = the Win32 error code the unreadable entry came back with (kept
        in the message because a sysadmin reading the dialog may want to
@@ -1352,60 +1384,6 @@ InstallerClean은 이미 관리자 권한으로 실행 중이었으므로 그런
        the folder through the {InstallerFolder} token like its two siblings
        above. No placeholders. -->
   <data name="Error.ScanCacheRootUnresolved" xml:space="preserve"><value>InstallerClean이 Windows로부터 {InstallerFolder}의 실제 경로를 확인받지 못해서, 어떤 파일도 그 안에 있다고 밝힐 수 없었고 안전하게 삭제할 수 있다고 목록에 올린 파일도 없습니다. 이번 검사가 아무것도 찾지 못한 것은 폴더가 깨끗해서가 아니라 그 확인이 실패했기 때문입니다.</value></data>
-  <!-- The next four keys are two PAIRS, one per action, for one condition: the
-       Windows Installer lock could not be taken and nothing was shown to be
-       holding it, so the batch was refused before it reached a file. The two
-       unprefixed keys are the delete half and the two Move* keys are the move
-       half. The delete half is unprefixed because it is the established name,
-       and an unprefixed name in this file promises nothing about being
-       action-neutral: Error.DestinationInSystemFolder is move-only and carries no
-       prefix either. Each half is word for word its sibling with the action word
-       changed, deliberately, because a second phrasing of one idea is worse than
-       a parallel one.
-
-       The heading over Error.InstallerLockUnavailable below. It is the first
-       thing a screen reader announces when that dialog opens and the first
-       thing a glancing eye takes, so it carries the outcome rather than the
-       condition: the delete was refused before it reached a file, and nothing
-       was attempted. A translation that reads as a failure part-way through, or
-       as a delete that went wrong, says the opposite of what happened. The same
-       sentence as Completion.NothingDeleted, which the completion overlay puts
-       over a delete that reached no file, so a language carries one wording for
-       the two rather than two wordings for one thing. No placeholders. -->
-  <data name="Error.InstallerLockUnavailableTitle" xml:space="preserve"><value>삭제된 파일 없음</value></data>
-  <!-- Shown when a Delete could not open Global\_MSIExecute because the object's
-       security refused this process the rights, so ownership was never sampled.
-       The pair of Error.InstallerLockUnavailable above: same outcome, different
-       cause, and the cause is the whole reason it is a separate sentence. It does
-       not tell the reader whether to try again: the app was refused the one
-       question that would have said. Takes the "Nothing was deleted" heading. No
-       placeholders. -->
-  <data name="Error.InstallerLockAccessRefused" xml:space="preserve"><value>Windows가 InstallerClean에 Windows Installer가 사용 중인지 확인할 권한을 주지 않아, 도중에 파일이 필요해질 가능성을 배제할 수 없었고, 아무것도 삭제되지 않았습니다.</value></data>
-  <!-- The move half of the heading above, and it takes the same wording as
-       Completion.NothingMoved for the same reason its sibling takes
-       Completion.NothingDeleted's. No placeholders. -->
-  <data name="Error.MoveInstallerLockUnavailableTitle" xml:space="preserve"><value>이동된 파일 없음</value></data>
-  <!-- The move half of Error.InstallerLockAccessRefused. Takes the "Nothing was
-       moved" heading. No placeholders. -->
-  <data name="Error.MoveInstallerLockAccessRefused" xml:space="preserve"><value>Windows가 InstallerClean에 Windows Installer가 사용 중인지 확인할 권한을 주지 않아, 도중에 파일이 필요해질 가능성을 배제할 수 없었고, 아무것도 이동되지 않았습니다.</value></data>
-  <!-- Shown when a Delete could not take Global\_MSIExecute for a reason that is
-       neither of the two with sentences of their own: another program holding the
-       object, and a security descriptor that refuses this process the rights to
-       open it. Every other non-fatal failure to acquire arrives here, with
-       nothing shown to be holding it. Without that hold nothing stops a program
-       registering a package part-way through the batch, so the proof the
-       act-time re-verify produced can go stale under the delete, and the batch
-       is refused rather than run. Written to the shape of
-       Error.ScanCacheRootUnresolved above, which supplies the middle step of
-       its own causal chain: what the app could not do, what followed from it,
-       and that nothing has been removed. No placeholders. -->
-  <data name="Error.InstallerLockUnavailable" xml:space="preserve"><value>두 프로그램이 설치된 소프트웨어를 동시에 변경하지 못하도록 Windows Installer가 사용하는 잠금을 InstallerClean이 가져오지 못해서, 작업 도중에 어떤 파일이 필요해지지 않는다고 확신할 수 없었고 아무것도 삭제하지 않았습니다. 다시 시도해 보시고, 계속 이러면 Windows를 다시 시작하세요.</value></data>
-  <!-- The move half of the sentence above. Move refuses on the same condition
-       because its exposure to it is the delete's: a file moved out of the cache
-       is as absent from it as a deleted one, so a transaction starting part-way
-       through fails to find it either way, and the recovery a move leaves the
-       user does not make the batch safer to run. No placeholders. -->
-  <data name="Error.MoveInstallerLockUnavailable" xml:space="preserve"><value>두 프로그램이 설치된 소프트웨어를 동시에 변경하지 못하도록 Windows Installer가 사용하는 잠금을 InstallerClean이 가져오지 못해서, 작업 도중에 어떤 파일이 필요해지지 않는다고 확신할 수 없었고 아무것도 이동하지 않았습니다. 다시 시도해 보시고, 계속 이러면 Windows를 다시 시작하세요.</value></data>
   <data name="Error.InvalidDestinationTitle" xml:space="preserve"><value>잘못된 대상</value></data>
   <!-- The heading over Error.DestinationChangedMidBatch, which is the one
        destination message that is not about a path being wrong. The guard behind
@@ -1416,6 +1394,10 @@ InstallerClean은 이미 관리자 권한으로 실행 중이었으므로 그런
        Error.InvalidDestinationTitle are destinations that really are invalid. No
        placeholders. -->
   <data name="Error.MoveStoppedTitle" xml:space="preserve"><value>이동 중지됨</value></data>
+  <data name="Error.DeleteStoppedTitle" xml:space="preserve"><value>삭제 중지됨</value><comment>Heading of the dialog shown when a Delete ends before its last file.</comment></data>
+  <data name="Error.BatchEnded.RecordsKeptChanging" xml:space="preserve"><value>InstallerClean이 파일을 확인하는 동안 Windows Installer 기록이 계속 바뀌어서 멈췄습니다. 이런 일은 프로그램을 설치하거나 업데이트하는 동안 일어납니다. 이미 이동하거나 삭제한 파일은 그대로입니다. 나머지 파일은 건드리지 않았습니다.</value><comment>A Move or Delete ended because three checks running were each interrupted by a write to Windows Installer's records.</comment></data>
+  <data name="Error.BatchEnded.WatchUnavailable" xml:space="preserve"><value>Windows가 Windows Installer 기록이 보관된 레지스트리 키를 InstallerClean이 감시하도록 허용하지 않아서 InstallerClean이 멈췄습니다. 그래서 작업하는 동안 기록이 바뀌는지 알 수 없습니다. 이미 이동하거나 삭제한 파일은 그대로입니다. 나머지 파일은 건드리지 않았습니다.</value><comment>A Move or Delete ended, or did not start, because the watch on Windows Installer's records could not be set.</comment></data>
+  <data name="Error.BatchEnded.InHandFolderUnavailable" xml:space="preserve"><value>InstallerClean이 {InstallerFolder} 안에 필요한 폴더를 만들 수 없어서(Windows 오류 {0}) 아무것도 이동하거나 삭제하지 않았습니다. 다시 시도하세요. 계속 이런 일이 생기면 정보 창의 문제 신고를 통해 오류 번호와 함께 알려 주세요.</value><comment>{0} is a Windows error number.</comment></data>
   <!-- Raised only from the Move flow, so the folder it names is the backup folder
        the user nominated. EIGHT BODIES CAN FOLLOW IT and the heading has to hold
        over every one: five open on a form of "cannot write to", and three name a
@@ -1427,13 +1409,18 @@ InstallerClean은 이미 관리자 권한으로 실행 중이었으므로 그런
   <data name="Error.DestinationWriteFailedTitle" xml:space="preserve"><value>해당 백업 폴더를 사용할 수 없음</value></data>
   <data name="Error.MoveFailedTitle" xml:space="preserve"><value>이동 실패</value></data>
   <data name="Error.DeleteFailedTitle" xml:space="preserve"><value>삭제 실패</value></data>
-  <!-- Shown when the automatic-update-check tick box in About cannot write its
-       new value to settings.json (a redirected or read-only profile). The box
-       has already been put back to what the file holds by the time this shows,
-       so the second sentence is what the user will see happen. No
-       placeholders. -->
+  <!-- The title heads two boxes, so word it for any setting: the one below it,
+       shown when the automatic-update-check tick box in About cannot write its
+       new value to settings.json (a redirected or read-only profile), and
+       Error.LanguageNotChangedBody. In the first, the tick box has already been
+       put back to what the file holds by the time it shows, so the second
+       sentence is what the user will see happen. No placeholders. -->
   <data name="Error.SettingNotSavedTitle" xml:space="preserve"><value>설정 저장 실패</value></data>
   <data name="Error.SettingNotSavedBody" xml:space="preserve"><value>변경 내용을 저장하지 못했습니다. 다음에 실행할 때 InstallerClean은 이전 설정으로 돌아갑니다.</value></data>
+  <!-- Shown when a language picked in the language menu cannot be written to
+       settings.json. The window is not restarted and stays in the language it is
+       in. The title is Error.SettingNotSavedTitle. No placeholders. -->
+  <data name="Error.LanguageNotChangedBody" xml:space="preserve"><value>InstallerClean이 설정을 저장하지 못해 언어가 변경되지 않았습니다.</value></data>
   <data name="Error.DestinationInsideInstaller" xml:space="preserve"><value>대상은 Windows Installer 폴더 안에 있을 수 없습니다.</value></data>
   <!-- 0 = the destination path the user typed -->
   <data name="Error.DestinationInSystemFolder" xml:space="preserve"><value>대상 {0}이(가) Windows 시스템 폴더 아래를 가리킵니다. %SystemRoot%, %ProgramFiles%, %ProgramFiles(x86)%, %ProgramData% 바깥의 경로를 선택하세요.</value></data>
@@ -1461,11 +1448,15 @@ InstallerClean은 이미 관리자 권한으로 실행 중이었으므로 그런
 자세한 내용은 {1}에 있습니다.</value></data>
   <data name="Error.WriteDestination.NoLog" xml:space="preserve"><value>{0}에 쓸 수 없습니다. 크래시 로그를 기록할 수 없었습니다.</value></data>
   <data name="Error.MissingSourceFile" xml:space="preserve"><value>파일이 더 이상 존재하지 않습니다.</value></data>
-  <data name="Error.SourceIsReparsePoint" xml:space="preserve"><value>원본 파일이 심볼릭 링크 또는 정션입니다. 안전을 위해 거부했습니다.</value></data>
+  <data name="Error.SpareCopyStayed.Singular" xml:space="preserve"><value>Windows가 백업 폴더에서 InstallerClean이 이전에 만든 복사본을 제거하도록 허용하지 않아, 이 파일을 이동하지 못했습니다.</value><comment>A per-file error on the finished screen and in the command line's list: a Move by copy made a copy in the backup folder, the file stayed where it was, and the copy could not be deleted.</comment></data>
+  <data name="Error.SpareCopyStayed.Plural" xml:space="preserve"><value>Windows가 백업 폴더에서 InstallerClean이 이전에 만든 복사본들을 제거하도록 허용하지 않아, 이 파일들을 이동하지 못했습니다.</value></data>
+  <data name="Error.SourceIsReparsePoint.Singular" xml:space="preserve"><value>이 파일은 InstallerClean이 건드리지 않는 특별한 방식으로 저장되어 있어서 그대로 두었습니다.</value></data>
+  <data name="Error.SourceIsReparsePoint.Plural" xml:space="preserve"><value>이 파일들은 InstallerClean이 건드리지 않는 특별한 방식으로 저장되어 있어서 그대로 두었습니다.</value></data>
   <!-- Category-only, no path (elevated path-leak rule). Shown for a candidate
        that does not resolve inside C:\Windows\Installer, refused at the Move /
        Delete service boundary. Should never reach a user in practice. -->
-  <data name="Error.CandidateOutsideCache" xml:space="preserve"><value>이 파일은 Windows Installer 폴더 바로 아래에 있지 않습니다. 안전을 위해 거부했습니다.</value></data>
+  <data name="Error.CandidateOutsideCache.Singular" xml:space="preserve"><value>이 파일은 Windows Installer 폴더 바로 안에 있지 않아서 그대로 두었습니다.</value></data>
+  <data name="Error.CandidateOutsideCache.Plural" xml:space="preserve"><value>이 파일들은 Windows Installer 폴더 바로 안에 있지 않아서 그대로 두었습니다.</value></data>
   <!-- Category-only sentences for FileOperationError.LocalisedMessage.
        These intentionally do NOT include a path or framework message
        fragment: with the app running elevated, the per-file
@@ -1485,14 +1476,17 @@ InstallerClean은 이미 관리자 권한으로 실행 중이었으므로 그런
        violation from the IOException HResult and both leave the file where it
        is, so one sentence covers the pair and neither has a code worth showing
        (the detail goes to crash.log). -->
-  <data name="Error.AccessDenied.Singular" xml:space="preserve"><value>Windows가 이 파일에 대한 접근을 거부했습니다. 파일은 그대로 두었습니다.</value></data>
-  <data name="Error.AccessDenied.Plural" xml:space="preserve"><value>Windows가 이 파일들에 대한 접근을 거부했습니다. 파일은 그대로 두었습니다.</value></data>
-  <data name="Error.FileInUse.Singular" xml:space="preserve"><value>이 파일은 다른 프로그램이 열어 두었거나 잠가 두어서 지금은 어떤 것도 제거할 수 없습니다. 파일은 그대로 두었습니다. 나중에 다시 시도하세요.</value></data>
-  <data name="Error.FileInUse.Plural" xml:space="preserve"><value>이 파일들은 다른 프로그램이 열어 두었거나 잠가 두어서 지금은 어떤 것도 제거할 수 없습니다. 파일들은 그대로 두었습니다. 나중에 다시 시도하세요.</value></data>
-  <data name="Error.IOFailure.Singular" xml:space="preserve"><value>Windows가 파일 오류를 알렸습니다. 파일은 그대로 두었습니다.</value></data>
-  <data name="Error.IOFailure.Plural" xml:space="preserve"><value>Windows가 파일 오류를 알렸습니다. 이 파일들은 그대로 두었습니다.</value></data>
-  <data name="Error.UnknownError.Singular" xml:space="preserve"><value>이 파일에서 문제가 발생했습니다. 파일은 그대로 두었습니다.</value></data>
-  <data name="Error.UnknownError.Plural" xml:space="preserve"><value>이 파일들에서 문제가 발생했습니다. 파일은 그대로 두었습니다.</value></data>
+  <data name="Error.AccessDenied.Singular" xml:space="preserve"><value>Windows가 InstallerClean의 접근을 거부해서 이 파일은 그대로 두었습니다.</value></data>
+  <data name="Error.AccessDenied.Plural" xml:space="preserve"><value>Windows가 InstallerClean의 접근을 거부해서 이 파일들은 그대로 두었습니다.</value></data>
+  <data name="Error.FileInUse.Singular" xml:space="preserve"><value>다른 프로그램이 이 파일을 사용 중이어서 그대로 두었습니다. 나중에 다시 시도하세요.</value></data>
+  <data name="Error.FileInUse.Plural" xml:space="preserve"><value>다른 프로그램이 이 파일들을 사용 중이어서 그대로 두었습니다. 나중에 다시 시도하세요.</value></data>
+  <data name="Error.FileKeptChanging.Singular" xml:space="preserve"><value>InstallerClean이 작업하는 동안 이 파일이 계속 바뀌어서 그대로 두었습니다. 나중에 다시 시도하세요.</value></data>
+  <data name="Error.FileKeptChanging.Plural" xml:space="preserve"><value>InstallerClean이 작업하는 동안 이 파일들이 계속 바뀌어서 그대로 두었습니다. 나중에 다시 시도하세요.</value></data>
+  <data name="Error.IOFailure.Singular" xml:space="preserve"><value>이 파일을 읽거나 쓰는 데 실패해서 그대로 두었습니다.</value></data>
+  <data name="Error.IOFailure.Plural" xml:space="preserve"><value>이 파일들을 읽거나 쓰는 데 실패해서 그대로 두었습니다.</value></data>
+  <data name="Error.UnknownError.Singular" xml:space="preserve"><value>이 파일에서 예상치 못한 문제가 발생해서 그대로 두었습니다.</value></data>
+  <data name="Error.UnknownError.Plural" xml:space="preserve"><value>이 파일들에서 예상치 못한 문제가 발생해서 그대로 두었습니다.</value></data>
+  <data name="Error.FileLeftInHand" xml:space="preserve"><value>InstallerClean이 마지막 확인을 위해 이 파일을 따로 옮겨 두었는데, Windows가 파일을 되돌려 놓도록 허용하지 않았습니다. 파일은 {0}에 있습니다. 다음 검사에서 다시 시도합니다.</value><comment>A per-file error on the finished screen and in the command line's list: the file was renamed into InstallerClean's temporary folder inside the Installer folder and could not be renamed back. 0 = the full path of that folder.</comment></data>
   <!-- 0 = destination -->
   <data name="Error.MoveIntoInstaller" xml:space="preserve"><value>파일을 Windows Installer 폴더로 이동하는 것을 거부합니다(대상: {0}).</value></data>
   <!-- 0 = the relative path the caller passed. Shown to a user who typed a
@@ -1507,31 +1501,35 @@ InstallerClean은 이미 관리자 권한으로 실행 중이었으므로 그런
   <data name="UpdateCheck.Status.Checking" xml:space="preserve"><value>확인 중...</value></data>
   <data name="UpdateCheck.Status.UpToDate" xml:space="preserve"><value>최신 버전입니다.</value></data>
   <!-- The card the main window opens with when the check made as the app starts
-       finds a newer version, and the notice at the top of the main window once a
-       check has found one. -->
+       finds a newer version, and once a check
+       has found one. -->
   <data name="UpdateNotice.Available" xml:space="preserve">
     <value>InstallerClean {0} 버전을 사용할 수 있습니다. 현재 버전은 {1}입니다.</value>
-    <comment>The first line of the card and of the notice, and the command line's first line where a newer version is found. {0} = the newer version number, as 3.9.0. {1} = the version of the copy running, as 3.8.0.</comment>
+    <comment>The first line of the card, and the command line's first line where a newer version is found. {0} = the newer version number, as 3.9.0. {1} = the version of the copy running, as 3.8.0.</comment>
   </data>
   <data name="UpdateNotice.Recommended" xml:space="preserve">
     <value>최신 버전을 사용할 것을 강력히 권장합니다.</value>
-    <comment>The second line of the card and of the notice, under UpdateNotice.Available. UpdateNotice.NeedsNetFramework48, UpdateNotice.CannotInstallAutomatically or UpdateNotice.CopyCannotTell takes its place where it applies.</comment>
+    <comment>The second line of the card, under UpdateNotice.Available. UpdateNotice.NeedsNetFramework48, UpdateNotice.CannotInstallAutomatically or UpdateNotice.CopyCannotTell takes its place where it applies.</comment>
   </data>
   <data name="UpdateNotice.Download" xml:space="preserve">
     <value>GitHub에서 내려받기</value>
-    <comment>The link on the card and on the notice, which opens the newer version's release page on GitHub in the browser. Shown where the app cannot update itself or the newer version's release rules this copy out for any reason but .NET Framework 4.8, and after an update that failed. The command line prints it before the page's address (Cli.UpdateDownloadLink).</comment>
+    <comment>The link on the card, which opens the newer version's release page on GitHub in the browser. Shown where the app cannot update itself or the newer version's release rules this copy out for any reason but .NET Framework 4.8, and after an update that failed. The command line prints it before the page's address (Cli.UpdateDownloadLink).</comment>
   </data>
   <data name="UpdateNotice.DownloadNetFramework48" xml:space="preserve">
     <value>Microsoft에서 .NET Framework 4.8 내려받기</value>
-    <comment>The link on the card and on the notice under UpdateNotice.NeedsNetFramework48, in place of UpdateNotice.UpdateNow and UpdateNotice.Download. It downloads Microsoft's .NET Framework 4.8 installer in the browser. The command line prints it before the installer's address (Cli.UpdateDownloadLink). ".NET Framework 4.8" and "Microsoft" are names and are not translated.</comment>
+    <comment>The link on the card under UpdateNotice.NeedsNetFramework48, in place of UpdateNotice.UpdateNow and UpdateNotice.Download. It downloads Microsoft's .NET Framework 4.8 installer in the browser. The command line prints it before the installer's address (Cli.UpdateDownloadLink). ".NET Framework 4.8" and "Microsoft" are names and are not translated.</comment>
   </data>
   <data name="UpdateNotice.UpdateNow" xml:space="preserve">
     <value>지금 업데이트</value>
-    <comment>The button on the card and on the notice, which downloads the newer version, closes the app and opens the newer version in its place.</comment>
+    <comment>The button on the card, which downloads the newer version, closes the app and opens the newer version in its place.</comment>
+  </data>
+  <data name="UpdateNotice.UpdateNowNote" xml:space="preserve">
+    <value>InstallerClean이 닫히고 업데이트된 다음, 다시 열려 다시 검사합니다.</value>
+    <comment>A small line directly under the Update now button (UpdateNotice.UpdateNow) on the card saying a newer version is available, shown only with that button: what pressing it does.</comment>
   </data>
   <data name="UpdateNotice.Scoop" xml:space="preserve">
     <value>이 사본은 Scoop으로 설치되었습니다. 업데이트하려면 InstallerClean을 닫고 다음을 실행하세요:</value>
-    <comment>A third line on the card and in the notice, under UpdateNotice.Recommended, on a copy installed by Scoop, which shows in place of UpdateNotice.UpdateNow. Scoop's update command (scoop update followed by the app's name, never translated) follows it in a box with a Copy button (Action.Copy). Scoop is the name of a program and is not translated.</comment>
+    <comment>A third line on the card, under UpdateNotice.Recommended, on a copy installed by Scoop, which shows in place of UpdateNotice.UpdateNow. Scoop's update command (scoop update followed by the app's name, never translated) follows it in a box with a Copy button (Action.Copy). Scoop is the name of a program and is not translated.</comment>
   </data>
   <data name="UpdateNotice.ScoopGlobal" xml:space="preserve">
     <value>이 사본은 Scoop으로 모든 사용자용으로 설치되었습니다. 업데이트하려면 InstallerClean을 닫고, 관리자 권한으로 터미널을 열어 다음을 실행하세요:</value>
@@ -1539,15 +1537,15 @@ InstallerClean은 이미 관리자 권한으로 실행 중이었으므로 그런
   </data>
   <data name="UpdateNotice.NeedsNetFramework48" xml:space="preserve">
     <value>이 버전에는 .NET Framework 4.8이 필요합니다. Microsoft에서 설치하고 PC를 다시 시작한 다음 InstallerClean을 열어 업데이트하세요.</value>
-    <comment>The second line of the card and of the notice, under UpdateNotice.Available and in place of UpdateNotice.Recommended, where the newer version's release says its download for this kind of copy needs .NET Framework 4.8 and the PC does not have it. "It" is the newer version UpdateNotice.Available names. Neither Update now nor the release link is shown; the link UpdateNotice.DownloadNetFramework48 is. "Open InstallerClean" means start the app again, after the restart. ".NET Framework 4.8" and "Microsoft" are names and are not translated.</comment>
+    <comment>The second line of the card, under UpdateNotice.Available and in place of UpdateNotice.Recommended, where the newer version's release says its download for this kind of copy needs .NET Framework 4.8 and the PC does not have it. "It" is the newer version UpdateNotice.Available names. Neither Update now nor the release link is shown; the link UpdateNotice.DownloadNetFramework48 is. "Open InstallerClean" means start the app again, after the restart. ".NET Framework 4.8" and "Microsoft" are names and are not translated.</comment>
   </data>
   <data name="UpdateNotice.CannotInstallAutomatically" xml:space="preserve">
     <value>InstallerClean {0}은(는) 자동으로 설치할 수 없습니다.</value>
-    <comment>The second line of the card and of the notice, in place of UpdateNotice.Recommended, where the newer version's release rules out installing it from this copy for any other reason. Update now is not shown; the release link (UpdateNotice.Download) is, and the command line prints Cli.UpdateDownloadLink after it. {0} = the newer version number, as 3.6.0.</comment>
+    <comment>The second line of the card, in place of UpdateNotice.Recommended, where the newer version's release rules out installing it from this copy for any other reason. Update now is not shown; the release link (UpdateNotice.Download) is, and the command line prints Cli.UpdateDownloadLink after it. {0} = the newer version number, as 3.6.0.</comment>
   </data>
   <data name="UpdateNotice.CopyCannotTell" xml:space="preserve">
     <value>InstallerClean이 자체 설치 프로그램으로 설치되었는지 확인할 수 없어 스스로 업데이트할 수 없습니다.</value>
-    <comment>The second line of the card and of the notice, in place of UpdateNotice.Recommended, on a copy that cannot tell from the setup's record in the registry whether the setup installed it. Update now is not shown; the release link (UpdateNotice.Download) is, and the command line prints Cli.UpdateDownloadLink after it.</comment>
+    <comment>The second line of the card, in place of UpdateNotice.Recommended, on a copy that cannot tell from the setup's record in the registry whether the setup installed it. Update now is not shown; the release link (UpdateNotice.Download) is, and the command line prints Cli.UpdateDownloadLink after it.</comment>
   </data>
   <data name="UpdateNotice.CommandCopied" xml:space="preserve">
     <value>복사됨</value>
@@ -1571,19 +1569,15 @@ InstallerClean은 이미 관리자 권한으로 실행 중이었으므로 그런
   </data>
   <data name="UpdateNotice.DownloadFailed" xml:space="preserve">
     <value>업데이트를 내려받지 못했습니다.</value>
-    <comment>A third line on the card and in the notice, under UpdateNotice.Recommended, after the newer version could not be downloaded. Update now and the link show under it.</comment>
+    <comment>A third line on the card, under UpdateNotice.Recommended, after the newer version could not be downloaded. Update now and the link show under it.</comment>
   </data>
   <data name="UpdateNotice.InstallFailed" xml:space="preserve">
     <value>업데이트를 설치하지 못했습니다.</value>
-    <comment>A third line on the card and in the notice, under UpdateNotice.Recommended, after the newer version downloaded but could not be put in place or started. Update now and the link show under it.</comment>
-  </data>
-  <data name="UpdateNotice.Updated" xml:space="preserve">
-    <value>InstallerClean이 {0} 버전으로 업데이트되었습니다.</value>
-    <comment>A line at the top of the main window, the first time this version runs in a Windows account where an earlier version ran, followed by the link UpdateNotice.WhatsNew. It shows for that session and is gone at the next start. {0} = this version's number, as 3.8.0.</comment>
+    <comment>A third line on the card, under UpdateNotice.Recommended, after the newer version downloaded but could not be put in place or started. Update now and the link show under it.</comment>
   </data>
   <data name="UpdateNotice.WhatsNew" xml:space="preserve">
-    <value>변경 사항</value>
-    <comment>A link that opens InstallerClean's releases on GitHub in the browser, every release newest first with what each one changed. Beside UpdateNotice.Updated, and on the card and the notice saying a newer version is available, after their other steps. On the command line it is the label in Cli.UpdateDownloadLink, before the address. Keep it short, as a link label.</comment>
+    <value>변경 사항</value>
+    <comment>A link that opens InstallerClean's releases on GitHub in the browser, every release newest first with what each one changed. On the card saying a newer version is available it ends the second line, after that line's last sentence. On the command line it is the label in Cli.UpdateDownloadLink, before the address. Keep it short, as a link label.</comment>
   </data>
   <data name="UpdateCheck.Failed.NetworkUnavailable" xml:space="preserve"><value>GitHub에 연결할 수 없습니다. 인터넷 연결을 확인하고 다시 시도하세요.</value></data>
   <!-- The next two are shown in the update check's warning box. The phrase in
@@ -1644,6 +1638,19 @@ InstallerClean은 이미 관리자 권한으로 실행 중이었으므로 그런
   <!-- 0 = folder, and nothing else, as above. Shown where the folder took the
        write test's file and would not let it be read back. -->
   <data name="Error.FolderWillNotGiveFilesBack" xml:space="preserve"><value>{0}에 파일을 저장할 수는 있지만 다시 열 수는 없으므로 InstallerClean은 그곳으로 파일을 이동하지 않습니다.</value></data>
+  <!-- 0 = the folder the person chose, 1 = the folder the link leads to. Shown under
+       "Couldn't use that backup folder" where Windows refused a folder behind a junction
+       or symbolic link made without administrator rights. It names no cause for the
+       refusal, because the copy of InstallerClean got it from whatever started it. -->
+  <data name="Error.DestinationLinkRefused" xml:space="preserve"><value>{0}은(는) 링크를 통해 {1}(으)로 연결되며, 현재 Windows가 InstallerClean의 이런 링크 사용을 허용하지 않습니다. 대신 {1}을(를) 백업 폴더로 선택하세요.</value></data>
+  <!-- 0 = the folder the person chose. As above where the link's target is not a folder
+       that can be named. -->
+  <data name="Error.DestinationLinkRefusedNoFolder" xml:space="preserve"><value>{0}은(는) 링크를 거치며, 현재 Windows가 InstallerClean의 이런 링크 사용을 허용하지 않습니다. InstallerClean을 닫았다가 다시 열어 폴더를 다시 선택하거나, 링크 뒤에 있지 않은 폴더를 선택하세요.</value></data>
+  <!-- 0 = the folder given, 1 = the folder the link leads to. The command line's form of
+       Error.DestinationLinkRefused, printed with no heading above it. -->
+  <data name="Cli.DestinationLinkRefused" xml:space="preserve"><value>{0}을(를) 백업 폴더로 사용할 수 없습니다. 이 폴더는 링크를 통해 {1}(으)로 연결되며, 현재 Windows가 InstallerClean의 해당 링크 사용을 허용하지 않습니다. 대신 {1}을(를) 사용하세요.</value></data>
+  <!-- 0 = the folder given. The command line's form of Error.DestinationLinkRefusedNoFolder. -->
+  <data name="Cli.DestinationLinkRefusedNoFolder" xml:space="preserve"><value>{0}을(를) 백업 폴더로 사용할 수 없습니다. 이 폴더는 링크를 거치며, 현재 Windows가 InstallerClean의 해당 링크 사용을 허용하지 않습니다. InstallerClean을 다시 실행하거나, 링크 뒤에 있지 않은 폴더를 사용하세요.</value></data>
   <!-- 0 = file name -->
   <data name="Error.DestinationCollision" xml:space="preserve"><value>'{0}'(이)라는 이름의 파일이 이미 백업 폴더에 있습니다.</value></data>
 
@@ -1778,6 +1785,11 @@ InstallerClean을 관리자 권한으로 다시 실행하세요.</value></data>
        the user did not type. The way in is combining flags ("/s /d"), which is
        what the second sentence addresses. -->
   <data name="Cli.TooManyArgumentsNoPath" xml:space="preserve"><value>오류: 예상치 못한 추가 인수 '{0}'. /s와 /d는 다른 인수를 받지 않으며, 한 번 실행에 플래그는 하나만 쓸 수 있습니다.</value></data>
+  <!-- 0 = the extra (unexpected) token, as typed. /putback takes no path or
+       second command (the run switches /noupdate and /noquestions are taken out
+       before the command is read), so the quoting advice of Cli.TooManyArguments
+       would answer about something the user did not type. -->
+  <data name="Cli.PutBackTooManyArguments" xml:space="preserve"><value>오류: 예기치 않은 추가 인수 '{0}'. /putback은 다른 인수를 받지 않습니다.</value></data>
   <data name="Cli.Cancelling" xml:space="preserve"><value>취소 중...</value></data>
   <data name="Cli.Cancelled" xml:space="preserve"><value>취소되었습니다.</value></data>
   <!-- 0 = exception type name (full message + stack trace go to the
@@ -1790,6 +1802,52 @@ InstallerClean을 관리자 권한으로 다시 실행하세요.</value></data>
   <data name="Cli.GenericError" xml:space="preserve"><value>오류: 예상치 못한 실패({0}). 자세한 내용을 {1}에 기록했습니다.</value></data>
   <data name="Cli.GenericError.NoLog" xml:space="preserve"><value>오류: 예상치 못한 실패({0}). 크래시 로그를 기록하지 못했습니다.</value></data>
   <data name="Cli.ScanningInstaller" xml:space="preserve"><value>{InstallerFolder} 검사 중...</value></data>
+  <!-- 0 = the names of the files put back, separated by a comma and a space.
+       Printed after the scanning line by /s, /d and /m where the scan put back
+       files an earlier Move or Delete had left in InstallerClean's temporary folder inside
+       the Installer folder. One sentence for one file or several. -->
+  <data name="Cli.ScanPutBack" xml:space="preserve"><value>이번 검사에서 다음 설치 관리자 파일을 {InstallerFolder}에 되돌려 놓았습니다. 이전의 이동 또는 삭제가 따로 옮겨 두고 되돌려 놓지 않은 파일입니다: {0}</value></data>
+  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
+       in the Installer folder, separated by a comma and a space. Printed after the
+       put-back line, or after the scanning line where nothing was put back, by /s, /d
+       and /m: files an earlier Move or Delete had left in InstallerClean's temporary folder that this
+       scan did not put back, because another file has the name, Windows refused, or
+       something other than a running batch has the file open. Every later scan tries
+       again. Singular for one file, plural for more. -->
+  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>이번 검사에서 이 설치 관리자 파일을 {InstallerFolder}에 되돌려 놓지 못했습니다: {0}. InstallerClean은 파일을 이동하거나 삭제하기 전에 마지막 확인을 위해 그 파일을 그 안의 임시 폴더에 따로 옮겨 둡니다. 이전의 이동 또는 삭제가 이 파일을 그곳에 남겨 두었으며, Windows Installer가 아직 이 파일을 필요로 할 수 있습니다. 이 파일을 직접 {InstallerFolder}에 되돌려 놓을 수 있습니다. 같은 이름의 파일이 이미 있다고 Windows에 표시되면 '이 파일 건너뛰기'를 선택하세요. InstallerClean도 검사할 때마다 다시 시도합니다.</value></data>
+  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>이번 검사에서 이 설치 관리자 파일들을 {InstallerFolder}에 되돌려 놓지 못했습니다: {0}. InstallerClean은 파일을 이동하거나 삭제하기 전에 마지막 확인을 위해 그 파일을 그 안의 임시 폴더에 따로 옮겨 둡니다. 이전의 이동 또는 삭제가 이 파일들을 그곳에 남겨 두었으며, Windows Installer가 아직 이 파일들을 필요로 할 수 있습니다. 이 파일들을 직접 {InstallerFolder}에 되돌려 놓을 수 있습니다. 같은 이름의 파일들이 이미 있다고 Windows에 표시되면 '이 파일 건너뛰기'를 선택하세요. InstallerClean도 검사할 때마다 다시 시도합니다.</value></data>
+  <!-- 0 = the names of the files put back, separated by a comma and a space.
+       Printed by the command line's /putback run when it has put back files an earlier Move or Delete had
+       left in InstallerClean's temporary folder inside the Installer folder. One sentence for
+       one file or several. -->
+  <data name="Cli.PutBackPutBack" xml:space="preserve"><value>InstallerClean이 다음 설치 관리자 파일을 {InstallerFolder}에 되돌려 놓았습니다. 이전의 이동 또는 삭제가 따로 옮겨 두고 되돌려 놓지 않은 파일입니다: {0}</value></data>
+  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
+       in the Installer folder, separated by a comma and a space. Printed by the
+       command line's /putback run
+       for every file an earlier Move or Delete had left in InstallerClean's temporary folder that is
+       still there once it is done, whatever kept it there, but for a file taken to be
+       one a Move or Delete running now has set aside. Every later scan tries
+       again. Singular for one file, plural for more. -->
+  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>InstallerClean이 이 설치 관리자 파일을 {InstallerFolder}에 되돌려 놓지 못했습니다: {0}. InstallerClean은 파일을 이동하거나 삭제하기 전에 마지막 확인을 위해 그 파일을 그 안의 임시 폴더에 따로 옮겨 둡니다. 이전의 이동 또는 삭제가 이 파일을 그곳에 남겨 두었으며, Windows Installer가 아직 이 파일을 필요로 할 수 있습니다. 이 파일을 직접 {InstallerFolder}에 되돌려 놓을 수 있습니다. 같은 이름의 파일이 이미 있다고 Windows에 표시되면 '이 파일 건너뛰기'를 선택하세요. InstallerClean도 검사할 때마다 다시 시도합니다.</value></data>
+  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>InstallerClean이 이 설치 관리자 파일들을 {InstallerFolder}에 되돌려 놓지 못했습니다: {0}. InstallerClean은 파일을 이동하거나 삭제하기 전에 마지막 확인을 위해 그 파일을 그 안의 임시 폴더에 따로 옮겨 둡니다. 이전의 이동 또는 삭제가 이 파일들을 그곳에 남겨 두었으며, Windows Installer가 아직 이 파일들을 필요로 할 수 있습니다. 이 파일들을 직접 {InstallerFolder}에 되돌려 놓을 수 있습니다. 같은 이름의 파일들이 이미 있다고 Windows에 표시되면 '이 파일 건너뛰기'를 선택하세요. InstallerClean도 검사할 때마다 다시 시도합니다.</value></data>
+  <!-- Printed by the command line's /putback run, and by the scan of /s, /d and /m, when the put-back
+       could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
+       would not open or list. No placeholder but the folder. Only /putback's exit code, 1 or 2, counts it. -->
+  <data name="Cli.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean이 이전의 이동 또는 삭제가 {InstallerFolder} 안의 임시 폴더에 따로 옮겨 둔 설치 관리자 파일을 되돌려 놓는 작업을 끝내지 못했습니다. 검사할 때마다 다시 시도합니다.</value></data>
+  <!-- Printed by /s, /d and /m when the scan has waited about a second for another
+       InstallerClean run to finish putting files back into the Installer folder. Printed
+       once; nothing is printed when the wait ends. No placeholder but the folder. -->
+  <data name="Cli.WaitingForAPutBack" xml:space="preserve"><value>다른 InstallerClean 실행이 {InstallerFolder}에 파일을 되돌려 놓기를 마칠 때까지 기다리는 중...</value></data>
+  <!-- Printed by /s, /d and /m after the scanning line when the scan waited a minute for
+       another InstallerClean run to finish putting files back into the Installer folder
+       and then went ahead without it. No placeholder but the folder. -->
+  <data name="Cli.ScanPutBackNoTurn" xml:space="preserve"><value>다른 InstallerClean 실행이 아직 {InstallerFolder}에 파일을 되돌려 놓는 중이어서, 이번 검사는 그 작업이 끝나기를 기다리지 않고 진행했습니다.</value></data>
+  <!-- Printed by the command line's /putback run and by the uninstaller's put-back, when another put-back
+       was still running after the run had waited for it, so this run put nothing back.
+       No placeholder but the folder. /putback then exits 75; the uninstaller's
+       put-back goes on to keep a start-up task for each file still out of its place,
+       and exits 3 where each has one and 75 otherwise. -->
+  <data name="Cli.PutBackNoTurn" xml:space="preserve"><value>이번 실행에서는 아무것도 되돌려 놓지 않았습니다: 이번 실행이 기다리기를 멈췄을 때 다른 InstallerClean 실행이 아직 {InstallerFolder}에 파일을 되돌려 놓는 중이었습니다.</value></data>
   <!-- 0 = file count, 1 = pluralised noun, 2 = size display. Never reached with
        a count of zero: that run prints another line instead, so this one does not
        have to read sensibly at "0 ... (0 B)". -->
@@ -2061,6 +2119,7 @@ InstallerClean을 관리자 권한으로 다시 실행하세요.</value></data>
        Cli.PendingRebootBlocked.RegistryCheckUnreadable above. -->
   <data name="Cli.PendingRebootBlocked.MsiExecuteMutexUnreadable" xml:space="preserve"><value>오류: InstallerClean이 Windows Installer가 사용 중인지 확인할 수 없어서, 진행 중인 설치를 배제할 수 없습니다. /m과 /d가 차단되었습니다. Windows를 다시 시작한 뒤 다시 시도하세요. 그래도 확인에 실패하면, 이 PC는 InstallerClean이 정리할 수 있는 PC가 아닙니다.</value></data>
   <data name="Cli.PendingRebootBlocked.MsiExecuteMutexUnreadableWindowsError" xml:space="preserve"><value>오류: Windows가 오류를 반환해서 InstallerClean이 Windows Installer가 사용 중인지 확인할 수 없었습니다: {0}(오류 {1}). 그래서 진행 중인 설치를 배제할 수 없습니다. /m과 /d가 차단되었습니다. Windows를 다시 시작한 뒤 다시 시도하세요. 그래도 확인에 실패하면, 이 PC는 InstallerClean이 정리할 수 있는 PC가 아닙니다.</value></data>
+  <data name="Cli.PendingRebootBlocked.InstallerServiceRunning" xml:space="preserve"><value>오류: Windows Installer가 아직 실행 중입니다. 프로그램을 설치, 업데이트 또는 제거한 뒤 몇 분 동안, 그리고 설치 프로그램 창이 열려 있는 동안에는 이렇게 실행됩니다. 멈출 때까지 /m과 /d가 차단됩니다. 몇 분 뒤에 다시 시도하세요.</value><comment>The command line's sentence for a Windows Installer service that is not stopped, with nothing else saying an installation is under way.</comment></data>
   <!-- What a blocking reason with no line of its own gets, so a reason added
        later cannot leave the command line reporting an unexpected crash for a
        run that was merely held. The command-line twin of Body.PendingReboot.Other,
@@ -2068,6 +2127,15 @@ InstallerClean을 관리자 권한으로 다시 실행하세요.</value></data>
        button names, "blocked" rather than "paused" to match them, and no Re-scan,
        there being nothing to re-scan on a command line. -->
   <data name="Cli.PendingRebootBlocked.Other" xml:space="preserve"><value>오류: Windows Installer에 끝나지 않은 작업이 있어 /m과 /d가 차단되었고 InstallerClean은 {InstallerFolder}를 건드리지 않습니다. 그 작업이 정리되면 다시 시도하세요.</value></data>
+  <data name="Cli.WaitingForInstaller" xml:space="preserve"><value>Windows Installer가 끝나기를 기다리는 중입니다. 끝나면 InstallerClean이 알아서 계속 진행합니다.</value><comment>Printed when a /d or /m begins to wait for Windows Installer, at its start or in the middle of a batch, and the wait is for neither its service to stop nor an installation that has not finished.</comment></data>
+  <data name="Cli.WaitingForInstallerService" xml:space="preserve"><value>Windows Installer가 멈추기를 기다리는 중입니다. 보통 몇 분 안에 스스로 멈추며, 그러면 InstallerClean이 계속 진행합니다. Windows 업데이트가 업데이트를 설치하는 중이라면 끝날 때까지 기다리세요. 프로그램의 설치 창이 열려 있다면 설치를 마치거나 창을 닫으세요. 또는 Ctrl+C를 눌러 취소하고 나중에 다시 시도하세요.</value><comment>Printed when a /d or /m waits because the Windows Installer service is still running with no installation seen under way.</comment></data>
+  <data name="Cli.WaitingForUnfinishedInstall" xml:space="preserve"><value>끝나지 않은 설치를 기다리는 중입니다. 설치 중인 것이 없다면 Ctrl+C를 누르고 Windows를 다시 시작하세요.</value><comment>Printed when a /d or /m waits on an installation that was interrupted and may be waiting for a restart, which waiting alone does not end.</comment></data>
+  <data name="Cli.CheckingAgain" xml:space="preserve"><value>남은 파일을 다시 확인하는 중입니다.</value><comment>Printed when a /d or /m makes its check again in the middle of a batch.</comment></data>
+  <data name="Cli.BatchEnded.WaitBoundReached" xml:space="preserve"><value>오류: Windows Installer가 30분 동안 계속 사용 중이어서 InstallerClean이 멈췄습니다. 이미 이동하거나 삭제한 파일은 그대로입니다. 나머지 파일은 건드리지 않았습니다. 이어서 진행하려면 나중에 명령을 다시 실행하세요.</value><comment>A /d or /m ended because Windows Installer stayed busy for the whole of the wait.</comment></data>
+  <data name="Cli.BatchEnded.RecordsKeptChanging" xml:space="preserve"><value>오류: InstallerClean이 파일을 확인하는 동안 Windows Installer 기록이 계속 바뀌어서 멈췄습니다. 이런 일은 프로그램을 설치하거나 업데이트하는 동안 일어납니다. 이미 이동하거나 삭제한 파일은 그대로입니다. 나머지 파일은 건드리지 않았습니다. 설치가 끝난 뒤 다시 시도하세요.</value><comment>The console form of Error.BatchEnded.RecordsKeptChanging.</comment></data>
+  <data name="Cli.BatchEnded.WatchUnavailable" xml:space="preserve"><value>오류: Windows가 Windows Installer 기록이 보관된 레지스트리 키를 InstallerClean이 감시하도록 허용하지 않아서, 작업하는 동안 기록이 바뀌는지 알 수 없으므로 InstallerClean이 멈췄습니다. 이미 이동하거나 삭제한 파일은 그대로입니다. 나머지 파일은 건드리지 않았습니다.</value><comment>The console form of Error.BatchEnded.WatchUnavailable.</comment></data>
+  <data name="Cli.BatchEnded.InHandFolderUnavailable" xml:space="preserve"><value>오류: InstallerClean이 {InstallerFolder} 안에 필요한 폴더를 만들 수 없어서(Windows 오류 {0}) 아무것도 이동하거나 삭제하지 않았습니다.</value><comment>{0} is a Windows error number.</comment></data>
+  <data name="Cli.BatchEnded.AccessRefused" xml:space="preserve"><value>오류: Windows가 InstallerClean에 Windows Installer가 사용 중인지 확인할 권한을 주지 않아서 InstallerClean이 멈췄습니다. 이미 이동하거나 삭제한 파일은 그대로입니다. 나머지 파일은 건드리지 않았습니다.</value><comment>A /d or /m ended in the middle of a batch because Windows refused a read of one of Windows Installer's signals.</comment></data>
   <!-- What the command line prints, on every mode, where the scan found one of the
        signals the Cli.PendingRebootBlocked.* lines name set when it read them just
        after its clock, and so held back every file in the folder no record names. They report and
@@ -2105,20 +2173,11 @@ InstallerClean을 관리자 권한으로 다시 실행하세요.</value></data>
   <data name="Cli.ScanSignal.Other" xml:space="preserve"><value>검사가 시작될 때 Windows Installer에 끝나지 않은 작업이 있었기 때문에, InstallerClean은 그 작업이 끝날 때까지 확인할 수 없는 파일을 그대로 두었습니다. 그 작업이 끝나면 명령을 다시 실행하세요.</value></data>
   <!-- The command line's form of Summary.ScanSignal.ClockSetBack, printed where a
        Cli.ScanSignal.* line would be, ending with running it again. -->
-  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>검사하는 동안 이 PC의 시계가 뒤로 돌아가거나 느려져서, InstallerClean은 어떤 파일이 방금 추가되었는지 알 수 없었고, 방금 추가되었을 수 있는 파일을 모두 그대로 두었습니다. 명령을 다시 실행하세요.</value></data>
-  <!-- The command line's twin of Error.InstallerLockUnavailable, and a separate
-       string rather than a shared one because this whole family is: all five
-       Cli.PendingRebootBlocked.* values open "Error: " and go lower case after
-       it, which is the console's shape and not the window's. Same condition,
-       same refusal, /d. No placeholders. -->
-  <data name="Cli.InstallerLockUnavailable" xml:space="preserve"><value>오류: 두 프로그램이 설치된 소프트웨어를 동시에 변경하지 못하도록 하는 Windows Installer 잠금을 InstallerClean이 가져오지 못해서, 작업 도중에 어떤 파일이 필요해지지 않는다고 확신할 수 없었습니다. 아무것도 삭제하지 않았습니다. 다시 시도해 보시고, 계속 이러면 Windows를 다시 시작하세요.</value></data>
-  <!-- The /m half of the line above, the pair matching the two Error.* pairs in
-       the window's family. No placeholders. -->
-  <data name="Cli.MoveInstallerLockUnavailable" xml:space="preserve"><value>오류: 두 프로그램이 설치된 소프트웨어를 동시에 변경하지 못하도록 하는 Windows Installer 잠금을 InstallerClean이 가져오지 못해서, 작업 도중에 어떤 파일이 필요해지지 않는다고 확신할 수 없었습니다. 아무것도 이동하지 않았습니다. 다시 시도해 보시고, 계속 이러면 Windows를 다시 시작하세요.</value></data>
-  <!-- The console pair of Error.InstallerLockAccessRefused, /d then /m. Opens
-       "Error: " like the rest of this family, and like it says nothing about
-       trying again. Printed for a refused lock wherever it is met, at the
-       pending-reboot check and at the acquire alike. No placeholders. -->
+  <data name="Cli.ScanSignal.ClockSetBack" xml:space="preserve"><value>검사하는 동안 이 PC의 시계가 뒤로 돌아가거나 느려져서, InstallerClean은 방금 추가되거나 변경되었는지 알 수 없었던 파일을 그대로 두었습니다. 명령을 다시 실행하세요.</value></data>
+  <!-- The console pair for a refused lock, /d then /m. Opens
+       "Error: " like the rest of this family, and says nothing about
+       trying again. Printed for a refused lock met before anything has been
+       moved or deleted. No placeholders. -->
   <data name="Cli.InstallerLockAccessRefused" xml:space="preserve"><value>오류: Windows가 InstallerClean에 Windows Installer가 사용 중인지 확인할 권한을 주지 않아, 도중에 파일이 필요해질 가능성을 배제할 수 없었습니다. 아무것도 삭제되지 않았습니다.</value></data>
   <data name="Cli.MoveInstallerLockAccessRefused" xml:space="preserve"><value>오류: Windows가 InstallerClean에 Windows Installer가 사용 중인지 확인할 권한을 주지 않아, 도중에 파일이 필요해질 가능성을 배제할 수 없었습니다. 아무것도 이동되지 않았습니다.</value></data>
   <!-- Short human labels for the EventLog ({1} slot in
@@ -2130,7 +2189,7 @@ InstallerClean을 관리자 권한으로 다시 실행하세요.</value></data>
   <!-- Longer than its siblings: besides the condition it says what the refusal leaves
        unknown and that nothing was moved or deleted, naming both actions because the
        line covers both modes. The line it completes is the one a refused lock writes
-       wherever it is met, at the pending-reboot check or at the acquire. -->
+       where it is met before anything has been moved or deleted. -->
   <!-- The detail Cli.EventLogPendingRebootBlocked carries where the Windows Installer
        lock's check failed on a Windows error: its number, in decimal, and not the text
        Windows gives for it, which is in the language Windows is shown in. English-only like every
@@ -2150,16 +2209,6 @@ InstallerClean을 관리자 권한으로 다시 실행하세요.</value></data>
        The detail arrives with its own leading separator rather than the template
        spacing it, so the five reasons that never carry one do not each log a
        line ending in a space. -->
-  <!-- 0 = arg ("/d" or "/m"). The audit twin of the two stdout lines above, and
-       ONE line for both modes where they are a pair, because a machine-read line
-       is matched on its shape and {0} already carries which mode ran. It cannot
-       share Cli.EventLogPendingRebootBlocked: that line names a reason from
-       Cli.EventLogReason.*, and none of those describes an acquire that failed
-       with nothing shown holding the object or refusing it. Machine-read like
-       every Cli.EventLog* line, so it is forced English at the emit site and
-       states the condition rather than the advice. The tail names both actions
-       because the line covers both modes; naming one would be false of a run in
-       the other. -->
   <!-- 0 = file count, 1 = pluralised noun "file"/"files", 2 = destination.
        Never printed at a count of zero; see Cli.DeletingFiles. -->
   <data name="Cli.MovingFiles" xml:space="preserve"><value>불필요한 {1} {0}개를 {2}(으)로 이동 중...</value></data>
@@ -2196,6 +2245,10 @@ InstallerClean을 관리자 권한으로 다시 실행하세요.</value></data>
        event-log twin, which are about whether the move can start. There is
        nothing here for a same-drive form to correct. -->
   <data name="Cli.MoveRestoreHint" xml:space="preserve"><value>프로그램이 여전히 정상적으로 업데이트되고 제거되는지 확인한 다음 {0}을(를) 삭제하세요.</value></data>
+  <!-- The command line's line for each copy of an installer file that a Move by copy made and Windows would not let the app
+       delete after the file itself stayed where it was. 0 = the full path of each copy, comma-separated. -->
+  <data name="Cli.SpareCopy.Singular" xml:space="preserve"><value>InstallerClean이 백업 폴더에 남겨 둔 설치 관리자 파일의 여분 복사본은 삭제해도 됩니다: {0}. 파일 자체는 이동되지 않았고 {InstallerFolder}에 그대로 있습니다. Windows가 InstallerClean이 복사본을 삭제하도록 허용하지 않았습니다.</value></data>
+  <data name="Cli.SpareCopy.Plural" xml:space="preserve"><value>InstallerClean이 백업 폴더에 남겨 둔 설치 관리자 파일의 여분 복사본들은 삭제해도 됩니다: {0}. 파일 자체는 이동되지 않았고 {InstallerFolder}에 그대로 있습니다. Windows가 InstallerClean이 복사본을 삭제하도록 허용하지 않았습니다.</value></data>
   <!-- The last line of a Delete that deleted files or a Move that moved files, after
        a blank line, printed only to a console somebody is watching and never to the
        Application log. 0 = the tip page's address, printed as written. -->
@@ -2217,10 +2270,17 @@ InstallerClean을 관리자 권한으로 다시 실행하세요.</value></data>
        given with the newer version. -->
   <data name="Cli.UpdateNoAnswer" xml:space="preserve"><value>1분 동안 응답이 없어, 응답할 사람이 없을 때처럼 InstallerClean이 묻지 않고 업데이트합니다.</value></data>
   <!-- The command line's offer to send the anonymous report, asked after the PC's first
-       finished run where somebody is at the console, once the run's work is done. 0 = the
+       run where somebody is at the console, once the run's work is done: a run whose
+       Delete or Move finished, ended before its last file or never began, and never a
+       cancelled one. 0 = the
        full path of last-run.json, which holds the report; 1 and 2 = the letters for yes
        and no, as in Cli.UpdatePrompt. The question mark is typed as it is. -->
   <data name="Cli.ReportPrompt" xml:space="preserve"><value>이번 실행의 익명 보고서를 보낼까요? {0}에 저장되어 있습니다. ?를 입력하면 담긴 내용을 볼 수 있습니다. [{1}/{2}/?]</value></data>
+  <!-- Asked in place of Cli.ReportPrompt on the one run that carries a follow-up report: a later run after a
+       first report whose scan left files alone because Windows Installer might have been busy or had work
+       waiting for a restart. 0 = the full path of last-run.json, which holds the report; 1 and 2 = the
+       letters for yes and no, as in Cli.ReportPrompt. The question mark is typed as it is. -->
+  <data name="Cli.FollowUpReportPrompt" xml:space="preserve"><value>이 PC의 첫 보고서에 대한 익명 후속 보고서를 보낼까요? 첫 실행에서는 Windows Installer가 사용 중이었거나 다시 시작을 기다리는 작업이 있었을 수 있어서 일부 파일을 그대로 두어야 했습니다. 이 보고서는 오늘 실행이 어떻게 되었는지 보여 줍니다. {0}에 저장되어 있습니다. ?를 입력하면 담긴 내용을 볼 수 있습니다. [{1}/{2}/?]</value></data>
   <!-- Fills the {0} in Cli.ReportIntro when the question mark is typed: the chart named by
        its address, since a console cannot show a link. 0 = the web address of the chart in
        the README. It stands in the sentence Cli.ReportIntro puts it in, so it takes the case
@@ -2250,7 +2310,7 @@ InstallerClean을 관리자 권한으로 다시 실행하세요.</value></data>
   <data name="Cli.ReportCouldNotBeSent" xml:space="preserve"><value>보고서를 보내지 못했습니다. {0}에 보관되어 있습니다.</value></data>
   <!-- A later run that could ask the report question, before it sends a report an earlier run left waiting.
        Nothing is asked. InstallerClean's window also sends one without asking, at every
-       start until a send is accepted. The line names no cause: more than one thing leaves a report waiting. -->
+       start where the setting can be saved until a send is accepted. The line names no cause: more than one thing leaves a report waiting. -->
   <data name="Cli.ReportWaiting" xml:space="preserve"><value>이전 실행 때부터 대기 중이던 보고서를 보내는 중입니다.</value></data>
   <!-- After Cli.UpdateRunningNewer, where the person typed /d or /m and answered yes: the newer
        version scans and lists, as /s does, and moves or deletes nothing. /d and /m are the
@@ -2328,6 +2388,30 @@ InstallerClean을 관리자 권한으로 다시 실행하세요.</value></data>
        The command line cancels the run on Ctrl+C, Ctrl+Break, its console closing
        or Windows shutting down, or, where it is the newer version an update started,
        on the starting version's cancel, and the line names none of them. -->
+  <!-- 0 = mode arg, 1 = files processed, 2 = files in the batch, 3 = pluralised
+       "file"/"files" agreeing with the total, 4 = the reason, as an English label.
+       Audit entry for a /d or /m that ended before its last file. -->
+  <!-- 0 = mode arg, 1 = the reason, as an English label. -->
+  <!-- 0 = the names of the files put back, separated by a comma and a space.
+       Written by the scan as the files go back, in the window as on the command
+       line (Event ID 3008). -->
+  <!-- 0 = the names of the files, separated by a comma and a space. Written by the
+       scan on every scan that leaves such files, in the window as on the command line
+       (Event ID 3009, Warning). -->
+  <!-- 0 = the full path of the folder that is a junction or symbolic link. Written by any
+       process of the app, once in it, where a write to the app's own folder is refused
+       for that reason (Event ID 3010, Warning). Application Event Log, read by machines:
+       written in English whatever the language of the PC. -->
+  <!-- 0 = the names of the files put back, separated by a comma and a space.
+       Written by the command line's /putback run as the files go back, and in the same
+       English by the PowerShell of the start-up task that does the same, under the same Event ID as
+       Cli.EventLogScanPutBack (3008, Information). Application Event Log, read by
+       machines: written in English whatever the language of the PC. -->
+  <!-- 0 = the names of the files, separated by a comma and a space. Written by the
+       command line's /putback run, and in the same English by the PowerShell of the
+       start-up task that does the same, for files it did not put back, under the same
+       Event ID as Cli.EventLogScanLeftInHand (3009, Warning). Application Event
+       Log, read by machines: written in English whatever the language of the PC. -->
   <!-- 0 = mode arg. Audit entry for a run cancelled before its scan, and for a /s
        cancelled during it, so "each /s, /d or /m run writes one summary entry" holds
        for every run, not only the ones that committed work. -->
@@ -2368,10 +2452,11 @@ InstallerClean을 관리자 권한으로 다시 실행하세요.</value></data>
   <!-- Stdout when the CLI cannot acquire the single-instance mutex.
        The GUI variant (Strings.Startup_AlreadyRunningBody) is written
        for a user who tried to launch a second window; the CLI variant
-       names the contending parties (GUI or another CLI run) and
-       points at exit code 75 so an RMM operator parsing stdout
+       names the contending parties (the window, another CLI run, or
+       the uninstaller, which holds the lock while it removes the app)
+       and points at exit code 75 so an RMM operator parsing stdout
        knows it is transient and safe to retry. -->
-  <data name="Cli.MutexBlocked" xml:space="preserve"><value>다른 InstallerClean 프로세스가 단일 인스턴스 잠금을 보유하고 있습니다(GUI 또는 다른 CLI 실행). 종료 코드 75(일시적); 나중에 다시 시도해도 안전합니다.</value></data>
+  <data name="Cli.MutexBlocked" xml:space="preserve"><value>다른 InstallerClean 프로세스가 단일 인스턴스 잠금을 보유하고 있습니다(앱 창, 다른 명령줄 실행 또는 InstallerClean 제거 프로그램). 종료 코드 75(일시적); 나중에 다시 시도해도 안전합니다.</value></data>
   <!-- 0 = files deleted, 1 = files the run set out to delete, 2 = Plural.File for the
        second. Stdout when a Delete run standing for an older copy stops before its next
        file because neither the older copy's hold nor the run's own covers it any longer.
@@ -2390,6 +2475,17 @@ InstallerClean을 관리자 권한으로 다시 실행하세요.</value></data>
   <data name="Cli.CoverLostNoWorkDelete" xml:space="preserve"><value>파일을 삭제하기 전에 중지됨: InstallerClean이 다른 InstallerClean이 작업 중이지 않다는 것을 더 이상 확신할 수 없었습니다. 같은 명령을 다시 실행하세요. 종료 코드 75(일시적).</value></data>
   <!-- As Cli.CoverLostNoWorkDelete, for a Move. -->
   <data name="Cli.CoverLostNoWorkMove" xml:space="preserve"><value>파일을 이동하기 전에 중지됨: InstallerClean이 다른 InstallerClean이 작업 중이지 않다는 것을 더 이상 확신할 수 없었습니다. 같은 명령을 다시 실행하세요. 종료 코드 75(일시적).</value></data>
+  <!-- 0 = the number of files that failed, for the plural. Stdout when a Delete run standing
+       for an older copy stops with nothing deleted and at least one file failed, in its
+       re-verify or before its next file, because neither the older copy's hold nor the run's own
+       covers it any longer. The files are listed above it with the run's other errors. As
+       Cli.CoverLostNoWorkDelete, it names no cause, and it ends on the error code, since a
+       file failed. Singular for one file, plural for more. -->
+  <data name="Cli.CoverLostFailedDelete.Singular" xml:space="preserve"><value>파일을 삭제하지 못하고 중지됨: InstallerClean이 다른 InstallerClean이 작업 중이지 않다는 것을 더 이상 확신할 수 없었습니다. 위에 나열된 파일을 삭제할 수 없었습니다. 같은 명령을 다시 실행하세요. 종료 코드 1(오류).</value></data>
+  <data name="Cli.CoverLostFailedDelete.Plural" xml:space="preserve"><value>파일을 삭제하지 못하고 중지됨: InstallerClean이 다른 InstallerClean이 작업 중이지 않다는 것을 더 이상 확신할 수 없었습니다. 위에 나열된 파일 {0}개를 삭제할 수 없었습니다. 같은 명령을 다시 실행하세요. 종료 코드 1(오류).</value></data>
+  <!-- As Cli.CoverLostFailedDelete, for a Move. -->
+  <data name="Cli.CoverLostFailedMove.Singular" xml:space="preserve"><value>파일을 이동하지 못하고 중지됨: InstallerClean이 다른 InstallerClean이 작업 중이지 않다는 것을 더 이상 확신할 수 없었습니다. 위에 나열된 파일을 이동할 수 없었습니다. 같은 명령을 다시 실행하세요. 종료 코드 1(오류).</value></data>
+  <data name="Cli.CoverLostFailedMove.Plural" xml:space="preserve"><value>파일을 이동하지 못하고 중지됨: InstallerClean이 다른 InstallerClean이 작업 중이지 않다는 것을 더 이상 확신할 수 없었습니다. 위에 나열된 파일 {0}개를 이동할 수 없었습니다. 같은 명령을 다시 실행하세요. 종료 코드 1(오류).</value></data>
   <!-- 0 = mode arg ("/d" or "/m"). Audit entry written when the CLI
        can't acquire the single-instance mutex, so an RMM consumer of
        the Application channel sees a record of every scheduled-job
@@ -2402,12 +2498,22 @@ InstallerClean을 관리자 권한으로 다시 실행하세요.</value></data>
   <!-- 0 = mode arg ("/d" or "/m"). Audit entry for a run standing for an older copy that
        stopped with nothing moved or deleted, files it reached and could not act on
        included, as Cli.EventLogMutexLostPartial, naming no cause. -->
+  <!-- 0 = mode arg ("/d" or "/m"), 1 = the number of files that failed, 2 = Plural.File for it.
+       As Cli.EventLogCoverLostNoWork, for a run in which files failed before it stopped; it is
+       written as an error, the files having failed. -->
   <!-- Stdout when a /s, /d or /m run is refused because the process holds no
        administrator rights (AdministratorRights). Nothing has been scanned. The
        window says the same in Startup.AdminRightsNeededBody. -->
   <data name="Cli.AdminRightsNeeded" xml:space="preserve"><value>InstallerClean이 이 PC에 설치된 모든 프로그램을 보려면 관리자 권한이 필요한데, 관리자 권한으로 실행 중이 아니므로 검사하지 않습니다. 아무것도 변경하지 않았습니다. 관리자 명령 프롬프트에서 다시 실행하세요.</value></data>
   <!-- 0 = mode arg ("/s", "/d" or "/m"). Audit entry for the refusal above;
        the run exits 1. -->
+  <!-- Stdout when a /putback run is refused because the process holds no
+       administrator rights (AdministratorRights). Nothing has been put back. The
+       run exits 1. -->
+  <data name="Cli.PutBackAdminRightsNeeded" xml:space="preserve"><value>InstallerClean이 {InstallerFolder}에 파일을 되돌려 놓으려면 관리자 권한이 필요한데, 관리자 권한으로 실행 중이 아니므로 아무것도 되돌려 놓지 않았습니다. 아무것도 변경하지 않았습니다. 관리자 명령 프롬프트에서 다시 실행하세요.</value></data>
+  <!-- Audit entry for the /putback refusal above; the run exits 1. Application
+       Event Log, read by machines: written in English whatever the language of the
+       PC. -->
   <!-- 0 = the offending token (original case). Audit entry written when
        the CLI is invoked with an unrecognised or malformed argument, so a
        scheduled task with a fat-fingered flag leaves an Application-channel

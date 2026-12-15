@@ -44,7 +44,7 @@ internal abstract record CommandLineUpdateResult
 
     /// <summary>
     /// The update leaves the run to the version it is, which goes on with the command where
-    /// nothing after this stops it: Ctrl+C, or for a Move or Delete, the mutex.
+    /// nothing after this stops it: Ctrl+C or, for a Move or Delete, the mutex.
     /// <paramref name="NotMade"/> is null where no update was tried and none is noted: no
     /// newer version, the check failing, or a no at the question. Otherwise it says why the
     /// newer version was not run, and the two versions are the running one and the newer
@@ -243,11 +243,11 @@ internal sealed class CommandLineUpdate
 
         var current = available.CurrentVersion;
         var latest = available.LatestVersion;
-        // What's new goes straight under the line naming the newer version in every case,
-        // so where a person is asked, the question stays last.
+        // What's new goes straight under the line naming the newer version in every case
+        // so, where a person is asked, the question stays last.
         _host.WriteLine(string.Format(Strings.UpdateNotice_Available, latest, current));
         _host.WriteLine(string.Format(Strings.Cli_UpdateDownloadLink,
-            Strings.UpdateNotice_WhatsNew, UpdateCheckService.ReleasesListUrl));
+            WhatsNewLabel, UpdateCheckService.ReleasesListUrl));
 
         if (!AppCopy.CanUpdateItself(_updater.Kind))
             return CannotUpdateItself(current, latest, token);
@@ -346,6 +346,13 @@ internal sealed class CommandLineUpdate
         token.IsCancellationRequested
             ? new CommandLineUpdateResult.FailedThenCancelled(notMade, current, latest)
             : new CommandLineUpdateResult.CarriedOn(notMade, current, latest);
+
+    /// <summary>
+    /// The What's new label as the console prints it. The window's text keeps its words together
+    /// with no-break spaces so the link never splits across lines; a console has no link to
+    /// keep whole, so they are printed as ordinary spaces.
+    /// </summary>
+    internal static string WhatsNewLabel => Strings.UpdateNotice_WhatsNew.Replace('\u00A0', '\u0020');
 
     private void WriteReleaseLink(string latest) =>
         _host.WriteLine(string.Format(Strings.Cli_UpdateDownloadLink,
@@ -514,7 +521,7 @@ internal sealed class CommandLineUpdate
         if (exitCode == ControlCExit) token.WaitHandle.WaitOne(_controlCBound);
         return new CommandLineUpdateResult.HandedOver(exitCode.Value, current, latest, string.Join(' ', run));
 
-        // Says the newer version runs the command and takes this copy's place afterwards, and
+        // Says the newer version runs the command and takes this copy's place afterwards and,
         // where a person answered yes to a Delete or a Move, that it runs a scan, unless
         // Ctrl+C has come. Each line is written on its own, so one that fails takes neither
         // the other line nor the run with it.

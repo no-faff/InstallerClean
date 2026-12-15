@@ -10,6 +10,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib"
+                    xmlns:chrome="clr-namespace:InstallerClean.Controls"
                     xmlns:loc="clr-namespace:InstallerClean.Resources"
                     xmlns:a11y="clr-namespace:InstallerClean.Helpers">
 
@@ -348,8 +349,7 @@
          Close, its natural finishing act, the same reading that puts
          the accent on the completion overlay's Done), and
          CompactGhostPill mirrors GhostPill for the quiet asks beside
-         it. The notice saying a newer version is available takes
-         CompactAccentPill for its Update now. -->
+         it. -->
 
     <Style x:Key="CompactAccentPill" TargetType="Button">
         <Setter Property="Foreground" Value="{StaticResource Text.Heading}"/>
@@ -912,21 +912,24 @@
         <Setter Property="HorizontalContentAlignment" Value="Right"/>
     </Style>
 
-    <!-- Body scroll regions. A bare ScrollViewer is focusable and a tab
-         stop by default, an unnamed stop in the tab order even with
-         nothing to scroll. The trigger keeps it out of the tab order
-         until its content actually overflows; once it can scroll, it
-         takes focus (arrow and page keys are the only keyboard route
-         for text-only content) and announces by the
-         AutomationProperties.Name each consuming site sets.
-         FocusRing.KeepsInView scrolls a focused link or control into
-         view with its focus ring. ScrollRegionFocus.PassesFocusOn moves
-         the focus to the next stop when a region that has it stops
-         overflowing and the trigger takes its stop away. -->
+    <!-- Body scroll regions. A bare ScrollViewer is focusable but not a
+         tab stop: WPF gives the type IsTabStop false, so a region holding
+         only text could not be reached by Tab, and arrow and page keys,
+         the only keyboard route through text-only content, would never
+         get to it. The setter makes it a stop and the trigger takes the
+         stop away again while its content fits, so a region with nothing
+         to scroll is never an unnamed stop. Once it can scroll it takes
+         focus and announces by the AutomationProperties.Name each
+         consuming site sets. FocusRing.KeepsInView scrolls a focused
+         link or control into view with its focus ring.
+         ScrollRegionFocus.PassesFocusOn moves the focus to the next stop
+         when a region that has it stops overflowing and the trigger
+         takes its stop away. -->
     <Style x:Key="BodyScrollRegion" TargetType="ScrollViewer">
         <!-- The app's flat ring, named here: neither the theme's ScrollViewer
              style nor the stock default draws it. -->
         <Setter Property="FocusVisualStyle" Value="{StaticResource FlatTextBoxFocusVisual}"/>
+        <Setter Property="IsTabStop" Value="True"/>
         <Setter Property="a11y:FocusRing.KeepsInView" Value="True"/>
         <Setter Property="a11y:ScrollRegionFocus.PassesFocusOn" Value="True"/>
         <Style.Triggers>
@@ -1092,14 +1095,13 @@
         </Style.Triggers>
     </Style>
 
-    <!-- Caption buttons. Title-bar minimise / maximise / close. The
+    <!-- Caption buttons. Title-bar minimise / close. The
          CaptionClose style is distinct because the close button uses
          Action.CaptionClose.* on hover (red, matching the Windows
          convention) where the others use the Action.Standard
          background. -->
 
-    <!-- The chrome glyphs (E921 minimise, E922 maximise, E923 restore,
-         E8BB close) live in Segoe MDL2 Assets, the canonical Windows
+    <!-- The chrome glyphs (E921 minimise, E8BB close) live in Segoe MDL2 Assets, the canonical Windows
          chrome font that ships with every Windows 10+ install. The
          template paints them with an explicit TextBlock rather than
          a ContentPresenter because the application-wide implicit
@@ -1283,12 +1285,16 @@
     </Style>
 
     <!-- Progress bar. Slim dark bar. Determinate uses PART_Indicator
-         (WPF stock). Indeterminate has two presentations: an 80 px stripe
-         sweeping across the bar when animations are on, and a static
-         full-width fill when the Windows "show animations" setting is off
-         (reduced motion). IndeterminateSweep runs the stripe and takes the
-         ends of its travel from the track, so it crosses the whole bar at
-         whatever width the bar is drawn. -->
+         (WPF stock). Indeterminate, a bar with no count to show yet, has two
+         presentations. With Windows "show animations" on it is filled across
+         its whole width, with faint diagonal stripes moving along it (the
+         barber pole). With animations off (reduced motion) it is the empty
+         track and nothing moves, so nothing claims progress until a count
+         arrives.
+         The stripes are one 17 by 17 tile that repeats across the bar:
+         IndeterminatePole carries it one tile to the right every 0.8 s, which
+         looks the same as where it started, so the stripes travel without end.
+         IndeterminatePole moves it by the width the brush's Viewport gives. -->
     <Style TargetType="ProgressBar">
         <Setter Property="Background" Value="{StaticResource Surface.Sidebar}"/>
         <!-- Progress.Fill, not the accent fill the buttons wear: a bar is read
@@ -1311,52 +1317,56 @@
                                     HorizontalAlignment="Left"
                                     Background="{TemplateBinding Foreground}"/>
                             <Border x:Name="IndeterminateBar"
-                                    Width="80"
                                     CornerRadius="{StaticResource Radius.Chip}"
-                                    HorizontalAlignment="Left"
                                     Background="{TemplateBinding Foreground}"
-                                    Visibility="Collapsed"
-                                    RenderTransformOrigin="0,0">
-                                <Border.RenderTransform>
-                                    <TranslateTransform/>
-                                </Border.RenderTransform>
+                                    Visibility="Collapsed">
+                                <!-- Stripes at 45 degrees, rising to the right: 6 wide
+                                     and 6 clear, measured across the stripe, which is
+                                     8.5 along the bar in a 17 tile. The two shapes are
+                                     the stripe's corner piece and the band across the
+                                     tile, which meet the next tile's. -->
+                                <Border x:Name="IndeterminateStripes"
+                                        CornerRadius="{StaticResource Radius.Chip}">
+                                    <Border.Background>
+                                        <DrawingBrush TileMode="Tile"
+                                                      ViewportUnits="Absolute" Viewport="0,0,17,17"
+                                                      ViewboxUnits="Absolute" Viewbox="0,0,17,17">
+                                            <DrawingBrush.Drawing>
+                                                <GeometryDrawing Brush="{StaticResource Progress.Stripe}"
+                                                                 Geometry="M0,0 L8.5,0 L0,8.5 Z M17,0 L17,8.5 L8.5,17 L0,17 Z"/>
+                                            </DrawingBrush.Drawing>
+                                        </DrawingBrush>
+                                    </Border.Background>
+                                </Border>
                             </Border>
-                            <!-- Reduced-motion stand-in for the sweep: a static,
-                                 full-width fill shown instead of IndeterminateBar
-                                 when "show animations" is off, so an indeterminate
-                                 bar still reads as busy without moving. -->
-                            <Border x:Name="StaticBusyBar"
-                                    CornerRadius="{StaticResource Radius.Chip}"
-                                    Background="{TemplateBinding Foreground}"
-                                    Visibility="Collapsed"/>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
-                        <!-- Indeterminate with animations on: the stripe sweeps.
-                             The sweep runs while this trigger holds and the bar
-                             can be seen. It stops the moment the bar stops being
+                        <!-- Indeterminate: WPF sizes PART_Indicator to the whole
+                             track, so it is hidden whatever the animation setting,
+                             and the bar shows its empty track until a count
+                             arrives. -->
+                        <Trigger Property="IsIndeterminate" Value="True">
+                            <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <!-- Indeterminate with animations on: the filled bar and its
+                             moving stripes. A binding in a template trigger has the
+                             bar itself as its target, so the bar's own property is
+                             read through Self; TemplatedParent there would name the
+                             bar's own templated parent, which a bar placed in a
+                             window does not have, and the condition would never hold.
+                             The stripes move while this trigger holds and the bar
+                             can be seen. They stop the moment the bar stops being
                              indeterminate or "show animations" is switched off
                              mid-run, because leaving the trigger clears IsRunning,
                              and while a card holding the bar is collapsed. -->
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding IsIndeterminate, RelativeSource={RelativeSource TemplatedParent}}" Value="True"/>
+                                <Condition Binding="{Binding IsIndeterminate, RelativeSource={RelativeSource Self}}" Value="True"/>
                                 <Condition Binding="{Binding Source={x:Static a11y:AccessibilitySettings.Current}, Path=ReduceMotion}" Value="False"/>
                             </MultiDataTrigger.Conditions>
-                            <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="IndeterminateBar" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="IndeterminateBar" Property="a11y:IndeterminateSweep.IsRunning" Value="True"/>
-                        </MultiDataTrigger>
-                        <!-- Indeterminate with animations off: a static full-width
-                             fill stands in for the sweep, so an animation-off user
-                             sees no movement while the bar still reads as busy. -->
-                        <MultiDataTrigger>
-                            <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding IsIndeterminate, RelativeSource={RelativeSource TemplatedParent}}" Value="True"/>
-                                <Condition Binding="{Binding Source={x:Static a11y:AccessibilitySettings.Current}, Path=ReduceMotion}" Value="True"/>
-                            </MultiDataTrigger.Conditions>
-                            <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed"/>
-                            <Setter TargetName="StaticBusyBar" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="IndeterminateStripes" Property="a11y:IndeterminatePole.IsRunning" Value="True"/>
                         </MultiDataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

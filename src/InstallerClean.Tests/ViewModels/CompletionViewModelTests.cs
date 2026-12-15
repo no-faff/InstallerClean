@@ -931,6 +931,42 @@ public class CompletionViewModelTests
     }
 
     [Fact]
+    public void A_move_that_left_a_spare_copy_names_it_on_every_Move_card_and_on_no_other()
+    {
+        var vm = TestCompletion.Create();
+        var copy = @"D:\Backup\a.msi";
+        var line = string.Format(Strings.Completion_SpareCopy_Singular, copy);
+
+        vm.ShowMoveSummary(1, 1024, @"D:\Backup", [], MoveSpaceOutcome.FreedSpace, spareCopies: [copy]);
+        Assert.Equal(line, vm.Skipped);
+
+        vm.ShowMoveStoppedSummary(1, 1024, @"D:\Backup", [], MoveSpaceOutcome.FreedSpace, spareCopies: [copy]);
+        Assert.Equal(line, vm.Skipped);
+
+        vm.ShowMoveCancelledSummary(1, 2, 1024, @"D:\Backup", [], MoveSpaceOutcome.FreedSpace, spareCopies: [copy]);
+        Assert.Equal(line, vm.Skipped);
+
+        vm.ShowMoveSummary(1, 1024, @"D:\Backup", [], MoveSpaceOutcome.FreedSpace);
+        Assert.Equal(string.Empty, vm.Skipped);
+
+        vm.ShowDeleteSummary(1, 1024, []);
+        Assert.Equal(string.Empty, vm.Skipped);
+    }
+
+    [Fact]
+    public void Two_spare_copies_are_one_plural_line_naming_both()
+    {
+        var vm = TestCompletion.Create();
+        var copies = new[] { @"D:\Backup\a.msi", @"D:\Backup\b.msp" };
+
+        vm.ShowMoveSummary(1, 1024, @"D:\Backup", [], MoveSpaceOutcome.FreedSpace, spareCopies: copies);
+
+        Assert.Equal(
+            string.Format(Strings.Completion_SpareCopy_Plural, string.Join(", ", copies)),
+            vm.Skipped);
+    }
+
+    [Fact]
     public void A_same_drive_move_asks_for_a_donation_though_it_freed_no_space()
     {
         // The gate is the bytes the run shifted, not whether the disk got any
@@ -1190,10 +1226,11 @@ public class CompletionViewModelTests
             Substitute.For<IEarlierRunCheck>(), FirstRunMarks.Claiming(),
             windowsRegion, Substitute.For<IWindowService>(), AppCopyKind.FromSource, () => null);
 
-        Assert.True(vm.TakeReport());
+        Assert.NotNull(vm.TakeReport(AnyEntry));
 
         Assert.True(vm.OffersReport);
         Assert.True(vm.SendsReport);
+        Assert.False(vm.ReportIsFollowUp);
         Assert.Equal(region, vm.ReportRegion);
     }
 
@@ -1210,12 +1247,94 @@ public class CompletionViewModelTests
             Substitute.For<IEarlierRunCheck>(), mark,
             Substitute.For<IWindowsRegion>(), Substitute.For<IWindowService>(), AppCopyKind.FromSource, () => null);
 
-        Assert.False(vm.TakeReport());
-        Assert.False(vm.TakeReport());
+        Assert.Null(vm.TakeReport(AnyEntry));
+        Assert.Null(vm.TakeReport(AnyEntry));
 
         Assert.False(vm.OffersReport);
         Assert.Equal(1, claims);
         mark.DidNotReceive().Set();
+    }
+
+    // TakeReport(build): the report is built before anything is claimed.
+
+    private static CompletionViewModel BuildingCard(IFirstRunMark mark, string? region = "GB")
+    {
+        var windowsRegion = Substitute.For<IWindowsRegion>();
+        windowsRegion.Read().Returns(region);
+        return new CompletionViewModel(
+            Substitute.For<IResultLogService>(), Substitute.For<ISettingsService>(),
+            Substitute.For<IEarlierRunCheck>(), mark,
+            windowsRegion, Substitute.For<IWindowService>(), AppCopyKind.FromSource, () => null);
+    }
+
+    private static ResultLogEntry AnyEntry() =>
+        ResultLogEntry.ForScanOnly(
+            new ScanResult(Array.Empty<OrphanedFile>(), Array.Empty<RegisteredPackage>(), 0), 0, "GB",
+            ReportHost.Window, AppCopyKind.FromSource);
+
+    [Fact]
+    public void A_card_builds_its_report_with_the_region_read_and_only_then_claims_the_mark()
+    {
+        var mark = Substitute.For<IFirstRunMark>();
+        var claimedBeforeTheBuild = false;
+        mark.TryClaim().Returns(true);
+        var vm = BuildingCard(mark, "NO");
+        string? regionAtTheBuild = null;
+        var built = AnyEntry();
+
+        var report = vm.TakeReport(() =>
+        {
+            claimedBeforeTheBuild = mark.ReceivedCalls().Any();
+            regionAtTheBuild = vm.ReportRegion;
+            return built;
+        });
+
+        Assert.Same(built, report);
+        Assert.False(claimedBeforeTheBuild);
+        Assert.Equal("NO", regionAtTheBuild);
+        mark.Received(1).TryClaim();
+        Assert.True(vm.OffersReport);
+    }
+
+    [Fact]
+    public void A_report_that_will_not_build_claims_nothing_and_leaves_the_report_for_a_later_card()
+    {
+        var mark = FirstRunMarks.Claiming();
+        var vm = BuildingCard(mark);
+
+        Assert.Null(vm.TakeReport(() => throw new ArgumentOutOfRangeException("reason")));
+
+        mark.DidNotReceive().TryClaim();
+        mark.DidNotReceive().Set();
+        Assert.False(vm.OffersReport);
+        Assert.NotNull(vm.TakeReport(AnyEntry));
+    }
+
+    [Fact]
+    public void A_card_after_the_first_builds_nothing()
+    {
+        var vm = BuildingCard(FirstRunMarks.Claiming());
+        Assert.NotNull(vm.TakeReport(AnyEntry));
+        var built = false;
+
+        Assert.Null(vm.TakeReport(() =>
+        {
+            built = true;
+            return AnyEntry();
+        }));
+
+        Assert.False(built);
+    }
+
+    [Fact]
+    public void A_refused_claim_gives_no_report_from_a_build_that_worked()
+    {
+        var mark = Substitute.For<IFirstRunMark>();
+        mark.TryClaim().Returns(false);
+        var vm = BuildingCard(mark);
+
+        Assert.Null(vm.TakeReport(AnyEntry));
+        Assert.False(vm.OffersReport);
     }
 
     // The report panel's "See exactly what's sent" link. The card carrying the box is
@@ -1246,7 +1365,7 @@ public class CompletionViewModelTests
             Settings.Update(Arg.Any<Action<AppSettings>>()).Returns(true);
             Vm = new CompletionViewModel(ResultLog, Settings, Substitute.For<IEarlierRunCheck>(), FirstRunMark,
                 Substitute.For<IWindowsRegion>(), Windows, AppCopyKind.FromSource, () => null);
-            Assert.True(Vm.TakeReport());
+            Assert.NotNull(Vm.TakeReport(AnyEntry));
             Vm.ShowAllClear(scannedFileCount: 5, scanDurationMs: 10);
             Writing = Vm.WriteReportAsync(null!);
         }
@@ -1361,5 +1480,412 @@ public class CompletionViewModelTests
         Assert.True(card.Vm.OffersReport);
         Assert.True(card.Vm.SendsReport);
         Assert.True(card.Vm.IsComplete);
+    }
+
+    // ---- the follow-up report ----
+
+    private const string HeldReport =
+        "{\"scan\":{\"withheldScanSignalCount\":2,\"scanSignalReason\":\"pendingRenameInCache\"},"
+        + "\"reportId\":\"0b6e4d2a-91c3-4f58-a7e0-3d5c8b1f9a46\"}";
+
+    /// <summary>A window over in-memory settings, with the PC's first run already taken by an earlier start.</summary>
+    private sealed class FollowUpCard
+    {
+        public FollowUpCard(bool dueFor = true, bool earlierRun = true)
+        {
+            State = new AppSettings
+            {
+                HasSentResultLog = true,
+                FollowUpEarlierHeldCount = dueFor ? 2 : 0,
+                FollowUpEarlierReason = dueFor ? "pendingRenameInCache" : null,
+            };
+            Settings.TryLoad(out Arg.Any<AppSettings>()).Returns(call =>
+            {
+                call[0] = State;
+                return true;
+            });
+            Settings.Update(Arg.Any<Action<AppSettings>>()).Returns(call =>
+            {
+                if (!Saves) return false;
+                call.Arg<Action<AppSettings>>()(State);
+                return true;
+            });
+            var earlier = Substitute.For<IEarlierRunCheck>();
+            earlier.ShowsAnEarlierRunWithinAsync(Arg.Any<TimeSpan>()).Returns(Task.FromResult(earlierRun));
+            earlier.ShowsAnEarlierRunAsync().Returns(Task.FromResult(earlierRun));
+            ResultLog.WriteAsync(Arg.Any<ResultLogEntry>(), Arg.Any<CancellationToken>()).Returns(true);
+            ResultLog.ReadLastLogAsync(Arg.Any<CancellationToken>()).Returns(_ => Body);
+            ResultLog.SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(ResultLogSendOutcome.Sent);
+            ResultLog.LastLogExists().Returns(_ => Body is not null);
+            Vm = new CompletionViewModel(ResultLog, Settings, earlier, Mark,
+                Substitute.For<IWindowsRegion>(), Substitute.For<IWindowService>(), AppCopyKind.FromSource, () => null);
+        }
+
+        public AppSettings State { get; }
+        public bool Saves { get; init; } = true;
+        public IResultLogService ResultLog { get; } = Substitute.For<IResultLogService>();
+        public ISettingsService Settings { get; } = Substitute.For<ISettingsService>();
+        public IFirstRunMark Mark { get; } = FirstRunMarks.Claiming();
+        public CompletionViewModel Vm { get; }
+
+        /// <summary>What <c>last-run.json</c> holds when the send reads it.</summary>
+        public string? Body { get; set; } = "{\"followUp\":{}}";
+
+        public string? Sent => ResultLog.ReceivedCalls()
+            .Where(call => call.GetMethodInfo().Name == nameof(IResultLogService.SendAsync))
+            .Select(call => (string?)call.GetArguments()[0]).LastOrDefault();
+    }
+
+    [Fact]
+    public async Task A_card_on_a_PC_with_an_earlier_run_takes_the_follow_up_the_settings_hold()
+    {
+        var card = new FollowUpCard();
+
+        Assert.True(await card.Vm.ReportIsFreeAsync());
+        var entry = card.Vm.TakeReport(AnyEntry);
+
+        Assert.NotNull(entry);
+        Assert.Equal(new FollowUpInfo(2, "pendingRenameInCache"), entry!.FollowUp);
+        Assert.True(card.Vm.OffersReport);
+        Assert.True(card.Vm.SendsReport);
+        Assert.True(card.Vm.ReportIsFollowUp);
+        // Offered once: the record is cleared as the box goes on, and the PC's mark is not claimed.
+        Assert.Equal(0, card.State.FollowUpEarlierHeldCount);
+        Assert.Null(card.State.FollowUpEarlierReason);
+        card.Mark.DidNotReceive().TryClaim();
+    }
+
+    [Fact]
+    public async Task The_follow_up_note_leaves_the_card_with_the_box()
+    {
+        var card = new FollowUpCard();
+        await card.Vm.ReportIsFreeAsync();
+        card.Vm.TakeReport(AnyEntry);
+        card.Vm.ShowAllClear(scannedFileCount: 5, scanDurationMs: 10);
+        await card.Vm.WriteReportAsync(AnyEntry());
+        Assert.True(card.Vm.ReportIsFollowUp);
+
+        card.Vm.DismissCommand.Execute(null);
+        await card.Vm.ReportWork;
+
+        Assert.False(card.Vm.OffersReport);
+        Assert.False(card.Vm.ReportIsFollowUp);
+    }
+
+    [Fact]
+    public async Task A_card_on_a_PC_with_an_earlier_run_and_no_follow_up_recorded_takes_nothing()
+    {
+        var card = new FollowUpCard(dueFor: false);
+
+        Assert.False(await card.Vm.ReportIsFreeAsync());
+
+        Assert.False(card.Vm.OffersReport);
+    }
+
+    [Fact]
+    public async Task A_follow_up_on_a_card_closed_with_its_box_ticked_waits_then_is_sent_and_ends_its_wait()
+    {
+        var card = new FollowUpCard();
+        await card.Vm.ReportIsFreeAsync();
+        card.Vm.TakeReport(AnyEntry);
+        card.Vm.ShowAllClear(scannedFileCount: 5, scanDurationMs: 10);
+        await card.Vm.WriteReportAsync(AnyEntry());
+        bool? waitingAtSend = null;
+        card.ResultLog.SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            waitingAtSend = card.State.FollowUpSendPending;
+            return ResultLogSendOutcome.Sent;
+        });
+
+        card.Vm.DismissCommand.Execute(null);
+        await card.Vm.ReportWork;
+
+        Assert.True(waitingAtSend);
+        Assert.False(card.State.FollowUpSendPending);
+        Assert.False(card.State.ReportSendPending);
+        Assert.Equal(0, card.State.FollowUpEarlierHeldCount);
+    }
+
+    [Fact]
+    public async Task A_follow_up_on_a_card_closed_with_its_box_unticked_is_not_sent_and_not_offered_again()
+    {
+        var card = new FollowUpCard();
+        await card.Vm.ReportIsFreeAsync();
+        card.Vm.TakeReport(AnyEntry);
+        card.Vm.ShowAllClear(scannedFileCount: 5, scanDurationMs: 10);
+        await card.Vm.WriteReportAsync(AnyEntry());
+        card.Vm.SendsReport = false;
+
+        card.Vm.DismissCommand.Execute(null);
+        await card.Vm.ReportWork;
+
+        Assert.False(card.State.FollowUpSendPending);
+        Assert.Null(card.Sent);
+        Assert.Equal(0, card.State.FollowUpEarlierHeldCount);
+        Assert.False(await card.Vm.ReportIsFreeAsync());
+    }
+
+    [Fact]
+    public async Task A_follow_up_that_is_not_accepted_stays_waiting_for_a_later_start()
+    {
+        var card = new FollowUpCard();
+        card.ResultLog.SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(ResultLogSendOutcome.NetworkUnavailable);
+        await card.Vm.ReportIsFreeAsync();
+        card.Vm.TakeReport(AnyEntry);
+        card.Vm.ShowAllClear(scannedFileCount: 5, scanDurationMs: 10);
+        await card.Vm.WriteReportAsync(AnyEntry());
+
+        card.Vm.DismissCommand.Execute(null);
+        await card.Vm.ReportWork;
+        Assert.True(card.State.FollowUpSendPending);
+
+        card.ResultLog.SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(ResultLogSendOutcome.Sent);
+        card.Vm.StartSavedReportRetry();
+        await card.Vm.ReportWork;
+
+        Assert.False(card.State.FollowUpSendPending);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_waiting_report_is_not_sent_at_start_where_the_settings_will_not_save(bool followUp)
+    {
+        // A send that could not be recorded would be made again at every start.
+        var card = new FollowUpCard(dueFor: false) { Saves = false };
+        card.State.HasSentResultLog = followUp;
+        card.State.ReportSendPending = !followUp;
+        card.State.FollowUpSendPending = followUp;
+
+        card.Vm.StartSavedReportRetry();
+        await card.Vm.ReportWork;
+
+        Assert.Null(card.Sent);
+    }
+
+    [Fact]
+    public async Task A_waiting_report_another_copy_has_claimed_is_not_sent_at_start()
+    {
+        var card = new FollowUpCard(dueFor: false);
+        card.State.FollowUpSendPending = true;
+        card.State.ReportSendClaimedUtc = DateTime.UtcNow;
+
+        card.Vm.StartSavedReportRetry();
+        await card.Vm.ReportWork;
+
+        Assert.Null(card.Sent);
+        Assert.True(card.State.FollowUpSendPending);
+    }
+
+    [Fact]
+    public async Task A_card_closed_claims_its_report_before_it_is_sent()
+    {
+        var card = new FollowUpCard();
+        await card.Vm.ReportIsFreeAsync();
+        card.Vm.TakeReport(AnyEntry);
+        card.Vm.ShowAllClear(scannedFileCount: 5, scanDurationMs: 10);
+        await card.Vm.WriteReportAsync(AnyEntry());
+        DateTime? claimAtSend = null;
+        card.ResultLog.SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            claimAtSend = card.State.ReportSendClaimedUtc;
+            return ResultLogSendOutcome.NetworkUnavailable;
+        });
+
+        card.Vm.DismissCommand.Execute(null);
+        await card.Vm.ReportWork;
+
+        Assert.NotNull(claimAtSend);
+        Assert.Null(card.State.ReportSendClaimedUtc);
+        Assert.True(card.State.FollowUpSendPending);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_send_the_close_does_not_wait_out_hands_its_claim_back(bool atStart)
+    {
+        // The process ends with the send, so the next start may send at once.
+        using var crashLog = TestCrashLog.OwnFolder();
+        var card = new FollowUpCard(dueFor: !atStart);
+        var neverAnswered = new TaskCompletionSource<ResultLogSendOutcome>();
+        var sending = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        card.ResultLog.SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            sending.TrySetResult(true);
+            return neverAnswered.Task;
+        });
+        if (atStart)
+        {
+            card.State.FollowUpSendPending = true;
+            card.Vm.StartSavedReportRetry();
+        }
+        else
+        {
+            await card.Vm.ReportIsFreeAsync();
+            card.Vm.TakeReport(AnyEntry);
+            card.Vm.ShowAllClear(scannedFileCount: 5, scanDurationMs: 10);
+            await card.Vm.WriteReportAsync(AnyEntry());
+            card.Vm.DismissCommand.Execute(null);
+        }
+        try
+        {
+            await sending.Task.WaitAsync(TimeSpan.FromSeconds(30));
+            Assert.NotNull(card.State.ReportSendClaimedUtc);
+
+            card.Vm.SettleReportOnExit();
+
+            Assert.Null(card.State.ReportSendClaimedUtc);
+            Assert.True(card.State.FollowUpSendPending);
+        }
+        finally
+        {
+            neverAnswered.SetResult(ResultLogSendOutcome.NetworkUnavailable);
+        }
+        await card.Vm.ReportWork.WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
+    [Fact]
+    public async Task A_close_leaves_a_claim_another_copy_made_since()
+    {
+        using var crashLog = TestCrashLog.OwnFolder();
+        var card = new FollowUpCard(dueFor: false);
+        var neverAnswered = new TaskCompletionSource<ResultLogSendOutcome>();
+        var sending = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        card.ResultLog.SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            sending.TrySetResult(true);
+            return neverAnswered.Task;
+        });
+        card.State.FollowUpSendPending = true;
+        card.Vm.StartSavedReportRetry();
+        try
+        {
+            await sending.Task.WaitAsync(TimeSpan.FromSeconds(30));
+            var theirs = card.State.ReportSendClaimedUtc!.Value.AddMinutes(2);
+            card.State.ReportSendClaimedUtc = theirs;
+
+            card.Vm.SettleReportOnExit();
+
+            Assert.Equal(theirs, card.State.ReportSendClaimedUtc);
+        }
+        finally
+        {
+            neverAnswered.SetResult(ResultLogSendOutcome.NetworkUnavailable);
+        }
+        await card.Vm.ReportWork.WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
+    [Fact]
+    public async Task A_waiting_follow_up_whose_file_is_gone_is_dropped_at_start()
+    {
+        var card = new FollowUpCard(dueFor: false) { Body = null };
+        card.State.FollowUpSendPending = true;
+
+        card.Vm.StartSavedReportRetry();
+        await card.Vm.ReportWork;
+
+        Assert.False(card.State.FollowUpSendPending);
+        Assert.Null(card.Sent);
+    }
+
+    [Fact]
+    public async Task A_waiting_first_report_whose_file_is_gone_is_dropped_at_start()
+    {
+        var card = new FollowUpCard(dueFor: false) { Body = null };
+        card.State.HasSentResultLog = false;
+        card.State.ReportSendPending = true;
+
+        card.Vm.StartSavedReportRetry();
+        await card.Vm.ReportWork;
+
+        Assert.False(card.State.ReportSendPending);
+        Assert.Null(card.Sent);
+    }
+
+    [Fact]
+    public async Task An_accepted_send_at_start_leaves_another_copys_claim_and_wait()
+    {
+        var card = new FollowUpCard(dueFor: false);
+        card.State.FollowUpSendPending = true;
+        var theirs = DateTime.UtcNow.AddMinutes(2);
+        card.ResultLog.SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            card.State.ReportSendClaimedUtc = theirs;
+            return ResultLogSendOutcome.Sent;
+        });
+
+        card.Vm.StartSavedReportRetry();
+        await card.Vm.ReportWork;
+
+        Assert.True(card.State.FollowUpSendPending);
+        Assert.Equal(theirs, card.State.ReportSendClaimedUtc);
+    }
+
+    [Fact]
+    public async Task A_missing_file_leaves_a_claim_another_copy_made_since_and_its_wait()
+    {
+        var card = new FollowUpCard(dueFor: false);
+        card.State.FollowUpSendPending = true;
+        var theirs = DateTime.UtcNow.AddMinutes(2);
+        card.ResultLog.ReadLastLogAsync(Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            card.State.ReportSendClaimedUtc = theirs;
+            return (string?)null;
+        });
+        card.Body = null;
+
+        card.Vm.StartSavedReportRetry();
+        await card.Vm.ReportWork;
+
+        Assert.True(card.State.FollowUpSendPending);
+        Assert.Equal(theirs, card.State.ReportSendClaimedUtc);
+    }
+
+    [Fact]
+    public async Task A_follow_up_is_not_taken_while_the_card_with_a_box_is_still_up()
+    {
+        var card = new FollowUpCard();
+        await card.Vm.ReportIsFreeAsync();
+        Assert.NotNull(card.Vm.TakeReport(AnyEntry));
+        card.State.FollowUpEarlierHeldCount = 2;
+        card.State.FollowUpEarlierReason = "pendingRenameInCache";
+
+        Assert.False(await card.Vm.ReportIsFreeAsync());
+        Assert.Equal(2, card.State.FollowUpEarlierHeldCount);
+    }
+
+    [Fact]
+    public async Task A_first_report_accepted_as_a_card_closes_leaves_the_record_a_later_card_in_the_sitting_takes()
+    {
+        var card = new FollowUpCard(dueFor: false, earlierRun: false);
+        card.State.HasSentResultLog = false;
+        card.Body = HeldReport;
+        Assert.True(await card.Vm.ReportIsFreeAsync());
+        Assert.NotNull(card.Vm.TakeReport(AnyEntry));
+        card.Vm.ShowAllClear(scannedFileCount: 5, scanDurationMs: 10);
+        await card.Vm.WriteReportAsync(AnyEntry());
+        card.Vm.DismissCommand.Execute(null);
+        await card.Vm.ReportWork;
+        Assert.True(card.State.HasSentResultLog);
+        Assert.Equal(2, card.State.FollowUpEarlierHeldCount);
+
+        Assert.True(await card.Vm.ReportIsFreeAsync());
+        var entry = card.Vm.TakeReport(AnyEntry);
+
+        Assert.Equal(2, entry!.FollowUp!.EarlierWithheldScanSignalCount);
+        Assert.Equal(0, card.State.FollowUpEarlierHeldCount);
+    }
+
+    [Fact]
+    public async Task A_build_that_throws_leaves_the_follow_up_record_for_a_later_card()
+    {
+        var card = new FollowUpCard();
+        await card.Vm.ReportIsFreeAsync();
+
+        Assert.Null(card.Vm.TakeReport(() => throw new ArgumentOutOfRangeException("reason")));
+
+        Assert.Equal(2, card.State.FollowUpEarlierHeldCount);
+        Assert.False(card.Vm.OffersReport);
     }
 }

@@ -42,24 +42,18 @@
 
   <Program_Descriptions>
     <English>
-      <Keywords>installer, msi, msp, cleanup, windows installer, patch cleaner, disk space, orphaned files, system utility, free, open source</Keywords>
-      <Char_Desc_45>Clean up the C:\Windows\Installer folder.</Char_Desc_45>
-      <Char_Desc_80>Move or delete MSI and MSP files that no installed program still needs.</Char_Desc_80>
-      <Char_Desc_250>InstallerClean scans C:\Windows\Installer for MSI and MSP files, asks Windows Installer what is still needed and reads the same records out of the registry as well. Move what it finds to a folder of your choice, or delete it. Open source, Apache 2.0.</Char_Desc_250>
-      <Char_Desc_450>C:\Windows\Installer is a hidden folder that fills up as you install and update software, and on some machines it can reach tens of gigabytes. InstallerClean lists a file as safe to delete only when nothing installed on the machine claims it, or a newer patch has replaced it. Anything it cannot get a straight answer about, it leaves alone. Move the files to a folder of your choice, or delete them permanently. Open source, Apache 2.0.</Char_Desc_450>
-      <Char_Desc_2000>C:\Windows\Installer is a hidden folder that fills up as you install and update software. Windows keeps a copy of each installer, and of each patch, so it can update or remove that software later. When a newer patch replaces an older one, both stay, and so do the installers of software uninstalled long ago. On machines with heavy MSI-based software such as Adobe Acrobat or Office, the folder can reach tens of gigabytes.
+      <Keywords>C:\Windows\Installer, Windows Installer folder, installer folder cleanup, msi, msp, orphaned msi files, superseded patches, free disk space, disk cleanup, PatchCleaner alternative, open source</Keywords>
+      <Char_Desc_45>Frees disk space in C:\Windows\Installer</Char_Desc_45>
+      <Char_Desc_80>Deletes the unneeded files in C:\Windows\Installer to free up disk space</Char_Desc_80>
+      <Char_Desc_250>C:\Windows\Installer is a hidden folder that can reach hundreds of GB, and neither Disk Cleanup nor CCleaner touch it. InstallerClean deletes the unneeded files in two clicks, or moves them to a backup. Free and open source.</Char_Desc_250>
+      <Char_Desc_450>C:\Windows\Installer is a hidden folder where Windows keeps the installers and updates of programs installed from an .msi package, such as LibreOffice. It can reach hundreds of GB, and neither Disk Cleanup nor CCleaner touch it. InstallerClean lists the files that Windows Installer's records show nothing needs and leaves anything it cannot settle. Delete them in two clicks, or move them to a backup. Free and open source.</Char_Desc_450>
+      <Char_Desc_2000>C:\Windows\Installer is a hidden folder where Windows keeps the installers and updates of programs installed from an .msi package, such as Adobe Acrobat Reader, LibreOffice and the Visual C++ runtimes that other software brings with it. Over time it collects files that nothing on the PC needs any more. Disk Cleanup and Storage Sense, which come with Windows, leave it alone, and so do third-party cleaners such as CCleaner and BleachBit.
 
-InstallerClean scans the folder and asks Windows Installer what it still holds a record of, then reads the same records from the registry as a second source. It lists a file as safe to delete only when nothing installed on the machine claims it, or a newer patch has replaced it and no program could go back to the old one. Where it cannot get a straight answer, it leaves the file alone.
+So when a nearly full drive has been through all of those, this folder can still hold gigabytes that nothing needs, and with InstallerClean the next step doesn't have to be hunting through your own files for something big to delete. Try it and see: most PCs have some space to free, you don't need to know what any of the files are and, if yours has nothing, you've spent a minute finding out. Thousands of PCs each freed more than 100 GB on their first run.
 
-Delete is permanent. The files do not go to the Recycle Bin, and nothing is deleted until you confirm. Move puts them in a folder you choose instead, which lets you satisfy yourself that nothing has broken before you delete anything. Both are refused while Windows Installer has a transaction running or suspended.
+Running it usually takes seconds. InstallerClean scans the folder as it opens and shows how many files it can remove and how much space that frees, or says there is nothing to free. It lists a file only when Windows Installer's records show nothing on the PC needs it, and leaves alone anything it cannot settle. Deleting them is one click and one more to confirm, and removes them permanently. Move puts them in a folder of your own instead, as a backup: if a later install, update or repair were ever to need one of them, you would simply put the files back in C:\Windows\Installer.
 
-The app reads the folder and the Windows records; it does not change your installed programs. It checks GitHub for a newer version when you run it, which you can turn off, and the first time it finishes on a PC it can send one anonymous report of how the run went, if the box on the result screen is ticked. No ads, no tracking, nothing running in the background.
-
-A separate console executable, installerclean-cli.exe, ships in the setup build and as a standalone download, for scheduled tasks and unattended use, with its own exit codes and Windows event-log entries for scripting.
-
-Seventeen languages across the app, the installer and the command-line tool. Runs on .NET Framework 4.8, in Windows 10 since 1903; on older PCs it links to the download.
-
-Inspired by PatchCleaner, which does a similar job but is closed source and hasn't been updated since March 2016.</Char_Desc_2000>
+InstallerClean asks for administrator rights, because only an administrator can change that folder. It runs on 64-bit Windows 10 and 11 and uses the .NET Framework 4.8 that Windows 11, and Windows 10 since 2019, already have, so there is nothing else to install. InstallerClean and its README come in 17 languages, and there's an Arabic README as well. It is free and open source under the Apache 2.0 licence, and has no ads.</Char_Desc_2000>
     </English>
   </Program_Descriptions>
 

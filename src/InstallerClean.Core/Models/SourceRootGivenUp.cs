@@ -8,7 +8,7 @@ namespace InstallerClean.Models;
 /// </summary>
 /// <param name="Root">
 /// The drive letter and its colon, the share, or the path of another form, in the spelling
-/// the pass first gave it up under, and for a root the caller stopped waiting for, in the
+/// the pass first gave it up under and, for a root the caller stopped waiting for, in the
 /// spelling of the wait it stopped. The pass compares roots without case, so it gives each
 /// up once whatever spellings its sources use.
 /// </param>
@@ -22,7 +22,7 @@ namespace InstallerClean.Models;
 /// else is not counted, and each check stops at the first thing that keeps its file.
 ///
 /// IT CAN BE NOUGHT. A read whose answer was used can take a root's total past its budget,
-/// or see the caller's stop as its answer comes in, and give the root up, and where no read
+/// or see the caller's stop as its answer comes in, and give the root up and, where no read
 /// is made there after, nothing was refused there.
 /// </param>
 public sealed record SourceRootGivenUp(string Root, SourceRootGiveUpRoute Route, int FilesKept)

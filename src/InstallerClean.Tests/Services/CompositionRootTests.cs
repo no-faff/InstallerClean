@@ -57,6 +57,46 @@ public class CompositionRootTests
     }
 
     [Fact]
+    public void The_watch_on_the_records_is_the_one_armed_on_the_registry()
+    {
+        // Core also holds a factory whose watches never change, for tests. Handed to the
+        // app, that one would read unchanged whatever was written under the keys, with
+        // nothing to show it, so the wiring is held here.
+        using var services = new ServiceCollection()
+            .AddInstallerCleanCore()
+            .BuildServiceProvider();
+
+        Assert.IsType<RecordsWatchFactory>(services.GetRequiredService<IRecordsWatchFactory>());
+    }
+
+    [Fact]
+    public void A_file_is_held_and_renamed_through_handles()
+    {
+        // Core also holds a by-path form, for tests on a substitute filesystem, which
+        // holds nothing: anything can open a file it has "held". Handed to the app, it
+        // would leave nothing between a file in use and its removal, so the wiring is
+        // held here.
+        using var services = new ServiceCollection()
+            .AddInstallerCleanCore()
+            .BuildServiceProvider();
+
+        Assert.IsType<HandleInHandFolder>(services.GetRequiredService<IInHandFolder>());
+    }
+
+    [Fact]
+    public void The_check_before_a_batch_is_the_batch_check()
+    {
+        // The Move and Delete services and both hosts take the interface, so a registration
+        // naming anything else would hand them a check that does not arm the watch on
+        // Windows Installer's records. The wiring is held here.
+        using var services = new ServiceCollection()
+            .AddInstallerCleanCore()
+            .BuildServiceProvider();
+
+        Assert.IsType<BatchCheck>(services.GetRequiredService<IBatchCheck>());
+    }
+
+    [Fact]
     public void The_move_acts_on_its_destination_through_the_handle_guard()
     {
         // The test seam's constructors default to the by-path guard; production must

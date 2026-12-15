@@ -161,7 +161,7 @@ const cell = (raw) => raw
   .replace(/\r\n|\r|\n/g, '<br>')    // a literal newline in a multi-line value
   .replace(/\|/g, '\\|');
 
-// Drop only the 20 machine-contract CLI keys (the Cli.EventLog* set bar
+// Drop only the machine-contract CLI keys (the Cli.EventLog* set bar
 // Cli.EventLogUnavailable, the one operator-facing warning); every other Cli.*
 // key is translated and belongs in the table.
 const isMachineCliKey = (k) => k.startsWith('Cli.') && k.includes('EventLog') && k !== 'Cli.EventLogUnavailable';

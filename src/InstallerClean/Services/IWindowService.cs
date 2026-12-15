@@ -25,6 +25,15 @@ public interface IWindowService
     /// </summary>
     void ShowReport(string? report);
 
+    /// <summary>
+    /// True while one of the app's windows is open over the main window: the two Details
+    /// windows, About and the report window.
+    /// </summary>
+    bool IsDialogOpen { get; }
+
+    /// <summary>Raised as the last of those windows closes.</summary>
+    event EventHandler? DialogsClosed;
+
     void CloseMainWindow();
 
     void OpenUrl(string url);

@@ -77,20 +77,6 @@ internal static class FrameworkFileSystem
     }
 
     /// <summary>
-    /// The size of the file at <paramref name="fullPath"/>, read once as .NET 10's FileInfo
-    /// reads it. Nothing there, or a folder, is a <see cref="FileNotFoundException"/> naming
-    /// <paramref name="fullPath"/>; any other refusal is the exception
-    /// <see cref="Win32Marshal"/> gives for its error.
-    /// </summary>
-    internal static long GetLength(string fullPath)
-    {
-        var errorCode = FillAttributeInfo(fullPath, out var data, returnErrorOnNotFound: false);
-        if (errorCode != ERROR_SUCCESS)
-            throw Win32Marshal.GetExceptionForWin32Error(errorCode, fullPath);
-        return LengthOf(fullPath, data);
-    }
-
-    /// <summary>
     /// The size <paramref name="data"/> holds for the file at <paramref name="fullPath"/>, read
     /// with <c>returnErrorOnNotFound</c> false. A folder, or nothing there, which reads as
     /// every attribute bit set, the folder bit among them, is a

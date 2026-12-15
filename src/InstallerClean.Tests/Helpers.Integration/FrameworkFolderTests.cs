@@ -219,14 +219,13 @@ public sealed class FrameworkFolderTests : IDisposable
     }
 
     [Fact]
-    public void A_listing_keeps_files_folders_or_both_and_never_the_dot_entries()
+    public void A_listing_keeps_files_or_folders_and_never_the_dot_entries()
     {
         File.WriteAllText(Path.Combine(_root, "f.txt"), "x");
         Directory.CreateDirectory(Path.Combine(_root, "d"));
 
         Assert.Equal(["f.txt"], FrameworkDirectory.EnumerateFiles(_root, "*").Select(Path.GetFileName));
         Assert.Equal(["d"], FrameworkDirectory.EnumerateDirectories(_root, "*").Select(Path.GetFileName));
-        Assert.Equal(["d", "f.txt"], FrameworkDirectory.EnumerateFileSystemEntries(_root).Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal));
     }
 
     [Fact]
@@ -271,7 +270,7 @@ public sealed class FrameworkFolderTests : IDisposable
     {
         var absent = Path.Combine(_root, "absent");
 
-        var missing = Assert.Throws<DirectoryNotFoundException>(() => FrameworkDirectory.EnumerateFileSystemEntries(absent));
+        var missing = Assert.Throws<DirectoryNotFoundException>(() => FrameworkDirectory.EnumerateDirectories(absent, "*"));
         Assert.Contains(absent, missing.Message);
         Assert.Throws<DirectoryNotFoundException>(() => FrameworkDirectory.EnumerateFiles(Path.Combine(_root, "absent.txt"), "*"));
     }

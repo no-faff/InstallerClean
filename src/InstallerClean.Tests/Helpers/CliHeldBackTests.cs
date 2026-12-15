@@ -121,6 +121,43 @@ public class CliHeldBackTests
         Assert.Equal(HeldBackSentence(1), written.TrimEnd());
     }
 
+    [Theory]
+    [InlineData(1, "1 error:")]
+    [InlineData(2, "2 errors:")]
+    [InlineData(21, "21 errors:")]
+    public void The_error_header_is_singular_for_one_and_plural_for_more(int count, string expected) =>
+        Assert.Equal(expected, Program.ErrorsHeader(count));
+
+    [Theory]
+    [InlineData("de")]
+    [InlineData("ru")]
+    [InlineData("ja")]
+    public void The_error_header_stays_English_on_a_machine_in_another_language(string cultureName)
+    {
+        // The command line follows the OS UI language, which is the thread's UI culture.
+        var before = System.Globalization.CultureInfo.CurrentUICulture;
+        System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(cultureName);
+        try
+        {
+            Assert.Equal("1 error:", Program.ErrorsHeader(1));
+            Assert.Equal("3 errors:", Program.ErrorsHeader(3));
+        }
+        finally { System.Globalization.CultureInfo.CurrentUICulture = before; }
+    }
+
+    [Fact]
+    public void ReportSpareCopies_prints_nothing_where_no_copy_was_left_and_one_line_where_some_were()
+    {
+        Assert.Equal(string.Empty, CaptureStdout(() => Program.ReportSpareCopies([])));
+
+        var one = CaptureStdout(() => Program.ReportSpareCopies([@"D:\Backup\a.msi"]));
+        Assert.Equal(string.Format(Strings.Cli_SpareCopy_Singular, @"D:\Backup\a.msi"), one.TrimEnd());
+
+        var two = CaptureStdout(() => Program.ReportSpareCopies([@"D:\Backup\a.msi", @"D:\Backup\b.msp"]));
+        Assert.Equal(
+            string.Format(Strings.Cli_SpareCopy_Plural, @"D:\Backup\a.msi, D:\Backup\b.msp"), two.TrimEnd());
+    }
+
     [Fact]
     public void ReportHeldBack_prints_ONE_line_for_a_batch_that_met_several_causes()
     {

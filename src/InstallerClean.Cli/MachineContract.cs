@@ -59,7 +59,7 @@ internal static class MachineContract
     /// 2000 or 4000 band (<see cref="CliContract.EventIdFor"/>), except a run whose
     /// update saw Ctrl+C with nothing run, whose one entry is the 3006 below saying so.
     /// Beside it a run
-    /// may write NOTICES, in the 3000 band, which are conditions the scan found and
+    /// may write NOTICES, in the 3000 band, which are conditions the run met and
     /// never the run's outcome. THE LIST BELOW IS THE WHOLE BAND, which is the part
     /// a consumer building a filter needs of it. 3000: the scan could not check some
     /// program entries in Windows Installer's records, or could not match some cached
@@ -84,7 +84,14 @@ internal static class MachineContract
     /// Where the update itself saw Ctrl+C, the 3006 says nothing ran and is the run's one
     /// entry. 3007: a newer version a copy had downloaded did not put itself in place of
     /// that copy, saying why; the newer version writes it, it is not a run, and it is the
-    /// only entry its process writes. That aside, a notice never replaces the
+    /// only entry its process writes. 3008: a scan put back into the Installer folder files
+    /// an earlier Move or Delete had left in the app's own folder there, naming them; it is written as the files go back, by the window's scan as by
+    /// the command line's, and once only, since the files are then back. 3009: a scan left
+    /// such files where they lie, naming them, by whichever process scanned, on every scan
+    /// that leaves them, and every later scan tries again with them. 3010: a write to the app's own
+    /// folder was refused because the folder, or the NoFaff folder holding it, is a junction or
+    /// symbolic link, naming the linked folder; any process of the app writes it, once in that
+    /// process. That aside, a notice never replaces the
     /// summary and never stands in for one, so counting runs means counting the summary
     /// bands and that one, and each notice repeats for as long as its own condition
     /// holds, so a machine can emit one on every run for weeks.
@@ -97,7 +104,10 @@ internal static class MachineContract
     /// Warning. 3005 is Information because the run fell short of nothing. 3006 is
     /// Information where the copy does not update for a reason true on every run, and Warning
     /// where the run went on with an older version than it set out to use, or ran nothing.
-    /// 3007 is Warning: the update fell short. Nothing here
+    /// 3007 is Warning: the update fell short. 3008 is Information: the run fell short of
+    /// nothing. 3009 is Warning: the run fell short of putting those files back. 3010 is
+    /// Warning: the run did not save its settings, report or crash log.
+    /// Nothing here
     /// contradicts that: this paragraph says only that a notice is not the run's SUMMARY
     /// entry, which is what a consumer counting runs is asking.
     /// Two questions, near-identical wording, and the sense that travels between

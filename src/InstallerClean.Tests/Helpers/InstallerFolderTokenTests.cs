@@ -29,7 +29,7 @@ public class InstallerFolderTokenTests
     {
         var resolved = InstallerFolderToken.Resolve($"Scan {InstallerFolderToken.Token} again");
 
-        Assert.Equal($"Scan {InstallerCacheHelpers.InstallerFolder} again", resolved);
+        Assert.Equal($"Scan {InstallerCacheHelpers.InstallerFolderAsShown} again", resolved);
     }
 
     [Fact]
@@ -38,7 +38,7 @@ public class InstallerFolderTokenTests
         var resolved = InstallerFolderToken.Resolve(
             $"{InstallerFolderToken.Token} and {InstallerFolderToken.Token}");
 
-        var folder = InstallerCacheHelpers.InstallerFolder;
+        var folder = InstallerCacheHelpers.InstallerFolderAsShown;
         Assert.Equal($"{folder} and {folder}", resolved);
     }
 
@@ -56,7 +56,7 @@ public class InstallerFolderTokenTests
         var value = Strings.Automation_RescanInstaller;
 
         Assert.DoesNotContain(InstallerFolderToken.Token, value, StringComparison.Ordinal);
-        Assert.Contains(InstallerCacheHelpers.InstallerFolder, value, StringComparison.Ordinal);
+        Assert.Contains(InstallerCacheHelpers.InstallerFolderAsShown, value, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public class InstallerFolderTokenTests
 
         Assert.NotNull(value);
         Assert.DoesNotContain(InstallerFolderToken.Token, value, StringComparison.Ordinal);
-        Assert.Contains(InstallerCacheHelpers.InstallerFolder, value, StringComparison.Ordinal);
+        Assert.Contains(InstallerCacheHelpers.InstallerFolderAsShown, value, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public class InstallerFolderTokenTests
             Strings.Body_MainExplanation_Why,
             Strings.Reason_Orphaned, Strings.Reason_Superseded, Strings.Reason_Obsoleted);
 
-        Assert.Contains(InstallerCacheHelpers.InstallerFolder, formatted, StringComparison.Ordinal);
+        Assert.Contains(InstallerCacheHelpers.InstallerFolderAsShown, formatted, StringComparison.Ordinal);
         Assert.DoesNotContain("{0}", formatted, StringComparison.Ordinal);
     }
 
