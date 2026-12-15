@@ -254,7 +254,7 @@ Putting a file back replaces nothing. If one can't go back, InstallerClean says 
 Three builds, choose one:
 
 - **Portable** (`InstallerClean-portable.exe`): one file. No install, no uninstaller: double-click it and it runs. Keep the file somewhere for next time, or delete it when you're done.
-- **Setup** (`InstallerClean-3.8.0-setup.exe`): a regular Windows installer. Adds a Start Menu entry and an uninstaller. Tucked into Programs so it's easy to find six months from now, or to run more often than that if you install and uninstall a lot of software.
+- **Setup** (`InstallerClean-3.9.0-setup.exe`): a regular Windows installer. Adds a Start Menu entry and an uninstaller. Tucked into Programs so it's easy to find six months from now, or to run more often than that if you install and uninstall a lot of software.
 - **CLI** (`installerclean-cli.exe`): the command-line version on its own, one file. No install, no uninstaller. Drop it on a client, run a scan or a clean, delete it. Built for scripting, scheduled tasks and mass deployment, where you want the operations without a desktop app on the client. See [Command line](#command-line) for the arguments and exit codes.
 
 The setup's file name carries its version number, so a downloaded copy says what it is. The CLI keeps its plain `installerclean-cli.exe` name, so scheduled tasks and scripts that point at it keep working across updates.

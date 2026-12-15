@@ -254,7 +254,7 @@ Das Zurücklegen ersetzt nichts. Kann eine Datei nicht zurück, sagt InstallerCl
 Drei Varianten, wähle eine:
 
 - **Portable** (`InstallerClean-portable.exe`): eine einzige Datei. Keine Installation, kein Deinstallationsprogramm: Doppelklick, und sie läuft. Heb die Datei für das nächste Mal irgendwo auf oder lösche sie, wenn du fertig bist.
-- **Setup** (`InstallerClean-3.8.0-setup.exe`): ein normaler Windows-Installer. Legt einen Eintrag im Startmenü und ein Deinstallationsprogramm an. Unter den Programmen einsortiert, damit du es in sechs Monaten leicht wiederfindest oder auch öfter ausführen kannst, wenn du viel Software installierst und wieder deinstallierst.
+- **Setup** (`InstallerClean-3.9.0-setup.exe`): ein normaler Windows-Installer. Legt einen Eintrag im Startmenü und ein Deinstallationsprogramm an. Unter den Programmen einsortiert, damit du es in sechs Monaten leicht wiederfindest oder auch öfter ausführen kannst, wenn du viel Software installierst und wieder deinstallierst.
 - **CLI** (`installerclean-cli.exe`): die Befehlszeilenversion allein, eine einzige Datei. Keine Installation, kein Deinstallationsprogramm. Leg sie auf einem Client ab, führe einen Scan oder ein Aufräumen aus, lösche sie. Gedacht für Skripte, geplante Aufgaben und Massenbereitstellung, wenn du die Vorgänge ohne Desktop-App auf dem Client willst. Argumente und Exit-Codes stehen unter [Befehlszeile](#befehlszeile).
 
 Der Dateiname des Setups trägt seine Versionsnummer, sodass eine heruntergeladene Kopie sagt, was sie ist. Das Befehlszeilenprogramm behält seinen schlichten Namen `installerclean-cli.exe`, damit geplante Aufgaben und Skripte, die darauf zeigen, über Updates hinweg weiter funktionieren.
