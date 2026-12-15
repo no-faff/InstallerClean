@@ -1,6 +1,6 @@
 # InstallerClean privacy policy
 
-Last updated 10 December 2026.
+Last updated 15 December 2026.
 
 InstallerClean never collects anything that could identify you, your PC or your files. No ads, no tracking. It can send me one anonymous report of how its first run on your PC went (and, in rare cases, one follow-up report from a later run), which you can stop by unticking a box or answering no in the command-line tool. It also checks GitHub for updates, which you can turn off. That's all it sends.
 
