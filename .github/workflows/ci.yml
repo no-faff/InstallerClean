@@ -1246,7 +1246,7 @@ jobs:
       # where the one Sysinternals serves is of another size than the unsigned release or
       # dated later.
       - name: Look for a new Process Monitor
-        if: ${{ !cancelled() }}
+        if: '!cancelled()'
         continue-on-error: true
         timeout-minutes: 1
         shell: pwsh
