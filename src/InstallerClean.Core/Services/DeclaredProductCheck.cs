@@ -469,7 +469,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         givenUp = null;
         cause = DeclaredProductInstalledCause.None;
         notes = default;
-        var candidate = new CandidateNames(candidatePath, NamesInFolderOf);
+        var candidate = new CandidateFile(candidatePath);
 
         IReadOnlyList<FileIdentity> recorded;
         IReadOnlyList<FileIdentity> recordedCached;
@@ -494,7 +494,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                     // and any other, whose identity does not read or matches none of those packages, as the missing
                     // package it is or could be.
                     _ = CompareWithOpened(
-                        candidatePath, packages, answer.Cached ?? [], [], [],
+                        candidate, packages, answer.Cached ?? [], [], [],
                         DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile, out var opened);
                     cause = opened != DeclaredProductInstalledCause.None ? opened : missing;
                     return DeclaredProductOutcome.DeclaredProductInstalled;
@@ -549,7 +549,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         {
             var verdict = recorded.Count == 0
                 ? letThrough
-                : CompareWithOpened(candidatePath, recorded, recordedCached, [], [], letThrough, out cause);
+                : CompareWithOpened(candidate, recorded, recordedCached, [], [], letThrough, out cause);
             if (verdict.Withholds()) return verdict;
 
             if (unseenByName) pass.Census.UnseenByName();
@@ -560,7 +560,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         var outcome = recorded.Count == 0 && secondCopies.Count == 0
             ? letThrough
             : CompareWithOpened(
-                candidatePath, recorded, recordedCached, secondCopies, secondCopiesCached, letThrough, out cause);
+                candidate, recorded, recordedCached, secondCopies, secondCopiesCached, letThrough, out cause);
         if (outcome.Withholds()) return outcome;
 
         // A file let through so far can still be the package of an installation registered under
@@ -584,7 +584,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     }
 
     /// <summary>
-    /// The verdict for the candidate at <paramref name="candidatePath"/> against every package an
+    /// The verdict for <paramref name="file"/>, a candidate, against every package an
     /// installation opens: those of its own product's installations, <paramref name="own"/>, and
     /// those of the installations a second copy could be, <paramref name="others"/>, each with the
     /// cached packages among them (<paramref name="ownCached"/>, <paramref name="othersCached"/>),
@@ -609,7 +609,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// <see cref="DeclaredProductOutcome.DeclaredProductInstalled"/> with no cause.
     /// </summary>
     private DeclaredProductOutcome CompareWithOpened(
-        string candidatePath,
+        CandidateFile file,
         IReadOnlyList<FileIdentity> own,
         IReadOnlyList<FileIdentity> ownCached,
         IReadOnlyList<FileIdentity> others,
@@ -619,7 +619,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     {
         cause = DeclaredProductInstalledCause.None;
         if (_fileIdentities is null) return DeclaredProductOutcome.DeclaredProductInstalled;
-        if (_fileIdentities.ReadOutcome(candidatePath, out var candidate) != FileIdentityRead.Read)
+        if (file.ReadIdentity(_fileIdentities, out var candidate) != FileIdentityRead.Read)
             return DeclaredProductOutcome.CandidateIdentityUnestablished;
 
         // The cached packages are among the packages they sit beside, so a candidate is matched
@@ -2850,7 +2850,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// (<see cref="WithPackagesItCouldBe"/>). Windows Installer looks in each source folder for the
     /// file named by <c>PackageName</c> and for no other. A folder on the network can be this PC's
     /// Installer folder reached through a share, and the file found there by that name is the one
-    /// with that name or that short name (<see cref="CandidateNames.CouldBe"/>). A package in a
+    /// the name opens in the Installer folder (<see cref="CouldBe"/>). A package in a
     /// local folder is read here for every candidate whatever its name, since a symbolic link
     /// there, which Windows follows by default, can carry the package's name and point at any file.
     /// So is a package on the network while Windows is set to follow a symbolic link reached
@@ -3198,7 +3198,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// <summary>
     /// <paramref name="identities"/>, the packages an installation opens that were read for
     /// every candidate, with the identity of each package in <paramref name="byName"/> this
-    /// candidate could be by its name (<see cref="CandidateNames.CouldBe"/>); null where one
+    /// candidate could be by its name (<see cref="CouldBe"/>); null where one
     /// of those cannot be ruled out, which keeps the candidate. A package it could not be by
     /// its name is not read for it. A package with no path to read, the one the media search
     /// looks for, cannot be ruled out for a candidate it could be by its name.
@@ -3209,7 +3209,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// otherwise.
     /// </summary>
     private IReadOnlyList<FileIdentity>? WithPackagesItCouldBe(
-        CandidateNames candidate,
+        CandidateFile candidate,
         IReadOnlyList<FileIdentity> identities,
         IReadOnlyList<PackageByName> byName,
         PassAnswers pass,
@@ -3224,7 +3224,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         foreach (var package in byName)
         {
             pass.CancellationToken.ThrowIfCancellationRequested();
-            if (!candidate.CouldBe(package.Name)) continue;
+            if (!CouldBe(candidate, package.Name, pass)) continue;
 
             // A package name with no one path to read keeps a candidate that could carry it. The file
             // is counted against the root this entry carries, the one whose give-up left that
@@ -3725,13 +3725,6 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// </summary>
     internal Func<string, bool> DriveIsNotReadyOf { get; init; } = drive =>
         StorageHelpers.IsNotReady(drive + @"\");
-
-    /// <summary>
-    /// The names the folder's entry for a candidate's path holds: its name, and its 8.3
-    /// short name where it has one of its own (<see cref="StorageHelpers.GetNamesInFolder"/>).
-    /// Null where Windows does not answer.
-    /// </summary>
-    internal Func<string, IReadOnlyList<string>?> NamesInFolderOf { get; init; } = StorageHelpers.GetNamesInFolder;
 
     /// <summary>
     /// How long <see cref="ReadSourcePackage"/> waits for one source folder's package to
@@ -4725,32 +4718,86 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     }
 
     /// <summary>
-    /// Whether one of <paramref name="packageNames"/> opens the candidate in its own folder.
-    /// THE FILESYSTEM ANSWERS, by the file that name opens there, so the volume's own case
-    /// table, short names and treatment of trailing dots decide and this process's do not.
-    /// A name opening nothing there, or a different file, does not reach the candidate. Any
-    /// other answer keeps this candidate. Each path is read once per pass.
+    /// Whether one of <paramref name="packageNames"/> reaches the candidate in its own folder
+    /// (<see cref="Reaches"/>).
     /// </summary>
     private bool ReachedByName(
         string candidatePath, FileIdentity candidate, IReadOnlyCollection<string> packageNames, PassAnswers pass)
     {
-        var folder = candidatePath[..(candidatePath.LastIndexOfAny(['\\', '/']) + 1)];
         foreach (var name in packageNames)
-        {
-            var path = folder + name;
-            if (!pass.NamedFileReads.TryGetValue(path, out var answer))
-            {
-                var outcome = _fileIdentities!.ReadOutcome(path, out var named);
-                pass.NamedFileReads[path] = answer = (outcome, named);
-            }
-
-            if (answer.Outcome == FileIdentityRead.NamesNothing) continue;
-            if (answer.Outcome == FileIdentityRead.Read && answer.Identity != candidate) continue;
-
-            return true;
-        }
+            if (CanNameAFile(name) && Reaches(candidatePath, candidate, name, pass))
+                return true;
 
         return false;
+    }
+
+    /// <summary>
+    /// Whether a package named <paramref name="packageName"/> could be this candidate by its
+    /// name: whether Windows Installer, opening that name in the candidate's folder, could
+    /// reach the candidate (<see cref="Reaches"/>).
+    ///
+    /// A NAME EMPTY ONCE TRAILING DOTS AND SPACES ARE TAKEN OFF COULD BE ANY CANDIDATE'S. A name
+    /// of dots alone, '.' and '..' among them, can stand for the source's own folder or the one
+    /// above it rather than for a file in it, and either can be a file's path. Opened in the
+    /// candidate's folder it reaches a folder, and would read as another file than the candidate.
+    ///
+    /// A NAME NO FILE CAN CARRY IS NO CANDIDATE'S (<see cref="CanNameAFile"/>). For any other
+    /// name, a candidate whose own identity does not read could be the file it reaches.
+    /// </summary>
+    private bool CouldBe(CandidateFile candidate, string packageName, PassAnswers pass)
+    {
+        if (packageName.AsSpan().TrimEnd(". ").IsEmpty) return true;
+        if (!CanNameAFile(packageName)) return false;
+        if (_fileIdentities is null) return true;
+        if (candidate.ReadIdentity(_fileIdentities, out var identity) != FileIdentityRead.Read) return true;
+
+        return Reaches(candidate.FilePath, identity, packageName, pass);
+    }
+
+    /// <summary>
+    /// Whether a file can be opened under <paramref name="packageName"/> at all: it holds no
+    /// '"', '*', '&lt;', '&gt;', '?', '|' or control character, which Windows refuses in a file
+    /// name, and is no longer than a file name can be once trailing dots and spaces are taken off.
+    /// Windows answers an open of any other name with an invalid name rather than with no file
+    /// there, which <see cref="Reaches"/> would take to keep every candidate.
+    /// </summary>
+    private static bool CanNameAFile(string packageName) =>
+        packageName.AsSpan().TrimEnd(". ").Length <= MaxFileNameLength
+        && !packageName.Any(c => c < ' ' || c is '"' or '*' or '<' or '>' or '?' or '|');
+
+    /// <summary>The longest name a file can carry, in UTF-16 code units.</summary>
+    private const int MaxFileNameLength = 255;
+
+    /// <summary>
+    /// Whether <paramref name="packageName"/>, opened in the folder the candidate is in, could
+    /// reach the candidate.
+    ///
+    /// THE FILESYSTEM ANSWERS, by the file that name opens there, so the volume's own case
+    /// table, short names and treatment of trailing dots decide and this process's do not. No
+    /// comparison of the names as text stands in for it: a volume's case table need not be this
+    /// process's, a short name is not in the path, and a comparison by language takes a letter
+    /// written as two characters for the same letter written as one, which a file system does
+    /// not.
+    ///
+    /// A name opening nothing there, or a different file, does not reach the candidate. Any
+    /// other answer keeps this candidate. Each path is read once per pass.
+    ///
+    /// THE NAME HOLDS NO '\', '/', ':', '%' OR NULL, each reader of a package name having
+    /// refused one that does. It is joined to the folder as it stands, so one holding a
+    /// separator would be opened somewhere else, and finding nothing there would let the
+    /// candidate go.
+    /// </summary>
+    private bool Reaches(string candidatePath, FileIdentity candidate, string packageName, PassAnswers pass)
+    {
+        var path = candidatePath[..(candidatePath.LastIndexOfAny(['\\', '/']) + 1)] + packageName;
+        if (!pass.NamedFileReads.TryGetValue(path, out var answer))
+        {
+            var outcome = _fileIdentities!.ReadOutcome(path, out var named);
+            pass.NamedFileReads[path] = answer = (outcome, named);
+        }
+
+        if (answer.Outcome == FileIdentityRead.NamesNothing) return false;
+        return answer.Outcome != FileIdentityRead.Read || answer.Identity == candidate;
     }
 
     /// <summary>
@@ -5714,7 +5761,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     private DeclaredProductOutcome CompareWithRecorded(string candidatePath, IReadOnlyList<FileIdentity> recorded)
     {
         var verdict = CompareWithOpened(
-            candidatePath, recorded, [], [], [], DeclaredProductOutcome.DeclaredPatchCachedAsAnotherFile, out _);
+            new CandidateFile(candidatePath), recorded, [], [], [],
+            DeclaredProductOutcome.DeclaredPatchCachedAsAnotherFile, out _);
         return verdict == DeclaredProductOutcome.DeclaredProductInstalled
             ? DeclaredProductOutcome.DeclaredPatchRegistered
             : verdict;
@@ -5937,63 +5985,30 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     }
 
     /// <summary>
-    /// The names one candidate has, for comparing with a package name: the last component
-    /// of its path, and the names its folder's entry holds for it
-    /// (<see cref="NamesInFolderOf"/>), read the first time a package name is not the first.
+    /// One candidate's path, and the identity of the file there, read the first time it is
+    /// asked for and once.
     /// </summary>
-    private sealed class CandidateNames(string path, Func<string, IReadOnlyList<string>?> namesInFolderOf)
+    private sealed class CandidateFile(string path)
     {
-        private IReadOnlyList<string>? _inFolder;
-        private bool _inFolderRead;
+        private (FileIdentityRead Outcome, FileIdentity Identity)? _read;
+
+        internal string FilePath { get; } = path;
 
         /// <summary>
-        /// Whether a package named <paramref name="packageName"/> could be this candidate by
-        /// its name: whether that name and one of the candidate's could name one file
-        /// (<see cref="CouldNameOneFile"/>). Where the folder's entry does not read, the
-        /// candidate could have any short name, so every package name could be one of its.
+        /// What <paramref name="identities"/> answers for <see cref="FilePath"/>, with the identity
+        /// where it reads.
         /// </summary>
-        internal bool CouldBe(string packageName)
+        internal FileIdentityRead ReadIdentity(IFileIdentityReader identities, out FileIdentity identity)
         {
-            if (CouldNameOneFile(packageName, path[(path.LastIndexOfAny(['\\', '/']) + 1)..])) return true;
-
-            if (!_inFolderRead)
+            if (_read is null)
             {
-                _inFolder = namesInFolderOf(path);
-                _inFolderRead = true;
+                var outcome = identities.ReadOutcome(FilePath, out var read);
+                _read = (outcome, read);
             }
 
-            if (_inFolder is null) return true;
-
-            foreach (var name in _inFolder)
-                if (CouldNameOneFile(packageName, name)) return true;
-
-            return false;
+            identity = _read.Value.Identity;
+            return _read.Value.Outcome;
         }
-    }
-
-    /// <summary>
-    /// Whether two names could name one file in one folder, as Windows reads the last
-    /// component of a path. Trailing dots and spaces are taken off both first, as Windows
-    /// takes them off a path's last component, and the two are then one name where they are
-    /// equal with ASCII letters compared without case.
-    ///
-    /// A NAME EMPTY ONCE THAT IS DONE COULD NAME ANY FILE, and so could a name holding any
-    /// character outside ASCII. A name of dots alone, '.' and '..' among them, can stand for
-    /// the source's own folder or the one above it rather than for a file in it, and either
-    /// can be a file's path. A file system compares letters outside ASCII without case
-    /// through a table of its own, which need not be the one this process has.
-    ///
-    /// A PACKAGE NAME REACHING IT HOLDS NO '\', '/', ':', '%' OR NULL, <see cref="AddSourcePackages"/>
-    /// having kept the copy for one that does. Let such a name through and this comparison
-    /// has to take in what each of them does to a path.
-    /// </summary>
-    private static bool CouldNameOneFile(string first, string second)
-    {
-        var a = first.AsSpan().TrimEnd(". ");
-        var b = second.AsSpan().TrimEnd(". ");
-        if (a.IsEmpty || b.IsEmpty || !Ascii.IsValid(a) || !Ascii.IsValid(b)) return true;
-
-        return Ascii.EqualsIgnoreCase(a, b);
     }
 
     /// <param name="ByDeclaredCode">

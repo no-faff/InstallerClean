@@ -50,11 +50,10 @@ public class DeclaredProductCheckTests
         new(path, 100, IsPatch: true, IsRemovablePatch: false, IsObsoleted: false, Reason: "orphaned");
 
     /// <summary>
-    /// The check as the tests here build it, with the two parts that ask the machine
-    /// scripted: every drive letter answers as a fixed drive (<see cref="FixedDrive"/>), and
-    /// every candidate's folder entry holds the last component of its path alone
-    /// (<see cref="NameOnly"/>). No test reads the drives or the Installer folder of the
-    /// machine it runs on; a test that sets its own options sets these two as well.
+    /// The check as the tests here build it, with the part that asks the machine
+    /// scripted: every drive letter answers as a fixed drive (<see cref="FixedDrive"/>). No
+    /// test reads the drives or the Installer folder of the machine it runs on; a test that
+    /// sets its own options sets this as well.
     /// </summary>
     private static DeclaredProductCheck ScriptedCheck(
         IMsiApi msi,
@@ -66,14 +65,10 @@ public class DeclaredProductCheckTests
         new(msi, identityReader, fileIdentities, fileSystem, registry, runningAccount)
         {
             DriveKindOf = FixedDrive,
-            NamesInFolderOf = NameOnly,
         };
 
     /// <summary>Every drive letter as a fixed drive.</summary>
     private static DriveType FixedDrive(string drive) => DriveType.Fixed;
-
-    /// <summary>A folder entry holding the last component of the candidate's path alone.</summary>
-    private static IReadOnlyList<string>? NameOnly(string path) => [path[(path.LastIndexOf('\\') + 1)..]];
 
     // ---- The keeping arm: Windows still holds the declared product ----
 
@@ -1575,7 +1570,6 @@ public class DeclaredProductCheckTests
         return new DeclaredProductCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry)
         {
             DriveKindOf = drive => drive.StartsWith('E') ? kindOfE : DriveType.Fixed,
-            NamesInFolderOf = NameOnly,
         }.Screen(new[] { Package(Candidate) }, [], [], default, null, InInstallerFolder).Outcomes[0];
     }
 
@@ -1616,7 +1610,6 @@ public class DeclaredProductCheckTests
                 if (drive.StartsWith('E')) Thread.Sleep(HeldFor);
                 return DriveType.Fixed;
             },
-            NamesInFolderOf = NameOnly,
         }.Screen(new[] { Package(Candidate) }, [], [], default, null, InInstallerFolder);
 
         Assert.Equal(
@@ -1688,7 +1681,6 @@ public class DeclaredProductCheckTests
                 Thread.Sleep(HeldFor);
                 return DriveType.Fixed;
             },
-            NamesInFolderOf = NameOnly,
         }.Screen([Package(OtherCandidate), Package(Candidate)], [], [], default, null, InInstallerFolder);
 
         Assert.All(
@@ -1719,7 +1711,6 @@ public class DeclaredProductCheckTests
                 if (drive.StartsWith('E')) clock.Advance(TimeSpan.FromSeconds(25));
                 return DriveType.Fixed;
             },
-            NamesInFolderOf = NameOnly,
         }.Screen([Package(Candidate)], [], [], default, null, InInstallerFolder);
 
         Assert.Equal(
@@ -1757,7 +1748,7 @@ public class DeclaredProductCheckTests
         held.Holds(HeldSource, HeldFor);
 
         var screening = new DeclaredProductCheck(f.Msi, f.Packages, held, f.Disk, f.Msi.Registry)
-            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = driveKindOf, NamesInFolderOf = NameOnly }
+            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = driveKindOf }
             .Screen([Package(OtherCandidate), Package(Candidate)], [], [], default, null, InInstallerFolder);
 
         return (screening, [.. held.Calls]);
@@ -1775,7 +1766,6 @@ public class DeclaredProductCheckTests
         var screening = new DeclaredProductCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry)
         {
             DriveKindOf = drive => drive.StartsWith('C') ? kind : DriveType.Fixed,
-            NamesInFolderOf = NameOnly,
         }.Screen(new[] { Package(Candidate) }, [], [], default, null, InInstallerFolder);
 
         Assert.Equal(
@@ -2147,11 +2137,10 @@ public class DeclaredProductCheckTests
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.RecordsSources(ProductA, null, MsiInstallContext.Machine, SetupName, SetupFolder, @"%TEMP%\Setup\");
 
-        var screening = new DeclaredProductCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry)
-            {
-                DriveKindOf = FixedDrive,
-                NamesInFolderOf = _ => ["a.msi", SetupName],
-            }
+        // The package name is the copy's short name, so it opens the copy.
+        f.Files.Opens(InstallerFolder + @"\" + SetupName, 1);
+
+        var screening = ScriptedCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry)
             .Screen([Package(Candidate)], [], [], default, null, InInstallerFolder);
 
         Assert.Equal(DeclaredProductInstalledCause.ByName, screening.InstalledCauses[0]);
@@ -2338,7 +2327,6 @@ public class DeclaredProductCheckTests
         var screening = new DeclaredProductCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry)
         {
             DriveKindOf = FixedDrive,
-            NamesInFolderOf = NameOnly,
             WalkPause = pauses.Add,
         }.Screen(new[] { Package(Candidate) }, [], [], default, null, InInstallerFolder);
 
@@ -3354,7 +3342,6 @@ public class DeclaredProductCheckTests
                 askedIfReady?.Add(drive);
                 return drive.StartsWith('E') && eNotReady;
             },
-            NamesInFolderOf = NameOnly,
         };
 
     /// <summary>
@@ -3439,11 +3426,10 @@ public class DeclaredProductCheckTests
         f.Msi.RecordsSources(ProductA, null, MsiInstallContext.Machine, "SETUP~1.MSI", SetupFolder);
         f.Files.Answers(SetupFolder + "SETUP~1.MSI", FileIdentityRead.NamesNothing);
 
-        var screening = new DeclaredProductCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry)
-            {
-                DriveKindOf = FixedDrive,
-                NamesInFolderOf = path => path.EndsWith("c.msi", StringComparison.Ordinal) ? ["c.msi", "SETUP~1.MSI"] : NameOnly(path),
-            }
+        // The package name is the second copy's short name, so it opens that copy.
+        f.Files.Opens(InstallerFolder + @"\SETUP~1.MSI", 5);
+
+        var screening = ScriptedCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry)
             .Screen([Package(Candidate), Package(SecondCandidate)], [], [], default, null, InInstallerFolder);
 
         Assert.Equal(new[] { DeclaredProductInstalledCause.None, DeclaredProductInstalledCause.ByName }, screening.InstalledCauses);
@@ -3750,7 +3736,6 @@ public class DeclaredProductCheckTests
                 if (drive.StartsWith('E')) Thread.Sleep(HeldFor);
                 return true;
             },
-            NamesInFolderOf = NameOnly,
         }.Screen([Package(Candidate)], [], [], default, null, InInstallerFolderWithNoDriveE);
 
         Assert.Equal(
@@ -3788,7 +3773,6 @@ public class DeclaredProductCheckTests
         var screening = new DeclaredProductCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry)
             {
                 DriveKindOf = drive => drive.StartsWith('E') ? DriveType.NoRootDirectory : DriveType.Fixed,
-                NamesInFolderOf = NameOnly,
             }
             .Screen([Package(Candidate), Package(OtherCandidate)], f.Listed, [], default, null, InInstallerFolderWithNoDriveE);
 
@@ -4747,9 +4731,9 @@ public class DeclaredProductCheckTests
     {
         var f = ACopyBesideTheRecordedPackage();
         RefuseTheSources(f, shape);
-        // The copy's short name is the package name.
-        var check = new DeclaredProductCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry)
-            { DriveKindOf = FixedDrive, NamesInFolderOf = _ => ["a.msi", SetupName] };
+        // The copy's short name is the package name, so the name opens the copy.
+        f.Files.Opens(InstallerFolder + @"\" + SetupName, 1);
+        var check = ScriptedCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry);
 
         var screening = check.Screen([Package(Candidate)], [], [], default, null, InInstallerFolder);
 
@@ -4774,7 +4758,7 @@ public class DeclaredProductCheckTests
         held.Holds(HeldFolder + packageName, HeldFor);
 
         var screening = new DeclaredProductCheck(f.Msi, f.Packages, held, f.Disk, f.Msi.Registry)
-            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive }
             .Screen([Package(Candidate)], [], [], default, null, InInstallerFolder);
 
         Assert.Equal(
@@ -4992,7 +4976,6 @@ public class DeclaredProductCheckTests
                 if (drive.StartsWith('E')) Thread.Sleep(HeldFor);
                 return true;
             },
-            NamesInFolderOf = NameOnly,
         }.Screen([Package(Candidate), Package(KeptCopy)], [], [], default, null, InInstallerFolderWithNoDriveE);
 
         Assert.Equal(
@@ -5602,7 +5585,6 @@ public class DeclaredProductCheckTests
         var check = new DeclaredProductCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry)
         {
             DriveKindOf = FixedDrive,
-            NamesInFolderOf = NameOnly,
             ProductLists = lists,
         };
 
@@ -8033,7 +8015,7 @@ public class DeclaredProductCheckTests
         var f = ARegistrationWithNoSourceListInstalledFrom(InstallerFolder + @"\");
 
         var screening = new DeclaredProductCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry, TheOwner)
-            { SourceFolderSlowFailure = TimeSpan.Zero, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+            { SourceFolderSlowFailure = TimeSpan.Zero, DriveKindOf = FixedDrive }
             .Screen([Package(Candidate)], f.Listed, [], default, null, InInstallerFolder,
                 isTheInstallerFolder: _ =>
                 {
@@ -8206,7 +8188,7 @@ public class DeclaredProductCheckTests
         f.Msi.AnswersItsOwnRecord(OfficeFeatures, null, MsiInstallContext.Machine);
 
         var screening = new DeclaredProductCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry, TheOwner)
-            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive }
             .Screen([Package(Candidate)], f.Listed, [], default, null, InInstallerFolderWithAStalledShare, isTheInstallerFolder: IsInstallerFolderWithAStalledShare);
 
         Assert.Equal((DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductInstalledCause.SourcesGivenUp),
@@ -8222,7 +8204,7 @@ public class DeclaredProductCheckTests
         var f = ARegistrationWithNoSourceListInstalledFrom(StalledShare);
 
         var screening = new DeclaredProductCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry, TheOwner)
-            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive }
             .Screen([Package(Candidate)], f.Listed, [], default, null, InInstallerFolderWithAStalledShare, isTheInstallerFolder: IsInstallerFolderWithAStalledShare);
 
         Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished, screening.Outcomes[0]);
@@ -8243,7 +8225,7 @@ public class DeclaredProductCheckTests
         f.Msi.AnswersItsOwnRecord(OfficeFeatures, null, MsiInstallContext.Machine);
 
         var screening = new DeclaredProductCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry, TheOwner)
-            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive }
             .Screen([Package(Candidate)], f.Listed, [], default, null, InInstallerFolderWithAStalledShare, isTheInstallerFolder: IsInstallerFolderWithAStalledShare);
 
         switch (folder)
@@ -8559,7 +8541,7 @@ public class DeclaredProductCheckTests
         files.Holds(SetupPackage, HeldFor);
 
         var screening = new DeclaredProductCheck(f.Msi, f.Packages, files, f.Disk, f.Msi.Registry, TheOwner)
-            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive }
             .Screen([Package(Candidate)], f.Listed, [], default, null, InInstallerFolder);
 
         Assert.Equal(
@@ -8684,6 +8666,7 @@ public class DeclaredProductCheckTests
     [Theory]
     [InlineData(CandidateName, true)]
     [InlineData("other.msi", false)]
+    [InlineData("Configuraci\u00f3n.msi", false)]
     public void An_installation_whose_package_code_is_no_GUID_keeps_the_copy_named_as_its_package_alone(
         string packageName, bool kept)
     {
@@ -8726,8 +8709,10 @@ public class DeclaredProductCheckTests
         Records(f.Msi, PackageCodeRecord.BadConfigurationAndNotPacked);
         f.Msi.RecordsSources(NoCachedPackage, null, MsiInstallContext.Machine, SetupName, SetupFolder);
 
-        var screening = new DeclaredProductCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry, TheOwner)
-            { DriveKindOf = FixedDrive, NamesInFolderOf = _ => [CandidateName, SetupName] }
+        // The package name is the copy's short name, so it opens the copy.
+        f.Files.Opens(InstallerFolder + @"\" + SetupName, 1);
+
+        var screening = ScriptedCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry, TheOwner)
             .Screen([Package(Candidate)], f.Listed, [], default, null, InInstallerFolder);
 
         Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished, screening.Outcomes[0]);
@@ -8891,7 +8876,7 @@ public class DeclaredProductCheckTests
         files.Holds(SetupPackage, HeldFor);
 
         var screening = new DeclaredProductCheck(f.Msi, f.Packages, files, f.Disk, f.Msi.Registry, TheOwner)
-            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive }
             .Screen([Package(Candidate)], f.Listed, [], default, null, InInstallerFolder);
 
         Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished, screening.Outcomes[0]);
@@ -9785,7 +9770,7 @@ public class DeclaredProductCheckTests
         files.Holds(SetupPackage, HeldFor);
 
         var census = new DeclaredProductCheck(f.Msi, f.Packages, files, f.Disk, f.Msi.Registry)
-            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive }
             .Screen([Package(Candidate), Package(OtherCandidate)], f.Listed, [], default, null, InInstallerFolder)
             .CachedPackages;
 
@@ -9856,7 +9841,7 @@ public class DeclaredProductCheckTests
         f.Files.Answers(SharePackage, FileIdentityRead.OpenRefused);
 
         var screening = new DeclaredProductCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry)
-            { DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+            { DriveKindOf = FixedDrive }
             .Screen([Package(Candidate), Package(OtherCandidate)], f.Listed, [], default, null, InInstallerFolder);
 
         Assert.Equal(
@@ -9898,7 +9883,7 @@ public class DeclaredProductCheckTests
 
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var screening = new DeclaredProductCheck(f.Msi, f.Packages, files, f.Disk, f.Msi.Registry)
-            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive }
             .Screen([Package(Candidate)], [], [], default, null, InInstallerFolder);
 
         // A package on a share is read for the candidate whose name it could be.
@@ -9919,7 +9904,7 @@ public class DeclaredProductCheckTests
         files.Holds(SharePackage, TimeSpan.FromMilliseconds(200));
 
         var outcome = new DeclaredProductCheck(f.Msi, f.Packages, files, f.Disk, f.Msi.Registry)
-            { SourceFolderTimeLimit = HeldFor, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+            { SourceFolderTimeLimit = HeldFor, DriveKindOf = FixedDrive }
             .Screen([Package(Candidate)], [], [], default, null, InInstallerFolder).Outcomes[0];
 
         Assert.Equal(DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile, outcome);
@@ -9943,7 +9928,7 @@ public class DeclaredProductCheckTests
         }
 
         var outcome = new DeclaredProductCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry)
-            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive }
             .Screen([Package(Candidate)], [], [], default, null, HeldInInstallerFolder).Outcomes[0];
 
         Assert.Equal(DeclaredProductOutcome.DeclaredProductInstalled, outcome);
@@ -9961,7 +9946,7 @@ public class DeclaredProductCheckTests
         files.Holds(SetupPackage, HeldFor);
 
         var outcomes = new DeclaredProductCheck(f.Msi, f.Packages, files, f.Disk, f.Msi.Registry)
-            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive }
             .Screen([Package(Candidate), Package(OtherCandidate)], f.Listed, [], default, null, InInstallerFolder).Outcomes;
 
         Assert.All(outcomes, outcome => Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished, outcome));
@@ -9981,7 +9966,7 @@ public class DeclaredProductCheckTests
         var clock = System.Diagnostics.Stopwatch.StartNew();
         Assert.ThrowsAny<OperationCanceledException>(() =>
             new DeclaredProductCheck(f.Msi, f.Packages, files, f.Disk, f.Msi.Registry)
-                { SourceFolderTimeLimit = TimeSpan.FromMinutes(1), DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+                { SourceFolderTimeLimit = TimeSpan.FromMinutes(1), DriveKindOf = FixedDrive }
                 .Screen([Package(Candidate)], [], [], cts.Token, null, InInstallerFolder).Outcomes);
 
         Assert.True(clock.Elapsed < HeldFor, $"the screen took {clock.Elapsed}");
@@ -10028,7 +10013,7 @@ public class DeclaredProductCheckTests
         HeldFileIdentities files,
         Func<string, DriveType> driveKind) =>
         new DeclaredProductCheck(f.Msi, f.Packages, files, f.Disk, f.Msi.Registry)
-            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = driveKind, NamesInFolderOf = NameOnly }
+            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = driveKind }
             .Screen([Package(Candidate), Package(OtherCandidate)], [], [], default, null, InInstallerFolder).Outcomes;
 
     /// <summary>How long a read can take to answer false before its root is given up, in the tests of a slow answer.</summary>
@@ -10051,7 +10036,6 @@ public class DeclaredProductCheckTests
                 SourceFolderTimeLimit = HeldFor,
                 SourceFolderSlowFailure = SlowFailure,
                 DriveKindOf = FixedDrive,
-                NamesInFolderOf = NameOnly,
             }
             .Screen([Package(Candidate), Package(OtherCandidate)], [], [], default, null, InInstallerFolder).Outcomes;
 
@@ -10120,7 +10104,7 @@ public class DeclaredProductCheckTests
         var (f, files, otherPackage) = TwoProductsBesideAHeldSource(@"D:\Setup\a\", @"D:\Setup\b\");
         using var _ = files;
         var check = new DeclaredProductCheck(f.Msi, f.Packages, files, f.Disk, f.Msi.Registry)
-            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly };
+            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive };
 
         check.Screen([Package(Candidate), Package(OtherCandidate)], [], [], default, null, InInstallerFolder);
         Assert.DoesNotContain(otherPackage, files.Calls);
@@ -10158,7 +10142,7 @@ public class DeclaredProductCheckTests
         files.Holds(SetupPackage, HeldFor);
 
         var outcomes = new DeclaredProductCheck(f.Msi, f.Packages, files, f.Disk, f.Msi.Registry)
-            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive }
             .Screen([Package(OtherCandidate), Package(CopyOfC)], f.Listed, [], default, null, InInstallerFolder).Outcomes;
 
         Assert.Equal(
@@ -10321,7 +10305,6 @@ public class DeclaredProductCheckTests
                 SourceFolderWaitThreshold = WaitThreshold,
                 Clock = clock,
                 DriveKindOf = FixedDrive,
-                NamesInFolderOf = NameOnly,
             }
             .Screen([.. copies.Select(Package)], [], [], default, null, InInstallerFolder, waitingOn: wait => told.Add(wait?.Root));
 
@@ -10399,7 +10382,7 @@ public class DeclaredProductCheckTests
         HeldFileIdentities files,
         SteppedClock clock) =>
         new(f.Msi, f.Packages, files, f.Disk, f.Msi.Registry)
-            { Clock = clock, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly };
+            { Clock = clock, DriveKindOf = FixedDrive };
 
     private static IReadOnlyList<DeclaredProductOutcome> ScreenEvery(DeclaredProductCheck check, IEnumerable<string> copies) =>
         check.Screen([.. copies.Select(Package)], [], [], default, null, InInstallerFolder).Outcomes;
@@ -10583,7 +10566,6 @@ public class DeclaredProductCheckTests
                     clock.Advance(ReadOnTheClock);
                     return DriveType.Fixed;
                 },
-                NamesInFolderOf = NameOnly,
             };
 
         ScreenEvery(check, copies);
@@ -10647,7 +10629,6 @@ public class DeclaredProductCheckTests
                 SourceFolderTimeLimit = limit,
                 SourceFolderWaitThreshold = WaitThreshold,
                 DriveKindOf = FixedDrive,
-                NamesInFolderOf = NameOnly,
             }
             .Screen([Package(Candidate), Package(OtherCandidate)], [], [], cancellationToken, null, InInstallerFolder,
                 waitingOn: wait => told.Add(wait?.Root));
@@ -10732,7 +10713,6 @@ public class DeclaredProductCheckTests
                     Thread.Sleep(SlowRead);
                     return DriveType.Fixed;
                 },
-                NamesInFolderOf = NameOnly,
             }
             .Screen([Package(Candidate), Package(OtherCandidate)], [], [], default, null, InInstallerFolder,
                 waitingOn: wait => told.Add(wait?.Root));
@@ -10782,7 +10762,7 @@ public class DeclaredProductCheckTests
         using var files = new HeldFileIdentities(f.Files);
         files.Holds(SharePackage, HeldFor);
         var check = new DeclaredProductCheck(f.Msi, f.Packages, files, f.Disk, f.Msi.Registry)
-            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly };
+            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive };
 
         check.Screen([Package(Candidate)], [], [], default, null, InInstallerFolder);
         check.Screen([Package(Candidate)], [], [], default, null, InInstallerFolder);
@@ -10820,7 +10800,6 @@ public class DeclaredProductCheckTests
                 SourceFolderTimeLimit = TimeSpan.FromMinutes(1),
                 SourceFolderWaitThreshold = WaitThreshold,
                 DriveKindOf = FixedDrive,
-                NamesInFolderOf = NameOnly,
             }
             .Screen([Package(Candidate), Package(OtherCandidate)], [], [], default, null, InInstallerFolder,
                 candidateReached, waitingOn);
@@ -10919,7 +10898,6 @@ public class DeclaredProductCheckTests
                 SourceFolderTimeLimit = TimeSpan.FromMinutes(1),
                 SourceFolderWaitThreshold = WaitThreshold,
                 DriveKindOf = FixedDrive,
-                NamesInFolderOf = NameOnly,
             }
             .Screen([Package(Candidate), Package(OtherCandidate)], f.Listed, [], default, null, InInstallerFolder,
                 waitingOn: wait => wait?.StopWaiting());
@@ -10948,7 +10926,6 @@ public class DeclaredProductCheckTests
                     released.Wait(HeldFor);
                     return DriveType.Fixed;
                 },
-                NamesInFolderOf = NameOnly,
             }
             .Screen([Package(Candidate), Package(OtherCandidate)], [], [], default, null, InInstallerFolder,
                 waitingOn: wait =>
@@ -11022,7 +10999,6 @@ public class DeclaredProductCheckTests
                 SourceFolderFailedWaitBudget = TimeSpan.FromMilliseconds(failedBudgetMs),
                 SourceFolderReadBudget = TimeSpan.FromMilliseconds(readBudgetMs),
                 DriveKindOf = FixedDrive,
-                NamesInFolderOf = NameOnly,
             }
             .Screen([Package(Candidate), Package(OtherCandidate)], [], [], default, null, InInstallerFolder,
                 waitingOn: wait =>
@@ -11093,7 +11069,6 @@ public class DeclaredProductCheckTests
                 SourceFolderTimeLimit = TimeSpan.FromMinutes(1),
                 SourceFolderWaitThreshold = threshold,
                 DriveKindOf = FixedDrive,
-                NamesInFolderOf = NameOnly,
             }
             .Screen([Package(Candidate), Package(OtherCandidate)], [], [], default, null, InInstallerFolder,
                 waitingOn: wait =>
@@ -11122,7 +11097,6 @@ public class DeclaredProductCheckTests
                 SourceFolderTimeLimit = HeldFor,
                 SourceFolderWaitThreshold = WaitThreshold,
                 DriveKindOf = FixedDrive,
-                NamesInFolderOf = NameOnly,
             };
         SourceFolderWait? shown = null;
 
@@ -11159,7 +11133,7 @@ public class DeclaredProductCheckTests
         files.Holds(SharePackage, HeldFor);
 
         var screening = new DeclaredProductCheck(f.Msi, f.Packages, files, f.Disk, f.Msi.Registry)
-            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive }
             .Screen([Package(Candidate)], [], [], default, null, InInstallerFolder);
 
         Assert.Equal((DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductInstalledCause.ByName),
@@ -11182,7 +11156,7 @@ public class DeclaredProductCheckTests
         files.Holds(SetupPackage, HeldFor);
 
         var screening = new DeclaredProductCheck(f.Msi, f.Packages, files, f.Disk, f.Msi.Registry)
-            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive }
             .Screen([Package(Candidate), Package(AnotherCopy)], [], [], default, null, InInstallerFolder);
 
         // Each copy kept for a drive given up is one of the files counted towards it.
@@ -11210,7 +11184,6 @@ public class DeclaredProductCheckTests
                 SourceFolderTimeLimit = HeldFor,
                 SourceFolderSlowFailure = SlowFailure,
                 DriveKindOf = FixedDrive,
-                NamesInFolderOf = NameOnly,
             }
             .Screen([Package(Candidate), Package(OtherCandidate)], [], [], default, null, InInstallerFolder);
 
@@ -11230,7 +11203,6 @@ public class DeclaredProductCheckTests
                 SourceFolderTimeLimit = HeldFor,
                 SourceFolderSlowFailure = SlowFailure,
                 DriveKindOf = FixedDrive,
-                NamesInFolderOf = NameOnly,
             }
             .Screen([Package(Candidate), Package(OtherCandidate)], [], [], default, null, InInstallerFolder);
 
@@ -11292,7 +11264,6 @@ public class DeclaredProductCheckTests
                 Clock = clock,
                 SourceFolderReadBudget = TimeSpan.FromSeconds(20),
                 DriveKindOf = FixedDrive,
-                NamesInFolderOf = NameOnly,
             }
             .Screen([.. copies.Select(Package)], [], [], default, null, InInstallerFolder);
 
@@ -11313,7 +11284,6 @@ public class DeclaredProductCheckTests
                 Clock = clock,
                 SourceFolderReadBudget = TimeSpan.FromMinutes(1),
                 DriveKindOf = FixedDrive,
-                NamesInFolderOf = NameOnly,
             }
             .Screen([.. copies.Select(Package)], [], [], default, null, InInstallerFolder);
 
@@ -11335,7 +11305,6 @@ public class DeclaredProductCheckTests
                     released.Wait(HeldFor);
                     return DriveType.Fixed;
                 },
-                NamesInFolderOf = NameOnly,
             }
             .Screen([Package(Candidate), Package(OtherCandidate)], [], [], default, null, InInstallerFolder);
 
@@ -11351,7 +11320,7 @@ public class DeclaredProductCheckTests
         using var held = files;
 
         var screening = new DeclaredProductCheck(f.Msi, f.Packages, files, f.Disk, f.Msi.Registry)
-            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive }
             .Screen([Package(Candidate), Package(OtherCandidate)], [], [], default, null, InInstallerFolder);
 
         Assert.Equal([new(@"\\nas\share", SourceRootGiveUpRoute.NoAnswer, 2)], GivenUp(screening));
@@ -11365,7 +11334,7 @@ public class DeclaredProductCheckTests
         foreach (var package in sourcePackages) files.Holds(package, HeldFor);
 
         var screening = new DeclaredProductCheck(f.Msi, f.Packages, files, f.Disk, f.Msi.Registry)
-            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive }
             .Screen([.. copies.Select(Package)], [], [], default, null, InInstallerFolder);
 
         Assert.Equal(
@@ -11387,7 +11356,7 @@ public class DeclaredProductCheckTests
         files.Holds(SetupPackage, HeldFor);
 
         var screening = new DeclaredProductCheck(f.Msi, f.Packages, files, f.Disk, f.Msi.Registry)
-            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive }
             .Screen([Package(Candidate), Package(OtherCandidate)], f.Listed, [], default, null, InInstallerFolder);
 
         Assert.All(screening.Outcomes,
@@ -11413,7 +11382,7 @@ public class DeclaredProductCheckTests
         files.Holds(OtherPackage, HeldFor);
 
         var screening = new DeclaredProductCheck(f.Msi, f.Packages, files, f.Disk, f.Msi.Registry)
-            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive }
             .Screen([Package(Candidate)], f.Listed, [], default, null, InInstallerFolder);
 
         Assert.Equal(expected, screening.Outcomes[0]);
@@ -11432,12 +11401,317 @@ public class DeclaredProductCheckTests
         Assert.Empty(screening.RootsGivenUp);
     }
 
+    // ---- A package name compared by name ----
+    //
+    // A package with no one path to read, here one at a source in a form not compared, is
+    // compared with a candidate by its name alone: the name is opened in the candidate's own
+    // folder, and the file it opens there is compared with the candidate by identity.
+
+    private const string SourceNotCompared = @"%TEMP%\Setup\";
+    private const string Accented = "Configuración.msi";
+
+    private static string Beside(string name) => InstallerFolder + @"\" + name;
+
+    /// <summary>
+    /// <see cref="ACopyBesideTheRecordedPackage"/> with product A installed under
+    /// <paramref name="packageName"/> from a source in a form not compared, and
+    /// <see cref="Candidate"/> carrying another package code than the installation records, so
+    /// the package name is all that can keep it.
+    /// </summary>
+    private static (ScriptedPackageIdentities Packages, ScriptedMsiProducts Msi,
+        ScriptedFileIdentities Files, MockFileSystem Disk) ANameBesideItsOwnProduct(string packageName)
+    {
+        var f = ACopyBesideTheRecordedPackage();
+        f.Msi.RecordsSources(ProductA, null, MsiInstallContext.Machine, packageName, SourceNotCompared);
+        f.Packages.CarriesPackageCode(Candidate, AnotherPackageCode);
+        return f;
+    }
+
+    /// <summary>
+    /// <see cref="AMarkedSecondCopy"/> with the second copy installed under
+    /// <paramref name="packageName"/> from a source in a form not compared.
+    /// </summary>
+    private static (ScriptedPackageIdentities Packages, ScriptedMsiProducts Msi,
+        ScriptedFileIdentities Files, MockFileSystem Disk, ListedInstallation[] Listed) ANameBesideASecondCopy(
+        string packageName)
+    {
+        var f = AMarkedSecondCopy();
+        f.Msi.RecordsSources(SecondCopy, f.Listed[0].UserSid, MsiInstallContext.Machine, packageName, SourceNotCompared);
+        return f;
+    }
+
+    private static DeclaredProductScreening ScreenAlone(
+        (ScriptedPackageIdentities Packages, ScriptedMsiProducts Msi,
+            ScriptedFileIdentities Files, MockFileSystem Disk) f,
+        params OrphanedFile[] candidates) =>
+        ScriptedCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry)
+            .Screen(candidates.Length == 0 ? [Package(Candidate)] : candidates, [], [], default, null, InInstallerFolder);
+
+    // The long name outside ASCII, the long name in ASCII and a short name.
+    [Theory]
+    [InlineData(Accented)]
+    [InlineData(SetupName)]
+    [InlineData("CONFIG~1.MSI")]
+    public void A_package_name_that_opens_a_copy_of_its_own_product_keeps_it(string packageName)
+    {
+        var f = ANameBesideItsOwnProduct(packageName);
+        f.Files.Opens(Beside(packageName), 1);
+
+        var screening = ScreenAlone(f);
+
+        Assert.Equal((DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductInstalledCause.ByName),
+            (screening.Outcomes[0], screening.InstalledCauses[0]));
+        Assert.Contains(Beside(packageName), f.Files.Reads);
+    }
+
+    [Theory]
+    [InlineData(Accented)]
+    [InlineData(SetupName)]
+    [InlineData("CONFIG~1.MSI")]
+    public void A_second_copys_package_name_that_opens_a_candidate_keeps_that_one_alone(string packageName)
+    {
+        var f = ANameBesideASecondCopy(packageName);
+        f.Files.Opens(Beside(packageName), 1);
+
+        var outcomes = ScreenBesideTheSecondCopy(f, [Package(Candidate), Package(OtherCandidate)]);
+
+        Assert.Equal(
+            new[] { DeclaredProductOutcome.SecondCopyUnestablished, DeclaredProductOutcome.DeclaredProductNotInstalled },
+            outcomes);
+        Assert.Contains(Beside(packageName), f.Files.Reads);
+    }
+
+    [Theory]
+    [InlineData(FileIdentityRead.OpenRefused)]
+    [InlineData(FileIdentityRead.IdentityUnavailable)]
+    [InlineData(FileIdentityRead.Faulted)]
+    public void A_package_name_whose_open_beside_a_copy_of_its_own_product_does_not_settle_keeps_it(
+        FileIdentityRead answer)
+    {
+        var f = ANameBesideItsOwnProduct(Accented);
+        f.Files.Answers(Beside(Accented), answer);
+
+        var screening = ScreenAlone(f);
+
+        Assert.Equal((DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductInstalledCause.ByName),
+            (screening.Outcomes[0], screening.InstalledCauses[0]));
+    }
+
+    [Theory]
+    [InlineData(FileIdentityRead.OpenRefused)]
+    [InlineData(FileIdentityRead.IdentityUnavailable)]
+    [InlineData(FileIdentityRead.Faulted)]
+    public void A_second_copys_package_name_whose_open_does_not_settle_keeps_the_candidate_it_was_opened_beside(
+        FileIdentityRead answer)
+    {
+        var f = ANameBesideASecondCopy(Accented);
+        f.Files.Answers(Beside(Accented), answer);
+
+        var outcomes = ScreenBesideTheSecondCopy(f, [Package(Candidate), Package(OtherCandidate)]);
+
+        Assert.All(outcomes, outcome => Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished, outcome));
+    }
+
+    [Theory]
+    [InlineData(FileIdentityRead.NamesNothing)]
+    [InlineData(FileIdentityRead.OpenRefused)]
+    [InlineData(FileIdentityRead.IdentityUnavailable)]
+    [InlineData(FileIdentityRead.Faulted)]
+    public void A_copy_of_its_own_product_whose_identity_does_not_read_is_kept_beside_a_package_name(
+        FileIdentityRead answer)
+    {
+        var f = ANameBesideItsOwnProduct(Accented);
+        f.Files.Answers(Candidate, answer);
+
+        var screening = ScreenAlone(f);
+
+        Assert.True(screening.Outcomes[0].Withholds());
+        Assert.DoesNotContain(Beside(Accented), f.Files.Reads);
+    }
+
+    [Theory]
+    [InlineData(FileIdentityRead.NamesNothing)]
+    [InlineData(FileIdentityRead.OpenRefused)]
+    [InlineData(FileIdentityRead.IdentityUnavailable)]
+    [InlineData(FileIdentityRead.Faulted)]
+    public void A_candidate_whose_identity_does_not_read_is_kept_beside_a_second_copys_package_name(
+        FileIdentityRead answer)
+    {
+        var f = ANameBesideASecondCopy(Accented);
+        f.Files.Answers(Candidate, answer);
+
+        var outcomes = ScreenBesideTheSecondCopy(f, [Package(Candidate)]);
+
+        Assert.True(outcomes[0].Withholds());
+        Assert.DoesNotContain(Beside(Accented), f.Files.Reads);
+    }
+
+    // '.' and '..' stand for a folder, so opening one beside the candidate would answer with
+    // another identity than the candidate's.
+    [Theory]
+    [InlineData(".")]
+    [InlineData("..")]
+    [InlineData(". .")]
+    [InlineData(" ")]
+    public void A_package_name_empty_once_dots_and_spaces_are_trimmed_keeps_a_copy_of_its_own_product(
+        string packageName)
+    {
+        var f = ANameBesideItsOwnProduct(packageName);
+        f.Files.Opens(Beside(packageName), 99);
+
+        var screening = ScreenAlone(f);
+
+        Assert.Equal((DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductInstalledCause.ByName),
+            (screening.Outcomes[0], screening.InstalledCauses[0]));
+    }
+
+    [Theory]
+    [InlineData(".")]
+    [InlineData("..")]
+    [InlineData(". .")]
+    [InlineData(" ")]
+    public void A_second_copys_package_name_empty_once_trimmed_keeps_every_candidate(string packageName)
+    {
+        var f = ANameBesideASecondCopy(packageName);
+        f.Files.Opens(Beside(packageName), 99);
+
+        var outcomes = ScreenBesideTheSecondCopy(f, [Package(Candidate), Package(OtherCandidate)]);
+
+        Assert.All(outcomes, outcome => Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished, outcome));
+    }
+
+    [Fact]
+    public void A_name_outside_ASCII_opening_nothing_releases_a_copy_of_a_program_whose_sources_did_not_settle()
+    {
+        var f = ANameBesideItsOwnProduct(Accented);
+
+        var screening = ScreenAlone(f);
+
+        Assert.Equal(DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile, screening.Outcomes[0]);
+        Assert.Contains(Beside(Accented), f.Files.Reads);
+    }
+
+    [Fact]
+    public void A_second_copys_name_outside_ASCII_opening_nothing_releases_every_candidate()
+    {
+        var f = ANameBesideASecondCopy(Accented);
+
+        var outcomes = ScreenBesideTheSecondCopy(f, [Package(Candidate), Package(OtherCandidate)]);
+
+        Assert.All(outcomes, outcome => Assert.Equal(DeclaredProductOutcome.DeclaredProductNotInstalled, outcome));
+        Assert.Contains(Beside(Accented), f.Files.Reads);
+    }
+
+    [Fact]
+    public void A_name_outside_ASCII_at_a_media_search_opening_nothing_releases_a_candidate()
+    {
+        // An installation recording no cached package, released by its sources, whose record
+        // does not show an ordinary installation and whose list holds a media disk.
+        var f = ACopyBesideAnInstallationWithNoCachedPackage();
+        Records(f.Msi, PackageCodeRecord.EmptyAndKeyHoldsACode);
+        f.Msi.RecordsSources(NoCachedPackage, null, MsiInstallContext.Machine, Accented, SetupFolder);
+        f.Msi.HoldsMediaDisk(NoCachedPackage, null, MsiInstallContext.Machine);
+        f.Files.Answers(SetupFolder + Accented, FileIdentityRead.NamesNothing);
+
+        var screening = ScreenBesideIt(f);
+
+        Assert.Equal(DeclaredProductOutcome.DeclaredProductNotInstalled, screening.Outcomes[0]);
+        Assert.Contains(Beside(Accented), f.Files.Reads);
+    }
+
+    [Fact]
+    public void A_name_outside_ASCII_that_opens_one_copy_of_its_own_product_keeps_that_one_alone()
+    {
+        var f = ANameBesideItsOwnProduct(Accented);
+        AddSecondCandidate(f);
+        f.Packages.CarriesPackageCode(SecondCandidate, AnotherPackageCode);
+        f.Files.Opens(Beside(Accented), 5);
+
+        var screening = ScreenAlone(f, Package(Candidate), Package(SecondCandidate));
+
+        Assert.Equal(
+            new[] { DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile, DeclaredProductOutcome.DeclaredProductInstalled },
+            screening.Outcomes);
+    }
+
+    public static TheoryData<string> NamesNoFileCanCarry => new()
+    {
+        "Configuraci?n.msi",
+        "se*up.msi",
+        "se\"up.msi",
+        "se<up.msi",
+        "se>up.msi",
+        "se|up.msi",
+        "se\u0001up.msi",
+        new string('a', 252) + ".msi",
+    };
+
+    // Opening one of these answers with an invalid name, which would keep every candidate it
+    // was opened beside.
+    [Theory]
+    [MemberData(nameof(NamesNoFileCanCarry))]
+    public void A_package_name_no_file_can_carry_releases_a_copy_of_its_own_product_unread(string packageName)
+    {
+        var f = ANameBesideItsOwnProduct(packageName);
+        f.Files.Answers(Beside(packageName), FileIdentityRead.OpenRefused);
+
+        var screening = ScreenAlone(f);
+
+        Assert.Equal(DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile, screening.Outcomes[0]);
+        Assert.DoesNotContain(Beside(packageName), f.Files.Reads);
+    }
+
+    [Theory]
+    [MemberData(nameof(NamesNoFileCanCarry))]
+    public void A_second_copys_package_name_no_file_can_carry_releases_every_candidate_unread(string packageName)
+    {
+        var f = ANameBesideASecondCopy(packageName);
+        f.Files.Answers(Beside(packageName), FileIdentityRead.OpenRefused);
+
+        var outcomes = ScreenBesideTheSecondCopy(f, [Package(Candidate), Package(OtherCandidate)]);
+
+        Assert.All(outcomes, outcome => Assert.Equal(DeclaredProductOutcome.DeclaredProductNotInstalled, outcome));
+        Assert.DoesNotContain(Beside(packageName), f.Files.Reads);
+    }
+
+    // The longest name a file can carry, and the same with the trailing dot and space that
+    // Windows takes off.
+    [Theory]
+    [InlineData("")]
+    [InlineData(". ")]
+    public void A_package_name_of_the_longest_length_a_file_can_carry_is_opened(string trailing)
+    {
+        var packageName = new string('a', 251) + ".msi" + trailing;
+        var f = ANameBesideItsOwnProduct(packageName);
+        f.Files.Opens(Beside(packageName), 1);
+
+        var screening = ScreenAlone(f);
+
+        Assert.Equal((DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductInstalledCause.ByName),
+            (screening.Outcomes[0], screening.InstalledCauses[0]));
+        Assert.Contains(Beside(packageName), f.Files.Reads);
+    }
+
+    // A dotless i is not an i to a volume, and a name holding one opens only its own file.
+    [Theory]
+    [InlineData("a.msı")]
+    [InlineData(Accented)]
+    public void A_package_on_the_network_whose_name_outside_ASCII_opens_nothing_is_not_read(string packageName)
+    {
+        var (f, package) = ACopyBesideASource(NasFolder, packageName);
+
+        var outcome = CheckBesideASource(f).Screen([Package(Candidate)], [], [], default, null, InInstallerFolder).Outcomes[0];
+
+        Assert.Equal(DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile, outcome);
+        Assert.DoesNotContain(package, f.Files.Reads);
+    }
+
     // ---- A package in a folder on the network ----
     //
     // Windows Installer looks in a source folder for the file named by the package name
     // and for no other. A package in a folder on the network, a share or a drive Windows
-    // reports as a network drive, is read only for a candidate whose name or short name
-    // the package name could be, and a package in any other folder is read for every
+    // reports as a network drive, is read only for a candidate the package name opens in
+    // the candidate's own folder, and a package in any other folder is read for every
     // candidate. While Windows is set to follow a symbolic link reached through a network
     // path, every package is read for every candidate. Each package here will not
     // identify, so a read of it keeps the copy, and a package not read lets it through.
@@ -11474,19 +11748,13 @@ public class DeclaredProductCheckTests
 
     /// <summary>
     /// The check over <paramref name="f"/>, with every drive letter answering
-    /// <paramref name="driveKind"/> and each candidate's folder entry holding what
-    /// <paramref name="namesInFolder"/> gives, or its name alone.
+    /// <paramref name="driveKind"/>.
     /// </summary>
     private static DeclaredProductCheck CheckBesideASource(
         (ScriptedPackageIdentities Packages, ScriptedMsiProducts Msi,
             ScriptedFileIdentities Files, MockFileSystem Disk) f,
-        DriveType driveKind = DriveType.Fixed,
-        Func<string, IReadOnlyList<string>?>? namesInFolder = null) =>
-        new(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry)
-        {
-            DriveKindOf = _ => driveKind,
-            NamesInFolderOf = namesInFolder ?? NameOnly,
-        };
+        DriveType driveKind = DriveType.Fixed) =>
+        new(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry) { DriveKindOf = _ => driveKind };
 
     [Theory]
     [InlineData(@"\\nas\apps\", DriveType.Fixed)]
@@ -11529,7 +11797,7 @@ public class DeclaredProductCheckTests
         f.Files.Answers(NasFolder + SetupName, FileIdentityRead.OpenRefused);
 
         var outcomes = new DeclaredProductCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry)
-            { DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+            { DriveKindOf = FixedDrive }
             .Screen([Package(Candidate), Package(OtherCandidate)], f.Listed, [], default, null, InInstallerFolder).Outcomes;
 
         Assert.All(outcomes, outcome => Assert.Equal(DeclaredProductOutcome.DeclaredProductNotInstalled, outcome));
@@ -11561,7 +11829,7 @@ public class DeclaredProductCheckTests
         files.Holds(SharePackage, HeldFor);
 
         var outcomes = new DeclaredProductCheck(f.Msi, f.Packages, files, f.Disk, f.Msi.Registry)
-            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive }
             .Screen([Package(Candidate), Package(OtherCandidate)], f.Listed, [], default, null, InInstallerFolder).Outcomes;
 
         Assert.Equal(
@@ -11674,12 +11942,12 @@ public class DeclaredProductCheckTests
     [InlineData(".")]
     [InlineData("..")]
     [InlineData("...")]
-    [InlineData("a.ms\u0131")]
     public void A_package_on_the_network_whose_name_could_be_the_copys_is_read(string packageName)
     {
-        // The copy's own name in any case, with trailing dots or spaces, a name of dots
-        // alone, and a name holding a letter outside ASCII.
+        // The copy's own name in any case, or with trailing dots or spaces, each of which opens
+        // the copy, and a name of dots alone.
         var (f, package) = ACopyBesideASource(NasFolder, packageName);
+        if (packageName.TrimEnd('.', ' ').Length > 0) f.Files.Opens(InstallerFolder + @"\" + packageName, 1);
 
         var outcome = CheckBesideASource(f).Screen([Package(Candidate)], [], [], default, null, InInstallerFolder).Outcomes[0];
 
@@ -11692,22 +11960,29 @@ public class DeclaredProductCheckTests
     [InlineData("a~1.msi", "A~1.MSI")]
     public void A_package_on_the_network_named_as_the_copys_short_name_is_read(string packageName, string shortName)
     {
-        // A short name given by hand need not carry a '~'.
+        // A short name given by hand need not carry a '~'. The volume opens the copy under it
+        // in any case.
         var (f, package) = ACopyBesideASource(NasFolder, packageName);
+        f.Files.Opens(InstallerFolder + @"\" + shortName, 1);
 
-        var outcome = CheckBesideASource(f, namesInFolder: _ => [CandidateName, shortName])
+        var outcome = CheckBesideASource(f)
             .Screen([Package(Candidate)], [], [], default, null, InInstallerFolder).Outcomes[0];
 
         Assert.Equal(DeclaredProductOutcome.DeclaredProductInstalled, outcome);
         Assert.Contains(package, f.Files.Reads);
     }
 
-    [Fact]
-    public void Every_package_on_the_network_is_read_for_a_copy_whose_folder_entry_does_not_read()
+    [Theory]
+    [InlineData(FileIdentityRead.OpenRefused)]
+    [InlineData(FileIdentityRead.IdentityUnavailable)]
+    [InlineData(FileIdentityRead.Faulted)]
+    public void Every_package_on_the_network_is_read_for_a_copy_beside_which_its_name_does_not_settle(
+        FileIdentityRead answer)
     {
         var (f, package) = ACopyBesideASource(NasFolder, SetupName);
+        f.Files.Answers(InstallerFolder + @"\" + SetupName, answer);
 
-        var outcome = CheckBesideASource(f, namesInFolder: _ => null)
+        var outcome = CheckBesideASource(f)
             .Screen([Package(Candidate)], [], [], default, null, InInstallerFolder).Outcomes[0];
 
         Assert.Equal(DeclaredProductOutcome.DeclaredProductInstalled, outcome);
@@ -11717,17 +11992,18 @@ public class DeclaredProductCheckTests
     [Fact]
     public void A_package_on_the_network_is_read_once_in_a_pass_for_every_copy_it_could_be()
     {
-        // Neither copy's folder entry reads, so either could carry the package's name as its
-        // short name.
+        // The package name does not settle beside the copies, so it could open either.
         var (f, package) = ACopyBesideASource(NasFolder, SetupName);
         f.Files.Opens(package, 9);
+        f.Files.Answers(InstallerFolder + @"\" + SetupName, FileIdentityRead.OpenRefused);
         AddSecondCandidate(f);
 
-        var outcomes = CheckBesideASource(f, namesInFolder: _ => null)
+        var outcomes = CheckBesideASource(f)
             .Screen([Package(Candidate), Package(SecondCandidate)], [], [], default, null, InInstallerFolder).Outcomes;
 
         Assert.All(outcomes, outcome => Assert.Equal(DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile, outcome));
         Assert.Single(f.Files.Reads, read => read == package);
+        Assert.Single(f.Files.Reads, read => read == InstallerFolder + @"\" + SetupName);
     }
 
     [Theory]
@@ -13296,9 +13572,15 @@ internal sealed class ScriptedMsiProducts : IMsiApi
 /// AN UNSCRIPTED PATH THROWS. "A different file from the candidate" is the answer
 /// that lets a file through, and a fake handing out fresh identities by default would
 /// make every recorded package look like another file.
+///
+/// ONE FOLDER ANSWERS AS A VOLUME DOES. A package name compared by name is opened beside
+/// each candidate, so a path directly in the Installer folder that no test scripted names
+/// nothing, and <see cref="Opens"/> makes a name reach a file there.
 /// </summary>
 internal sealed class ScriptedFileIdentities : IFileIdentityReader
 {
+    private const string CandidatesFolder = @"C:\Windows\Installer\";
+
     private readonly Dictionary<string, (FileIdentityRead Outcome, FileIdentity Identity)> _byPath =
         new(StringComparer.OrdinalIgnoreCase);
 
@@ -13344,8 +13626,18 @@ internal sealed class ScriptedFileIdentities : IFileIdentityReader
     {
         Reads.Add(path);
         if (!_byPath.TryGetValue(path, out var scripted))
+        {
+            if (path.StartsWith(CandidatesFolder, StringComparison.OrdinalIgnoreCase)
+                && path.IndexOf('\\', CandidatesFolder.Length) < 0)
+            {
+                identity = default;
+                return FileIdentityRead.NamesNothing;
+            }
+
             throw new InvalidOperationException(
                 $"the fake identity reader was asked about {path}, which no test scripted");
+        }
+
         identity = scripted.Identity;
         return scripted.Outcome;
     }

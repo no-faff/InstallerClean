@@ -148,9 +148,10 @@ public class FileSystemScanServiceDeclaredProductTests
     public async Task The_screen_is_handed_an_Installer_folder_test_that_answers_for_the_folder_the_scan_resolved()
     {
         // Product A installed from c.msi in the Installer folder, reached here as a network
-        // drive, and a.msi's folder entry not read, so the package there could be a.msi by
-        // its short name and is read for it. The package names nothing, so a.msi is kept
-        // only because the scan's test does not answer that c.msi is outside the folder.
+        // drive, and c.msi is a.msi's short name, so the package there is compared with a.msi
+        // by name. The scan's test answers that it is in the Installer folder, so a.msi is
+        // kept and the package is not read: the one read of c.msi is the name opened beside
+        // a.msi.
         var identities = new ScriptedPackageIdentities();
         identities.Declares($@"{Folder}\a.msi", ProductA);
         identities.Declares($@"{Folder}\b.msi", ProductA);
@@ -163,15 +164,15 @@ public class FileSystemScanServiceDeclaredProductTests
         var files = new ScriptedFileIdentities();
         files.Opens($@"{Folder}\a.msi", 1);
         files.Opens($@"{Folder}\b.msi", 2);
-        files.Answers($@"{Folder}\c.msi", FileIdentityRead.NamesNothing);
+        files.Opens($@"{Folder}\c.msi", 1);
 
-        var result = await ScanWithRecordedPackage(msi, identities, files, DriveType.Network, _ => null);
+        var result = await ScanWithRecordedPackage(msi, identities, files, DriveType.Network);
 
         Assert.Empty(result.RemovableFiles);
         var kept = Assert.Single(result.WithheldFiles!);
         Assert.Equal($@"{Folder}\a.msi", kept.FullPath);
         Assert.Equal(1, result.WithheldBy.DeclaredProductInstalledCount);
-        Assert.DoesNotContain($@"{Folder}\c.msi", files.Reads);
+        Assert.Single(files.Reads, read => read == $@"{Folder}\c.msi");
     }
 
     [Fact]
@@ -281,16 +282,13 @@ public class FileSystemScanServiceDeclaredProductTests
     /// <summary>
     /// A scan of a folder holding a.msi and b.msi, where b.msi is registered to
     /// product A and a.msi is not registered, with the screen given both file
-    /// readers. Every drive letter answers <paramref name="driveKind"/>, and each
-    /// candidate's folder entry holds what <paramref name="namesInFolder"/> gives, or its
-    /// name alone.
+    /// readers. Every drive letter answers <paramref name="driveKind"/>.
     /// </summary>
     private static Task<ScanResult> ScanWithRecordedPackage(
         ScriptedMsiProducts msi,
         ScriptedPackageIdentities identities,
         ScriptedFileIdentities files,
-        DriveType driveKind = DriveType.Fixed,
-        Func<string, IReadOnlyList<string>?>? namesInFolder = null)
+        DriveType driveKind = DriveType.Fixed)
     {
         var fs = FolderHolding($@"{Folder}\a.msi", $@"{Folder}\b.msi");
         var registered = new[] { new RegisteredPackage($@"{Folder}\b.msi", "Product A", ProductA) };
@@ -299,10 +297,7 @@ public class FileSystemScanServiceDeclaredProductTests
             QueryReturning(registered), fs, null,
             new[] { $@"{Folder}\a.msi", $@"{Folder}\b.msi" }, null, null,
             new DeclaredProductCheck(msi, identities, files, fs, msi.Registry)
-                {
-                    DriveKindOf = _ => driveKind,
-                    NamesInFolderOf = namesInFolder ?? (path => [path[(path.LastIndexOf('\\') + 1)..]]),
-                })
+                { DriveKindOf = _ => driveKind })
             .ScanAsync();
     }
 
@@ -535,7 +530,6 @@ public class FileSystemScanServiceDeclaredProductTests
             new DeclaredProductCheck(msi, identities, files, fs, msi.Registry)
                 {
                     DriveKindOf = _ => DriveType.Fixed,
-                    NamesInFolderOf = path => [path[(path.LastIndexOf('\\') + 1)..]],
                 })
             .ScanAsync();
     }

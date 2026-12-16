@@ -6,8 +6,8 @@ using NSubstitute;
 namespace InstallerClean.Tests.Helpers.Integration;
 
 /// <summary>
-/// The declared-product check answers about drives and folder entries through two defaults that
-/// ask Windows, and a check built without overriding them is the one the app runs.
+/// The declared-product check answers about drives through a default that asks Windows, and a
+/// check built without overriding it is the one the app runs.
 /// </summary>
 public class DeclaredProductCheckDefaultsTests
 {
@@ -24,19 +24,5 @@ public class DeclaredProductCheckDefaultsTests
 
         Assert.Equal(StorageHelpers.GetDriveKind(root), kind);
         Assert.Equal(DriveType.Fixed, kind);
-    }
-
-    [Fact]
-    public void The_default_names_in_a_folder_are_the_names_Windows_holds_for_the_file()
-    {
-        var folder = TestTemp.NewFolder("ic-default-names-");
-        var file = Path.Combine(folder, "InstallerClean default names test.msi");
-        File.WriteAllBytes(file, []);
-
-        var names = Check().NamesInFolderOf(file);
-
-        Assert.NotNull(names);
-        Assert.Contains("InstallerClean default names test.msi", names);
-        Assert.Equal(StorageHelpers.GetNamesInFolder(file), names);
     }
 }

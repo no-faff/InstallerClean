@@ -279,16 +279,6 @@ public class FrameworkStringsTests
     }
 
     [Theory]
-    [InlineData("", true)]
-    [InlineData("abc\u007F", true)]
-    [InlineData("abc\u0080", false)]
-    [InlineData("\u00E9", false)]
-    public void Ascii_IsValid_holds_for_U0000_to_U007F_alone(string text, bool expected)
-    {
-        Assert.Equal(expected, Ascii.IsValid(text.AsSpan()));
-    }
-
-    [Theory]
     [InlineData("SETUP.EXE", "setup.exe", true)]
     [InlineData("abc", "abd", false)]
     [InlineData("abc", "ab", false)]

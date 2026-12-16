@@ -139,7 +139,6 @@ public class DeclaredProductCheckUnlistedKeyTests
             {
                 DriveKindOf = DriveKindOf,
                 SourceFolderTimeLimit = SourceFolderTimeLimit,
-                NamesInFolderOf = path => [path[(path.LastIndexOf('\\') + 1)..]],
             };
     }
 
@@ -1059,8 +1058,8 @@ public class DeclaredProductCheckUnlistedKeyTests
     [InlineData(SetupName)]
     public void A_package_name_opening_nothing_beside_a_file_keeps_nothing_whatever_it_spells(string name)
     {
-        // The list has a numbered Media entry, so the name reaches the check. A name outside
-        // ASCII could be any file by a comparison of names, and only the filesystem can say.
+        // The list has a numbered Media entry, so the name reaches the check, which opens it in
+        // the Installer folder whatever letters it holds.
         var pc = new Pc();
         pc.HasList(MachineList(KeyCode), name, Setup);
         pc.Files.Answers(Setup + name, FileIdentityRead.NamesNothing);
@@ -1213,6 +1212,26 @@ public class DeclaredProductCheckUnlistedKeyTests
             pc.Screen([Installed(System, KeyCode, Cached)], Package(First), Package(Second)));
     }
 
+    public static TheoryData<string> NamesTooLongOrHoldingAControlCharacter => new()
+    {
+        "se\u0001up.msi",
+        new string('a', 252) + ".msi",
+    };
+
+    // The folder on the list is on a share, so the name is all that is compared. Opening it in
+    // the Installer folder would answer with an invalid name, which would keep every file.
+    [Theory]
+    [MemberData(nameof(NamesTooLongOrHoldingAControlCharacter))]
+    public void A_listed_name_no_file_can_carry_keeps_nothing_and_is_not_opened(string name)
+    {
+        var pc = new Pc();
+        pc.HasList(MachineList(KeyCode), name, Share);
+        pc.Files.Answers(Folder + name, FileIdentityRead.OpenRefused);
+
+        Assert.Equal([LetThrough, LetThrough], pc.Screen([Installed()], Package(First), Package(Second)));
+        Assert.DoesNotContain(Folder + name, pc.Files.Reads);
+    }
+
     // ---------------------------------------------------------------- a key with no InstallProperties
 
     [Fact]
@@ -1244,8 +1263,8 @@ public class DeclaredProductCheckUnlistedKeyTests
     [Fact]
     public void A_key_with_no_InstallProperties_keeps_the_file_its_package_name_opens_where_its_list_searches_media()
     {
-        // The name is outside ASCII, so a comparison of names alone could not rule out either
-        // file. The filesystem answers which file the name opens in the Installer folder.
+        // The filesystem answers which file the name, here one outside ASCII, opens in the
+        // Installer folder.
         const string name = "安装.msi";
         var pc = new Pc();
         pc.HasList(HiveList(System, KeyCode), name, Setup);
@@ -1409,7 +1428,6 @@ public class DeclaredProductCheckUnlistedKeyTests
             missing == "registry reader" ? null : pc.Registry, null)
         {
             DriveKindOf = _ => DriveType.Fixed,
-            NamesInFolderOf = path => [path[(path.LastIndexOf('\\') + 1)..]],
         };
 
         var recorded = new List<string>();
