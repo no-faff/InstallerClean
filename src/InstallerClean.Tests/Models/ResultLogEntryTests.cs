@@ -259,7 +259,8 @@ public class ResultLogEntryTests
         SecondCopyHeldByNameForFormCount: 0,
         SecondCopyKeepPackageCodeUnansweredEmptyCount: 0,
         SecondCopyKeepPackageCodeUnansweredError1610Count: 0,
-        SecondCopyKeepPackageCodeUnansweredOtherErrorCount: 0);
+        SecondCopyKeepPackageCodeUnansweredOtherErrorCount: 0,
+        SourcesUnsettledLetThroughCount: 0);
 
     private static MachineInfo SampleMachine() => new(
         ShortNameCreation: ShortNameCreationLabels.NoVolumes,
@@ -744,6 +745,7 @@ public class ResultLogEntryTests
                 "secondCopyKeepPackageCodeUnansweredEmptyCount",
                 "secondCopyKeepPackageCodeUnansweredError1610Count",
                 "secondCopyKeepPackageCodeUnansweredOtherErrorCount",
+                "sourcesUnsettledLetThroughCount",
             ],
             root.GetProperty("scan").EnumerateObject().Select(p => p.Name));
 

@@ -7,8 +7,9 @@ internal enum UnsettledPart
     None,
 
     /// <summary>
-    /// An installation's recorded package codes did not read, or the refusal was not one the check
-    /// weighs, so the answer gave no package codes to compare the file's with.
+    /// An installation's recorded package codes did not read, a package name of a refused installation
+    /// was not a plain name, or the refusal was not one the check weighs, so the answer gave no package
+    /// codes to compare the file's with.
     /// </summary>
     RecordUnread,
 
@@ -44,6 +45,7 @@ internal sealed class SourcesHoldTally
     private int _recordUnread;
     private int _carriesRecordedCode;
     private int _codeUnread;
+    private int _letThrough;
     private readonly HashSet<string> _missingCodes = new(StringComparer.Ordinal);
     private readonly HashSet<(string, long)> _missingPairs = [];
     private readonly HashSet<string> _undeclaredCodes = new(StringComparer.Ordinal);
@@ -113,13 +115,20 @@ internal sealed class SourcesHoldTally
         }
     }
 
+    /// <summary>
+    /// Counts one file whose program's sources did not settle and which the check let through all the same:
+    /// its package code is none of those the installations record, it is named as no package of an
+    /// installation whose sources did not settle, and no other step of the check kept it.
+    /// </summary>
+    internal void LetThroughPastUnsettled() => _letThrough++;
+
     /// <summary>The counts so far.</summary>
     internal SourcesHolds Holds() => new(
         _differAtSourceList, _differAtInstallProperties, _differAtInstallSource,
         _unsettledPrograms.Count, _unsettledCodes.Count, _unsettledPairs.Count,
         _recordUnread, _carriesRecordedCode, _codeUnread,
         _missingCodes.Count, _missingPairs.Count,
-        _undeclaredCodes.Count, _undeclaredPairs.Count, _undeclaredRecordLess);
+        _undeclaredCodes.Count, _undeclaredPairs.Count, _undeclaredRecordLess, _letThrough);
 }
 
 /// <summary>What left the cached half of a product key no installation accounts for unsaid, first met.</summary>

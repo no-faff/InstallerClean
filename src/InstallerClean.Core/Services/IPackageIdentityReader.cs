@@ -71,9 +71,8 @@ public interface IPackageIdentityReader
     /// Whether the installation package at <paramref name="filePath"/> has no Revision Number: its
     /// summary information opens and the property is not set (VT_EMPTY), whatever else the summary
     /// holds, a file with no summary information at all among them. The Revision Number is where a
-    /// package carries its package code, and Windows Installer, looking for an installation's
-    /// package among its sources, takes one only where it carries the package code that
-    /// installation records, so a file with no Revision Number is not that package. False for
+    /// package carries its package code, which is what the cached copy an installation records
+    /// is matched by, so a file with no Revision Number is not that copy. False for
     /// every other answer: a summary that will not open, a Revision Number the read gives a type
     /// for, text with no characters included, and a read that fails, and from a reader that does
     /// not read package codes.

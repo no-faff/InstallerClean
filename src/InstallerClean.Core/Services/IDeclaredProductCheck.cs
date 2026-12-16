@@ -391,6 +391,7 @@ public sealed record DeclaredProductScreening(
 /// <param name="UndeclaredPackageCodes">Different package codes over the files kept for a package code no installation shows.</param>
 /// <param name="UndeclaredPackageCodesAndSizes">Different pairs of package code and length over the same files.</param>
 /// <param name="UndeclaredRecordLess">Of those files: the code is that of an installation found to have no package to open and no <c>InstallProperties</c> key.</param>
+/// <param name="UnsettledLetThrough">Files whose program's sources did not settle that the check let through all the same.</param>
 public sealed record SourcesHolds(
     int DifferAtSourceListKey,
     int DifferAtInstallPropertiesKey,
@@ -405,10 +406,11 @@ public sealed record SourcesHolds(
     int MissingSparePackageCodesAndSizes,
     int UndeclaredPackageCodes,
     int UndeclaredPackageCodesAndSizes,
-    int UndeclaredRecordLess)
+    int UndeclaredRecordLess,
+    int UnsettledLetThrough)
 {
     /// <summary>A pass that kept nothing for these causes.</summary>
-    public static SourcesHolds None { get; } = new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    public static SourcesHolds None { get; } = new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 }
 
 /// <summary>

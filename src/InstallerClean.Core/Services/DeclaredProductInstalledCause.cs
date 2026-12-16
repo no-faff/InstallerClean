@@ -16,8 +16,9 @@ namespace InstallerClean.Services;
 /// program's packages could not all be seen has the step that stopped the read of them, at the
 /// first installation of the program that could not be seen, and every file declaring that
 /// program has the same one. Where that step is one of an installation's own sources and the
-/// package codes the program's installations record stand in for them, only a file carrying one
-/// of those codes, or whose own does not read and has a Revision Number, is kept for it.
+/// package codes the program's installations record and its package names stand in for them, only a
+/// file carrying one of those codes, or whose own does not read and has a Revision Number, is kept
+/// for it, and one that could be named as a package name of theirs is kept by name.
 ///
 /// Every step that keeps a file with that verdict names exactly one member. A step added without
 /// one leaves its files counted nowhere, and the counts then fall short of the files kept.

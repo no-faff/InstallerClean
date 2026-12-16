@@ -258,7 +258,11 @@ public sealed record ResultLogEntry(
     /// a source (<see cref="ScanInfo.SecondCopyReleasedNoPackageCodeCount"/> and
     /// <see cref="ScanInfo.SecondCopyHeldByNameForFormCount"/>); and how the package code came back
     /// where it did not read (<see cref="ScanInfo.SecondCopyKeepPackageCodeUnansweredEmptyCount"/> to
-    /// <see cref="ScanInfo.SecondCopyKeepPackageCodeUnansweredOtherErrorCount"/>).
+    /// <see cref="ScanInfo.SecondCopyKeepPackageCodeUnansweredOtherErrorCount"/>); and the files let through
+    /// though their program's sources did not settle (<see cref="ScanInfo.SourcesUnsettledLetThroughCount"/>).
+    /// <c>scan.declaredInstalledByNameCount</c> WIDENS, taking a file kept for being named as a package of an
+    /// installation whose sources did not settle, and the <c>scan.sourcesUnsettled...</c> and
+    /// <c>scan.declaredInstalledSources...</c> counts NARROW by those files.
     /// <c>scan.secondCopyReleasedOpensNoPackageCount</c>,
     /// <c>scan.secondCopyReleasedBySourcesCount</c> and the <c>scan.secondCopyKeep...</c> counts
     /// NARROW: an installation released for recording no usable package code is in none of them.
@@ -1755,7 +1759,8 @@ public sealed record MachineInfo(
 /// where that package could not be ruled out: one in a folder on the network, one under a drive
 /// letter at which Windows reports no drive to the screen or on an optical or removable drive that
 /// answers that it is not ready or has no media in it, or the package the media search looks for,
-/// one under a drive or share the screen gave up among them
+/// one under a drive or share the screen gave up among them; and those that could be named as a
+/// package of an installation whose sources did not settle
 /// (<see cref="DeclaredProductInstalledCauses.ByName"/>).
 /// </param>
 /// <param name="WithheldScanSignalCount">
@@ -2049,8 +2054,8 @@ public sealed record MachineInfo(
 /// </param>
 /// <param name="SourcesUnsettledRecordUnreadCount">
 /// FILES, of the files kept for sources that did not settle: those for which the answer gave no package
-/// codes to compare the file's with, because an installation's recorded package code did not read or the
-/// refusal was not one the check weighs. With the next two it adds up to the files kept for sources that
+/// codes to compare the file's with, because an installation's recorded package code did not read, a
+/// package name of a refused installation was not a plain name, or the refusal was not one the check weighs. With the next two it adds up to the files kept for sources that
 /// did not settle.
 /// </param>
 /// <param name="SourcesUnsettledCarriesRecordedPackageCodeCount">
@@ -2123,6 +2128,11 @@ public sealed record MachineInfo(
 /// </param>
 /// <param name="SecondCopyKeepPackageCodeUnansweredOtherErrorCount">
 /// <see cref="CachedPackageCensus.KeptPackageCodeUnansweredOtherError"/>.
+/// </param>
+/// <param name="SourcesUnsettledLetThroughCount">
+/// FILES: those whose program's sources did not settle that the declared-product check let through all
+/// the same, the file carrying none of the package codes its installations record and being named as
+/// no package of an installation whose sources did not settle (<see cref="SourcesHolds.UnsettledLetThrough"/>).
 /// </param>
 public sealed record ScanInfo(
     long DurationMs,
@@ -2296,7 +2306,8 @@ public sealed record ScanInfo(
     int SecondCopyHeldByNameForFormCount,
     int SecondCopyKeepPackageCodeUnansweredEmptyCount,
     int SecondCopyKeepPackageCodeUnansweredError1610Count,
-    int SecondCopyKeepPackageCodeUnansweredOtherErrorCount)
+    int SecondCopyKeepPackageCodeUnansweredOtherErrorCount,
+    int SourcesUnsettledLetThroughCount)
 {
     public static ScanInfo From(ScanResult scan, long durationMs)
     {
@@ -2536,7 +2547,8 @@ public sealed record ScanInfo(
             cachedPackages.HeldByNameForForm,
             cachedPackages.KeptPackageCodeUnansweredEmpty,
             cachedPackages.KeptPackageCodeUnansweredError1610,
-            cachedPackages.KeptPackageCodeUnansweredOtherError);
+            cachedPackages.KeptPackageCodeUnansweredOtherError,
+            scan.SourcesHolds.UnsettledLetThrough);
     }
 }
 

@@ -54,8 +54,9 @@ namespace InstallerClean.Services;
 /// twice, through the API and from the registry key that holds it, and every folder and package
 /// name either reading gives is compared. Every <c>InstallSource</c> it reads is read the same two
 /// ways, and both are compared. Where an installation's own sources still do not settle, the
-/// package codes its installations record stand in for them: only a candidate carrying one, or whose own package code does not read,
-/// unless it has no Revision Number, is kept for those sources. A file all of that would let through is put to the
+/// package codes its installations record and its package names stand in for them: a candidate carrying one of the codes, or whose
+/// own package code does not read, unless it has no Revision Number, is kept for those sources, and one that could be named as a
+/// package name of theirs is kept by name. A file all of that would let through is put to the
 /// product keys no installation accounts for (<see cref="PutToUnlistedKeys"/>), whose sources are
 /// read from the registry alone.
 ///
@@ -257,6 +258,9 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                     candidate.FullPath, code, outcomes[i], pass, namesAFileInInstallerFolder, recordRefusal,
                     out givenUp);
 
+            if (answer.SourcesUnsettled != DeclaredProductInstalledCause.None && !outcomes[i].Withholds())
+                pass.SourcesHeld.LetThroughPastUnsettled();
+
             // A file kept where its check stopped at a read refused for a root given up
             // counts towards that root. A patch reads no source folder, so it never does.
             if (givenUp is not null && outcomes[i].Withholds()) pass.CountKept(givenUp);
@@ -404,7 +408,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// A CANDIDATE THAT COULD BE THE PACKAGE AT SOURCES THAT DID NOT SETTLE IS KEPT FIRST OF ALL.
     /// Where the answer stands for an installation's own sources that did not settle
     /// (<see cref="DeclarationAnswer.SourcesUnsettled"/>), a candidate carrying one of the package
-    /// codes it gives, or whose own package code does not read, unless it has no Revision Number,
+    /// codes it gives (one that could be named by an installation's package name is kept by the
+    /// comparison by name below), or whose own package code does not read, unless it has no Revision Number,
     /// is <see cref="DeclaredProductOutcome.DeclaredProductInstalled"/> for those sources
     /// (<see cref="KeptForUnsettledSources"/>), and every other candidate goes on to the steps below.
     ///
@@ -644,14 +649,13 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// <see cref="DeclaredProductInstalledCause.None"/> otherwise and for every other answer, the
     /// candidate's package code not being read for one.
     ///
-    /// WINDOWS INSTALLER TAKES A FILE AT A SOURCE ONLY WHERE IT CARRIES THE PACKAGE CODE THE
-    /// INSTALLATION RECORDS, and a file with no Revision Number carries none. A patch applied to the
-    /// installation does not change the code a source is checked against, so this holds for a
-    /// patched installation too, and a patch's own updated package carrying another code is refused
-    /// at the source like any other file. So a candidate carrying a code that is none of them is no package any
-    /// of those sources can give, wherever they are, and goes on to be compared with every package
-    /// the installations open, as any candidate does. An answer giving no code keeps every
-    /// candidate.
+    /// WINDOWS INSTALLER OPENS AT A SOURCE THE FILE ITS PACKAGE NAME NAMES. A repair that runs from the
+    /// source and caches the package again takes that file whatever package code it carries, and
+    /// records that file's code, so a package code alone does not show a file is no package of these
+    /// sources. A candidate carrying one of the codes is kept here, one whose name could be the
+    /// package name is kept by the comparison by name (<see cref="PackagesOpenedBy"/>), and any other
+    /// goes on to be compared with every package the installations open. An answer giving no code
+    /// keeps every candidate.
     /// </summary>
     private DeclaredProductInstalledCause KeptForUnsettledSources(
         string candidatePath, DeclarationAnswer answer, out UnsettledPart part, out string? candidatePackageCode)
@@ -2236,12 +2240,14 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// A refusal of its own sources for a form or a root the check does not compare, for a
     /// per-machine installation only where <c>S-1-5-18</c> keeps no per-user list for the code
     /// (<see cref="Unsettles"/>), does not make the answer null at once: every other installation is
-    /// read as one whose sources settle is, and then, where the package codes every installation
-    /// records read (<see cref="AddRecordedPackageCodes"/>), the answer carries those codes and the
+    /// read as one whose sources settle is, the refused installation's package names are added to be
+    /// compared by name (<see cref="AddPackageNamesToHold"/>), and then, where the package codes every
+    /// installation records read (<see cref="AddRecordedPackageCodes"/>), the answer carries those codes and the
     /// code each cached package read here carries (<see cref="OpenedPackages.UnsettledPackageCodes"/>),
     /// the cause of the first such refusal (<see cref="OpenedPackages.SourcesUnsettled"/>) and, in
     /// <paramref name="givenUp"/>, the root it was refused for. Otherwise the answer is null for that
-    /// refusal. Whatever was read for the refused installation stays in the answer.
+    /// refusal, as it is where a package name of the refused installation does not read as one plain
+    /// name. Whatever was read for the refused installation stays in the answer.
     ///
     /// NULL IS THE ANSWER THAT KEEPS THE FILE, and every way an installation's package
     /// can fail to be seen reaches it: a <c>LocalPackage</c> read that failed; a value that
@@ -2334,7 +2340,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                 if (!AddSourcePackages(registeredCode, sid, context, noneRecorded: true,
                         pass, namesAFileInInstallerFolder, identities, byName, out var noneGivenUp, out var noneRefusal,
                         out var noneOwn)
-                    && !Unsettles(noneRefusal, noneOwn, noneGivenUp, registeredCode, context, pass, ref unsettled, ref unsettledGivenUp))
+                    && !Unsettles(noneRefusal, noneOwn, noneGivenUp, registeredCode, sid, context, pass, byName, ref unsettled, ref unsettledGivenUp))
                 {
                     givenUp = noneGivenUp;
                     cause = CauseOf(noneRefusal);
@@ -2377,7 +2383,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                 if (!AddSourcePackages(registeredCode, sid, context, noneRecorded: false,
                         pass, namesAFileInInstallerFolder, identities, byName, out var missingGivenUp,
                         out var missingRefusal, out var missingOwn)
-                    && !Unsettles(missingRefusal, missingOwn, missingGivenUp, registeredCode, context, pass, ref unsettled,
+                    && !Unsettles(missingRefusal, missingOwn, missingGivenUp, registeredCode, sid, context, pass, byName, ref unsettled,
                         ref unsettledGivenUp))
                 {
                     givenUp = missingGivenUp;
@@ -2419,7 +2425,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             if (!AddSourcePackages(registeredCode, sid, context, noneRecorded: false,
                     pass, namesAFileInInstallerFolder, identities, byName, out var sourcesGivenUp, out var refusal,
                     out var own)
-                && !Unsettles(refusal, own, sourcesGivenUp, registeredCode, context, pass, ref unsettled, ref unsettledGivenUp))
+                && !Unsettles(refusal, own, sourcesGivenUp, registeredCode, sid, context, pass, byName, ref unsettled, ref unsettledGivenUp))
             {
                 givenUp = sourcesGivenUp;
                 cause = CauseOf(refusal);
@@ -2432,15 +2438,15 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             return new OpenedPackages(identities, byName, cached, missing, undeclared);
 
         // WHERE AN INSTALLATION'S SOURCES DID NOT SETTLE, a candidate can still be shown to be
-        // no package of this program by its package code. Windows Installer takes a file at a
-        // source as an installation's original package only where the file carries the package
-        // code the installation records, and refuses a file there carrying another code, or none.
-        // A patch applied to the installation leaves that recorded code as the one a source is
-        // checked against, so a patched installation is no different here. The codes are taken
-        // where every installation's recorded code reads, and otherwise every candidate is kept
-        // for the refusal's cause. A candidate whose code is
-        // none of them goes on through the rest of Settle and is compared with every package
-        // gathered here, a refused installation's included (KeptForUnsettledSources).
+        // no package of this program, by its name and its package code together. Windows Installer
+        // opens at a source only the file the package name names, and Unsettles has added that
+        // installation's package names to be compared by name, so a candidate whose name cannot be
+        // one of them is not the file there. The lost cached copy of an installation carries the
+        // package code it records, wherever it sits, so a candidate carrying none of those codes is
+        // not that copy either. The codes are taken where every installation's recorded code reads,
+        // and otherwise every candidate is kept for the refusal's cause. A candidate they do not keep
+        // goes on through the rest of Settle and is compared with every package gathered here, a
+        // refused installation's included (KeptForUnsettledSources).
         var codes = new List<string>();
         foreach (var (registeredCode, sid, context) in installations)
         {
@@ -2470,15 +2476,17 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// <summary>
     /// Whether a refusal of one installation's sources, <paramref name="refusal"/>, is one the
     /// package codes the program's installations record can still settle
-    /// (<see cref="PackagesOpenedBy"/>), and, where it is the first such, records it in
-    /// <paramref name="unsettled"/> with the root it was refused for in
+    /// (<see cref="PackagesOpenedBy"/>). Where it is, the installation's package names are added to
+    /// <paramref name="byName"/> (<see cref="AddPackageNamesToHold"/>) and, where it is the first such,
+    /// the refusal is recorded in <paramref name="unsettled"/> with the root it was refused for in
     /// <paramref name="unsettledGivenUp"/>.
     ///
     /// THESE REFUSALS ARE OF THE INSTALLATION'S OWN SOURCES, where the record answered and what it
     /// holds is in a form, or under a root, the check does not compare
     /// (<paramref name="itsOwnSources"/>, <see cref="AddPackagesAtSources"/>):
-    /// the three <c>RegistryDiffers</c> refusals, the five forms, a package not ruled out, and a
-    /// root given up for the pass. A read that failed did not answer, and the package codes are
+    /// the three <c>RegistryDiffers</c> refusals, four of the five forms, a package not ruled out, and a
+    /// root given up for the pass. A package name in a form not compared is not among them: there is
+    /// no name to hold by. A read that failed did not answer, and the package codes are
     /// read from the same record, so <see cref="SourceRefusal.WouldNotRead"/> is not among them,
     /// nor are a check with no way to read, another account's per-user-unmanaged list and a key
     /// that does not show an installation records no cached package. A refusal of the lists
@@ -2493,17 +2501,20 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// here do not cover.
     /// </summary>
     private bool Unsettles(
-        SourceRefusal refusal, bool itsOwnSources, string? givenUp, string code, MsiInstallContext context,
-        PassAnswers pass, ref SourceRefusal unsettled, ref string? unsettledGivenUp)
+        SourceRefusal refusal, bool itsOwnSources, string? givenUp, string code, string? sid,
+        MsiInstallContext context, PassAnswers pass, List<PackageByName> byName, ref SourceRefusal unsettled,
+        ref string? unsettledGivenUp)
     {
         if (!itsOwnSources || refusal is not (SourceRefusal.RegistryDiffersAtSourceList
                 or SourceRefusal.RegistryDiffersAtInstallProperties or SourceRefusal.RegistryDiffersAtInstallSource
                 or SourceRefusal.FormUrl
-                or SourceRefusal.FormMedia or SourceRefusal.FormVariable or SourceRefusal.FormPackageName
+                or SourceRefusal.FormMedia or SourceRefusal.FormVariable
                 or SourceRefusal.FormOther or SourceRefusal.PackageNotRuledOut or SourceRefusal.GivenUp))
             return false;
 
         if (context == MsiInstallContext.Machine && !SystemKeepsNoOwnPerUserList(code, pass)) return false;
+
+        if (!AddPackageNamesToHold(code, sid, context, pass, givenUp, byName)) return false;
 
         if (unsettled == SourceRefusal.None)
         {
@@ -2520,11 +2531,10 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// different codes (<see cref="BothPackageCodesItsRecordHolds"/>), each unless it is there
     /// already. False, adding nothing, where neither gives one.
     ///
-    /// WHERE BOTH READS GIVE A PACKAGE CODE AND THEY DIFFER, BOTH ARE TAKEN. Windows Installer
-    /// takes a package at a source only where it carries the package code the installation's
-    /// record holds, and the record is what the API answers and the product key keeps, so a file
-    /// carrying neither code is no source of the installation. Where either read gives no package
-    /// code, nothing is taken from the other.
+    /// WHERE BOTH READS GIVE A PACKAGE CODE AND THEY DIFFER, BOTH ARE TAKEN. The package code the
+    /// record holds is the one its lost cached copy carries, and the record is what the API answers and
+    /// the product key keeps, so a file carrying either code can be that copy. Where either read gives
+    /// no package code, nothing is taken from the other.
     /// </summary>
     private bool AddRecordedPackageCodes(
         string code, string? sid, MsiInstallContext context, PassAnswers pass, List<string> packageCodes)
@@ -3173,8 +3183,13 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             if (!candidate.CouldBe(package.Name)) continue;
 
             // The package the media search looks for has no one path to read, so a candidate it
-            // could be by its name is kept.
-            if (package.Path is null) return null;
+            // could be by its name is kept, and counted against the root whose give-up left that
+            // installation's sources unread, where one did.
+            if (package.Path is null)
+            {
+                givenUp = package.GivenUpRoot;
+                return null;
+            }
 
             if (!pass.ByNameReads.TryGetValue(package.Path, out var read))
             {
@@ -4277,6 +4292,40 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             return false;
 
         if (!packageNames.Contains(name, StringComparer.Ordinal)) packageNames.Add(name);
+        return true;
+    }
+
+    /// <summary>
+    /// Adds to <paramref name="byName"/> every package name one installation's record gives, to be
+    /// compared by name alone (<see cref="PackageByName"/>): the API's <c>PackageName</c> and the
+    /// <c>SourceList</c> key's (<see cref="AddStoredPackageName"/>). False, which the caller answers by
+    /// keeping every candidate, where there is no registry reader, either read fails, the key is not
+    /// there, or either name is not one plain name (<see cref="SpellsMoreThanAName"/>).
+    ///
+    /// WINDOWS INSTALLER OPENS AT A SOURCE THE FILE THE PACKAGE NAME NAMES, so where an
+    /// installation's sources are not all read, a candidate that could carry that name is one it could
+    /// open there.
+    /// </summary>
+    private bool AddPackageNamesToHold(
+        string code, string? sid, MsiInstallContext context, PassAnswers pass, string? givenUp,
+        List<PackageByName> byName)
+    {
+        if (_registry is null || SourceListKeyPath(code, sid, context) is not { } listKey) return false;
+
+        var name = InstallerQueryService.ReadProductProperty(
+            _msi, code, sid, context, MsiInstallProperty.PackageName, pass.Restarts);
+        if (name.Unreadable) return false;
+
+        var packageName = name.Value.TrimEnd('\0');
+        if (packageName.Length == 0 || SpellsMoreThanAName(packageName)) return false;
+
+        var sourceList = ValuesOf(_registry, listKey, pass.CancellationToken);
+        if (sourceList.Presence != RegistryKeyPresence.Present || sourceList.Values is null) return false;
+
+        var names = new List<string> { packageName };
+        if (!AddStoredPackageName(sourceList.Values, names)) return false;
+
+        foreach (var one in names) byName.Add(new PackageByName(null, one, givenUp));
         return true;
     }
 
@@ -5602,8 +5651,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// <see cref="DeclaredProductInstalledCause.None"/> otherwise.
     /// </param>
     /// <param name="UnsettledPackageCodes">
-    /// Beside <paramref name="SourcesUnsettled"/>, the package codes that stand in for those
-    /// sources (<see cref="OpenedPackages.UnsettledPackageCodes"/>).
+    /// Beside <paramref name="SourcesUnsettled"/>, the package codes that, with the package names in
+    /// <paramref name="ByName"/>, stand in for those sources (<see cref="OpenedPackages.UnsettledPackageCodes"/>).
     /// </param>
     /// <param name="SourcesRefusal">
     /// The refusal of an installation's own sources that <paramref name="Cause"/> or
@@ -5650,7 +5699,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// </param>
     /// <param name="SourcesUnsettled">
     /// Where an installation's own sources did not settle and the package codes the program's
-    /// installations record stand in for them (<see cref="PackagesOpenedBy"/>), the cause a file is
+    /// installations record, with its package names, stand in for them (<see cref="PackagesOpenedBy"/>), the cause a file is
     /// kept for where it could be one of their packages, that of the first such refusal; and
     /// <see cref="DeclaredProductInstalledCause.None"/> otherwise.
     /// </param>
@@ -5687,10 +5736,14 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// <param name="Path">
     /// The path Windows Installer opens, the source folder and the package name; null for the
     /// package the media search looks for at the list's media package path on each drive it
-    /// tries.
+    /// tries, or for a package of sources that did not settle.
     /// </param>
     /// <param name="Name">The package name.</param>
-    private readonly record struct PackageByName(string? Path, string Name);
+    /// <param name="GivenUpRoot">
+    /// Where the name is held for sources that did not settle, the root whose give-up left them
+    /// unread, and null where none did (<see cref="AddPackageNamesToHold"/>).
+    /// </param>
+    private readonly record struct PackageByName(string? Path, string Name, string? GivenUpRoot = null);
 
     /// <summary>
     /// What a <c>SourceList</c> key read from the registry holds (<see cref="ReadSourceList"/>).
