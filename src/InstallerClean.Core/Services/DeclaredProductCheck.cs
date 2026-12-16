@@ -2511,7 +2511,9 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// holds is in a form, or under a root, the check does not compare
     /// (<paramref name="itsOwnSources"/>, <see cref="AddPackagesAtSources"/>):
     /// the three <c>RegistryDiffers</c> refusals, four of the five forms, a package not ruled out, and a
-    /// root given up for the pass. A package name in a form not compared is not among them: there is
+    /// root given up for the pass. <see cref="SourceRefusal.RegistryDiffersAtSourceList"/> keeps every
+    /// candidate all the same while the <c>SourceList</c> key is absent, the package names being read only
+    /// beside that key. A package name in a form not compared is not among them: there is
     /// no name to hold by. A read that failed did not answer, and the package codes are
     /// read from the same record, so <see cref="SourceRefusal.WouldNotRead"/> is not among them,
     /// nor are a check with no way to read, another account's per-user-unmanaged list and a key
@@ -3224,9 +3226,10 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             pass.CancellationToken.ThrowIfCancellationRequested();
             if (!candidate.CouldBe(package.Name)) continue;
 
-            // The package the media search looks for has no one path to read, so a candidate it
-            // could be by its name is kept, and counted against the root whose give-up left that
-            // installation's sources unread, where one did.
+            // A package name with no one path to read keeps a candidate that could carry it. The file
+            // is counted against the root this entry carries, the one whose give-up left that
+            // installation's sources unread. An entry for a media search or for a source in a form not
+            // compared carries none, and keeps the candidate whether or not any root answers.
             if (package.Path is null)
             {
                 givenUp = package.GivenUpRoot;
