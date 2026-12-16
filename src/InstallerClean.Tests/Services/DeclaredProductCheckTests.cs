@@ -7116,7 +7116,7 @@ public class DeclaredProductCheckTests
         int sourcesAnotherAccount = 0, int sourcesInstallSource = 0, int sourcesInstallProperties = 0,
         int sourcesWouldNotRead = 0, int sourcesFormPackageName = 0, int sourcesSourceListKey = 0,
         int sourcesForm = 0, int sourcesPackage = 0, int sourcesGivenUp = 0, int sourcesSystemsOwn = 0,
-        int releasedNoPackageCode = 0, int heldByNameForForm = 0,
+        int heldByNameForUnreadablePackageCode = 0, int heldByNameForForm = 0,
         int? unansweredEmpty = null, int unanswered1610 = 0, int unansweredOther = 0) =>
         new(read, pathUnreadable, noneRecorded, notThere, wouldNotRead, noProductCode,
             anotherAccount, packageCodeUnanswered, instanceTypeNotOrdinary, perMachine, released,
@@ -7126,7 +7126,7 @@ public class DeclaredProductCheckTests
             keptOtherAnswer, keptRegistryDisagrees, keptSourcesNotRuledOut, keptOrdinaryPackageCodeNotRuledOut,
             sourcesAnotherAccount, sourcesInstallSource, sourcesInstallProperties, sourcesWouldNotRead,
             sourcesFormPackageName, sourcesSourceListKey, sourcesForm, sourcesPackage, sourcesGivenUp,
-            sourcesSystemsOwn, releasedNoPackageCode, heldByNameForForm,
+            sourcesSystemsOwn, heldByNameForUnreadablePackageCode, heldByNameForForm,
             unansweredEmpty ?? packageCodeUnanswered - unanswered1610 - unansweredOther,
             unanswered1610, unansweredOther);
 
@@ -8457,7 +8457,7 @@ public class DeclaredProductCheckTests
         Assert.Equal(error, read.Error);
     }
 
-    // ---- An installation recording no cached package and no usable package code ----
+    // ---- An installation recording no cached package and no package code that reads ----
 
     /// <summary>The product key of the per-machine installation under <see cref="NoCachedPackage"/>.</summary>
     private const string NoCachedPackageKey =
@@ -8522,30 +8522,96 @@ public class DeclaredProductCheckTests
     }
 
     [Theory]
-    [InlineData(PackageCodeRecord.EmptyAndNoKey, true)]
-    [InlineData(PackageCodeRecord.EmptyAndNoKey, false)]
-    [InlineData(PackageCodeRecord.EmptyAndNoValue, true)]
-    [InlineData(PackageCodeRecord.BadConfigurationAndNotPacked, true)]
-    [InlineData(PackageCodeRecord.BadConfigurationAndNotPacked, false)]
-    public void An_installation_recording_no_cached_package_and_no_package_code_keeps_nothing(
-        PackageCodeRecord record, bool withInstallProperties)
+    [InlineData(PackageCodeRecord.EmptyAndNoKey)]
+    [InlineData(PackageCodeRecord.EmptyAndNoValue)]
+    public void An_installation_recording_an_empty_package_code_is_judged_by_its_sources(PackageCodeRecord record)
     {
+        // Installed from the candidate in the Installer folder. A repair that caches the package again
+        // takes it from there and writes a package code back.
         var f = ACopyBesideAnInstallationWithNoCachedPackage();
         Records(f.Msi, record);
-        if (!withInstallProperties)
-            f.Msi.Registry.Answers(NoCachedPackageProperties, RegistryKeyPresence.Absent);
+        f.Msi.RecordsSources(NoCachedPackage, null, MsiInstallContext.Machine, CandidateName, InstallerFolder + @"\");
+
+        var screening = ScreenBesideIt(f);
+
+        Assert.Equal((DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductInstalledCause.IsAtAnotherInstallationsSources),
+            (screening.Outcomes[0], screening.InstalledCauses[0]));
+        Assert.Equal(Census(releasedBySources: 1), screening.CachedPackages);
+    }
+
+    [Theory]
+    [InlineData(CandidateName, true)]
+    [InlineData("other.msi", false)]
+    public void An_installation_whose_package_code_is_no_GUID_keeps_the_copy_named_as_its_package_alone(
+        string packageName, bool kept)
+    {
+        var f = ACopyBesideAnInstallationWithNoCachedPackage();
+        Records(f.Msi, PackageCodeRecord.BadConfigurationAndNotPacked);
+        f.Msi.RecordsSources(NoCachedPackage, null, MsiInstallContext.Machine, packageName, SetupFolder);
         var recorded = new List<Exception>();
 
         var screening = ScreenBesideIt(f, recordRefusal: (ex, _) => recorded.Add(ex));
 
-        Assert.Equal(DeclaredProductOutcome.DeclaredProductNotInstalled, screening.Outcomes[0]);
+        Assert.Equal(
+            kept ? DeclaredProductOutcome.SecondCopyUnestablished : DeclaredProductOutcome.DeclaredProductNotInstalled,
+            screening.Outcomes[0]);
         Assert.Empty(recorded);
-        Assert.Equal(Census(releasedNoPackageCode: 1), screening.CachedPackages);
-        // No package is a source of it, so none is looked for.
-        Assert.Empty(f.Msi.SourceListPackageNameReads);
-        Assert.Empty(f.Msi.PackageNameReads);
-        Assert.DoesNotContain(SetupPackage, f.Files.Reads);
+        Assert.Equal(Census(heldByNameForUnreadablePackageCode: 1, unseenByName: kept ? 1 : 0), screening.CachedPackages);
+        // Its sources are not read.
+        Assert.DoesNotContain(SetupFolder + packageName, f.Files.Reads);
     }
+
+    [Theory]
+    [InlineData(CandidateName, "other.msi")]
+    [InlineData("other.msi", CandidateName)]
+    public void An_installation_whose_package_code_is_no_GUID_keeps_a_copy_named_as_either_package_name(
+        string answered, string stored)
+    {
+        var f = ACopyBesideAnInstallationWithNoCachedPackage();
+        Records(f.Msi, PackageCodeRecord.BadConfigurationAndNotPacked);
+        f.Msi.RecordsSources(NoCachedPackage, null, MsiInstallContext.Machine, answered, SetupFolder);
+        f.Msi.Registry.Holds(SourceListOf(NoCachedPackageKey), Sz(MsiInstallProperty.PackageName, stored));
+
+        var screening = ScreenBesideIt(f);
+
+        Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished, screening.Outcomes[0]);
+    }
+
+    [Fact]
+    public void An_installation_whose_package_code_is_no_GUID_keeps_a_copy_whose_short_name_is_the_package_name()
+    {
+        var f = ACopyBesideAnInstallationWithNoCachedPackage();
+        Records(f.Msi, PackageCodeRecord.BadConfigurationAndNotPacked);
+        f.Msi.RecordsSources(NoCachedPackage, null, MsiInstallContext.Machine, SetupName, SetupFolder);
+
+        var screening = new DeclaredProductCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry, TheOwner)
+            { DriveKindOf = FixedDrive, NamesInFolderOf = _ => [CandidateName, SetupName] }
+            .Screen([Package(Candidate)], f.Listed, [], default, null, InInstallerFolder);
+
+        Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished, screening.Outcomes[0]);
+    }
+
+    [Theory]
+    [InlineData("a folder")]
+    [InlineData("REG_EXPAND_SZ")]
+    public void An_installation_whose_package_code_is_no_GUID_keeps_every_copy_where_its_package_names_are_not_plain(
+        string shape)
+    {
+        var f = ACopyBesideAnInstallationWithNoCachedPackage();
+        Records(f.Msi, PackageCodeRecord.BadConfigurationAndNotPacked);
+        if (shape == "a folder")
+            f.Msi.RecordsSources(NoCachedPackage, null, MsiInstallContext.Machine, @"sub\" + SetupName, SetupFolder);
+        else
+            f.Msi.Registry.Holds(SourceListOf(NoCachedPackageKey), ExpandSz(MsiInstallProperty.PackageName, SetupName));
+
+        var screening = ScreenBesideIt(f);
+
+        Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished, screening.Outcomes[0]);
+        Assert.Equal(0, screening.CachedPackages.HeldByNameForUnreadablePackageCode);
+    }
+
+    /// <summary>The <c>SourceList</c> key below the product key <paramref name="productKey"/>.</summary>
+    private static string SourceListOf(string productKey) => productKey + @"\SourceList";
 
     [Theory]
     [InlineData(PackageCodeRecord.EmptyAndKeyHoldsACode)]
@@ -8565,7 +8631,7 @@ public class DeclaredProductCheckTests
         var screening = ScreenBesideIt(f);
 
         Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished, screening.Outcomes[0]);
-        Assert.Equal(0, screening.CachedPackages.ReleasedNoPackageCode);
+        Assert.Equal(0, screening.CachedPackages.HeldByNameForUnreadablePackageCode);
     }
 
     [Theory]
@@ -8581,7 +8647,7 @@ public class DeclaredProductCheckTests
         var screening = ScreenBesideIt(f);
 
         Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished, screening.Outcomes[0]);
-        Assert.Equal(0, screening.CachedPackages.ReleasedNoPackageCode);
+        Assert.Equal(0, screening.CachedPackages.HeldByNameForUnreadablePackageCode);
     }
 
     [Fact]
@@ -8600,22 +8666,23 @@ public class DeclaredProductCheckTests
         var screening = ScreenBesideIt(f);
 
         Assert.NotEqual(DeclaredProductOutcome.DeclaredProductNotInstalled, screening.Outcomes[0]);
-        Assert.Equal(0, screening.CachedPackages.ReleasedNoPackageCode);
+        Assert.Equal(0, screening.CachedPackages.HeldByNameForUnreadablePackageCode);
     }
 
     [Fact]
-    public void An_installation_that_opens_no_package_gives_no_code_and_takes_none_from_the_others()
+    public void An_installation_held_by_name_for_its_package_code_gives_no_code_and_takes_none_from_the_others()
     {
         // The per-machine installation's sources are refused for a form, so its recorded package
-        // code stands in for them. The per-user one records neither a cached package nor a
-        // package code.
+        // code stands in for them. The per-user one records no cached package
+        // and a package code that is no GUID.
         var f = ACopyBesideTheRecordedPackage();
         var cause = RefuseTheSources(f, "a URL that is no web address");
         f.Msi.Installed(ProductA,
             (null, MsiInstallContext.Machine),
             (UserSid, MsiInstallContext.UserManaged));
         f.Msi.RecordsPackage(ProductA, UserSid, MsiInstallContext.UserManaged, "");
-        f.Msi.PackageCodeAnswers(ProductA, UserSid, MsiInstallContext.UserManaged, MsiError.Success);
+        f.Msi.PackageCodeAnswers(ProductA, UserSid, MsiInstallContext.UserManaged, MsiError.BadConfiguration);
+        f.Msi.RecordsSources(ProductA, UserSid, MsiInstallContext.UserManaged, "other.msi", SetupFolder);
         f.Msi.Registry.Holds(InstallPropertiesKey("11111111111111111111111111111111", UserSid));
 
         Assert.Equal(
@@ -8628,32 +8695,35 @@ public class DeclaredProductCheckTests
     }
 
     [Fact]
-    public void A_second_copy_recording_no_cached_package_and_no_package_code_adds_no_package()
+    public void A_second_copy_recording_no_cached_package_and_a_package_code_that_is_no_GUID_adds_no_package()
     {
         var f = ACopyBesideAnInstallationWithNoCachedPackage(marked: true);
-        Records(f.Msi, PackageCodeRecord.EmptyAndNoKey);
+        Records(f.Msi, PackageCodeRecord.BadConfigurationAndNotPacked);
 
         var screening = ScreenBesideIt(f);
 
         Assert.Equal(DeclaredProductOutcome.DeclaredProductNotInstalled, screening.Outcomes[0]);
-        Assert.Equal(Census(releasedNoPackageCode: 1, unruled: 1), screening.CachedPackages);
+        Assert.Equal(Census(heldByNameForUnreadablePackageCode: 1, unruled: 1), screening.CachedPackages);
         Assert.DoesNotContain(SetupPackage, f.Files.Reads);
     }
 
     [Fact]
-    public void A_product_s_installation_with_no_cached_package_and_no_package_code_adds_no_source_package()
+    public void A_product_s_installation_held_by_name_for_its_package_code_adds_no_source_package()
     {
-        // The per-machine installation records another file; the per-user one records neither a
-        // cached package nor a package code, so it opens nothing its sources name.
+        // The per-machine installation records another file; the per-user one records no cached
+        // package and a package code that is no GUID, so its sources are not read and only its
+        // package name is held.
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.Installed(ProductA,
             (null, MsiInstallContext.Machine),
             (UserSid, MsiInstallContext.UserManaged));
         f.Msi.RecordsPackage(ProductA, UserSid, MsiInstallContext.UserManaged, "");
-        f.Msi.PackageCodeAnswers(ProductA, UserSid, MsiInstallContext.UserManaged, MsiError.Success);
+        f.Msi.PackageCodeAnswers(ProductA, UserSid, MsiInstallContext.UserManaged, MsiError.BadConfiguration);
+        f.Msi.RecordsSources(ProductA, UserSid, MsiInstallContext.UserManaged, "other.msi", SetupFolder);
         f.Msi.Registry.Holds(InstallPropertiesKey("11111111111111111111111111111111", UserSid));
 
         Assert.Equal(DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile, ScreenTheCopy(f));
+        Assert.DoesNotContain(SetupFolder + "other.msi", f.Files.Reads);
     }
 
     [Theory]

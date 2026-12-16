@@ -296,7 +296,7 @@ public class WithholdingSplitTests
         KeptNoneRecordedSourcesFormPackageName: 0, KeptNoneRecordedSourcesSourceListKeyAbsent: 0,
         KeptNoneRecordedSourcesForm: 0, KeptNoneRecordedSourcesPackageNotRuledOut: 0,
         KeptNoneRecordedSourcesGivenUp: 0, KeptNoneRecordedSourcesSystemsOwnList: 0,
-        ReleasedNoPackageCode: 0, HeldByNameForForm: 0, KeptPackageCodeUnansweredEmpty: 0,
+        HeldByNameForUnreadablePackageCode: 0, HeldByNameForForm: 0, KeptPackageCodeUnansweredEmpty: 0,
         KeptPackageCodeUnansweredError1610: 0, KeptPackageCodeUnansweredOtherError: 0);
 
     [Fact]
@@ -424,7 +424,7 @@ public class WithholdingSplitTests
         KeptNoneRecordedSourcesFormPackageName: 0, KeptNoneRecordedSourcesSourceListKeyAbsent: 0,
         KeptNoneRecordedSourcesForm: 0, KeptNoneRecordedSourcesPackageNotRuledOut: 0,
         KeptNoneRecordedSourcesGivenUp: 0, KeptNoneRecordedSourcesSystemsOwnList: 0,
-        ReleasedNoPackageCode: 0, HeldByNameForForm: 0, KeptPackageCodeUnansweredEmpty: 0,
+        HeldByNameForUnreadablePackageCode: 0, HeldByNameForForm: 0, KeptPackageCodeUnansweredEmpty: 0,
         KeptPackageCodeUnansweredError1610: 0, KeptPackageCodeUnansweredOtherError: 0);
 
     [Fact]

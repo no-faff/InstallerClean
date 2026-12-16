@@ -148,16 +148,17 @@ namespace InstallerClean.Models;
 /// <param name="UnseenByNameFiles">
 /// Files held back because a package compared by name, which the sources of an
 /// installation not ruled out as a second copy name, or of one counted in
-/// <see cref="ReleasedBySources"/>, and which the file could be by its name, could not be ruled
-/// out.
+/// <see cref="ReleasedBySources"/>, or are a package name of one counted in
+/// <see cref="HeldByNameForUnreadablePackageCode"/>, and which the file could be by its name, could
+/// not be ruled out.
 /// </param>
 /// <param name="ReleasedOpensNoPackage">
 /// Installations which do not set the hold because Windows Installer has no package to open for
 /// them, whatever their own record shows: per machine, recording no cached package, with no
 /// source list, both by the API's answer and in the registry, and with no
 /// <c>InstallProperties</c> key, or one recording no cached package whose <c>InstallSource</c> is
-/// none, a web address or a folder shown not to be the Installer folder. One that records no usable
-/// package code is counted in <see cref="ReleasedNoPackageCode"/> instead.
+/// none, a web address or a folder shown not to be the Installer folder. One held by name for a
+/// package code that is no GUID is counted in <see cref="HeldByNameForUnreadablePackageCode"/> instead.
 /// </param>
 /// <param name="ReleasedBySources">
 /// Installations recording no cached package, with a package to open and a record that does not
@@ -226,8 +227,9 @@ namespace InstallerClean.Models;
 /// Those kept by a source list <c>S-1-5-18</c> keeps for its own per-user installation of the code,
 /// whatever refused it.
 /// </param>
-/// <param name="ReleasedNoPackageCode">
-/// Installations released because they record no cached package and no usable package code.
+/// <param name="HeldByNameForUnreadablePackageCode">
+/// Installations recording no cached package and a package code that is no GUID, held by their
+/// package names alone: a candidate that could carry one is kept, and no source is read.
 /// </param>
 /// <param name="HeldByNameForForm">
 /// Installations released by their sources with at least one of them held by name for its form.
@@ -280,7 +282,7 @@ public sealed record CachedPackageCensus(
     int KeptNoneRecordedSourcesPackageNotRuledOut,
     int KeptNoneRecordedSourcesGivenUp,
     int KeptNoneRecordedSourcesSystemsOwnList,
-    int ReleasedNoPackageCode,
+    int HeldByNameForUnreadablePackageCode,
     int HeldByNameForForm,
     int KeptPackageCodeUnansweredEmpty,
     int KeptPackageCodeUnansweredError1610,

@@ -29,8 +29,8 @@ namespace InstallerClean.Services;
 /// not rule out as a second copy of a program opens, its cached package and the packages its
 /// sources name, and where those cannot all be seen every candidate installation package is kept.
 /// So is every one where an installation's cached package does not say which product it
-/// declares, unless it records no cached package and no usable package code, when it opens no
-/// package, or its own record shows it to be an ordinary installation, or it records no cached package
+/// declares, unless it records no cached package and a package code that is no GUID, when only the
+/// candidates that could carry its package name are kept, or its own record shows it to be an ordinary installation, or it records no cached package
 /// and has no source list, by the API's answer and in the registry, and its
 /// <c>InstallProperties</c> key, where it has one, records no cached package and no folder it was
 /// installed from that could be the Installer folder, so that Windows Installer has no package to
@@ -835,8 +835,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// yields a product code: a value naming anything else shows nothing about which
     /// package the installation opens. An installation that records none adds the packages
     /// its sources name, where its <c>InstallProperties</c> key records none as well, and
-    /// nothing where it has no package to open at all (<see cref="OpensNoPackage"/>) or records no
-    /// usable package code (<see cref="RecordsNoUsablePackageCode"/>).
+    /// nothing where it has no package to open at all (<see cref="OpensNoPackage"/>). One whose package
+    /// code is no GUID adds its package names alone (<see cref="HoldsByNameForItsPackageCode"/>).
     /// <paramref name="givenUp"/> is as <see cref="AddSourcePackages"/> gives it, or, where the
     /// installation records no cached package and its sources give no root, the root given up
     /// for the folder it was installed from (<see cref="OpensNoPackage"/>), and
@@ -871,7 +871,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         var path = read.Value.TrimEnd('\0');
         if (path.Length == 0)
         {
-            if (RecordsNoUsablePackageCode(installation.ProductCode, installation.UserSid, context, pass))
+            if (HoldsByNameForItsPackageCode(
+                    installation.ProductCode, installation.UserSid, context, pass, byName))
             {
                 reading = SecondCopyReading.Seen;
                 return true;
@@ -953,7 +954,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// does not say what it declares, nothing links it to any candidate by product code, so
     /// that installation keeps every file unless its own record shows it to be an ordinary
     /// installation (<see cref="WhatItsOwnRecordShows"/>), or it records no cached package and
-    /// either no usable package code (<see cref="RecordsNoUsablePackageCode"/>) or nothing
+    /// either a package code that is no GUID (<see cref="HoldsByNameForItsPackageCode"/>) or nothing
     /// Windows Installer could open for it (<see cref="OpensNoPackage"/>):
     /// <see cref="Settle"/> then gives every candidate the answer would let through
     /// <see cref="DeclaredProductOutcome.SecondCopyUnestablished"/>.
@@ -964,9 +965,9 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// different package codes, by both. Where either gives none, its sources are read and,
     /// where they cannot be ruled out either, it keeps every file as above.
     ///
-    /// AN INSTALLATION RECORDING NO CACHED PACKAGE OPENS WHAT ITS SOURCES NAME, unless it records
-    /// no usable package code either, when it opens nothing and keeps nothing
-    /// (<see cref="RecordsNoUsablePackageCode"/>). Otherwise, where it has a
+    /// AN INSTALLATION RECORDING NO CACHED PACKAGE OPENS WHAT ITS SOURCES NAME, unless its package
+    /// code is no GUID, when only its package names are held and every candidate that could carry one is
+    /// kept (<see cref="HoldsByNameForItsPackageCode"/>). Otherwise, where it has a
     /// package to open and its record does not show an ordinary installation, its sources are
     /// read, once its <c>InstallProperties</c> key shows it records none as well
     /// (<see cref="AddSourcePackages"/>). Where every package they name can be seen, the
@@ -1035,9 +1036,10 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             {
                 // Before anything reads its sources: none of them can name a package for it.
                 if (reading == CachedPackageReading.NoneRecorded
-                    && RecordsNoUsablePackageCode(installation.ProductCode, installation.UserSid, context, pass))
+                    && HoldsByNameForItsPackageCode(
+                        installation.ProductCode, installation.UserSid, context, pass, byName))
                 {
-                    pass.Census.ReleasedNoPackageCode();
+                    pass.Census.HeldByNameForUnreadablePackageCode();
                     continue;
                 }
 
@@ -1500,21 +1502,33 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         && RecordsNoCachedPackage(_registry.LocalMachineValues(path, cancellationToken));
 
     /// <summary>
-    /// Whether one installation whose <c>LocalPackage</c> has read as none records no usable
-    /// package code either, so that it keeps no file and none of its sources is read. Windows
-    /// Installer accepts no package as the source of an installation that records no package code,
-    /// its own original included.
+    /// Whether one installation whose <c>LocalPackage</c> has read as none is held by its package names
+    /// rather than by its sources, and if so adds them to <paramref name="byName"/>
+    /// (<see cref="AddPackageNamesToHold"/>): the registry shows no cached package either
+    /// (<see cref="RegistryRecordsNoCachedPackage"/>), its package code is no GUID
+    /// (<see cref="PackageCodeIsNoGuid"/>) and both package names read as plain names. Where any of them
+    /// is not so, it is read as any other installation recording no cached package.
+    /// </summary>
+    private bool HoldsByNameForItsPackageCode(
+        string code, string? sid, MsiInstallContext context, PassAnswers pass, List<PackageByName> byName) =>
+        PackageCodeIsNoGuid(code, sid, context, pass)
+        && RegistryRecordsNoCachedPackage(code, sid, context, pass.CancellationToken)
+        && AddPackageNamesToHold(code, sid, context, pass, givenUp: null, byName);
+
+    /// <summary>
+    /// Whether the package code one installation records is there and is no GUID, so that Windows
+    /// Installer opens no package for it unless a person names one, and then only beside one carrying
+    /// its package name.
     ///
     /// TRUE ONLY WHERE ALL OF THESE HOLD: its record is one this process can read
-    /// (<see cref="ReadsItsOwnRecord"/>); the registry shows no cached package either
-    /// (<see cref="RegistryRecordsNoCachedPackage"/>); the API answers <c>PackageCode</c> with an
-    /// empty value or with ERROR_BAD_CONFIGURATION; and its product's key
-    /// (<see cref="ProductKeyPath"/>) is not there, or holds no <c>PackageCode</c> value that is a
-    /// packed GUID; and, per machine, <c>S-1-5-18</c> keeps no source list for its own per-user
-    /// installation of the code (<see cref="SystemKeepsNoOwnPerUserList"/>). Any other failed read, a key that will not read and a check without its registry
-    /// reader answer false.
+    /// (<see cref="ReadsItsOwnRecord"/>); the API answers <c>PackageCode</c> with
+    /// ERROR_BAD_CONFIGURATION; its product's key (<see cref="ProductKeyPath"/>) is not there, or holds no
+    /// <c>PackageCode</c> value that is a packed GUID; and, per machine, <c>S-1-5-18</c> keeps no source
+    /// list for its own per-user installation of the code (<see cref="SystemKeepsNoOwnPerUserList"/>). A
+    /// package code the API answers as empty, any other failed read, a key that will not read and a check
+    /// without its registry reader answer false.
     /// </summary>
-    private bool RecordsNoUsablePackageCode(string code, string? sid, MsiInstallContext context, PassAnswers pass)
+    private bool PackageCodeIsNoGuid(string code, string? sid, MsiInstallContext context, PassAnswers pass)
     {
         if (_registry is null || !ReadsItsOwnRecord(sid, context)
             || ProductKeyPath(code, sid, context) is not { } productKey)
@@ -1522,10 +1536,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
 
         var read = InstallerQueryService.ReadProductProperty(
             _msi, code, sid, context, MsiInstallProperty.PackageCode, pass.Restarts);
-        if (read.Unreadable ? read.Error != MsiError.BadConfiguration : read.Value.TrimEnd('\0').Length != 0)
-            return false;
-
-        if (!RegistryRecordsNoCachedPackage(code, sid, context, pass.CancellationToken)) return false;
+        if (!read.Unreadable || read.Error != MsiError.BadConfiguration) return false;
 
         // S-1-5-18's own per-user installation of the code shares this installation's record and
         // keeps its own source list and package code, and is not listed, so its list is read with
@@ -1998,7 +2009,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         private int _keptNoneRecordedSourcesNotRuledOut;
         private readonly int[] _bySourcesKept = new int[Enum.GetValues<SourcesKeptCause>().Length];
         private readonly int[] _byShape = new int[Enum.GetValues<PackageCodeShape>().Length];
-        private int _releasedNoPackageCode;
+        private int _heldByNameForUnreadablePackageCode;
         private int _heldByNameForForm;
         private int _keptOrdinaryPackageCodeNotRuledOut;
         private int _perMachine;
@@ -2022,13 +2033,13 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         }
 
         /// <summary>
-        /// An installation that records no cached package and no usable package code
-        /// (<see cref="RecordsNoUsablePackageCode"/>), which keeps nothing.
+        /// An installation that records no cached package and a package code that is no GUID, held by
+        /// its package names alone (<see cref="HoldsByNameForItsPackageCode"/>).
         /// </summary>
-        internal void ReleasedNoPackageCode()
+        internal void HeldByNameForUnreadablePackageCode()
         {
             _listedChecked++;
-            _releasedNoPackageCode++;
+            _heldByNameForUnreadablePackageCode++;
         }
 
         /// <summary>
@@ -2136,8 +2147,9 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
 
         /// <summary>
         /// A file held back because a package compared by name, which a second copy's
-        /// sources name, or those of an installation released by its sources, and which the file
-        /// could be by its name, could not be ruled out.
+        /// sources name, or those of an installation released by its sources, or a package name of an
+        /// installation held by name for its package code, and which the file could be by its name,
+        /// could not be ruled out.
         /// </summary>
         internal void UnseenByName() => _unseenByNameFiles++;
 
@@ -2193,7 +2205,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             KeptNoneRecordedSourcesPackageNotRuledOut: _bySourcesKept[(int)SourcesKeptCause.PackageNotRuledOut],
             KeptNoneRecordedSourcesGivenUp: _bySourcesKept[(int)SourcesKeptCause.GivenUp],
             KeptNoneRecordedSourcesSystemsOwnList: _bySourcesKept[(int)SourcesKeptCause.SystemsOwnList],
-            ReleasedNoPackageCode: _releasedNoPackageCode,
+            HeldByNameForUnreadablePackageCode: _heldByNameForUnreadablePackageCode,
             HeldByNameForForm: _heldByNameForForm,
             KeptPackageCodeUnansweredEmpty: _byShape[(int)PackageCodeShape.Empty],
             KeptPackageCodeUnansweredError1610: _byShape[(int)PackageCodeShape.Error1610],
@@ -2288,7 +2300,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         var cachedPaths = new List<string>(installations.Count);
         List<string>? missing = null;
         List<string>? undeclared = null;
-        List<(string RegisteredCode, string? Sid, MsiInstallContext Context)>? openingNone = null;
+        List<(string RegisteredCode, string? Sid, MsiInstallContext Context)>? withoutACode = null;
         var unsettled = SourceRefusal.None;
         string? unsettledGivenUp = null;
         foreach (var (registeredCode, sid, context) in installations)
@@ -2302,8 +2314,9 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             }
 
             // An installation recording no cached package adds the packages its sources name,
-            // read once its InstallProperties key shows it records none as well. One recording no
-            // usable package code adds none (RecordsNoUsablePackageCode). One with no
+            // read once its InstallProperties key shows it records none as well. One whose package code is
+            // no GUID is held by its package names and its sources are not read
+            // (HoldsByNameForItsPackageCode). One with no
             // package to open at all (OpensNoPackage) adds none, and where it has no
             // InstallProperties key the package code its record holds is kept as its lost cached
             // package's (SettlesByItsPackageCode). One whose InstallSource keeps the file has
@@ -2312,9 +2325,9 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             var path = read.Value.TrimEnd('\0');
             if (path.Length == 0)
             {
-                if (RecordsNoUsablePackageCode(registeredCode, sid, context, pass))
+                if (HoldsByNameForItsPackageCode(registeredCode, sid, context, pass, byName))
                 {
-                    (openingNone ??= []).Add((registeredCode, sid, context));
+                    (withoutACode ??= []).Add((registeredCode, sid, context));
                     continue;
                 }
 
@@ -2450,8 +2463,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         var codes = new List<string>();
         foreach (var (registeredCode, sid, context) in installations)
         {
-            // One that opens no package has no code to hold a candidate to.
-            if (openingNone?.Contains((registeredCode, sid, context)) == true) continue;
+            // One held by name for its package code has no code to hold a candidate to.
+            if (withoutACode?.Contains((registeredCode, sid, context)) == true) continue;
 
             if (!AddRecordedPackageCodes(registeredCode, sid, context, pass, codes))
             {
@@ -2555,20 +2568,42 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// (<see cref="OpensNoPackage"/>), whether what it can keep is settled: true where it has an
     /// <c>InstallProperties</c> key, which records no cached package; and, where it has none,
     /// true once the package code its record holds is added to <paramref name="packageCodes"/>
-    /// (<see cref="AddRecordedPackageCodes"/>). False, which keeps every file, where the code does not
-    /// read either way. An installation recording no usable package code is not put to this
-    /// (<see cref="RecordsNoUsablePackageCode"/>).
+    /// (<see cref="AddRecordedPackageCodes"/>), or where its record holds no package code at all
+    /// (<see cref="RecordsNoPackageCode"/>). False, which keeps every file, where the code does not
+    /// read either way.
     ///
     /// AN INSTALLATION WITH NO <c>InstallProperties</c> KEY HAS LOST ITS CACHED PACKAGE FROM THE
     /// RECORD, and Windows Installer then needs a package carrying the package code its record
     /// holds, which can be that lost copy, still in the Installer folder. A candidate carrying the
-    /// code is kept (<see cref="AsAnUndeclaredPackage"/>).
+    /// code is kept (<see cref="AsAnUndeclaredPackage"/>). A record holding no package code names no
+    /// package for a copy to carry.
     /// </summary>
     private bool SettlesByItsPackageCode(
         string code, string? sid, MsiInstallContext context, NoPackageReading reading, PassAnswers pass,
         List<string> packageCodes) =>
         !reading.NoInstallProperties
-        || AddRecordedPackageCodes(code, sid, context, pass, packageCodes);
+        || AddRecordedPackageCodes(code, sid, context, pass, packageCodes)
+        || RecordsNoPackageCode(code, sid, context, pass);
+
+    /// <summary>
+    /// Whether one installation's record holds no package code at all: the API answers its
+    /// <c>PackageCode</c> with an empty value, and its product's key (<see cref="ProductKeyPath"/>)
+    /// is not there or holds no <c>PackageCode</c> value. A read that fails, and a check without
+    /// its registry reader, answer false.
+    /// </summary>
+    private bool RecordsNoPackageCode(string code, string? sid, MsiInstallContext context, PassAnswers pass)
+    {
+        if (_registry is null || ProductKeyPath(code, sid, context) is not { } productKey) return false;
+
+        var read = InstallerQueryService.ReadProductProperty(
+            _msi, code, sid, context, MsiInstallProperty.PackageCode, pass.Restarts);
+        if (read.Unreadable || read.Value.TrimEnd('\0').Length != 0) return false;
+
+        var key = ValuesOf(_registry, productKey, pass.CancellationToken);
+        if (key.Presence == RegistryKeyPresence.Absent) return true;
+        return key.Presence == RegistryKeyPresence.Present && key.Values is not null
+            && ValueNamed(key.Values, MsiInstallProperty.PackageCode, out _) is null;
+    }
 
     /// <summary>
     /// Whether <paramref name="path"/>, the <c>LocalPackage</c> one installation records and

@@ -255,7 +255,7 @@ public class ResultLogEntryTests
         SecondCopyKeepNoneRecordedSourcesPackageNotRuledOutCount: 0,
         SecondCopyKeepNoneRecordedSourcesGivenUpCount: 0,
         SecondCopyKeepNoneRecordedSourcesSystemsOwnListCount: 0,
-        SecondCopyReleasedNoPackageCodeCount: 0,
+        SecondCopyHeldByNameForUnreadablePackageCodeCount: 0,
         SecondCopyHeldByNameForFormCount: 0,
         SecondCopyKeepPackageCodeUnansweredEmptyCount: 0,
         SecondCopyKeepPackageCodeUnansweredError1610Count: 0,
@@ -740,7 +740,7 @@ public class ResultLogEntryTests
                 "secondCopyKeepNoneRecordedSourcesPackageNotRuledOutCount",
                 "secondCopyKeepNoneRecordedSourcesGivenUpCount",
                 "secondCopyKeepNoneRecordedSourcesSystemsOwnListCount",
-                "secondCopyReleasedNoPackageCodeCount",
+                "secondCopyHeldByNameForUnreadablePackageCodeCount",
                 "secondCopyHeldByNameForFormCount",
                 "secondCopyKeepPackageCodeUnansweredEmptyCount",
                 "secondCopyKeepPackageCodeUnansweredError1610Count",
@@ -1062,7 +1062,7 @@ public class ResultLogEntryTests
                 KeptNoneRecordedSourcesPackageNotRuledOut: 36,
                 KeptNoneRecordedSourcesGivenUp: 37,
                 KeptNoneRecordedSourcesSystemsOwnList: 38,
-                ReleasedNoPackageCode: 39,
+                HeldByNameForUnreadablePackageCode: 39,
                 HeldByNameForForm: 40,
                 KeptPackageCodeUnansweredEmpty: 41,
                 KeptPackageCodeUnansweredError1610: 42,
@@ -1100,7 +1100,7 @@ public class ResultLogEntryTests
                 info.SecondCopyKeepNoneRecordedSourcesPackageNotRuledOutCount,
                 info.SecondCopyKeepNoneRecordedSourcesGivenUpCount,
                 info.SecondCopyKeepNoneRecordedSourcesSystemsOwnListCount,
-                info.SecondCopyReleasedNoPackageCodeCount,
+                info.SecondCopyHeldByNameForUnreadablePackageCodeCount,
                 info.SecondCopyHeldByNameForFormCount,
                 info.SecondCopyKeepPackageCodeUnansweredEmptyCount,
                 info.SecondCopyKeepPackageCodeUnansweredError1610Count,
@@ -1130,7 +1130,7 @@ public class ResultLogEntryTests
         Assert.Equal(36, doc.RootElement.GetProperty("secondCopyKeepNoneRecordedSourcesPackageNotRuledOutCount").GetInt32());
         Assert.Equal(37, doc.RootElement.GetProperty("secondCopyKeepNoneRecordedSourcesGivenUpCount").GetInt32());
         Assert.Equal(38, doc.RootElement.GetProperty("secondCopyKeepNoneRecordedSourcesSystemsOwnListCount").GetInt32());
-        Assert.Equal(39, doc.RootElement.GetProperty("secondCopyReleasedNoPackageCodeCount").GetInt32());
+        Assert.Equal(39, doc.RootElement.GetProperty("secondCopyHeldByNameForUnreadablePackageCodeCount").GetInt32());
         Assert.Equal(40, doc.RootElement.GetProperty("secondCopyHeldByNameForFormCount").GetInt32());
         Assert.Equal(41, doc.RootElement.GetProperty("secondCopyKeepPackageCodeUnansweredEmptyCount").GetInt32());
         Assert.Equal(42, doc.RootElement.GetProperty("secondCopyKeepPackageCodeUnansweredError1610Count").GetInt32());
@@ -1170,7 +1170,7 @@ public class ResultLogEntryTests
                 info.SecondCopyKeepNoneRecordedSourcesPackageNotRuledOutCount,
                 info.SecondCopyKeepNoneRecordedSourcesGivenUpCount,
                 info.SecondCopyKeepNoneRecordedSourcesSystemsOwnListCount,
-                info.SecondCopyReleasedNoPackageCodeCount,
+                info.SecondCopyHeldByNameForUnreadablePackageCodeCount,
                 info.SecondCopyHeldByNameForFormCount,
                 info.SecondCopyKeepPackageCodeUnansweredEmptyCount,
                 info.SecondCopyKeepPackageCodeUnansweredError1610Count,

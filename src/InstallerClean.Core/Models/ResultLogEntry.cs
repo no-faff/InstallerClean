@@ -254,8 +254,8 @@ public sealed record ResultLogEntry(
     /// installation counted in <c>scan.secondCopyKeepNoneRecordedSourcesNotRuledOutCount</c>
     /// (<see cref="ScanInfo.SecondCopyKeepNoneRecordedSourcesAnotherAccountCount"/> to
     /// <see cref="ScanInfo.SecondCopyKeepNoneRecordedSourcesSystemsOwnListCount"/>); the
-    /// installations released for recording no usable package code and those held by name for the form of
-    /// a source (<see cref="ScanInfo.SecondCopyReleasedNoPackageCodeCount"/> and
+    /// installations held by name for a package code that is no GUID and those held by name for the form of
+    /// a source (<see cref="ScanInfo.SecondCopyHeldByNameForUnreadablePackageCodeCount"/> and
     /// <see cref="ScanInfo.SecondCopyHeldByNameForFormCount"/>); and how the package code came back
     /// where it did not read (<see cref="ScanInfo.SecondCopyKeepPackageCodeUnansweredEmptyCount"/> to
     /// <see cref="ScanInfo.SecondCopyKeepPackageCodeUnansweredOtherErrorCount"/>); and the files let through
@@ -265,7 +265,7 @@ public sealed record ResultLogEntry(
     /// <c>scan.declaredInstalledSources...</c> counts NARROW by those files.
     /// <c>scan.secondCopyReleasedOpensNoPackageCount</c>,
     /// <c>scan.secondCopyReleasedBySourcesCount</c> and the <c>scan.secondCopyKeep...</c> counts
-    /// NARROW: an installation released for recording no usable package code is in none of them.
+    /// NARROW: an installation held by name for a package code that is no GUID is in none of them.
     ///
     /// A receiver that does not recognise a version stores the report under a
     /// lenient v&lt;n&gt;-unknown/ prefix rather than rejecting it, so a bump
@@ -1599,8 +1599,8 @@ public sealed record MachineInfo(
 /// source list, by the API's answer and in the registry alike, and with no
 /// <c>InstallProperties</c> key, or one recording no cached package whose <c>InstallSource</c> is
 /// none, a web address or a folder shown not to be the Installer folder
-/// (<see cref="CachedPackageCensus.ReleasedOpensNoPackage"/>). One that records no usable
-/// package code is counted in <paramref name="SecondCopyReleasedNoPackageCodeCount"/> instead.
+/// (<see cref="CachedPackageCensus.ReleasedOpensNoPackage"/>). One held by name for a package code
+/// that is no GUID is counted in <paramref name="SecondCopyHeldByNameForUnreadablePackageCodeCount"/> instead.
 /// Each is also counted in
 /// <paramref name="SecondCopyListedCheckedCount"/>, and in none of the keys from
 /// <paramref name="SecondCopyKeepPathUnreadableCount"/> to
@@ -2113,8 +2113,8 @@ public sealed record MachineInfo(
 /// <param name="SecondCopyKeepNoneRecordedSourcesSystemsOwnListCount">
 /// <see cref="CachedPackageCensus.KeptNoneRecordedSourcesSystemsOwnList"/>.
 /// </param>
-/// <param name="SecondCopyReleasedNoPackageCodeCount">
-/// <see cref="CachedPackageCensus.ReleasedNoPackageCode"/>.
+/// <param name="SecondCopyHeldByNameForUnreadablePackageCodeCount">
+/// <see cref="CachedPackageCensus.HeldByNameForUnreadablePackageCode"/>.
 /// </param>
 /// <param name="SecondCopyHeldByNameForFormCount">
 /// <see cref="CachedPackageCensus.HeldByNameForForm"/>.
@@ -2302,7 +2302,7 @@ public sealed record ScanInfo(
     int SecondCopyKeepNoneRecordedSourcesPackageNotRuledOutCount,
     int SecondCopyKeepNoneRecordedSourcesGivenUpCount,
     int SecondCopyKeepNoneRecordedSourcesSystemsOwnListCount,
-    int SecondCopyReleasedNoPackageCodeCount,
+    int SecondCopyHeldByNameForUnreadablePackageCodeCount,
     int SecondCopyHeldByNameForFormCount,
     int SecondCopyKeepPackageCodeUnansweredEmptyCount,
     int SecondCopyKeepPackageCodeUnansweredError1610Count,
@@ -2543,7 +2543,7 @@ public sealed record ScanInfo(
             cachedPackages.KeptNoneRecordedSourcesPackageNotRuledOut,
             cachedPackages.KeptNoneRecordedSourcesGivenUp,
             cachedPackages.KeptNoneRecordedSourcesSystemsOwnList,
-            cachedPackages.ReleasedNoPackageCode,
+            cachedPackages.HeldByNameForUnreadablePackageCode,
             cachedPackages.HeldByNameForForm,
             cachedPackages.KeptPackageCodeUnansweredEmpty,
             cachedPackages.KeptPackageCodeUnansweredError1610,
