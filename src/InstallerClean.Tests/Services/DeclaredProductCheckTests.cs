@@ -7028,13 +7028,23 @@ public class DeclaredProductCheckTests
         int unseenPerUserUnmanaged = 0, int unseenSourcesGivenUp = 0, int unseenSourceNotRuledOut = 0,
         int unseenPerMachine = 0, int unseenByName = 0, int opensNoPackage = 0, int releasedBySources = 0,
         int keptOtherAnswer = 0, int keptRegistryDisagrees = 0, int keptSourcesNotRuledOut = 0,
-        int keptOrdinaryPackageCodeNotRuledOut = 0) =>
+        int keptOrdinaryPackageCodeNotRuledOut = 0,
+        int sourcesAnotherAccount = 0, int sourcesInstallSource = 0, int sourcesInstallProperties = 0,
+        int sourcesWouldNotRead = 0, int sourcesFormPackageName = 0, int sourcesSourceListKey = 0,
+        int sourcesForm = 0, int sourcesPackage = 0, int sourcesGivenUp = 0, int sourcesSystemsOwn = 0,
+        int releasedNoPackageCode = 0, int heldByNameForForm = 0,
+        int? unansweredEmpty = null, int unanswered1610 = 0, int unansweredOther = 0) =>
         new(read, pathUnreadable, noneRecorded, notThere, wouldNotRead, noProductCode,
             anotherAccount, packageCodeUnanswered, instanceTypeNotOrdinary, perMachine, released,
             unruled, unseenPathUnreadable, unseenNoneRecorded, unseenNotThere, unseenWouldNotIdentify,
             unseenWouldNotRead, unseenNoProductCode, unseenPerUserUnmanaged, unseenSourcesGivenUp,
             unseenSourceNotRuledOut, unseenPerMachine, unseenByName, opensNoPackage, releasedBySources,
-            keptOtherAnswer, keptRegistryDisagrees, keptSourcesNotRuledOut, keptOrdinaryPackageCodeNotRuledOut);
+            keptOtherAnswer, keptRegistryDisagrees, keptSourcesNotRuledOut, keptOrdinaryPackageCodeNotRuledOut,
+            sourcesAnotherAccount, sourcesInstallSource, sourcesInstallProperties, sourcesWouldNotRead,
+            sourcesFormPackageName, sourcesSourceListKey, sourcesForm, sourcesPackage, sourcesGivenUp,
+            sourcesSystemsOwn, releasedNoPackageCode, heldByNameForForm,
+            unansweredEmpty ?? packageCodeUnanswered - unanswered1610 - unansweredOther,
+            unanswered1610, unansweredOther);
 
     [Theory]
     [InlineData(CachedPackageFault.ReadFails)]
@@ -7057,7 +7067,8 @@ public class DeclaredProductCheckTests
         var expected = fault switch
         {
             CachedPackageFault.ReadFails => Census(pathUnreadable: 1, anotherAccount: 1),
-            CachedPackageFault.NamesNoPackage => Census(noneRecorded: 1, anotherAccount: 1, keptSourcesNotRuledOut: 1),
+            CachedPackageFault.NamesNoPackage => Census(noneRecorded: 1, anotherAccount: 1, keptSourcesNotRuledOut: 1,
+                sourcesAnotherAccount: 1),
             CachedPackageFault.NotAFile => Census(notThere: 1, anotherAccount: 1),
             CachedPackageFault.NoIdentity => Census(wouldNotRead: 1, anotherAccount: 1),
             _ => Census(noProductCode: 1, anotherAccount: 1),
@@ -7364,8 +7375,14 @@ public class DeclaredProductCheckTests
         {
             NoPackageFault.PackageNameUnknownProduct or NoPackageFault.PackageNameAccessDenied =>
                 Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptOtherAnswer: 1),
-            NoPackageFault.PackageNameEmpty or NoPackageFault.PackageNameRead =>
-                Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptSourcesNotRuledOut: 1),
+            // Where no package name reads, the read of the sources stops there; where one does, it
+            // stops at the SourceList key that is not there.
+            NoPackageFault.PackageNameEmpty =>
+                Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptSourcesNotRuledOut: 1,
+                    sourcesWouldNotRead: 1),
+            NoPackageFault.PackageNameRead =>
+                Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptSourcesNotRuledOut: 1,
+                    sourcesSourceListKey: 1),
             NoPackageFault.LocalPackageUnreadable => Census(pathUnreadable: 1, packageCodeUnanswered: 1, perMachine: 1),
             _ => Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptRegistryDisagrees: 1),
         };
@@ -7722,7 +7739,7 @@ public class DeclaredProductCheckTests
             .Screen([Package(Candidate)], f.Listed, [], default, (_, note) => recorded.Add(note), InInstallerFolder, isTheInstallerFolder: IsInstallerFolder);
 
         Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished, screening.Outcomes[0]);
-        Assert.Equal(Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptSourcesNotRuledOut: 1),
+        Assert.Equal(Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptSourcesNotRuledOut: 1, sourcesInstallSource: 1),
             screening.CachedPackages);
         Assert.Equal(
             new[]
@@ -7744,7 +7761,7 @@ public class DeclaredProductCheckTests
             .Screen([Package(Candidate)], f.Listed, [], default, null, _ => null, isTheInstallerFolder: _ => null);
 
         Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished, screening.Outcomes[0]);
-        Assert.Equal(Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptSourcesNotRuledOut: 1),
+        Assert.Equal(Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptSourcesNotRuledOut: 1, sourcesInstallSource: 1),
             screening.CachedPackages);
     }
 
@@ -7763,7 +7780,7 @@ public class DeclaredProductCheckTests
                     : IsInstallerFolder(folder));
 
         Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished, screening.Outcomes[0]);
-        Assert.Equal(Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptSourcesNotRuledOut: 1),
+        Assert.Equal(Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptSourcesNotRuledOut: 1, sourcesInstallSource: 1),
             screening.CachedPackages);
         Assert.Empty(f.Files.Reads);
     }
@@ -7887,7 +7904,7 @@ public class DeclaredProductCheckTests
             .Screen([Package(Candidate)], f.Listed, [], default, null, InInstallerFolder, isTheInstallerFolder: IsInstallerFolder);
 
         Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished, screening.Outcomes[0]);
-        Assert.Equal(Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptSourcesNotRuledOut: 1),
+        Assert.Equal(Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptSourcesNotRuledOut: 1, sourcesInstallSource: 1),
             screening.CachedPackages);
         Assert.Empty(f.Files.Reads);
     }
@@ -7972,7 +7989,7 @@ public class DeclaredProductCheckTests
             .Screen([Package(Candidate)], f.Listed, [], default, null, InInstallerFolderWithAStalledShare, isTheInstallerFolder: IsInstallerFolderWithAStalledShare);
 
         Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished, screening.Outcomes[0]);
-        Assert.Equal(Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptSourcesNotRuledOut: 1),
+        Assert.Equal(Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptSourcesNotRuledOut: 1, sourcesInstallSource: 1),
             screening.CachedPackages);
         Assert.Equal([(@"\\nas\setup", 1)], screening.RootsGivenUp.Select(given => (given.Root, given.FilesKept)));
     }
@@ -8181,7 +8198,7 @@ public class DeclaredProductCheckTests
         Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished, screening.Outcomes[0]);
         Assert.Single(recorded);
         Assert.Equal(
-            Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptSourcesNotRuledOut: 1),
+            Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptSourcesNotRuledOut: 1, sourcesForm: 1),
             screening.CachedPackages);
     }
 
@@ -8216,8 +8233,107 @@ public class DeclaredProductCheckTests
         Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished, screening.Outcomes[0]);
         Assert.Equal(
             Census(read: 2, noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, releasedBySources: 1,
-                keptSourcesNotRuledOut: 1),
+                keptSourcesNotRuledOut: 1, sourcesForm: 1),
             screening.CachedPackages);
+    }
+
+    /// <summary>What stops the read of one installation's sources, for the count of what kept it.</summary>
+    public enum SourcesStop
+    {
+        InstallPropertiesAbsent,
+        PackageNameNotOneFile,
+        PackageNotRuledOut,
+        SystemsOwnListUnformed,
+    }
+
+    [Theory]
+    [InlineData(SourcesStop.InstallPropertiesAbsent)]
+    [InlineData(SourcesStop.PackageNameNotOneFile)]
+    [InlineData(SourcesStop.PackageNotRuledOut)]
+    [InlineData(SourcesStop.SystemsOwnListUnformed)]
+    public void An_installation_its_sources_keep_is_counted_by_what_stopped_the_read(SourcesStop stop)
+    {
+        var f = ACopyBesideAnInstallationWithNoCachedPackage();
+        var expected = Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptSourcesNotRuledOut: 1);
+        switch (stop)
+        {
+            case SourcesStop.InstallPropertiesAbsent:
+                f.Msi.Registry.Answers(NoCachedPackageProperties, RegistryKeyPresence.Absent);
+                // A recorded package code that does not read is what keeps such an installation.
+                expected = expected with { KeptNoneRecordedSourcesInstallPropertiesAbsent = 1 };
+                break;
+            case SourcesStop.PackageNameNotOneFile:
+                f.Msi.RecordsSources(NoCachedPackage, null, MsiInstallContext.Machine, @"x\a.msi", SetupFolder);
+                expected = expected with { KeptNoneRecordedSourcesFormPackageName = 1 };
+                break;
+            case SourcesStop.PackageNotRuledOut:
+                f.Files.Answers(SetupPackage, FileIdentityRead.OpenRefused);
+                expected = expected with { KeptNoneRecordedSourcesPackageNotRuledOut = 1 };
+                break;
+            default:
+                var list = ScriptedSourceListRegistry.InHive(DirectoryGuard.SystemSid,
+                    @"Software\Microsoft\Installer\Products\99999999999999999999999999999999\SourceList");
+                f.Msi.Registry.Holds(list, Sz(MsiInstallProperty.PackageName, "a.msi"));
+                f.Msi.Registry.Holds(list + @"\Net", Sz("1", @"%SETUP%\"));
+                foreach (var key in new[] { "URL", "Media" })
+                    f.Msi.Registry.Answers(list + @"\" + key, RegistryKeyPresence.Absent);
+                expected = expected with { KeptNoneRecordedSourcesSystemsOwnList = 1 };
+                break;
+        }
+
+        var screening = ScreenBesideIt(f);
+
+        Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished, screening.Outcomes[0]);
+        Assert.Equal(expected, screening.CachedPackages);
+    }
+
+    [Fact]
+    public void An_installation_stopped_at_a_drive_given_up_is_counted_as_given_up()
+    {
+        var f = ACopyBesideAnInstallationWithNoCachedPackage();
+        f.Files.Opens(SetupPackage, 9);
+        using var files = new HeldFileIdentities(f.Files);
+        files.Holds(SetupPackage, HeldFor);
+
+        var screening = new DeclaredProductCheck(f.Msi, f.Packages, files, f.Disk, f.Msi.Registry, TheOwner)
+            { SourceFolderTimeLimit = ShortLimit, DriveKindOf = FixedDrive, NamesInFolderOf = NameOnly }
+            .Screen([Package(Candidate)], f.Listed, [], default, null, InInstallerFolder);
+
+        Assert.Equal(
+            Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptSourcesNotRuledOut: 1,
+                sourcesGivenUp: 1),
+            screening.CachedPackages);
+    }
+
+    [Theory]
+    [InlineData(MsiError.BadConfiguration, 1, 0)]
+    [InlineData(MsiError.AccessDenied, 0, 1)]
+    public void A_package_code_that_fails_to_read_is_counted_by_the_error_it_answered(
+        uint error, int with1610, int other)
+    {
+        var f = AnUnreadCachedPackage(MsiInstallContext.Machine);
+        f.Msi.AnswersItsOwnRecord(SecondCopy, null, MsiInstallContext.Machine);
+        f.Msi.PackageCodeAnswers(SecondCopy, null, MsiInstallContext.Machine, error);
+
+        Assert.Equal(
+            Census(pathUnreadable: 1, packageCodeUnanswered: 1, perMachine: 1,
+                unanswered1610: with1610, unansweredOther: other),
+            CensusBesideTheSecondCopy(f, TheOwner));
+    }
+
+    [Theory]
+    [InlineData(MsiError.BadConfiguration)]
+    [InlineData(MsiError.UnknownProduct)]
+    public void A_property_read_that_stops_at_an_error_carries_it(uint error)
+    {
+        var msi = new ScriptedMsiProducts();
+        msi.PackageCodeAnswers(NoCachedPackage, null, MsiInstallContext.Machine, error);
+
+        var read = InstallerQueryService.ReadProductProperty(
+            msi, NoCachedPackage, null, MsiInstallContext.Machine, MsiInstallProperty.PackageCode,
+            WalkRestarts.ReadsOnce);
+
+        Assert.Equal(error, read.Error);
     }
 
     [Theory]
@@ -9062,7 +9178,7 @@ public class DeclaredProductCheckTests
         Assert.Equal(
             keyHoldsOne
                 ? Census(noneRecorded: 1, anotherAccount: 1, keptRegistryDisagrees: 1)
-                : Census(noneRecorded: 1, anotherAccount: 1, keptSourcesNotRuledOut: 1),
+                : Census(noneRecorded: 1, anotherAccount: 1, keptSourcesNotRuledOut: 1, sourcesAnotherAccount: 1),
             screening.CachedPackages);
     }
 

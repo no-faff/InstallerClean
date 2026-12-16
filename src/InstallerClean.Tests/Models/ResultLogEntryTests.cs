@@ -244,7 +244,22 @@ public class ResultLogEntryTests
         SupersededHeldOnlyByPatchListingBytes: 0,
         SupersededHeldForRecoveredListingCount: 0,
         SupersededHeldForRecoveredListingBytes: 0,
-        SupersededBytes: 0);
+        SupersededBytes: 0,
+        SecondCopyKeepNoneRecordedSourcesAnotherAccountCount: 0,
+        SecondCopyKeepNoneRecordedSourcesInstallSourceNotRuledOutCount: 0,
+        SecondCopyKeepNoneRecordedSourcesInstallPropertiesAbsentCount: 0,
+        SecondCopyKeepNoneRecordedSourcesWouldNotReadCount: 0,
+        SecondCopyKeepNoneRecordedSourcesFormPackageNameCount: 0,
+        SecondCopyKeepNoneRecordedSourcesSourceListKeyAbsentCount: 0,
+        SecondCopyKeepNoneRecordedSourcesFormCount: 0,
+        SecondCopyKeepNoneRecordedSourcesPackageNotRuledOutCount: 0,
+        SecondCopyKeepNoneRecordedSourcesGivenUpCount: 0,
+        SecondCopyKeepNoneRecordedSourcesSystemsOwnListCount: 0,
+        SecondCopyReleasedNoPackageCodeCount: 0,
+        SecondCopyHeldByNameForFormCount: 0,
+        SecondCopyKeepPackageCodeUnansweredEmptyCount: 0,
+        SecondCopyKeepPackageCodeUnansweredError1610Count: 0,
+        SecondCopyKeepPackageCodeUnansweredOtherErrorCount: 0);
 
     private static MachineInfo SampleMachine() => new(
         ShortNameCreation: ShortNameCreationLabels.NoVolumes,
@@ -324,15 +339,14 @@ public class ResultLogEntryTests
     }
 
     [Fact]
-    public void Schema_version_is_fourteen()
+    public void Schema_version_is_fifteen()
     {
         // The receiving Edge Function field-validates per version and holds each version a
         // release sends to its exact set of keys, every count in it required; a version it
         // does not know goes to its lenient v<n>-unknown/ path. So a key added to or taken
         // from what a version carries moves the version once a release sends it, and this
-        // pin makes that move a deliberate, reviewed act. Schema 14 adds keys under machine,
-        // scan and operation, and the outcomes endedEarly and cancelled.
-        Assert.Equal(14, ResultLogEntry.CurrentSchemaVersion);
+        // pin makes that move a deliberate, reviewed act. Schema 15 adds keys under scan.
+        Assert.Equal(15, ResultLogEntry.CurrentSchemaVersion);
     }
 
     [Theory]
@@ -713,6 +727,23 @@ public class ResultLogEntryTests
                 "supersededHeldForRecoveredListingCount",
                 "supersededHeldForRecoveredListingBytes",
                 "supersededBytes",
+                // Schema 15's: what kept each installation its sources keep, the two counts of
+                // installations let go, and how an unanswered package code came back.
+                "secondCopyKeepNoneRecordedSourcesAnotherAccountCount",
+                "secondCopyKeepNoneRecordedSourcesInstallSourceNotRuledOutCount",
+                "secondCopyKeepNoneRecordedSourcesInstallPropertiesAbsentCount",
+                "secondCopyKeepNoneRecordedSourcesWouldNotReadCount",
+                "secondCopyKeepNoneRecordedSourcesFormPackageNameCount",
+                "secondCopyKeepNoneRecordedSourcesSourceListKeyAbsentCount",
+                "secondCopyKeepNoneRecordedSourcesFormCount",
+                "secondCopyKeepNoneRecordedSourcesPackageNotRuledOutCount",
+                "secondCopyKeepNoneRecordedSourcesGivenUpCount",
+                "secondCopyKeepNoneRecordedSourcesSystemsOwnListCount",
+                "secondCopyReleasedNoPackageCodeCount",
+                "secondCopyHeldByNameForFormCount",
+                "secondCopyKeepPackageCodeUnansweredEmptyCount",
+                "secondCopyKeepPackageCodeUnansweredError1610Count",
+                "secondCopyKeepPackageCodeUnansweredOtherErrorCount",
             ],
             root.GetProperty("scan").EnumerateObject().Select(p => p.Name));
 
@@ -1018,12 +1049,28 @@ public class ResultLogEntryTests
                 UnseenSourceNotRuledOut: 20, UnseenPerMachine: 21, UnseenByNameFiles: 22,
                 ReleasedOpensNoPackage: 23, ReleasedBySources: 24, KeptNoneRecordedOtherAnswer: 25,
                 KeptNoneRecordedRegistryDisagrees: 26, KeptNoneRecordedSourcesNotRuledOut: 27,
-                KeptOrdinaryPackageCodeNotRuledOut: 28));
+                KeptOrdinaryPackageCodeNotRuledOut: 28,
+                KeptNoneRecordedSourcesAnotherAccount: 29,
+                KeptNoneRecordedSourcesInstallSourceNotRuledOut: 30,
+                KeptNoneRecordedSourcesInstallPropertiesAbsent: 31,
+                KeptNoneRecordedSourcesWouldNotRead: 32,
+                KeptNoneRecordedSourcesFormPackageName: 33,
+                KeptNoneRecordedSourcesSourceListKeyAbsent: 34,
+                KeptNoneRecordedSourcesForm: 35,
+                KeptNoneRecordedSourcesPackageNotRuledOut: 36,
+                KeptNoneRecordedSourcesGivenUp: 37,
+                KeptNoneRecordedSourcesSystemsOwnList: 38,
+                ReleasedNoPackageCode: 39,
+                HeldByNameForForm: 40,
+                KeptPackageCodeUnansweredEmpty: 41,
+                KeptPackageCodeUnansweredError1610: 42,
+                KeptPackageCodeUnansweredOtherError: 43));
 
         var info = ScanInfo.From(scan, 10);
 
         Assert.Equal(
-            [64, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28],
+            [64, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+             29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43],
             [
                 info.SecondCopyListedCheckedCount, info.SecondCopyKeepPathUnreadableCount,
                 info.SecondCopyKeepNoneRecordedCount, info.SecondCopyKeepNotThereCount,
@@ -1041,6 +1088,21 @@ public class ResultLogEntryTests
                 info.SecondCopyKeepNoneRecordedOtherAnswerCount, info.SecondCopyKeepNoneRecordedRegistryDisagreesCount,
                 info.SecondCopyKeepNoneRecordedSourcesNotRuledOutCount,
                 info.SecondCopyKeepOrdinaryPackageCodeNotRuledOutCount,
+                info.SecondCopyKeepNoneRecordedSourcesAnotherAccountCount,
+                info.SecondCopyKeepNoneRecordedSourcesInstallSourceNotRuledOutCount,
+                info.SecondCopyKeepNoneRecordedSourcesInstallPropertiesAbsentCount,
+                info.SecondCopyKeepNoneRecordedSourcesWouldNotReadCount,
+                info.SecondCopyKeepNoneRecordedSourcesFormPackageNameCount,
+                info.SecondCopyKeepNoneRecordedSourcesSourceListKeyAbsentCount,
+                info.SecondCopyKeepNoneRecordedSourcesFormCount,
+                info.SecondCopyKeepNoneRecordedSourcesPackageNotRuledOutCount,
+                info.SecondCopyKeepNoneRecordedSourcesGivenUpCount,
+                info.SecondCopyKeepNoneRecordedSourcesSystemsOwnListCount,
+                info.SecondCopyReleasedNoPackageCodeCount,
+                info.SecondCopyHeldByNameForFormCount,
+                info.SecondCopyKeepPackageCodeUnansweredEmptyCount,
+                info.SecondCopyKeepPackageCodeUnansweredError1610Count,
+                info.SecondCopyKeepPackageCodeUnansweredOtherErrorCount,
             ]);
 
         using var doc = JsonDocument.Parse(JsonSerializer.Serialize(info, JsonOptions));
@@ -1056,6 +1118,21 @@ public class ResultLogEntryTests
         Assert.Equal(25, doc.RootElement.GetProperty("secondCopyKeepNoneRecordedOtherAnswerCount").GetInt32());
         Assert.Equal(26, doc.RootElement.GetProperty("secondCopyKeepNoneRecordedRegistryDisagreesCount").GetInt32());
         Assert.Equal(27, doc.RootElement.GetProperty("secondCopyKeepNoneRecordedSourcesNotRuledOutCount").GetInt32());
+        Assert.Equal(29, doc.RootElement.GetProperty("secondCopyKeepNoneRecordedSourcesAnotherAccountCount").GetInt32());
+        Assert.Equal(30, doc.RootElement.GetProperty("secondCopyKeepNoneRecordedSourcesInstallSourceNotRuledOutCount").GetInt32());
+        Assert.Equal(31, doc.RootElement.GetProperty("secondCopyKeepNoneRecordedSourcesInstallPropertiesAbsentCount").GetInt32());
+        Assert.Equal(32, doc.RootElement.GetProperty("secondCopyKeepNoneRecordedSourcesWouldNotReadCount").GetInt32());
+        Assert.Equal(33, doc.RootElement.GetProperty("secondCopyKeepNoneRecordedSourcesFormPackageNameCount").GetInt32());
+        Assert.Equal(34, doc.RootElement.GetProperty("secondCopyKeepNoneRecordedSourcesSourceListKeyAbsentCount").GetInt32());
+        Assert.Equal(35, doc.RootElement.GetProperty("secondCopyKeepNoneRecordedSourcesFormCount").GetInt32());
+        Assert.Equal(36, doc.RootElement.GetProperty("secondCopyKeepNoneRecordedSourcesPackageNotRuledOutCount").GetInt32());
+        Assert.Equal(37, doc.RootElement.GetProperty("secondCopyKeepNoneRecordedSourcesGivenUpCount").GetInt32());
+        Assert.Equal(38, doc.RootElement.GetProperty("secondCopyKeepNoneRecordedSourcesSystemsOwnListCount").GetInt32());
+        Assert.Equal(39, doc.RootElement.GetProperty("secondCopyReleasedNoPackageCodeCount").GetInt32());
+        Assert.Equal(40, doc.RootElement.GetProperty("secondCopyHeldByNameForFormCount").GetInt32());
+        Assert.Equal(41, doc.RootElement.GetProperty("secondCopyKeepPackageCodeUnansweredEmptyCount").GetInt32());
+        Assert.Equal(42, doc.RootElement.GetProperty("secondCopyKeepPackageCodeUnansweredError1610Count").GetInt32());
+        Assert.Equal(43, doc.RootElement.GetProperty("secondCopyKeepPackageCodeUnansweredOtherErrorCount").GetInt32());
     }
 
     [Fact]
@@ -1081,6 +1158,21 @@ public class ResultLogEntryTests
                 info.SecondCopyReleasedOpensNoPackageCount, info.SecondCopyReleasedBySourcesCount,
                 info.SecondCopyKeepNoneRecordedOtherAnswerCount, info.SecondCopyKeepNoneRecordedRegistryDisagreesCount,
                 info.SecondCopyKeepNoneRecordedSourcesNotRuledOutCount,
+                info.SecondCopyKeepNoneRecordedSourcesAnotherAccountCount,
+                info.SecondCopyKeepNoneRecordedSourcesInstallSourceNotRuledOutCount,
+                info.SecondCopyKeepNoneRecordedSourcesInstallPropertiesAbsentCount,
+                info.SecondCopyKeepNoneRecordedSourcesWouldNotReadCount,
+                info.SecondCopyKeepNoneRecordedSourcesFormPackageNameCount,
+                info.SecondCopyKeepNoneRecordedSourcesSourceListKeyAbsentCount,
+                info.SecondCopyKeepNoneRecordedSourcesFormCount,
+                info.SecondCopyKeepNoneRecordedSourcesPackageNotRuledOutCount,
+                info.SecondCopyKeepNoneRecordedSourcesGivenUpCount,
+                info.SecondCopyKeepNoneRecordedSourcesSystemsOwnListCount,
+                info.SecondCopyReleasedNoPackageCodeCount,
+                info.SecondCopyHeldByNameForFormCount,
+                info.SecondCopyKeepPackageCodeUnansweredEmptyCount,
+                info.SecondCopyKeepPackageCodeUnansweredError1610Count,
+                info.SecondCopyKeepPackageCodeUnansweredOtherErrorCount,
             ],
             count => Assert.Equal(0, count));
     }

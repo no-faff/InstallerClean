@@ -1040,7 +1040,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                     continue;
                 }
 
-                var record = WhatItsOwnRecordShows(installation.ProductCode, installation.UserSid, context, pass.Restarts);
+                var record = WhatItsOwnRecordShows(
+                    installation.ProductCode, installation.UserSid, context, pass.Restarts, out var shape);
                 List<string>? ordinaryCodes = null;
                 if (record != RecordReading.Ordinary)
                 {
@@ -1051,12 +1052,13 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                         // holds, its lost cached package, where that code reads.
                         string? sourceGivenUp = null;
                         var refusal = SourceRefusal.None;
+                        var itsOwnSources = false;
                         List<FileIdentity> itsPackages = [];
                         List<PackageByName> itsByName = [];
                         if (found.Answer != NoPackageAnswer.InstallSourceNotRuledOut
                             && AddSourcePackages(installation.ProductCode, installation.UserSid, context,
                                 noneRecorded: true, pass, namesAFileInInstallerFolder, itsPackages, itsByName,
-                                out sourceGivenUp, out refusal, out _))
+                                out sourceGivenUp, out refusal, out itsOwnSources))
                         {
                             opened.AddRange(itsPackages);
                             byName.AddRange(itsByName);
@@ -1074,7 +1076,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                                 ? found with { Answer = NoPackageAnswer.RegistryDisagrees }
                                 : found;
                         detail = WhyItsSourcesKeep(keptBy);
-                        pass.Census.NoneRecordedKept(keptBy.Answer);
+                        pass.Census.NoneRecordedKept(keptBy.Answer, refusal, itsOwnSources);
                         var keptFor = sourceGivenUp ?? keptBy.GivenUp;
                         if (keptFor is null) keptOtherwise = true;
                         else givenUp ??= keptFor;
@@ -1106,7 +1108,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                     MergeRecordedCodes(ordinaryCodes, recordLess: false);
                 }
 
-                pass.Census.Undeclared(reading, record, context);
+                pass.Census.Undeclared(reading, record, context, shape);
                 continue;
             }
 
@@ -1249,14 +1251,20 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// at all. A <c>PackageCode</c> that comes back as a value tells the two apart.
     /// </summary>
     private RecordReading WhatItsOwnRecordShows(
-        string code, string? sid, MsiInstallContext context, WalkRestarts restarts)
+        string code, string? sid, MsiInstallContext context, WalkRestarts restarts, out PackageCodeShape shape)
     {
+        shape = PackageCodeShape.Empty;
         if (!ReadsItsOwnRecord(sid, context)) return RecordReading.AnotherAccount;
 
         var packageCode = InstallerQueryService.ReadProductProperty(
             _msi, code, sid, context, MsiInstallProperty.PackageCode, restarts);
         if (packageCode.Unreadable || packageCode.Value.TrimEnd('\0').Length == 0)
+        {
+            shape = !packageCode.Unreadable ? PackageCodeShape.Empty
+                : packageCode.Error == MsiError.BadConfiguration ? PackageCodeShape.Error1610
+                : PackageCodeShape.OtherError;
             return RecordReading.PackageCodeUnanswered;
+        }
 
         return InstallerQueryService.ReadInstanceType(_msi, code, sid, context, restarts)
             == InstallerQueryService.InstanceReading.Ordinary
@@ -1696,6 +1704,56 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         InstanceTypeNotOrdinary,
     }
 
+    /// <summary>How a <c>PackageCode</c> that did not read as a value came back.</summary>
+    private enum PackageCodeShape
+    {
+        /// <summary>Read with no error, or as a property not set, and empty.</summary>
+        Empty,
+
+        /// <summary>ERROR_BAD_CONFIGURATION.</summary>
+        Error1610,
+
+        /// <summary>Any other failed read.</summary>
+        OtherError,
+    }
+
+    /// <summary>
+    /// What kept an installation recording no cached package and counted as kept by its sources
+    /// (<see cref="CensusTally.NoneRecordedKept"/>). Each installation is under one.
+    /// </summary>
+    private enum SourcesKeptCause
+    {
+        /// <summary>Another account's per-user unmanaged source list, which is not read.</summary>
+        AnotherAccount,
+
+        /// <summary>No source list, and an <c>InstallSource</c> not ruled out as the Installer folder.</summary>
+        InstallSourceNotRuledOut,
+
+        /// <summary>No <c>InstallProperties</c> key and a recorded package code that does not read.</summary>
+        InstallPropertiesAbsent,
+
+        /// <summary>A read failed, or the check has no way to read the sources.</summary>
+        WouldNotRead,
+
+        /// <summary>A package name that is not the name of one file.</summary>
+        FormPackageName,
+
+        /// <summary>No <c>SourceList</c> key where the package name is answered.</summary>
+        SourceListKeyAbsent,
+
+        /// <summary>A source in a form not compared: a URL, a variable, a media path or another.</summary>
+        Form,
+
+        /// <summary>A package at a source not ruled out.</summary>
+        PackageNotRuledOut,
+
+        /// <summary>A root given up for the pass.</summary>
+        GivenUp,
+
+        /// <summary>A list <c>S-1-5-18</c> keeps for its own per-user installation of the code.</summary>
+        SystemsOwnList,
+    }
+
     /// <summary>
     /// Which step answered for one installation not ruled out as a second copy
     /// (<see cref="AddSecondCopyPackages"/>): <see cref="Seen"/> where its packages can all be
@@ -1870,6 +1928,10 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         private int _keptNoneRecordedOtherAnswer;
         private int _keptNoneRecordedRegistryDisagrees;
         private int _keptNoneRecordedSourcesNotRuledOut;
+        private readonly int[] _bySourcesKept = new int[Enum.GetValues<SourcesKeptCause>().Length];
+        private readonly int[] _byShape = new int[Enum.GetValues<PackageCodeShape>().Length];
+        private int _releasedNoPackageCode;
+        private int _heldByNameForForm;
         private int _keptOrdinaryPackageCodeNotRuledOut;
         private int _perMachine;
         private int _unruledChecked;
@@ -1914,8 +1976,11 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         /// ruled out, the folder it was installed from among them where it has no source list
         /// (<see cref="NoPackageAnswer.InstallSourceNotRuledOut"/>). It is counted by what its
         /// cached package gave and its record showed as well (<see cref="Undeclared"/>).
+        /// One counted as a source not ruled out is counted again by what kept it
+        /// (<see cref="SourcesKeptCause"/>): <paramref name="refusal"/> is what refused its
+        /// sources, and <paramref name="itsOwnSources"/> whether that came from reading them.
         /// </summary>
-        internal void NoneRecordedKept(NoPackageAnswer answer)
+        internal void NoneRecordedKept(NoPackageAnswer answer, SourceRefusal refusal, bool itsOwnSources)
         {
             switch (answer)
             {
@@ -1927,8 +1992,29 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                     break;
                 default:
                     _keptNoneRecordedSourcesNotRuledOut++;
+                    _bySourcesKept[(int)SourcesKeptCauseOf(answer, refusal, itsOwnSources)]++;
                     break;
             }
+        }
+
+        private static SourcesKeptCause SourcesKeptCauseOf(
+            NoPackageAnswer answer, SourceRefusal refusal, bool itsOwnSources)
+        {
+            if (answer == NoPackageAnswer.InstallSourceNotRuledOut) return SourcesKeptCause.InstallSourceNotRuledOut;
+            if (refusal == SourceRefusal.PerUserUnmanaged) return SourcesKeptCause.AnotherAccount;
+            if (refusal == SourceRefusal.NoWayToRead) return SourcesKeptCause.WouldNotRead;
+            if (!itsOwnSources) return SourcesKeptCause.SystemsOwnList;
+            return refusal switch
+            {
+                SourceRefusal.RegistryDiffersAtInstallProperties => SourcesKeptCause.InstallPropertiesAbsent,
+                SourceRefusal.RegistryDiffersAtSourceList => SourcesKeptCause.SourceListKeyAbsent,
+                SourceRefusal.FormPackageName => SourcesKeptCause.FormPackageName,
+                SourceRefusal.FormUrl or SourceRefusal.FormMedia or SourceRefusal.FormVariable
+                    or SourceRefusal.FormOther => SourcesKeptCause.Form,
+                SourceRefusal.PackageNotRuledOut => SourcesKeptCause.PackageNotRuledOut,
+                SourceRefusal.GivenUp => SourcesKeptCause.GivenUp,
+                _ => SourcesKeptCause.WouldNotRead,
+            };
         }
 
         /// <summary>
@@ -1939,13 +2025,15 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         /// cached package gave and by its context. An ordinary one that sets it all the same is
         /// counted in <see cref="OrdinaryPackageCodeNotRuledOut"/> instead.
         /// </summary>
-        internal void Undeclared(CachedPackageReading reading, RecordReading record, MsiInstallContext context)
+        internal void Undeclared(
+            CachedPackageReading reading, RecordReading record, MsiInstallContext context, PackageCodeShape shape)
         {
             if (reading == CachedPackageReading.NoReaders) return;
 
             _listedChecked++;
             _byRecord[(int)record]++;
             if (record == RecordReading.Ordinary) return;
+            if (record == RecordReading.PackageCodeUnanswered) _byShape[(int)shape]++;
 
             _byReading[(int)reading]++;
             if (context == MsiInstallContext.Machine) _perMachine++;
@@ -2016,7 +2104,22 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             KeptNoneRecordedOtherAnswer: _keptNoneRecordedOtherAnswer,
             KeptNoneRecordedRegistryDisagrees: _keptNoneRecordedRegistryDisagrees,
             KeptNoneRecordedSourcesNotRuledOut: _keptNoneRecordedSourcesNotRuledOut,
-            KeptOrdinaryPackageCodeNotRuledOut: _keptOrdinaryPackageCodeNotRuledOut);
+            KeptOrdinaryPackageCodeNotRuledOut: _keptOrdinaryPackageCodeNotRuledOut,
+            KeptNoneRecordedSourcesAnotherAccount: _bySourcesKept[(int)SourcesKeptCause.AnotherAccount],
+            KeptNoneRecordedSourcesInstallSourceNotRuledOut: _bySourcesKept[(int)SourcesKeptCause.InstallSourceNotRuledOut],
+            KeptNoneRecordedSourcesInstallPropertiesAbsent: _bySourcesKept[(int)SourcesKeptCause.InstallPropertiesAbsent],
+            KeptNoneRecordedSourcesWouldNotRead: _bySourcesKept[(int)SourcesKeptCause.WouldNotRead],
+            KeptNoneRecordedSourcesFormPackageName: _bySourcesKept[(int)SourcesKeptCause.FormPackageName],
+            KeptNoneRecordedSourcesSourceListKeyAbsent: _bySourcesKept[(int)SourcesKeptCause.SourceListKeyAbsent],
+            KeptNoneRecordedSourcesForm: _bySourcesKept[(int)SourcesKeptCause.Form],
+            KeptNoneRecordedSourcesPackageNotRuledOut: _bySourcesKept[(int)SourcesKeptCause.PackageNotRuledOut],
+            KeptNoneRecordedSourcesGivenUp: _bySourcesKept[(int)SourcesKeptCause.GivenUp],
+            KeptNoneRecordedSourcesSystemsOwnList: _bySourcesKept[(int)SourcesKeptCause.SystemsOwnList],
+            ReleasedNoPackageCode: _releasedNoPackageCode,
+            HeldByNameForForm: _heldByNameForForm,
+            KeptPackageCodeUnansweredEmpty: _byShape[(int)PackageCodeShape.Empty],
+            KeptPackageCodeUnansweredError1610: _byShape[(int)PackageCodeShape.Error1610],
+            KeptPackageCodeUnansweredOtherError: _byShape[(int)PackageCodeShape.OtherError]);
     }
 
     /// <summary>Whether two spellings name one product code.</summary>

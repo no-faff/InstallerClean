@@ -195,6 +195,50 @@ namespace InstallerClean.Models;
 /// An installation with no package to open and no <c>InstallProperties</c> key whose package code
 /// did not read both ways is counted here as well.
 /// </param>
+/// <param name="KeptNoneRecordedSourcesAnotherAccount">
+/// Of the installations counted in <see cref="KeptNoneRecordedSourcesNotRuledOut"/>, those in
+/// another account's per-user unmanaged context. The ten members from this one add up to
+/// <see cref="KeptNoneRecordedSourcesNotRuledOut"/>, one for each installation.
+/// </param>
+/// <param name="KeptNoneRecordedSourcesInstallSourceNotRuledOut">
+/// Those with no source list whose <c>InstallSource</c> could not be ruled out as the Installer
+/// folder, or whose registry reading of it did not settle.
+/// </param>
+/// <param name="KeptNoneRecordedSourcesInstallPropertiesAbsent">
+/// Those with no <c>InstallProperties</c> key and a recorded package code that does not read.
+/// </param>
+/// <param name="KeptNoneRecordedSourcesWouldNotRead">
+/// Those a read of whose sources failed, or checked without a way to read them.
+/// </param>
+/// <param name="KeptNoneRecordedSourcesFormPackageName">Those whose package name is not the name of one file.</param>
+/// <param name="KeptNoneRecordedSourcesSourceListKeyAbsent">
+/// Those with no <c>SourceList</c> key where Windows Installer answers the package name.
+/// </param>
+/// <param name="KeptNoneRecordedSourcesForm">Those with a source in a form the check does not compare.</param>
+/// <param name="KeptNoneRecordedSourcesPackageNotRuledOut">Those with a package at a source that could not be ruled out.</param>
+/// <param name="KeptNoneRecordedSourcesGivenUp">
+/// Those stopped at a drive or share given up for the pass. One with no source list whose
+/// <c>InstallSource</c> stopped there is under
+/// <see cref="KeptNoneRecordedSourcesInstallSourceNotRuledOut"/>.
+/// </param>
+/// <param name="KeptNoneRecordedSourcesSystemsOwnList">
+/// Those kept by a source list <c>S-1-5-18</c> keeps for its own per-user installation of the code,
+/// whatever refused it.
+/// </param>
+/// <param name="ReleasedNoPackageCode">
+/// Installations released because Windows Installer records no package code for them.
+/// </param>
+/// <param name="HeldByNameForForm">
+/// Installations released by their sources with at least one of them held by name for its form.
+/// </param>
+/// <param name="KeptPackageCodeUnansweredEmpty">
+/// Of the installations counted in <see cref="KeptPackageCodeUnanswered"/>, those whose
+/// <c>PackageCode</c> read as empty or as not set. With the next two it adds up to that count.
+/// </param>
+/// <param name="KeptPackageCodeUnansweredError1610">
+/// Those whose read answered ERROR_BAD_CONFIGURATION.
+/// </param>
+/// <param name="KeptPackageCodeUnansweredOtherError">Those whose read failed any other way.</param>
 public sealed record CachedPackageCensus(
     int ListedChecked,
     int KeptPathUnreadable,
@@ -224,9 +268,25 @@ public sealed record CachedPackageCensus(
     int KeptNoneRecordedOtherAnswer,
     int KeptNoneRecordedRegistryDisagrees,
     int KeptNoneRecordedSourcesNotRuledOut,
-    int KeptOrdinaryPackageCodeNotRuledOut)
+    int KeptOrdinaryPackageCodeNotRuledOut,
+    int KeptNoneRecordedSourcesAnotherAccount,
+    int KeptNoneRecordedSourcesInstallSourceNotRuledOut,
+    int KeptNoneRecordedSourcesInstallPropertiesAbsent,
+    int KeptNoneRecordedSourcesWouldNotRead,
+    int KeptNoneRecordedSourcesFormPackageName,
+    int KeptNoneRecordedSourcesSourceListKeyAbsent,
+    int KeptNoneRecordedSourcesForm,
+    int KeptNoneRecordedSourcesPackageNotRuledOut,
+    int KeptNoneRecordedSourcesGivenUp,
+    int KeptNoneRecordedSourcesSystemsOwnList,
+    int ReleasedNoPackageCode,
+    int HeldByNameForForm,
+    int KeptPackageCodeUnansweredEmpty,
+    int KeptPackageCodeUnansweredError1610,
+    int KeptPackageCodeUnansweredOtherError)
 {
     /// <summary>A pass that looked for no installation's packages.</summary>
     public static CachedPackageCensus None { get; } =
-        new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 }

@@ -7734,9 +7734,15 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// return and ERROR_UNKNOWN_PRODUCT alike, and the second is an answer about the
     /// installation rather than the patch, so a caller that has already established the
     /// installation is there asks this instead.
+    ///
+    /// <paramref name="Error"/> IS THE RETURN THE PRODUCT READ STOPPED AT, and
+    /// <see cref="MsiError.Success"/> where it gave a value. A caller that has to act on one return
+    /// and no other, ERROR_BAD_CONFIGURATION among them, reads it here: two different failures are
+    /// both <paramref name="Unreadable"/> with an empty value. Only the product read sets it.
     /// </summary>
     internal readonly record struct PropertyRead(
-        string Value, bool Unreadable, bool NotRegistered = false, bool PatchNotHeld = false)
+        string Value, bool Unreadable, bool NotRegistered = false, bool PatchNotHeld = false,
+        uint Error = MsiError.Success)
     {
         /// <summary>
         /// The answers that stand in the scan without a second read: a value, a property
@@ -8149,7 +8155,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
 
         if (error != MsiError.Success && error != MsiError.MoreData)
             return new PropertyRead(string.Empty, Unreadable: !IsBenignPropertyRead(error),
-                NotRegistered: IsRecordAbsent(error));
+                NotRegistered: IsRecordAbsent(error), Error: error);
 
         if (bufferLen == 0)
             return new PropertyRead(string.Empty, Unreadable: false);
@@ -8178,7 +8184,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
         // contract.
         return error == MsiError.Success
             ? new PropertyRead(new string(buffer, 0, (int)Math.Min(bufferLen, (uint)buffer.Length)), Unreadable: false)
-            : new PropertyRead(string.Empty, Unreadable: true);
+            : new PropertyRead(string.Empty, Unreadable: true, Error: error);
     }
 
     /// <summary>

@@ -250,6 +250,16 @@ public sealed record ResultLogEntry(
     /// <c>scan.supersededScanWideWithheldCount</c>, <c>machine.unreadablePatchStateCount</c> and the
     /// <c>IOFailure</c> and <c>DestinationCollision</c> error buckets.
     ///
+    /// SCHEMA 15 ADDS KEYS UNDER <c>scan</c> AND TAKES NONE AWAY: what kept each
+    /// installation counted in <c>scan.secondCopyKeepNoneRecordedSourcesNotRuledOutCount</c>
+    /// (<see cref="ScanInfo.SecondCopyKeepNoneRecordedSourcesAnotherAccountCount"/> to
+    /// <see cref="ScanInfo.SecondCopyKeepNoneRecordedSourcesSystemsOwnListCount"/>); the
+    /// installations released for recording no package code and those held by name for the form of
+    /// a source (<see cref="ScanInfo.SecondCopyReleasedNoPackageCodeCount"/> and
+    /// <see cref="ScanInfo.SecondCopyHeldByNameForFormCount"/>); and how the package code came back
+    /// where it did not read (<see cref="ScanInfo.SecondCopyKeepPackageCodeUnansweredEmptyCount"/> to
+    /// <see cref="ScanInfo.SecondCopyKeepPackageCodeUnansweredOtherErrorCount"/>).
+    ///
     /// A receiver that does not recognise a version stores the report under a
     /// lenient v&lt;n&gt;-unknown/ prefix rather than rejecting it, so a bump
     /// never loses data even if the allowlist has not caught up. THAT LENIENCE
@@ -258,7 +268,7 @@ public sealed record ResultLogEntry(
     /// <c>machine</c> arriving before the receiving end knows the name is a
     /// rejected report and a user told sending failed. The receiver ships first.
     /// </summary>
-    public const int CurrentSchemaVersion = 14;
+    public const int CurrentSchemaVersion = 15;
 
     // Each factory takes windowsRegion as IWindowsRegion.Read returned it when the
     // report box was put on the card, so the report carries that reading. The host is the
@@ -2062,6 +2072,53 @@ public sealed record MachineInfo(
 /// FILES, of <see cref="DeclaredInstalledUndeclaredPackageCodeIsItCount"/>: those carrying the code of an
 /// installation found to have no package to open and no <c>InstallProperties</c> key.
 /// </param>
+/// <param name="SecondCopyKeepNoneRecordedSourcesAnotherAccountCount">
+/// <see cref="CachedPackageCensus.KeptNoneRecordedSourcesAnotherAccount"/>. The ten keys from this
+/// one add up to <paramref name="SecondCopyKeepNoneRecordedSourcesNotRuledOutCount"/>.
+/// </param>
+/// <param name="SecondCopyKeepNoneRecordedSourcesInstallSourceNotRuledOutCount">
+/// <see cref="CachedPackageCensus.KeptNoneRecordedSourcesInstallSourceNotRuledOut"/>.
+/// </param>
+/// <param name="SecondCopyKeepNoneRecordedSourcesInstallPropertiesAbsentCount">
+/// <see cref="CachedPackageCensus.KeptNoneRecordedSourcesInstallPropertiesAbsent"/>.
+/// </param>
+/// <param name="SecondCopyKeepNoneRecordedSourcesWouldNotReadCount">
+/// <see cref="CachedPackageCensus.KeptNoneRecordedSourcesWouldNotRead"/>.
+/// </param>
+/// <param name="SecondCopyKeepNoneRecordedSourcesFormPackageNameCount">
+/// <see cref="CachedPackageCensus.KeptNoneRecordedSourcesFormPackageName"/>.
+/// </param>
+/// <param name="SecondCopyKeepNoneRecordedSourcesSourceListKeyAbsentCount">
+/// <see cref="CachedPackageCensus.KeptNoneRecordedSourcesSourceListKeyAbsent"/>.
+/// </param>
+/// <param name="SecondCopyKeepNoneRecordedSourcesFormCount">
+/// <see cref="CachedPackageCensus.KeptNoneRecordedSourcesForm"/>.
+/// </param>
+/// <param name="SecondCopyKeepNoneRecordedSourcesPackageNotRuledOutCount">
+/// <see cref="CachedPackageCensus.KeptNoneRecordedSourcesPackageNotRuledOut"/>.
+/// </param>
+/// <param name="SecondCopyKeepNoneRecordedSourcesGivenUpCount">
+/// <see cref="CachedPackageCensus.KeptNoneRecordedSourcesGivenUp"/>.
+/// </param>
+/// <param name="SecondCopyKeepNoneRecordedSourcesSystemsOwnListCount">
+/// <see cref="CachedPackageCensus.KeptNoneRecordedSourcesSystemsOwnList"/>.
+/// </param>
+/// <param name="SecondCopyReleasedNoPackageCodeCount">
+/// <see cref="CachedPackageCensus.ReleasedNoPackageCode"/>.
+/// </param>
+/// <param name="SecondCopyHeldByNameForFormCount">
+/// <see cref="CachedPackageCensus.HeldByNameForForm"/>.
+/// </param>
+/// <param name="SecondCopyKeepPackageCodeUnansweredEmptyCount">
+/// <see cref="CachedPackageCensus.KeptPackageCodeUnansweredEmpty"/>. With the next two it adds up
+/// to <paramref name="SecondCopyKeepPackageCodeUnansweredCount"/>.
+/// </param>
+/// <param name="SecondCopyKeepPackageCodeUnansweredError1610Count">
+/// <see cref="CachedPackageCensus.KeptPackageCodeUnansweredError1610"/>.
+/// </param>
+/// <param name="SecondCopyKeepPackageCodeUnansweredOtherErrorCount">
+/// <see cref="CachedPackageCensus.KeptPackageCodeUnansweredOtherError"/>.
+/// </param>
 public sealed record ScanInfo(
     long DurationMs,
     int RegisteredCount,
@@ -2219,7 +2276,22 @@ public sealed record ScanInfo(
     long SupersededHeldOnlyByPatchListingBytes,
     int SupersededHeldForRecoveredListingCount,
     long SupersededHeldForRecoveredListingBytes,
-    long SupersededBytes)
+    long SupersededBytes,
+    int SecondCopyKeepNoneRecordedSourcesAnotherAccountCount,
+    int SecondCopyKeepNoneRecordedSourcesInstallSourceNotRuledOutCount,
+    int SecondCopyKeepNoneRecordedSourcesInstallPropertiesAbsentCount,
+    int SecondCopyKeepNoneRecordedSourcesWouldNotReadCount,
+    int SecondCopyKeepNoneRecordedSourcesFormPackageNameCount,
+    int SecondCopyKeepNoneRecordedSourcesSourceListKeyAbsentCount,
+    int SecondCopyKeepNoneRecordedSourcesFormCount,
+    int SecondCopyKeepNoneRecordedSourcesPackageNotRuledOutCount,
+    int SecondCopyKeepNoneRecordedSourcesGivenUpCount,
+    int SecondCopyKeepNoneRecordedSourcesSystemsOwnListCount,
+    int SecondCopyReleasedNoPackageCodeCount,
+    int SecondCopyHeldByNameForFormCount,
+    int SecondCopyKeepPackageCodeUnansweredEmptyCount,
+    int SecondCopyKeepPackageCodeUnansweredError1610Count,
+    int SecondCopyKeepPackageCodeUnansweredOtherErrorCount)
 {
     public static ScanInfo From(ScanResult scan, long durationMs)
     {
@@ -2442,7 +2514,24 @@ public sealed record ScanInfo(
             scan.SupersededHeldForRecoveredListingBytes,
             // The size of the rows supersededCount counts. removableBytes less this is the
             // size of the orphans and of any obsoleted rows.
-            scan.RemovableFiles.Where(f => f.IsRemovablePatch && !f.IsObsoleted).Sum(f => f.SizeBytes));
+            scan.RemovableFiles.Where(f => f.IsRemovablePatch && !f.IsObsoleted).Sum(f => f.SizeBytes),
+            // What kept each installation its sources keep, the two counts of installations
+            // let go and the shapes of a package code that did not read, in the parameters' order.
+            cachedPackages.KeptNoneRecordedSourcesAnotherAccount,
+            cachedPackages.KeptNoneRecordedSourcesInstallSourceNotRuledOut,
+            cachedPackages.KeptNoneRecordedSourcesInstallPropertiesAbsent,
+            cachedPackages.KeptNoneRecordedSourcesWouldNotRead,
+            cachedPackages.KeptNoneRecordedSourcesFormPackageName,
+            cachedPackages.KeptNoneRecordedSourcesSourceListKeyAbsent,
+            cachedPackages.KeptNoneRecordedSourcesForm,
+            cachedPackages.KeptNoneRecordedSourcesPackageNotRuledOut,
+            cachedPackages.KeptNoneRecordedSourcesGivenUp,
+            cachedPackages.KeptNoneRecordedSourcesSystemsOwnList,
+            cachedPackages.ReleasedNoPackageCode,
+            cachedPackages.HeldByNameForForm,
+            cachedPackages.KeptPackageCodeUnansweredEmpty,
+            cachedPackages.KeptPackageCodeUnansweredError1610,
+            cachedPackages.KeptPackageCodeUnansweredOtherError);
     }
 }
 

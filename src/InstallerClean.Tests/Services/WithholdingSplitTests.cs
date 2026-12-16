@@ -290,7 +290,14 @@ public class WithholdingSplitTests
         UnseenPerUserUnmanaged: 0, UnseenSourcesGivenUp: 0, UnseenSourceNotRuledOut: 0, UnseenPerMachine: 0,
         UnseenByNameFiles: 0, ReleasedOpensNoPackage: 0, ReleasedBySources: 0,
         KeptNoneRecordedOtherAnswer: 0, KeptNoneRecordedRegistryDisagrees: 0, KeptNoneRecordedSourcesNotRuledOut: 0,
-        KeptOrdinaryPackageCodeNotRuledOut: 0);
+        KeptOrdinaryPackageCodeNotRuledOut: 0,
+        KeptNoneRecordedSourcesAnotherAccount: 0, KeptNoneRecordedSourcesInstallSourceNotRuledOut: 0,
+        KeptNoneRecordedSourcesInstallPropertiesAbsent: 0, KeptNoneRecordedSourcesWouldNotRead: 0,
+        KeptNoneRecordedSourcesFormPackageName: 0, KeptNoneRecordedSourcesSourceListKeyAbsent: 0,
+        KeptNoneRecordedSourcesForm: 0, KeptNoneRecordedSourcesPackageNotRuledOut: 0,
+        KeptNoneRecordedSourcesGivenUp: 0, KeptNoneRecordedSourcesSystemsOwnList: 0,
+        ReleasedNoPackageCode: 0, HeldByNameForForm: 0, KeptPackageCodeUnansweredEmpty: 0,
+        KeptPackageCodeUnansweredError1610: 0, KeptPackageCodeUnansweredOtherError: 0);
 
     [Fact]
     public async Task The_drives_and_shares_the_screen_gave_up_and_its_waits_travel_on_the_result_beside_the_split()
@@ -411,7 +418,14 @@ public class WithholdingSplitTests
         UnseenPerUserUnmanaged: 0, UnseenSourcesGivenUp: 0, UnseenSourceNotRuledOut: 1, UnseenPerMachine: 1,
         UnseenByNameFiles: 0, ReleasedOpensNoPackage: 0, ReleasedBySources: 0,
         KeptNoneRecordedOtherAnswer: 0, KeptNoneRecordedRegistryDisagrees: 0, KeptNoneRecordedSourcesNotRuledOut: 0,
-        KeptOrdinaryPackageCodeNotRuledOut: 0);
+        KeptOrdinaryPackageCodeNotRuledOut: 0,
+        KeptNoneRecordedSourcesAnotherAccount: 0, KeptNoneRecordedSourcesInstallSourceNotRuledOut: 0,
+        KeptNoneRecordedSourcesInstallPropertiesAbsent: 0, KeptNoneRecordedSourcesWouldNotRead: 0,
+        KeptNoneRecordedSourcesFormPackageName: 0, KeptNoneRecordedSourcesSourceListKeyAbsent: 0,
+        KeptNoneRecordedSourcesForm: 0, KeptNoneRecordedSourcesPackageNotRuledOut: 0,
+        KeptNoneRecordedSourcesGivenUp: 0, KeptNoneRecordedSourcesSystemsOwnList: 0,
+        ReleasedNoPackageCode: 0, HeldByNameForForm: 0, KeptPackageCodeUnansweredEmpty: 0,
+        KeptPackageCodeUnansweredError1610: 0, KeptPackageCodeUnansweredOtherError: 0);
 
     [Fact]
     public async Task A_screen_that_answered_about_a_different_number_of_files_gives_up_nothing_the_result_carries_and_its_waits_still_travel()
