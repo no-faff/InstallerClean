@@ -231,6 +231,8 @@ public class FileSystemScanServiceDeclaredProductTests
         var msi = new ScriptedMsiProducts();
         msi.Installed(ProductA);
         msi.RecordsPackage(ProductA, null, MsiInstallContext.Machine, "");
+        // A package code read that fails leaves the installation judged by its sources.
+        msi.PackageCodeAnswers(ProductA, null, MsiInstallContext.Machine, MsiError.AccessDenied);
         msi.RecordsSources(ProductA, null, MsiInstallContext.Machine, "setup.msi", SetupFolder);
 
         var files = new ScriptedFileIdentities();
@@ -257,6 +259,8 @@ public class FileSystemScanServiceDeclaredProductTests
         var msi = new ScriptedMsiProducts();
         msi.Installed(ProductA);
         msi.RecordsPackage(ProductA, null, MsiInstallContext.Machine, "");
+        // A package code read that fails leaves the installation judged by its sources.
+        msi.PackageCodeAnswers(ProductA, null, MsiInstallContext.Machine, MsiError.AccessDenied);
         msi.Registry.Holds(
             @"SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\"
             + @"11111111111111111111111111111111\InstallProperties");
