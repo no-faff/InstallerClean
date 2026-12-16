@@ -67,9 +67,9 @@ public sealed class LongPathWindowsCallTests : IDisposable
     }
 
     [Fact]
-    public void The_names_in_the_folder_are_read_for_a_file_at_300_characters()
+    public void The_name_in_the_folder_is_read_for_a_file_at_300_characters()
     {
-        Assert.Equal("1a2b3c.msi", StorageHelpers.GetNamesInFolder(_file)?[0]);
+        Assert.Equal("1a2b3c.msi", StorageHelpers.GetNameInFolder(_file));
     }
 
     [Fact]

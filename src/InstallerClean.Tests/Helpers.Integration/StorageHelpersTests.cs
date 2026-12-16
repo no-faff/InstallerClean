@@ -91,14 +91,13 @@ public class StorageHelpersTests
     }
 
     /// <summary>
-    /// The names a file's folder entry holds, read through the real WIN32_FIND_DATA, against
-    /// the short name GetShortPathName answers for the same file. The file's name is not in
-    /// the 8.3 form, so on a volume that makes short names it has one of its own and the
-    /// entry gives both back, the same whichever of the two the path spells; on a volume
-    /// that makes none, the entry gives the name alone. A path naming nothing answers null.
+    /// The name a file's folder entry holds, read through the real WIN32_FIND_DATA. The
+    /// file's name is not in the 8.3 form, so on a volume that makes short names it has one
+    /// of its own, and the entry gives the long name back whichever of the two the path
+    /// spells. A path naming nothing answers null.
     /// </summary>
     [Fact]
-    public void GetNamesInFolder_reads_a_files_name_and_short_name_from_its_folder_entry()
+    public void GetNameInFolder_reads_a_files_name_from_its_folder_entry()
     {
         const string Name = "InstallerClean folder entry test.msi";
         var folder = TestTemp.NewFolder("ic-names-");
@@ -109,11 +108,10 @@ public class StorageHelpersTests
         {
             var shortPath = ShortPathOf(file);
             var shortName = shortPath[(shortPath.LastIndexOf('\\') + 1)..];
-            string[] expected = shortName == Name ? [Name] : [Name, shortName];
 
-            Assert.Equal(expected, StorageHelpers.GetNamesInFolder(file));
-            Assert.Equal(expected, StorageHelpers.GetNamesInFolder(Path.Combine(folder, shortName)));
-            Assert.Null(StorageHelpers.GetNamesInFolder(Path.Combine(folder, "not there.msi")));
+            Assert.Equal(Name, StorageHelpers.GetNameInFolder(file));
+            Assert.Equal(Name, StorageHelpers.GetNameInFolder(Path.Combine(folder, shortName)));
+            Assert.Null(StorageHelpers.GetNameInFolder(Path.Combine(folder, "not there.msi")));
         }
         catch (Exception) when (TestTemp.KeepOnFailure(folder)) { }
         finally

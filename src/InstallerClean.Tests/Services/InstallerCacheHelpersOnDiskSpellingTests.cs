@@ -4,7 +4,7 @@ namespace InstallerClean.Tests.Services;
 
 /// <summary>
 /// The Installer folder as a person reads it:
-/// <see cref="InstallerCacheHelpers.OnDiskSpelling(string, Func{string, IReadOnlyList{string}?})"/>
+/// <see cref="InstallerCacheHelpers.OnDiskSpelling(string, Func{string, string?})"/>
 /// over a folder listing the test gives, each part spelt as the folder above holds its name;
 /// and, on this machine, <see cref="InstallerCacheHelpers.InstallerFolderAsShown"/> and
 /// <see cref="InstallerCacheHelpers.AsShown"/>.
@@ -13,10 +13,8 @@ public sealed class InstallerCacheHelpersOnDiskSpellingTests
 {
     // Matched exactly, so a lookup built from the spelling given rather than the one read
     // above it finds nothing.
-    private static Func<string, IReadOnlyList<string>?> Disk(params (string Path, string Name)[] entries) =>
-        path => entries.FirstOrDefault(entry => string.Equals(entry.Path, path, StringComparison.Ordinal)) is { Name: { } name }
-            ? new[] { name }
-            : null;
+    private static Func<string, string?> Disk(params (string Path, string Name)[] entries) =>
+        path => entries.FirstOrDefault(entry => string.Equals(entry.Path, path, StringComparison.Ordinal)).Name;
 
     [Fact]
     public void Each_part_takes_the_name_the_folder_above_holds()
@@ -55,19 +53,11 @@ public sealed class InstallerCacheHelpersOnDiskSpellingTests
         var spelt = InstallerCacheHelpers.OnDiskSpelling(@"\\server\share\Installer", path =>
         {
             asked.Add(path);
-            return new[] { "x" };
+            return "x";
         });
 
         Assert.Equal(@"\\server\share\Installer", spelt);
         Assert.Empty(asked);
-    }
-
-    [Fact]
-    public void A_name_that_reads_empty_keeps_the_spelling_given()
-    {
-        var spelt = InstallerCacheHelpers.OnDiskSpelling(@"C:\WINDOWS", _ => Array.Empty<string>());
-
-        Assert.Equal(@"C:\WINDOWS", spelt);
     }
 
     [Fact]

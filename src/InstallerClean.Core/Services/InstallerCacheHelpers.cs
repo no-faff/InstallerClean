@@ -118,14 +118,14 @@ internal static class InstallerCacheHelpers
     /// <summary>
     /// <paramref name="path"/>, a full path on a drive letter, with its drive letter in upper
     /// case and each folder and file in it spelt as the folder above holds its name
-    /// (<see cref="StorageHelpers.GetNamesInFolder"/>). A part whose name will not read, or
+    /// (<see cref="StorageHelpers.GetNameInFolder"/>). A part whose name will not read, or
     /// whose name there is not the part in another case (a short name given for a long one),
     /// keeps the spelling given, so the answer differs from <paramref name="path"/> in case alone.
     /// </summary>
     internal static string OnDiskSpelling(string path) =>
-        OnDiskSpelling(path, StorageHelpers.GetNamesInFolder);
+        OnDiskSpelling(path, StorageHelpers.GetNameInFolder);
 
-    internal static string OnDiskSpelling(string path, Func<string, IReadOnlyList<string>?> namesInFolder)
+    internal static string OnDiskSpelling(string path, Func<string, string?> nameInFolder)
     {
         if (path.Length < 3 || path[1] != ':' || path[2] != '\\') return path;
 
@@ -133,8 +133,8 @@ internal static class InstallerCacheHelpers
         foreach (var part in path.Substring(3).Split(new[] { '\\' }, StringSplitOptions.RemoveEmptyEntries))
         {
             var given = PathText.Combine(spelt, part);
-            spelt = namesInFolder(given) is { Count: > 0 } names && string.Equals(names[0], part, StringComparison.OrdinalIgnoreCase)
-                ? PathText.Combine(spelt, names[0])
+            spelt = nameInFolder(given) is { } name && string.Equals(name, part, StringComparison.OrdinalIgnoreCase)
+                ? PathText.Combine(spelt, name)
                 : given;
         }
         return spelt;

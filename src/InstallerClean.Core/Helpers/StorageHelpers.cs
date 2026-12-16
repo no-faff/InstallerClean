@@ -489,16 +489,10 @@ internal static class StorageHelpers
     }
 
     /// <summary>
-    /// The names the folder's entry for the file at <paramref name="path"/> holds: its
-    /// name, and its 8.3 short name where it has one other than that name. Null where
-    /// Windows does not answer.
+    /// The name the folder's entry for the file at <paramref name="path"/> holds, whichever
+    /// of the file's names the path spells. Null where Windows does not answer.
     /// </summary>
-    /// <remarks>
-    /// A SHORT NAME NEED NOT CARRY A '~'. One given by hand can be any name the 8.3 form
-    /// allows, SETUP.MSI among them, so it is read from the entry
-    /// (<see cref="Kernel32.FindFirstFile"/>).
-    /// </remarks>
-    internal static IReadOnlyList<string>? GetNamesInFolder(string path)
+    internal static string? GetNameInFolder(string path)
     {
         if (string.IsNullOrWhiteSpace(path)) return null;
 
@@ -508,16 +502,13 @@ internal static class StorageHelpers
             if (search == InvalidHandle) return null;
             Kernel32.FindClose(search);
 
-            string name, shortName;
+            string name;
             unsafe
             {
                 name = NullTerminated(entry.cFileName, Kernel32.WIN32_FIND_DATA.FileNameLength);
-                shortName = NullTerminated(
-                    entry.cAlternateFileName, Kernel32.WIN32_FIND_DATA.AlternateFileNameLength);
             }
-            if (name.Length == 0) return null;
 
-            return shortName.Length == 0 ? [name] : [name, shortName];
+            return name.Length == 0 ? null : name;
         }
         catch
         {
