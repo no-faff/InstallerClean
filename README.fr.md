@@ -48,10 +48,10 @@
 </p>
 <!-- reports-stats-end -->
 
-- **Combien d'espace :** Le graphique ci-dessus montre les résultats des rapports facultatifs envoyés depuis l'application (merci à tous). Sur les <!-- reports-freedpct-start -->63 %<!-- reports-freedpct-end --> qui ont libéré de l'espace, l'espace médian récupéré est de <!-- reports-median-start -->1,4 Go<!-- reports-median-end -->. Ce sont des fichiers dont vous ignoriez sans doute l'existence et qui prennent de la place pour rien. <!-- reports-over5gb-start -->20,0 %<!-- reports-over5gb-end --> de *toutes* les machines ont récupéré 5 Go ou plus, et certaines en ont libéré des centaines de Go. Plus vous installez de logiciels basés sur MSI, plus vous aurez de fichiers inutiles.
+- **Combien d'espace :** Le graphique ci-dessus montre les résultats des rapports facultatifs envoyés depuis l'application (merci à tous). Sur les <!-- reports-freedpct-start -->63 %<!-- reports-freedpct-end --> qui ont libéré de l'espace, l'espace médian récupéré est de <!-- reports-median-start -->1,4 Go<!-- reports-median-end -->. Ce sont des fichiers dont vous ignoriez sans doute l'existence et qui prennent de la place pour rien. <!-- reports-over5gb-start -->19,9 %<!-- reports-over5gb-end --> de *toutes* les machines ont récupéré 5 Go ou plus, et certaines en ont libéré des centaines de Go. Plus vous installez de logiciels basés sur MSI, plus vous aurez de fichiers inutiles.
   <!-- reports-scaled-start -->
   <details>
-  <summary><kbd>Cliquez pour voir</kbd> à quoi ressemblerait le graphique si les rapports étaient le reflet exact de la totalité des 163 407 téléchargements</summary>
+  <summary><kbd>Cliquez pour voir</kbd> à quoi ressemblerait le graphique si les rapports étaient le reflet exact de la totalité des 163 738 téléchargements</summary>
   <p align="center">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/reports-fr-scaled-dark.svg" />

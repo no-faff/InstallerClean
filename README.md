@@ -48,10 +48,10 @@
 </p>
 <!-- reports-stats-end -->
 
-- **How much space:** The chart above shows the results of the optional reports sent in via the app (thanks, everyone). Of the <!-- reports-freedpct-start -->63%<!-- reports-freedpct-end --> that freed space, the median reclaimed is <!-- reports-median-start -->1.4 GB<!-- reports-median-end -->. That's files you probably didn't know existed just sitting there taking up space. <!-- reports-over5gb-start -->20.0%<!-- reports-over5gb-end --> of *all* machines reclaimed 5 GB or more, and some freed hundreds of GB. The more MSI-based software you install, the more unneeded files you'll have.
+- **How much space:** The chart above shows the results of the optional reports sent in via the app (thanks, everyone). Of the <!-- reports-freedpct-start -->63%<!-- reports-freedpct-end --> that freed space, the median reclaimed is <!-- reports-median-start -->1.4 GB<!-- reports-median-end -->. That's files you probably didn't know existed just sitting there taking up space. <!-- reports-over5gb-start -->19.9%<!-- reports-over5gb-end --> of *all* machines reclaimed 5 GB or more, and some freed hundreds of GB. The more MSI-based software you install, the more unneeded files you'll have.
   <!-- reports-scaled-start -->
   <details>
-  <summary><kbd>Click to see</kbd> how the chart would look if the reports were an exact picture of all 163,407 downloads</summary>
+  <summary><kbd>Click to see</kbd> how the chart would look if the reports were an exact picture of all 163,738 downloads</summary>
   <p align="center">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/reports-en-scaled-dark.svg" />

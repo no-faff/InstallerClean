@@ -48,10 +48,10 @@
 </p>
 <!-- reports-stats-end -->
 
-- **Ne kadar yer:** Yukarıdaki grafik, uygulamadan gönderilen isteğe bağlı raporların sonuçlarını gösteriyor (herkese teşekkürler). Yer açan raporların oranı <!-- reports-freedpct-start -->%63<!-- reports-freedpct-end -->; bunlarda geri kazanılan alanın ortancası <!-- reports-median-start -->1,4 GB<!-- reports-median-end -->. Bunlar, muhtemelen varlığından haberiniz bile olmayan, öylece yer kaplayan dosyalar. *Tüm* makinelerin <!-- reports-over5gb-start -->%20,0<!-- reports-over5gb-end --> kadarı 5 GB ya da daha fazla yer kazandı; bazıları yüzlerce GB açtı. Ne kadar çok MSI tabanlı yazılım kurarsanız o kadar çok gereksiz dosyanız olur.
+- **Ne kadar yer:** Yukarıdaki grafik, uygulamadan gönderilen isteğe bağlı raporların sonuçlarını gösteriyor (herkese teşekkürler). Yer açan raporların oranı <!-- reports-freedpct-start -->%63<!-- reports-freedpct-end -->; bunlarda geri kazanılan alanın ortancası <!-- reports-median-start -->1,4 GB<!-- reports-median-end -->. Bunlar, muhtemelen varlığından haberiniz bile olmayan, öylece yer kaplayan dosyalar. *Tüm* makinelerin <!-- reports-over5gb-start -->%19,9<!-- reports-over5gb-end --> kadarı 5 GB ya da daha fazla yer kazandı; bazıları yüzlerce GB açtı. Ne kadar çok MSI tabanlı yazılım kurarsanız o kadar çok gereksiz dosyanız olur.
   <!-- reports-scaled-start -->
   <details>
-  <summary><kbd>Görmek için tıklayın</kbd>: raporlar 163.407 indirmenin tamamının birebir bir yansıması olsaydı grafik nasıl görünürdü</summary>
+  <summary><kbd>Görmek için tıklayın</kbd>: raporlar 163.738 indirmenin tamamının birebir bir yansıması olsaydı grafik nasıl görünürdü</summary>
   <p align="center">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/reports-tr-scaled-dark.svg" />
