@@ -254,11 +254,14 @@ public sealed record ResultLogEntry(
     /// installation counted in <c>scan.secondCopyKeepNoneRecordedSourcesNotRuledOutCount</c>
     /// (<see cref="ScanInfo.SecondCopyKeepNoneRecordedSourcesAnotherAccountCount"/> to
     /// <see cref="ScanInfo.SecondCopyKeepNoneRecordedSourcesSystemsOwnListCount"/>); the
-    /// installations released for recording no package code and those held by name for the form of
+    /// installations released for recording no usable package code and those held by name for the form of
     /// a source (<see cref="ScanInfo.SecondCopyReleasedNoPackageCodeCount"/> and
     /// <see cref="ScanInfo.SecondCopyHeldByNameForFormCount"/>); and how the package code came back
     /// where it did not read (<see cref="ScanInfo.SecondCopyKeepPackageCodeUnansweredEmptyCount"/> to
     /// <see cref="ScanInfo.SecondCopyKeepPackageCodeUnansweredOtherErrorCount"/>).
+    /// <c>scan.secondCopyReleasedOpensNoPackageCount</c>,
+    /// <c>scan.secondCopyReleasedBySourcesCount</c> and the <c>scan.secondCopyKeep...</c> counts
+    /// NARROW: an installation released for recording no usable package code is in none of them.
     ///
     /// A receiver that does not recognise a version stores the report under a
     /// lenient v&lt;n&gt;-unknown/ prefix rather than rejecting it, so a bump
@@ -1592,7 +1595,9 @@ public sealed record MachineInfo(
 /// source list, by the API's answer and in the registry alike, and with no
 /// <c>InstallProperties</c> key, or one recording no cached package whose <c>InstallSource</c> is
 /// none, a web address or a folder shown not to be the Installer folder
-/// (<see cref="CachedPackageCensus.ReleasedOpensNoPackage"/>). Each is also counted in
+/// (<see cref="CachedPackageCensus.ReleasedOpensNoPackage"/>). One that records no usable
+/// package code is counted in <paramref name="SecondCopyReleasedNoPackageCodeCount"/> instead.
+/// Each is also counted in
 /// <paramref name="SecondCopyListedCheckedCount"/>, and in none of the keys from
 /// <paramref name="SecondCopyKeepPathUnreadableCount"/> to
 /// <paramref name="SecondCopyReleasedOrdinaryCount"/>. Counted where the screen reads them,

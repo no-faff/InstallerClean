@@ -156,7 +156,8 @@ namespace InstallerClean.Models;
 /// them, whatever their own record shows: per machine, recording no cached package, with no
 /// source list, both by the API's answer and in the registry, and with no
 /// <c>InstallProperties</c> key, or one recording no cached package whose <c>InstallSource</c> is
-/// none, a web address or a folder shown not to be the Installer folder.
+/// none, a web address or a folder shown not to be the Installer folder. One that records no usable
+/// package code is counted in <see cref="ReleasedNoPackageCode"/> instead.
 /// </param>
 /// <param name="ReleasedBySources">
 /// Installations recording no cached package, with a package to open and a record that does not
@@ -226,7 +227,7 @@ namespace InstallerClean.Models;
 /// whatever refused it.
 /// </param>
 /// <param name="ReleasedNoPackageCode">
-/// Installations released because Windows Installer records no package code for them.
+/// Installations released because they record no cached package and no usable package code.
 /// </param>
 /// <param name="HeldByNameForForm">
 /// Installations released by their sources with at least one of them held by name for its form.
