@@ -448,7 +448,7 @@ internal static class InstallerCacheHelpers
     /// The recorded cached-package path is expanded here, and so is the <c>InstallSource</c>
     /// of a product key no installation accounts for, where the answer only ever keeps a
     /// file (<c>ExpandedInstallSource</c>). Do not pass a source-list entry through it: an entry
-    /// naming a variable keeps its copy in <see cref="DeclaredProductCheck"/>
+    /// naming a variable is in a form <see cref="DeclaredProductCheck"/> does not compare
     /// (<c>AddSourcePackages</c>), and an expanded one would be compared instead.
     /// </summary>
     internal static string ExpandRecordedPath(string value) =>

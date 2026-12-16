@@ -1093,6 +1093,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                             recordedPackageCodes ??= [];
                             MergeRecordedCodes(releasedBy, recordLess: false);
                             pass.Census.ReleasedBySources();
+                            if (itsByName.Exists(package => package.ForSourceNotCompared))
+                                pass.Census.HeldByNameForForm();
                             continue;
                         }
 
@@ -1945,22 +1947,24 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         RegistryDiffersAtInstallSource,
 
         /// <summary>
-        /// The list holds a URL other than a web address (<see cref="IsWebAddress"/>), in either
-        /// reading, a value of its <c>URL</c> key that is not a string included, or the source used
-        /// last is a URL source other than a web address.
+        /// While links reached through a network path are followed: the list holds a URL other
+        /// than a web address (<see cref="IsWebAddress"/>), in either reading, a value of its
+        /// <c>URL</c> key that is not a string included, or the source used last is a URL source
+        /// other than a web address.
         /// </summary>
         FormUrl,
 
         /// <summary>
-        /// The list names a media package path while Windows is set to follow a symbolic link
-        /// reached through a network path (<see cref="RemoteLinksCanBeFollowed"/>), or its
+        /// While Windows is set to follow a symbolic link reached through a network path
+        /// (<see cref="RemoteLinksCanBeFollowed"/>): the list names a media package path, or its
         /// <c>Media</c> key holds a <c>MediaPackage</c> value that is not a string.
         /// </summary>
         FormMedia,
 
         /// <summary>
         /// A list entry, the source used last or the <c>InstallSource</c> holds a '%', naming a
-        /// variable.
+        /// variable, while links reached through a network path are followed, or the
+        /// <c>InstallSource</c> of an installation with no source list does.
         /// </summary>
         FormVariable,
 
@@ -1976,7 +1980,10 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         /// network, URL or media source, or is a network or media source with no folder; or the
         /// registry holds a network entry, the source used last or the <c>InstallSource</c> in a
         /// value that is not a string, the source used last with fewer than two ';', or the
-        /// <c>InstallSource</c> more than once or as a REG_EXPAND_SZ holding a '%'.
+        /// <c>InstallSource</c> more than once or as a REG_EXPAND_SZ holding a '%'. For an
+        /// installation's own sources, only while links reached through a network path are
+        /// followed; a list <c>S-1-5-18</c> keeps for its own per-user installation, and the
+        /// <c>InstallSource</c> of an installation with no source list, at either setting.
         /// </summary>
         FormOther,
 
@@ -2041,6 +2048,12 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             _listedChecked++;
             _heldByNameForUnreadablePackageCode++;
         }
+
+        /// <summary>
+        /// An installation its sources release with at least one of them held by name for its form, which
+        /// is counted in <see cref="ReleasedBySources"/> as well.
+        /// </summary>
+        internal void HeldByNameForForm() => _heldByNameForForm++;
 
         /// <summary>
         /// An installation that records no cached package, has a package to open and a record
@@ -2796,28 +2809,34 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// being looked for under every name in every folder. The source used last, the media package
     /// path and the <c>InstallSource</c> are read both ways as well. A <c>SourceList</c> key that is
     /// not there leaves no registry reading, and keeps the copy.
-    /// Everything else on the list is read to decide whether the copy is kept, and it is
-    /// kept for any of these:
+    /// A SOURCE IN A FORM NOT COMPARED is one of these:
     /// - A URL ENTRY OTHER THAN A WEB ADDRESS (<see cref="IsWebAddress"/>). The package at a
     ///   web address is one Windows Installer downloads from a web server, so the address is
     ///   not compared and keeps nothing. A FILE address names a path in a spelling this check
-    ///   does not compare, and it keeps the copy, as an address of any other scheme does.
-    /// - AN ENTRY NAMING AN ENVIRONMENT VARIABLE, one holding a '%'. Whoever reads the
-    ///   entry may expand the variable in its own environment, so the folder Windows
-    ///   Installer looks in need not be the text compared.
-    /// - AN ENTRY STARTING NEITHER WITH A DRIVE LETTER, A ':' AND A '\' NOR WITH TWO '\'
+    ///   does not compare, as an address of any other scheme does.
+    /// - A FOLDER NAMING AN ENVIRONMENT VARIABLE, one holding a '%'. Whoever reads it may
+    ///   expand the variable in its own environment, so the folder Windows Installer looks in
+    ///   need not be the text read here.
+    /// - A FOLDER STARTING NEITHER WITH A DRIVE LETTER, A ':' AND A '\' NOR WITH TWO '\'
     ///   (<see cref="IsOnADriveOrAShare"/>). Only those two forms are compared. A relative
     ///   path is read against the working folder of whoever reads it, and Windows
     ///   Installer's service need not have this process's, so the folder Windows Installer
     ///   looks in need not be the one compared.
-    /// - A PACKAGE NAME THE KEY HOLDS AS ANYTHING BUT ONE REG_SZ, or does not hold
-    ///   (<see cref="AddStoredPackageName"/>).
+    /// - A FOLDER HOLDING A NULL, which is cut short at the null wherever it is read as a path.
+    /// - A REGISTRY VALUE that is not of a type a folder or an address is read from.
     /// - A SOURCE USED LAST THAT IS NEITHER A NETWORK OR MEDIA SOURCE NOR A WEB ADDRESS, in
-    ///   either reading, it being the one Windows Installer tries first
-    ///   (<see cref="AddSourceUsedLast"/>).
-    /// - A MEDIA PACKAGE PATH, the package's folder on its installation media
-    ///   (<see cref="NamesAMediaPackagePath"/>), while Windows is set to follow a symbolic link
-    ///   reached through a network path (<see cref="RemoteLinksCanBeFollowed"/>).
+    ///   either reading (<see cref="AddSourceUsedLast"/>).
+    ///
+    /// SUCH A SOURCE KEEPS EVERY CANDIDATE WHOSE NAME THE PACKAGE COULD BE, AND NO OTHER FOR IT.
+    /// Windows Installer opens in a source the file named by <c>PackageName</c> and no other, so
+    /// the package goes into <paramref name="byName"/> with no path under each name. A file under
+    /// any other name is reached from there only through a link somebody made and gave the
+    /// package's name. Every folder that is in a form compared is read all the same.
+    ///
+    /// WHILE WINDOWS IS SET TO FOLLOW A SYMBOLIC LINK REACHED THROUGH A NETWORK PATH
+    /// (<see cref="RemoteLinksCanBeFollowed"/>), a source in a form not compared keeps every
+    /// copy instead, and so does a media package path, the package's folder on its installation
+    /// media (<see cref="NamesAMediaPackagePath"/>).
     ///
     /// THE MEDIA SEARCH KEEPS A CANDIDATE WHOSE NAME THE PACKAGE COULD BE. It looks on each
     /// drive it tries for the file named by <c>PackageName</c> at the media package path, which
@@ -2866,13 +2885,13 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// per-user-unmanaged context in an account other than the one this process runs as
     /// (<see cref="ReadsItsOwnRecord"/>), whose list is not read; a package
     /// name, a source list or a property of the list that will not read; an empty package
-    /// name, or one holding a '\', a '/', a ':', a '%' or a null;
-    /// each of the six above; a source entry holding a null; a <c>SourceList</c> key that is not
-    /// there or will not read; a network or URL value <see cref="AddStoredFolders"/> or
-    /// <see cref="HoldsOnlyWebAddresses"/> refuses; a media package path
-    /// <see cref="NamesAMediaPackagePath"/> answers false for; a source used last that
-    /// <see cref="AddSourceUsedLast"/> answers false for; an <c>InstallSource</c> that
-    /// <see cref="AddInstallSource"/> answers false for; and, for a package read
+    /// name, or one holding a '\', a '/', a ':', a '%' or a null, in either reading, or a key
+    /// that does not hold it as one REG_SZ (<see cref="AddStoredPackageName"/>); while links
+    /// reached through a network path are followed, a source in a form not compared or a media
+    /// package path; a <c>SourceList</c> key that is not there or will not read; a network, URL
+    /// or media key that will not read; a source used last or an <c>InstallSource</c> that will
+    /// not read (<see cref="AddSourceUsedLast"/>, <see cref="AddInstallSource"/>); and, for a
+    /// package read
     /// here, one not on a local drive that would be a file directly in the Installer
     /// folder or where that cannot be established, one that exists and will not identify
     /// where it is not shown to be on another volume than the Installer folder, one whose
@@ -3014,11 +3033,12 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
 
     /// <summary>
     /// The reads <see cref="AddSourcePackages"/> makes of an installation's sources once it is one
-    /// whose list is read, answering as that does: the package name and the list, through the API
-    /// and from <paramref name="registry"/>, every folder and name either gives being compared, the
-    /// media package path and whether the list holds a media source (<see cref="HasNoMediaSource"/>),
-    /// the source used last and the <c>InstallSource</c>, each read both ways, and the package under
-    /// each name in each folder compared.
+    /// whose list is read, answering as that does: the package names first, through the API and
+    /// from <paramref name="registry"/> (<see cref="ReadPackageNames"/>), then the list both ways,
+    /// every folder either gives being compared, the media package path and whether the list holds
+    /// a media source (<see cref="HasNoMediaSource"/>), the source used last and the
+    /// <c>InstallSource</c>, each read both ways, and the package under each name in each folder
+    /// compared.
     /// </summary>
     private bool AddPackagesAtSources(
         string code,
@@ -3033,20 +3053,12 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         out SourceRefusal refusal)
     {
         givenUp = null;
-        var name = InstallerQueryService.ReadProductProperty(
-            _msi, code, sid, context, MsiInstallProperty.PackageName, pass.Restarts);
-        if (name.Unreadable) return Refuse(SourceRefusal.WouldNotRead, out refusal);
+        // Both package names are read before anything that can hold by them.
+        var packageNames = new List<string>();
+        var namesRead = ReadPackageNames(code, sid, context, pass, registry, packageNames, out var listKey, out var sourceList);
+        if (namesRead != SourceRefusal.None) return Refuse(namesRead, out refusal);
 
-        var packageName = name.Value.TrimEnd('\0');
-        if (packageName.Length == 0) return Refuse(SourceRefusal.FormPackageName, out refusal);
-
-        // A package name holding a '\', a '/' or a ':' names a folder, a drive or a stream
-        // as well as a file, so the file it opens need not be the one its last part spells,
-        // and it keeps the copy. A package name holding a '%' names a variable, which whoever
-        // reads the name may expand in its own environment, and one holding a null is cut short
-        // at the null wherever it is read as a path. Both keep the copy as well.
-        if (SpellsMoreThanAName(packageName))
-            return Refuse(SourceRefusal.FormPackageName, out refusal);
+        var forms = new SourceForms(() => !RemoteLinksCanBeFollowed(registry, pass));
 
         var sources = SourcesOf(code, sid, context, MsiSourceListOptions.Network, pass);
         if (sources is null) return Refuse(SourceRefusal.WouldNotRead, out refusal);
@@ -3054,62 +3066,57 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         var urls = SourcesOf(code, sid, context, MsiSourceListOptions.Url, pass);
         if (urls is null) return Refuse(SourceRefusal.WouldNotRead, out refusal);
 
-        // A web address on the list is not compared, and any other URL keeps the copy.
+        // A web address on the list is not compared, and any other URL is in a form not compared.
+        // Each such source is passed over while it is held by name, and refuses while it is not.
         foreach (var url in urls)
-            if (!IsWebAddress(url)) return Refuse(SourceRefusal.FormUrl, out refusal);
+            if (!IsWebAddress(url) && !forms.HeldByName()) return Refuse(SourceRefusal.FormUrl, out refusal);
 
-        // An entry naming an environment variable keeps the copy, and so does one holding
-        // a null, which would cut the entry short wherever it is read as a path, and one of
-        // a form this check does not compare.
+        // An entry naming an environment variable is in a form not compared, and so is one holding
+        // a null and one of any other form this check does not compare. No folder is read for it.
+        var compared = new List<string>(sources.Count);
         foreach (var entry in sources)
         {
-            if (entry.Contains('%')) return Refuse(SourceRefusal.FormVariable, out refusal);
-            if (entry.Contains('\0') || !IsOnADriveOrAShare(entry)) return Refuse(SourceRefusal.FormOther, out refusal);
+            var form = entry.Contains('%') ? SourceRefusal.FormVariable
+                : entry.Contains('\0') || !IsOnADriveOrAShare(entry) ? SourceRefusal.FormOther
+                : SourceRefusal.None;
+            if (form == SourceRefusal.None) compared.Add(entry);
+            else if (!forms.HeldByName()) return Refuse(form, out refusal);
         }
-
-        if (SourceListKeyPath(code, sid, context) is not { } listKey)
-            return Refuse(SourceRefusal.WouldNotRead, out refusal);
-
-        // A SourceList key that is not there leaves no registry list to read beside the API's
-        // answer, and keeps the copy (KeyRefusal).
-        var sourceList = ValuesOf(registry, listKey, pass.CancellationToken);
-        if (sourceList.Presence != RegistryKeyPresence.Present || sourceList.Values is null)
-            return Refuse(KeyRefusal(sourceList), out refusal);
-
-        // EVERY NAME AND EVERY FOLDER EITHER READING GIVES IS COMPARED. The API and the key can
-        // hold a list, a name or a folder differently, and Windows Installer can look where only
-        // one of them says, so each package is looked for under every name in every folder.
-        var packageNames = new List<string> { packageName };
-        if (!AddStoredPackageName(sourceList.Values, packageNames))
-            return Refuse(SourceRefusal.FormPackageName, out refusal);
 
         // Text differing only in case is a folder of its own here: a folder can be case
         // sensitive, and only the filesystem can say which file each spelling opens.
-        var folders = new List<string>(sources);
+        var folders = compared;
         var net = ValuesOf(registry, listKey.Below("Net"), pass.CancellationToken);
-        if (!AddStoredFolders(net, folders, out refusal)) return false;
+        if (!AddStoredFolders(net, folders, forms, out refusal)) return false;
 
         var urlKey = ValuesOf(registry, listKey.Below("URL"), pass.CancellationToken);
-        if (!HoldsOnlyWebAddresses(urlKey, out refusal)) return false;
+        if (!HoldsOnlyWebAddresses(urlKey, forms, out refusal)) return false;
 
         var media = ValuesOf(registry, listKey.Below("Media"), pass.CancellationToken);
-        if (!NamesAMediaPackagePath(code, sid, context, media, out var mediaPathNamed, out refusal)) return false;
+        if (!NamesAMediaPackagePath(code, sid, context, media, forms, out var mediaPathNamed, out refusal)) return false;
 
         // The media search opens the file named by the package name at the media package path
         // on each drive it tries, so a list with a media source keeps every candidate whose name
         // the package could be, one naming no media package path among them. A list naming one
         // keeps every copy while Windows follows a symbolic link reached through a network path.
+        // A MediaPackage value that is not a string counts as a media package path named.
         if (mediaPathNamed && RemoteLinksCanBeFollowed(registry, pass))
             return Refuse(SourceRefusal.FormMedia, out refusal);
-        if (mediaPathNamed || !HasNoMediaSource(code, sid, context, media, pass))
-            foreach (var named in packageNames) byName.Add(new PackageByName(null, named));
+        var mediaSearched = mediaPathNamed || !HasNoMediaSource(code, sid, context, media, pass);
 
-        if (!AddSourceUsedLast(code, sid, context, sourceList.Values, folders, out refusal)) return false;
-        if (!AddInstallSource(registry, code, sid, context, pass, folders, out refusal)) return false;
+        if (!AddSourceUsedLast(code, sid, context, sourceList, folders, forms, out refusal)) return false;
+        if (!AddInstallSource(registry, code, sid, context, pass, folders, forms, out refusal)) return false;
 
-        foreach (var named in packageNames)
+        // WINDOWS INSTALLER OPENS IN A SOURCE THE FILE THE PACKAGE NAME NAMES, so a source in a
+        // form not compared keeps every candidate whose name the package could be, as the media
+        // search does. Every folder that is compared is read all the same.
+        if (mediaSearched || forms.Held)
+            foreach (var one in packageNames)
+                byName.Add(new PackageByName(null, one, ForSourceNotCompared: forms.Held));
+
+        foreach (var one in packageNames)
             if (!AddPackagesInFolders(
-                    folders, named, pass, namesAFileInInstallerFolder, registry, opened, byName, out givenUp))
+                    folders, one, pass, namesAFileInInstallerFolder, registry, opened, byName, out givenUp))
                 return Refuse(givenUp is null ? SourceRefusal.PackageNotRuledOut : SourceRefusal.GivenUp, out refusal);
 
         refusal = SourceRefusal.None;
@@ -3885,13 +3892,15 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     ///
     /// FALSE, WHICH KEEPS THE FILE, for a read of the property that fails and a key that will not
     /// read (<see cref="SourceRefusal.WouldNotRead"/>), and for a <c>MediaPackage</c> value of a
-    /// type other than a string (<see cref="SourceRefusal.FormMedia"/>). <paramref name="refusal"/>
+    /// type other than a string where <paramref name="forms"/> refuses it
+    /// (<see cref="SourceRefusal.FormMedia"/>); where it does not, such a value counts as a path
+    /// named. <paramref name="refusal"/>
     /// says which kind of check answered false, and is <see cref="SourceRefusal.None"/> where the
     /// answer is true.
     /// </summary>
     private bool NamesAMediaPackagePath(
-        string code, string? sid, MsiInstallContext context, RegistryKeyValues media, out bool named,
-        out SourceRefusal refusal)
+        string code, string? sid, MsiInstallContext context, RegistryKeyValues media, SourceForms forms,
+        out bool named, out SourceRefusal refusal)
     {
         named = false;
 
@@ -3911,8 +3920,9 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             var value = ValueNamed(media.Values, "MediaPackage", out var count);
             if (count != 0)
             {
-                if (value?.Text is not { } stored) return Refuse(SourceRefusal.FormMedia, out refusal);
-                named |= stored.Length > 0;
+                if (value?.Text is { } stored) named |= stored.Length > 0;
+                else if (forms.HeldByName()) named = true;
+                else return Refuse(SourceRefusal.FormMedia, out refusal);
             }
         }
 
@@ -3967,9 +3977,11 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// one compared.
     ///
     /// FALSE, WHICH KEEPS THE FILE, for: a read through the API that fails
-    /// (<see cref="SourceRefusal.WouldNotRead"/>); a <c>LastUsedSource</c> value that is not a
-    /// string, or holds fewer than two ';' (<see cref="SourceRefusal.FormOther"/>); and a reading
-    /// that is neither a web address nor a folder compared (<see cref="UsedLastFolder"/>).
+    /// (<see cref="SourceRefusal.WouldNotRead"/>); and, where <paramref name="forms"/> refuses it,
+    /// a <c>LastUsedSource</c> value that is not a string or holds fewer than two ';'
+    /// (<see cref="SourceRefusal.FormOther"/>), and a reading that is neither a web address nor a
+    /// folder compared (<see cref="UsedLastFolder"/>). Where it does not, none of those adds a
+    /// folder.
     /// <paramref name="refusal"/> says which kind of check answered false, and is
     /// <see cref="SourceRefusal.None"/> where the answer is true.
     /// </summary>
@@ -3979,6 +3991,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         MsiInstallContext context,
         IReadOnlyList<RegistryValue> sourceList,
         List<string> folders,
+        SourceForms forms,
         out SourceRefusal refusal)
     {
         // Read once, beside the list's keys just read: a read made again after an error would be
@@ -3995,18 +4008,21 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         var answeredType = type.Value.TrimEnd('\0');
         if (answeredFolder.Length != 0 || answeredType.Length != 0)
         {
-            if (UsedLastFolder(answeredType, answeredFolder, out refusal) is not { } folder) return false;
-            AddFolder(folders, folder);
+            if (UsedLastFolder(answeredType, answeredFolder, out var form) is { } folder) AddFolder(folders, folder);
+            else if (!forms.HeldByName()) return Refuse(form, out refusal);
         }
 
         var stored = ValueNamed(sourceList, MsiInstallProperty.LastUsedSource, out var count);
-        if (count > 0 && stored?.Text is null) return Refuse(SourceRefusal.FormOther, out refusal);
-        if (stored?.Text is { Length: > 0 } text)
+        if (count > 0 && stored?.Text is null)
+        {
+            if (!forms.HeldByName()) return Refuse(SourceRefusal.FormOther, out refusal);
+        }
+        else if (stored?.Text is { Length: > 0 } text)
         {
             var parts = text.Split(';', 3);
-            if (parts.Length != 3) return Refuse(SourceRefusal.FormOther, out refusal);
-            if (UsedLastFolder(parts[0], parts[2], out refusal) is not { } folder) return false;
-            AddFolder(folders, folder);
+            var form = SourceRefusal.FormOther;
+            if (parts.Length == 3 && UsedLastFolder(parts[0], parts[2], out form) is { } folder) AddFolder(folders, folder);
+            else if (!forms.HeldByName()) return Refuse(form, out refusal);
         }
 
         refusal = SourceRefusal.None;
@@ -4017,12 +4033,12 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// The folder one reading of the source used last names, given its type and its text: an
     /// empty string for a URL source that is a web address (<see cref="IsWebAddress"/>), the text
     /// for a network or a media source, each naming a folder, where it is in a form compared; or
-    /// null, which keeps the file, for a URL source other than a web address
+    /// null, for a source in a form not compared: a URL source other than a web address
     /// (<see cref="SourceRefusal.FormUrl"/>), a source of any other kind, a network or media source
     /// with no text, and a folder holding a null or starting neither with a drive letter, a ':'
     /// and a '\' nor with two '\' (<see cref="SourceRefusal.FormOther"/>), and a folder holding a
-    /// '%' (<see cref="SourceRefusal.FormVariable"/>), for the reasons a list entry like it keeps
-    /// the file. <paramref name="refusal"/> says which, and is <see cref="SourceRefusal.None"/>
+    /// '%' (<see cref="SourceRefusal.FormVariable"/>), for the reasons a list entry like it is not
+    /// compared. <paramref name="refusal"/> says which, and is <see cref="SourceRefusal.None"/>
     /// for every other answer.
     /// </summary>
     private static string? UsedLastFolder(string type, string text, out SourceRefusal refusal)
@@ -4069,14 +4085,15 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// FALSE, WHICH KEEPS THE FILE, for: a read through the API that fails, a key that will not
     /// read, and a context or account that will not make its path
     /// (<see cref="SourceRefusal.WouldNotRead"/>); a key that is not there where the recorded
-    /// package code does not read (<see cref="SourceRefusal.RegistryDiffersAtInstallProperties"/>); a key holding the
-    /// value more than once, as another type, or as a REG_EXPAND_SZ holding a '%'
-    /// (<see cref="SourceRefusal.FormOther"/>); and a reading holding a '%'
-    /// (<see cref="SourceRefusal.FormVariable"/>) or a null, or starting neither with a drive
-    /// letter, a ':' and a '\' nor with two '\' (<see cref="SourceRefusal.FormOther"/>). Only those
-    /// two forms of folder are compared, so a URL other than a web address and any form not named
-    /// here keep the file. <paramref name="refusal"/> says which kind of check answered false, and
-    /// is <see cref="SourceRefusal.None"/> where the answer is true.
+    /// package code does not read (<see cref="SourceRefusal.RegistryDiffersAtInstallProperties"/>);
+    /// and, where <paramref name="forms"/> refuses it, a key holding the value more than once, as
+    /// another type, or as a REG_EXPAND_SZ holding a '%' (<see cref="SourceRefusal.FormOther"/>),
+    /// and a reading holding a '%' (<see cref="SourceRefusal.FormVariable"/>) or a null, or
+    /// starting neither with a drive letter, a ':' and a '\' nor with two '\'
+    /// (<see cref="SourceRefusal.FormOther"/>). Only those two forms of folder are compared, so a
+    /// URL other than a web address and any form not named here add no folder. <paramref
+    /// name="refusal"/> says which kind of check answered false, and is
+    /// <see cref="SourceRefusal.None"/> where the answer is true.
     /// </summary>
     private bool AddInstallSource(
         IRegistryReader registry,
@@ -4085,6 +4102,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         MsiInstallContext context,
         PassAnswers pass,
         List<string> folders,
+        SourceForms forms,
         out SourceRefusal refusal)
     {
         // Read once, beside the list's keys just read: a read made again after an error would be
@@ -4110,24 +4128,26 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         }
         else if (ValueNamed(key.Values, MsiInstallProperty.InstallSource, out var count) is var value && count != 0)
         {
-            if (count != 1 || value is not { Text: { } text } held
-                || !(held.Kind == RegistryValueKind.String
+            if (count == 1 && value is { Text: { } text } held
+                && (held.Kind == RegistryValueKind.String
                     || (held.Kind == RegistryValueKind.ExpandString && !text.Contains('%'))))
-                return Refuse(SourceRefusal.FormOther, out refusal);
-            stored = text;
+                stored = text;
+            else if (!forms.HeldByName()) return Refuse(SourceRefusal.FormOther, out refusal);
         }
 
-        return AddInstallSourceFolder(read.Value.TrimEnd('\0'), folders, out refusal)
-            && AddInstallSourceFolder(stored, folders, out refusal);
+        return AddInstallSourceFolder(read.Value.TrimEnd('\0'), folders, forms, out refusal)
+            && AddInstallSourceFolder(stored, folders, forms, out refusal);
     }
 
     /// <summary>
     /// Adds <paramref name="reading"/>, one reading of an installation's <c>InstallSource</c>, to
     /// <paramref name="folders"/> as <see cref="AddInstallSource"/> takes it: nothing for an empty
-    /// reading or a web address, and false, which keeps the file, for one holding a '%', a null,
-    /// or in a form not compared.
+    /// reading or a web address, nothing for one holding a '%', a null or in a form not compared
+    /// where <paramref name="forms"/> does not refuse it, and false, which keeps the file, where
+    /// it does.
     /// </summary>
-    private static bool AddInstallSourceFolder(string reading, List<string> folders, out SourceRefusal refusal)
+    private static bool AddInstallSourceFolder(
+        string reading, List<string> folders, SourceForms forms, out SourceRefusal refusal)
     {
         if (reading.Length == 0 || IsWebAddress(reading))
         {
@@ -4135,10 +4155,12 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             return true;
         }
 
-        if (reading.Contains('%')) return Refuse(SourceRefusal.FormVariable, out refusal);
-        if (reading.Contains('\0') || !IsOnADriveOrAShare(reading)) return Refuse(SourceRefusal.FormOther, out refusal);
+        var form = reading.Contains('%') ? SourceRefusal.FormVariable
+            : reading.Contains('\0') || !IsOnADriveOrAShare(reading) ? SourceRefusal.FormOther
+            : SourceRefusal.None;
+        if (form == SourceRefusal.None) AddFolder(folders, reading);
+        else if (!forms.HeldByName()) return Refuse(form, out refusal);
 
-        AddFolder(folders, reading);
         refusal = SourceRefusal.None;
         return true;
     }
@@ -4256,15 +4278,19 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// not a number, neither of which the API's walk of the list returns, so every value is taken.
     /// A key that is not there adds none. The text is compared as stored.
     ///
+    /// A value is held to the terms an entry the API returns is held to
+    /// (<see cref="AddPackagesAtSources"/>), and one in a form not compared adds no folder: one
+    /// holding a '%' (<see cref="SourceRefusal.FormVariable"/>), and one that is not a REG_SZ or a
+    /// REG_EXPAND_SZ, holds a null or starts neither with a drive letter, a ':' and a '\' nor with
+    /// two '\' (<see cref="SourceRefusal.FormOther"/>).
+    ///
     /// FALSE, WHICH KEEPS THE FILE, for a key that will not read
-    /// (<see cref="SourceRefusal.WouldNotRead"/>), and for a value held to the terms an entry the
-    /// API returns is held to (<see cref="AddPackagesAtSources"/>): one holding a '%'
-    /// (<see cref="SourceRefusal.FormVariable"/>), and one that is not a REG_SZ or a REG_EXPAND_SZ,
-    /// holds a null or starts neither with a drive letter, a ':' and a '\' nor with two '\'
-    /// (<see cref="SourceRefusal.FormOther"/>). <paramref name="refusal"/> says which kind of check
+    /// (<see cref="SourceRefusal.WouldNotRead"/>), and for such a value where
+    /// <paramref name="forms"/> refuses it. <paramref name="refusal"/> says which kind of check
     /// answered false, and is <see cref="SourceRefusal.None"/> where the answer is true.
     /// </summary>
-    private static bool AddStoredFolders(RegistryKeyValues net, List<string> folders, out SourceRefusal refusal)
+    private static bool AddStoredFolders(
+        RegistryKeyValues net, List<string> folders, SourceForms forms, out SourceRefusal refusal)
     {
         refusal = SourceRefusal.None;
         if (net.Presence == RegistryKeyPresence.Absent) return true;
@@ -4273,13 +4299,13 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
 
         foreach (var value in net.Values)
         {
-            if (value.Kind is not (RegistryValueKind.String or RegistryValueKind.ExpandString)
-                || value.Text is not { } entry)
-                return Refuse(SourceRefusal.FormOther, out refusal);
-            if (entry.Contains('%')) return Refuse(SourceRefusal.FormVariable, out refusal);
-            if (entry.Contains('\0') || !IsOnADriveOrAShare(entry)) return Refuse(SourceRefusal.FormOther, out refusal);
-
-            AddFolder(folders, entry);
+            var entry = value.Kind is RegistryValueKind.String or RegistryValueKind.ExpandString ? value.Text : null;
+            var form = entry is null ? SourceRefusal.FormOther
+                : entry.Contains('%') ? SourceRefusal.FormVariable
+                : entry.Contains('\0') || !IsOnADriveOrAShare(entry) ? SourceRefusal.FormOther
+                : SourceRefusal.None;
+            if (form == SourceRefusal.None) AddFolder(folders, entry!);
+            else if (!forms.HeldByName()) return Refuse(form, out refusal);
         }
 
         return true;
@@ -4290,11 +4316,13 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// its name, is a web address (<see cref="IsWebAddress"/>), which is not compared and keeps
     /// nothing, as an entry the API returns is read. A key that is not there holds none. False,
     /// which keeps the file, for a key that will not read
-    /// (<see cref="SourceRefusal.WouldNotRead"/>), and for a value that is not a string or holds
-    /// any other text (<see cref="SourceRefusal.FormUrl"/>). <paramref name="refusal"/> says which,
-    /// and is <see cref="SourceRefusal.None"/> where the answer is true.
+    /// (<see cref="SourceRefusal.WouldNotRead"/>), and, where <paramref name="forms"/> refuses it,
+    /// for a value that is not a string or holds any other text
+    /// (<see cref="SourceRefusal.FormUrl"/>). <paramref name="refusal"/> says which, and is
+    /// <see cref="SourceRefusal.None"/> where the answer is true.
     /// </summary>
-    private static bool HoldsOnlyWebAddresses(RegistryKeyValues urlKey, out SourceRefusal refusal)
+    private static bool HoldsOnlyWebAddresses(
+        RegistryKeyValues urlKey, SourceForms forms, out SourceRefusal refusal)
     {
         refusal = SourceRefusal.None;
         if (urlKey.Presence == RegistryKeyPresence.Absent) return true;
@@ -4302,7 +4330,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             return Refuse(SourceRefusal.WouldNotRead, out refusal);
 
         foreach (var value in urlKey.Values)
-            if (value.Text is not { } url || !IsWebAddress(url)) return Refuse(SourceRefusal.FormUrl, out refusal);
+            if ((value.Text is not { } url || !IsWebAddress(url)) && !forms.HeldByName())
+                return Refuse(SourceRefusal.FormUrl, out refusal);
 
         return true;
     }
@@ -4331,11 +4360,71 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     }
 
     /// <summary>
-    /// Adds to <paramref name="byName"/> every package name one installation's record gives, to be
-    /// compared by name alone (<see cref="PackageByName"/>): the API's <c>PackageName</c> and the
-    /// <c>SourceList</c> key's (<see cref="AddStoredPackageName"/>). False, which the caller answers by
-    /// keeping every candidate, where there is no registry reader, either read fails, the key is not
-    /// there, or either name is not one plain name (<see cref="SpellsMoreThanAName"/>).
+    /// What one read of an installation's sources does with a source in a form not compared: held by
+    /// the package name where <paramref name="byName"/> answers true, and otherwise refused. It is asked
+    /// only where such a source is met.
+    /// </summary>
+    private sealed class SourceForms(Func<bool> byName)
+    {
+        /// <summary>Whether any source has been held by name.</summary>
+        internal bool Held { get; private set; }
+
+        /// <summary>True where the source met is held by name, false where it refuses.</summary>
+        internal bool HeldByName()
+        {
+            var held = byName();
+            Held |= held;
+            return held;
+        }
+    }
+
+    /// <summary>
+    /// Adds to <paramref name="names"/> every package name one installation's record gives: the API's
+    /// <c>PackageName</c> and the <c>SourceList</c> key's (<see cref="AddStoredPackageName"/>), with the
+    /// key and what it holds in <paramref name="listKey"/> and <paramref name="sourceList"/>. Answers
+    /// <see cref="SourceRefusal.None"/> only where either name is one plain name
+    /// (<see cref="SpellsMoreThanAName"/>), and otherwise what kept them from being read.
+    /// </summary>
+    private SourceRefusal ReadPackageNames(
+        string code, string? sid, MsiInstallContext context, PassAnswers pass, IRegistryReader registry,
+        List<string> names, out KeyAt listKey, out IReadOnlyList<RegistryValue> sourceList)
+    {
+        listKey = default!;
+        sourceList = [];
+        var name = InstallerQueryService.ReadProductProperty(
+            _msi, code, sid, context, MsiInstallProperty.PackageName, pass.Restarts);
+        if (name.Unreadable) return SourceRefusal.WouldNotRead;
+
+        // A package name holding a '\', a '/' or a ':' names a folder, a drive or a stream
+        // as well as a file, so the file it opens need not be the one its last part spells.
+        // A package name holding a '%' names a variable, which whoever reads the name may expand
+        // in its own environment, and one holding a null is cut short at the null wherever it is
+        // read as a path.
+        var packageName = name.Value.TrimEnd('\0');
+        if (packageName.Length == 0 || SpellsMoreThanAName(packageName)) return SourceRefusal.FormPackageName;
+
+        if (SourceListKeyPath(code, sid, context) is not { } key) return SourceRefusal.WouldNotRead;
+
+        // A SourceList key that is not there leaves no registry list to read beside the API's
+        // answer (KeyRefusal).
+        var stored = ValuesOf(registry, key, pass.CancellationToken);
+        if (stored.Presence != RegistryKeyPresence.Present || stored.Values is null) return KeyRefusal(stored);
+
+        // The API and the key can hold a name differently, and Windows Installer can look where only
+        // one of them says, so each name either gives is taken.
+        names.Add(packageName);
+        if (!AddStoredPackageName(stored.Values, names)) return SourceRefusal.FormPackageName;
+
+        listKey = key;
+        sourceList = stored.Values;
+        return SourceRefusal.None;
+    }
+
+    /// <summary>
+    /// Adds to <paramref name="byName"/> every package name one installation's record gives
+    /// (<see cref="ReadPackageNames"/>), to be compared by name alone (<see cref="PackageByName"/>).
+    /// False, which the caller answers by keeping every candidate, where there is no registry reader or
+    /// the names are not read.
     ///
     /// WINDOWS INSTALLER OPENS AT A SOURCE THE FILE THE PACKAGE NAME NAMES, so where an
     /// installation's sources are not all read, a candidate that could carry that name is one it could
@@ -4345,20 +4434,10 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         string code, string? sid, MsiInstallContext context, PassAnswers pass, string? givenUp,
         List<PackageByName> byName)
     {
-        if (_registry is null || SourceListKeyPath(code, sid, context) is not { } listKey) return false;
-
-        var name = InstallerQueryService.ReadProductProperty(
-            _msi, code, sid, context, MsiInstallProperty.PackageName, pass.Restarts);
-        if (name.Unreadable) return false;
-
-        var packageName = name.Value.TrimEnd('\0');
-        if (packageName.Length == 0 || SpellsMoreThanAName(packageName)) return false;
-
-        var sourceList = ValuesOf(_registry, listKey, pass.CancellationToken);
-        if (sourceList.Presence != RegistryKeyPresence.Present || sourceList.Values is null) return false;
-
-        var names = new List<string> { packageName };
-        if (!AddStoredPackageName(sourceList.Values, names)) return false;
+        var names = new List<string>();
+        if (_registry is null
+            || ReadPackageNames(code, sid, context, pass, _registry, names, out _, out _) != SourceRefusal.None)
+            return false;
 
         foreach (var one in names) byName.Add(new PackageByName(null, one, givenUp));
         return true;
@@ -5771,14 +5850,20 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// <param name="Path">
     /// The path Windows Installer opens, the source folder and the package name; null for the
     /// package the media search looks for at the list's media package path on each drive it
-    /// tries, or for a package of sources that did not settle.
+    /// tries, for a package of a source in a form not compared, and for a package of sources
+    /// that did not settle.
     /// </param>
     /// <param name="Name">The package name.</param>
     /// <param name="GivenUpRoot">
     /// Where the name is held for sources that did not settle, the root whose give-up left them
     /// unread, and null where none did (<see cref="AddPackageNamesToHold"/>).
     /// </param>
-    private readonly record struct PackageByName(string? Path, string Name, string? GivenUpRoot = null);
+    /// <param name="ForSourceNotCompared">
+    /// Whether the entry is there, at least in part, for a source in a form the check does not
+    /// compare (<see cref="AddPackagesAtSources"/>).
+    /// </param>
+    private readonly record struct PackageByName(
+        string? Path, string Name, string? GivenUpRoot = null, bool ForSourceNotCompared = false);
 
     /// <summary>
     /// What a <c>SourceList</c> key read from the registry holds (<see cref="ReadSourceList"/>).

@@ -62,19 +62,24 @@ namespace InstallerClean.Services;
 /// package's folder on its installation media; while Windows is set to follow such a link, a
 /// list naming a media package path keeps every file. The folder an installation records as its
 /// <c>InstallSource</c>, the one its package was installed from, counts as a source whether or
-/// not the list still holds it. So it is while a source list holds something the check does not
-/// compare, a URL other than an http or https address, an entry naming an environment variable
-/// or a package name naming a folder, a drive, a stream or a variable, or holding a null; while
-/// the source used last is neither a network or media source nor an http or https address; and
-/// while the registry key holding the list does not hold what the API returned for it, package
-/// name included, or holds that name as anything but a REG_SZ. So it is while an installation's
-/// <c>InstallSource</c> will not read, is held in the registry otherwise than the API answers
-/// it or as anything but a REG_SZ, or, being no http or https address, names an environment
-/// variable or starts neither with a drive letter, a ':' and a '\' nor with two '\'. The
-/// package at an http or https address is one Windows Installer downloads from a web server, so
-/// the address is not compared and keeps nothing. An installation in the per-user-unmanaged
-/// context of an account other than the one this check runs as keeps it as well, its source
-/// list not being read.
+/// not the list still holds it.
+///
+/// A SOURCE IN A FORM NOT COMPARED KEEPS A FILE BY THE PACKAGE NAME, a file whose name or short
+/// name that name could be, and every file while Windows is set to follow a symbolic link
+/// reached through a network path to this PC or to another network path. It is a URL other than
+/// an http or https address; an entry, a source used last or an <c>InstallSource</c> that names
+/// an environment variable, holds a null or starts neither with a drive letter, a ':' and a '\'
+/// nor with two '\'; a source used last that is neither a network or media source nor an http or
+/// https address; or a registry value of a type that no folder or address is read from. A media
+/// package path keeps every file under that same setting. A package name naming a folder, a
+/// drive, a stream or a variable, or holding a null, keeps every file, and so does a registry
+/// key holding the list that will not read, is not there, or holds a package name as anything
+/// but a REG_SZ. So does an <c>InstallSource</c> that will not read, and, for an installation
+/// with no source list, one in a form not compared or held in the registry otherwise than the
+/// API answers it. The package at an http or https address is one Windows Installer downloads
+/// from a web server, so the address is not compared and keeps nothing. An installation in the
+/// per-user-unmanaged context of an account other than the one this check runs as keeps every
+/// file as well, its source list not being read.
 ///
 /// A REGISTERED PATCH DOES NOT ON ITS OWN MAKE THIS FILE A COPY OF IT WINDOWS OPENS
 /// EITHER.
@@ -557,20 +562,22 @@ public enum DeclaredProductOutcome
     /// drive or share, whatever each answered), a source not on a local drive that is the
     /// Installer folder itself or cannot be resolved, and an installation in the
     /// per-user-unmanaged context of an account other than the one this check runs as, whose
-    /// source list is not read. It covers a source list holding a URL other than an http or
-    /// https address, an entry naming an environment variable or starting neither with a drive
-    /// letter, a ':' and a '\' nor with two '\', a media package path while Windows is set to
-    /// follow a symbolic link reached through a network path, or a package name naming a
-    /// folder, a drive, a stream or a variable, or holding a null, one whose source used last
-    /// is neither a network or media source nor an http or https address, and one whose
-    /// registry key does not hold what the API returned for it, package name included, or holds
-    /// that name as anything but a REG_SZ. It covers an <c>InstallSource</c> whose package is
+    /// source list is not read. It covers a source in a form not compared, for a file whose name or
+    /// short name the package name could be, and for every file while Windows is set to follow a
+    /// symbolic link reached through a network path to this PC or to another network path, as a
+    /// media package path does under that setting. Such a source is a URL other than an http or
+    /// https address, an entry, a source used last or an <c>InstallSource</c> that names an
+    /// environment variable, holds a null or starts neither with a drive letter, a ':' and a '\'
+    /// nor with two '\', a source used last that is neither a network or media source nor an http
+    /// or https address, or a registry value of a type that no folder or address is read from. It
+    /// covers every file for a package name naming a folder, a drive, a stream or a variable, or
+    /// holding a null, and for a registry key holding the list that is not there or holds a
+    /// package name as anything but a REG_SZ. It covers an <c>InstallSource</c> whose package is
     /// this file, will not identify while not shown to be on another volume than the Installer
     /// folder, or does not answer within the time limit, one on a drive or share the check has
-    /// stopped reading, one not on a local drive that is the Installer folder itself, and one
-    /// that will not read, that the registry holds otherwise than the API answers it or as
-    /// anything but a REG_SZ, or that, being no http or https address, names an environment
-    /// variable or starts neither with a drive letter, a ':' and a '\' nor with two '\'. A
+    /// stopped reading, one not on a local drive that is the Installer folder itself, one that
+    /// will not read, and, for an installation with no source list, one in a form not compared or
+    /// held in the registry otherwise than the API answers it. A
     /// source or an <c>InstallSource</c> in a folder on the network, under a drive letter at
     /// which Windows reports no drive to this check or on an optical or removable drive that
     /// answers that it is not ready or has no media in it, and the package the media search
@@ -605,13 +612,12 @@ public enum DeclaredProductOutcome
     /// Windows reports no drive to this check, on an optical or removable drive that answers
     /// that it is not ready or has no media in it, or looked for by the media search, counting
     /// only where its package name could be this file's name. Every installation's source list
-    /// is held in the registry as the API returns it, with its package name as a REG_SZ, and so
-    /// is its <c>InstallSource</c> where there is one, which starts with a drive letter, a ':'
-    /// and a '\', or with two '\', or is an http or https address. Every source list holds no
-    /// URL but http or https addresses and no entry naming an environment variable, names a
-    /// media package path only while Windows follows no symbolic link reached through a network
-    /// path, has a package name naming a file alone, and was last used from a network or media
-    /// source, from an http or https address or not at all. Every installation the caller could
+    /// has a registry key that is there and holds its package name as a REG_SZ, and every package
+    /// name names a file alone. A source in a form not compared, as
+    /// <see cref="DeclaredProductInstalled"/> sets out, has a package name that could not be this
+    /// file's name or short name, and there is one only while Windows follows no symbolic link
+    /// reached through a network path to this PC or to another network path, as is so of a media
+    /// package path. Every installation the caller could
     /// not rule out as a second copy opens packages the check saw, and this file is a different
     /// file from all of them too. The candidate goes on being decided by everything else.
     ///

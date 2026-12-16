@@ -594,6 +594,51 @@ public class DeclaredProductCheckTests
             (screening.Outcomes[0], screening.InstalledCauses[0]));
     }
 
+    /// <summary>
+    /// Sets Windows to follow a symbolic link reached through a network path, so that a source
+    /// in a form not compared refuses.
+    /// </summary>
+    private static void FollowsRemoteLinks(ScriptedMsiProducts msi) =>
+        msi.Registry.HoldsLinkSetting(ScriptedSourceListRegistry.LinkSettingsKey,
+            ScriptedSourceListRegistry.RemoteToLocal, new RegistryDwordRead(RegistryDwordState.Read, 1));
+
+    /// <summary>A second copy of product A under <see cref="SetupName"/>, the name its sources give its package.</summary>
+    private const string NamedAsThePackage = @"C:\Windows\Installer\setup.msi";
+
+    /// <summary>
+    /// For <paramref name="f"/> holding a source in a form not compared: beside
+    /// <see cref="NamedAsThePackage"/>, the copy is let through and the one named as the package is
+    /// kept by name. While Windows follows a symbolic link reached through a network path, both
+    /// are kept for <paramref name="cause"/>.
+    /// </summary>
+    private static void AssertHeldByNameFor(
+        DeclaredProductInstalledCause cause,
+        (ScriptedPackageIdentities Packages, ScriptedMsiProducts Msi,
+            ScriptedFileIdentities Files, MockFileSystem Disk) f,
+        IRunningAccount? runningAccount = null,
+        IReadOnlyList<ListedInstallation>? installations = null)
+    {
+        f.Packages.Declares(NamedAsThePackage, ProductA);
+        f.Packages.CarriesPackageCode(NamedAsThePackage, PackageCodeOfTheFixture(ProductA));
+        f.Files.Opens(NamedAsThePackage, 9);
+        f.Disk.AddFile(NamedAsThePackage, new MockFileData(new byte[100]));
+
+        DeclaredProductScreening Screen() =>
+            ScriptedCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry, runningAccount)
+                .Screen(new[] { Package(Candidate), Package(NamedAsThePackage) }, installations ?? [], [],
+                    default, null, InInstallerFolder);
+
+        var byName = Screen();
+        Assert.Equal(
+            new[] { DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile, DeclaredProductOutcome.DeclaredProductInstalled },
+            byName.Outcomes);
+        Assert.Equal(new[] { DeclaredProductInstalledCause.None, DeclaredProductInstalledCause.ByName }, byName.InstalledCauses);
+
+        FollowsRemoteLinks(f.Msi);
+        var followed = Screen();
+        Assert.Equal(new[] { cause, cause }, followed.InstalledCauses);
+    }
+
     [Fact]
     public void Every_verdict_but_installed_has_no_cause()
     {
@@ -893,6 +938,7 @@ public class DeclaredProductCheckTests
     public void The_running_accounts_own_list_that_keeps_the_copy_is_counted_as_kept()
     {
         var f = ACopyBesideAPerUserUnmanagedInstallation();
+        FollowsRemoteLinks(f.Msi);
         f.Msi.RecordsUrls(ProductA, isPatch: false, UserSid, MsiInstallContext.UserUnmanaged, "file:///D:/Other/");
 
         var screening = ScreenAs(f, UserSid);
@@ -944,7 +990,7 @@ public class DeclaredProductCheckTests
         var f = ACopyBesideAPerUserUnmanagedInstallation();
         f.Msi.RecordsUrls(ProductA, isPatch: false, UserSid, MsiInstallContext.UserUnmanaged, "file:///D:/Other/");
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormUrl, f, runningAccount: new Account(UserSid));
+        AssertHeldByNameFor(DeclaredProductInstalledCause.SourcesFormUrl, f, runningAccount: new Account(UserSid));
     }
 
     [Theory]
@@ -2080,7 +2126,98 @@ public class DeclaredProductCheckTests
         f.Msi.RecordsSources(ProductA, null, MsiInstallContext.Machine, SetupName, entry);
         f.Files.Answers(entry + SetupName, FileIdentityRead.NamesNothing);
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormVariable, f);
+        AssertHeldByNameFor(DeclaredProductInstalledCause.SourcesFormVariable, f);
+    }
+
+    [Fact]
+    public void Beside_a_source_in_a_form_not_compared_a_folder_that_is_compared_is_still_read()
+    {
+        // The package in the other folder opens as the copy, whose own name is not the package's,
+        // as a link there under the package name would.
+        var f = ACopyBesideTheRecordedPackage();
+        f.Msi.RecordsSources(ProductA, null, MsiInstallContext.Machine, SetupName, @"%TEMP%\Setup\", OtherFolder);
+        f.Files.Opens(OtherPackage, 1);
+
+        AssertKeptFor(DeclaredProductInstalledCause.IsAtItsSources, f);
+    }
+
+    [Fact]
+    public void A_source_in_a_form_not_compared_keeps_a_copy_its_package_name_could_be_by_the_copy_s_short_name()
+    {
+        var f = ACopyBesideTheRecordedPackage();
+        f.Msi.RecordsSources(ProductA, null, MsiInstallContext.Machine, SetupName, SetupFolder, @"%TEMP%\Setup\");
+
+        var screening = new DeclaredProductCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry)
+            {
+                DriveKindOf = FixedDrive,
+                NamesInFolderOf = _ => ["a.msi", SetupName],
+            }
+            .Screen([Package(Candidate)], [], [], default, null, InInstallerFolder);
+
+        Assert.Equal(DeclaredProductInstalledCause.ByName, screening.InstalledCauses[0]);
+    }
+
+    [Fact]
+    public void A_source_in_a_form_not_compared_keeps_a_copy_named_as_either_package_name()
+    {
+        // The SourceList key holds another package name than the one the API answers.
+        const string NamedAsTheKeyHoldsIt = @"C:\Windows\Installer\stored.msi";
+        var f = ACopyBesideTheRecordedPackage();
+        f.Msi.RecordsSources(ProductA, null, MsiInstallContext.Machine, SetupName, @"%TEMP%\Setup\");
+        f.Msi.Registry.Holds(ProductAKey, Sz(MsiInstallProperty.PackageName, "stored.msi"));
+        foreach (var (copy, id) in new[] { (NamedAsThePackage, 9), (NamedAsTheKeyHoldsIt, 10) })
+        {
+            f.Packages.Declares(copy, ProductA);
+            f.Packages.CarriesPackageCode(copy, PackageCodeOfTheFixture(ProductA));
+            f.Files.Opens(copy, (byte)id);
+            f.Disk.AddFile(copy, new MockFileData(new byte[100]));
+        }
+
+        var screening = ScriptedCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry)
+            .Screen([Package(Candidate), Package(NamedAsThePackage), Package(NamedAsTheKeyHoldsIt)], [], [], default,
+                null, InInstallerFolder);
+
+        Assert.Equal(
+            new[] { DeclaredProductInstalledCause.None, DeclaredProductInstalledCause.ByName, DeclaredProductInstalledCause.ByName },
+            screening.InstalledCauses);
+    }
+
+    [Fact]
+    public void A_source_list_with_no_key_keeps_every_copy_whatever_form_its_entries_are_in()
+    {
+        var f = ACopyBesideTheRecordedPackage();
+        f.Msi.RecordsSources(ProductA, null, MsiInstallContext.Machine, SetupName, @"%TEMP%\Setup\");
+        f.Msi.Registry.Answers(ProductAKey, RegistryKeyPresence.Absent);
+
+        AssertKeptFor(DeclaredProductInstalledCause.SourcesRegistryDiffers, f);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void An_installation_with_no_cached_package_and_a_source_in_a_form_not_compared_is_counted_by_what_it_held(
+        bool remoteLinksFollowed)
+    {
+        var f = ACopyBesideAnInstallationWithNoCachedPackage();
+        f.Msi.RecordsSources(NoCachedPackage, null, MsiInstallContext.Machine, SetupName, @"%TEMP%\Setup\");
+        f.Packages.Declares(NamedAsThePackage, ProductA);
+        f.Packages.CarriesPackageCode(NamedAsThePackage, AnotherPackageCode);
+        f.Files.Opens(NamedAsThePackage, 9);
+        f.Disk.AddFile(NamedAsThePackage, new MockFileData(new byte[100]));
+        if (remoteLinksFollowed) FollowsRemoteLinks(f.Msi);
+
+        var screening = ScreenBesideIt(f, [Package(Candidate), Package(NamedAsThePackage)]);
+
+        Assert.Equal(
+            remoteLinksFollowed
+                ? new[] { DeclaredProductOutcome.SecondCopyUnestablished, DeclaredProductOutcome.SecondCopyUnestablished }
+                : new[] { DeclaredProductOutcome.DeclaredProductNotInstalled, DeclaredProductOutcome.SecondCopyUnestablished },
+            screening.Outcomes);
+        Assert.Equal(
+            remoteLinksFollowed
+                ? Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptSourcesNotRuledOut: 1, sourcesForm: 1)
+                : Census(releasedBySources: 1, heldByNameForForm: 1, unseenByName: 1),
+            screening.CachedPackages);
     }
 
     [Fact]
@@ -2302,7 +2439,7 @@ public class DeclaredProductCheckTests
         Environment.SetEnvironmentVariable(Variable, @"D:\Setup");
         try
         {
-            AssertKeptFor(DeclaredProductInstalledCause.SourcesFormVariable, f);
+            AssertHeldByNameFor(DeclaredProductInstalledCause.SourcesFormVariable, f);
         }
         finally
         {
@@ -2320,15 +2457,15 @@ public class DeclaredProductCheckTests
     public void A_copy_is_kept_when_a_source_entry_starts_neither_with_a_drive_letter_a_colon_and_a_backslash_nor_with_two_backslashes(
         string entry)
     {
-        // Each is the list's second entry and names no package the file reader knows of, so
-        // only its form keeps the copy, and no package on the list is read.
+        // Each is the list's second entry and names no package the file reader knows of. No
+        // package is read at an entry in a form not compared.
         var package = (entry.EndsWith('\\') ? entry : entry + @"\") + SetupName;
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.RecordsSources(ProductA, null, MsiInstallContext.Machine, SetupName, SetupFolder, entry);
         f.Files.Answers(package, FileIdentityRead.NamesNothing);
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormOther, f);
-        Assert.DoesNotContain(SetupPackage, f.Files.Reads);
+        AssertHeldByNameFor(DeclaredProductInstalledCause.SourcesFormOther, f);
+        Assert.DoesNotContain(package, f.Files.Reads);
     }
 
     [Theory]
@@ -2584,7 +2721,7 @@ public class DeclaredProductCheckTests
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.Registry.Holds(ProductAKey + @"\Net", ExpandSz("1", SetupFolder), Dword("2"));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormOther, f);
+        AssertHeldByNameFor(DeclaredProductInstalledCause.SourcesFormOther, f);
     }
 
     [Theory]
@@ -2667,7 +2804,7 @@ public class DeclaredProductCheckTests
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.RecordsUrls(ProductA, isPatch: false, null, MsiInstallContext.Machine, url);
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormUrl, f);
+        AssertHeldByNameFor(DeclaredProductInstalledCause.SourcesFormUrl, f);
     }
 
     [Fact]
@@ -2677,7 +2814,7 @@ public class DeclaredProductCheckTests
         f.Msi.RecordsUrls(ProductA, isPatch: false, null, MsiInstallContext.Machine,
             "https://example.com/setup/", "file:///D:/Other/");
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormUrl, f);
+        AssertHeldByNameFor(DeclaredProductInstalledCause.SourcesFormUrl, f);
     }
 
     [Fact]
@@ -2718,7 +2855,7 @@ public class DeclaredProductCheckTests
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.Registry.Holds(ProductAKey + @"\URL", ExpandSz("2", "file:///C:/Windows/Installer/"));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormUrl, f);
+        AssertHeldByNameFor(DeclaredProductInstalledCause.SourcesFormUrl, f);
     }
 
     [Theory]
@@ -2732,7 +2869,7 @@ public class DeclaredProductCheckTests
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.Registry.Holds(ProductAKey + @"\URL", text is null ? Dword("2") : ExpandSz("2", text));
 
-        if (text is null) AssertKeptFor(DeclaredProductInstalledCause.SourcesFormUrl, f);
+        if (text is null) AssertHeldByNameFor(DeclaredProductInstalledCause.SourcesFormUrl, f);
         else AssertLetThroughBesideAKeptCopy(f, SetupPackage);
     }
 
@@ -2782,7 +2919,7 @@ public class DeclaredProductCheckTests
         f.Msi.ListProperty(ProductA, isPatch: false, null, MsiInstallContext.Machine,
             MsiInstallProperty.LastUsedSource, source);
 
-        AssertKeptFor(cause, f);
+        AssertHeldByNameFor(cause, f);
     }
 
     [Fact]
@@ -2799,7 +2936,7 @@ public class DeclaredProductCheckTests
             Sz(MsiInstallProperty.PackageName, SetupName),
             ExpandSz(MsiInstallProperty.LastUsedSource, "m;1;"));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormOther, f);
+        AssertHeldByNameFor(DeclaredProductInstalledCause.SourcesFormOther, f);
     }
 
     [Theory]
@@ -2915,7 +3052,7 @@ public class DeclaredProductCheckTests
         // copy is kept without any of them being read.
         var f = ACopyWithTheSourceUsedLast(folder);
 
-        AssertKeptFor(cause, f);
+        AssertHeldByNameFor(cause, f);
     }
 
     [Fact]
@@ -3063,7 +3200,7 @@ public class DeclaredProductCheckTests
                 ? Dword(MsiInstallProperty.LastUsedSource)
                 : ExpandSz(MsiInstallProperty.LastUsedSource, stored));
 
-        AssertKeptFor(cause, f);
+        AssertHeldByNameFor(cause, f);
     }
 
     [Theory]
@@ -3143,7 +3280,7 @@ public class DeclaredProductCheckTests
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.Registry.Holds(ProductAKey + @"\Media", Sz("1", ";"), Dword("MediaPackage"));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormMedia, f);
+        AssertHeldByNameFor(DeclaredProductInstalledCause.SourcesFormMedia, f);
     }
 
     [Fact]
@@ -4070,7 +4207,7 @@ public class DeclaredProductCheckTests
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.Registry.Holds(ProductAProperties, ExpandSz(MsiInstallProperty.InstallSource, @"%SystemDrive%\Setup\"));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormOther, f);
+        AssertHeldByNameFor(DeclaredProductInstalledCause.SourcesFormOther, f);
     }
 
     [Theory]
@@ -4092,7 +4229,7 @@ public class DeclaredProductCheckTests
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.Registry.Holds(ProductAProperties, Dword(MsiInstallProperty.InstallSource));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormOther, f);
+        AssertHeldByNameFor(DeclaredProductInstalledCause.SourcesFormOther, f);
     }
 
     [Fact]
@@ -4117,7 +4254,7 @@ public class DeclaredProductCheckTests
         f.Msi.RecordsInstallSource(ProductA, null, MsiInstallContext.Machine, folder);
         f.Files.Answers(folder + SetupName, FileIdentityRead.NamesNothing);
 
-        AssertKeptFor(cause, f);
+        AssertHeldByNameFor(cause, f);
     }
 
     [Theory]
@@ -4136,7 +4273,7 @@ public class DeclaredProductCheckTests
         f.Msi.RecordsInstallSource(ProductA, null, MsiInstallContext.Machine, folder);
         f.Files.Answers(package, FileIdentityRead.NamesNothing);
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormOther, f);
+        AssertHeldByNameFor(DeclaredProductInstalledCause.SourcesFormOther, f);
     }
 
     // ---- Both readings of a source list, carried together ----
@@ -4199,7 +4336,7 @@ public class DeclaredProductCheckTests
         var f = ACopyBesideTheRecordedPackage();
         f.Msi.Registry.Holds(ProductAKey + @"\Net", ExpandSz("1", SetupFolder), ExpandSz("2", @"%SystemDrive%\Setup\"));
 
-        AssertKeptFor(DeclaredProductInstalledCause.SourcesFormVariable, f);
+        AssertHeldByNameFor(DeclaredProductInstalledCause.SourcesFormVariable, f);
     }
 
     /// <summary>
@@ -4511,6 +4648,9 @@ public class DeclaredProductCheckTests
         f.Packages.CarriesPackageCode(Recorded, OrdinaryRecordedPackageCode);
         f.Packages.CarriesPackageCode(Candidate, AnotherPackageCode);
         var usedLast = ExpandSz(MsiInstallProperty.LastUsedSource, "n;1;" + SetupFolder);
+        if (shape is "InstallSource a REG_DWORD" or "a network value naming a variable"
+            or "a URL that is no web address" or "a media package path that is not a string")
+            FollowsRemoteLinks(f.Msi);
         switch (shape)
         {
             case "package name a REG_EXPAND_SZ":
@@ -8311,6 +8451,7 @@ public class DeclaredProductCheckTests
     public void An_installation_with_no_cached_package_and_a_source_not_ruled_out_keeps_every_installation_package()
     {
         var f = ACopyBesideAnInstallationWithNoCachedPackage();
+        FollowsRemoteLinks(f.Msi);
         f.Msi.RecordsUrls(NoCachedPackage, isPatch: false, null, MsiInstallContext.Machine, SetupUrl);
         var recorded = new List<Exception>();
 
@@ -8345,6 +8486,7 @@ public class DeclaredProductCheckTests
         // The first installation's sources are all seen and the second's hold a URL, so the
         // second keeps every installation package and both are counted.
         var f = ACopyBesideAnInstallationWithNoCachedPackage();
+        FollowsRemoteLinks(f.Msi);
         RecordsNoCachedPackage(f.Msi, AnotherWithNoCachedPackage);
         f.Msi.RecordsUrls(AnotherWithNoCachedPackage, isPatch: false, null, MsiInstallContext.Machine, SetupUrl);
         f = f with { Listed = [.. f.Listed, ListedPerMachine(AnotherWithNoCachedPackage)] };
@@ -8740,6 +8882,7 @@ public class DeclaredProductCheckTests
         f.Files.Opens(SetupPackage, 9);
         if (heldOtherwiseToo)
         {
+            FollowsRemoteLinks(f.Msi);
             RecordsNoCachedPackage(f.Msi, AnotherWithNoCachedPackage);
             f.Msi.RecordsUrls(AnotherWithNoCachedPackage, isPatch: false, null, MsiInstallContext.Machine, SetupUrl);
             f = f with { Listed = [.. f.Listed, ListedPerMachine(AnotherWithNoCachedPackage)] };
@@ -8796,6 +8939,7 @@ public class DeclaredProductCheckTests
         // The source not ruled out is a URL that is no web address, and the package code the
         // installation records stands in for it: only a copy carrying that code can be taken there.
         var f = ACopyBesideAnInstallationWithNoCachedPackage();
+        FollowsRemoteLinks(f.Msi);
         f.Packages.Declares(Candidate, NoCachedPackage);
         f.Msi.Installed(NoCachedPackage);
         f.Msi.AnswersItsOwnRecord(NoCachedPackage, null, MsiInstallContext.Machine);
@@ -8842,6 +8986,7 @@ public class DeclaredProductCheckTests
     public void A_possible_second_copy_with_no_cached_package_and_a_source_not_ruled_out_keeps_every_installation_package()
     {
         var f = ACopyBesideAnInstallationWithNoCachedPackage(marked: true);
+        FollowsRemoteLinks(f.Msi);
         f.Msi.AnswersItsOwnRecord(NoCachedPackage, null, MsiInstallContext.Machine);
         f.Msi.RecordsUrls(NoCachedPackage, isPatch: false, null, MsiInstallContext.Machine, SetupUrl);
 

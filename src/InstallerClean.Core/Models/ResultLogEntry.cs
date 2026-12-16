@@ -262,7 +262,13 @@ public sealed record ResultLogEntry(
     /// though their program's sources did not settle (<see cref="ScanInfo.SourcesUnsettledLetThroughCount"/>).
     /// <c>scan.declaredInstalledByNameCount</c> WIDENS, taking a file kept for being named as a package of an
     /// installation whose sources did not settle, and the <c>scan.sourcesUnsettled...</c> and
-    /// <c>scan.declaredInstalledSources...</c> counts NARROW by those files.
+    /// <c>scan.declaredInstalledSources...</c> counts NARROW by those files. While Windows follows no
+    /// symbolic link reached through a network path, a source in a form not compared is held by
+    /// name too, so <c>scan.declaredInstalledSourcesForm{Url,Media,Variable,Other}Count</c>,
+    /// <c>scan.declaredInstalledSourcesFormNotComparedCount</c> and
+    /// <c>scan.secondCopyKeepNoneRecordedSourcesFormCount</c> NARROW,
+    /// <c>scan.declaredInstalledByNameCount</c> and <c>scan.secondCopyReleasedBySourcesCount</c>
+    /// WIDEN, and a file named as no such package is in none of the narrowed counts.
     /// <c>scan.secondCopyReleasedOpensNoPackageCount</c>,
     /// <c>scan.secondCopyReleasedBySourcesCount</c> and the <c>scan.secondCopyKeep...</c> counts
     /// NARROW: an installation held by name for a package code that is no GUID is in none of them.
@@ -1791,7 +1797,8 @@ public sealed record MachineInfo(
 /// </param>
 /// <param name="DeclaredInstalledSourcesFormUrlCount">
 /// The files <see cref="DeclaredInstalledSourcesFormNotComparedCount"/> counts whose program's
-/// sources held a URL other than an http or https address, on the list or as the source used last
+/// sources held a URL other than an http or https address, on the list or as the source used
+/// last, while Windows was set to follow a symbolic link reached through a network path
 /// (<see cref="DeclaredProductInstalledCauses.SourcesFormUrl"/>). Each of those files is counted in
 /// one of this and the four after it, by the first such form the screen met on its program's
 /// sources, so the five add up to that count. Appended after the age check's arms.
@@ -1803,7 +1810,8 @@ public sealed record MachineInfo(
 /// </param>
 /// <param name="DeclaredInstalledSourcesFormVariableCount">
 /// Those whose program's source list entry, source used last or <c>InstallSource</c> named a
-/// variable (<see cref="DeclaredProductInstalledCauses.SourcesFormVariable"/>).
+/// variable while that setting was on, or whose installation with no source list recorded such
+/// an <c>InstallSource</c> (<see cref="DeclaredProductInstalledCauses.SourcesFormVariable"/>).
 /// </param>
 /// <param name="DeclaredInstalledSourcesFormPackageNameCount">
 /// Those whose program's package name was empty, or named a folder, a drive, a stream or a variable,
@@ -1812,7 +1820,9 @@ public sealed record MachineInfo(
 /// <param name="DeclaredInstalledSourcesFormOtherCount">
 /// Those whose program's source list entry, source used last or <c>InstallSource</c> held a null or
 /// was in a form not compared, or whose source used last was a network or media source with no
-/// folder or a source of any other kind
+/// folder or a source of any other kind, each while that setting was on for an installation's own
+/// sources, and at either setting for a list <c>S-1-5-18</c> keeps for its own per-user
+/// installation and for the <c>InstallSource</c> of an installation with no source list
 /// (<see cref="DeclaredProductInstalledCauses.SourcesFormOther"/>).
 /// </param>
 /// <param name="DeclaredSourcesOwnPerUserReadCount">

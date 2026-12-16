@@ -128,9 +128,12 @@ public enum DeclaredProductInstalledCause
     /// <summary>
     /// An installation's source list holds a URL other than an http or https address, as Windows
     /// Installer answers it or as its <c>URL</c> key holds it, a value there that is not a string
-    /// included, or the source it used last is a URL source other than one. The first of the five
-    /// forms the check
-    /// does not compare, which, with <see cref="SourcesFormMedia"/>,
+    /// included, or the source it used last is a URL source other than one, while Windows is set
+    /// to follow a symbolic link reached through a network path to this PC or to another network
+    /// path; at the other setting such a source gives <see cref="ByName"/>, as a media package
+    /// path, a variable or another form not compared on an installation's own sources does. The
+    /// first of the five forms the check does not compare, which, with
+    /// <see cref="SourcesFormMedia"/>,
     /// <see cref="SourcesFormVariable"/>, <see cref="SourcesFormPackageName"/> and
     /// <see cref="SourcesFormOther"/>, take a file by the first such form the check met on its
     /// program's sources.
@@ -139,14 +142,17 @@ public enum DeclaredProductInstalledCause
 
     /// <summary>
     /// An installation's source list names a media package path while Windows is set to follow a
-    /// symbolic link reached through a network path to this PC or to another network path, or its
-    /// <c>Media</c> key holds a <c>MediaPackage</c> value that is not a string.
+    /// symbolic link reached through a network path to this PC or to another network path, or,
+    /// under that setting, its <c>Media</c> key holds a <c>MediaPackage</c> value that is not a
+    /// string.
     /// </summary>
     SourcesFormMedia,
 
     /// <summary>
     /// An entry on an installation's source list, the source it used last or its
-    /// <c>InstallSource</c> names a variable, holding a '%'.
+    /// <c>InstallSource</c> names a variable, holding a '%', under the setting
+    /// <see cref="SourcesFormUrl"/> gives; or the <c>InstallSource</c> of an installation with no
+    /// source list does, at either setting.
     /// </summary>
     SourcesFormVariable,
 
@@ -163,7 +169,10 @@ public enum DeclaredProductInstalledCause
     /// source it used last is a network source with no folder or a source of any other kind; or
     /// the registry holds a network entry, the source used last or the <c>InstallSource</c> in a
     /// value that is not a string, the source used last with fewer than two ';', or the
-    /// <c>InstallSource</c> more than once or as a REG_EXPAND_SZ holding a '%'.
+    /// <c>InstallSource</c> more than once or as a REG_EXPAND_SZ holding a '%'. For an
+    /// installation's own sources, under the setting <see cref="SourcesFormUrl"/> gives; for a
+    /// list <c>S-1-5-18</c> keeps for its own per-user installation, and for the
+    /// <c>InstallSource</c> of an installation with no source list, at either setting.
     /// </summary>
     SourcesFormOther,
 
@@ -195,7 +204,8 @@ public enum DeclaredProductInstalledCause
     /// one under a drive letter at which Windows reports no drive to the check or on an optical or
     /// removable drive that answers that it is not ready or has no media in it, whose folder cannot
     /// be read, or the package the media search looks for on each drive it tries; a package under a
-    /// drive or share given up for the pass among them.
+    /// drive or share given up for the pass among them. So is the package of a source in a form
+    /// the check does not compare.
     /// </summary>
     ByName,
 
