@@ -11692,6 +11692,47 @@ public class DeclaredProductCheckTests
         Assert.Contains(Beside(packageName), f.Files.Reads);
     }
 
+    // A package in a local folder is read for every candidate, and no file there can have one
+    // of these names.
+    [Theory]
+    [MemberData(nameof(NamesNoFileCanCarry))]
+    public void A_name_no_file_can_carry_in_a_local_source_folder_releases_a_copy_unread(string packageName)
+    {
+        var f = ACopyBesideTheRecordedPackage();
+        f.Msi.RecordsSources(ProductA, null, MsiInstallContext.Machine, packageName, SetupFolder);
+        f.Files.Answers(SetupFolder + packageName, FileIdentityRead.OpenRefused);
+
+        Assert.Equal(DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile, ScreenTheCopy(f));
+        Assert.DoesNotContain(SetupFolder + packageName, f.Files.Reads);
+    }
+
+    [Theory]
+    [MemberData(nameof(NamesNoFileCanCarry))]
+    public void A_second_copys_name_no_file_can_carry_in_a_local_source_folder_releases_every_candidate_unread(
+        string packageName)
+    {
+        var f = AMarkedSecondCopy();
+        f.Msi.RecordsSources(SecondCopy, null, MsiInstallContext.Machine, packageName, SetupFolder);
+        f.Files.Answers(SetupFolder + packageName, FileIdentityRead.OpenRefused);
+
+        var outcomes = ScreenBesideTheSecondCopy(f, [Package(Candidate), Package(OtherCandidate)]);
+
+        Assert.All(outcomes, outcome => Assert.Equal(DeclaredProductOutcome.DeclaredProductNotInstalled, outcome));
+        Assert.DoesNotContain(SetupFolder + packageName, f.Files.Reads);
+    }
+
+    [Fact]
+    public void A_name_of_the_longest_length_in_a_local_source_folder_is_read()
+    {
+        var packageName = new string('a', 251) + ".msi";
+        var f = ACopyBesideTheRecordedPackage();
+        f.Msi.RecordsSources(ProductA, null, MsiInstallContext.Machine, packageName, SetupFolder);
+        f.Files.Answers(SetupFolder + packageName, FileIdentityRead.OpenRefused);
+
+        Assert.Equal(DeclaredProductOutcome.DeclaredProductInstalled, ScreenTheCopy(f));
+        Assert.Contains(SetupFolder + packageName, f.Files.Reads);
+    }
+
     // A dotless i is not an i to a volume, and a name holding one opens only its own file.
     [Theory]
     [InlineData("a.msı")]

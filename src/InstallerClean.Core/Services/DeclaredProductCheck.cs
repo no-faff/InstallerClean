@@ -2851,8 +2851,9 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// file named by <c>PackageName</c> and for no other. A folder on the network can be this PC's
     /// Installer folder reached through a share, and the file found there by that name is the one
     /// the name opens in the Installer folder (<see cref="CouldBe"/>). A package in a
-    /// local folder is read here for every candidate whatever its name, since a symbolic link
-    /// there, which Windows follows by default, can carry the package's name and point at any file.
+    /// local folder is read here for every candidate, whatever name a file can carry it has
+    /// (<see cref="CanNameAFile"/>), since a symbolic link there, which Windows follows by
+    /// default, can carry the package's name and point at any file.
     /// So is a package on the network while Windows is set to follow a symbolic link reached
     /// through a network path to this PC or to another network path
     /// (<see cref="RemoteLinksCanBeFollowed"/>). A package under a drive letter at which Windows
@@ -3266,9 +3267,9 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// the candidates.
     ///
     /// FALSE for a package that exists and will not identify otherwise; a read that has not
-    /// answered within <see cref="SourceFolderTimeLimit"/>; a package under a root given up
-    /// for the pass, which is not read; and, where <paramref name="namesAFileInInstallerFolder"/> is
-    /// given, a package that would be a file directly in the Installer folder, or where that
+    /// answered within <see cref="SourceFolderTimeLimit"/>; a package a file could carry the name
+    /// of under a root given up for the pass, which is not read; and, where
+    /// <paramref name="namesAFileInInstallerFolder"/> is given, a package that would be a file directly in the Installer folder, or where that
     /// cannot be established. It is given for every package but one on a local drive, which
     /// is compared by its identity alone (<see cref="AddSourcePackages"/>).
     ///
@@ -3286,6 +3287,10 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     ///
     /// THE READ IS MADE UNDER ITS ROOT'S RULES (<see cref="ReadUnderRoot"/>): waited for up to the
     /// time limit, and refused for a root given up for the pass.
+    ///
+    /// A PACKAGE WHOSE NAME NO FILE CAN CARRY (<see cref="CanNameAFile"/>) is no file in any
+    /// folder, and is true with null without being read, whatever its root. The open would
+    /// answer with an invalid name rather than with no file there.
     /// </summary>
     private bool ReadSourcePackage(
         string package,
@@ -3294,6 +3299,13 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         out FileIdentity? identity,
         out string? givenUp)
     {
+        if (!CanNameAFile(package[(package.LastIndexOf('\\') + 1)..]))
+        {
+            identity = null;
+            givenUp = null;
+            return true;
+        }
+
         var identities = _fileIdentities!;
         return ReadUnderRoot(
             package,
@@ -3608,7 +3620,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// A drive letter Windows reports as any other kind is read for every candidate, and so
     /// is a path of any other form and an optical or removable drive that gives any other
     /// answer. A drive whose kind, or whether it is ready, does not answer within the time
-    /// limit is given up for the pass, and its packages are kept without being read.
+    /// limit is given up for the pass, and a package on it that a file could carry the name of is
+    /// kept without being read.
     /// </summary>
     private bool ComparedByName(string package, IRegistryReader registry, PassAnswers pass)
     {
@@ -4759,7 +4772,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// '"', '*', '&lt;', '&gt;', '?', '|' or control character, which Windows refuses in a file
     /// name, and is no longer than a file name can be once trailing dots and spaces are taken off.
     /// Windows answers an open of any other name with an invalid name rather than with no file
-    /// there, which <see cref="Reaches"/> would take to keep every candidate.
+    /// there, and a read takes that answer to keep what it was made for.
     /// </summary>
     private static bool CanNameAFile(string packageName) =>
         packageName.AsSpan().TrimEnd(". ").Length <= MaxFileNameLength
