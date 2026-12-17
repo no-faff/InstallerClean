@@ -20,7 +20,7 @@
   <a href="https://github.com/no-faff/InstallerClean/actions/workflows/ci.yml"><img src="https://github.com/no-faff/InstallerClean/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4.svg" alt="Windows 10/11"></a>
   <a href="https://github.com/no-faff/InstallerClean/releases/latest"><img src="https://img.shields.io/badge/release-v3.9.0-blue" alt="GitHub sürümü"></a>
-  <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-163k-brightgreen" alt="Toplam indirme"></a>
+  <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-164k-brightgreen" alt="Toplam indirme"></a>
 </p>
 
 - **Ne:** `C:\Windows\Installer`, bir `.msi` paketinden kurulan programların (Adobe Acrobat Reader, LibreOffice ve başka yazılımların beraberinde getirdiği Visual C++ çalışma zamanları gibi) yükleyicilerinin ve güncellemelerinin Windows tarafından tutulduğu gizli bir klasördür. Zamanla içinde, bilgisayardaki hiçbir şeyin artık ihtiyaç duymadığı dosyalar birikir. Windows'la gelen Disk Temizleme ve Akıllı Depolama ona dokunmaz, CCleaner ve BleachBit gibi üçüncü taraf temizleyiciler de dokunmaz. InstallerClean yalnızca bu işi yapar: o dosyaları bulur ve siler ya da bir yedeğe taşır.
@@ -48,10 +48,10 @@
 </p>
 <!-- reports-stats-end -->
 
-- **Ne kadar yer:** Yukarıdaki grafik, uygulamadan gönderilen isteğe bağlı raporların sonuçlarını gösteriyor (herkese teşekkürler). Yer açan raporların oranı <!-- reports-freedpct-start -->%63<!-- reports-freedpct-end -->; bunlarda geri kazanılan alanın ortancası <!-- reports-median-start -->1,4 GB<!-- reports-median-end -->. Bunlar, muhtemelen varlığından haberiniz bile olmayan, öylece yer kaplayan dosyalar. *Tüm* makinelerin <!-- reports-over5gb-start -->%19,9<!-- reports-over5gb-end --> kadarı 5 GB ya da daha fazla yer kazandı; bazıları yüzlerce GB açtı. Ne kadar çok MSI tabanlı yazılım kurarsanız o kadar çok gereksiz dosyanız olur.
+- **Ne kadar yer:** Yukarıdaki grafik, uygulamadan gönderilen isteğe bağlı raporların sonuçlarını gösteriyor (herkese teşekkürler). Yer açan raporların oranı <!-- reports-freedpct-start -->%63<!-- reports-freedpct-end -->; bunlarda geri kazanılan alanın ortancası <!-- reports-median-start -->1,5 GB<!-- reports-median-end -->. Bunlar, muhtemelen varlığından haberiniz bile olmayan, öylece yer kaplayan dosyalar. *Tüm* makinelerin <!-- reports-over5gb-start -->%19,8<!-- reports-over5gb-end --> kadarı 5 GB ya da daha fazla yer kazandı; bazıları yüzlerce GB açtı. Ne kadar çok MSI tabanlı yazılım kurarsanız o kadar çok gereksiz dosyanız olur.
   <!-- reports-scaled-start -->
   <details>
-  <summary><kbd>Görmek için tıklayın</kbd>: raporlar 163.738 indirmenin tamamının birebir bir yansıması olsaydı grafik nasıl görünürdü</summary>
+  <summary><kbd>Görmek için tıklayın</kbd>: raporlar 164.298 indirmenin tamamının birebir bir yansıması olsaydı grafik nasıl görünürdü</summary>
   <p align="center">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/reports-tr-scaled-dark.svg" />
@@ -290,7 +290,7 @@ InstallerClean imzasızdır. Çalıştırmadan önce neleri denetleyebileceğini
 - VirusTotal: her yapı çıkmadan önce taranır ve sürüm sayfası her indirme için motor motor tam sonucu taşır.
 - Kaynak kod burada, [github.com/no-faff/InstallerClean](https://github.com/no-faff/InstallerClean) adresinde. Tarama, sorgulama, taşıma, silme, ayarlar ve bekleyen yeniden başlatma hizmetleri, `main` dalına her gönderimde ve her çekme isteğinde Windows üzerinde çalışan otomatik bir test paketiyle kapsanır; bu sayfanın başındaki CI rozeti de sonucu bildirir.
 - Sürüm yapıları deterministiktir: aynı kaynak, aynı SDK ve aynı yayımlama bayrakları aynı baytları üretir; ayrıca her yapı girdisi o etiketteki kaynakla eşleşmedikçe bir sürüme etiket konulamaz. Yani etikete geçip kendiniz derleyebilir, karmaları yayımlananlarla karşılaştırabilirsiniz. Bunun için gerekenler her sürümün notlarındadır: hangi SDK sürümüyle derlendiği ve varsayılanlarla derlenmemiş indirmeler için yayımlama bayrakları. Kurulum SDK ile değil Inno Setup ile derlenir, dolayısıyla karmasını yeniden üretmek aynı Inno Setup sürümünü ve `scripts/compile-setup.ps1` üzerinden bir derlemeyi de gerektirir; bu betik, kurulumun paketlediği her dosyaya commit'in tarihini ve saatini verir.
-- GitHub, MajorGeeks ve Softpedia üzerinden <!-- downloads-start -->163.000+<!-- downloads-end --> indirme.
+- GitHub, MajorGeeks ve Softpedia üzerinden <!-- downloads-start -->164.000+<!-- downloads-end --> indirme.
 - [MajorGeeks](https://www.majorgeeks.com/files/details/installerclean.html) her gönderimi bir sanal makinede test eder ve yalnızca incelemelerinden geçerse listeler.<br><a href="https://www.majorgeeks.com/files/details/installerclean.html"><img src="docs/badges/majorgeeks-certified.webp" alt="MajorGeeks tarafından %100 temiz olarak onaylandı" width="263"></a>
 - [Softpedia](https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml) inceledi ve casus yazılım, reklam yazılımı ile virüs içermediğini onayladı.<br><a href="https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml"><img src="docs/badges/softpedia-100-free2.webp" alt="Softpedia %100 ücretsiz ödülü; casus yazılım, reklam yazılımı ve virüs içermediği onaylı" width="190"></a>
 
