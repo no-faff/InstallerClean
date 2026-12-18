@@ -61,7 +61,8 @@ public sealed class AppSettings
     /// in-progress signal was set (its <c>scan.withheldScanSignalCount</c>), kept from the
     /// moment that report is accepted until the follow-up report is put on a card or asked
     /// for. Nought where there is none. A start that finds it above nought offers the follow-up
-    /// at the next card or run that would have carried a first report, and clears it as that
+    /// at the next card or run that would have carried a first report and that no Windows
+    /// Installer signal held back (<see cref="Services.FollowUpRecord.HeldBySignal"/>), and clears it as that
     /// follow-up is put on the card or asked for, so a follow-up is offered once. Read off the
     /// body the server accepted (<see cref="Services.FollowUpRecord"/>).
     /// </summary>
