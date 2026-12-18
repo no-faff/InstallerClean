@@ -20,7 +20,7 @@
   <a href="https://github.com/no-faff/InstallerClean/actions/workflows/ci.yml"><img src="https://github.com/no-faff/InstallerClean/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4.svg" alt="Windows 10/11"></a>
   <a href="https://github.com/no-faff/InstallerClean/releases/latest"><img src="https://img.shields.io/badge/release-v3.9.1-blue" alt="Rilis GitHub"></a>
-  <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-164k-brightgreen" alt="Total unduhan"></a>
+  <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-166k-brightgreen" alt="Total unduhan"></a>
 </p>
 
 - **Apa ini:** `C:\Windows\Installer` adalah folder tersembunyi tempat Windows menyimpan penginstal dan pembaruan program yang dipasang dari paket `.msi`, seperti Adobe Acrobat Reader, LibreOffice dan runtime Visual C++ yang dibawa serta oleh perangkat lunak lain. Lama-kelamaan, di folder itu menumpuk file yang tidak lagi diperlukan oleh apa pun di PC. Pembersihan Disk dan Sensor Penyimpanan, bawaan Windows, tidak menyentuhnya, begitu pula pembersih pihak ketiga seperti CCleaner dan BleachBit. InstallerClean mengerjakan satu tugas itu saja: menemukan file-file tersebut, lalu menghapusnya atau memindahkannya ke cadangan.
@@ -48,10 +48,10 @@
 </p>
 <!-- reports-stats-end -->
 
-- **Berapa banyak ruang:** Diagram di atas menunjukkan hasil laporan opsional yang dikirim lewat aplikasi (terima kasih, semuanya). Dari <!-- reports-freedpct-start -->63%<!-- reports-freedpct-end --> yang mengosongkan ruang, median yang dikosongkan adalah <!-- reports-median-start -->1,5 GB<!-- reports-median-end -->. Itu file-file yang mungkin tak pernah Anda tahu ada, yang hanya diam memakan ruang. <!-- reports-over5gb-start -->19,8%<!-- reports-over5gb-end --> dari *semua* mesin mengosongkan 5 GB atau lebih, dan sebagian mengosongkan ratusan GB. Makin banyak perangkat lunak berbasis MSI yang Anda pasang, makin banyak pula file tak diperlukan yang menumpuk.
+- **Berapa banyak ruang:** Diagram di atas menunjukkan hasil laporan opsional yang dikirim lewat aplikasi (terima kasih, semuanya). Dari <!-- reports-freedpct-start -->63%<!-- reports-freedpct-end --> yang mengosongkan ruang, median yang dikosongkan adalah <!-- reports-median-start -->1,4 GB<!-- reports-median-end -->. Itu file-file yang mungkin tak pernah Anda tahu ada, yang hanya diam memakan ruang. <!-- reports-over5gb-start -->19,6%<!-- reports-over5gb-end --> dari *semua* mesin mengosongkan 5 GB atau lebih, dan sebagian mengosongkan ratusan GB. Makin banyak perangkat lunak berbasis MSI yang Anda pasang, makin banyak pula file tak diperlukan yang menumpuk.
   <!-- reports-scaled-start -->
   <details>
-  <summary><kbd>Klik untuk melihat</kbd> seperti apa diagramnya jika laporan itu gambaran persis dari semua 164.298 unduhan</summary>
+  <summary><kbd>Klik untuk melihat</kbd> seperti apa diagramnya jika laporan itu gambaran persis dari semua 166.442 unduhan</summary>
   <p align="center">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/reports-id-scaled-dark.svg" />
@@ -288,7 +288,7 @@ InstallerClean tidak ditandatangani. Berikut yang bisa Anda periksa sebelum menj
 - SHA-256 setiap unduhan ada di halaman rilisnya, jadi Anda bisa memastikan salinan Anda adalah berkas yang diterbitkan.
 - Kode sumbernya ada di sini, di [github.com/no-faff/InstallerClean](https://github.com/no-faff/InstallerClean). Layanan pemindaian, kueri, pemindahan, penghapusan, pengaturan dan mulai ulang tertunda dicakup oleh rangkaian pengujian otomatis yang berjalan di Windows pada setiap push ke `main` dan pada setiap pull request, dan lencana CI di bagian atas halaman ini melaporkan hasilnya.
 - Build rilis bersifat deterministik: kode sumber yang sama, SDK yang sama dan flag publish yang sama menghasilkan byte yang sama, dan sebuah rilis tidak bisa diberi tag kecuali setiap masukan build cocok dengan kode sumber pada tag tersebut. Jadi Anda bisa melakukan checkout tag itu, membangunnya sendiri, lalu membandingkan hash-nya dengan yang dipublikasikan. Catatan tiap rilis memuat apa yang Anda perlukan untuk itu: versi SDK yang dipakai membangunnya, dan flag publish untuk unduhan mana pun yang tidak dibangun dengan flag bawaan. Setup dikompilasi oleh Inno Setup dan bukan oleh SDK, jadi mereproduksi hash-nya juga memerlukan versi Inno Setup yang sama dan kompilasi melalui `scripts/compile-setup.ps1`, yang memberi setiap file yang dikemas setup tanggal dan waktu commit.
-- <!-- downloads-start -->164.000+<!-- downloads-end --> unduhan di GitHub, MajorGeeks dan Softpedia.
+- <!-- downloads-start -->166.000+<!-- downloads-end --> unduhan di GitHub, MajorGeeks dan Softpedia.
 - [MajorGeeks](https://www.majorgeeks.com/files/details/installerclean.html) menguji tiap kiriman di mesin virtual dan hanya mendaftarkannya kalau lolos tinjauan mereka.<br><a href="https://www.majorgeeks.com/files/details/installerclean.html"><img src="docs/badges/majorgeeks-certified.webp" alt="Disertifikasi MajorGeeks 100% bersih" width="263"></a>
 - [Softpedia](https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml) meninjaunya dan menyatakannya bebas spyware, adware dan virus.<br><a href="https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml"><img src="docs/badges/softpedia-100-free2.webp" alt="Penghargaan Softpedia 100% gratis, disertifikasi tanpa spyware, tanpa adware dan tanpa virus" width="190"></a>
 
