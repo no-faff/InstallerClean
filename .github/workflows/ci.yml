@@ -1254,6 +1254,24 @@ jobs:
           . (Join-Path $env:GITHUB_WORKSPACE 'scripts/get-procmon.ps1')
           Show-NewProcmon
 
+      # The Process Monitor the job runs is kept between runs, so that the Internet
+      # Archive is asked for it only when no run has kept it. The key is the SHA-256
+      # get-procmon.ps1 pins, so a change of version starts a new kept file. A kept file
+      # is checked against the hash and Microsoft's signature again before it is run
+      # (Get-Procmon), and a file that fails is fetched afresh.
+      - name: Name where the kept Process Monitor is
+        shell: pwsh
+        run: |
+          . (Join-Path $env:GITHUB_WORKSPACE 'scripts/get-procmon.ps1')
+          "PROCMON_SHA256=$ProcmonSha256" | Add-Content $env:GITHUB_ENV
+          "PROCMON_CACHE=$(Join-Path $env:RUNNER_TEMP 'procmon-kept')" | Add-Content $env:GITHUB_ENV
+
+      - name: Restore Process Monitor from an earlier run
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}\procmon-kept
+          key: procmon-${{ env.PROCMON_SHA256 }}
+
       # The steps after this one that record or judge a build dot-source native.ps1,
       # which defines the builds and then dot-sources scripts/native-libraries.ps1.
       - name: Get Process Monitor and name the builds the later steps run
@@ -2444,6 +2462,26 @@ jobs:
       - name: Compare the scans with the test programs and patches in place
         if: success() || failure()
         run: pwsh scripts/scan-comparison/compare-scans.ps1 -Reference (Join-Path $env:RUNNER_TEMP 'cli-3.7.0/installerclean-cli.exe') -UnderTest publish/cli/installerclean-cli.exe -Label 'with the test programs' -OutDir (Join-Path $env:RUNNER_TEMP 'scan-comparison') -Scenarios (Join-Path $env:RUNNER_TEMP 'scan-scenarios/scenarios.tsv')
+
+      # The Process Monitor the job runs is kept between runs, so that the Internet
+      # Archive is asked for it only when no run has kept it. The key is the SHA-256
+      # get-procmon.ps1 pins, so a change of version starts a new kept file. A kept file
+      # is checked against the hash and Microsoft's signature again before it is run
+      # (Get-Procmon), and a file that fails is fetched afresh.
+      - name: Name where the kept Process Monitor is
+        if: success() || failure()
+        shell: pwsh
+        run: |
+          . (Join-Path $env:GITHUB_WORKSPACE 'scripts/get-procmon.ps1')
+          "PROCMON_SHA256=$ProcmonSha256" | Add-Content $env:GITHUB_ENV
+          "PROCMON_CACHE=$(Join-Path $env:RUNNER_TEMP 'procmon-kept')" | Add-Content $env:GITHUB_ENV
+
+      - name: Restore Process Monitor from an earlier run
+        if: success() || failure()
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}\procmon-kept
+          key: procmon-${{ env.PROCMON_SHA256 }}
 
       # After both comparisons, so that nothing it installs or changes reaches a scan. It
       # installs test programs of its own, asks Windows Installer about their patches beside

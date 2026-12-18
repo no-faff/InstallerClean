@@ -13,22 +13,50 @@
 # another size or is dated later, so that it can be tried here. A signed driver changes
 # the size.
 
-# Downloads Process Monitor into $folder and answers its path, trying five times. It
-# stops where what it downloads is not the file named by $sha256, or is not validly signed
-# by Microsoft. The file is at that path only once it has passed both: a script that finds
-# a Procmon64.exe there runs it.
+# The copy of Process Monitor the scripts run, named by where it is taken from and by its
+# SHA-256. ci.yml names the cache of it by $ProcmonSha256.
+$ProcmonUrl = 'https://web.archive.org/web/20261208020520id_/https://live.sysinternals.com/Procmon64.exe'
+$ProcmonSha256 = 'AA0B10E936FEEA464348695F8A85A2DCAFD2CB3DABD1D47D8A57E7594783B27B'
+
+# Throws unless $file is the file named by $ProcmonSha256 and is validly signed by Microsoft.
+function Assert-Procmon([string]$file) {
+  $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash
+  if ($hash -ne $ProcmonSha256) { throw "Procmon64.exe has SHA-256 $hash, where $ProcmonSha256 is expected." }
+  $sig = Get-AuthenticodeSignature -LiteralPath $file
+  $signer = if ($sig.SignerCertificate) { $sig.SignerCertificate.Subject } else { 'nobody' }
+  if ($sig.Status -ne 'Valid' -or $signer -notmatch 'O=Microsoft Corporation') {
+    throw "Procmon64.exe is not validly signed by Microsoft: $($sig.Status), signed by $signer"
+  }
+}
+
+# Answers the path of Process Monitor in $folder, which is the file named by $ProcmonSha256
+# and validly signed by Microsoft. Where the folder $env:PROCMON_CACHE names holds a
+# Procmon64.exe that passes both checks, that is the one used; otherwise it downloads one,
+# trying five times, and puts it in that folder once it has passed. The file is at the path
+# only once it has passed both checks: a script that finds a Procmon64.exe there runs it.
 function Get-Procmon([string]$folder) {
-  $url = 'https://web.archive.org/web/20261208020520id_/https://live.sysinternals.com/Procmon64.exe'
-  $sha256 = 'AA0B10E936FEEA464348695F8A85A2DCAFD2CB3DABD1D47D8A57E7594783B27B'
   New-Item -ItemType Directory -Force -Path $folder | Out-Null
   $path = Join-Path $folder 'Procmon64.exe'
   $unchecked = Join-Path $folder 'unchecked-Procmon64.exe'
+  $kept = if ($env:PROCMON_CACHE) { Join-Path $env:PROCMON_CACHE 'Procmon64.exe' }
+  if ($kept -and (Test-Path -LiteralPath $kept -PathType Leaf)) {
+    try {
+      Copy-Item -LiteralPath $kept -Destination $unchecked -Force
+      Assert-Procmon $unchecked
+      Move-Item -LiteralPath $unchecked -Destination $path -Force
+      return $path
+    }
+    catch {
+      Remove-Item -LiteralPath $unchecked -Force -ErrorAction SilentlyContinue
+      Write-Host "The kept Procmon64.exe is not used: $($_.Exception.Message)"
+    }
+  }
   # A loop of its own, since -MaximumRetryCount does not retry a refused connection.
   for ($try = 1; ; $try++) {
     try {
-      Invoke-WebRequest $url -OutFile $unchecked -ConnectionTimeoutSeconds 60 -OperationTimeoutSeconds 60
+      Invoke-WebRequest $ProcmonUrl -OutFile $unchecked -ConnectionTimeoutSeconds 60 -OperationTimeoutSeconds 60
       $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $unchecked).Hash
-      if ($hash -ne $sha256) { throw "The downloaded Procmon64.exe has SHA-256 $hash, where $sha256 is expected." }
+      if ($hash -ne $ProcmonSha256) { throw "The downloaded Procmon64.exe has SHA-256 $hash, where $ProcmonSha256 is expected." }
       break
     }
     catch {
@@ -38,11 +66,14 @@ function Get-Procmon([string]$folder) {
       Start-Sleep -Seconds 15
     }
   }
-  $sig = Get-AuthenticodeSignature -LiteralPath $unchecked
-  $signer = if ($sig.SignerCertificate) { $sig.SignerCertificate.Subject } else { 'nobody' }
-  if ($sig.Status -ne 'Valid' -or $signer -notmatch 'O=Microsoft Corporation') {
+  try { Assert-Procmon $unchecked }
+  catch {
     Remove-Item -LiteralPath $unchecked -Force
-    throw "Procmon64.exe is not validly signed by Microsoft: $($sig.Status), signed by $signer"
+    throw
+  }
+  if ($kept) {
+    New-Item -ItemType Directory -Force -Path (Split-Path $kept) | Out-Null
+    Copy-Item -LiteralPath $unchecked -Destination $kept -Force
   }
   Move-Item -LiteralPath $unchecked -Destination $path -Force
   $path
