@@ -7282,7 +7282,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
 
     /// <summary>
     /// What the published lists say of the key under <c>UserData</c> holding
-    /// <paramref name="code"/> under <paramref name="account"/>, given what that account's lists
+    /// <paramref name="code"/> under an account, given what that account's lists
     /// say (<paramref name="published"/>, null where they were not read or the name is no
     /// account) and the codes whose keyed answer settled (<paramref name="answered"/>).
     ///
