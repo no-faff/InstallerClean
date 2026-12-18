@@ -404,6 +404,9 @@ public class InstallerQueryServiceOwnUninstallableTests
         public RegistryKeyValues UserValues(string sid, string keyPath, CancellationToken cancellationToken) =>
             throw new InvalidOperationException(keyPath);
 
+        public RegistrySubKeys LocalMachineSubKeys(string keyPath, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException(keyPath);
+
         public RegistryKeyPresence UserHivePresence(string sid) =>
             throw new InvalidOperationException(sid);
     }

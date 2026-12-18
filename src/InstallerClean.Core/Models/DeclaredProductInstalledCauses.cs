@@ -38,6 +38,7 @@ namespace InstallerClean.Models;
 /// <param name="ByName">The files kept for <see cref="DeclaredProductInstalledCause.ByName"/>.</param>
 /// <param name="UndeclaredPackageCodeIsIt">The files kept for <see cref="DeclaredProductInstalledCause.UndeclaredPackageCodeIsIt"/>.</param>
 /// <param name="UndeclaredPackageCodeUnread">The files kept for <see cref="DeclaredProductInstalledCause.UndeclaredPackageCodeUnread"/>.</param>
+/// <param name="LostCopyByProductCode">The files kept for <see cref="DeclaredProductInstalledCause.LostCopyByProductCode"/>.</param>
 public sealed record DeclaredProductInstalledCauses(
     int IsItsCachedPackage,
     int IsAtItsSources,
@@ -64,11 +65,12 @@ public sealed record DeclaredProductInstalledCauses(
     int MissingSpareIsIt,
     int ByName,
     int UndeclaredPackageCodeIsIt,
-    int UndeclaredPackageCodeUnread)
+    int UndeclaredPackageCodeUnread,
+    int LostCopyByProductCode)
 {
     /// <summary>A scan that kept no file for this reason.</summary>
     public static DeclaredProductInstalledCauses None { get; } =
-        new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     /// <summary>
     /// The files kept because their program's sources hold a form the check does not compare,

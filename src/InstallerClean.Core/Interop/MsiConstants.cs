@@ -227,6 +227,14 @@ public static class MsiInstallProperty
     /// (<see href="https://learn.microsoft.com/en-us/windows/win32/api/msi/nf-msi-msigetproductinfoexw"/>).
     /// </summary>
     public const string InstanceType = "InstanceType";
+
+    /// <summary>
+    /// The transforms applied when a product was installed (INSTALLPROPERTY_TRANSFORMS), which
+    /// Microsoft lists among the properties available for advertised or installed products
+    /// (<see href="https://learn.microsoft.com/en-us/windows/win32/api/msi/nf-msi-msigetproductinfoexw"/>).
+    /// The product's published key holds it under the same name.
+    /// </summary>
+    public const string Transforms = "Transforms";
 }
 
 /// <summary>

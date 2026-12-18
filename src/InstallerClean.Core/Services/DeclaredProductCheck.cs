@@ -41,7 +41,11 @@ namespace InstallerClean.Services;
 /// sources are read and, where they cannot be ruled out either, every candidate installation
 /// package is kept. An installation that records no cached package and has a package to open is
 /// judged by its sources, and every candidate is compared with the packages they name where its
-/// <c>InstallProperties</c> key records no cached package either and they can all be seen. An
+/// <c>InstallProperties</c> key records no cached package either and they can all be seen; where
+/// none of them holds a package and its record holds no package code that reads, a candidate
+/// declaring its product code is kept as its lost cached package, and every candidate where its
+/// record shows a transform, an instance or a patch that can have changed that code, or does not
+/// read. An
 /// installation whose recorded cached package names nothing is judged by its sources as well, and a
 /// candidate carrying the package code it records, read through the API and from the registry
 /// alike, is kept as that missing package, as is one whose own package code does not read, unless
@@ -244,7 +248,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             // code; whether the recorded packages are OTHER files is a question about
             // this candidate, so it is asked per file.
             outcomes[i] = Settle(
-                candidate.FullPath, answer, pass, namesAFileInInstallerFolder, recordRefusal, out var givenUp,
+                candidate.FullPath, code, answer, pass, namesAFileInInstallerFolder, recordRefusal, out var givenUp,
                 out causes[i], out var notes);
 
             // Counted once the verdict and cause are final, and read back into no verdict.
@@ -454,10 +458,14 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// installations recording no cached package that their sources release, and by installations
     /// with no package to open and no <c>InstallProperties</c> key, and is kept where it carries one
     /// or where its own package code does not read, unless it has no Revision Number
-    /// (<see cref="AsAnUndeclaredPackage"/>).
+    /// (<see cref="AsAnUndeclaredPackage"/>). One that carries none of them is kept where
+    /// <paramref name="declaredCode"/>, the product code it declares, is that of an installation
+    /// whose lost cached copy is known only by its product code
+    /// (<see cref="InstallationLinks.LostCopyProductCodes"/>).
     /// </summary>
     private DeclaredProductOutcome Settle(
         string candidatePath,
+        string declaredCode,
         DeclarationAnswer answer,
         PassAnswers pass,
         Func<string, bool?>? namesAFileInInstallerFolder,
@@ -572,7 +580,15 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                 ? [.. links.RecordedPackageCodes ?? [], .. undeclared]
                 : links.RecordedPackageCodes,
             out var carriedCode);
-        if (carried == DeclaredProductInstalledCause.None) return outcome;
+        if (carried == DeclaredProductInstalledCause.None)
+        {
+            // Or it can be the lost cached copy of an installation its sources release with nothing
+            // at them and no package code to know the copy by, by the product code it declares.
+            if (links.LostCopyProductCodes?.Any(lost => SameCode(lost, declaredCode)) != true) return outcome;
+
+            cause = DeclaredProductInstalledCause.LostCopyByProductCode;
+            return DeclaredProductOutcome.DeclaredProductInstalled;
+        }
 
         cause = carried;
         notes = new SettledNotes(
@@ -985,6 +1001,13 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// the second records does not read, nothing says which file that is, and it keeps every file
     /// as an ordinary one whose code does not read does (<see cref="SettlesByItsPackageCode"/>).
     ///
+    /// ONE ITS SOURCES RELEASE WITH NO PACKAGE AT ANY OF THEM AND NO PACKAGE CODE THAT READS IS
+    /// LINKED BY ITS PRODUCT CODE instead, where nothing in its record can have changed that code
+    /// (<see cref="NothingCanHaveChangedItsProductCode"/>): a candidate declaring it can be its lost
+    /// cached package, and is kept (<see cref="InstallationLinks.LostCopyProductCodes"/>). Where
+    /// something can, or a read of it fails, it keeps every file as above, counted apart
+    /// (<see cref="CensusTally.KeptForProductCodeThatMayDiffer"/>).
+    ///
     /// A FILE KEPT HERE COUNTS TOWARDS A DRIVE OR SHARE GIVEN UP ONLY WHERE THAT IS ALL THAT KEPT
     /// IT: where every installation keeping every file does so because a read of its sources was
     /// refused for a root given up for the pass, the first such root, and otherwise none
@@ -1007,6 +1030,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         List<PackageByName> byName = [];
         List<string>? recordedPackageCodes = null;
         List<string>? recordLessPackageCodes = null;
+        List<string>? lostCopyProductCodes = null;
         string? unread = null;
         string? ordinaryUnread = null;
         var noneToOpenUnread = false;
@@ -1085,11 +1109,39 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                                 noneRecorded: true, pass, namesAFileInInstallerFolder, itsPackages, itsByName,
                                 out sourceGivenUp, out refusal, out itsOwnSources))
                         {
+                            var releasedBy = new List<string>();
+                            var codeRead = AddRecordedPackageCodes(
+                                installation.ProductCode, installation.UserSid, context, pass, releasedBy);
+
+                            // ITS LOST CACHED COPY IS NEEDED WHERE NOTHING ELSE IS LEFT. Renamed to
+                            // the package name and run with a reinstall, a copy of the program's
+                            // package repairs it, whatever package code it carries. Where the record
+                            // holds a package code, a copy carrying it is kept by that code
+                            // (AsAnUndeclaredPackage); where a source holds the package, a repair
+                            // takes it from there by itself and the copy is a spare. Otherwise the
+                            // copy is known only by the product code it declares, and that is the
+                            // installation's own only where nothing in its record can have changed it
+                            // (NothingCanHaveChangedItsProductCode). Where something can, or a read of
+                            // it fails, nothing tells which file the copy is, and every installation
+                            // package is kept.
+                            if (!codeRead && itsPackages.Count == 0)
+                            {
+                                if (!NothingCanHaveChangedItsProductCode(
+                                        installation.ProductCode, installation.UserSid, context, pass))
+                                {
+                                    pass.Census.KeptForProductCodeThatMayDiffer();
+                                    keptOtherwise = true;
+                                    unread ??= ProductCodeMayDifferDetail;
+                                    pass.Census.Undeclared(reading, record, context, shape);
+                                    continue;
+                                }
+
+                                (lostCopyProductCodes ??= []).Add(installation.ProductCode);
+                                pass.Census.HeldByProductCodeForLostCopy();
+                            }
+
                             opened.AddRange(itsPackages);
                             byName.AddRange(itsByName);
-                            var releasedBy = new List<string>();
-                            AddRecordedPackageCodes(
-                                installation.ProductCode, installation.UserSid, context, pass, releasedBy);
                             recordedPackageCodes ??= [];
                             MergeRecordedCodes(releasedBy, recordLess: false);
                             pass.Census.ReleasedBySources();
@@ -1181,7 +1233,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             new OpenedPackages(opened, byName, []),
             keepsEvery && !keptOtherwise ? givenUp : null,
             recordedPackageCodes,
-            recordLessPackageCodes);
+            recordLessPackageCodes,
+            lostCopyProductCodes);
     }
 
     /// <summary>
@@ -2018,6 +2071,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         private readonly int[] _byShape = new int[Enum.GetValues<PackageCodeShape>().Length];
         private int _heldByNameForUnreadablePackageCode;
         private int _heldByNameForForm;
+        private int _heldByProductCodeForLostCopy;
+        private int _keptNoneRecordedProductCodeMayDiffer;
         private int _keptOrdinaryPackageCodeNotRuledOut;
         private int _perMachine;
         private int _unruledChecked;
@@ -2054,6 +2109,23 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         /// is counted in <see cref="ReleasedBySources"/> as well.
         /// </summary>
         internal void HeldByNameForForm() => _heldByNameForForm++;
+
+        /// <summary>
+        /// An installation its sources release with no package at any of them and no package code that
+        /// reads, whose lost cached copy is kept by the product code it declares
+        /// (<see cref="InstallationLinks.LostCopyProductCodes"/>), which is counted in
+        /// <see cref="ReleasedBySources"/> as well.
+        /// </summary>
+        internal void HeldByProductCodeForLostCopy() => _heldByProductCodeForLostCopy++;
+
+        /// <summary>
+        /// An installation that records no cached package and sets the hold although its sources were
+        /// all seen: no package at any of them, no package code that reads, and a record that does not
+        /// show that nothing can have changed its product code
+        /// (<see cref="NothingCanHaveChangedItsProductCode"/>). It is counted by what its cached package
+        /// gave and its record showed as well (<see cref="Undeclared"/>).
+        /// </summary>
+        internal void KeptForProductCodeThatMayDiffer() => _keptNoneRecordedProductCodeMayDiffer++;
 
         /// <summary>
         /// An installation that records no cached package, has a package to open and a record
@@ -2220,6 +2292,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             KeptNoneRecordedSourcesSystemsOwnList: _bySourcesKept[(int)SourcesKeptCause.SystemsOwnList],
             HeldByNameForUnreadablePackageCode: _heldByNameForUnreadablePackageCode,
             HeldByNameForForm: _heldByNameForForm,
+            HeldByProductCodeForLostCopy: _heldByProductCodeForLostCopy,
+            KeptNoneRecordedProductCodeMayDiffer: _keptNoneRecordedProductCodeMayDiffer,
             KeptPackageCodeUnansweredEmpty: _byShape[(int)PackageCodeShape.Empty],
             KeptPackageCodeUnansweredError1610: _byShape[(int)PackageCodeShape.Error1610],
             KeptPackageCodeUnansweredOtherError: _byShape[(int)PackageCodeShape.OtherError]);
@@ -2618,6 +2692,63 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         if (key.Presence == RegistryKeyPresence.Absent) return true;
         return key.Presence == RegistryKeyPresence.Present && key.Values is not null
             && ValueNamed(key.Values, MsiInstallProperty.PackageCode, out _) is null;
+    }
+
+    /// <summary>
+    /// Whether nothing in one installation's record can have made the product code it is registered
+    /// under differ from the one its packages declare, so that a copy of its package is known by that
+    /// code (<see cref="InstallationLinks.LostCopyProductCodes"/>). True only where all of these hold:
+    /// its record is one this process can read (<see cref="ReadsItsOwnRecord"/>); the API answers its
+    /// <c>Transforms</c> with an empty value, and its product's key (<see cref="ProductKeyPath"/>) is
+    /// there and holds no <c>Transforms</c> value; its <c>InstanceType</c> reads as an ordinary
+    /// installation (<see cref="InstallerQueryService.ReadInstanceType"/>); the API's enumeration of
+    /// its own patches, in every state, ends at its first index; and its <c>Patches</c> key
+    /// (<see cref="PatchesKeyPath"/>) is not there or has no subkey. Any other answer, a read that
+    /// fails among them, and a check without its registry reader, answer false.
+    ///
+    /// WINDOWS INSTALLER TAKES THE PRODUCT CODE FROM THE PACKAGE'S PROPERTY TABLE AFTER THE
+    /// TRANSFORMS ARE APPLIED, so a transform applied at install, an instance transform among them,
+    /// can register the installation under a code no copy of its package declares, and so can a patch
+    /// applied afterwards. Each is read two ways. The API answers a record that does not hold a
+    /// property and a record that did not answer alike, with an empty value, so an empty
+    /// <c>Transforms</c> shows nothing without the key. A patch registration is the subkey named by
+    /// its packed code; the <c>AllPatches</c> value beside them is not read, as it can leave out a
+    /// superseded patch. Any patch at all answers false, whether or not it changes the product code.
+    /// </summary>
+    private bool NothingCanHaveChangedItsProductCode(
+        string code, string? sid, MsiInstallContext context, PassAnswers pass)
+    {
+        if (_registry is null || !ReadsItsOwnRecord(sid, context)
+            || ProductKeyPath(code, sid, context) is not { } productKey
+            || PatchesKeyPath(code, sid, context) is not { } patchesKey)
+            return false;
+
+        var transforms = InstallerQueryService.ReadProductProperty(
+            _msi, code, sid, context, MsiInstallProperty.Transforms, pass.Restarts);
+        if (transforms.Unreadable || transforms.Value.TrimEnd('\0').Length != 0) return false;
+
+        var key = ValuesOf(_registry, productKey, pass.CancellationToken);
+        if (key.Presence != RegistryKeyPresence.Present || key.Values is null
+            || ValueNamed(key.Values, MsiInstallProperty.Transforms, out _) is not null)
+            return false;
+
+        if (InstallerQueryService.ReadInstanceType(_msi, code, sid, context, pass.Restarts)
+            != InstallerQueryService.InstanceReading.Ordinary)
+            return false;
+
+        // The first index alone: a row there is a patch, and an end there is none. Every other
+        // return is no answer. The account is passed for a per-user installation only, as the
+        // API requires.
+        uint sidLength = 0;
+        if (_msi.EnumPatches(code, context == MsiInstallContext.Machine ? null : sid, context, MsiPatchFilter.All, 0,
+                new char[Interop.Native.Msi.GuidBufferLength], new char[Interop.Native.Msi.GuidBufferLength], out _,
+                null, ref sidLength)
+            != MsiError.NoMoreItems)
+            return false;
+
+        var patches = _registry.LocalMachineSubKeys(patchesKey, pass.CancellationToken);
+        return patches.Presence == RegistryKeyPresence.Absent
+            || (patches.Presence == RegistryKeyPresence.Present && patches.Names is { Count: 0 });
     }
 
     /// <summary>
@@ -4553,7 +4684,23 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// <see cref="AddSourcePackages"/> reads it where its cached package reads as none, and for
     /// another account's installation keeps the file before it reads an <c>InstallSource</c>.
     /// </summary>
-    private static string? InstallPropertiesKeyPath(string code, string? sid, MsiInstallContext context)
+    private static string? InstallPropertiesKeyPath(string code, string? sid, MsiInstallContext context) =>
+        UserDataProductKeyPath(code, sid, context) is { } product ? product + @"\InstallProperties" : null;
+
+    /// <summary>
+    /// The HKLM path of the key Windows Installer registers a product installation's patches under,
+    /// beside its <c>InstallProperties</c> key (<see cref="InstallPropertiesKeyPath"/>): one subkey for
+    /// each patch, named by its packed code. Null where that path is.
+    /// </summary>
+    private static string? PatchesKeyPath(string code, string? sid, MsiInstallContext context) =>
+        UserDataProductKeyPath(code, sid, context) is { } product ? product + @"\Patches" : null;
+
+    /// <summary>
+    /// <c>SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData</c>, the account subtree
+    /// <see cref="InstallerQueryService.UserDataAccount"/> names, <c>Products</c> and the code in its
+    /// packed form; null where the account or the code will not make a key name.
+    /// </summary>
+    private static string? UserDataProductKeyPath(string code, string? sid, MsiInstallContext context)
     {
         var packed = InstallerQueryService.PackRegistryCode(code);
         if (packed is null) return null;
@@ -4562,7 +4709,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
 
         return account is null
             ? null
-            : $@"SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\{account}\Products\{packed}\InstallProperties";
+            : $@"SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\{account}\Products\{packed}";
     }
 
     /// <summary>
@@ -4984,6 +5131,17 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// apart from every other installation it logs.
     /// </summary>
     internal const string NoPackageToOpenLinksCause = LinksCause + "no-package-to-open/";
+
+    /// <summary>
+    /// The detail the log gives after <see cref="LinksCause"/> for an installation its sources release
+    /// with no package at any of them, whose record holds no package code that reads, and whose record
+    /// does not show that nothing can have changed its product code
+    /// (<see cref="NothingCanHaveChangedItsProductCode"/>).
+    /// </summary>
+    internal const string ProductCodeMayDifferDetail =
+        "the installation records no cached package and no package code that reads, no source holds its "
+        + "package, and its record does not show that no transform, instance or patch changed its product "
+        + "code, so its lost cached copy cannot be told by the product code it declares";
 
     /// <summary>What the log says after <see cref="NoPackageToOpenLinksCause"/>.</summary>
     internal const string NoPackageToOpenDetail = "the package code its record holds did not read";
@@ -6060,13 +6218,22 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// Among <paramref name="RecordedPackageCodes"/>, the package code each installation with no
     /// package to open and no <c>InstallProperties</c> key records. Null where there is none.
     /// </param>
+    /// <param name="LostCopyProductCodes">
+    /// The code each installation is registered under that records no cached package, that its
+    /// sources release with no package found at any of them, whose record holds no package code that
+    /// reads, and in whose record nothing can have changed the product code
+    /// (<see cref="NothingCanHaveChangedItsProductCode"/>). A candidate the answer would let through
+    /// that declares one of them is kept as that installation's lost cached copy
+    /// (<see cref="DeclaredProductInstalledCause.LostCopyByProductCode"/>). Null where there is none.
+    /// </param>
     private sealed record InstallationLinks(
         Dictionary<string, List<(string RegisteredCode, string? Sid, MsiInstallContext Context)>> ByDeclaredCode,
         bool UnreadPackageNotRuledOut,
         OpenedPackages Opened,
         string? GivenUp,
         IReadOnlyList<string>? RecordedPackageCodes = null,
-        IReadOnlyList<string>? RecordLessPackageCodes = null);
+        IReadOnlyList<string>? RecordLessPackageCodes = null,
+        IReadOnlyList<string>? LostCopyProductCodes = null);
 
     /// <summary>
     /// What one pass has asked Windows about installations and patch registrations,
