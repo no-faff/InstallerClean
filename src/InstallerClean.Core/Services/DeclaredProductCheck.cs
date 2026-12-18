@@ -1001,8 +1001,9 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// the second records does not read, nothing says which file that is, and it keeps every file
     /// as an ordinary one whose code does not read does (<see cref="SettlesByItsPackageCode"/>).
     ///
-    /// ONE ITS SOURCES RELEASE WITH NO PACKAGE AT ANY OF THEM AND NO PACKAGE CODE THAT READS IS
-    /// LINKED BY ITS PRODUCT CODE instead, where nothing in its record can have changed that code
+    /// ONE ITS SOURCES RELEASE WITH NO PACKAGE CODE THAT READS, AND NO PACKAGE AT THEM OR ONE THERE
+    /// NOT SHOWN TO BE ITS OWN (<see cref="SourcesHoldOnlyItsOwnPackage"/>), IS LINKED BY ITS
+    /// PRODUCT CODE instead, where nothing in its record can have changed that code
     /// (<see cref="NothingCanHaveChangedItsProductCode"/>): a candidate declaring it can be its lost
     /// cached package, and is kept (<see cref="InstallationLinks.LostCopyProductCodes"/>). Where
     /// something can, or a read of it fails, it keeps every file as above, counted apart
@@ -1103,11 +1104,12 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                         var refusal = SourceRefusal.None;
                         var itsOwnSources = false;
                         List<FileIdentity> itsPackages = [];
+                        List<string> itsPackagePaths = [];
                         List<PackageByName> itsByName = [];
                         if (found.Answer != NoPackageAnswer.InstallSourceNotRuledOut
                             && AddSourcePackages(installation.ProductCode, installation.UserSid, context,
                                 noneRecorded: true, pass, namesAFileInInstallerFolder, itsPackages, itsByName,
-                                out sourceGivenUp, out refusal, out itsOwnSources))
+                                out sourceGivenUp, out refusal, out itsOwnSources, itsPackagePaths))
                         {
                             var releasedBy = new List<string>();
                             var codeRead = AddRecordedPackageCodes(
@@ -1118,13 +1120,15 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                             // package repairs it, whatever package code it carries. Where the record
                             // holds a package code, a copy carrying it is kept by that code
                             // (AsAnUndeclaredPackage); where a source holds the package, a repair
-                            // takes it from there by itself and the copy is a spare. Otherwise the
+                            // takes it from there by itself and the copy is a spare
+                            // (SourcesHoldOnlyItsOwnPackage). Otherwise the
                             // copy is known only by the product code it declares, and that is the
                             // installation's own only where nothing in its record can have changed it
                             // (NothingCanHaveChangedItsProductCode). Where something can, or a read of
                             // it fails, nothing tells which file the copy is, and every installation
                             // package is kept.
-                            if (!codeRead && itsPackages.Count == 0)
+                            if (!codeRead
+                                && !SourcesHoldOnlyItsOwnPackage(installation.ProductCode, itsPackagePaths, pass))
                             {
                                 if (!NothingCanHaveChangedItsProductCode(
                                         installation.ProductCode, installation.UserSid, context, pass))
@@ -2111,8 +2115,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         internal void HeldByNameForForm() => _heldByNameForForm++;
 
         /// <summary>
-        /// An installation its sources release with no package at any of them and no package code that
-        /// reads, whose lost cached copy is kept by the product code it declares
+        /// An installation its sources release with no package at them shown to be its own
+        /// (<see cref="SourcesHoldOnlyItsOwnPackage"/>) and no package code that reads, whose lost cached copy is kept by the product code it declares
         /// (<see cref="InstallationLinks.LostCopyProductCodes"/>), which is counted in
         /// <see cref="ReleasedBySources"/> as well.
         /// </summary>
@@ -2120,7 +2124,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
 
         /// <summary>
         /// An installation that records no cached package and sets the hold although its sources were
-        /// all seen: no package at any of them, no package code that reads, and a record that does not
+        /// all seen: no package at them shown to be its own, no package code that reads, and a record that does not
         /// show that nothing can have changed its product code
         /// (<see cref="NothingCanHaveChangedItsProductCode"/>). It is counted by what its cached package
         /// gave and its record showed as well (<see cref="Undeclared"/>).
@@ -2695,6 +2699,37 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     }
 
     /// <summary>
+    /// Whether the packages at one installation's sources, <paramref name="paths"/>, show that a
+    /// repair of it can take its package from there: there is one at least, and every one reads,
+    /// under its root's time limit (<see cref="ReadUnderRoot"/>), as an installation package that
+    /// declares <paramref name="code"/>, compared as a GUID. Any other answer is false: no package,
+    /// one that declares another product, a patch, and one that does not read or is not read in time.
+    ///
+    /// A PACKAGE AT A SOURCE IS NOT THE PROGRAM'S BECAUSE OF ITS NAME. An install point whose
+    /// package has been replaced by a later build can hold, under the same name, a package that
+    /// declares another product code, and that file shows nothing about whether this program can
+    /// be repaired from there.
+    /// </summary>
+    private bool SourcesHoldOnlyItsOwnPackage(string code, IReadOnlyList<string> paths, PassAnswers pass)
+    {
+        if (paths.Count == 0) return false;
+        foreach (var path in paths)
+        {
+            if (!ReadUnderRoot(
+                    path,
+                    () => (true, _identityReader.Read(path, isPatch: false, out _)),
+                    pass,
+                    out var declared,
+                    out _)
+                || declared is not { IsPatch: false } package
+                || !SameCode(package.Code, code))
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Whether nothing in one installation's record can have made the product code it is registered
     /// under differ from the one its packages declare, so that a copy of its package is known by that
     /// code (<see cref="InstallationLinks.LostCopyProductCodes"/>). True only where all of these hold:
@@ -3043,6 +3078,10 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// <paramref name="refusedByItsOwnSources"/> is true where false came from the reads of the
     /// installation's own sources (<see cref="AddPackagesAtSources"/>), and false for every other
     /// answer, the lists <c>S-1-5-18</c> keeps for its own per-user installation included.
+    /// <paramref name="openedPaths"/>, where given, gets the path of each package read at the
+    /// installation's own sources whose identity goes to <paramref name="opened"/>. The packages
+    /// the lists <c>S-1-5-18</c> keeps for its own per-user installation name are left out of it:
+    /// they are that installation's sources, and a repair of this one does not open them.
     /// </summary>
     private bool AddSourcePackages(
         string code,
@@ -3055,7 +3094,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         List<PackageByName> byName,
         out string? givenUp,
         out SourceRefusal refusal,
-        out bool refusedByItsOwnSources)
+        out bool refusedByItsOwnSources,
+        List<string>? openedPaths = null)
     {
         givenUp = null;
         refusedByItsOwnSources = false;
@@ -3084,7 +3124,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             return Refuse(SourceRefusal.PerUserUnmanaged, out refusal);
 
         var seen = AddPackagesAtSources(
-            code, sid, context, pass, namesAFileInInstallerFolder, _registry, opened, byName, out givenUp, out refusal);
+            code, sid, context, pass, namesAFileInInstallerFolder, _registry, opened, byName, out givenUp, out refusal,
+            openedPaths);
         refusedByItsOwnSources = !seen;
         if (context == MsiInstallContext.UserUnmanaged) pass.OwnPerUserListRead(code, sid, seen);
         if (seen && context == MsiInstallContext.Machine)
@@ -3184,7 +3225,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         List<FileIdentity> opened,
         List<PackageByName> byName,
         out string? givenUp,
-        out SourceRefusal refusal)
+        out SourceRefusal refusal,
+        List<string>? openedPaths = null)
     {
         givenUp = null;
         // Both package names are read before anything that can hold by them.
@@ -3250,7 +3292,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
 
         foreach (var one in packageNames)
             if (!AddPackagesInFolders(
-                    folders, one, pass, namesAFileInInstallerFolder, registry, opened, byName, out givenUp))
+                    folders, one, pass, namesAFileInInstallerFolder, registry, opened, byName, out givenUp,
+                    openedPaths))
                 return Refuse(givenUp is null ? SourceRefusal.PackageNotRuledOut : SourceRefusal.GivenUp, out refusal);
 
         refusal = SourceRefusal.None;
@@ -3261,8 +3304,9 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// The package named <paramref name="packageName"/> in each of <paramref name="folders"/>:
     /// a package in a folder compared by name goes to <paramref name="byName"/>
     /// (<see cref="ComparedByName"/>), and any other is read, its identity going to
-    /// <paramref name="opened"/> where it is there. False where a read does not settle, with
-    /// <paramref name="givenUp"/> the root whose give-up refused it, if any.
+    /// <paramref name="opened"/> where it is there, and its path to <paramref name="openedPaths"/>
+    /// where that is given. False where a read does not settle, with <paramref name="givenUp"/> the
+    /// root whose give-up refused it, if any.
     /// </summary>
     private bool AddPackagesInFolders(
         IReadOnlyList<string> folders,
@@ -3272,7 +3316,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         IRegistryReader registry,
         List<FileIdentity> opened,
         List<PackageByName> byName,
-        out string? givenUp)
+        out string? givenUp,
+        List<string>? openedPaths = null)
     {
         givenUp = null;
         foreach (var folder in folders)
@@ -3288,7 +3333,9 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             var inInstallerFolder = IsLocalDrive(RootOf(package), pass) ? null : namesAFileInInstallerFolder;
             if (!ReadSourcePackage(package, pass, inInstallerFolder, out var identity, out givenUp)) return false;
 
-            if (identity is { } read) opened.Add(read);
+            if (identity is not { } read) continue;
+            opened.Add(read);
+            openedPaths?.Add(package);
         }
 
         return true;
@@ -5134,13 +5181,13 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
 
     /// <summary>
     /// The detail the log gives after <see cref="LinksCause"/> for an installation its sources release
-    /// with no package at any of them, whose record holds no package code that reads, and whose record
+    /// with no package at them shown to be its own, whose record holds no package code that reads, and whose record
     /// does not show that nothing can have changed its product code
     /// (<see cref="NothingCanHaveChangedItsProductCode"/>).
     /// </summary>
     internal const string ProductCodeMayDifferDetail =
-        "the installation records no cached package and no package code that reads, no source holds its "
-        + "package, and its record does not show that no transform, instance or patch changed its product "
+        "the installation records no cached package and no package code that reads, no source holds a "
+        + "package shown to be its own, and its record does not show that no transform, instance or patch changed its product "
         + "code, so its lost cached copy cannot be told by the product code it declares";
 
     /// <summary>What the log says after <see cref="NoPackageToOpenLinksCause"/>.</summary>

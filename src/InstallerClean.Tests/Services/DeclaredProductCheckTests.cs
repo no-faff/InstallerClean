@@ -8416,7 +8416,9 @@ public class DeclaredProductCheckTests
     {
         // Installed from a.msi in the Installer folder, which is the candidate. The other
         // candidate declares another product and is another file, so it goes on to the rest of
-        // the check.
+        // the check. The candidate declares a product other than the installation's, so it does
+        // not show the source holds the installation's own package, and the hold for its lost
+        // copy is set as well.
         const string OtherCandidate = @"C:\Windows\Installer\b2.msi";
         var f = ACopyBesideAnInstallationWithNoCachedPackage();
         f.Msi.RecordsSources(NoCachedPackage, null, MsiInstallContext.Machine, CandidateName, InstallerFolder + @"\");
@@ -8431,7 +8433,7 @@ public class DeclaredProductCheckTests
             new[] { DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductOutcome.DeclaredProductNotInstalled },
             screening.Outcomes);
         Assert.Equal(new[] { DeclaredProductInstalledCause.IsAtAnotherInstallationsSources, DeclaredProductInstalledCause.None }, screening.InstalledCauses);
-        Assert.Equal(Census(releasedBySources: 1), screening.CachedPackages);
+        Assert.Equal(Census(releasedBySources: 1, heldByProductCodeForLostCopy: 1), screening.CachedPackages);
     }
 
     [Fact]
@@ -8501,7 +8503,7 @@ public class DeclaredProductCheckTests
     /// <summary>
     /// <see cref="ACopyBesideAnInstallationWithNoCachedPackage"/>, its installation enumerated under its
     /// own code as well, with its lost cached copy <see cref="LostCopy"/> in the Installer folder. Its
-    /// record holds no package code that reads (the API answers it empty), no source holds its package,
+    /// record holds no package code that reads (the API answers it empty), no source holds a package,
     /// no transform is recorded, its InstanceType is ordinary and no patch is registered to it.
     /// </summary>
     private static (ScriptedPackageIdentities Packages, ScriptedMsiProducts Msi,
@@ -8574,6 +8576,7 @@ public class DeclaredProductCheckTests
     {
         var f = ALostCopyBesideItsInstallation();
         f.Files.Opens(SetupPackage, 9);
+        f.Packages.Declares(SetupPackage, NoCachedPackage);
 
         var screening = ScreenBesideIt(f, [Package(LostCopy), Package(Candidate)]);
 
@@ -8581,6 +8584,138 @@ public class DeclaredProductCheckTests
             new[] { DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile, DeclaredProductOutcome.DeclaredProductNotInstalled },
             screening.Outcomes);
         Assert.Equal(Census(releasedBySources: 1), screening.CachedPackages);
+        Assert.Contains(SetupPackage, f.Packages.Reads);
+        Assert.DoesNotContain(f.Msi.RecordReads, read => read.Property == MsiInstallProperty.Transforms);
+        Assert.Empty(f.Msi.InstallationPatchAsks);
+    }
+
+    /// <summary>A second source folder of the installation, beside <see cref="SetupFolder"/>.</summary>
+    private const string OtherSetupFolder = @"D:\Other\";
+
+    /// <summary>The package under the package name in <see cref="OtherSetupFolder"/>.</summary>
+    private const string OtherSetupPackage = @"D:\Other\setup.msi";
+
+    /// <summary>What the package at the installation's source is, where it is not shown to be its own.</summary>
+    public enum SourcePackageDoubt
+    {
+        AnotherProduct,
+        DeclaresNoCode,
+        YieldsNothing,
+        APatch,
+        AnotherBesideItsOwn,
+    }
+
+    [Theory]
+    [InlineData(SourcePackageDoubt.AnotherProduct)]
+    [InlineData(SourcePackageDoubt.DeclaresNoCode)]
+    [InlineData(SourcePackageDoubt.YieldsNothing)]
+    [InlineData(SourcePackageDoubt.APatch)]
+    [InlineData(SourcePackageDoubt.AnotherBesideItsOwn)]
+    public void A_lost_copy_is_kept_where_a_package_at_the_source_is_not_shown_to_be_its_own(SourcePackageDoubt doubt)
+    {
+        // An install point whose package was replaced by a later build holds, under the package
+        // name, a package declaring another product code.
+        var f = ALostCopyBesideItsInstallation();
+        f.Files.Opens(SetupPackage, 9);
+        switch (doubt)
+        {
+            case SourcePackageDoubt.AnotherProduct:
+                f.Packages.Declares(SetupPackage, ProductA);
+                break;
+            case SourcePackageDoubt.DeclaresNoCode:
+                f.Packages.DeclaresNoCode(SetupPackage);
+                break;
+            case SourcePackageDoubt.YieldsNothing:
+                f.Packages.YieldsNothing(SetupPackage);
+                break;
+            case SourcePackageDoubt.APatch:
+                f.Packages.DeclaresPatch(SetupPackage, "{77777777-7777-7777-7777-777777777777}", NoCachedPackage);
+                break;
+            default:
+                f.Msi.RecordsSources(NoCachedPackage, null, MsiInstallContext.Machine, SetupName, SetupFolder,
+                    OtherSetupFolder);
+                f.Packages.Declares(SetupPackage, NoCachedPackage);
+                f.Files.Opens(OtherSetupPackage, 10);
+                f.Packages.Declares(OtherSetupPackage, ProductA);
+                break;
+        }
+
+        var screening = ScreenBesideIt(f, [Package(LostCopy), Package(Candidate)]);
+
+        Assert.Equal(
+            new[] { DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductOutcome.DeclaredProductNotInstalled },
+            screening.Outcomes);
+        Assert.Equal(
+            new[] { DeclaredProductInstalledCause.LostCopyByProductCode, DeclaredProductInstalledCause.None },
+            screening.InstalledCauses);
+        Assert.Equal(Census(releasedBySources: 1, heldByProductCodeForLostCopy: 1), screening.CachedPackages);
+        Assert.Contains(SetupPackage, f.Packages.Reads);
+    }
+
+    [Fact]
+    public void A_lost_copy_is_kept_where_only_the_systems_own_per_user_list_names_a_package_of_its_code()
+    {
+        // S-1-5-18's own per-user installation of the code shares the record, and its list names a
+        // package declaring the code. A repair of the per-machine installation opens its own list,
+        // which names nothing that is there.
+        const string SystemsFolder = @"D:\Systems\";
+        const string SystemsPackage = @"D:\Systems\setup.msi";
+        var list = ScriptedSourceListRegistry.InHive(DirectoryGuard.SystemSid,
+            @"Software\Microsoft\Installer\Products\" + ScriptedMsiProducts.PackedForTheFake(NoCachedPackage)
+            + @"\SourceList");
+        var f = ALostCopyBesideItsInstallation();
+        f.Msi.Registry.Holds(list, Sz(MsiInstallProperty.PackageName, SetupName));
+        f.Msi.Registry.Holds(list + @"\Net", Sz("1", SystemsFolder));
+        foreach (var key in new[] { "URL", "Media" })
+            f.Msi.Registry.Answers(list + @"\" + key, RegistryKeyPresence.Absent);
+        f.Files.Opens(SystemsPackage, 11);
+        f.Packages.Declares(SystemsPackage, NoCachedPackage);
+
+        var screening = ScreenBesideIt(f, [Package(LostCopy), Package(Candidate)]);
+
+        Assert.Contains(SystemsPackage, f.Files.Reads);
+        Assert.Equal(
+            new[] { DeclaredProductInstalledCause.LostCopyByProductCode, DeclaredProductInstalledCause.None },
+            screening.InstalledCauses);
+        Assert.Equal(Census(releasedBySources: 1, heldByProductCodeForLostCopy: 1), screening.CachedPackages);
+    }
+
+    [Fact]
+    public void Where_the_package_at_the_source_is_another_products_and_a_transform_is_recorded_every_package_is_kept()
+    {
+        var f = ALostCopyBesideItsInstallation();
+        f.Files.Opens(SetupPackage, 9);
+        f.Packages.Declares(SetupPackage, ProductA);
+        f.Msi.TransformsAnswers(NoCachedPackage, null, MsiInstallContext.Machine, MsiError.Success, ":inst1.mst");
+
+        var screening = ScreenBesideIt(f, [Package(LostCopy), Package(Candidate)]);
+
+        Assert.Equal(
+            new[] { DeclaredProductOutcome.SecondCopyUnestablished, DeclaredProductOutcome.SecondCopyUnestablished },
+            screening.Outcomes);
+        Assert.Equal(
+            Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptProductCodeMayDiffer: 1),
+            screening.CachedPackages);
+    }
+
+    [Fact]
+    public void An_installation_recording_an_empty_package_name_keeps_every_package_before_a_lost_copy_is_looked_for()
+    {
+        // With no package name recorded, a copy of the package under any name repairs the program,
+        // so every copy is needed and the lost copy is never told by the code it declares.
+        var f = ALostCopyBesideItsInstallation();
+        f.Msi.RecordsSources(NoCachedPackage, null, MsiInstallContext.Machine, "", SetupFolder);
+
+        var screening = ScreenBesideIt(f, [Package(LostCopy), Package(Candidate)]);
+
+        Assert.Equal(
+            new[] { DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductOutcome.SecondCopyUnestablished },
+            screening.Outcomes);
+        Assert.Equal(DeclaredProductInstalledCause.SourcesFormPackageName, screening.InstalledCauses[0]);
+        Assert.Equal(
+            Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptSourcesNotRuledOut: 1,
+                sourcesFormPackageName: 1),
+            screening.CachedPackages);
         Assert.DoesNotContain(f.Msi.RecordReads, read => read.Property == MsiInstallProperty.Transforms);
         Assert.Empty(f.Msi.InstallationPatchAsks);
     }
@@ -8899,14 +9034,17 @@ public class DeclaredProductCheckTests
     public void An_installation_recording_an_empty_package_code_is_judged_by_its_sources(PackageCodeRecord record)
     {
         // Installed from the candidate in the Installer folder. A repair that caches the package again
-        // takes it from there and writes a package code back.
+        // takes it from there and writes a package code back. The candidate declares the
+        // installation's own product code, so the source holds its package.
         var f = ACopyBesideAnInstallationWithNoCachedPackage();
         Records(f.Msi, record);
         f.Msi.RecordsSources(NoCachedPackage, null, MsiInstallContext.Machine, CandidateName, InstallerFolder + @"\");
+        f.Packages.Declares(Candidate, NoCachedPackage);
+        f.Msi.Installed(NoCachedPackage);
 
         var screening = ScreenBesideIt(f);
 
-        Assert.Equal((DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductInstalledCause.IsAtAnotherInstallationsSources),
+        Assert.Equal((DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductInstalledCause.IsAtItsSources),
             (screening.Outcomes[0], screening.InstalledCauses[0]));
         Assert.Equal(Census(releasedBySources: 1), screening.CachedPackages);
     }
@@ -9234,7 +9372,8 @@ public class DeclaredProductCheckTests
     public void An_installation_with_no_cached_package_read_by_both_steps_keeps_the_copy_its_source_opens_as()
     {
         // Its record does not show an ordinary installation and it is listed as not ruled out
-        // as a second copy, so its sources are read for the hold and again as a second copy's.
+        // as a second copy, so its sources are read for the hold and again as a second copy's. The
+        // candidate at its source declares another product, so the hold for its lost copy is set.
         var f = ACopyBesideAnInstallationWithNoCachedPackage(marked: true);
         f.Msi.RecordsSources(NoCachedPackage, null, MsiInstallContext.Machine, CandidateName, InstallerFolder + @"\");
 
@@ -9242,7 +9381,7 @@ public class DeclaredProductCheckTests
 
         Assert.Equal((DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductInstalledCause.IsAtAnotherInstallationsSources),
             (screening.Outcomes[0], screening.InstalledCauses[0]));
-        Assert.Equal(Census(releasedBySources: 1, unruled: 1), screening.CachedPackages);
+        Assert.Equal(Census(releasedBySources: 1, unruled: 1, heldByProductCodeForLostCopy: 1), screening.CachedPackages);
     }
 
     /// <summary>The InstallProperties key of the per-machine installation under <see cref="NoCachedPackage"/>.</summary>

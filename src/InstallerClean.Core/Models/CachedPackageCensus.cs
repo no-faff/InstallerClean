@@ -237,15 +237,15 @@ namespace InstallerClean.Models;
 /// Installations released by their sources with at least one of them held by name for its form.
 /// </param>
 /// <param name="HeldByProductCodeForLostCopy">
-/// Installations released by their sources with no package found at any of them and no package
-/// code that reads, nothing in whose record can have changed the product code: a candidate
+/// Installations released by their sources with no package found at them that is shown to be
+/// their own, and no package code that reads, nothing in whose record can have changed the product code: a candidate
 /// declaring that code is kept as their lost cached copy. Each is counted in
 /// <see cref="ReleasedBySources"/> as well.
 /// </param>
 /// <param name="KeptNoneRecordedProductCodeMayDiffer">
 /// Of the installations counted in <see cref="KeptNoneRecorded"/>, those whose sources were all
-/// seen with no package at any of them, that record no package code that reads, and whose record
-/// shows a transform, an instance or a patch, or did not read, so that their lost cached copy cannot
+/// seen with no package at them that is shown to be their own, that record no package code that
+/// reads, and whose record shows a transform, an instance or a patch, or did not read, so that their lost cached copy cannot
 /// be told by the product code it declares.
 /// </param>
 /// <param name="KeptPackageCodeUnansweredEmpty">
