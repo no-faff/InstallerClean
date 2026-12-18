@@ -15,8 +15,8 @@
 
 # The copy of Process Monitor the scripts run, named by where it is taken from and by its
 # SHA-256. ci.yml names the cache of it by $ProcmonSha256.
-$ProcmonUrl = 'https://web.archive.org/web/20261208020520id_/https://live.sysinternals.com/Procmon64.exe'
-$ProcmonSha256 = 'AA0B10E936FEEA464348695F8A85A2DCAFD2CB3DABD1D47D8A57E7594783B27B'
+$ProcmonUrl = 'https://web.archive.org/web/20261218155025id_/https://live.sysinternals.com/Procmon64.exe'
+$ProcmonSha256 = '29D4969DE9FE274C1B89147612ECF7CF1DF5E5EE3CB54DAAD6641FA9A64FF54F'
 
 # Throws unless $file is the file named by $ProcmonSha256 and is validly signed by Microsoft.
 function Assert-Procmon([string]$file) {
