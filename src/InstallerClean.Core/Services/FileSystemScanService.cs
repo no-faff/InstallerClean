@@ -1491,7 +1491,8 @@ public sealed class FileSystemScanService : IFileSystemScanService
             MissingSpareIsIt: By(DeclaredProductInstalledCause.MissingSpareIsIt),
             ByName: By(DeclaredProductInstalledCause.ByName),
             UndeclaredPackageCodeIsIt: By(DeclaredProductInstalledCause.UndeclaredPackageCodeIsIt),
-            UndeclaredPackageCodeUnread: By(DeclaredProductInstalledCause.UndeclaredPackageCodeUnread));
+            UndeclaredPackageCodeUnread: By(DeclaredProductInstalledCause.UndeclaredPackageCodeUnread),
+            LostCopyByProductCode: By(DeclaredProductInstalledCause.LostCopyByProductCode));
 
         private int By(DeclaredProductInstalledCause cause) => _declaredProductInstalledBy[(int)cause];
 

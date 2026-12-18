@@ -61,7 +61,8 @@ namespace InstallerClean.Models;
 /// <param name="KeptNoneRecorded">
 /// Installations setting the hold that record no cached package: the path read as empty, or as
 /// a value the record does not carry. Each has an <c>InstallProperties</c> key that does not show
-/// it records none as well, or a source the check cannot rule out.
+/// it records none as well, or a source the check cannot rule out, or no package at any source and
+/// a record that does not settle which file its lost cached copy is.
 /// </param>
 /// <param name="KeptNotThere">
 /// Installations setting the hold whose cached package's path names no file that is there, a
@@ -187,8 +188,9 @@ namespace InstallerClean.Models;
 /// name the API answered, and in each case a source that could not be ruled out, a drive or share
 /// given up for the pass included, where the <c>InstallProperties</c> key records none as well or
 /// was not read; or per machine with no source list, where the <c>InstallSource</c> that key
-/// records could not be ruled out as the Installer folder. The three members from
-/// <see cref="KeptNoneRecordedOtherAnswer"/> add up to <see cref="KeptNoneRecorded"/>.
+/// records could not be ruled out as the Installer folder. With
+/// <see cref="KeptNoneRecordedOtherAnswer"/>, <see cref="KeptNoneRecordedRegistryDisagrees"/> and
+/// <see cref="KeptNoneRecordedProductCodeMayDiffer"/> it adds up to <see cref="KeptNoneRecorded"/>.
 /// </param>
 /// <param name="KeptOrdinaryPackageCodeNotRuledOut">
 /// Of the installations counted in <see cref="ReleasedOrdinary"/>, those that keep every
@@ -233,6 +235,18 @@ namespace InstallerClean.Models;
 /// </param>
 /// <param name="HeldByNameForForm">
 /// Installations released by their sources with at least one of them held by name for its form.
+/// </param>
+/// <param name="HeldByProductCodeForLostCopy">
+/// Installations released by their sources with no package found at any of them and no package
+/// code that reads, nothing in whose record can have changed the product code: a candidate
+/// declaring that code is kept as their lost cached copy. Each is counted in
+/// <see cref="ReleasedBySources"/> as well.
+/// </param>
+/// <param name="KeptNoneRecordedProductCodeMayDiffer">
+/// Of the installations counted in <see cref="KeptNoneRecorded"/>, those whose sources were all
+/// seen with no package at any of them, that record no package code that reads, and whose record
+/// shows a transform, an instance or a patch, or did not read, so that their lost cached copy cannot
+/// be told by the product code it declares.
 /// </param>
 /// <param name="KeptPackageCodeUnansweredEmpty">
 /// Of the installations counted in <see cref="KeptPackageCodeUnanswered"/>, those whose
@@ -284,6 +298,8 @@ public sealed record CachedPackageCensus(
     int KeptNoneRecordedSourcesSystemsOwnList,
     int HeldByNameForUnreadablePackageCode,
     int HeldByNameForForm,
+    int HeldByProductCodeForLostCopy,
+    int KeptNoneRecordedProductCodeMayDiffer,
     int KeptPackageCodeUnansweredEmpty,
     int KeptPackageCodeUnansweredError1610,
     int KeptPackageCodeUnansweredOtherError)
@@ -291,5 +307,5 @@ public sealed record CachedPackageCensus(
     /// <summary>A pass that looked for no installation's packages.</summary>
     public static CachedPackageCensus None { get; } =
         new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 }

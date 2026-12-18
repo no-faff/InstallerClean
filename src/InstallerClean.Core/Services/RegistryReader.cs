@@ -100,6 +100,22 @@ internal sealed class RegistryReader : IRegistryReader
     public RegistryKeyValues LocalMachineValues(string keyPath, CancellationToken cancellationToken) =>
         ValuesOf(RegistryHive.LocalMachine, keyPath, cancellationToken);
 
+    public RegistrySubKeys LocalMachineSubKeys(string keyPath, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var hive = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+            using var key = hive.OpenSubKeyEarned(keyPath);
+            return key is null
+                ? new RegistrySubKeys(RegistryKeyPresence.Absent)
+                : new RegistrySubKeys(RegistryKeyPresence.Present, RegistryNames.SubKeysOf(key, cancellationToken));
+        }
+        catch (SecurityException) { return new RegistrySubKeys(RegistryKeyPresence.Unreadable); }
+        catch (IOException) { return new RegistrySubKeys(RegistryKeyPresence.Unreadable); }
+        catch (UnauthorizedAccessException) { return new RegistrySubKeys(RegistryKeyPresence.Unreadable); }
+        catch (ObjectDisposedException) { return new RegistrySubKeys(RegistryKeyPresence.Unreadable); }
+    }
+
     public RegistryKeyValues UserValues(string sid, string keyPath, CancellationToken cancellationToken) =>
         ValuesOf(RegistryHive.Users, sid + @"\" + keyPath, cancellationToken);
 

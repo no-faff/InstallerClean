@@ -376,9 +376,9 @@ public class DeclaredProductCheckTests
     /// key reads it makes and then once per read with the scan cancelled at that read.
     /// Nothing in the check turns an exception from a key read into anything, so a cancel
     /// there must leave the screen as that same exception: no verdict comes back, and nothing
-    /// reaches the refusal record or the crash log on the way out. The reads come from the five
-    /// methods that read a key's values for an installation the API lists, two of them reached
-    /// only through an installation that records no cached package; the one for a key
+    /// reaches the refusal record or the crash log on the way out. The reads come from the
+    /// methods that read a key's values or subkeys for an installation the API lists, three of them
+    /// reached only through an installation that records no cached package; the one for a key
     /// it does not list, InstallPropertiesOf, is DeclaredProductCheckUnlistedKeyTests'. A patch
     /// copy is decided through Windows Installer's own answers and reads no key, as the patch
     /// tests further down assert, so none is screened here.
@@ -435,7 +435,8 @@ public class DeclaredProductCheckTests
         }
 
         Assert.Equal(
-            ["AddInstallSource", "AsksAndFindsNoPackage", "NamesNothing", "RegistryRecordsNoCachedPackage", "ValuesOf"],
+            ["AddInstallSource", "AsksAndFindsNoPackage", "NamesNothing", "NothingCanHaveChangedItsProductCode",
+                "RegistryRecordsNoCachedPackage", "ValuesOf"],
             reached.Where(m => m != "(not the check)").ToArray());
     }
 
@@ -2205,7 +2206,7 @@ public class DeclaredProductCheckTests
         Assert.Equal(
             remoteLinksFollowed
                 ? Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptSourcesNotRuledOut: 1, sourcesForm: 1)
-                : Census(releasedBySources: 1, heldByNameForForm: 1, unseenByName: 1),
+                : Census(releasedBySources: 1, heldByNameForForm: 1, unseenByName: 1, heldByProductCodeForLostCopy: 1),
             screening.CachedPackages);
     }
 
@@ -7239,6 +7240,7 @@ public class DeclaredProductCheckTests
         int sourcesWouldNotRead = 0, int sourcesFormPackageName = 0, int sourcesSourceListKey = 0,
         int sourcesForm = 0, int sourcesPackage = 0, int sourcesGivenUp = 0, int sourcesSystemsOwn = 0,
         int heldByNameForUnreadablePackageCode = 0, int heldByNameForForm = 0,
+        int heldByProductCodeForLostCopy = 0, int keptProductCodeMayDiffer = 0,
         int? unansweredEmpty = null, int unanswered1610 = 0, int unansweredOther = 0) =>
         new(read, pathUnreadable, noneRecorded, notThere, wouldNotRead, noProductCode,
             anotherAccount, packageCodeUnanswered, instanceTypeNotOrdinary, perMachine, released,
@@ -7249,6 +7251,7 @@ public class DeclaredProductCheckTests
             sourcesAnotherAccount, sourcesInstallSource, sourcesInstallProperties, sourcesWouldNotRead,
             sourcesFormPackageName, sourcesSourceListKey, sourcesForm, sourcesPackage, sourcesGivenUp,
             sourcesSystemsOwn, heldByNameForUnreadablePackageCode, heldByNameForForm,
+            heldByProductCodeForLostCopy, keptProductCodeMayDiffer,
             unansweredEmpty ?? packageCodeUnanswered - unanswered1610 - unansweredOther,
             unanswered1610, unansweredOther);
 
@@ -8359,6 +8362,8 @@ public class DeclaredProductCheckTests
         msi.PackageCodeAnswers(code, null, Machine, MsiError.Success);
         msi.InstanceTypeAnswers(code, null, Machine, MsiError.Success);
         msi.RecordsSources(code, null, Machine, SetupName, SetupFolder);
+        msi.TransformsAnswers(code, null, Machine, MsiError.UnknownProperty);
+        msi.InstallationsPatchesAnswer(code, null, Machine, MsiError.NoMoreItems);
         KeyHoldsAPackageCode(msi, code);
     }
 
@@ -8393,7 +8398,7 @@ public class DeclaredProductCheckTests
             .Screen(candidates ?? [Package(Candidate)], f.Listed, [], default, recordRefusal, InInstallerFolder);
 
     [Fact]
-    public void An_installation_with_no_cached_package_whose_sources_are_all_seen_keeps_nothing()
+    public void An_installation_with_no_cached_package_whose_sources_are_all_seen_keeps_no_other_programs_package()
     {
         var f = ACopyBesideAnInstallationWithNoCachedPackage();
         var recorded = new List<Exception>();
@@ -8402,7 +8407,7 @@ public class DeclaredProductCheckTests
 
         Assert.Equal(DeclaredProductOutcome.DeclaredProductNotInstalled, screening.Outcomes[0]);
         Assert.Empty(recorded);
-        Assert.Equal(Census(releasedBySources: 1), screening.CachedPackages);
+        Assert.Equal(Census(releasedBySources: 1, heldByProductCodeForLostCopy: 1), screening.CachedPackages);
         Assert.Contains(SetupPackage, f.Files.Reads);
     }
 
@@ -8478,8 +8483,251 @@ public class DeclaredProductCheckTests
         Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished, screening.Outcomes[0]);
         Assert.Equal(
             Census(read: 2, noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, releasedBySources: 1,
-                keptSourcesNotRuledOut: 1, sourcesForm: 1),
+                keptSourcesNotRuledOut: 1, sourcesForm: 1, heldByProductCodeForLostCopy: 1),
             screening.CachedPackages);
+    }
+
+    // ---- The lost cached copy of an installation its sources release with nothing at them ----
+    //
+    // Windows Installer repairs such an installation from a copy of its package renamed to the
+    // package name, whatever package code the copy carries, so the copy left in the Installer folder
+    // can be the only one there is. With no package code to know it by, it is known by the product
+    // code it declares where nothing in the record can have changed that code, and otherwise every
+    // installation package is kept. Each test starts from the fixture below.
+
+    /// <summary>The installation's lost cached copy, which declares its product code.</summary>
+    private const string LostCopy = @"C:\Windows\Installer\168e9.msi";
+
+    /// <summary>
+    /// <see cref="ACopyBesideAnInstallationWithNoCachedPackage"/>, its installation enumerated under its
+    /// own code as well, with its lost cached copy <see cref="LostCopy"/> in the Installer folder. Its
+    /// record holds no package code that reads (the API answers it empty), no source holds its package,
+    /// no transform is recorded, its InstanceType is ordinary and no patch is registered to it.
+    /// </summary>
+    private static (ScriptedPackageIdentities Packages, ScriptedMsiProducts Msi,
+        ScriptedFileIdentities Files, MockFileSystem Disk, ListedInstallation[] Listed) ALostCopyBesideItsInstallation()
+    {
+        var f = ACopyBesideAnInstallationWithNoCachedPackage();
+        f.Msi.Installed(NoCachedPackage);
+        f.Packages.Declares(LostCopy, NoCachedPackage);
+        f.Packages.CarriesPackageCode(LostCopy, AnotherPackageCode);
+        f.Files.Opens(LostCopy, 7);
+        f.Disk.AddFile(LostCopy, new MockFileData(new byte[100]));
+        return f;
+    }
+
+    /// <summary>The installation's product key, which holds its package code and any Transforms value.</summary>
+    private static readonly string NoCachedPackageProductKey =
+        @"SOFTWARE\Classes\Installer\Products\" + ScriptedMsiProducts.PackedForTheFake(NoCachedPackage);
+
+    /// <summary>The installation's Patches key under UserData.</summary>
+    private static readonly string NoCachedPackagePatches =
+        @"SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\"
+        + ScriptedMsiProducts.PackedForTheFake(NoCachedPackage) + @"\Patches";
+
+    [Fact]
+    public void A_lost_copy_declaring_the_code_of_an_installation_with_nothing_at_its_sources_is_kept()
+    {
+        var f = ALostCopyBesideItsInstallation();
+        var recorded = new List<Exception>();
+
+        var screening = ScreenBesideIt(f, [Package(LostCopy), Package(Candidate)], (ex, _) => recorded.Add(ex));
+
+        Assert.Equal(
+            new[] { DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductOutcome.DeclaredProductNotInstalled },
+            screening.Outcomes);
+        Assert.Equal(
+            new[] { DeclaredProductInstalledCause.LostCopyByProductCode, DeclaredProductInstalledCause.None },
+            screening.InstalledCauses);
+        Assert.Empty(recorded);
+        Assert.Equal(Census(releasedBySources: 1, heldByProductCodeForLostCopy: 1), screening.CachedPackages);
+        Assert.Contains(NoCachedPackagePatches, f.Msi.Registry.Reads);
+    }
+
+    [Fact]
+    public void A_lost_copy_is_kept_where_the_installation_has_no_Patches_key()
+    {
+        var f = ALostCopyBesideItsInstallation();
+        f.Msi.Registry.HoldsSubKeys(NoCachedPackagePatches, new RegistrySubKeys(RegistryKeyPresence.Absent));
+
+        var screening = ScreenBesideIt(f, [Package(LostCopy)]);
+
+        Assert.Equal(DeclaredProductInstalledCause.LostCopyByProductCode, screening.InstalledCauses[0]);
+    }
+
+    [Fact]
+    public void A_lost_copy_of_an_installation_listed_in_lower_case_is_kept()
+    {
+        var f = ALostCopyBesideItsInstallation();
+        var lower = NoCachedPackage.ToLowerInvariant();
+        RecordsNoCachedPackage(f.Msi, lower);
+        f.Msi.Installed(NoCachedPackage);
+        f = f with { Listed = [new ListedInstallation(lower, null, (int)MsiInstallContext.Machine, false)] };
+
+        var screening = ScreenBesideIt(f, [Package(LostCopy)]);
+
+        Assert.Equal(DeclaredProductInstalledCause.LostCopyByProductCode, screening.InstalledCauses[0]);
+    }
+
+    [Fact]
+    public void A_lost_copy_is_let_through_where_a_source_holds_the_package_and_nothing_more_is_read()
+    {
+        var f = ALostCopyBesideItsInstallation();
+        f.Files.Opens(SetupPackage, 9);
+
+        var screening = ScreenBesideIt(f, [Package(LostCopy), Package(Candidate)]);
+
+        Assert.Equal(
+            new[] { DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile, DeclaredProductOutcome.DeclaredProductNotInstalled },
+            screening.Outcomes);
+        Assert.Equal(Census(releasedBySources: 1), screening.CachedPackages);
+        Assert.DoesNotContain(f.Msi.RecordReads, read => read.Property == MsiInstallProperty.Transforms);
+        Assert.Empty(f.Msi.InstallationPatchAsks);
+    }
+
+    [Fact]
+    public void A_lost_copy_is_kept_by_the_package_code_its_record_holds_and_the_product_code_is_not_read()
+    {
+        // A second instance whose package code reads: its sources release it and the code it records
+        // is what its lost copy carries.
+        var f = ALostCopyBesideItsInstallation();
+        f.Msi.AnswersItsOwnRecord(NoCachedPackage, null, MsiInstallContext.Machine, "1");
+        RecordsAPackageCode(f.Msi, NoCachedPackage);
+        f.Packages.CarriesPackageCode(LostCopy, KeyPackageCode);
+
+        var screening = ScreenBesideIt(f, [Package(LostCopy), Package(Candidate)]);
+
+        Assert.Equal(
+            new[] { DeclaredProductInstalledCause.UndeclaredPackageCodeIsIt, DeclaredProductInstalledCause.None },
+            screening.InstalledCauses);
+        Assert.Equal(DeclaredProductOutcome.DeclaredProductNotInstalled, screening.Outcomes[1]);
+        Assert.DoesNotContain(f.Msi.RecordReads, read => read.Property == MsiInstallProperty.Transforms);
+        Assert.Empty(f.Msi.InstallationPatchAsks);
+    }
+
+    [Theory]
+    [InlineData("C")]
+    [InlineData("D")]
+    public void A_candidate_beside_a_lost_copy_that_gives_no_product_code_is_kept(string how)
+    {
+        var f = ALostCopyBesideItsInstallation();
+        if (how == "C") f.Packages.DeclaresNoCode(Candidate);
+        else f.Packages.YieldsNothing(Candidate);
+
+        var screening = ScreenBesideIt(f, [Package(LostCopy), Package(Candidate)]);
+
+        Assert.Equal(
+            new[] { DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductOutcome.Unestablished },
+            screening.Outcomes);
+    }
+
+    /// <summary>What in the installation's record can have changed its product code, or did not read.</summary>
+    public enum ProductCodeDoubt
+    {
+        TransformThroughTheApi,
+        TransformInTheKey,
+        TransformsUnread,
+        ProductKeyUnread,
+        ProductKeyAbsent,
+        SecondInstance,
+        InstanceTypeUnread,
+        PatchThroughTheApi,
+        PatchInTheKey,
+        PatchesUnread,
+        PatchesKeyUnread,
+    }
+
+    [Theory]
+    [InlineData(ProductCodeDoubt.TransformThroughTheApi)]
+    [InlineData(ProductCodeDoubt.TransformInTheKey)]
+    [InlineData(ProductCodeDoubt.TransformsUnread)]
+    [InlineData(ProductCodeDoubt.ProductKeyUnread)]
+    [InlineData(ProductCodeDoubt.ProductKeyAbsent)]
+    [InlineData(ProductCodeDoubt.SecondInstance)]
+    [InlineData(ProductCodeDoubt.InstanceTypeUnread)]
+    [InlineData(ProductCodeDoubt.PatchThroughTheApi)]
+    [InlineData(ProductCodeDoubt.PatchInTheKey)]
+    [InlineData(ProductCodeDoubt.PatchesUnread)]
+    [InlineData(ProductCodeDoubt.PatchesKeyUnread)]
+    public void Where_the_product_code_may_differ_every_installation_package_is_kept(ProductCodeDoubt doubt)
+    {
+        const MsiInstallContext Machine = MsiInstallContext.Machine;
+        var f = ALostCopyBesideItsInstallation();
+        var noPatchKeys = new RegistrySubKeys(RegistryKeyPresence.Present, []);
+        switch (doubt)
+        {
+            case ProductCodeDoubt.TransformThroughTheApi:
+                // The key, scripted by the fixture, holds no Transforms value.
+                f.Msi.TransformsAnswers(NoCachedPackage, null, Machine, MsiError.Success, @"C:\WINDOWS\Installer\{QA}\qa.mst");
+                break;
+            case ProductCodeDoubt.TransformInTheKey:
+                f.Msi.Registry.Holds(NoCachedPackageProductKey,
+                    Sz(MsiInstallProperty.PackageCode, ScriptedMsiProducts.PackedForTheFake(KeyPackageCode)),
+                    Sz(MsiInstallProperty.Transforms, ":inst1.mst"));
+                break;
+            case ProductCodeDoubt.TransformsUnread:
+                f.Msi.TransformsAnswers(NoCachedPackage, null, Machine, MsiError.AccessDenied);
+                break;
+            case ProductCodeDoubt.ProductKeyUnread:
+                f.Msi.Registry.Answers(NoCachedPackageProductKey, RegistryKeyPresence.Unreadable);
+                break;
+            case ProductCodeDoubt.ProductKeyAbsent:
+                f.Msi.Registry.Answers(NoCachedPackageProductKey, RegistryKeyPresence.Absent);
+                break;
+            case ProductCodeDoubt.SecondInstance:
+                f.Msi.InstanceTypeIs(NoCachedPackage, null, Machine, "1");
+                break;
+            case ProductCodeDoubt.InstanceTypeUnread:
+                f.Msi.InstanceTypeAnswers(NoCachedPackage, null, Machine, MsiError.AccessDenied);
+                break;
+            case ProductCodeDoubt.PatchThroughTheApi:
+                f.Msi.InstallationsPatchesAnswer(NoCachedPackage, null, Machine, MsiError.Success);
+                f.Msi.Registry.HoldsSubKeys(NoCachedPackagePatches, noPatchKeys);
+                break;
+            case ProductCodeDoubt.PatchInTheKey:
+                f.Msi.Registry.HoldsSubKeys(NoCachedPackagePatches,
+                    new RegistrySubKeys(RegistryKeyPresence.Present, ["F1E2D3C4B5A6978812345678ABCDEF01"]));
+                break;
+            case ProductCodeDoubt.PatchesUnread:
+                f.Msi.InstallationsPatchesAnswer(NoCachedPackage, null, Machine, MsiError.AccessDenied);
+                f.Msi.Registry.HoldsSubKeys(NoCachedPackagePatches, noPatchKeys);
+                break;
+            default:
+                f.Msi.Registry.HoldsSubKeys(NoCachedPackagePatches, new RegistrySubKeys(RegistryKeyPresence.Unreadable));
+                break;
+        }
+
+        var recorded = new List<string>();
+
+        var screening = ScriptedCheck(f.Msi, f.Packages, f.Files, f.Disk, f.Msi.Registry, TheOwner)
+            .Screen([Package(LostCopy), Package(Candidate)], f.Listed, [], default, (_, note) => recorded.Add(note),
+                InInstallerFolder);
+
+        Assert.Equal(
+            new[] { DeclaredProductOutcome.SecondCopyUnestablished, DeclaredProductOutcome.SecondCopyUnestablished },
+            screening.Outcomes);
+        Assert.Equal(new[] { DeclaredProductCheck.LinksCause + DeclaredProductCheck.ProductCodeMayDifferDetail }, recorded);
+        Assert.Equal(
+            Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptProductCodeMayDiffer: 1),
+            screening.CachedPackages);
+    }
+
+    [Fact]
+    public void An_installation_with_no_InstallProperties_key_still_keeps_every_package_and_its_record_is_not_read_for_it()
+    {
+        var f = ALostCopyBesideItsInstallation();
+        f.Msi.Registry.Answers(NoCachedPackageProperties, RegistryKeyPresence.Absent);
+
+        var screening = ScreenBesideIt(f, [Package(LostCopy), Package(Candidate)]);
+
+        Assert.All(screening.Outcomes, outcome => Assert.NotEqual(DeclaredProductOutcome.DeclaredProductNotInstalled, outcome));
+        Assert.Equal(DeclaredProductOutcome.SecondCopyUnestablished, screening.Outcomes[1]);
+        Assert.Equal(
+            Census(noneRecorded: 1, packageCodeUnanswered: 1, perMachine: 1, keptSourcesNotRuledOut: 1)
+                with { KeptNoneRecordedSourcesInstallPropertiesAbsent = 1 },
+            screening.CachedPackages);
+        Assert.DoesNotContain(f.Msi.RecordReads, read => read.Property == MsiInstallProperty.Transforms);
+        Assert.Empty(f.Msi.InstallationPatchAsks);
     }
 
     /// <summary>What stops the read of one installation's sources, for the count of what kept it.</summary>
@@ -12879,6 +13127,23 @@ internal sealed class ScriptedMsiProducts : IMsiApi
         string value = "") =>
         _packageCodes[(productCode, sid, context)] = (error, value);
 
+    private readonly Dictionary<(string ProductCode, string? Sid, MsiInstallContext Context), (uint Error, string Value)>
+        _transforms = new();
+
+    /// <summary>
+    /// What reading one installation's Transforms returns: <paramref name="value"/> where
+    /// <paramref name="error"/> is a success. ERROR_UNKNOWN_PROPERTY is a record holding none. A
+    /// transform answered here is held in the product's mirrored key as well
+    /// (<see cref="MirroredKey"/>).
+    /// </summary>
+    public void TransformsAnswers(string productCode, string? sid, MsiInstallContext context, uint error,
+        string value = "") =>
+        _transforms[(productCode, sid, context)] = (error, value);
+
+    /// <summary>One installation's InstanceType reads as <paramref name="value"/>.</summary>
+    public void InstanceTypeIs(string productCode, string? sid, MsiInstallContext context, string value) =>
+        _instanceTypes[(productCode, sid, context)] = (MsiError.Success, value);
+
     /// <summary>What reading one installation's InstanceType returns instead of a value.</summary>
     public void InstanceTypeAnswers(string productCode, string? sid, MsiInstallContext context, uint error) =>
         _instanceTypes[(productCode, sid, context)] = (error, string.Empty);
@@ -12953,9 +13218,10 @@ internal sealed class ScriptedMsiProducts : IMsiApi
                 MsiInstallProperty.PackageName => _packageNames,
                 MsiInstallProperty.PackageCode => _packageCodes,
                 MsiInstallProperty.InstanceType => _instanceTypes,
+                MsiInstallProperty.Transforms => _transforms,
                 _ => throw new InvalidOperationException(
-                    "the declared-product check reads LocalPackage, PackageName, InstallSource, PackageCode "
-                    + $"and InstanceType, and was asked for {property}"),
+                    "the declared-product check reads LocalPackage, PackageName, InstallSource, PackageCode, "
+                    + $"InstanceType and Transforms, and was asked for {property}"),
             };
 
             if (!table.TryGetValue((productCode, userSid, context), out scripted))
@@ -12966,7 +13232,8 @@ internal sealed class ScriptedMsiProducts : IMsiApi
 
         if (value is null && property == MsiInstallProperty.LocalPackage) PackageReads.Add((productCode, userSid, context));
         if (value is null && property == MsiInstallProperty.PackageName) PackageNameReads.Add((productCode, userSid, context));
-        if (value is null && property is MsiInstallProperty.PackageCode or MsiInstallProperty.InstanceType)
+        if (value is null && property is MsiInstallProperty.PackageCode or MsiInstallProperty.InstanceType
+                or MsiInstallProperty.Transforms)
             RecordReads.Add((property, productCode, userSid, context));
         if (PassingErrorAt("product", productCode, null, userSid, context, property, value, out var passing))
             return passing;
@@ -13221,6 +13488,40 @@ internal sealed class ScriptedMsiProducts : IMsiApi
     /// a GUID, and nothing otherwise. A path that names no scripted list, or a product key
     /// whose package code no test scripted, throws.
     /// </summary>
+    /// <summary>
+    /// An installation's <c>Patches</c> key under <c>UserData</c>, as its own patch enumeration was
+    /// scripted (<see cref="InstallationsPatchesAnswer"/>): there with no subkey where the enumeration
+    /// ends at once, as Windows keeps it for a program with no patch, and with one subkey where it
+    /// answers a patch. Any other path, or an installation whose patches no test scripted, throws.
+    /// </summary>
+    internal RegistrySubKeys PatchesKeyMirrored(string path)
+    {
+        var key = PatchesKey.Match(path);
+        if (!key.Success)
+            throw new InvalidOperationException($"the fake registry was asked for the subkeys of {path}");
+
+        var account = key.Groups["sid"].Value;
+        var code = UnpackedForTheFake(key.Groups["packed"].Value);
+        var (sid, context) = account == "S-1-5-18"
+            ? ((string?)null, MsiInstallContext.Machine)
+            : (account, PerUserContextOf(code, account));
+        if (!_installationsPatches.TryGetValue((code, sid, context), out var answers))
+            throw new InvalidOperationException($"the fake registry was asked for {path}, whose patches no test scripted");
+
+        return answers.Peek() switch
+        {
+            MsiError.NoMoreItems => new RegistrySubKeys(RegistryKeyPresence.Present, []),
+            MsiError.Success => new RegistrySubKeys(RegistryKeyPresence.Present, ["F1E2D3C4B5A6978812345678ABCDEF01"]),
+            _ => throw new InvalidOperationException($"the fake registry was asked for {path}, whose patches read as an error"),
+        };
+    }
+
+    /// <summary>An installation's <c>Patches</c> key under <c>UserData</c>.</summary>
+    private static readonly Regex PatchesKey = new(
+        @"^SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Installer\\UserData\\(?<sid>S-[0-9-]+)"
+        + @"\\Products\\(?<packed>[0-9A-F]{32})\\Patches$",
+        RegexOptions.CultureInvariant);
+
     internal RegistryKeyValues MirroredKey(string path)
     {
         var product = ProductKey.Match(path);
@@ -13242,10 +13543,13 @@ internal sealed class ScriptedMsiProducts : IMsiApi
                 ? scripted.Value
                 : null;
 
-            return new RegistryKeyValues(RegistryKeyPresence.Present,
-                recorded is null
-                    ? Array.Empty<RegistryValue>()
-                    : new[] { new RegistryValue(MsiInstallProperty.PackageCode, RegistryValueKind.String, PackedForTheFake(recorded)) });
+            var held = new List<RegistryValue>();
+            if (recorded is not null)
+                held.Add(new RegistryValue(MsiInstallProperty.PackageCode, RegistryValueKind.String, PackedForTheFake(recorded)));
+            if (_transforms.TryGetValue(found, out var transforms) && transforms.Error == MsiError.Success
+                && transforms.Value.Length > 0)
+                held.Add(new RegistryValue(MsiInstallProperty.Transforms, RegistryValueKind.String, transforms.Value));
+            return new RegistryKeyValues(RegistryKeyPresence.Present, held);
         }
 
         var properties = InstallPropertiesKey.Match(path);
@@ -13826,6 +14130,16 @@ internal sealed class ScriptedSourceListRegistry : IRegistryReader
 
     public RegistryKeyValues LocalMachineValues(string keyPath, CancellationToken cancellationToken)
     {
+        Read(keyPath, cancellationToken);
+        return _keys.TryGetValue(keyPath, out var scripted) ? scripted : _msi.MirroredKey(keyPath);
+    }
+
+    /// <summary>
+    /// Records one read of <paramref name="keyPath"/>, and where it is the read
+    /// <see cref="CancelsAtRead"/> names, cancels and throws as a read the cancel ends does.
+    /// </summary>
+    private void Read(string keyPath, CancellationToken cancellationToken)
+    {
         Reads.Add(keyPath);
         if (_tracksCallers) Callers.Add(CheckMethodReading());
         if (Reads.Count - 1 == _cancelAt)
@@ -13843,7 +14157,6 @@ internal sealed class ScriptedSourceListRegistry : IRegistryReader
             }
             throw new InvalidOperationException($"The read of {keyPath} was not given the scan's token.");
         }
-        return _keys.TryGetValue(keyPath, out var scripted) ? scripted : _msi.MirroredKey(keyPath);
     }
 
     private int _cancelAt = -1;
@@ -13896,6 +14209,22 @@ internal sealed class ScriptedSourceListRegistry : IRegistryReader
 
     public RegistryKeyPresence LocalMachineKeyPresence(string relativePath) =>
         throw new InvalidOperationException($"the declared-product check reads values, and was asked whether {relativePath} is there");
+
+    private readonly Dictionary<string, RegistrySubKeys> _subKeys = new(StringComparer.Ordinal);
+
+    /// <summary>The key's subkeys read as <paramref name="subKeys"/>.</summary>
+    public void HoldsSubKeys(string keyPath, RegistrySubKeys subKeys) => _subKeys[keyPath] = subKeys;
+
+    /// <summary>
+    /// The subkeys of a key a test scripted (<see cref="HoldsSubKeys"/>), and otherwise of an
+    /// installation's <c>Patches</c> key as its own patch enumeration was scripted
+    /// (<see cref="ScriptedMsiProducts.PatchesKeyMirrored"/>). Recorded in <see cref="Reads"/>.
+    /// </summary>
+    public RegistrySubKeys LocalMachineSubKeys(string keyPath, CancellationToken cancellationToken)
+    {
+        Read(keyPath, cancellationToken);
+        return _subKeys.TryGetValue(keyPath, out var scripted) ? scripted : _msi.PatchesKeyMirrored(keyPath);
+    }
 
     public RegistryMultiStringRead LocalMachineMultiStringValue(string keyPath, string valueName) =>
         throw new InvalidOperationException($"the declared-product check reads no string array, and was asked for {keyPath} {valueName}");

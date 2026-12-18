@@ -48,6 +48,13 @@ public interface IRegistryReader
     RegistryKeyValues LocalMachineValues(string keyPath, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The names of every subkey of one HKLM key, three-state for the reason
+    /// <see cref="LocalMachineKeyPresence"/> is. A cancel of <paramref name="cancellationToken"/>
+    /// while the names are read again throws OperationCanceledException.
+    /// </summary>
+    RegistrySubKeys LocalMachineSubKeys(string keyPath, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Every value of one key in the hive of the account <paramref name="sid"/>, at
     /// <c>HKEY_USERS\&lt;sid&gt;\</c><paramref name="keyPath"/>, read as
     /// <see cref="LocalMachineValues"/> reads one. An account whose hive is not loaded there reads
@@ -81,6 +88,14 @@ public readonly record struct RegistryValue(string Name, RegistryValueKind Kind,
 /// </summary>
 public readonly record struct RegistryKeyValues(
     RegistryKeyPresence Presence, IReadOnlyList<RegistryValue>? Values = null);
+
+/// <summary>
+/// The subkeys of one key as <see cref="IRegistryReader.LocalMachineSubKeys"/> reads them.
+/// <see cref="Names"/> is meaningful only when <see cref="Presence"/> is
+/// <see cref="RegistryKeyPresence.Present"/> and is null in every other state.
+/// </summary>
+public readonly record struct RegistrySubKeys(
+    RegistryKeyPresence Presence, IReadOnlyList<string>? Names = null);
 
 /// <summary>Whether an HKLM subkey is there. See <see cref="IRegistryReader.LocalMachineKeyPresence"/>.</summary>
 public enum RegistryKeyPresence

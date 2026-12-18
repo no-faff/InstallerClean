@@ -226,4 +226,12 @@ public enum DeclaredProductInstalledCause
     /// records.
     /// </summary>
     UndeclaredPackageCodeUnread,
+
+    /// <summary>
+    /// The file declares the product code of an installation that records no cached package and no
+    /// package code that reads, whose sources hold no package, and nothing in whose record can have
+    /// changed its product code: it can be that installation's lost cached package, which renamed to
+    /// the package name repairs the program and may be the only copy left.
+    /// </summary>
+    LostCopyByProductCode,
 }

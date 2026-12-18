@@ -1064,6 +1064,8 @@ public class ResultLogEntryTests
                 KeptNoneRecordedSourcesSystemsOwnList: 38,
                 HeldByNameForUnreadablePackageCode: 39,
                 HeldByNameForForm: 40,
+                HeldByProductCodeForLostCopy: 44,
+                KeptNoneRecordedProductCodeMayDiffer: 45,
                 KeptPackageCodeUnansweredEmpty: 41,
                 KeptPackageCodeUnansweredError1610: 42,
                 KeptPackageCodeUnansweredOtherError: 43));
@@ -1194,7 +1196,7 @@ public class ResultLogEntryTests
                 SourcesRegistryDiffers: 15, SourcesFormUrl: 21, SourcesFormMedia: 22, SourcesFormVariable: 23,
                 SourcesFormPackageName: 24, SourcesFormOther: 25, SourcePackageNotRuledOut: 17,
                 MissingSparePackageCodeUnread: 18, MissingSpareIsIt: 19, ByName: 20,
-                UndeclaredPackageCodeIsIt: 28, UndeclaredPackageCodeUnread: 29),
+                UndeclaredPackageCodeIsIt: 28, UndeclaredPackageCodeUnread: 29, LostCopyByProductCode: 30),
             OwnPerUserSourceLists: new OwnPerUserSourceLists(Read: 26, Kept: 27));
 
         var info = ScanInfo.From(scan, 10);
