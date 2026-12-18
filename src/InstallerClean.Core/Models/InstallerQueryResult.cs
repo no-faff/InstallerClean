@@ -620,7 +620,24 @@ public readonly record struct EnumerationCensus(
     // no list walked alone was seen to stop. Zero where the walk of every list at once did not
     // stop at such a row, a walk refused access included. It does not say whether the map of
     // holders stood.
-    int StoppedPatchLists = 0)
+    int StoppedPatchLists = 0,
+    // The product keys under UserData whose name is a code that no installation the walk
+    // listed or the recovery found accounts for, each in exactly one of the next five, by what
+    // its account's published lists say (InstallerQueryService.StandingOf).
+    // UnlistedKeysPublishedNowhereWithInstallProperties and ...WithoutInstallProperties: its
+    // account's lists read whole, none names its code and its code's own keyed answer settled,
+    // so the key is left out of InstallerQueryResult.UnlistedProductKeys and keeps nothing.
+    int UnlistedKeysPublishedNowhereWithInstallProperties = 0,
+    int UnlistedKeysPublishedNowhereWithoutInstallProperties = 0,
+    // UnlistedKeysPublished: a published list of its account names its code, a program the
+    // walks did not list.
+    int UnlistedKeysPublished = 0,
+    // UnlistedKeysListsUnread: no list names its code, and its account's lists did not all
+    // read, hold a name that is not a code, or were not read at all.
+    int UnlistedKeysListsUnread = 0,
+    // UnlistedKeysUnsettled: its account's lists read whole and none names its code, and its
+    // code's own keyed answer did not settle.
+    int UnlistedKeysUnsettled = 0)
 {
     /// <summary>
     /// Every recorded value this scan could not turn into a path, whatever refused

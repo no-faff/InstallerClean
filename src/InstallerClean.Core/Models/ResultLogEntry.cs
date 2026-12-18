@@ -288,6 +288,11 @@ public sealed record ResultLogEntry(
     /// <c>scan.secondCopyKeepNoneRecordedCount</c> WIDENS AT 16, taking such an installation whose
     /// record does not settle which file that copy is, and <c>scan.secondCopyReleasedBySourcesCount</c>
     /// NARROWS by it; the last of the three keys is the fourth part of the first.
+    /// After those come six keys for the product keys under <c>UserData</c> no installation accounts
+    /// for, from <see cref="ScanInfo.UnlistedKeysPublishedNowhereWithInstallPropertiesCount"/> to
+    /// <see cref="ScanInfo.UnlistedKeysCachedPackageIsAFolderCount"/>. <c>scan.unlistedKeysWithInstallPropertiesCount</c>
+    /// and <c>scan.unlistedKeysWithoutInstallPropertiesCount</c> NARROW AT 16: a key published nowhere
+    /// is no longer handed to the declared-product screen, and is counted in the first two of the six instead.
     ///
     /// A receiver that does not recognise a version stores the report under a
     /// lenient v&lt;n&gt;-unknown/ prefix rather than rejecting it, so a bump
@@ -2183,6 +2188,39 @@ public sealed record MachineInfo(
 /// package at them shown to be their own, that record no package code that reads, and whose record
 /// shows a transform, an instance or a patch, or did not read.
 /// </param>
+/// <param name="UnlistedKeysPublishedNowhereWithInstallPropertiesCount">
+/// KEYS: product keys under <c>UserData</c> whose name is a code and that no installation the walk
+/// listed or the recovery found accounts for, with an <c>InstallProperties</c> key, whose account's
+/// published lists all read, hold only program codes and name none of them as this key's code, and whose
+/// code Windows Installer's keyed answer settled. No program is published under such a key, so the
+/// declared-product screen is not handed it and it keeps no file
+/// (<see cref="EnumerationCensus.UnlistedKeysPublishedNowhereWithInstallProperties"/>).
+///
+/// THE FIVE KEYS FROM THIS ONE ADD UP TO EVERY SUCH KEY, each key in exactly one. This one and the next
+/// are the keys left out; the three after are the keys still handed to the screen, and add up to
+/// <see cref="UnlistedKeysWithInstallPropertiesCount"/> plus <see cref="UnlistedKeysWithoutInstallPropertiesCount"/>.
+/// </param>
+/// <param name="UnlistedKeysPublishedNowhereWithoutInstallPropertiesCount">
+/// KEYS: the same, without an <c>InstallProperties</c> key.
+/// </param>
+/// <param name="UnlistedKeysPublishedCount">
+/// KEYS: of the same keys before the split, those whose code a published list of their account names,
+/// whether or not every list read: a program the walks did not list.
+/// </param>
+/// <param name="UnlistedKeysListsUnreadCount">
+/// KEYS: of the same, not in the one before, those whose account's published lists did not all read,
+/// held a name that is not a program code, or were not read at all (no way to read them, or an account
+/// subtree whose name is not an account).
+/// </param>
+/// <param name="UnlistedKeysUnsettledCount">
+/// KEYS: of the same, those whose account's lists read whole and name no code of theirs, and whose code
+/// Windows Installer's keyed answer did not settle.
+/// </param>
+/// <param name="UnlistedKeysCachedPackageIsAFolderCount">
+/// KEYS, of <see cref="UnlistedKeysWithInstallPropertiesCount"/> that were not all seen, whose cached half
+/// did not say and a cached package of which that did not read names a folder, wherever met. 0 where the
+/// check had no file system to ask.
+/// </param>
 public sealed record ScanInfo(
     long DurationMs,
     int RegisteredCount,
@@ -2359,7 +2397,13 @@ public sealed record ScanInfo(
     int SourcesUnsettledLetThroughCount,
     int DeclaredInstalledLostCopyByProductCodeCount,
     int SecondCopyHeldByProductCodeForLostCopyCount,
-    int SecondCopyKeepNoneRecordedProductCodeMayDifferCount)
+    int SecondCopyKeepNoneRecordedProductCodeMayDifferCount,
+    int UnlistedKeysPublishedNowhereWithInstallPropertiesCount,
+    int UnlistedKeysPublishedNowhereWithoutInstallPropertiesCount,
+    int UnlistedKeysPublishedCount,
+    int UnlistedKeysListsUnreadCount,
+    int UnlistedKeysUnsettledCount,
+    int UnlistedKeysCachedPackageIsAFolderCount)
 {
     public static ScanInfo From(ScanResult scan, long durationMs)
     {
@@ -2605,7 +2649,14 @@ public sealed record ScanInfo(
             // kept them or kept every package for one.
             installedBy.LostCopyByProductCode,
             cachedPackages.HeldByProductCodeForLostCopy,
-            cachedPackages.KeptNoneRecordedProductCodeMayDiffer);
+            cachedPackages.KeptNoneRecordedProductCodeMayDiffer,
+            // What the published lists say of each product key no installation accounts for.
+            scan.Census.UnlistedKeysPublishedNowhereWithInstallProperties,
+            scan.Census.UnlistedKeysPublishedNowhereWithoutInstallProperties,
+            scan.Census.UnlistedKeysPublished,
+            scan.Census.UnlistedKeysListsUnread,
+            scan.Census.UnlistedKeysUnsettled,
+            scan.UnlistedKeyHolds.KeysCachedPackageIsAFolder);
     }
 }
 

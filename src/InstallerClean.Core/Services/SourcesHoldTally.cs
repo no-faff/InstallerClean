@@ -165,11 +165,18 @@ internal sealed class UnlistedKeyCounts
 
     internal int NoCachedPackageInstallerFolder { get; private set; }
 
-    /// <summary>Adds one key's two halves; a key whose halves were both said adds nothing.</summary>
+    internal int PackageIsAFolder { get; private set; }
+
+    /// <summary>
+    /// Adds one key's two halves; a key whose halves were both said adds nothing.
+    /// <paramref name="cachedIsAFolder"/> is whether a cached package of the key that did not
+    /// read names a folder.
+    /// </summary>
     internal void Add(UnlistedCachedHalf cachedFirst, bool sourcesSettled, bool sourcesSettledByInstallerFolder,
-        bool hiveNotLoaded, bool cachedSaid)
+        bool hiveNotLoaded, bool cachedSaid, bool cachedIsAFolder = false)
     {
         if (cachedSaid && sourcesSettled) return;
+        if (!cachedSaid && cachedIsAFolder) PackageIsAFolder++;
 
         switch (cachedFirst)
         {

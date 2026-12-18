@@ -1366,7 +1366,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
         // own, so one Windows would not answer about when the list was settled withholds here.
         // Where a key under UserData has a name that is not a code, the codes of the published
         // lists its account's programs are listed in are asked too (ReadPublishedCodes).
-        var published = ReadPublishedCodes(fallback, ct);
+        var publishedLists = _productLists is { } readLists ? new PublishedListsRead(readLists, ct) : null;
+        var published = ReadPublishedCodes(fallback, publishedLists, ct);
         var missed = LocateProductsTheEnumerationMissed(
             products, fallback.RegistryProductCodes, enumerated.NamedByStoppedLists,
             published.Codes, restarts, ct);
@@ -1453,7 +1454,15 @@ public sealed class InstallerQueryService : IInstallerQueryService
 
         // After the confirmation pass, so a row an installation it asked holds stays that
         // installation's claim, and a key's listing takes the verdict only from rows still removable.
-        var unlistedEntries = UnlistedEntries(fallback.ProductEntries, products.Concat(missed.Recovered));
+        //
+        // A KEY PUBLISHED NOWHERE IS LEFT OUT (StandingOf): no program is published under it, so
+        // what its listing names and what its cached package declares keep nothing for it. Its
+        // own cached-file values stay claimed by path, as every value under UserData is, so this
+        // lists no file the key names.
+        var allUnlisted = UnlistedEntries(fallback.ProductEntries, products.Concat(missed.Recovered));
+        var standings = StandingsOf(allUnlisted, publishedLists, missed.Answered);
+        var unlistedEntries = allUnlisted
+            .Where((_, i) => standings[i] != UnlistedKeyStanding.PublishedNowhere).ToList();
         WithholdOnUnlistedEntries(
             claimed, patchClaims, fallback.PackageRecords, unlistedEntries,
             EnumerationCensus.AnyRegistryRecordUnreadAt(fallback.Failures));
@@ -1727,7 +1736,14 @@ public sealed class InstallerQueryService : IInstallerQueryService
             unreachableKeys,
             missed.PublishedCodesAsked,
             keysAccountedFor,
-            stoppedPatchLists);
+            stoppedPatchLists,
+            allUnlisted.Where((entry, i) => standings[i] == UnlistedKeyStanding.PublishedNowhere
+                && entry.HasInstallProperties).Count(),
+            allUnlisted.Where((entry, i) => standings[i] == UnlistedKeyStanding.PublishedNowhere
+                && !entry.HasInstallProperties).Count(),
+            standings.Count(standing => standing == UnlistedKeyStanding.Published),
+            standings.Count(standing => standing == UnlistedKeyStanding.ListsUnread),
+            standings.Count(standing => standing == UnlistedKeyStanding.Unsettled));
 
         // LIVE, AND ON NO ACCOUNT TO BE DELETED AS DEAD MACHINERY. A superseded row
         // on a machine whose patch sets read clean arrives here still carrying
@@ -2352,6 +2368,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
     {
         var recovered = new List<(string, string?, MsiInstallContext)>();
         var unsettled = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var answered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         // A code a stopped list names is asked with a restart budget of its own, whether or not
         // the registry's own hold it too, and so is a code only a published list names, so
@@ -2374,7 +2391,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
             foreach (var code in publishedCodes)
                 if (seen.Add(code)) asks.Add((code, publishedAsks));
         }
-        if (asks.Count == 0) return new(recovered, 0, 0, unsettled, 0);
+        if (asks.Count == 0) return new(recovered, 0, 0, unsettled, 0, answered);
 
         var enumerated = InstallationsByCode(products);
 
@@ -2392,6 +2409,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
             if (!enumerated.TryGetValue(code, out var listed))
             {
                 if (resolved.Unaskable) { unresolved++; continue; }
+                answered.Add(code);
                 foreach (var (sid, context) in resolved.Instances)
                     recovered.Add((code, sid, context));
                 continue;
@@ -2403,6 +2421,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
                 continue;
             }
 
+            answered.Add(code);
             foreach (var (sid, context) in resolved.Instances)
             {
                 if (listed.Exists(l => l.Context == context
@@ -2414,7 +2433,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
         }
 
         return new(recovered, recoveredOfEnumerated, unresolved, unsettled,
-            asks.Count(ask => ReferenceEquals(ask.Budget, publishedAsks)));
+            asks.Count(ask => ReferenceEquals(ask.Budget, publishedAsks)), answered);
     }
 
     /// <summary>
@@ -2445,12 +2464,18 @@ public sealed class InstallerQueryService : IInstallerQueryService
     /// an installation the enumeration listed, so which installations of them exist is
     /// not established.
     /// </param>
+    /// <param name="Answered">
+    /// Every code asked whose keyed answer settled which installations of it exist: asked,
+    /// not refused, and for a code the enumeration returned, holding every installation it
+    /// listed. A code asked about nowhere is not in it.
+    /// </param>
     private readonly record struct MissedProducts(
         List<(string ProductCode, string? Sid, MsiInstallContext Context)> Recovered,
         int RecoveredOfEnumerated,
         int Unresolved,
         HashSet<string> UnsettledEnumerated,
-        int PublishedCodesAsked);
+        int PublishedCodesAsked,
+        HashSet<string> Answered);
 
     /// <summary>
     /// Re-establishes every removable verdict by ASKING each enumerated product
@@ -7084,10 +7109,11 @@ public sealed class InstallerQueryService : IInstallerQueryService
     ///
     /// NOTHING IS READ ON A MACHINE WITH NO SUCH KEY, so its scan asks nothing more.
     /// </summary>
-    private PublishedCodes ReadPublishedCodes(FallbackRead fallback, CancellationToken ct)
+    private static PublishedCodes ReadPublishedCodes(FallbackRead fallback, PublishedListsRead? lists,
+        CancellationToken ct)
     {
         if (fallback.UnparseableProductKeyNames == 0) return new(null, null, 0, null);
-        if (fallback.UnparseableProductKeysByAccount is not { } byAccount || _productLists is not { } lists)
+        if (fallback.UnparseableProductKeysByAccount is not { } byAccount || lists is null)
             return new(null, null, fallback.UnparseableProductKeyNames, null);
 
         var codes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -7099,24 +7125,7 @@ public sealed class InstallerQueryService : IInstallerQueryService
         foreach (var (account, keys) in byAccount)
         {
             ct.ThrowIfCancellationRequested();
-            // Each list with the account and context an installation it lists answers in.
-            var read = string.Equals(account, LocalSystemAccount, StringComparison.OrdinalIgnoreCase)
-                ? new[]
-                {
-                    (Names: lists.PublishedNames(MsiInstallContext.Machine, null, ct),
-                        Sid: (string?)null, Context: MsiInstallContext.Machine),
-                    (Names: lists.PublishedNames(MsiInstallContext.UserManaged, account, ct),
-                        Sid: account, Context: MsiInstallContext.UserManaged),
-                    (Names: lists.PublishedNames(MsiInstallContext.UserUnmanaged, account, ct),
-                        Sid: account, Context: MsiInstallContext.UserUnmanaged),
-                }
-                : new[]
-                {
-                    (Names: lists.PublishedNames(MsiInstallContext.UserManaged, account, ct),
-                        Sid: (string?)account, Context: MsiInstallContext.UserManaged),
-                    (Names: lists.PublishedNames(MsiInstallContext.UserUnmanaged, account, ct),
-                        Sid: (string?)account, Context: MsiInstallContext.UserUnmanaged),
-                };
+            var read = lists.Of(account);
             if (read.Any(list => list.Names is null))
             {
                 unreachable += keys;
@@ -7169,6 +7178,158 @@ public sealed class InstallerQueryService : IInstallerQueryService
         IReadOnlyDictionary<string, List<(string ProductCode, string? UserSid, MsiInstallContext Context)>>? ByAccount,
         int Unreachable,
         IReadOnlyDictionary<string, int>? UnnamedByAccount);
+
+    /// <summary>
+    /// One published list of an account's programs: its key names, null where it would not
+    /// read, with the account and context an installation it lists answers in.
+    /// </summary>
+    internal readonly record struct PublishedList(IReadOnlyList<string>? Names, string? Sid, MsiInstallContext Context);
+
+    /// <summary>
+    /// What one account's published lists say, as <see cref="StandingOf"/> weighs it: the
+    /// program codes the lists that read name, and whether every list read and every name in
+    /// them is a program code.
+    /// </summary>
+    internal sealed record AccountPublished(IReadOnlyCollection<string> Codes, bool Whole);
+
+    /// <summary>
+    /// The published lists of each account, read once in a scan, so every question put to an
+    /// account's lists gets the same answer (<see cref="ReadPublishedCodes"/>,
+    /// <see cref="StandingsOf"/>).
+    ///
+    /// THE SYSTEM ACCOUNT'S PROGRAMS ARE PUBLISHED IN THREE PLACES: the per-machine list, a
+    /// managed list of its own where there is one, and the list in its own hive, which holds
+    /// what SYSTEM installed per user for itself. Any other account's are published in its
+    /// managed list and in the list in its own hive, which cannot be read while the hive is not
+    /// loaded or is a temporary profile's (<see cref="IProductLists.PublishedNames"/>).
+    /// </summary>
+    internal sealed class PublishedListsRead(IProductLists lists, CancellationToken ct)
+    {
+        private readonly Dictionary<string, PublishedList[]> _lists = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, AccountPublished> _published = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>The account's published lists, read the first time it is asked about.</summary>
+        internal PublishedList[] Of(string account)
+        {
+            if (_lists.TryGetValue(account, out var read)) return read;
+
+            ct.ThrowIfCancellationRequested();
+            read = string.Equals(account, LocalSystemAccount, StringComparison.OrdinalIgnoreCase)
+                ?
+                [
+                    new(lists.PublishedNames(MsiInstallContext.Machine, null, ct), null, MsiInstallContext.Machine),
+                    new(lists.PublishedNames(MsiInstallContext.UserManaged, account, ct), account,
+                        MsiInstallContext.UserManaged),
+                    new(lists.PublishedNames(MsiInstallContext.UserUnmanaged, account, ct), account,
+                        MsiInstallContext.UserUnmanaged),
+                ]
+                :
+                [
+                    new(lists.PublishedNames(MsiInstallContext.UserManaged, account, ct), account,
+                        MsiInstallContext.UserManaged),
+                    new(lists.PublishedNames(MsiInstallContext.UserUnmanaged, account, ct), account,
+                        MsiInstallContext.UserUnmanaged),
+                ];
+            _lists[account] = read;
+            return read;
+        }
+
+        /// <summary>What the account's published lists say, null for a name that is not an account.</summary>
+        internal AccountPublished? PublishedOf(string account)
+        {
+            if (!IsAccount(account)) return null;
+            if (_published.TryGetValue(account, out var published)) return published;
+
+            var codes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var whole = true;
+            foreach (var list in Of(account))
+            {
+                if (list.Names is null) { whole = false; continue; }
+                foreach (var name in list.Names)
+                    if (UnpackRegistryProductCode(name) is { } code) codes.Add(code);
+                    else whole = false;
+            }
+
+            return _published[account] = new AccountPublished(codes, whole);
+        }
+    }
+
+    /// <summary>What the published lists say of a product key no installation accounts for.</summary>
+    internal enum UnlistedKeyStanding
+    {
+        /// <summary>A published list of its account names its code: a program no walk listed.</summary>
+        Published,
+
+        /// <summary>
+        /// None of its account's lists that read names its code, and not every one read or
+        /// holds only program codes, or the account's lists could not be read at all.
+        /// </summary>
+        ListsUnread,
+
+        /// <summary>
+        /// Its account's lists read whole and none names its code, and Windows Installer,
+        /// asked about the code by code, did not settle which installations of it exist.
+        /// </summary>
+        Unsettled,
+
+        /// <summary>
+        /// Its account's lists read whole, none names its code, and its code's own keyed
+        /// answer settled: no program is published under the key, and Windows Installer
+        /// does not use it.
+        /// </summary>
+        PublishedNowhere,
+    }
+
+    /// <summary>
+    /// What the published lists say of the key under <c>UserData</c> holding
+    /// <paramref name="code"/> under <paramref name="account"/>, given what that account's lists
+    /// say (<paramref name="published"/>, null where they were not read or the name is no
+    /// account) and the codes whose keyed answer settled (<paramref name="answered"/>).
+    ///
+    /// WINDOWS INSTALLER FINDS A PROGRAM ONLY THROUGH ITS PUBLISHED KEY, which holds its package
+    /// code and its source list, in one of the account's published lists. The key under
+    /// <c>UserData</c> holds the program's <c>InstallProperties</c> and is reached from the
+    /// published key by the same code. Where no published list names the code, every repair,
+    /// removal, install and upgrade by code is refused or passes the key by, and the cached
+    /// package it records is not opened. A reinstall from the program's own package is a first
+    /// install and removes that cached package itself.
+    ///
+    /// READ WHOLE, OR NOTHING IS SETTLED. A list that did not read may name the code, and a name
+    /// that is not a code is a published program no call can name, which may be this key's. The
+    /// system account's own list in its hive is the only thing that tells a program SYSTEM
+    /// installed per user for itself from a key published nowhere: to an administrator Windows
+    /// Installer answers that both are absent, and a keyed read in the account
+    /// <c>S-1-5-18</c> is refused. So that list must read like the others.
+    ///
+    /// A CODE WHOSE OWN ANSWER DID NOT SETTLE SETTLES NOTHING here either: which installations
+    /// of it exist is not established.
+    ///
+    /// WHILE A PROGRAM IS BEING INSTALLED, Windows Installer writes its key under <c>UserData</c>
+    /// before its published key, both inside the install script, so for that moment a live
+    /// program reads as published nowhere. A scan made then can offer what the key would hold.
+    /// Nothing is moved or deleted on it: before a Move or Delete, the batch waits while Windows Installer
+    /// is busy and puts every file to this check again under a watch on the records
+    /// (<see cref="BatchCheck"/>), by which time the key is published or the watch has seen it change.
+    /// </summary>
+    internal static UnlistedKeyStanding StandingOf(
+        string code, AccountPublished? published, IReadOnlyCollection<string> answered)
+    {
+        // Compared as codes, case ignored, whatever comparer the collections were made with.
+        if (published is null) return UnlistedKeyStanding.ListsUnread;
+        if (published.Codes.Contains(code, StringComparer.OrdinalIgnoreCase)) return UnlistedKeyStanding.Published;
+        if (!published.Whole) return UnlistedKeyStanding.ListsUnread;
+        return answered.Contains(code, StringComparer.OrdinalIgnoreCase)
+            ? UnlistedKeyStanding.PublishedNowhere
+            : UnlistedKeyStanding.Unsettled;
+    }
+
+    /// <summary>
+    /// <see cref="StandingOf"/> for each of <paramref name="unlisted"/>, in order. With no
+    /// published lists to read (<paramref name="lists"/> null) every key's lists are unread.
+    /// </summary>
+    private static UnlistedKeyStanding[] StandingsOf(
+        IReadOnlyList<RegistryProductEntry> unlisted, PublishedListsRead? lists, IReadOnlyCollection<string> answered) =>
+        unlisted.Select(entry => StandingOf(entry.Code, lists?.PublishedOf(entry.Account), answered)).ToArray();
 
     /// <summary>
     /// The keys under <c>UserData</c> whose name is not a code that no published list could
