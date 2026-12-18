@@ -1,6 +1,6 @@
 # InstallerClean privacy policy
 
-Last updated 15 December 2026.
+Last updated 18 December 2026.
 
 InstallerClean never collects anything that could identify you, your PC or your files. No ads, no tracking. It can send me one anonymous report of how its first run on your PC went (and, in rare cases, one follow-up report from a later run), which you can stop by unticking a box or answering no in the command-line tool. It also checks GitHub for updates, which you can turn off. That's all it sends.
 
@@ -8,7 +8,7 @@ InstallerClean never collects anything that could identify you, your PC or your 
 
 When InstallerClean's first run on a PC ends, its result screen has a box, "Send anonymous report", which starts ticked. If it's ticked, the report goes when you close that screen, and in rare cases you'll be offered one follow-up report on a later run. If you untick it, nothing is sent and you won't be asked again. If InstallerClean crashes or is ended from outside, in Task Manager for example, before you close it, nothing is sent. The small "i" beside the box shows what the report holds.
 
-A follow-up report is offered only when your first run had to leave some files alone because Windows Installer might have been busy or had work waiting for a restart. It comes on your next run, and shows how that run went, so I can see whether those files could be cleaned up the second time. It holds the same details as the first report, plus how many files your first run left alone, and why. If a report can't be sent, because there's no network for example, InstallerClean keeps it and tries again each time you open it until it goes. A kept report is sent only where InstallerClean can save its settings, which is how it records that the report has gone.
+A follow-up report is offered only when your first run had to leave some files alone because Windows Installer might have been busy or had work waiting for a restart. It comes on your next run that doesn't have to leave files alone for that reason, and shows how that run went, so I can see whether those files could be cleaned up the second time. It holds the same details as the first report, plus how many files your first run left alone, and why. If a report can't be sent, because there's no network for example, InstallerClean keeps it and tries again each time you open it until it goes. A kept report is sent only where InstallerClean can save its settings, which is how it records that the report has gone.
 
 **What it holds.** Numbers and fixed labels, and one random code:
 
