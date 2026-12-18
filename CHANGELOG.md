@@ -2,6 +2,22 @@
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/spec/v2.0.0.html).
 
+## [3.9.1] - Unreleased
+
+### Added
+
+- The opt-in report now counts, for each program that records no cached installer, what made InstallerClean keep its files, and whether reading its package code gave an empty answer, error 1610 or another error. It also counts the files kept by the name of a program's installation package, and the files that passed the program check although InstallerClean could not check every place their program was installed from. The report's format version is now 15.
+
+### Changed
+
+- Where a program records no cached installer and Windows Installer answers error 1610 when asked for its package code, InstallerClean now keeps the files that could have the name of that program's installation package, and no longer judges the program by the places it was installed from. Windows Installer opens a package for such a program only when someone points it at one.
+- Where a place a program was installed from is written in a form InstallerClean doesn't compare, such as a folder written with a variable, InstallerClean now keeps the files that could have the name of that program's installation package, where 3.9.0 could keep every installer file of the program. It still keeps every installer file of the program where Windows is set to follow symbolic links reached through a network path, where the form is on the list Windows keeps for the system account's own installation of the program, and where it is the folder a program with no source list was installed from.
+
+### Fixed
+
+- Where InstallerClean cannot check every place a program was installed from, it now keeps the file that has the name of that program's installation package, and where that name is not one plain file name, every installer file of the program. 3.9.0 could list such a file when it carried a different package code from the one the program records, even though a repair could still use it.
+- InstallerClean now compares a package name with an installer file by opening the name in the Installer folder and seeing which file it reaches. 3.9.0 treated a name with an accented letter or any other non-English character as if it could match any file, and could keep every `.msi` file there. It now keeps only the file the name opens.
+
 ## [3.9.0] - 2026-12-15
 
 ### Added
