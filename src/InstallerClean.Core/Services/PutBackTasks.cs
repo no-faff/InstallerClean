@@ -20,9 +20,10 @@ public interface IPutBackTasks
     /// Makes the task that puts back at the next start-up or sign-in what the batch whose
     /// folder is <paramref name="batch"/> leaves inside <paramref name="installerFolder"/>, and
     /// answers what became of it. The task runs Windows PowerShell where it may be named in a
-    /// task (<see cref="PutBackTaskTarget.OfPowerShell"/>). It never throws: a failure is written to the crash log and answered
-    /// as <see cref="PutBackTaskOutcome.Failed"/>, and the batch goes on as it would without
-    /// one.
+    /// task (<see cref="PutBackTaskTarget.OfPowerShell"/>). It never throws: a failure of Task Scheduler is written to
+    /// the crash log and answered as <see cref="PutBackTaskOutcome.Failed"/>, a permission test that threw as a refusal
+    /// (<see cref="PutBackTaskOutcome.PowerShellWritable"/>, with <see cref="PutBackTaskRefusedWhy.Threw"/>), and the batch
+    /// goes on as it would without a task.
     /// </summary>
     PutBackTaskMade Make(string installerFolder, string batch);
 
@@ -142,7 +143,7 @@ public enum PutBackTaskRefusedAt
     /// <summary>An antimalware scanning library Windows PowerShell loads, its folder, or a folder above it that is not one of the four named above.</summary>
     AmsiProvider,
 
-    /// <summary>The refusal is not tied to an object: the permission test itself threw.</summary>
+    /// <summary>The permission test threw, or the object is a folder above what is loaded that none of the classes above names.</summary>
     Unknown,
 }
 
@@ -330,13 +331,31 @@ internal sealed class PutBackTasks : IPutBackTasks
         _powerShell = powerShell ?? (() => new PutBackTaskTarget.Target(null, PutBackTaskTargetRefusal.NoCommandLine));
     }
 
+    /// <summary>What the report says of a judgement that threw: no object, no one.</summary>
+    private static readonly PutBackTaskRefusal JudgementThrew =
+        new(PutBackTaskRefusedAt.Unknown, PutBackTaskRefusedWhy.Threw, PutBackTaskRefusedFor.None);
+
     public PutBackTaskMade Make(string installerFolder, string batch)
     {
         if (!IsTheInstallerFolder(installerFolder)) return new PutBackTaskMade(PutBackTaskOutcome.NotAsked);
 
+        // A judgement that throws is a refusal, as it is where tasks are kept for the uninstall: Windows
+        // PowerShell is not shown to be unchangeable.
+        PutBackTaskTarget.Target powerShellTarget;
         try
         {
-            var powerShellTarget = _powerShell();
+            powerShellTarget = _powerShell();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            CrashLog.TryWrite(new IOException(
+                $"The permissions Windows PowerShell runs on could not be judged, so no scheduled task puts back at start-up what this Move or Delete leaves in '{InHandFolders.FolderName}\\{batch}', and the next scan does.",
+                ex));
+            return new PutBackTaskMade(PutBackTaskOutcome.PowerShellWritable, null, JudgementThrew);
+        }
+
+        try
+        {
             if (powerShellTarget is { Refusal: PutBackTaskTargetRefusal.None, CommandLine: { } powerShell })
             {
                 _folder.Register(
@@ -353,7 +372,7 @@ internal sealed class PutBackTasks : IPutBackTasks
                 PutBackTaskTargetRefusal.NotOnWindowsVolume => PutBackTaskOutcome.NotOnWindowsVolume,
                 PutBackTaskTargetRefusal.ExeWritable => PutBackTaskOutcome.PowerShellWritable,
                 _ => PutBackTaskOutcome.PowerShellMissing,
-            });
+            }, null, powerShellTarget.Why);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
@@ -402,7 +421,8 @@ internal sealed class PutBackTasks : IPutBackTasks
                     {
                         CrashLog.TryWrite(ex);
                         powerShellTarget = new PutBackTaskTarget.Target(
-                            null, PutBackTaskTargetRefusal.ExeWritable, $"its permissions were not read: {ex.Message}");
+                            null, PutBackTaskTargetRefusal.ExeWritable, $"its permissions were not read: {ex.Message}",
+                            JudgementThrew);
                     }
                 }
 

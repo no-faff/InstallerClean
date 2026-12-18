@@ -23,6 +23,7 @@ A follow-up report is offered only when your first run had to leave some files a
 - How often it had to wait for a slow drive or network share, and how many it gave up on.
 - Whether Windows still makes old-style short file names, and how many file names are too long to be one.
 - Counts of anything that went wrong, by kind.
+- For a Move or Delete, whether the start-up task that puts files back was made. Where it was not made because of the permissions on a Windows file it would run, what kind of file or folder that was and whose permission, but not its name or the account's.
 - On a follow-up report only: how many files your first run left alone, and why.
 - A random code made for this report, so that it's only counted once if it's sent more than once. It's made from nothing on your PC, and nothing else InstallerClean saves or sends carries it.
 

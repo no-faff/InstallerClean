@@ -39,7 +39,7 @@ public sealed class PutBackTaskTargetTests
     private static bool ForAboveOwn(string sddl) => Only(sddl, PutBackTaskTarget.Role.AboveWindowsOwnFolder);
 
     private static PutBackTaskTargetRefusal Judge(string exe, ISecurityReader reader) =>
-        PutBackTaskTarget.Judge(exe, Windows, OwnFolders, reader);
+        PutBackTaskTarget.Judge(exe, Windows, OwnFolders, reader).Refusal;
 
     private sealed class FakeReader : ISecurityReader
     {
@@ -55,6 +55,11 @@ public sealed class PutBackTaskTargetTests
 
         /// <summary>The folders that will not list.</summary>
         public readonly HashSet<string> Unlistable = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>The account names Windows gives, by SID. A SID not here has no name.</summary>
+        public readonly Dictionary<string, string> Names = new(StringComparer.OrdinalIgnoreCase);
+
+        public string? AccountName(SecurityIdentifier sid) => Names.TryGetValue(sid.Value, out var name) ? name : null;
 
         public bool FileExists(string path) => Files.Contains(path);
 
@@ -688,8 +693,8 @@ public sealed class PutBackTaskTargetTests
 
     private static (PutBackTaskTargetRefusal Refusal, string Because) JudgeBecause(string exe, ISecurityReader reader)
     {
-        var refusal = PutBackTaskTarget.Judge(exe, Windows, OwnFolders, reader, out var because);
-        return (refusal, because);
+        var verdict = PutBackTaskTarget.Judge(exe, Windows, OwnFolders, reader);
+        return (verdict.Refusal, verdict.Because);
     }
 
     private const string UsersSid = "S-1-5-32-545";
@@ -971,16 +976,6 @@ public sealed class PutBackTaskTargetTests
         Assert.DoesNotContain("lets ", because, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void The_answer_without_because_is_the_same_as_the_answer_with_it()
-    {
-        var reader = GoodInstall();
-        reader.Sddl[ExeFolder] = BadFile;
-        Assert.Equal(
-            PutBackTaskTarget.Judge(Exe, Windows, OwnFolders, reader, out _),
-            PutBackTaskTarget.Judge(Exe, Windows, OwnFolders, reader));
-    }
-
     // ---- SameLocalVolume ----
 
     [Fact]
@@ -1008,5 +1003,243 @@ public sealed class PutBackTaskTargetTests
     {
         Assert.False(PutBackTaskTarget.SameLocalVolume(@"Tools\x.exe", @"C:\Windows"));
         Assert.False(PutBackTaskTarget.SameLocalVolume(@"C:x.exe", @"C:\Windows"));
+    }
+
+    // ---- Judge: the classes a refusal reports ----
+
+    private static PutBackTaskRefusal WhyOf(string exe, ISecurityReader reader) =>
+        PutBackTaskTarget.Judge(exe, Windows, OwnFolders, reader).Why;
+
+    private const string UsersCanChange = "O:BAD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1301bf;;;BU)";
+    private const string OwnedBySomeUser = "O:" + SomeUser + "D:(A;;FA;;;SY)(A;;FA;;;BA)";
+
+    [Fact]
+    public void A_passing_judgement_and_a_refusal_that_is_not_about_permissions_report_no_class()
+    {
+        Assert.Equal(default, WhyOf(Exe, GoodInstall()));
+        Assert.Equal(default, WhyOf(Exe, new FakeReader()));
+    }
+
+    [Fact]
+    public void A_grant_on_the_exe_is_reported_at_the_exe_for_users()
+    {
+        var reader = GoodInstall();
+        reader.Sddl[Exe] = UsersCanChange;
+
+        Assert.Equal(
+            new PutBackTaskRefusal(PutBackTaskRefusedAt.Exe, PutBackTaskRefusedWhy.Grant, PutBackTaskRefusedFor.Users),
+            WhyOf(Exe, reader));
+    }
+
+    [Fact]
+    public void A_grant_on_the_config_is_reported_at_the_config()
+    {
+        var reader = GoodInstall();
+        reader.Put(ExeFolder, Exe + ".config", false, UsersCanChange);
+
+        Assert.Equal(PutBackTaskRefusedAt.ExeConfig, WhyOf(Exe, reader).At);
+    }
+
+    [Fact]
+    public void A_grant_on_the_exe_folder_is_reported_at_the_exe_folder()
+    {
+        var reader = GoodInstall();
+        reader.Sddl[ExeFolder] = UsersCanChange;
+
+        Assert.Equal(PutBackTaskRefusedAt.ExeFolder, WhyOf(Exe, reader).At);
+    }
+
+    [Fact]
+    public void A_file_and_a_folder_below_the_exe_folder_are_reported_as_inside_a_file_and_inside_a_folder()
+    {
+        var withFile = GoodInstall();
+        withFile.Put(ExeFolder, ExeFolder + @"\helper.dll", false, UsersCanChange);
+        var withFolder = GoodInstall();
+        withFolder.Put(ExeFolder, ExeFolder + @"\de", true, UsersCanChange);
+
+        Assert.Equal(PutBackTaskRefusedAt.InsideFile, WhyOf(Exe, withFile).At);
+        Assert.Equal(PutBackTaskRefusedAt.InsideFolder, WhyOf(Exe, withFolder).At);
+    }
+
+    [Fact]
+    public void A_folder_above_the_exe_folder_that_is_not_one_of_the_four_named_is_reported_as_unknown()
+    {
+        var reader = GoodInstall();
+        reader.Sddl[ProgramFiles] = "O:BAD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1301bf;;;BU)";
+
+        Assert.Equal(PutBackTaskRefusedAt.Unknown, WhyOf(Exe, reader).At);
+    }
+
+    [Theory]
+    [InlineData(@"C:\Windows\System32\WindowsPowerShell", PutBackTaskRefusedAt.AboveWindowsPowerShell)]
+    [InlineData(@"C:\Windows\System32", PutBackTaskRefusedAt.AboveSystem32)]
+    [InlineData(@"C:\Windows", PutBackTaskRefusedAt.AboveWindows)]
+    [InlineData(@"C:\", PutBackTaskRefusedAt.AboveRoot)]
+    public void A_refusal_on_each_folder_above_windows_powershell_is_named_by_it(string folder, PutBackTaskRefusedAt at)
+    {
+        const string PowerShell = @"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe";
+        var reader = Layout(PowerShell);
+        // C:\ is only judged for what it lets others delete or rename, so the entry that fails there is a delete-child right.
+        reader.Sddl[folder] = folder == @"C:\"
+            ? "O:BAD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1301ff;;;BU)"
+            : UsersCanChange;
+        var windowsOwn = new[] { @"C:\Windows" };
+
+        var verdict = PutBackTaskTarget.Judge(PowerShell, Windows, windowsOwn, reader);
+
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, verdict.Refusal);
+        Assert.Equal(at, verdict.Why.At);
+    }
+
+    [Fact]
+    public void An_owner_outside_the_three_is_reported_as_an_owner_for_an_account()
+    {
+        var reader = GoodInstall();
+        reader.Sddl[Exe] = OwnedBySomeUser;
+
+        Assert.Equal(
+            new PutBackTaskRefusal(PutBackTaskRefusedAt.Exe, PutBackTaskRefusedWhy.Owner, PutBackTaskRefusedFor.Account),
+            WhyOf(Exe, reader));
+    }
+
+    [Theory]
+    [InlineData("S-1-5-32-545", PutBackTaskRefusedFor.Users)]
+    [InlineData("S-1-5-11", PutBackTaskRefusedFor.AuthenticatedUsers)]
+    [InlineData("S-1-1-0", PutBackTaskRefusedFor.Everyone)]
+    [InlineData("S-1-5-4", PutBackTaskRefusedFor.Interactive)]
+    [InlineData("S-1-3-0", PutBackTaskRefusedFor.CreatorOwner)]
+    [InlineData("S-1-5-21-1-2-3-1001", PutBackTaskRefusedFor.Account)]
+    [InlineData("S-1-5-21-1-2-3-513", PutBackTaskRefusedFor.Account)]
+    [InlineData("S-1-5-80-1-2-3-4-5", PutBackTaskRefusedFor.Service)]
+    [InlineData("S-1-15-2-1", PutBackTaskRefusedFor.AppPackage)]
+    [InlineData("S-1-5-32-568", PutBackTaskRefusedFor.Other)]
+    [InlineData("S-1-5-2", PutBackTaskRefusedFor.Other)]
+    public void Each_kind_of_account_given_a_right_is_reported_as_its_class(string sid, PutBackTaskRefusedFor whose)
+    {
+        var reader = GoodInstall();
+        reader.Sddl[Exe] = $"O:BAD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;FA;;;{sid})";
+
+        var why = WhyOf(Exe, reader);
+
+        Assert.Equal((PutBackTaskRefusedWhy.Grant, whose), (why.Why, why.For));
+    }
+
+    [Fact]
+    public void An_entry_of_a_kind_not_read_is_reported_with_no_one_named()
+    {
+        var reader = GoodInstall();
+        reader.Sddl[Exe] = "O:BAD:(A;;FA;;;SY)(OA;;FA;00000000-0000-0000-0000-000000000001;;BU)";
+
+        Assert.Equal(
+            new PutBackTaskRefusal(PutBackTaskRefusedAt.Exe, PutBackTaskRefusedWhy.EntryKind, PutBackTaskRefusedFor.None),
+            WhyOf(Exe, reader));
+    }
+
+    [Fact]
+    public void A_missing_list_of_permissions_is_reported_as_no_list_with_no_one_named()
+    {
+        var reader = GoodInstall();
+        reader.Sddl[Exe] = "O:BA";
+
+        Assert.Equal(
+            new PutBackTaskRefusal(PutBackTaskRefusedAt.Exe, PutBackTaskRefusedWhy.NoList, PutBackTaskRefusedFor.None),
+            WhyOf(Exe, reader));
+    }
+
+    [Fact]
+    public void Permissions_that_would_not_read_are_reported_as_unreadable_with_no_one_named()
+    {
+        var reader = GoodInstall();
+        reader.Sddl.Remove(Exe);
+
+        Assert.Equal(
+            new PutBackTaskRefusal(PutBackTaskRefusedAt.Exe, PutBackTaskRefusedWhy.Unreadable, PutBackTaskRefusedFor.None),
+            WhyOf(Exe, reader));
+    }
+
+    [Fact]
+    public void A_folder_that_would_not_list_is_reported_as_would_not_list_at_the_folder_it_is()
+    {
+        var atTheExeFolder = GoodInstall();
+        atTheExeFolder.Unlistable.Add(ExeFolder);
+        var below = GoodInstall();
+        below.Put(ExeFolder, ExeFolder + @"\de", true, Good);
+        below.Unlistable.Add(ExeFolder + @"\de");
+
+        Assert.Equal(
+            new PutBackTaskRefusal(PutBackTaskRefusedAt.ExeFolder, PutBackTaskRefusedWhy.WouldNotList, PutBackTaskRefusedFor.None),
+            WhyOf(Exe, atTheExeFolder));
+        Assert.Equal(
+            new PutBackTaskRefusal(PutBackTaskRefusedAt.InsideFolder, PutBackTaskRefusedWhy.WouldNotList, PutBackTaskRefusedFor.None),
+            WhyOf(Exe, below));
+    }
+
+    [Fact]
+    public void A_tree_nested_too_deep_is_reported_as_too_deep_at_the_folder_it_stopped_at()
+    {
+        var reader = GoodInstall();
+        var folder = ExeFolder;
+        for (var level = 1; level <= 10; level++)
+        {
+            var next = folder + @"\d" + level;
+            reader.Put(folder, next, true, Good);
+            folder = next;
+        }
+
+        var why = WhyOf(Exe, reader);
+
+        Assert.Equal((PutBackTaskRefusedAt.InsideFolder, PutBackTaskRefusedWhy.TooDeep, PutBackTaskRefusedFor.None),
+            (why.At, why.Why, why.For));
+    }
+
+    // ---- Judge: the account named in the crash-log text ----
+
+    [Fact]
+    public void A_grant_names_the_account_beside_its_SID_where_Windows_names_it()
+    {
+        var reader = GoodInstall();
+        reader.Sddl[ExeFolder] = UsersCanChange;
+        reader.Names[UsersSid] = @"BUILTIN\Users";
+
+        var (_, because) = JudgeBecause(Exe, reader);
+
+        Assert.Contains(@"lets BUILTIN\Users (S-1-5-32-545) change it", because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_owner_names_the_account_beside_its_SID_where_Windows_names_it()
+    {
+        var reader = GoodInstall();
+        reader.Sddl[ExeFolder] = OwnedBySomeUser;
+        reader.Names[SomeUser] = @"PC\someone";
+
+        var (_, because) = JudgeBecause(Exe, reader);
+
+        Assert.Contains(@"is owned by PC\someone (S-1-5-21-1-2-3-1001), who can change its permissions", because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_grant_and_an_owner_give_the_SID_alone_where_Windows_names_no_account()
+    {
+        var granted = GoodInstall();
+        granted.Sddl[ExeFolder] = UsersCanChange;
+        var owned = GoodInstall();
+        owned.Sddl[ExeFolder] = OwnedBySomeUser;
+
+        Assert.Contains("lets S-1-5-32-545 change it", JudgeBecause(Exe, granted).Because, StringComparison.Ordinal);
+        Assert.Contains("is owned by S-1-5-21-1-2-3-1001, who", JudgeBecause(Exe, owned).Because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void No_report_class_carries_a_name_or_a_SID()
+    {
+        var reader = GoodInstall();
+        reader.Sddl[Exe] = OwnedBySomeUser;
+        reader.Names[SomeUser] = @"PC\someone";
+
+        var text = WhyOf(Exe, reader).ToString();
+
+        Assert.DoesNotContain("someone", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("S-1-", text, StringComparison.Ordinal);
     }
 }

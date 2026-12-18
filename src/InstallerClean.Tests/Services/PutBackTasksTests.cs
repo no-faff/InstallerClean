@@ -318,16 +318,33 @@ public sealed class PutBackTasksTests : IDisposable
     }
 
     [Fact]
-    public void Make_where_judging_PowerShell_throws_answers_Failed_and_writes_one_crash_log_entry()
+    public void Make_where_judging_PowerShell_throws_answers_a_refusal_that_threw_and_writes_one_crash_log_entry()
     {
         var tasks = new PutBackTasks(_folder, Installer, _ => false, () => Now,
             () => throw new UnauthorizedAccessException("the permissions would not read"));
 
         var made = tasks.Make(Installer, BatchA);
 
-        Assert.Equal(PutBackTaskOutcome.Failed, made.Outcome);
+        Assert.Equal(PutBackTaskOutcome.PowerShellWritable, made.Outcome);
+        Assert.Null(made.WindowsError);
+        Assert.Equal(
+            new PutBackTaskRefusal(PutBackTaskRefusedAt.Unknown, PutBackTaskRefusedWhy.Threw, PutBackTaskRefusedFor.None),
+            made.Refusal);
         Assert.Empty(_folder.Registered);
         Assert.Contains(BatchA, TestCrashLog.OnlyEntry(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Make_carries_the_classes_of_a_refusal_on_permissions_and_none_where_it_is_not_one()
+    {
+        var why = new PutBackTaskRefusal(PutBackTaskRefusedAt.Gac, PutBackTaskRefusedWhy.Owner, PutBackTaskRefusedFor.Account);
+
+        var writable = Tasks(new PutBackTaskTarget.Target(null, PutBackTaskTargetRefusal.ExeWritable, PowerShellBecause, why))
+            .Make(Installer, BatchA);
+        var missing = Tasks(Refused(PutBackTaskTargetRefusal.NoCommandLine)).Make(Installer, BatchA);
+
+        Assert.Equal(why, writable.Refusal);
+        Assert.Equal(default, missing.Refusal);
     }
 
     [Fact]
