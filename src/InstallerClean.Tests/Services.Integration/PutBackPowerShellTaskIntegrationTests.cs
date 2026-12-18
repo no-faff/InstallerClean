@@ -974,7 +974,8 @@ public sealed class PutBackPowerShellTaskIntegrationTests : IDisposable
     {
         var target = PutBackTaskTarget.OfPowerShell();
 
-        Assert.Equal(PutBackTaskTargetRefusal.None, target.Refusal);
+        // A refusal says what it fell on, so a runner whose permissions differ from a stock PC's shows which.
+        Assert.True(target.Refusal == PutBackTaskTargetRefusal.None, $"{target.Refusal}: {target.Because} {target.Why}");
         Assert.NotNull(target.CommandLine);
         Assert.EndsWith("powershell.exe", target.CommandLine, StringComparison.OrdinalIgnoreCase);
     }
