@@ -279,6 +279,15 @@ public sealed record ResultLogEntry(
     /// (<see cref="OperationInfo.PutBackTaskRefusedAt"/> to <see cref="OperationInfo.PutBackTaskRefusedFor"/>),
     /// each <c>none</c> where no task was refused for that. They sit between
     /// <see cref="OperationInfo.PutBackTaskError"/> and <see cref="OperationInfo.SpareCopiesLeftCount"/>.
+    /// It also adds three keys at the end of <c>scan</c>: the files kept as an installation's lost
+    /// cached copy by the product code they declare
+    /// (<see cref="ScanInfo.DeclaredInstalledLostCopyByProductCodeCount"/>), the installations whose
+    /// lost cached copy is kept that way (<see cref="ScanInfo.SecondCopyHeldByProductCodeForLostCopyCount"/>),
+    /// and those that keep every installation package because their record does not settle which
+    /// file that copy is (<see cref="ScanInfo.SecondCopyKeepNoneRecordedProductCodeMayDifferCount"/>).
+    /// <c>scan.secondCopyKeepNoneRecordedCount</c> WIDENS AT 16, taking such an installation whose
+    /// record does not settle which file that copy is, and <c>scan.secondCopyReleasedBySourcesCount</c>
+    /// NARROWS by it; the last of the three keys is the fourth part of the first.
     ///
     /// A receiver that does not recognise a version stores the report under a
     /// lenient v&lt;n&gt;-unknown/ prefix rather than rejecting it, so a bump
@@ -1257,13 +1266,15 @@ public sealed record MachineInfo(
 /// installation the scan could not rule out as a second copy of a program opens the
 /// file as its package; or because the file carries the package code an ordinary
 /// installation records whose cached package does not say what product it declares, or
-/// its own package code would not read where there is such an installation:
+/// its own package code would not read where there is such an installation; or because it
+/// declares the product code of an installation whose lost cached copy it can be:
 /// <c>ScanResult.WithheldBy.DeclaredProductInstalledCount</c>. The keys from
 /// <paramref name="DeclaredInstalledIsItsCachedPackageCount"/> to
 /// <paramref name="DeclaredInstalledByNameCount"/>, with
-/// <paramref name="DeclaredInstalledUndeclaredPackageCodeIsItCount"/> and
-/// <paramref name="DeclaredInstalledUndeclaredPackageCodeUnreadCount"/>, split it by why the
-/// screen kept each file.
+/// <paramref name="DeclaredInstalledUndeclaredPackageCodeIsItCount"/>,
+/// <paramref name="DeclaredInstalledUndeclaredPackageCodeUnreadCount"/> and
+/// <paramref name="DeclaredInstalledLostCopyByProductCodeCount"/>, split it by why the screen kept
+/// each file.
 /// </param>
 /// <param name="WithheldDeclaredProductUnestablishedCount">
 /// Candidates the same screen kept back having settled nothing about them:
@@ -1511,7 +1522,8 @@ public sealed record MachineInfo(
 /// <param name="SecondCopyKeepNoneRecordedCount">
 /// The same installations, where the installation records no cached package, and its
 /// <c>InstallProperties</c> key does not show it records none as well, or a source it names could
-/// not be ruled out.
+/// not be ruled out, or no source holds a package shown to be its own and its record does not
+/// settle which file its lost cached copy is.
 /// </param>
 /// <param name="SecondCopyKeepNotThereCount">
 /// The same, where the cached package's path names no file that is there.
@@ -1639,8 +1651,9 @@ public sealed record MachineInfo(
 /// <c>InstallProperties</c> key and its sources then kept it
 /// (<see cref="CachedPackageCensus.KeptNoneRecordedOtherAnswer"/>).
 ///
-/// THE THREE KEYS FROM THIS ONE SAY WHAT KEPT EACH INSTALLATION IN
-/// <paramref name="SecondCopyKeepNoneRecordedCount"/>, and they add up to it.
+/// THE THREE KEYS FROM THIS ONE, WITH <paramref name="SecondCopyKeepNoneRecordedProductCodeMayDifferCount"/>,
+/// SAY WHAT KEPT EACH INSTALLATION IN <paramref name="SecondCopyKeepNoneRecordedCount"/>, and they
+/// add up to it.
 /// </param>
 /// <param name="SecondCopyKeepNoneRecordedRegistryDisagreesCount">
 /// The same, not counted in <paramref name="SecondCopyKeepNoneRecordedOtherAnswerCount"/>, where
@@ -1662,8 +1675,9 @@ public sealed record MachineInfo(
 /// (<see cref="DeclaredProductInstalledCauses.IsItsCachedPackage"/>).
 ///
 /// THE KEYS FROM THIS ONE TO <paramref name="DeclaredInstalledByNameCount"/>, WITH
-/// <paramref name="DeclaredInstalledUndeclaredPackageCodeIsItCount"/> AND
-/// <paramref name="DeclaredInstalledUndeclaredPackageCodeUnreadCount"/>, SAY WHY THE SCREEN KEPT
+/// <paramref name="DeclaredInstalledUndeclaredPackageCodeIsItCount"/>,
+/// <paramref name="DeclaredInstalledUndeclaredPackageCodeUnreadCount"/> AND
+/// <paramref name="DeclaredInstalledLostCopyByProductCodeCount"/>, SAY WHY THE SCREEN KEPT
 /// EACH FILE IN <paramref name="WithheldDeclaredProductInstalledCount"/>, one key for each file, and
 /// they add up to it (<see cref="Services.DeclaredProductInstalledCause"/>). Those to
 /// <paramref name="DeclaredInstalledIsAtAnotherInstallationsSourcesCount"/> are files that are a
@@ -2151,6 +2165,24 @@ public sealed record MachineInfo(
 /// the same, the file carrying none of the package codes its installations record and being named as
 /// no package of an installation whose sources did not settle (<see cref="SourcesHolds.UnsettledLetThrough"/>).
 /// </param>
+/// <param name="DeclaredInstalledLostCopyByProductCodeCount">
+/// Of the files in <paramref name="WithheldDeclaredProductInstalledCount"/>, those declaring the
+/// product code of an installation that records no cached package and no package code that reads,
+/// whose sources hold no package shown to be its own and nothing in whose record can have changed
+/// that code: each can be its lost cached copy
+/// (<see cref="DeclaredProductInstalledCauses.LostCopyByProductCode"/>).
+/// </param>
+/// <param name="SecondCopyHeldByProductCodeForLostCopyCount">
+/// <see cref="CachedPackageCensus.HeldByProductCodeForLostCopy"/>: the installations whose lost
+/// cached copy is kept by the product code it declares. Each is counted in
+/// <paramref name="SecondCopyReleasedBySourcesCount"/> as well.
+/// </param>
+/// <param name="SecondCopyKeepNoneRecordedProductCodeMayDifferCount">
+/// <see cref="CachedPackageCensus.KeptNoneRecordedProductCodeMayDiffer"/>: of the installations in
+/// <paramref name="SecondCopyKeepNoneRecordedCount"/>, those whose sources were all seen with no
+/// package at them shown to be their own, that record no package code that reads, and whose record
+/// shows a transform, an instance or a patch, or did not read.
+/// </param>
 public sealed record ScanInfo(
     long DurationMs,
     int RegisteredCount,
@@ -2324,7 +2356,10 @@ public sealed record ScanInfo(
     int SecondCopyKeepPackageCodeUnansweredEmptyCount,
     int SecondCopyKeepPackageCodeUnansweredError1610Count,
     int SecondCopyKeepPackageCodeUnansweredOtherErrorCount,
-    int SourcesUnsettledLetThroughCount)
+    int SourcesUnsettledLetThroughCount,
+    int DeclaredInstalledLostCopyByProductCodeCount,
+    int SecondCopyHeldByProductCodeForLostCopyCount,
+    int SecondCopyKeepNoneRecordedProductCodeMayDifferCount)
 {
     public static ScanInfo From(ScanResult scan, long durationMs)
     {
@@ -2565,7 +2600,12 @@ public sealed record ScanInfo(
             cachedPackages.KeptPackageCodeUnansweredEmpty,
             cachedPackages.KeptPackageCodeUnansweredError1610,
             cachedPackages.KeptPackageCodeUnansweredOtherError,
-            scan.SourcesHolds.UnsettledLetThrough);
+            scan.SourcesHolds.UnsettledLetThrough,
+            // The files kept as an installation's lost cached copy, and the installations that
+            // kept them or kept every package for one.
+            installedBy.LostCopyByProductCode,
+            cachedPackages.HeldByProductCodeForLostCopy,
+            cachedPackages.KeptNoneRecordedProductCodeMayDiffer);
     }
 }
 

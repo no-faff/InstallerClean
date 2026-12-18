@@ -263,7 +263,10 @@ public class ResultLogEntryTests
         SecondCopyKeepPackageCodeUnansweredEmptyCount: 0,
         SecondCopyKeepPackageCodeUnansweredError1610Count: 0,
         SecondCopyKeepPackageCodeUnansweredOtherErrorCount: 0,
-        SourcesUnsettledLetThroughCount: 0);
+        SourcesUnsettledLetThroughCount: 0,
+        DeclaredInstalledLostCopyByProductCodeCount: 0,
+        SecondCopyHeldByProductCodeForLostCopyCount: 0,
+        SecondCopyKeepNoneRecordedProductCodeMayDifferCount: 0);
 
     private static MachineInfo SampleMachine() => new(
         ShortNameCreation: ShortNameCreationLabels.NoVolumes,
@@ -749,6 +752,10 @@ public class ResultLogEntryTests
                 "secondCopyKeepPackageCodeUnansweredError1610Count",
                 "secondCopyKeepPackageCodeUnansweredOtherErrorCount",
                 "sourcesUnsettledLetThroughCount",
+                // Schema 16: the lost cached copy kept by the product code it declares.
+                "declaredInstalledLostCopyByProductCodeCount",
+                "secondCopyHeldByProductCodeForLostCopyCount",
+                "secondCopyKeepNoneRecordedProductCodeMayDifferCount",
             ],
             root.GetProperty("scan").EnumerateObject().Select(p => p.Name));
 
@@ -1080,7 +1087,7 @@ public class ResultLogEntryTests
 
         Assert.Equal(
             [64, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
-             29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43],
+             29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45],
             [
                 info.SecondCopyListedCheckedCount, info.SecondCopyKeepPathUnreadableCount,
                 info.SecondCopyKeepNoneRecordedCount, info.SecondCopyKeepNotThereCount,
@@ -1113,6 +1120,8 @@ public class ResultLogEntryTests
                 info.SecondCopyKeepPackageCodeUnansweredEmptyCount,
                 info.SecondCopyKeepPackageCodeUnansweredError1610Count,
                 info.SecondCopyKeepPackageCodeUnansweredOtherErrorCount,
+                info.SecondCopyHeldByProductCodeForLostCopyCount,
+                info.SecondCopyKeepNoneRecordedProductCodeMayDifferCount,
             ]);
 
         using var doc = JsonDocument.Parse(JsonSerializer.Serialize(info, JsonOptions));
@@ -1143,6 +1152,8 @@ public class ResultLogEntryTests
         Assert.Equal(41, doc.RootElement.GetProperty("secondCopyKeepPackageCodeUnansweredEmptyCount").GetInt32());
         Assert.Equal(42, doc.RootElement.GetProperty("secondCopyKeepPackageCodeUnansweredError1610Count").GetInt32());
         Assert.Equal(43, doc.RootElement.GetProperty("secondCopyKeepPackageCodeUnansweredOtherErrorCount").GetInt32());
+        Assert.Equal(44, doc.RootElement.GetProperty("secondCopyHeldByProductCodeForLostCopyCount").GetInt32());
+        Assert.Equal(45, doc.RootElement.GetProperty("secondCopyKeepNoneRecordedProductCodeMayDifferCount").GetInt32());
     }
 
     [Fact]
@@ -1183,6 +1194,8 @@ public class ResultLogEntryTests
                 info.SecondCopyKeepPackageCodeUnansweredEmptyCount,
                 info.SecondCopyKeepPackageCodeUnansweredError1610Count,
                 info.SecondCopyKeepPackageCodeUnansweredOtherErrorCount,
+                info.SecondCopyHeldByProductCodeForLostCopyCount,
+                info.SecondCopyKeepNoneRecordedProductCodeMayDifferCount,
             ],
             count => Assert.Equal(0, count));
     }
@@ -1208,7 +1221,8 @@ public class ResultLogEntryTests
         var info = ScanInfo.From(scan, 10);
 
         Assert.Equal(
-            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 115, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29],
+            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 115, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
+             30],
             [
                 info.DeclaredInstalledIsItsCachedPackageCount, info.DeclaredInstalledIsAtItsSourcesCount,
                 info.DeclaredInstalledIsAnotherCachedPackageCount,
@@ -1230,6 +1244,7 @@ public class ResultLogEntryTests
                 info.DeclaredSourcesOwnPerUserReadCount, info.DeclaredSourcesOwnPerUserKeptCount,
                 info.DeclaredInstalledUndeclaredPackageCodeIsItCount,
                 info.DeclaredInstalledUndeclaredPackageCodeUnreadCount,
+                info.DeclaredInstalledLostCopyByProductCodeCount,
             ]);
 
         using var doc = JsonDocument.Parse(JsonSerializer.Serialize(info, JsonOptions));
@@ -1242,6 +1257,7 @@ public class ResultLogEntryTests
         Assert.Equal(20, doc.RootElement.GetProperty("declaredInstalledByNameCount").GetInt32());
         Assert.Equal(28, doc.RootElement.GetProperty("declaredInstalledUndeclaredPackageCodeIsItCount").GetInt32());
         Assert.Equal(29, doc.RootElement.GetProperty("declaredInstalledUndeclaredPackageCodeUnreadCount").GetInt32());
+        Assert.Equal(30, doc.RootElement.GetProperty("declaredInstalledLostCopyByProductCodeCount").GetInt32());
         Assert.Equal(115, doc.RootElement.GetProperty("declaredInstalledSourcesFormNotComparedCount").GetInt32());
         Assert.Equal(22, doc.RootElement.GetProperty("declaredInstalledSourcesFormMediaCount").GetInt32());
         Assert.Equal(26, doc.RootElement.GetProperty("declaredSourcesOwnPerUserReadCount").GetInt32());
@@ -1310,6 +1326,7 @@ public class ResultLogEntryTests
                 info.SupersededHeldForUnlistedKeyCount,
                 info.DeclaredInstalledUndeclaredPackageCodeIsItCount,
                 info.DeclaredInstalledUndeclaredPackageCodeUnreadCount,
+                info.DeclaredInstalledLostCopyByProductCodeCount,
                 info.SecondCopyKeepOrdinaryPackageCodeNotRuledOutCount,
             ],
             count => Assert.Equal(0, count));

@@ -22,8 +22,10 @@ namespace InstallerClean.Models;
 /// hold back. Each such installation is counted once among the five members saying what its
 /// cached package gave, and once among the three saying why its record did not settle it, so
 /// the two groups add up to the same figure. One recording no cached package is also counted
-/// once among the three saying what kept it, from <see cref="KeptNoneRecordedOtherAnswer"/>,
-/// which add up to <see cref="KeptNoneRecorded"/>.
+/// once among the four saying what kept it, <see cref="KeptNoneRecordedOtherAnswer"/>,
+/// <see cref="KeptNoneRecordedRegistryDisagrees"/>, <see cref="KeptNoneRecordedSourcesNotRuledOut"/>
+/// and <see cref="KeptNoneRecordedProductCodeMayDiffer"/>, which add up to
+/// <see cref="KeptNoneRecorded"/>.
 ///
 /// AN ORDINARY INSTALLATION SETS THE HOLD TOO where its cached package does not say which product
 /// it declares, the package code its record holds did not read as a GUID both through Windows
@@ -245,8 +247,8 @@ namespace InstallerClean.Models;
 /// <param name="KeptNoneRecordedProductCodeMayDiffer">
 /// Of the installations counted in <see cref="KeptNoneRecorded"/>, those whose sources were all
 /// seen with no package at them that is shown to be their own, that record no package code that
-/// reads, and whose record shows a transform, an instance or a patch, or did not read, so that their lost cached copy cannot
-/// be told by the product code it declares.
+/// reads, and whose record shows a transform, an instance or a patch, or did not read, so that their
+/// lost cached copy cannot be told by the product code it declares.
 /// </param>
 /// <param name="KeptPackageCodeUnansweredEmpty">
 /// Of the installations counted in <see cref="KeptPackageCodeUnanswered"/>, those whose
