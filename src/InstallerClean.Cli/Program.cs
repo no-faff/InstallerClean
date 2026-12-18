@@ -1591,7 +1591,8 @@ internal static class Program
             // WHERE THE PC HAD AN EARLIER RUN, the report carried is the follow-up, when this
             // account's settings hold one (FollowUpRecord): the same report, marked with the
             // earlier report it follows. The record is cleared as the report is carried, so the
-            // follow-up is asked for once, and a record that cannot be cleared carries nothing.
+            // follow-up is asked for once, and a record that cannot be cleared carries nothing. A run
+            // that a Windows Installer signal held carries none either, and the record stays due.
             async Task CarryReportAsync(Func<ResultLogEntry> build)
             {
                 if (!reporting) return;
@@ -1604,7 +1605,9 @@ internal static class Program
                             || FollowUpRecord.MarkFor(current) is not { } mark)
                             return;
                         var followUp = build() with { FollowUp = mark };
-                        if (!FollowUpRecord.TryTake(accountSettings)) return;
+                        // A run a signal held carries nothing and leaves the record due.
+                        if (FollowUpRecord.HeldBySignal(followUp.Scan)
+                            || !FollowUpRecord.TryTake(accountSettings)) return;
                         report!.Entry = followUp;
                         return;
                     }

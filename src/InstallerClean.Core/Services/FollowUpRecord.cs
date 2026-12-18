@@ -32,15 +32,28 @@ internal static class FollowUpRecord
                 return null;
             if (!scan.TryGetProperty("scanSignalReason", out var reason) || reason.ValueKind != JsonValueKind.String) return null;
             var label = reason.GetString();
-            if (label is not { Length: > 0 } || label == ScanSignalReasons.None || label == ScanSignalReasons.NotAsked)
-                return null;
-            return (held, label);
+            if (!NamesASignal(label)) return null;
+            return (held, label!);
         }
         catch (JsonException)
         {
             return null;
         }
     }
+
+    /// <summary>Whether <paramref name="label"/> names a signal that blocked, rather than none or no read.</summary>
+    private static bool NamesASignal(string? label) =>
+        label is { Length: > 0 } && label != ScanSignalReasons.None && label != ScanSignalReasons.NotAsked;
+
+    /// <summary>
+    /// Whether a Windows Installer in-progress signal held back files of the scan that
+    /// <paramref name="scan"/> reports: the same finding <see cref="From"/> reads off a sent body.
+    /// A follow-up is offered only from a run where this is false, since a held run cannot show
+    /// whether the files it held could be cleaned once Windows Installer was free, and the
+    /// follow-up stays due for the next run.
+    /// </summary>
+    internal static bool HeldBySignal(ScanInfo scan) =>
+        scan.WithheldScanSignalCount > 0 && NamesASignal(scan.ScanSignalReason);
 
     /// <summary>Whether <paramref name="body"/> is a report carrying the <c>followUp</c> mark.</summary>
     internal static bool IsFollowUp(string? body)

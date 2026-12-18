@@ -896,8 +896,9 @@ public partial class CompletionViewModel : ObservableObject
     /// <see cref="TakeReport(Func{ResultLogEntry})"/> for the follow-up report: builds the
     /// report, marks it with the earlier report it follows, clears the record in
     /// <c>settings.json</c> so that the follow-up is offered once, and puts the box on the
-    /// card, ticked. Null where the record is gone, the build throws, or the record cannot be
-    /// cleared; nothing is taken then.
+    /// card, ticked. Null where the record is gone, the build throws, a Windows Installer signal
+    /// held the scan the report is of (<see cref="FollowUpRecord.HeldBySignal"/>), or the record
+    /// cannot be cleared; nothing is taken then, and a held run leaves the record due.
     /// </summary>
     private ResultLogEntry? TakeFollowUp(Func<ResultLogEntry> build)
     {
@@ -919,7 +920,9 @@ public partial class CompletionViewModel : ObservableObject
             CrashLog.TryWrite(ex);
             return null;
         }
-        if (!FollowUpRecord.TryTake(_settingsService))
+        // A run a signal held is not the one the follow-up is for: the record stays due
+        // for the next run.
+        if (FollowUpRecord.HeldBySignal(entry.Scan) || !FollowUpRecord.TryTake(_settingsService))
         {
             ReportRegion = before;
             return null;

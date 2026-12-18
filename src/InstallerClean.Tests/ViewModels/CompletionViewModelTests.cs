@@ -1555,6 +1555,33 @@ public class CompletionViewModelTests
         card.Mark.DidNotReceive().TryClaim();
     }
 
+    private static ResultLogEntry HeldEntry() =>
+        ResultLogEntry.ForScanOnly(
+            new ScanResult(Array.Empty<OrphanedFile>(), Array.Empty<RegisteredPackage>(), 0,
+                WithheldBy: new WithholdingSplit(ScanSignalCount: 2),
+                InstallerActivityAtScan: PendingRebootResult.Block(PendingRebootReason.InstallerInProgress)),
+            0, "GB", ReportHost.Window, AppCopyKind.FromSource);
+
+    [Fact]
+    public async Task A_card_after_a_scan_a_signal_held_takes_no_follow_up_and_leaves_it_due()
+    {
+        var card = new FollowUpCard();
+
+        Assert.True(await card.Vm.ReportIsFreeAsync());
+        var entry = card.Vm.TakeReport(HeldEntry);
+
+        Assert.Null(entry);
+        Assert.False(card.Vm.OffersReport);
+        Assert.False(card.Vm.ReportIsFollowUp);
+        Assert.Equal(2, card.State.FollowUpEarlierHeldCount);
+        Assert.Equal("pendingRenameInCache", card.State.FollowUpEarlierReason);
+
+        // The next run, which no signal held, takes it.
+        Assert.True(await card.Vm.ReportIsFreeAsync());
+        Assert.NotNull(card.Vm.TakeReport(AnyEntry));
+        Assert.Equal(0, card.State.FollowUpEarlierHeldCount);
+    }
+
     [Fact]
     public async Task The_follow_up_note_leaves_the_card_with_the_box()
     {

@@ -645,6 +645,22 @@ public class CliReportCarryTests
         rig.Mark.DidNotReceive().Set();
     }
 
+    [Theory]
+    [InlineData("/s")]
+    [InlineData("/d")]
+    [InlineData("/m")]
+    public async Task A_run_a_signal_held_carries_no_follow_up_and_leaves_it_due(string arg)
+    {
+        var rig = new Rig { EarlierRun = true, FollowUpHeld = EarlierHeld, ScanHeldBySignal = true };
+
+        await rig.Run(arg, arg == "/m" ? Destination : null);
+
+        Assert.Null(rig.Report.Entry);
+        Assert.Equal(EarlierHeld, rig.State.FollowUpEarlierHeldCount);
+        Assert.Equal(ScanSignalReasons.InstallerInProgress, rig.State.FollowUpEarlierReason);
+        rig.Mark.DidNotReceive().TryClaim();
+    }
+
     [Fact]
     public async Task A_follow_up_that_ran_a_delete_carries_the_delete_report_marked_as_a_follow_up()
     {
@@ -766,6 +782,9 @@ public class CliReportCarryTests
         public bool Offered { get; set; } = true;
         public bool ReverifyKeeps { get; set; } = true;
 
+        /// <summary>Whether the scan was held by a Windows Installer in-progress signal.</summary>
+        public bool ScanHeldBySignal { get; set; }
+
         /// <summary>
         /// A blocked read of Windows Installer's signals that ends the check before the
         /// batch, so no check stands. Null leaves the check standing.
@@ -853,7 +872,11 @@ public class CliReportCarryTests
                 : Array.Empty<OrphanedFile>();
             var scan = Substitute.For<IFileSystemScanService>();
             scan.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
-                .Returns(new ScanResult(files, Array.Empty<RegisteredPackage>(), RegisteredTotalBytes: 0));
+                .Returns(ScanHeldBySignal
+                    ? new ScanResult(files, Array.Empty<RegisteredPackage>(), RegisteredTotalBytes: 0,
+                        WithheldBy: new WithholdingSplit(ScanSignalCount: 2),
+                        InstallerActivityAtScan: PendingRebootResult.Block(PendingRebootReason.InstallerInProgress))
+                    : new ScanResult(files, Array.Empty<RegisteredPackage>(), RegisteredTotalBytes: 0));
 
             var batchCheck = SignalsEndingTheCheck is { } signals
                 ? CliRunFixtures.BatchCheckEnding(BatchEndReason.SignalWaitCannotClear, signals)
