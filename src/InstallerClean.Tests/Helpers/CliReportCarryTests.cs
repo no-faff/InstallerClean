@@ -661,6 +661,24 @@ public class CliReportCarryTests
         rig.Mark.DidNotReceive().TryClaim();
     }
 
+    [Theory]
+    [InlineData("/d")]
+    [InlineData("/m")]
+    public async Task A_batch_that_ended_on_a_signal_carries_no_follow_up_and_leaves_it_due(string arg)
+    {
+        var rig = new Rig
+        {
+            EarlierRun = true,
+            FollowUpHeld = EarlierHeld,
+            SignalsEndingTheCheck = PendingRebootResult.Block(PendingRebootReason.MsiExecuteMutexHeld),
+        };
+
+        await rig.Run(arg, arg == "/m" ? Destination : null);
+
+        Assert.Null(rig.Report.Entry);
+        Assert.Equal(EarlierHeld, rig.State.FollowUpEarlierHeldCount);
+    }
+
     [Fact]
     public async Task A_follow_up_that_ran_a_delete_carries_the_delete_report_marked_as_a_follow_up()
     {

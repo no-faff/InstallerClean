@@ -46,14 +46,16 @@ internal static class FollowUpRecord
         label is { Length: > 0 } && label != ScanSignalReasons.None && label != ScanSignalReasons.NotAsked;
 
     /// <summary>
-    /// Whether a Windows Installer in-progress signal held back files of the scan that
-    /// <paramref name="scan"/> reports: the same finding <see cref="From"/> reads off a sent body.
-    /// A follow-up is offered only from a run where this is false, since a held run cannot show
-    /// whether the files it held could be cleaned once Windows Installer was free, and the
-    /// follow-up stays due for the next run.
+    /// Whether a Windows Installer in-progress signal held back the run that <paramref name="entry"/>
+    /// reports: files of its scan (the same finding <see cref="From"/> reads off a sent body), or the
+    /// batch itself, which ended because a signal would not clear. A follow-up is offered only from a
+    /// run where this is false, since a held run cannot show whether the files it held could be
+    /// cleaned once Windows Installer was free, and the follow-up stays due for the next run. A signal
+    /// set while no file reached the age check held nothing back.
     /// </summary>
-    internal static bool HeldBySignal(ScanInfo scan) =>
-        scan.WithheldScanSignalCount > 0 && NamesASignal(scan.ScanSignalReason);
+    internal static bool HeldBySignal(ResultLogEntry entry) =>
+        (entry.Scan.WithheldScanSignalCount > 0 && NamesASignal(entry.Scan.ScanSignalReason))
+        || entry.Operation.EndedReason == OperationEndedReasons.SignalNotClearing;
 
     /// <summary>Whether <paramref name="body"/> is a report carrying the <c>followUp</c> mark.</summary>
     internal static bool IsFollowUp(string? body)

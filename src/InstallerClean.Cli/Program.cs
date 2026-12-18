@@ -1606,7 +1606,7 @@ internal static class Program
                             return;
                         var followUp = build() with { FollowUp = mark };
                         // A run a signal held carries nothing and leaves the record due.
-                        if (FollowUpRecord.HeldBySignal(followUp.Scan)
+                        if (FollowUpRecord.HeldBySignal(followUp)
                             || !FollowUpRecord.TryTake(accountSettings)) return;
                         report!.Entry = followUp;
                         return;
