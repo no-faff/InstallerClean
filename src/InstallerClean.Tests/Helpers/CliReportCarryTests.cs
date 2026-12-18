@@ -645,13 +645,32 @@ public class CliReportCarryTests
         rig.Mark.DidNotReceive().Set();
     }
 
+    /// <summary>Makes a Delete and a Move that act on both offered files, so a run reaches its report.</summary>
+    private static void ActsOnTheOfferedFiles(Rig rig)
+    {
+        rig.Delete.DeleteFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(new DeleteResult(2, NoErrors));
+        rig.Move.MoveFilesAsync(Arg.Any<StandingCheck>(), Arg.Any<string>(),
+                Arg.Any<IProgress<OperationProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(new MoveResult(2, NoErrors));
+    }
+
     [Theory]
     [InlineData("/s")]
     [InlineData("/d")]
     [InlineData("/m")]
     public async Task A_run_a_signal_held_carries_no_follow_up_and_leaves_it_due(string arg)
     {
+        // The same run with no signal holding its scan carries the follow-up, so the
+        // held run below reaches the carry and is turned away there.
+        var free = new Rig { EarlierRun = true, FollowUpHeld = EarlierHeld };
+        ActsOnTheOfferedFiles(free);
+        await free.Run(arg, arg == "/m" ? Destination : null);
+        var carried = Assert.IsType<ResultLogEntry>(free.Report.Entry);
+        Assert.Equal(new FollowUpInfo(EarlierHeld, ScanSignalReasons.InstallerInProgress), carried.FollowUp);
+
         var rig = new Rig { EarlierRun = true, FollowUpHeld = EarlierHeld, ScanHeldBySignal = true };
+        ActsOnTheOfferedFiles(rig);
 
         await rig.Run(arg, arg == "/m" ? Destination : null);
 
@@ -666,6 +685,12 @@ public class CliReportCarryTests
     [InlineData("/m")]
     public async Task A_batch_that_ended_on_a_signal_carries_no_follow_up_and_leaves_it_due(string arg)
     {
+        // The same run whose batch is not ended by a signal carries the follow-up.
+        var free = new Rig { EarlierRun = true, FollowUpHeld = EarlierHeld };
+        ActsOnTheOfferedFiles(free);
+        await free.Run(arg, arg == "/m" ? Destination : null);
+        Assert.NotNull(Assert.IsType<ResultLogEntry>(free.Report.Entry).FollowUp);
+
         var rig = new Rig
         {
             EarlierRun = true,
