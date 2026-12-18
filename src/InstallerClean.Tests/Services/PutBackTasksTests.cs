@@ -335,6 +335,75 @@ public sealed class PutBackTasksTests : IDisposable
     }
 
     [Fact]
+    public void A_judgement_begun_for_a_batch_is_the_one_its_task_is_made_from_and_is_made_once()
+    {
+        var asked = 0;
+        var tasks = Tasks(onPowerShellAsked: () => asked++);
+
+        var begun = tasks.BeginJudging(Installer);
+        var made = tasks.Make(Installer, BatchA, begun);
+
+        Assert.NotNull(begun);
+        Assert.Equal(PutBackTaskOutcome.MadePowerShell, made.Outcome);
+        Assert.Equal(1, asked);
+    }
+
+    [Fact]
+    public void Each_batch_is_judged_for_itself_and_never_from_an_earlier_batchs_judgement()
+    {
+        var asked = 0;
+        var tasks = Tasks(onPowerShellAsked: () => asked++);
+
+        var first = tasks.BeginJudging(Installer);
+        tasks.Make(Installer, BatchA, first);
+        var second = tasks.BeginJudging(Installer);
+        tasks.Make(Installer, BatchB, second);
+        // A task made with no judgement begun judges for itself.
+        tasks.Make(Installer, BatchA);
+
+        Assert.Equal(3, asked);
+    }
+
+    [Fact]
+    public void A_judgement_older_than_the_bound_is_not_taken_and_the_task_is_judged_again()
+    {
+        var asked = 0;
+        var tasks = Tasks(onPowerShellAsked: () => asked++);
+
+        var stale = tasks.BeginJudging(Installer, () => PutBackJudgement.MostAge + TimeSpan.FromSeconds(1));
+        tasks.Make(Installer, BatchA, stale);
+        var fresh = tasks.BeginJudging(Installer, () => PutBackJudgement.MostAge);
+        tasks.Make(Installer, BatchB, fresh);
+
+        // The stale one was begun and then judged again at Make; the fresh one was taken as it was.
+        Assert.Equal(3, asked);
+    }
+
+    [Fact]
+    public void No_judgement_is_begun_for_a_folder_that_has_no_tasks()
+    {
+        var asked = 0;
+
+        var begun = Tasks(onPowerShellAsked: () => asked++).BeginJudging(@"C:\Elsewhere");
+
+        Assert.Null(begun);
+        Assert.Equal(0, asked);
+    }
+
+    [Fact]
+    public void A_judgement_begun_that_throws_is_a_refusal_that_threw_when_the_task_is_made()
+    {
+        var tasks = new PutBackTasks(_folder, Installer, _ => false, () => Now,
+            () => throw new UnauthorizedAccessException("the permissions would not read"));
+
+        var made = tasks.Make(Installer, BatchA, tasks.BeginJudging(Installer));
+
+        Assert.Equal(PutBackTaskOutcome.PowerShellWritable, made.Outcome);
+        Assert.Equal(PutBackTaskRefusedWhy.Threw, made.Refusal.Why);
+        Assert.Empty(_folder.Registered);
+    }
+
+    [Fact]
     public void Make_carries_the_classes_of_a_refusal_on_permissions_and_none_where_it_is_not_one()
     {
         var why = new PutBackTaskRefusal(PutBackTaskRefusedAt.Gac, PutBackTaskRefusedWhy.Owner, PutBackTaskRefusedFor.Account);

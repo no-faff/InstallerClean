@@ -1102,6 +1102,7 @@ public class MoveFilesServiceStepsTests
         Assert.Equal("make " + name, order[0]);
         Assert.Equal("hold a.msi", order[1]);
         Assert.Equal(["make " + name], tasks.Made);
+        Assert.Equal([Dir], tasks.Begun);
         Assert.True(folderThereAtMake);
         Assert.Equal(["remove " + name], tasks.Removed);
         Assert.False(folderThereAtRemove);

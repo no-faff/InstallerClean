@@ -42,6 +42,23 @@ public sealed class BatchPutBackTaskTests
     }
 
     [Fact]
+    public void The_judgement_begins_with_the_batch_task_and_before_its_task_is_made()
+    {
+        using var batchTask = new BatchPutBackTask(_tasks, Installer);
+
+        Assert.Equal([Installer], _tasks.Begun);
+        Assert.Empty(_tasks.Steps);
+    }
+
+    [Fact]
+    public void A_judgement_that_will_not_begin_does_not_stop_the_batch_or_its_task()
+    {
+        using var batchTask = new BatchPutBackTask(new ThrowingPutBackTasks(null, null, onBegin: new InvalidOperationException("x")), Installer);
+
+        Assert.Equal(PutBackTaskOutcome.MadePowerShell, batchTask.MakeFor(new FakeBatch()).Outcome);
+    }
+
+    [Fact]
     public void A_task_never_made_is_not_removed()
     {
         using (new BatchPutBackTask(_tasks, Installer))
@@ -141,11 +158,13 @@ public sealed class BatchPutBackTaskTests
     }
 
     // An IPutBackTasks whose Make or Remove throws what a test gives it.
-    private sealed class ThrowingPutBackTasks(Exception? onMake, Exception? onRemove) : IPutBackTasks
+    private sealed class ThrowingPutBackTasks(Exception? onMake, Exception? onRemove, Exception? onBegin = null) : IPutBackTasks
     {
         public int Removes { get; private set; }
 
-        public PutBackTaskMade Make(string installerFolder, string batch) =>
+        public PutBackJudgement? BeginJudging(string installerFolder) => onBegin is null ? null : throw onBegin;
+
+        public PutBackTaskMade Make(string installerFolder, string batch, PutBackJudgement? begun = null) =>
             onMake is null ? new PutBackTaskMade(PutBackTaskOutcome.MadePowerShell) : throw onMake;
 
         public void Remove(string installerFolder, string batch)

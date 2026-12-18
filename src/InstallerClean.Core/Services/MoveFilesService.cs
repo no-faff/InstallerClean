@@ -154,6 +154,12 @@ public sealed class MoveFilesService : IMoveFilesService
         // The check is this call's from here, whichever way the call ends.
         using var owned = check;
 
+        // Its put-back task is declared before the batch's folder, so that it is disposed of after the
+        // hand, when whether the batch's folder went is known. Declared here, at the start of the batch,
+        // it judges Windows PowerShell while the destination is checked.
+        var installerFolder = _installerFolderOverride ?? InstallerCacheHelpers.InstallerFolder;
+        using var putBackTask = new BatchPutBackTask(_tasks, installerFolder);
+
         // The destination gates are inside the worker, not on the
         // caller's thread, which for the GUI is the dispatcher: two of them
         // resolve a user-chosen path through CreateFile and
@@ -294,7 +300,7 @@ public sealed class MoveFilesService : IMoveFilesService
         {
             (result, abortReason) = await RunBatchAsync(
                 check, destinationFolder, canonicalDestination, canonicalProven, progress, cancellationToken,
-                mayAct).ConfigureAwait(false);
+                mayAct, putBackTask, installerFolder).ConfigureAwait(false);
         }
         catch (LocalisedAccessException)
         {
@@ -335,7 +341,8 @@ public sealed class MoveFilesService : IMoveFilesService
     /// </summary>
     private async Task<(MoveResult Result, MoveAbortReason? AbortReason)> RunBatchAsync(
         StandingCheck check, string destinationFolder, string canonicalDestination, bool canonicalProven,
-        IProgress<OperationProgress>? progress, CancellationToken cancellationToken, Func<string, bool>? mayAct)
+        IProgress<OperationProgress>? progress, CancellationToken cancellationToken, Func<string, bool>? mayAct,
+        BatchPutBackTask putBackTask, string installerFolder)
     {
         // Resolved once for the batch; the containment guard resolves each SOURCE per
         // file against it (see InstallerCacheRoot). Separate from canonicalDestination
@@ -351,12 +358,7 @@ public sealed class MoveFilesService : IMoveFilesService
         // The batch's folder is made after the destination has taken its write test and
         // before any file is opened, and removed when the batch ends where it is empty.
         // Declared after the run so that it is disposed of first; every held file is
-        // closed before either.
-        //
-        // Its put-back task is declared before it, so that it is disposed of after the
-        // hand, when whether the batch's folder went is known.
-        var installerFolder = _installerFolderOverride ?? InstallerCacheHelpers.InstallerFolder;
-        using var putBackTask = new BatchPutBackTask(_tasks, installerFolder);
+        // closed before either. Its put-back task, declared by the caller, is disposed of after it.
         using var hand = _hand.OpenBatch(installerFolder, out var handError);
         if (hand is null)
         {

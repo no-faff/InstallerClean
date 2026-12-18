@@ -39,7 +39,7 @@ public sealed class PutBackTaskTargetTests
     private static bool ForAboveOwn(string sddl) => Only(sddl, PutBackTaskTarget.Role.AboveWindowsOwnFolder);
 
     private static PutBackTaskTargetRefusal Judge(string exe, ISecurityReader reader) =>
-        PutBackTaskTarget.Judge(exe, Windows, OwnFolders, reader).Refusal;
+        PutBackTaskTarget.Judge(exe, Windows, OwnFolders, reader, NoPowerShellLoads.Instance).Refusal;
 
     private sealed class FakeReader : ISecurityReader
     {
@@ -60,6 +60,16 @@ public sealed class PutBackTaskTargetTests
         public readonly Dictionary<string, string> Names = new(StringComparer.OrdinalIgnoreCase);
 
         public string? AccountName(SecurityIdentifier sid) => Names.TryGetValue(sid.Value, out var name) ? name : null;
+
+        /// <summary>The final path of a path that resolves elsewhere. A path not here resolves to itself.</summary>
+        public readonly Dictionary<string, string?> Resolved = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>The paths that are not there. A path is there where it has a descriptor, is listed or is not here.</summary>
+        public readonly HashSet<string> Gone = new(StringComparer.OrdinalIgnoreCase);
+
+        public string? FinalPath(string path) => Resolved.TryGetValue(path, out var resolved) ? resolved : path;
+
+        public bool IsGone(string path) => Gone.Contains(path);
 
         public bool FileExists(string path) => Files.Contains(path);
 
@@ -623,7 +633,7 @@ public sealed class PutBackTaskTargetTests
                 resolved = resolveTo?.Invoke(path) ?? path;
                 return resolved.Length > 0;
             },
-            OwnFolders, reader);
+            OwnFolders, reader, NoPowerShellLoads.Instance);
 
     [Fact]
     public void Of_answers_None_for_an_exe_on_the_Windows_folders_volume()
@@ -693,7 +703,7 @@ public sealed class PutBackTaskTargetTests
 
     private static (PutBackTaskTargetRefusal Refusal, string Because) JudgeBecause(string exe, ISecurityReader reader)
     {
-        var verdict = PutBackTaskTarget.Judge(exe, Windows, OwnFolders, reader);
+        var verdict = PutBackTaskTarget.Judge(exe, Windows, OwnFolders, reader, NoPowerShellLoads.Instance);
         return (verdict.Refusal, verdict.Because);
     }
 
@@ -1008,7 +1018,7 @@ public sealed class PutBackTaskTargetTests
     // ---- Judge: the classes a refusal reports ----
 
     private static PutBackTaskRefusal WhyOf(string exe, ISecurityReader reader) =>
-        PutBackTaskTarget.Judge(exe, Windows, OwnFolders, reader).Why;
+        PutBackTaskTarget.Judge(exe, Windows, OwnFolders, reader, NoPowerShellLoads.Instance).Why;
 
     private const string UsersCanChange = "O:BAD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1301bf;;;BU)";
     private const string OwnedBySomeUser = "O:" + SomeUser + "D:(A;;FA;;;SY)(A;;FA;;;BA)";
@@ -1085,7 +1095,7 @@ public sealed class PutBackTaskTargetTests
             : UsersCanChange;
         var windowsOwn = new[] { @"C:\Windows" };
 
-        var verdict = PutBackTaskTarget.Judge(PowerShell, Windows, windowsOwn, reader);
+        var verdict = PutBackTaskTarget.Judge(PowerShell, Windows, windowsOwn, reader, NoPowerShellLoads.Instance);
 
         Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, verdict.Refusal);
         Assert.Equal(at, verdict.Why.At);
@@ -1241,5 +1251,488 @@ public sealed class PutBackTaskTargetTests
 
         Assert.DoesNotContain("someone", text, StringComparison.Ordinal);
         Assert.DoesNotContain("S-1-", text, StringComparison.Ordinal);
+    }
+
+    // ---- Judge: everything else the task's PowerShell loads ----
+
+    private const string PowerShellFolder = @"C:\Windows\System32\WindowsPowerShell\v1.0";
+    private const string System32 = @"C:\Windows\System32";
+    private const string Runtime = @"C:\Windows\Microsoft.NET\Framework64\v4.0.30319";
+    private const string DotNetGac = @"C:\Windows\Microsoft.NET\assembly\GAC_MSIL";
+    private const string DotNetGac64 = @"C:\Windows\Microsoft.NET\assembly\GAC_64";
+    private const string NativeImages = @"C:\Windows\assembly\NativeImages_v4.0.30319_64";
+    private const string OldGac = @"C:\Windows\assembly\GAC_MSIL";
+    private const string OldGac64 = @"C:\Windows\assembly\GAC_64";
+    private const string ProgramData = @"C:\ProgramData";
+    private const string AmsiFolder = @"C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.1-0";
+    private const string AmsiProvider = AmsiFolder + @"\MpOav.dll";
+    private const string AmsiFolderBadlyHeld = @"C:\ProgramData\Vendor\Scanner";
+
+    private static readonly string[] OwnFoldersWithProgramData =
+        [@"C:\Windows", @"C:\Program Files", @"C:\Program Files (x86)", @"C:\ProgramData\Microsoft"];
+
+    private sealed class FakeLoads : IPowerShellLoads
+    {
+        public readonly List<LoadedTree> Roots = [];
+        public readonly HashSet<string> Cultures = new(StringComparer.OrdinalIgnoreCase) { "en-US", "de-DE" };
+        public List<string>? Providers = [];
+
+        public IReadOnlyList<LoadedTree> Trees(string windowsFolder) => Roots;
+        public bool IsCultureName(string folderName) => Cultures.Contains(folderName);
+        public IReadOnlyList<string>? AmsiProviderFiles() => Providers;
+    }
+
+    private static FakeLoads StockLoads() => new()
+    {
+        Roots =
+        {
+            new(Runtime, PutBackTaskRefusedAt.DotNetRuntime, [Runtime + @"\Temporary ASP.NET Files"]),
+            new(DotNetGac, PutBackTaskRefusedAt.Gac, []),
+            new(DotNetGac64, PutBackTaskRefusedAt.Gac, []),
+            new(NativeImages, PutBackTaskRefusedAt.NativeImages, []),
+            new(OldGac, PutBackTaskRefusedAt.Gac, []),
+            new(OldGac64, PutBackTaskRefusedAt.Gac, []),
+        },
+        Providers = [AmsiProvider],
+    };
+
+    // Windows PowerShell's own tree and everything the loads name, every descriptor good, every folder above good.
+    private static FakeReader StockPc(FakeLoads loads)
+    {
+        var reader = Layout(PowerShellExe);
+        reader.Sddl[PowerShellFolder] = Good;
+        foreach (var tree in loads.Roots)
+        {
+            for (var path = tree.Root; path is not null; path = Parent(path)) reader.Sddl[path] = Good;
+            reader.Put(tree.Root, tree.Root + @"\one.dll", false, Good);
+            reader.Put(tree.Root, tree.Root + @"\sub", true, Good);
+            reader.Put(tree.Root + @"\sub", tree.Root + @"\sub\two.dll", false, Good);
+        }
+        reader.Put(System32, System32 + @"\kernel32.dll", false, Good);
+        reader.Put(System32, System32 + @"\en-US", true, Good);
+        reader.Put(System32 + @"\en-US", System32 + @"\en-US\kernel32.dll.mui", false, Good);
+        reader.Put(System32, System32 + @"\wbem", true, Good);
+        foreach (var provider in loads.Providers ?? [])
+        {
+            for (var path = Parent(provider); path is not null; path = Parent(path)) reader.Sddl[path] = Good;
+            reader.Put(Parent(provider)!, provider, false, Good);
+        }
+        // Every user may add to ProgramData and to the root, as they do on a stock PC.
+        reader.Sddl[ProgramData] = "O:SYD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1200ae;;;BU)";
+        reader.Sddl[@"C:\"] = "O:BAD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1200ae;;;BU)";
+        return reader;
+    }
+
+    private static PutBackTaskTarget.Verdict JudgeWith(FakeReader reader, FakeLoads loads) =>
+        PutBackTaskTarget.Judge(PowerShellExe, Windows, OwnFoldersWithProgramData, reader, loads);
+
+    [Fact]
+    public void A_stock_PC_passes_with_every_tree_and_the_scanning_library_judged()
+    {
+        var loads = StockLoads();
+        var reader = StockPc(loads);
+
+        var verdict = JudgeWith(reader, loads);
+
+        Assert.Equal((PutBackTaskTargetRefusal.None, string.Empty), (verdict.Refusal, verdict.Because));
+        Assert.Contains(Runtime + @"\one.dll", reader.Asked);
+        Assert.Contains(DotNetGac64 + @"\sub\two.dll", reader.Asked);
+        Assert.Contains(NativeImages + @"\one.dll", reader.Asked);
+        Assert.Contains(OldGac + @"\sub", reader.Asked);
+        Assert.Contains(System32 + @"\kernel32.dll", reader.Asked);
+        Assert.Contains(System32 + @"\en-US\kernel32.dll.mui", reader.Asked);
+        Assert.Contains(AmsiProvider, reader.Asked);
+    }
+
+    [Theory]
+    [InlineData(Runtime, PutBackTaskRefusedAt.DotNetRuntime)]
+    [InlineData(DotNetGac, PutBackTaskRefusedAt.Gac)]
+    [InlineData(DotNetGac64, PutBackTaskRefusedAt.Gac)]
+    [InlineData(NativeImages, PutBackTaskRefusedAt.NativeImages)]
+    [InlineData(OldGac, PutBackTaskRefusedAt.Gac)]
+    [InlineData(OldGac64, PutBackTaskRefusedAt.Gac)]
+    public void A_file_Users_can_change_in_each_tree_is_refused_and_named_by_the_tree(string root, PutBackTaskRefusedAt at)
+    {
+        var loads = StockLoads();
+        var reader = StockPc(loads);
+        reader.Sddl[root + @"\sub\two.dll"] = UsersCanChange;
+
+        var verdict = JudgeWith(reader, loads);
+
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, verdict.Refusal);
+        Assert.Equal(new PutBackTaskRefusal(at, PutBackTaskRefusedWhy.Grant, PutBackTaskRefusedFor.Users), verdict.Why);
+        Assert.Contains(root + @"\sub\two.dll", verdict.Because, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(Runtime)]
+    [InlineData(DotNetGac)]
+    [InlineData(NativeImages)]
+    [InlineData(OldGac64)]
+    public void A_folder_somebody_took_ownership_of_in_each_tree_is_refused_for_the_owner(string root)
+    {
+        var loads = StockLoads();
+        var reader = StockPc(loads);
+        reader.Sddl[root + @"\sub"] = OwnedBySomeUser;
+
+        var verdict = JudgeWith(reader, loads);
+
+        Assert.Equal(PutBackTaskRefusedWhy.Owner, verdict.Why.Why);
+        Assert.Equal(PutBackTaskRefusedFor.Account, verdict.Why.For);
+    }
+
+    [Theory]
+    [InlineData(Runtime)]
+    [InlineData(NativeImages)]
+    public void The_root_of_a_tree_taken_over_is_refused(string root)
+    {
+        var loads = StockLoads();
+        var reader = StockPc(loads);
+        reader.Sddl[root] = OwnedBySomeUser;
+
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, JudgeWith(reader, loads).Refusal);
+    }
+
+    [Fact]
+    public void A_folder_above_a_tree_that_Users_can_add_to_is_refused_and_named_by_the_tree()
+    {
+        var loads = StockLoads();
+        var reader = StockPc(loads);
+        reader.Sddl[@"C:\Windows\Microsoft.NET"] = "O:BAD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1301bf;;;BU)";
+
+        var verdict = JudgeWith(reader, loads);
+
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, verdict.Refusal);
+        Assert.Contains(@"C:\Windows\Microsoft.NET", verdict.Because, StringComparison.Ordinal);
+        Assert.Equal(PutBackTaskRefusedAt.DotNetRuntime, verdict.Why.At);
+    }
+
+    [Fact]
+    public void The_pages_ASP_NET_compiles_are_passed_over_by_their_full_path_and_nothing_else_beside_them()
+    {
+        var loads = StockLoads();
+        var reader = StockPc(loads);
+        var pages = Runtime + @"\Temporary ASP.NET Files";
+        reader.Put(Runtime, pages, true, UsersCanChange);
+        reader.Put(pages, pages + @"\root", true, UsersCanChange);
+        Assert.Equal(PutBackTaskTargetRefusal.None, JudgeWith(reader, loads).Refusal);
+
+        // The same name in the GAC is not the runtime's folder, and a folder of another name beside it is judged.
+        var beside = StockPc(loads);
+        beside.Put(Runtime, Runtime + @"\Temporary ASP.NET Files 2", true, UsersCanChange);
+        var inTheGac = StockPc(loads);
+        inTheGac.Put(DotNetGac, DotNetGac + @"\Temporary ASP.NET Files", true, UsersCanChange);
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, JudgeWith(beside, loads).Refusal);
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, JudgeWith(inTheGac, loads).Refusal);
+    }
+
+    [Fact]
+    public void A_file_whose_permissions_will_not_read_and_is_gone_when_looked_at_again_is_passed_over()
+    {
+        var loads = StockLoads();
+        var reader = StockPc(loads);
+        reader.Put(NativeImages, NativeImages + @"\Temp", true, Good);
+        reader.Sddl.Remove(NativeImages + @"\Temp");
+        reader.Gone.Add(NativeImages + @"\Temp");
+
+        Assert.Equal(PutBackTaskTargetRefusal.None, JudgeWith(reader, loads).Refusal);
+    }
+
+    [Fact]
+    public void A_file_whose_permissions_will_not_read_and_is_still_there_is_refused_as_unreadable_at_its_tree()
+    {
+        var loads = StockLoads();
+        var reader = StockPc(loads);
+        reader.Put(NativeImages, NativeImages + @"\Temp", true, Good);
+        reader.Sddl.Remove(NativeImages + @"\Temp");
+
+        var verdict = JudgeWith(reader, loads);
+
+        Assert.Equal(
+            new PutBackTaskRefusal(PutBackTaskRefusedAt.NativeImages, PutBackTaskRefusedWhy.Unreadable, PutBackTaskRefusedFor.None),
+            verdict.Why);
+    }
+
+    [Fact]
+    public void A_folder_that_will_not_list_is_refused_where_it_is_there_and_passed_over_where_it_has_gone()
+    {
+        var loads = StockLoads();
+        var there = StockPc(loads);
+        there.Unlistable.Add(DotNetGac + @"\sub");
+        var gone = StockPc(loads);
+        gone.Unlistable.Add(DotNetGac + @"\sub");
+        gone.Gone.Add(DotNetGac + @"\sub");
+
+        Assert.Equal(PutBackTaskRefusedWhy.WouldNotList, JudgeWith(there, loads).Why.Why);
+        Assert.Equal(PutBackTaskTargetRefusal.None, JudgeWith(gone, loads).Refusal);
+    }
+
+    [Fact]
+    public void A_tree_that_is_not_on_the_PC_holds_nothing_to_load_and_its_folders_above_are_still_judged()
+    {
+        var loads = StockLoads();
+        var reader = StockPc(loads);
+        reader.Resolved[OldGac64] = null;
+        reader.Gone.Add(OldGac64);
+        Assert.Equal(PutBackTaskTargetRefusal.None, JudgeWith(reader, loads).Refusal);
+
+        reader.Sddl[@"C:\Windows\assembly"] = "O:BAD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1200a6;;;BU)";
+        var verdict = JudgeWith(reader, loads);
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, verdict.Refusal);
+        Assert.Contains(@"C:\Windows\assembly", verdict.Because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_tree_that_will_not_resolve_and_is_not_gone_is_refused()
+    {
+        var loads = StockLoads();
+        var reader = StockPc(loads);
+        reader.Resolved[Runtime] = null;
+
+        Assert.Equal(PutBackTaskTargetRefusal.NotOnWindowsVolume, JudgeWith(reader, loads).Refusal);
+    }
+
+    [Fact]
+    public void A_tree_that_resolves_to_another_volume_is_refused()
+    {
+        var loads = StockLoads();
+        var reader = StockPc(loads);
+        reader.Resolved[DotNetGac] = @"D:\elsewhere";
+        reader.Volumes[@"D:\elsewhere"] = "D:";
+
+        Assert.Equal(PutBackTaskTargetRefusal.NotOnWindowsVolume, JudgeWith(reader, loads).Refusal);
+    }
+
+    [Fact]
+    public void A_tree_that_is_a_link_is_refused_whatever_it_leads_to_since_the_links_own_permissions_are_not_read()
+    {
+        var loads = StockLoads();
+        var reader = StockPc(loads);
+        const string target = @"C:\Windows\Elsewhere\gac";
+        reader.Resolved[DotNetGac] = target;
+        for (var path = target; path is not null; path = Parent(path)) reader.Sddl[path] = Good;
+
+        var verdict = JudgeWith(reader, loads);
+
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, verdict.Refusal);
+        Assert.Equal(PutBackTaskRefusedAt.Gac, verdict.Why.At);
+        Assert.Contains(DotNetGac, verdict.Because, StringComparison.Ordinal);
+    }
+
+    // ---- Judge: System32 ----
+
+    [Fact]
+    public void A_file_in_System32_that_Users_can_change_is_refused_whatever_its_extension()
+    {
+        foreach (var name in new[] { "kernel32.dll", "odd.txt", "noextension" })
+        {
+            var loads = StockLoads();
+            var reader = StockPc(loads);
+            reader.Put(System32, System32 + @"\" + name, false, UsersCanChange);
+
+            var verdict = JudgeWith(reader, loads);
+
+            Assert.Equal(PutBackTaskRefusedAt.System32File, verdict.Why.At);
+            Assert.Contains(name, verdict.Because, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void A_file_in_a_culture_folder_of_System32_is_judged_and_a_folder_that_names_no_culture_is_not()
+    {
+        var loads = StockLoads();
+        var inCulture = StockPc(loads);
+        inCulture.Put(System32 + @"\en-US", System32 + @"\en-US\other.mui", false, UsersCanChange);
+        var notCulture = StockPc(loads);
+        notCulture.Put(System32 + @"\wbem", System32 + @"\wbem\x.dll", false, UsersCanChange);
+        notCulture.Put(System32, System32 + @"\ras", true, UsersCanChange);
+
+        Assert.Equal(PutBackTaskRefusedAt.System32File, JudgeWith(inCulture, loads).Why.At);
+        Assert.Equal(PutBackTaskTargetRefusal.None, JudgeWith(notCulture, loads).Refusal);
+    }
+
+    [Fact]
+    public void A_culture_folder_taken_over_is_refused_and_one_named_in_another_case_is_still_a_culture()
+    {
+        var loads = StockLoads();
+        var reader = StockPc(loads);
+        reader.Sddl[System32 + @"\en-US"] = OwnedBySomeUser;
+        Assert.Equal(PutBackTaskRefusedWhy.Owner, JudgeWith(reader, loads).Why.Why);
+
+        var cased = StockPc(loads);
+        cased.Put(System32, System32 + @"\DE-de", true, Good);
+        cased.Put(System32 + @"\DE-de", System32 + @"\DE-de\a.mui", false, UsersCanChange);
+        Assert.Equal(PutBackTaskRefusedAt.System32File, JudgeWith(cased, loads).Why.At);
+    }
+
+    [Fact]
+    public void System32_that_will_not_list_is_refused_and_a_System32_file_that_has_gone_is_passed_over()
+    {
+        var loads = StockLoads();
+        var wontList = StockPc(loads);
+        wontList.Unlistable.Add(System32);
+        Assert.Equal(PutBackTaskRefusedWhy.WouldNotList, JudgeWith(wontList, loads).Why.Why);
+
+        var gone = StockPc(loads);
+        gone.Put(System32, System32 + @"\vanished.dll", false, Good);
+        gone.Sddl.Remove(System32 + @"\vanished.dll");
+        gone.Gone.Add(System32 + @"\vanished.dll");
+        Assert.Equal(PutBackTaskTargetRefusal.None, JudgeWith(gone, loads).Refusal);
+    }
+
+    // ---- Judge: the scanning libraries ----
+
+    [Fact]
+    public void A_scanning_library_Users_can_change_is_refused_at_the_library()
+    {
+        var loads = StockLoads();
+        var reader = StockPc(loads);
+        reader.Sddl[AmsiProvider] = UsersCanChange;
+
+        var verdict = JudgeWith(reader, loads);
+
+        Assert.Equal(
+            new PutBackTaskRefusal(PutBackTaskRefusedAt.AmsiProvider, PutBackTaskRefusedWhy.Grant, PutBackTaskRefusedFor.Users),
+            verdict.Why);
+    }
+
+    [Fact]
+    public void A_file_beside_a_scanning_library_is_judged_with_it()
+    {
+        var loads = StockLoads();
+        var reader = StockPc(loads);
+        reader.Put(AmsiFolder, AmsiFolder + @"\MPCLIENT.DLL", false, UsersCanChange);
+
+        Assert.Equal(PutBackTaskRefusedAt.AmsiProvider, JudgeWith(reader, loads).Why.At);
+    }
+
+    [Fact]
+    public void ProgramData_that_lets_Users_add_passes_where_a_folder_below_it_is_one_of_Windows_own_and_is_refused_where_none_is()
+    {
+        var loads = StockLoads();
+        var reader = StockPc(loads);
+        Assert.Equal(PutBackTaskTargetRefusal.None, JudgeWith(reader, loads).Refusal);
+
+        // Without Windows' own folder among the folders that are never removed, ProgramData is judged as an ancestor.
+        var verdict = PutBackTaskTarget.Judge(PowerShellExe, Windows, OwnFolders, reader, loads);
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, verdict.Refusal);
+        Assert.Contains(ProgramData, verdict.Because, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_folder_in_ProgramData_below_Windows_own_folder_that_Users_can_add_to_is_refused_for_the_library()
+    {
+        var loads = StockLoads();
+        loads.Providers = [AmsiFolderBadlyHeld + @"\scan.dll"];
+        var reader = StockPc(loads);
+        reader.Sddl[@"C:\ProgramData\Vendor"] = "O:BAD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1200a6;;;BU)";
+
+        var verdict = JudgeWith(reader, loads);
+
+        Assert.Equal(PutBackTaskTargetRefusal.ExeWritable, verdict.Refusal);
+        Assert.Equal(PutBackTaskRefusedAt.AmsiProvider, verdict.Why.At);
+    }
+
+    [Fact]
+    public void Where_the_registrations_will_not_read_the_task_is_refused_and_where_none_is_registered_it_is_not()
+    {
+        var loads = StockLoads();
+        loads.Providers = null;
+        var reader = StockPc(loads);
+        var verdict = JudgeWith(reader, loads);
+        Assert.Equal(
+            new PutBackTaskRefusal(PutBackTaskRefusedAt.AmsiProvider, PutBackTaskRefusedWhy.Unreadable, PutBackTaskRefusedFor.None),
+            verdict.Why);
+
+        var none = StockLoads();
+        none.Providers = [];
+        Assert.Equal(PutBackTaskTargetRefusal.None, JudgeWith(StockPc(none), none).Refusal);
+    }
+
+    [Theory]
+    [InlineData("scan.dll")]
+    [InlineData(@"C:\ProgramData\%UnknownVariable%\scan.dll")]
+    [InlineData(@"%UnknownVariable%\scan.dll")]
+    [InlineData(@"\\server\share\scan.dll")]
+    public void A_registered_library_that_is_not_a_path_on_a_drive_is_refused(string registered)
+    {
+        var loads = StockLoads();
+        loads.Providers = [registered];
+
+        var verdict = JudgeWith(StockPc(StockLoads()), loads);
+
+        Assert.Equal(
+            new PutBackTaskRefusal(PutBackTaskRefusedAt.AmsiProvider, PutBackTaskRefusedWhy.Unreadable, PutBackTaskRefusedFor.None),
+            verdict.Why);
+    }
+
+    [Fact]
+    public void A_registered_library_that_has_gone_holds_nothing_to_load_and_one_on_another_drive_is_refused()
+    {
+        var loads = StockLoads();
+        var gone = StockPc(loads);
+        gone.Sddl.Remove(AmsiProvider);
+        gone.Listed[AmsiFolder].Clear();
+        gone.Gone.Add(AmsiProvider);
+        Assert.Equal(PutBackTaskTargetRefusal.None, JudgeWith(gone, loads).Refusal);
+
+        var other = StockLoads();
+        other.Providers = [@"D:\Scanner\scan.dll"];
+        var reader = StockPc(other);
+        reader.Volumes[@"D:\Scanner"] = "D:";
+        Assert.Equal(PutBackTaskTargetRefusal.NotOnWindowsVolume, JudgeWith(reader, other).Refusal);
+    }
+
+    [Theory]
+    [InlineData(@"%ProgramData%\Microsoft\x.dll", @"C:\ProgramData\Microsoft\x.dll")]
+    [InlineData(@"%programdata%\x.dll", @"C:\ProgramData\x.dll")]
+    [InlineData(@"%ALLUSERSPROFILE%\x.dll", @"C:\ProgramData\x.dll")]
+    [InlineData(@"%SystemRoot%\System32\x.dll", @"C:\Windows\System32\x.dll")]
+    [InlineData(@"%windir%\x.dll", @"C:\Windows\x.dll")]
+    [InlineData(@"%ProgramFiles%\x.dll", @"C:\Program Files\x.dll")]
+    [InlineData(@"%ProgramFiles(x86)%\x.dll", @"C:\Program Files (x86)\x.dll")]
+    [InlineData(@"%Nothing%\x.dll", @"%Nothing%\x.dll")]
+    [InlineData(@"D:\plain\x.dll", @"D:\plain\x.dll")]
+    public void The_variables_a_registration_names_are_read_from_where_Windows_keeps_them_and_an_unknown_one_stays(
+        string registered, string expected)
+    {
+        static string Folder(Environment.SpecialFolder folder) => folder switch
+        {
+            Environment.SpecialFolder.CommonApplicationData => @"C:\ProgramData",
+            Environment.SpecialFolder.Windows => @"C:\Windows",
+            Environment.SpecialFolder.ProgramFiles => @"C:\Program Files",
+            Environment.SpecialFolder.ProgramFilesX86 => @"C:\Program Files (x86)",
+            _ => throw new ArgumentOutOfRangeException(nameof(folder)),
+        };
+
+        Assert.Equal(expected, PowerShellLoads.Expanded(registered, Folder));
+    }
+
+    [Fact]
+    public void The_trees_of_this_PC_are_the_runtime_both_GACs_and_the_native_images_of_its_bitness()
+    {
+        var on64 = new PowerShellLoads(is64Bit: true).Trees(Windows);
+        var on32 = new PowerShellLoads(is64Bit: false).Trees(Windows);
+
+        Assert.Equal(
+            [Runtime, DotNetGac, DotNetGac64, NativeImages, OldGac, OldGac64],
+            on64.Select(tree => tree.Root));
+        Assert.Equal(
+            [@"C:\Windows\Microsoft.NET\Framework\v4.0.30319", DotNetGac, @"C:\Windows\Microsoft.NET\assembly\GAC_32",
+                @"C:\Windows\assembly\NativeImages_v4.0.30319_32", OldGac, @"C:\Windows\assembly\GAC_32"],
+            on32.Select(tree => tree.Root));
+        Assert.Equal([Runtime + @"\Temporary ASP.NET Files"], on64[0].PassedOver);
+        Assert.All(on64.Skip(1), tree => Assert.Empty(tree.PassedOver));
+    }
+
+    [Fact]
+    public void A_name_is_a_culture_where_dotNet_lists_it()
+    {
+        var loads = new PowerShellLoads(is64Bit: true);
+
+        Assert.True(loads.IsCultureName("en-US"));
+        Assert.True(loads.IsCultureName("de-de"));
+        Assert.False(loads.IsCultureName("wbem"));
+        Assert.False(loads.IsCultureName("drivers"));
     }
 }

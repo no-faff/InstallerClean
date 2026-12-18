@@ -25,7 +25,16 @@ public interface IPutBackTasks
     /// (<see cref="PutBackTaskOutcome.PowerShellWritable"/>, with <see cref="PutBackTaskRefusedWhy.Threw"/>), and the batch
     /// goes on as it would without a task.
     /// </summary>
-    PutBackTaskMade Make(string installerFolder, string batch);
+    PutBackTaskMade Make(string installerFolder, string batch, PutBackJudgement? begun = null);
+
+    /// <summary>
+    /// Starts judging Windows PowerShell in the background, for the batch that is about to make a task, and
+    /// answers the judgement for <see cref="Make"/> to take, or null where no task will be asked for in
+    /// <paramref name="installerFolder"/>. The judgement reads thousands of files' permissions, so it
+    /// starts as the batch does and is waited for only when the task is to be made. A judgement is for
+    /// the one batch that began it, and is never kept for another: permissions can change between batches.
+    /// </summary>
+    PutBackJudgement? BeginJudging(string installerFolder);
 
     /// <summary>
     /// Removes the task <see cref="Make"/> made for <paramref name="batch"/>, once that batch's
@@ -227,6 +236,50 @@ public readonly record struct PutBackTaskRefusal(
 public readonly record struct PutBackTaskMade(
     PutBackTaskOutcome Outcome, int? WindowsError = null, PutBackTaskRefusal Refusal = default);
 
+/// <summary>
+/// A judgement of Windows PowerShell that <see cref="IPutBackTasks.BeginJudging"/> started and
+/// <see cref="IPutBackTasks.Make"/> takes. It holds a throw as the answer it gave, for
+/// <see cref="IPutBackTasks.Make"/> to treat as one.
+/// </summary>
+public sealed class PutBackJudgement
+{
+    /// <summary>The longest a judgement is taken for the answer: permissions can change while a batch waits.</summary>
+    internal static readonly TimeSpan MostAge = Durations.FromSeconds(30);
+
+    private readonly Task<(PutBackTaskTarget.Target? Target, Exception? Threw)> _task;
+    private readonly Func<TimeSpan> _age;
+
+    /// <summary>How long ago the judgement began.</summary>
+    internal TimeSpan Age => _age();
+
+    /// <param name="judge">Judges Windows PowerShell.</param>
+    /// <param name="age">How long ago the judgement began, as a test sets it; the time that has passed where null.</param>
+    internal PutBackJudgement(Func<PutBackTaskTarget.Target> judge, Func<TimeSpan>? age = null)
+    {
+        var started = System.Diagnostics.Stopwatch.StartNew();
+        _age = age ?? (() => started.Elapsed);
+        _task = Task.Run<(PutBackTaskTarget.Target? Target, Exception? Threw)>(() =>
+        {
+            try
+            {
+                return (judge(), null);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+            {
+                return (null, ex);
+            }
+        });
+    }
+
+    /// <summary>The target, waiting for the judgement where it has not finished; throws what it threw.</summary>
+    internal PutBackTaskTarget.Target Wait()
+    {
+        var (target, threw) = _task.GetAwaiter().GetResult();
+        if (threw is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(threw).Throw();
+        return target!.Value;
+    }
+}
+
 /// <summary>The names the put-back tasks are registered under.</summary>
 internal static class PutBackTaskNames
 {
@@ -335,7 +388,13 @@ internal sealed class PutBackTasks : IPutBackTasks
     private static readonly PutBackTaskRefusal JudgementThrew =
         new(PutBackTaskRefusedAt.Unknown, PutBackTaskRefusedWhy.Threw, PutBackTaskRefusedFor.None);
 
-    public PutBackTaskMade Make(string installerFolder, string batch)
+    public PutBackJudgement? BeginJudging(string installerFolder) => BeginJudging(installerFolder, null);
+
+    /// <summary><see cref="BeginJudging(string)"/>, with how old the judgement is told by <paramref name="age"/> where a test sets it.</summary>
+    internal PutBackJudgement? BeginJudging(string installerFolder, Func<TimeSpan>? age) =>
+        IsTheInstallerFolder(installerFolder) ? new PutBackJudgement(_powerShell, age) : null;
+
+    public PutBackTaskMade Make(string installerFolder, string batch, PutBackJudgement? begun = null)
     {
         if (!IsTheInstallerFolder(installerFolder)) return new PutBackTaskMade(PutBackTaskOutcome.NotAsked);
 
@@ -344,7 +403,7 @@ internal sealed class PutBackTasks : IPutBackTasks
         PutBackTaskTarget.Target powerShellTarget;
         try
         {
-            powerShellTarget = _powerShell();
+            powerShellTarget = begun is { } started && started.Age <= PutBackJudgement.MostAge ? started.Wait() : _powerShell();
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
@@ -622,6 +681,23 @@ internal sealed class BatchPutBackTask(IPutBackTasks tasks, string installerFold
 {
     private IInHandBatch? _batch;
 
+    // Windows PowerShell is judged from the moment the batch is, so the wait for it is as short as the
+    // batch's own first steps leave it.
+    private readonly PutBackJudgement? _judging = Begin(tasks, installerFolder);
+
+    private static PutBackJudgement? Begin(IPutBackTasks tasks, string installerFolder)
+    {
+        try
+        {
+            return tasks.BeginJudging(installerFolder);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            CrashLog.TryWrite(ex);
+            return null;
+        }
+    }
+
     /// <summary>What became of the task; <see cref="PutBackTaskOutcome.NotAsked"/> until <see cref="MakeFor"/>.</summary>
     public PutBackTaskMade Made { get; private set; } = new(PutBackTaskOutcome.NotAsked);
 
@@ -632,7 +708,7 @@ internal sealed class BatchPutBackTask(IPutBackTasks tasks, string installerFold
         // The batch goes on whatever becomes of its task.
         try
         {
-            Made = tasks.Make(installerFolder, batch.Name);
+            Made = tasks.Make(installerFolder, batch.Name, _judging);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
@@ -664,7 +740,9 @@ internal sealed class NoPutBackTasks : IPutBackTasks
 
     private NoPutBackTasks() { }
 
-    public PutBackTaskMade Make(string installerFolder, string batch) => new(PutBackTaskOutcome.NotAsked);
+    public PutBackTaskMade Make(string installerFolder, string batch, PutBackJudgement? begun = null) => new(PutBackTaskOutcome.NotAsked);
+
+    public PutBackJudgement? BeginJudging(string installerFolder) => null;
 
     public void Remove(string installerFolder, string batch) { }
 

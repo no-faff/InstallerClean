@@ -99,6 +99,10 @@ public sealed class DeleteFilesService : IDeleteFilesService
 
         cancellationToken.ThrowIfCancellationRequested();
 
+        // Judges Windows PowerShell from here, while the batch gets ready.
+        var installerFolder = _installerFolderOverride ?? InstallerCacheHelpers.InstallerFolder;
+        using var putBackTask = new BatchPutBackTask(_tasks, installerFolder);
+
         // Resolved once for the batch; the containment guard resolves each file against
         // it (see InstallerCacheRoot).
         var cacheRoot = InstallerCacheRoot.Resolve(_installerFolderOverride);
@@ -107,12 +111,9 @@ public sealed class DeleteFilesService : IDeleteFilesService
 
         // The batch's folder is made before any file is opened, and removed when the
         // batch ends where it is empty. Declared after the run so that it is disposed of
-        // first; every held file is closed before either.
-        //
-        // Its put-back task is declared before it, so that it is disposed of after the
-        // hand, when whether the batch's folder went is known.
-        var installerFolder = _installerFolderOverride ?? InstallerCacheHelpers.InstallerFolder;
-        using var putBackTask = new BatchPutBackTask(_tasks, installerFolder);
+        // first; every held file is closed before either. Its put-back task is declared
+        // before it, so that it is disposed of after the hand, when whether the batch's
+        // folder went is known.
         using var hand = _hand.OpenBatch(installerFolder, out var handError);
         if (hand is null)
         {

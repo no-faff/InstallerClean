@@ -74,7 +74,9 @@ public sealed class InHandRecoveryTests : IDisposable
     /// <summary>Records each call into the hand's own steps, so the order against the hand shows.</summary>
     private sealed class ThrowingTasks : IPutBackTasks
     {
-        public PutBackTaskMade Make(string installerFolder, string batch) => throw new NotSupportedException();
+        public PutBackJudgement? BeginJudging(string installerFolder) => null;
+
+        public PutBackTaskMade Make(string installerFolder, string batch, PutBackJudgement? begun = null) => throw new NotSupportedException();
 
         public void Remove(string installerFolder, string batch) => throw new NotSupportedException();
 
@@ -88,7 +90,9 @@ public sealed class InHandRecoveryTests : IDisposable
     {
         public List<string> Asked { get; } = [];
 
-        public PutBackTaskMade Make(string installerFolder, string batch) => throw new NotSupportedException();
+        public PutBackJudgement? BeginJudging(string installerFolder) => null;
+
+        public PutBackTaskMade Make(string installerFolder, string batch, PutBackJudgement? begun = null) => throw new NotSupportedException();
 
         public void Remove(string installerFolder, string batch) => throw new NotSupportedException();
 

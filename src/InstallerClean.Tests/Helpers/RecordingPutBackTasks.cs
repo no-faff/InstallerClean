@@ -30,7 +30,16 @@ internal sealed class RecordingPutBackTasks(List<string>? steps = null) : IPutBa
 
     public List<string> Removed => Steps.Where(s => s.StartsWith("remove ", StringComparison.Ordinal)).ToList();
 
-    public PutBackTaskMade Make(string installerFolder, string batch)
+    /// <summary>Each Installer folder <see cref="BeginJudging"/> was given, in order; it begins nothing.</summary>
+    public List<string> Begun { get; } = [];
+
+    public PutBackJudgement? BeginJudging(string installerFolder)
+    {
+        Begun.Add(installerFolder);
+        return null;
+    }
+
+    public PutBackTaskMade Make(string installerFolder, string batch, PutBackJudgement? begun = null)
     {
         Steps.Add("make " + batch);
         Folders.Add(installerFolder);
