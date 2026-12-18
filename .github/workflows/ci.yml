@@ -1242,18 +1242,6 @@ jobs:
           $answer = if ($after.Count) { $after -join ', ' } elseif ($lookupError) { "no address ($($lookupError.SocketErrorCode))" } else { 'no address' }
           "  first-run mark set; $receiver resolved to $($before -join ', ') before the hosts entry and to $answer after it"
 
-      # get-procmon.ps1 holds the Process Monitor the job runs to one version. This warns
-      # where the one Sysinternals serves is of another size than the unsigned release or
-      # dated later.
-      - name: Look for a new Process Monitor
-        if: '!cancelled()'
-        continue-on-error: true
-        timeout-minutes: 1
-        shell: pwsh
-        run: |
-          . (Join-Path $env:GITHUB_WORKSPACE 'scripts/get-procmon.ps1')
-          Show-NewProcmon
-
       # The Process Monitor the job runs is kept between runs, so that the Internet
       # Archive is asked for it only when no run has kept it. The key is the SHA-256
       # get-procmon.ps1 pins, so a change of version starts a new kept file. A kept file
