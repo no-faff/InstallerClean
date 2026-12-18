@@ -254,7 +254,7 @@ Rimettere un file a posto non sostituisce niente. Se uno non può tornare, Insta
 Tre varianti, scegline una:
 
 - **Portable** (`InstallerClean-portable.exe`): un solo file. Nessuna installazione, nessun programma di disinstallazione: doppio clic e parte. Tieni il file da qualche parte per la prossima volta, oppure eliminalo quando hai finito.
-- **Setup** (`InstallerClean-3.9.0-setup.exe`): un normale programma di installazione di Windows. Aggiunge una voce nel menu Start e un programma di disinstallazione. Sistemato fra i programmi, così è facile da ritrovare fra sei mesi, o da usare più spesso se installi e disinstalli molto software.
+- **Setup** (`InstallerClean-3.9.1-setup.exe`): un normale programma di installazione di Windows. Aggiunge una voce nel menu Start e un programma di disinstallazione. Sistemato fra i programmi, così è facile da ritrovare fra sei mesi, o da usare più spesso se installi e disinstalli molto software.
 - **CLI** (`installerclean-cli.exe`): la versione a riga di comando da sola, un solo file. Nessuna installazione, nessun programma di disinstallazione. Mettilo su un client, esegui una scansione o una pulizia, eliminalo. Pensato per lo scripting, le attività pianificate e la distribuzione di massa, quando vuoi le operazioni senza un'app desktop sul client. Vedi [Riga di comando](#riga-di-comando) per gli argomenti e i codici di uscita.
 
 Il nome del file del setup contiene il numero di versione, così una copia scaricata dice cos'è. La CLI mantiene il suo nome semplice `installerclean-cli.exe`, perché le attività pianificate e gli script che la richiamano continuino a funzionare da un aggiornamento all'altro.

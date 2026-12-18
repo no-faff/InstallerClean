@@ -254,7 +254,7 @@ Devolver un archivo no sustituye nada. Si uno no puede volver, InstallerClean di
 Tres variantes, elige una:
 
 - **Portable** (`InstallerClean-portable.exe`): un solo archivo. Sin instalación, sin desinstalador: haz doble clic y funciona. Guárdalo en algún sitio para la próxima vez, o bórralo cuando termines.
-- **Setup** (`InstallerClean-3.9.0-setup.exe`): un instalador clásico de Windows. Añade una entrada al menú Inicio y un desinstalador. Bien guardado en Programas, fácil de encontrar dentro de seis meses, o de ejecutar más a menudo si instalas y desinstalas mucho software.
+- **Setup** (`InstallerClean-3.9.1-setup.exe`): un instalador clásico de Windows. Añade una entrada al menú Inicio y un desinstalador. Bien guardado en Programas, fácil de encontrar dentro de seis meses, o de ejecutar más a menudo si instalas y desinstalas mucho software.
 - **CLI** (`installerclean-cli.exe`): la versión de línea de comandos por sí sola, un solo archivo. Sin instalación, sin desinstalador. Déjalo en un equipo cliente, ejecuta un análisis o una limpieza, y bórralo. Pensado para scripts, tareas programadas y despliegue masivo, cuando quieres las operaciones sin una aplicación de escritorio en el cliente. Consulta [Línea de comandos](#línea-de-comandos) para los argumentos y los códigos de salida.
 
 El nombre de archivo del instalador lleva su número de versión, así que una copia descargada dice lo que es. La versión de línea de comandos conserva su nombre simple, `installerclean-cli.exe`,, para que las tareas programadas y los scripts que apuntan a ella sigan funcionando entre actualizaciones.
