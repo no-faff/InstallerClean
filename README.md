@@ -285,8 +285,7 @@ choco install installerclean
 
 InstallerClean is unsigned. Here's what you can check before you run it:
 
-- Every download's SHA-256 is on its release page.
-- VirusTotal: every build is scanned before it goes out, and the release page carries the full per-engine result for each download.
+- Every download's SHA-256 is on its release page, so you can confirm your copy is the file that was published.
 - Source is here at [github.com/no-faff/InstallerClean](https://github.com/no-faff/InstallerClean). The scan, query, move, delete, settings and pending-reboot services are covered by an automated test suite that runs on Windows on every push to `main` and on every pull request, and the CI badge at the top of this page reports the result.
 - Release builds are deterministic: the same source, the same SDK and the same publish flags produce the same bytes, and a release can't be tagged unless every build input matches the source at that tag. So you can check out the tag, build it yourself and compare hashes with the published ones. Each release's notes carry what you need for that: the SDK version it was built with, and the publish flags for any download that wasn't built with the defaults. The setup is compiled by Inno Setup rather than by the SDK, so reproducing its hash also needs the same Inno Setup version and a compile through `scripts/compile-setup.ps1`, which gives every file the setup packs the commit's date and time.
 - <!-- downloads-start -->164,000+<!-- downloads-end --> downloads across GitHub, MajorGeeks and Softpedia.
@@ -301,7 +300,7 @@ InstallerClean is unsigned. Here's what you can check before you run it:
 
 <a id="unknown-publisher"></a>
 
-**Why does Windows say "Unknown publisher"?** InstallerClean isn't code-signed, and Windows marks files downloaded from the internet, so on first run SmartScreen usually shows "Windows protected your PC" with the publisher listed as unknown. A paid signing certificate costs money every year and I'd rather keep the app free than pay for one, so I applied to SignPath Foundation, who sign open source software for nothing, and InstallerClean has been accepted (see [Code signing policy](#code-signing-policy)). The certificate hasn't been issued yet so, for now, click **More info**, then **Run anyway**. It's safe to do: the source code is public, and every release has VirusTotal links and SHA-256 hashes you can check first.
+**Why does Windows say "Unknown publisher"?** InstallerClean isn't code-signed, and Windows marks files downloaded from the internet, so on first run SmartScreen usually shows "Windows protected your PC" with the publisher listed as unknown. A paid signing certificate costs money every year and I'd rather keep the app free than pay for one, so I applied to SignPath Foundation, who sign open source software for nothing, and InstallerClean has been accepted (see [Code signing policy](#code-signing-policy)). The certificate hasn't been issued yet so, for now, click **More info**, then **Run anyway**. It's safe to do: the source code is public, and [Checking the download itself](#checking-the-download-itself) shows how to make sure your copy is the one that was published.
 
 **Does it work on Windows 7 or 8?** No. It needs Windows 10 version 1607 or later, or Windows 11. The setup refuses to install on anything older, and the portable and the command line say so and stop.
 

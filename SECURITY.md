@@ -24,5 +24,5 @@ InstallerClean runs with administrator privileges and touches the Windows Instal
 
 Out of scope:
 
-- Windows SmartScreen warnings or antivirus heuristic flags on unsigned binaries (see the [releases page](../../releases) for VirusTotal scan hashes)
+- Windows SmartScreen warnings or antivirus heuristic flags on unsigned binaries
 - Issues that require prior administrator access to exploit

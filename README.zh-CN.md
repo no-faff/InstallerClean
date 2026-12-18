@@ -285,8 +285,7 @@ choco install installerclean
 
 InstallerClean 没有签名。在运行它之前，您可以核对这些：
 
-- 每个下载文件的 SHA-256 都在它的发布页面上。
-- VirusTotal：每个构建在发出去之前都会扫描，发布页面上带有每个下载文件逐引擎的完整结果。
+- 每个下载文件的 SHA-256 都在它的发布页面上，您可以借此确认手上的文件就是发布的那个文件。
 - 源代码就在 [github.com/no-faff/InstallerClean](https://github.com/no-faff/InstallerClean)。扫描、查询、移动、删除、设置和待重启这几项服务都有一套自动化测试覆盖，每次推送到 `main` 以及每个 pull request 都会在 Windows 上运行，本页顶部的 CI 徽章报告运行结果。
 - 发布版本的构建是确定性的：相同的源代码、相同的 SDK 和相同的发布参数会产出相同的字节，而且除非每一项构建输入都与该标签处的源代码一致，否则一个版本无法被打上标签。所以您可以检出标签、自己构建一遍，再把算出的哈希值和公布的哈希值对比。每个版本的发布说明里都有您需要的东西：构建时用的 SDK 版本，以及任何不是用默认参数构建的下载文件所用的发布参数。setup 由 Inno Setup 而不是 SDK 编译，所以要复现它的哈希值，还需要同一个 Inno Setup 版本，并通过 `scripts/compile-setup.ps1` 编译；这个脚本会给 setup 打包的每个文件都标上该提交的日期和时间。
 - 在 GitHub、MajorGeeks 和 Softpedia 上累计 <!-- downloads-start -->164,000+<!-- downloads-end --> 次下载。
@@ -301,7 +300,7 @@ InstallerClean 没有签名。在运行它之前，您可以核对这些：
 
 <a id="unknown-publisher"></a>
 
-**为什么 Windows 说“未知发布者”？** InstallerClean 没有代码签名，而且 Windows 会给从网上下载的文件加上标记，所以首次运行时 SmartScreen 通常会显示“Windows 已保护你的电脑”，发布者一栏写着未知。付费的签名证书每年都要花钱，我宁愿让应用保持免费，也不想为这样一张证书掏钱，所以我向免费为开源软件签名的 SignPath Foundation 提出了申请，InstallerClean 已经获准（见[代码签名政策](#代码签名政策)）。证书还没有签发，所以目前请点击**更多信息**，再点**仍要运行**。这么做是安全的：源代码是公开的，每个版本都有 VirusTotal 链接和 SHA-256 哈希值供您事先核对。
+**为什么 Windows 说“未知发布者”？** InstallerClean 没有代码签名，而且 Windows 会给从网上下载的文件加上标记，所以首次运行时 SmartScreen 通常会显示“Windows 已保护你的电脑”，发布者一栏写着未知。付费的签名证书每年都要花钱，我宁愿让应用保持免费，也不想为这样一张证书掏钱，所以我向免费为开源软件签名的 SignPath Foundation 提出了申请，InstallerClean 已经获准（见[代码签名政策](#代码签名政策)）。证书还没有签发，所以目前请点击**更多信息**，再点**仍要运行**。这么做是安全的：源代码是公开的，怎样确认您手上的文件就是发布的那一个，见[核对下载的文件](#核对下载的文件)。
 
 **支持 Windows 7 或 8 吗？** 不支持。它需要 Windows 10 版本 1607 或更高，或者 Windows 11。setup 在更旧的系统上会拒绝安装，portable 版和命令行版则会说明这一点，然后停止运行。
 

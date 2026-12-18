@@ -285,8 +285,7 @@ choco install installerclean
 
 InstallerClean không được ký số. Đây là những thứ bạn có thể kiểm tra trước khi chạy nó:
 
-- Mã băm SHA-256 của mỗi bản tải về đều nằm trên trang phát hành của nó.
-- VirusTotal: mỗi bản dựng đều được quét trước khi phát hành, và trang phát hành mang kết quả đầy đủ theo từng công cụ cho mỗi bản tải về.
+- Mã băm SHA-256 của mỗi bản tải về đều nằm trên trang phát hành của nó, để bạn xác nhận bản của mình đúng là tệp đã được phát hành.
 - Mã nguồn nằm ở đây, tại [github.com/no-faff/InstallerClean](https://github.com/no-faff/InstallerClean). Các dịch vụ quét, truy vấn, chuyển, xóa, cài đặt và kiểm tra khởi động lại đang chờ đều được một bộ kiểm thử tự động bao phủ, và bộ kiểm thử đó chạy trên Windows ở mỗi lần đẩy lên `main` và ở mỗi pull request, còn huy hiệu CI ở đầu trang này cho biết kết quả.
 - Các bản dựng phát hành có tính tất định: cùng một mã nguồn, cùng một SDK và cùng những cờ publish sẽ cho ra đúng những byte như nhau, và một bản phát hành không thể được gắn tag trừ khi mọi đầu vào của bản dựng khớp với mã nguồn tại tag đó. Vậy nên bạn có thể checkout tag đó, tự dựng lấy rồi đối chiếu mã băm với mã băm đã công bố. Ghi chú của mỗi bản phát hành mang đủ những gì bạn cần cho việc đó: phiên bản SDK mà nó được dựng bằng, và các cờ publish của bất kỳ bản tải nào không dựng bằng giá trị mặc định. Bản setup do Inno Setup biên dịch chứ không phải SDK, nên muốn tái tạo mã băm của nó thì cần cả đúng phiên bản Inno Setup lẫn việc biên dịch qua `scripts/compile-setup.ps1`, công cụ gán cho mọi tệp mà bản setup đóng gói ngày giờ của commit.
 - <!-- downloads-start -->164.000+<!-- downloads-end --> lượt tải trên GitHub, MajorGeeks và Softpedia.
@@ -301,7 +300,7 @@ InstallerClean không được ký số. Đây là những thứ bạn có thể
 
 <a id="unknown-publisher"></a>
 
-**Vì sao Windows báo “Nhà phát hành không xác định”?** InstallerClean không được ký số, và Windows đánh dấu các tệp tải về từ internet, nên trong lần chạy đầu tiên SmartScreen thường hiện “Windows đã bảo vệ PC của bạn” với nhà phát hành ghi là không xác định. Một chứng chỉ ký số trả phí tốn tiền mỗi năm, và tôi thà giữ ứng dụng miễn phí còn hơn phải trả tiền cho nó, nên tôi đã nộp đơn xin SignPath Foundation, nơi ký số miễn phí cho phần mềm mã nguồn mở, và InstallerClean đã được chấp thuận (xem [Chính sách ký số phần mềm](#chính-sách-ký-số-phần-mềm)). Chứng chỉ vẫn chưa được cấp, nên hiện tại hãy bấm **Thông tin khác**, rồi **Vẫn chạy**. Làm vậy là an toàn: mã nguồn là công khai, và mỗi bản phát hành đều có liên kết VirusTotal và mã băm SHA-256 mà bạn có thể kiểm tra trước.
+**Vì sao Windows báo “Nhà phát hành không xác định”?** InstallerClean không được ký số, và Windows đánh dấu các tệp tải về từ internet, nên trong lần chạy đầu tiên SmartScreen thường hiện “Windows đã bảo vệ PC của bạn” với nhà phát hành ghi là không xác định. Một chứng chỉ ký số trả phí tốn tiền mỗi năm, và tôi thà giữ ứng dụng miễn phí còn hơn phải trả tiền cho nó, nên tôi đã nộp đơn xin SignPath Foundation, nơi ký số miễn phí cho phần mềm mã nguồn mở, và InstallerClean đã được chấp thuận (xem [Chính sách ký số phần mềm](#chính-sách-ký-số-phần-mềm)). Chứng chỉ vẫn chưa được cấp, nên hiện tại hãy bấm **Thông tin khác**, rồi **Vẫn chạy**. Làm vậy là an toàn: mã nguồn là công khai, và mục [Tự kiểm tra bản tải về](#tự-kiểm-tra-bản-tải-về) chỉ cách để chắc rằng bản của bạn đúng là bản đã được phát hành.
 
 **Nó có chạy trên Windows 7 hay 8 không?** Không. Nó cần Windows 10 phiên bản 1607 trở lên, hoặc Windows 11. Trình cài đặt từ chối cài trên bất cứ bản nào cũ hơn, còn bản portable và bản dòng lệnh sẽ báo như vậy rồi dừng lại.
 

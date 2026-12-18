@@ -286,8 +286,7 @@ choco install installerclean
 
 InstallerClean imzasızdır. Çalıştırmadan önce neleri denetleyebileceğiniz şöyle:
 
-- Her indirmenin SHA-256 karması sürüm sayfasındadır.
-- VirusTotal: her yapı çıkmadan önce taranır ve sürüm sayfası her indirme için motor motor tam sonucu taşır.
+- Her indirmenin SHA-256 karması sürüm sayfasındadır; böylece elinizdeki kopyanın yayımlanan dosya olduğunu doğrulayabilirsiniz.
 - Kaynak kod burada, [github.com/no-faff/InstallerClean](https://github.com/no-faff/InstallerClean) adresinde. Tarama, sorgulama, taşıma, silme, ayarlar ve bekleyen yeniden başlatma hizmetleri, `main` dalına her gönderimde ve her çekme isteğinde Windows üzerinde çalışan otomatik bir test paketiyle kapsanır; bu sayfanın başındaki CI rozeti de sonucu bildirir.
 - Sürüm yapıları deterministiktir: aynı kaynak, aynı SDK ve aynı yayımlama bayrakları aynı baytları üretir; ayrıca her yapı girdisi o etiketteki kaynakla eşleşmedikçe bir sürüme etiket konulamaz. Yani etikete geçip kendiniz derleyebilir, karmaları yayımlananlarla karşılaştırabilirsiniz. Bunun için gerekenler her sürümün notlarındadır: hangi SDK sürümüyle derlendiği ve varsayılanlarla derlenmemiş indirmeler için yayımlama bayrakları. Kurulum SDK ile değil Inno Setup ile derlenir, dolayısıyla karmasını yeniden üretmek aynı Inno Setup sürümünü ve `scripts/compile-setup.ps1` üzerinden bir derlemeyi de gerektirir; bu betik, kurulumun paketlediği her dosyaya commit'in tarihini ve saatini verir.
 - GitHub, MajorGeeks ve Softpedia üzerinden <!-- downloads-start -->164.000+<!-- downloads-end --> indirme.
@@ -302,7 +301,7 @@ InstallerClean imzasızdır. Çalıştırmadan önce neleri denetleyebileceğini
 
 <a id="unknown-publisher"></a>
 
-**Windows neden “Bilinmeyen yayımcı” diyor?** InstallerClean kod imzalı değil ve Windows internetten indirilen dosyaları işaretliyor; bu yüzden ilk çalıştırmada SmartScreen genellikle “Windows kişisel bilgisayarınızı korudu” gösterir ve yayımcıyı bilinmeyen olarak listeler. Ücretli bir imzalama sertifikası her yıl para tutar ve ben bunun için ödeme yapmaktansa uygulamayı ücretsiz tutmayı yeğliyorum; bu yüzden açık kaynak yazılımları karşılıksız imzalayan SignPath Foundation'a başvurdum ve InstallerClean kabul edildi (bkz. [Kod imzalama politikası](#kod-imzalama-politikası)). Sertifika henüz düzenlenmedi, dolayısıyla şimdilik **Daha fazla bilgi**'ye, ardından **Yine de çalıştır**'a tıklayın. Bunu yapmak güvenlidir: kaynak kod herkese açık ve her sürümde önceden kontrol edebileceğiniz VirusTotal bağlantıları ile SHA-256 karmaları var.
+**Windows neden “Bilinmeyen yayımcı” diyor?** InstallerClean kod imzalı değil ve Windows internetten indirilen dosyaları işaretliyor; bu yüzden ilk çalıştırmada SmartScreen genellikle “Windows kişisel bilgisayarınızı korudu” gösterir ve yayımcıyı bilinmeyen olarak listeler. Ücretli bir imzalama sertifikası her yıl para tutar ve ben bunun için ödeme yapmaktansa uygulamayı ücretsiz tutmayı yeğliyorum; bu yüzden açık kaynak yazılımları karşılıksız imzalayan SignPath Foundation'a başvurdum ve InstallerClean kabul edildi (bkz. [Kod imzalama politikası](#kod-imzalama-politikası)). Sertifika henüz düzenlenmedi, dolayısıyla şimdilik **Daha fazla bilgi**'ye, ardından **Yine de çalıştır**'a tıklayın. Bunu yapmak güvenlidir: kaynak kod herkese açık ve [Dosyanın kendisini denetleme](#dosyanın-kendisini-denetleme) bölümü, elinizdeki kopyanın yayımlanan dosyanın ta kendisi olduğundan nasıl emin olacağınızı anlatıyor.
 
 **Windows 7 veya 8'de çalışır mı?** Hayır. Windows 10 sürüm 1607 ya da üzerini veya Windows 11'i gerektirir. Kurulum daha eskisine kurulmayı reddeder, taşınabilir yapı ile komut satırı da bunu söyleyip durur.
 
