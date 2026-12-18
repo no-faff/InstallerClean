@@ -273,6 +273,13 @@ public sealed record ResultLogEntry(
     /// <c>scan.secondCopyReleasedBySourcesCount</c> and the <c>scan.secondCopyKeep...</c> counts
     /// NARROW: an installation held by name for a package code that is no GUID is in none of them.
     ///
+    /// SCHEMA 16 ADDS KEYS UNDER <c>operation</c> AND TAKES NONE AWAY: where a batch's start-up task was
+    /// not made because of someone's permissions, which object it was, what was wrong there and whose
+    /// permission it was, as three labels with no path, name or SID
+    /// (<see cref="OperationInfo.PutBackTaskRefusedAt"/> to <see cref="OperationInfo.PutBackTaskRefusedFor"/>),
+    /// each <c>none</c> where no task was refused for that. They sit between
+    /// <see cref="OperationInfo.PutBackTaskError"/> and <see cref="OperationInfo.SpareCopiesLeftCount"/>.
+    ///
     /// A receiver that does not recognise a version stores the report under a
     /// lenient v&lt;n&gt;-unknown/ prefix rather than rejecting it, so a bump
     /// never loses data even if the allowlist has not caught up. THAT LENIENCE
@@ -281,7 +288,7 @@ public sealed record ResultLogEntry(
     /// <c>machine</c> arriving before the receiving end knows the name is a
     /// rejected report and a user told sending failed. The receiver ships first.
     /// </summary>
-    public const int CurrentSchemaVersion = 15;
+    public const int CurrentSchemaVersion = 16;
 
     // Each factory takes windowsRegion as IWindowsRegion.Read returned it when the
     // report box was put on the card, so the report carries that reading. The host is the
@@ -2701,6 +2708,18 @@ public sealed record ScanInfo(
 /// failure carried one, from Task Scheduler or from reading what the task would run;
 /// otherwise null.
 /// </param>
+/// <param name="PutBackTaskRefusedAt">
+/// Which object the permission test refused to let the task name, as <see cref="PutBackTaskRefusedAtLabels"/>
+/// labels it: <c>none</c> unless <paramref name="PutBackTask"/> is <c>powerShellWritable</c>. No path.
+/// </param>
+/// <param name="PutBackTaskRefusedWhy">
+/// What the test found wrong there, as <see cref="PutBackTaskRefusedWhyLabels"/> labels it: <c>none</c>
+/// where <paramref name="PutBackTaskRefusedAt"/> is.
+/// </param>
+/// <param name="PutBackTaskRefusedFor">
+/// Whose permission it was, as <see cref="PutBackTaskRefusedForLabels"/> labels it: <c>none</c> where
+/// the finding names no one. No name and no SID.
+/// </param>
 /// <param name="SpareCopiesLeftCount">
 /// FILES: the copies a Move by copy left in the Move folder while the original stayed in the Installer
 /// folder (<see cref="MoveResult.SpareCopiesLeft"/>). 0 for a Delete and for a scan-only report. NOT THE
@@ -2766,6 +2785,9 @@ public sealed record OperationInfo(
     string EndedReason,
     string PutBackTask,
     int? PutBackTaskError,
+    string PutBackTaskRefusedAt,
+    string PutBackTaskRefusedWhy,
+    string PutBackTaskRefusedFor,
     int SpareCopiesLeftCount)
 {
     // Every held-back cause, every give-up count and every count of the batch nought, no
@@ -2776,7 +2798,8 @@ public sealed record OperationInfo(
             0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0,
-            OperationEndedReasons.None, PutBackTaskLabels.None, null, 0);
+            OperationEndedReasons.None, PutBackTaskLabels.None, null,
+            PutBackTaskRefusedAtLabels.None, PutBackTaskRefusedWhyLabels.None, PutBackTaskRefusedForLabels.None, 0);
 
     /// <summary>
     /// The operation block of a Move. <paramref name="check"/> is the result of the check made
@@ -2823,6 +2846,8 @@ public sealed record OperationInfo(
         PutBackTaskMade putBack, int spareCopiesLeft)
     {
         var heldBack = check.Reasons;
+        // Only a refusal on permissions has a place, a reason and an owner to report.
+        var refusal = putBack.Outcome == PutBackTaskOutcome.PowerShellWritable ? putBack.Refusal : default;
         var givenUp = SourcesGivenUpCounts.Of(check);
         var checks = first + later;
         return new(
@@ -2882,6 +2907,9 @@ public sealed record OperationInfo(
             endedReason,
             PutBackTaskLabels.For(putBack.Outcome),
             putBack.Outcome == PutBackTaskOutcome.Failed ? putBack.WindowsError : null,
+            PutBackTaskRefusedAtLabels.For(refusal.At),
+            PutBackTaskRefusedWhyLabels.For(refusal.Why),
+            PutBackTaskRefusedForLabels.For(refusal.For),
             spareCopiesLeft);
     }
 
@@ -3134,6 +3162,119 @@ public static class PutBackTaskLabels
         PutBackTaskOutcome.NotOnWindowsVolume => NotOnWindowsVolume,
         _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome,
             "A put-back task outcome with no report label. Add it here and to the receiver's list in the same edit."),
+    };
+}
+
+/// <summary>The labels of <see cref="OperationInfo.PutBackTaskRefusedAt"/>.</summary>
+public static class PutBackTaskRefusedAtLabels
+{
+    public const string None = "none";
+    public const string Exe = "exe";
+    public const string ExeConfig = "exeConfig";
+    public const string ExeFolder = "exeFolder";
+    public const string InsideFile = "insideFile";
+    public const string InsideFolder = "insideFolder";
+    public const string AboveWindowsPowerShell = "aboveWindowsPowerShell";
+    public const string AboveSystem32 = "aboveSystem32";
+    public const string AboveWindows = "aboveWindows";
+    public const string AboveRoot = "aboveRoot";
+    public const string DotNetRuntime = "dotNetRuntime";
+    public const string Gac = "gac";
+    public const string NativeImages = "nativeImages";
+    public const string System32File = "system32File";
+    public const string AmsiProvider = "amsiProvider";
+    public const string Unknown = "unknown";
+
+    /// <summary>
+    /// The label for <paramref name="at"/>. A member with no label here throws, so the first report
+    /// meeting it fails rather than sending a label the receiver does not know; a member added to
+    /// <see cref="PutBackTaskRefusedAt"/> gains a label here, and in the receiver's list, in the same edit.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">A member with no label, a defect in this type.</exception>
+    internal static string For(PutBackTaskRefusedAt at) => at switch
+    {
+        PutBackTaskRefusedAt.None => None,
+        PutBackTaskRefusedAt.Exe => Exe,
+        PutBackTaskRefusedAt.ExeConfig => ExeConfig,
+        PutBackTaskRefusedAt.ExeFolder => ExeFolder,
+        PutBackTaskRefusedAt.InsideFile => InsideFile,
+        PutBackTaskRefusedAt.InsideFolder => InsideFolder,
+        PutBackTaskRefusedAt.AboveWindowsPowerShell => AboveWindowsPowerShell,
+        PutBackTaskRefusedAt.AboveSystem32 => AboveSystem32,
+        PutBackTaskRefusedAt.AboveWindows => AboveWindows,
+        PutBackTaskRefusedAt.AboveRoot => AboveRoot,
+        PutBackTaskRefusedAt.DotNetRuntime => DotNetRuntime,
+        PutBackTaskRefusedAt.Gac => Gac,
+        PutBackTaskRefusedAt.NativeImages => NativeImages,
+        PutBackTaskRefusedAt.System32File => System32File,
+        PutBackTaskRefusedAt.AmsiProvider => AmsiProvider,
+        PutBackTaskRefusedAt.Unknown => Unknown,
+        _ => throw new ArgumentOutOfRangeException(nameof(at), at,
+            "A refused-at class with no report label. Add it here and to the receiver's list in the same edit."),
+    };
+}
+
+/// <summary>The labels of <see cref="OperationInfo.PutBackTaskRefusedWhy"/>.</summary>
+public static class PutBackTaskRefusedWhyLabels
+{
+    public const string None = "none";
+    public const string Owner = "owner";
+    public const string Grant = "grant";
+    public const string EntryKind = "entryKind";
+    public const string NoList = "noList";
+    public const string Unreadable = "unreadable";
+    public const string WouldNotList = "wouldNotList";
+    public const string TooDeep = "tooDeep";
+    public const string Threw = "threw";
+
+    /// <summary>The label for <paramref name="why"/>, as <see cref="PutBackTaskRefusedAtLabels.For"/> answers for its own.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">A member with no label, a defect in this type.</exception>
+    internal static string For(PutBackTaskRefusedWhy why) => why switch
+    {
+        PutBackTaskRefusedWhy.None => None,
+        PutBackTaskRefusedWhy.Owner => Owner,
+        PutBackTaskRefusedWhy.Grant => Grant,
+        PutBackTaskRefusedWhy.EntryKind => EntryKind,
+        PutBackTaskRefusedWhy.NoList => NoList,
+        PutBackTaskRefusedWhy.Unreadable => Unreadable,
+        PutBackTaskRefusedWhy.WouldNotList => WouldNotList,
+        PutBackTaskRefusedWhy.TooDeep => TooDeep,
+        PutBackTaskRefusedWhy.Threw => Threw,
+        _ => throw new ArgumentOutOfRangeException(nameof(why), why,
+            "A refused-why class with no report label. Add it here and to the receiver's list in the same edit."),
+    };
+}
+
+/// <summary>The labels of <see cref="OperationInfo.PutBackTaskRefusedFor"/>.</summary>
+public static class PutBackTaskRefusedForLabels
+{
+    public const string None = "none";
+    public const string Account = "account";
+    public const string Users = "users";
+    public const string AuthenticatedUsers = "authenticatedUsers";
+    public const string Everyone = "everyone";
+    public const string Interactive = "interactive";
+    public const string CreatorOwner = "creatorOwner";
+    public const string Service = "service";
+    public const string AppPackage = "appPackage";
+    public const string Other = "other";
+
+    /// <summary>The label for <paramref name="whose"/>, as <see cref="PutBackTaskRefusedAtLabels.For"/> answers for its own.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">A member with no label, a defect in this type.</exception>
+    internal static string For(PutBackTaskRefusedFor whose) => whose switch
+    {
+        PutBackTaskRefusedFor.None => None,
+        PutBackTaskRefusedFor.Account => Account,
+        PutBackTaskRefusedFor.Users => Users,
+        PutBackTaskRefusedFor.AuthenticatedUsers => AuthenticatedUsers,
+        PutBackTaskRefusedFor.Everyone => Everyone,
+        PutBackTaskRefusedFor.Interactive => Interactive,
+        PutBackTaskRefusedFor.CreatorOwner => CreatorOwner,
+        PutBackTaskRefusedFor.Service => Service,
+        PutBackTaskRefusedFor.AppPackage => AppPackage,
+        PutBackTaskRefusedFor.Other => Other,
+        _ => throw new ArgumentOutOfRangeException(nameof(whose), whose,
+            "A refused-for class with no report label. Add it here and to the receiver's list in the same edit."),
     };
 }
 

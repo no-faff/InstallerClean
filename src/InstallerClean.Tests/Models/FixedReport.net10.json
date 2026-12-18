@@ -304,7 +304,10 @@
     "endedReason": "face \uD83D\uDE00 end",
     "putBackTask": "",
     "putBackTaskError": 10952,
-    "spareCopiesLeftCount": -297
+    "putBackTaskRefusedAt": "en-GB",
+    "putBackTaskRefusedWhy": "Fran\u00E7ais \u65E5\u672C\u8A9E \u0420\u0443\u0441\u0441\u043A\u0438\u0439",
+    "putBackTaskRefusedFor": "\u003Ca href=\u0022x\u0022\u003E\u0026amp;\u003C/a\u003E \u002B \u0027q\u0027 \u0060b\u0060",
+    "spareCopiesLeftCount": 11100
   },
-  "reportId": "0000012a-0000-4000-8000-00000000012a"
+  "reportId": "0000012d-0000-4000-8000-00000000012d"
 }

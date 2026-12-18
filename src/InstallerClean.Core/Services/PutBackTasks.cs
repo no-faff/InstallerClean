@@ -91,8 +91,140 @@ public enum PutBackTaskOutcome
     NotOnWindowsVolume,
 }
 
-/// <summary>What <see cref="IPutBackTasks.Make"/> answered, with the Windows error where Task Scheduler refused.</summary>
-public readonly record struct PutBackTaskMade(PutBackTaskOutcome Outcome, int? WindowsError = null);
+/// <summary>
+/// Which object the permission test refused to let a task name
+/// (<see cref="PutBackTaskOutcome.PowerShellWritable"/>), as a class that carries no path.
+/// </summary>
+public enum PutBackTaskRefusedAt
+{
+    /// <summary>No task was refused for its permissions.</summary>
+    None,
+
+    /// <summary>Windows PowerShell's exe.</summary>
+    Exe,
+
+    /// <summary>The config file beside the exe.</summary>
+    ExeConfig,
+
+    /// <summary>The folder holding the exe.</summary>
+    ExeFolder,
+
+    /// <summary>A file anywhere below the exe's folder, the exe and its config apart.</summary>
+    InsideFile,
+
+    /// <summary>A folder anywhere below the exe's folder.</summary>
+    InsideFolder,
+
+    /// <summary>The folder holding the exe's folder: <c>WindowsPowerShell</c> in System32.</summary>
+    AboveWindowsPowerShell,
+
+    /// <summary>The System32 folder, as a folder above what is loaded.</summary>
+    AboveSystem32,
+
+    /// <summary>The Windows folder, as a folder above what is loaded.</summary>
+    AboveWindows,
+
+    /// <summary>The root of the system drive, as a folder above what is loaded.</summary>
+    AboveRoot,
+
+    /// <summary>The .NET Framework's runtime folder, or a folder above it that is not one of the four named above.</summary>
+    DotNetRuntime,
+
+    /// <summary>A global assembly cache, or a folder above one that is not one of the four named above.</summary>
+    Gac,
+
+    /// <summary>The native images of .NET assemblies, or a folder above them that is not one of the four named above.</summary>
+    NativeImages,
+
+    /// <summary>A file in System32's own folder or in a language folder there.</summary>
+    System32File,
+
+    /// <summary>An antimalware scanning library Windows PowerShell loads, its folder, or a folder above it that is not one of the four named above.</summary>
+    AmsiProvider,
+
+    /// <summary>The refusal is not tied to an object: the permission test itself threw.</summary>
+    Unknown,
+}
+
+/// <summary>What the permission test found wrong where it refused, as a class that carries no path.</summary>
+public enum PutBackTaskRefusedWhy
+{
+    /// <summary>No task was refused for its permissions.</summary>
+    None,
+
+    /// <summary>Someone outside SYSTEM, the Administrators group and TrustedInstaller owns it, with no OWNER RIGHTS entry standing in.</summary>
+    Owner,
+
+    /// <summary>A permission entry gives someone else a right the object's part in the task bars.</summary>
+    Grant,
+
+    /// <summary>A permission entry of a kind that is not read.</summary>
+    EntryKind,
+
+    /// <summary>The object has no list of permissions, which gives everyone every right.</summary>
+    NoList,
+
+    /// <summary>The object's permissions would not read.</summary>
+    Unreadable,
+
+    /// <summary>A folder's contents would not list.</summary>
+    WouldNotList,
+
+    /// <summary>Folders were nested deeper than the test reads.</summary>
+    TooDeep,
+
+    /// <summary>The permission test threw.</summary>
+    Threw,
+}
+
+/// <summary>
+/// Whose permission the test refused on, as a class that carries no name or SID, where a
+/// refusal names someone (<see cref="PutBackTaskRefusedWhy.Owner"/> and
+/// <see cref="PutBackTaskRefusedWhy.Grant"/>).
+/// </summary>
+public enum PutBackTaskRefusedFor
+{
+    /// <summary>The refusal names no one.</summary>
+    None,
+
+    /// <summary>A local or domain account or group (a SID starting S-1-5-21).</summary>
+    Account,
+
+    /// <summary>Every account with an ordinary sign-in (S-1-5-32-545).</summary>
+    Users,
+
+    /// <summary>Every account that signed in (S-1-5-11).</summary>
+    AuthenticatedUsers,
+
+    /// <summary>Everyone (S-1-1-0).</summary>
+    Everyone,
+
+    /// <summary>Whoever is signed in at the keyboard (S-1-5-4).</summary>
+    Interactive,
+
+    /// <summary>The account that made the object (S-1-3-0), named in an entry that applies to the object itself.</summary>
+    CreatorOwner,
+
+    /// <summary>A service's own account (S-1-5-80) other than TrustedInstaller.</summary>
+    Service,
+
+    /// <summary>A packaged app (S-1-15-2).</summary>
+    AppPackage,
+
+    /// <summary>Anyone else.</summary>
+    Other,
+}
+
+/// <summary>Where, why and for whom the permission test refused a task, in classes that carry no path, name or SID.</summary>
+public readonly record struct PutBackTaskRefusal(
+    PutBackTaskRefusedAt At, PutBackTaskRefusedWhy Why, PutBackTaskRefusedFor For);
+
+/// <summary>
+/// What <see cref="IPutBackTasks.Make"/> answered, with the Windows error where Task Scheduler
+/// refused and, where the permission test refused, what it refused on.
+/// </summary>
+public readonly record struct PutBackTaskMade(
+    PutBackTaskOutcome Outcome, int? WindowsError = null, PutBackTaskRefusal Refusal = default);
 
 /// <summary>The names the put-back tasks are registered under.</summary>
 internal static class PutBackTaskNames
