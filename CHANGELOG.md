@@ -6,7 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 
 ### Added
 
-- The opt-in report now counts, for each program that records no cached installer, what made InstallerClean keep its files, and whether reading its package code gave an empty answer, error 1610 or another error. It also counts the files kept by the name of a program's installation package, and the files that passed the program check although InstallerClean could not check every place their program was installed from. The report's format version is now 15.
+- The opt-in report now counts, for each program that records no cached installer, what made InstallerClean keep its files, and whether reading its package code gave an empty answer, error 1610 or another error. It also counts the installations whose files were kept by the name of their installation package, and the files that passed the program check although InstallerClean could not check every place their program was installed from. The report's format version is now 15.
 
 ### Changed
 
