@@ -18,7 +18,7 @@ A follow-up report is offered only when your first run had to leave some files a
 - For a Move or Delete, how often it had to check the remaining files again, and why, how long it waited for Windows Installer to finish, how many files something else had open, and how many files it put back where they were because a check it made along the way didn't come out clean.
 - How many installer files Windows has a record of, how many are missing, how many were no longer needed, and how much space they take.
 - How many files InstallerClean left alone, and why.
-- How many files a scan put back into the Installer folder after an earlier Move or Delete had set them aside and not put them back, and how many it couldn't put back because a file with the same name was already there or Windows refused.
+- How many files a scan put back into the Installer folder after an earlier Move or Delete was cut short and left them in InstallerClean's temporary folder, how many it couldn't put back because a file with the same name was already there or Windows refused, and how many second names it removed of files that were already in their place.
 - How many programs and patches Windows has a record of, and how each of InstallerClean's checks of those records and of the installer files came out, including any it couldn't read.
 - How often it had to wait for a slow drive or network share, and how many it gave up on.
 - Whether Windows still makes old-style short file names, and how many file names are too long to be one.

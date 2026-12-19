@@ -62,7 +62,7 @@
   </details>
   <!-- reports-scaled-end -->
 - <a id="is-it-safe"></a>**Is it safe:** Yes. It lists a file only when Windows Installer's records, read two ways, show that nothing installed on the PC needs it, and it checks each file again just before it moves or deletes it. Anything it can't settle, it leaves alone. [How it works](#how-it-works) has the detail. InstallerClean has been downloaded more than <!-- downloads-round-start -->160,000<!-- downloads-round-end --> times, and more than <!-- reports-count-round-start -->8,000<!-- reports-count-round-end --> PCs have sent in the optional, detailed report of how their first run went. Of the [issues](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue) people have raised, none is about it breaking anything; where it has been wrong about the files, it has been wrong on the careful side, and that has been fixed. If you manage PCs through WSUS or a shared install point, [read this first](#sysadmins).
-- **Nothing about you:** Open source (Apache 2.0). No account, no ads, no tracking, and nothing running in the background, unless a Move or Delete is cut short: then a start-up task puts the files back. It checks GitHub for a newer version when you run it, which you can turn off, and the first time you run it on a PC it sends one anonymous report of how the run went (and, in rare cases, one follow-up report), unless you untick the box on the result screen.
+- **Nothing about you:** Open source (Apache 2.0). No account, no ads, no tracking, and nothing running in the background. It checks GitHub for a newer version when you run it, which you can turn off, and the first time you run it on a PC it sends one anonymous report of how the run went (and, in rare cases, one follow-up report), unless you untick the box on the result screen.
 - **Get it:** [Download the latest release](../../releases/latest). Run it; click through [any warning Windows shows](#unknown-publisher) and [the admin prompt](#admin). Move or delete what it finds. Done.
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nofaff)
@@ -229,11 +229,12 @@ If any of that can't be answered, the file stays and, if the scan couldn't settl
 
 **Then it handles one file at a time.** For each file, it:
 
-1. opens the file so that nothing else can open it, and checks it is still the file the check read;
-2. moves it out of its place into InstallerClean's temporary folder, `C:\Windows\Installer\InstallerClean-temp`, and looks at the records and at Windows Installer again. Windows Installer records that it is going to use a file before it looks for it, so a file that is out of its place while the records stay the same hasn't been taken up;
-3. deletes it, or moves it on to your backup folder.
+1. opens the file so that nothing else can read, write or run it;
+2. marks it for deletion where it stands;
+3. checks once more that Windows Installer's records haven't changed and that it isn't installing anything;
+4. lets the delete go through. For a Move, the file is already in your backup folder by then.
 
-If anything has changed or goes wrong along the way, the file goes straight back where it was, and InstallerClean checks again before it goes on. Only one file is out of its place at a time, and only between steps 2 and 3. InstallerClean doesn't take Windows Installer's own lock while it works, so an installation that starts meanwhile isn't held up: InstallerClean sees it at its next look, puts back any file it has out, and waits.
+If anything has changed or goes wrong, it leaves the file in its place. In the rare case Windows won't let it, the finished screen says where the file is and where it belongs.
 
 **It keeps the PC awake while a Move or Delete runs.** It asks Windows not to let the PC sleep by itself, and withdraws the request when the run ends. The screen can still turn off, and closing the lid or choosing Sleep still puts the PC to sleep.
 
@@ -241,13 +242,11 @@ If anything has changed or goes wrong along the way, the file goes straight back
 
 ### If a Move or Delete is cut short
 
-If the power goes, the app is closed or Windows won't let a file back, a file can be left in InstallerClean's temporary folder, `C:\Windows\Installer\InstallerClean-temp`. Windows Installer can't use a file there and may still need it, so don't delete it. InstallerClean puts it back:
+**If the power goes,** nothing is lost: each file is in its place, deleted, or in your backup folder. A Move cut part way can leave a file in both places.
 
-- at the next scan, before it lists anything;
-- at the next start-up or sign-in, through a scheduled task each Move or Delete makes where it can, whether or not you open InstallerClean again. The task goes once nothing is left to put back, or after 30 days;
-- when InstallerClean is uninstalled.
+**If InstallerClean is closed or killed at the moment a file is marked,** Windows removes the file's name from `C:\Windows\Installer`, but the file itself is kept, whole and under its own name, in a folder inside `C:\Windows\Installer\InstallerClean-temp`. Don't delete it: Windows Installer may still need it. InstallerClean puts it back at the next scan, before it lists anything, and when it is uninstalled. If it can't, it names the file and says where it belongs, so you can move it back yourself.
 
-Putting a file back replaces nothing. If one can't go back, InstallerClean says which file it is, why it is there and how to move it back yourself.
+Versions 3.9.0 and 3.9.1 made a scheduled task to put such files back. This version makes none. It removes those tasks once they have nothing left to put back, and uninstalling it removes them all.
 
 ## Download
 
@@ -362,7 +361,7 @@ Every scan, Delete or Move writes an outcome entry to the Application log, and m
 | `3009` | Notice: files an earlier Move or Delete had left in InstallerClean's temporary folder couldn't be put back yet |
 | `3010` | Notice: InstallerClean didn't save its settings, report or crash log, because its folder, or the NoFaff folder holding it, is a junction or symbolic link |
 
-The `3000` band is a notice rather than an outcome, and doesn't count as a run result, with one exception: a run cancelled after its update failed writes its `3006` as its only entry. The app's window and the scheduled task that puts files back write `3008` and `3009` too, the window can write `3010` as the command line can, and the newer version an update from either one starts writes `3007`. Entry type is Information where nothing went wrong with the run and Warning where it did, `4000` included: nothing is written at Error level. **The event log is always in English**, whatever the machine's display language, so a grep on a known phrase has a stable target. The console is the translated surface: it follows the machine's own language, and sizes and dates its region.
+The `3000` band is a notice rather than an outcome, and doesn't count as a run result, with one exception: a run cancelled after its update failed writes its `3006` as its only entry. The app's window writes `3008` and `3009` too, the window can write `3010` as the command line can, and the newer version an update from either one starts writes `3007`. Entry type is Information where nothing went wrong with the run and Warning where it did, `4000` included: nothing is written at Error level. **The event log is always in English**, whatever the machine's display language, so a grep on a known phrase has a stable target. The console is the translated surface: it follows the machine's own language, and sizes and dates its region.
 
 ### Recipes
 
@@ -404,7 +403,7 @@ switch ($LASTEXITCODE) {
 - **Everything goes to stdout**, errors included, once it has started. Key off the exit code rather than parsing the text. The refusals on a PC it can't run on (Windows 10 older than version 1607, or no .NET Framework 4.8), and the one for a configuration file planted beside it, go to stderr, and exit `1`.
 - **Move refuses rather than renames.** If the destination already holds a file of that name, that file is left in the cache and named in the output, and the rest of the batch still moves. A run where every file collides processes nothing and exits `1`.
 - **Nothing empties the backup folder.** `/m` only ever adds. It wants its own clear-out.
-- **`taskkill /pid` is not a graceful cancel.** The next run recovers the single-instance lock. A run killed while a file is in InstallerClean's temporary folder leaves it there until the next scan or the next start-up puts it back.
+- **`taskkill /pid` is not a graceful cancel.** The next run recovers the single-instance lock. A run killed while a file is marked leaves it in InstallerClean's temporary folder until the next scan puts it back.
 - **The first run registers an event-log source**, at `HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\InstallerClean`. Leave it there: Event Viewer reads an entry's description through its source, so removing it turns every entry the tool has already written into an unknown-source error.
 
 ### Why `installerclean-cli` and not `installerclean.exe`
@@ -458,8 +457,8 @@ No ads. The only other connections are a version check when the app starts (one 
 ## What it doesn't do
 
 - WinSxS (`C:\Windows\WinSxS`) is a different folder with different rules. For that one, run `Dism /Online /Cleanup-Image /StartComponentCleanup` from an elevated prompt.
-- No background service and no auto-clean. The app runs only when you launch it. If a Move or Delete is cut short, a start-up task puts the files back, then goes.
-- It doesn't change your installed programs or the Windows Installer database, only reads them. It writes two things to the registry: the one-time event-source registration that lets its entries appear in the Windows Event Log, made by whichever of the command-line tool, the app or the scheduled task that puts files back writes an entry first, and a value recording that the PC has had its first run, so the first anonymous report is offered once.
+- No background service and no auto-clean. The app runs only when you launch it.
+- It doesn't change your installed programs or the Windows Installer database, only reads them. It writes two things to the registry: the one-time event-source registration that lets its entries appear in the Windows Event Log, made by whichever of the command-line tool or the app writes an entry first, and a value recording that the PC has had its first run, so the first anonymous report is offered once.
 - It makes two kinds of connection off its own bat: a quick check of GitHub's releases page for a newer version when you run it, which you can switch off in About, and an anonymous report of a PC's first run, and in rare cases one follow-up (numbers about the run, nothing that names you or your files), unless you untick its box. Everything else only happens when you tell it to: links to the GitHub docs and a donate page, which open in your browser if you click them.
 - No toolbars, no bundled software, no adware.
 
