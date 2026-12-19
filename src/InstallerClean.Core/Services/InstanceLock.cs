@@ -62,6 +62,17 @@ internal sealed class InstanceLock : IDisposable
     /// <summary>Whether this lock holds the mutex.</summary>
     public bool IsHeld { get; private set; }
 
+    // How many locks in this process hold the mutex that Name names.
+    private static int _heldByThisProcess;
+
+    /// <summary>
+    /// Whether any <see cref="InstanceLock"/> in this process holds the mutex
+    /// <see cref="Name"/> names. A caller that acts only while
+    /// InstallerClean's lock is held asks this rather than taking the mutex, which a thread
+    /// other than the one holding it could not.
+    /// </summary>
+    internal static bool HeldByThisProcess => Volatile.Read(ref _heldByThisProcess) > 0;
+
     /// <summary>
     /// Takes the mutex without waiting where nothing else holds it, and answers whether this
     /// lock holds it. A mutex whose last owner ended without releasing it is taken.
@@ -100,6 +111,7 @@ internal sealed class InstanceLock : IDisposable
         var rest = forever ? wait : wait - waited.Elapsed;
         IsHeld = HandleWait.One(_mutex.SafeWaitHandle, forever || rest > TimeSpan.Zero ? rest : TimeSpan.Zero)
             is not HandleWaitResult.TimedOut;
+        if (IsHeld && _name == Name) Interlocked.Increment(ref _heldByThisProcess);
         return IsHeld;
     }
 
@@ -111,6 +123,7 @@ internal sealed class InstanceLock : IDisposable
         if (!IsHeld) return false;
         _mutex!.ReleaseMutex();
         IsHeld = false;
+        if (_name == Name) Interlocked.Decrement(ref _heldByThisProcess);
         return true;
     }
 

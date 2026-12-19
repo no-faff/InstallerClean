@@ -26,8 +26,18 @@ public class ScanViewModelPutBackTests
     private static string Hand(string batch, string name) =>
         @"C:\Windows\Installer\InstallerClean-temp\" + batch + @"\" + name;
 
-    // The paths as the line for the files left shows them: each spelt as a person reads it.
-    private static string Shown(params string[] paths) => string.Join(", ", paths.Select(InstallerCacheHelpers.AsShown));
+    // The line for the files left: their names alone (each once, whatever the case), the temporary folder as
+    // a person reads it, and the count.
+    private static string LeftLine(params string[] paths)
+    {
+        var names = paths.Select(path => path.Substring(path.LastIndexOf('\\') + 1))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return string.Format(
+            names.Count == 1 ? Strings.Summary_LeftInHand_Singular : Strings.Summary_LeftInHand_Plural,
+            DisplayHelpers.JoinAsList(names), InHandFolders.FolderAsShown, names.Count);
+    }
+
+    private static string Stopped(string format) => string.Format(format, InHandFolders.FolderAsShown);
 
     private readonly IFileSystemScanService _scanService = Substitute.For<IFileSystemScanService>();
     private readonly IPendingRebootService _rebootService = Substitute.For<IPendingRebootService>();
@@ -118,7 +128,7 @@ public class ScanViewModelPutBackTests
     private static InHandRecoveryResult LeftC() =>
         new([], LeftNameTaken: 1, LeftForALaterScan: [Hand(BatchOne, "c.msi")]);
 
-    private static string LeftCLine() => string.Format(Strings.Summary_LeftInHand_Singular, Shown(Hand(BatchOne, "c.msi")));
+    private static string LeftCLine() => LeftLine(Hand(BatchOne, "c.msi"));
 
     /// <summary>
     /// The message of a Re-scan that reported <paramref name="reported"/> and then failed,
@@ -362,7 +372,7 @@ public class ScanViewModelPutBackTests
         await RescanAsync(vm);
 
         Assert.Equal(
-            LeftCLine() + Environment.NewLine + Environment.NewLine + Strings.Summary_PutBackStoppedPartWay,
+            LeftCLine() + Environment.NewLine + Environment.NewLine + Stopped(Strings.Summary_PutBackStoppedPartWay),
             vm.PutBackText);
     }
 
@@ -390,12 +400,10 @@ public class ScanViewModelPutBackTests
     private static InHandRecoveryResult LeftCAndD() =>
         new([], LeftNameTaken: 2, LeftForALaterScan: [Hand(BatchOne, "c.msi"), Hand(BatchOne, "d.msi")]);
 
-    private static string LeftLines(params string[] names) => string.Format(
-        names.Length == 1 ? Strings.Summary_LeftInHand_Singular : Strings.Summary_LeftInHand_Plural,
-        Shown(names.Select(name => Hand(BatchOne, name)).ToArray()));
+    private static string LeftLines(params string[] names) => LeftLine(names.Select(name => Hand(BatchOne, name)).ToArray());
 
     private static string AndCouldNotFinish(string lines) =>
-        lines + Environment.NewLine + Environment.NewLine + Strings.Summary_PutBackStoppedPartWay;
+        lines + Environment.NewLine + Environment.NewLine + Stopped(Strings.Summary_PutBackStoppedPartWay);
 
     /// <summary>
     /// A window whose Re-scan reported <paramref name="reported"/> and failed, with
@@ -466,8 +474,8 @@ public class ScanViewModelPutBackTests
         await RescanAsync(vm);
 
         Assert.Equal(withoutTheLines, vm.LastScanError);
-        Assert.Equal(Strings.Summary_PutBackStoppedPartWay, vm.PutBackText);
-        Assert.Equal(Strings.Summary_PutBackStoppedPartWay, vm.CancelledScanLines);
+        Assert.Equal(Stopped(Strings.Summary_PutBackStoppedPartWay), vm.PutBackText);
+        Assert.Equal(Stopped(Strings.Summary_PutBackStoppedPartWay), vm.CancelledScanLines);
     }
 
     [Fact]
@@ -815,7 +823,7 @@ public class ScanViewModelPutBackTests
         await RescanAsync(vm);
 
         Assert.Equal(
-            string.Format(Strings.Summary_LeftInHand_Plural, Shown(Hand(BatchOne, "c.msi"), Hand(BatchOne, "d.msi"))),
+            LeftLine(Hand(BatchOne, "c.msi"), Hand(BatchOne, "d.msi")),
             vm.PutBackText);
     }
 
@@ -894,7 +902,7 @@ public class ScanViewModelPutBackTests
         await RescanAsync(vm);
 
         Assert.True(vm.HasScanned);
-        Assert.Equal(Strings.Summary_PutBackStoppedPartWay, vm.PutBackText);
+        Assert.Equal(Stopped(Strings.Summary_PutBackStoppedPartWay), vm.PutBackText);
     }
 
     [Fact]
@@ -902,7 +910,7 @@ public class ScanViewModelPutBackTests
     {
         var message = await MessageOfAFailedRescanAsync(InHandRecoveryResult.None with { StoppedPartWay = true });
 
-        Assert.EndsWith(Strings.Summary_PutBackStoppedPartWay, message, StringComparison.Ordinal);
+        Assert.EndsWith(Stopped(Strings.Summary_PutBackStoppedPartWay), message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -965,7 +973,7 @@ public class ScanViewModelPutBackTests
     }
 
     [Fact]
-    public async Task A_file_two_earlier_batches_each_left_is_said_once_for_each_place_it_lies()
+    public async Task A_file_two_earlier_batches_each_left_is_named_and_counted_once()
     {
         ScanReports(new InHandRecoveryResult(
             [], LeftNameTaken: 2, LeftForALaterScan: [Hand(BatchOne, "a.msi"), Hand(BatchTwo, "a.msi")]));
@@ -974,7 +982,7 @@ public class ScanViewModelPutBackTests
         await RescanAsync(vm);
 
         Assert.Equal(
-            string.Format(Strings.Summary_LeftInHand_Plural, Shown(Hand(BatchOne, "a.msi"), Hand(BatchTwo, "a.msi"))),
+            LeftLine(Hand(BatchOne, "a.msi")),
             vm.PutBackText);
     }
 
@@ -989,7 +997,7 @@ public class ScanViewModelPutBackTests
         await RescanAsync(vm);
 
         Assert.Equal(
-            string.Format(Strings.Summary_LeftInHand_Plural, Shown(Hand(BatchOne, "a.msi"), Hand(BatchOne, "b.msp"))),
+            LeftLine(Hand(BatchOne, "a.msi"), Hand(BatchOne, "b.msp")),
             vm.PutBackText);
     }
 }

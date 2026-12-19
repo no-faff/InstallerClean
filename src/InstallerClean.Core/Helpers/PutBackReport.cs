@@ -16,14 +16,20 @@ namespace InstallerClean.Helpers;
 ///
 /// THE LINE FOR THE FILES LEFT NAMES NO CAUSE: a later scan tries again with every file
 /// left, whether its name was taken, Windows refused the open or the rename, or something
-/// other than a running batch had it open. It gives each file's full path where it lies,
-/// spelt as a person reads it, so the person can find it, and says what the person can do.
+/// other than a running batch had it open. It names each file and the temporary folder the
+/// files are inside, spelt as a person reads it, so the person can find them, and says what
+/// the person can do.
 /// </summary>
 internal static class PutBackReport
 {
     /// <summary>The command line's line for the files <paramref name="putBack"/> put back.</summary>
-    internal static string CommandLine(InHandRecoveryResult putBack) =>
-        putBack.PutBack.Count == 0 ? string.Empty : string.Format(Strings.Cli_ScanPutBack, Names(putBack.PutBack));
+    internal static string CommandLine(InHandRecoveryResult putBack)
+    {
+        if (putBack.PutBack.Count == 0) return string.Empty;
+        var names = DistinctNames(putBack.PutBack);
+        return PutBackLine(DisplayHelpers.Pluralise(names.Count, Strings.Cli_ScanPutBack_Singular,
+            Strings.Cli_ScanPutBack_Plural, "Cli.ScanPutBack"), names);
+    }
 
     /// <summary>The command line's lines for what <paramref name="putBack"/> did, in order, each one there is.</summary>
     internal static IEnumerable<string> CommandLines(InHandRecoveryResult putBack)
@@ -32,11 +38,11 @@ internal static class PutBackReport
         if (putBack.PutBack.Count > 0) yield return CommandLine(putBack);
         if (putBack.LeftForALaterScan.Count > 0)
         {
-            var shown = Shown(putBack.LeftForALaterScan);
-            yield return string.Format(DisplayHelpers.Pluralise(shown.Count, Strings.Cli_ScanLeftInHand_Singular,
-                Strings.Cli_ScanLeftInHand_Plural, "Cli.ScanLeftInHand"), string.Join(", ", shown));
+            var names = DistinctNames(putBack.LeftForALaterScan);
+            yield return LeftLine(DisplayHelpers.Pluralise(names.Count, Strings.Cli_ScanLeftInHand_Singular,
+                Strings.Cli_ScanLeftInHand_Plural, "Cli.ScanLeftInHand"), names);
         }
-        if (putBack.StoppedPartWay) yield return Strings.Cli_PutBackStoppedPartWay;
+        if (putBack.StoppedPartWay) yield return StoppedPartWay(Strings.Cli_PutBackStoppedPartWay);
     }
 
     /// <summary>
@@ -45,16 +51,21 @@ internal static class PutBackReport
     /// </summary>
     internal static IEnumerable<string> PutBackRunLines(InHandRecoveryResult putBack)
     {
-        if (putBack.PutBack.Count > 0) yield return string.Format(Strings.Cli_PutBackPutBack, Names(putBack.PutBack));
+        if (putBack.PutBack.Count > 0)
+        {
+            var names = DistinctNames(putBack.PutBack);
+            yield return PutBackLine(DisplayHelpers.Pluralise(names.Count, Strings.Cli_PutBackPutBack_Singular,
+                Strings.Cli_PutBackPutBack_Plural, "Cli.PutBackPutBack"), names);
+        }
         if (putBack.LeftForALaterScan.Count > 0)
         {
-            var shown = Shown(putBack.LeftForALaterScan);
-            yield return string.Format(DisplayHelpers.Pluralise(shown.Count, Strings.Cli_PutBackLeftInHand_Singular,
-                Strings.Cli_PutBackLeftInHand_Plural, "Cli.PutBackLeftInHand"), string.Join(", ", shown));
+            var names = DistinctNames(putBack.LeftForALaterScan);
+            yield return LeftLine(DisplayHelpers.Pluralise(names.Count, Strings.Cli_PutBackLeftInHand_Singular,
+                Strings.Cli_PutBackLeftInHand_Plural, "Cli.PutBackLeftInHand"), names);
         }
         // The run's exit code counts a put-back that stopped part way as a file left, so the
         // run says it.
-        if (putBack.StoppedPartWay) yield return Strings.Cli_PutBackStoppedPartWay;
+        if (putBack.StoppedPartWay) yield return StoppedPartWay(Strings.Cli_PutBackStoppedPartWay);
     }
 
     /// <summary>
@@ -85,31 +96,49 @@ internal static class PutBackReport
 
     /// <summary>
     /// The window's lines for what <paramref name="putBack"/> did not finish: the files it
-    /// left where they lie for a later scan, and under them, after an empty line, that it
-    /// could not finish. Empty where there is neither.
+    /// left where they lie for a later scan, by name and counted, with the temporary folder
+    /// they are inside, and under them, after an empty line, that it could not finish. Empty
+    /// where there is neither. A name two earlier batches each left a file under is named,
+    /// and counted, once: only one file can have that name in the Installer folder.
     /// </summary>
     internal static string WindowLines(InHandRecoveryResult putBack)
     {
         var left = string.Empty;
         if (putBack.LeftForALaterScan.Count > 0)
         {
-            var shown = Shown(putBack.LeftForALaterScan);
-            left = string.Format(DisplayHelpers.Pluralise(shown.Count, Strings.Summary_LeftInHand_Singular,
-                Strings.Summary_LeftInHand_Plural, "Summary.LeftInHand"), string.Join(", ", shown));
+            var names = DistinctNames(putBack.LeftForALaterScan);
+            left = LeftLine(DisplayHelpers.Pluralise(names.Count, Strings.Summary_LeftInHand_Singular,
+                Strings.Summary_LeftInHand_Plural, "Summary.LeftInHand"), names);
         }
         if (!putBack.StoppedPartWay) return left;
-        return left.Length == 0
-            ? Strings.Summary_PutBackStoppedPartWay
-            : left + Environment.NewLine + Environment.NewLine + Strings.Summary_PutBackStoppedPartWay;
+        var stopped = StoppedPartWay(Strings.Summary_PutBackStoppedPartWay);
+        return left.Length == 0 ? stopped : left + Environment.NewLine + Environment.NewLine + stopped;
     }
 
     /// <summary>
-    /// The files at <paramref name="paths"/>, each where it lies, spelt as a person reads it
-    /// and each once. The lines for files left take the singular for one and the plural
-    /// for more, each call naming its own key, which the counted-string inventory reads.
+    /// The line for the files named <paramref name="names"/>, left where they lie for a later
+    /// scan, in <paramref name="format"/>, the singular or the plural its caller chose for how
+    /// many names there are: their names as a list, the temporary folder they are inside, and
+    /// the count. Each caller chooses the form with its own key in view, which the
+    /// counted-string inventory reads at the call.
     /// </summary>
-    private static List<string> Shown(IEnumerable<string> paths) =>
-        paths.Select(InstallerCacheHelpers.AsShown).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    private static string LeftLine(string format, List<string> names) =>
+        string.Format(format, DisplayHelpers.JoinAsList(names), InHandFolders.FolderAsShown, names.Count);
+
+    /// <summary>The line for the files named <paramref name="names"/>, put back, in <paramref name="format"/>, as <see cref="LeftLine"/> takes it: their names as a list.</summary>
+    private static string PutBackLine(string format, List<string> names) =>
+        string.Format(format, DisplayHelpers.JoinAsList(names));
+
+    /// <summary>The line that a put-back could not finish, naming the temporary folder.</summary>
+    private static string StoppedPartWay(string format) => string.Format(format, InHandFolders.FolderAsShown);
+
+    /// <summary>
+    /// The names of the files at <paramref name="paths"/>, without their folder, each once: a
+    /// name two earlier batches each left a file under is named, and counted, once, since only
+    /// one file can have that name in the Installer folder.
+    /// </summary>
+    private static List<string> DistinctNames(IEnumerable<string> paths) =>
+        paths.Select(path => PathText.GetFileName(path) ?? path).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
     /// <summary>
     /// The files' names, without their folder, separated by a comma and a space, each once:

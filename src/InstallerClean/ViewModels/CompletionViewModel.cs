@@ -1231,19 +1231,20 @@ public partial class CompletionViewModel : ObservableObject
     /// <summary>
     /// Renders the per-file error list shown on the completion screen: one
     /// sentence per cause, then each file it applies to on a line of its own
-    /// behind a hyphen. Internal so CompletionViewModelTests can verify the
-    /// grouping without going through the live UI binding.
+    /// behind a hyphen. A message that names its file
+    /// (<see cref="FileOperationError.NamesItsFile"/>) is shown whole, with no
+    /// line under it and an empty line after it, so its paragraphs stand apart
+    /// from the next cause's sentence. Internal so CompletionViewModelTests can
+    /// verify the grouping without going through the live UI binding.
     /// </summary>
     internal static string FormatErrorBreakdown(IReadOnlyList<FileOperationError> errors)
     {
         if (errors.Count == 0) return string.Empty;
 
-        // Group by type AND message, not type alone. No category tailors its
-        // sentence to the file today, so the two keys agree, but the message is
-        // part of the key because a bucket's heading is taken from its first
-        // member: a type that ever varies its wording would otherwise print one
-        // file's sentence over files that failed differently. Within a bucket,
-        // list each file by name; the heading is shown once per bucket.
+        // Group by type AND message, not type alone: a bucket's heading is taken
+        // from its first member, and a message that names its file differs for
+        // every file, so each such file is a bucket of its own. Within any other
+        // bucket, list each file by name; the heading is shown once per bucket.
         var buckets = errors
             .GroupBy(e => (Type: e.GetType(), e.LocalisedMessage))
             .OrderByDescending(g => g.Count());
@@ -1257,7 +1258,13 @@ public partial class CompletionViewModel : ObservableObject
             // singular sentence, is one no language can inflect and reads as a
             // reference number.
             var count = bucket.Count();
-            sb.Append(bucket.First().LocalisedGroupHeading(count)).AppendLine();
+            var first = bucket.First();
+            sb.Append(first.LocalisedGroupHeading(count)).AppendLine();
+            if (first.NamesItsFile)
+            {
+                sb.AppendLine();
+                continue;
+            }
             // Leading spaces alone vanish in a proportional font, which every
             // font the app draws in is, so the hyphen is what separates a
             // filename from the sentence above it.

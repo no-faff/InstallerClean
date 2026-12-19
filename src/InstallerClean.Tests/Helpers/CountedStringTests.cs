@@ -61,6 +61,7 @@ public class CountedStringTests
         "Cli.FoundOrphans", "Cli.MissingFromDisk",
         "Cli.MovedFiles", "Cli.MovingFiles",
         "Cli.PutBackLeftInHand", "Cli.ScanLeftInHand", "Cli.SpareCopy",
+        "Cli.PutBackPutBack", "Cli.ScanPutBack",
         "Completion.FailedCount", "Completion.FailedCountDelete",
         "Completion.HeldBack",
         "Completion.MoveCancelledSummary", "Completion.MoveSummary",
@@ -93,6 +94,7 @@ public class CountedStringTests
         "Cli.FoundOrphans", "Cli.MissingFromDisk",
         "Cli.MovedFiles", "Cli.MovingFiles",
         "Cli.PutBackLeftInHand", "Cli.ScanLeftInHand", "Cli.SpareCopy",
+        "Cli.PutBackPutBack", "Cli.ScanPutBack",
         "Completion.HeldBack",
         "Completion.PermanentDeleteSummary", "Completion.SpareCopy",
         "Confirm.DeletePermanently", "Confirm.MoveDestination", "Error.FileInUse",
@@ -227,16 +229,20 @@ public class CountedStringTests
     };
 
     /// <summary>
-    /// The other part: counted prefixes whose <c>{0}</c> is the files' paths and never
-    /// a number. Their one-form says "this file" in words, as a cardinality string
-    /// does, and the placeholder only lists what it names, so there is no numeral for
-    /// it to agree with. Read as grammatical, Russian would say "this file" before
-    /// twenty-one paths. Taken from the call sites, which format each with
-    /// <c>string.Join(", ", paths)</c>.
+    /// The other part: counted prefixes whose <c>{0}</c> lists the files' names or paths
+    /// and is never a number. Their one-form says "one file", "this file" or "it" in
+    /// words, as a cardinality string does, and the placeholder only lists what it
+    /// names, so the one-form has no numeral to agree with. Read as grammatical, Russian
+    /// would say "one file" before twenty-one names. A count in the plural alone, as the
+    /// LeftInHand plurals open on, is what a cardinality string's plural may carry: the
+    /// selector keeps the paucal band for it. Taken from the call sites, which
+    /// format each with a list of the files (<see cref="DisplayHelpers.JoinAsList"/> or
+    /// <c>string.Join(", ", paths)</c>).
     /// </summary>
     private static readonly string[] PathListSlots =
     {
         "Cli.PutBackLeftInHand", "Cli.ScanLeftInHand", "Summary.LeftInHand",
+        "Cli.PutBackPutBack", "Cli.ScanPutBack",
         "Cli.SpareCopy", "Completion.SpareCopy",
     };
 

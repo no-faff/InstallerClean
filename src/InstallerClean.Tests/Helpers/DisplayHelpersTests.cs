@@ -216,6 +216,33 @@ public class DisplayHelpersTests
         Assert.Equal(flat, DisplayHelpers.Pluralise(count, flat, prefix));
     }
 
+    [Fact]
+    public void JoinAsList_of_none_is_empty_and_of_one_is_that_item()
+    {
+        Assert.Equal(string.Empty, DisplayHelpers.JoinAsList([]));
+        Assert.Equal("a.msi", DisplayHelpers.JoinAsList(["a.msi"]));
+    }
+
+    [Fact]
+    public void JoinAsList_of_two_puts_the_last_separator_between_them()
+    {
+        Assert.Equal(
+            "a.msi" + Strings.Display_ListLastSeparator + "b.msp",
+            DisplayHelpers.JoinAsList(["a.msi", "b.msp"]));
+    }
+
+    [Fact]
+    public void JoinAsList_of_three_or_more_separates_all_but_the_last_two_with_the_list_separator()
+    {
+        Assert.Equal(
+            "a.msi" + Strings.Display_ListSeparator + "b.msp" + Strings.Display_ListLastSeparator + "c.msi",
+            DisplayHelpers.JoinAsList(["a.msi", "b.msp", "c.msi"]));
+        Assert.Equal(
+            "a" + Strings.Display_ListSeparator + "b" + Strings.Display_ListSeparator + "c"
+                + Strings.Display_ListLastSeparator + "d",
+            DisplayHelpers.JoinAsList(["a", "b", "c", "d"]));
+    }
+
     [Theory]
     [InlineData(1, "One")]
     [InlineData(21, "One")]

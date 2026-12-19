@@ -67,8 +67,14 @@ public interface IInHandRecovery
 /// <param name="LeftInUse">
 /// Files left because something has them open, where no running batch holds their batch's
 /// folder (<see cref="ILeftInHand.BatchFolderHeld"/>). A file in use in the folder of a batch
-/// that is running is that batch's, out of its place for a moment, and is in no count; it is
-/// named in the crash log.
+/// that is running is that batch's, for a moment, and is in no count; it is named in the
+/// crash log.
+/// </param>
+/// <param name="SecondNamesRemoved">
+/// How many names in a batch's folder were second names of a file standing in its place in
+/// the Installer folder, and were removed. A batch cut short by a power cut leaves one: the
+/// file never left its place, so none is in <paramref name="PutBack"/>, said on screen or
+/// written to the Application log.
 /// </param>
 public sealed record InHandRecoveryResult(
     IReadOnlyList<string> PutBack,
@@ -76,7 +82,8 @@ public sealed record InHandRecoveryResult(
     int LeftRefused = 0,
     IReadOnlyList<string>? LeftForALaterScan = null,
     int RemovedAsCopies = 0,
-    int LeftInUse = 0)
+    int LeftInUse = 0,
+    int SecondNamesRemoved = 0)
 {
     /// <summary>Nothing was put back and nothing was left.</summary>
     public static InHandRecoveryResult None { get; } = new(Array.Empty<string>());
@@ -188,8 +195,8 @@ internal sealed class InHandRecovery : IInHandRecovery
 
     /// <param name="hand">The app's own folder inside the Installer folder.</param>
     /// <param name="tasks">
-    /// The put-back tasks, each of whose batch's folder is gone once the files are back is
-    /// removed. Null where none are kept.
+    /// The put-back tasks an older copy of InstallerClean registered, each of which is
+    /// removed once its batch's folder is gone. Null where none are looked for.
     /// </param>
     /// <param name="run">The run the put-back is part of, which its Application-log entries name.</param>
     /// <param name="turn">The turn every put-back takes; <see cref="PutBackTurn"/>'s where null.</param>
@@ -236,7 +243,7 @@ internal sealed class InHandRecovery : IInHandRecovery
         var forALaterScan = new List<string>();
         var inUse = new List<LeftFile>();
         long lastInUseAt = 0;
-        int nameTaken = 0, refused = 0, removedAsCopies = 0, leftInUse = 0;
+        int nameTaken = 0, refused = 0, removedAsCopies = 0, leftInUse = 0, secondNamesRemoved = 0;
         var stoppedPartWay = false;
         // What the run has listed and not yet dealt with, once there is a listing, and the
         // folders it could not see into (InHandRecoveryResult.Unreached).
@@ -245,7 +252,7 @@ internal sealed class InHandRecovery : IInHandRecovery
         IReadOnlyList<string>? unreached = null;
         var inHandFolder = PathText.Combine(installerFolder, InHandFolders.FolderName);
         InHandRecoveryResult Result() =>
-            new(putBack, nameTaken, refused, forALaterScan, removedAsCopies, leftInUse)
+            new(putBack, nameTaken, refused, forALaterScan, removedAsCopies, leftInUse, secondNamesRemoved)
             {
                 StoppedPartWay = stoppedPartWay,
                 Unreached = unreached,
@@ -262,10 +269,9 @@ internal sealed class InHandRecovery : IInHandRecovery
             // next, puts these files back.
             //
             // Where the turn will not open, be made or be waited on, nothing shows another
-            // put-back is running, and this one goes on without it, as the start-up task's
-            // script does (PutBackTaskDefinition). A put-back holds each file so that nothing
-            // else can open it before it moves it, and never replaces a file, so a file another
-            // put-back has in hand is found in use here and left where it lies.
+            // put-back is running, and this one goes on without it. A put-back holds each file
+            // so that nothing else can open it before it moves it, and never replaces a file, so
+            // a file another put-back has in hand is found in use here and left where it lies.
             if (_isGone(PathText.Combine(installerFolder, InHandFolders.FolderName))) return InHandRecoveryResult.None;
             turn = _turn.Take(cancellationToken, out var heldElsewhere, waiting);
             if (turn is null)
@@ -319,7 +325,7 @@ internal sealed class InHandRecovery : IInHandRecovery
                 // line is the only trace of it. The app's own empty file is never named.
                 if (!file.IsProbe)
                     CrashLog.TryWrite(new IOException(
-                        $"A file in '{InHandFolders.FolderName}\\{file.Batch}' inside the Installer folder, '{file.Name}', is in use and its folder is held open, which reads as a batch still running, so it is left where it is."));
+                        $"A file in '{file.Folder}' inside the Installer folder, '{file.Name}', is in use and its folder is held open, which reads as a batch still running, so it is left where it is."));
                 return true;
             });
             if (inUse.Count > 0)
@@ -358,7 +364,7 @@ internal sealed class InHandRecovery : IInHandRecovery
                             {
                                 refused++;
                                 CrashLog.TryWrite(new IOException(
-                                    $"The empty file a Move or Delete made in '{InHandFolders.FolderName}\\{file.Batch}' inside the Installer folder, '{file.Name}', is left where it is: Windows refused to delete it.",
+                                    $"The empty file a Move or Delete made in '{file.Folder}' inside the Installer folder, '{file.Name}', is left where it is: Windows refused to delete it.",
                                     new Win32Exception(probeError)));
                             }
                         }
@@ -370,13 +376,21 @@ internal sealed class InHandRecovery : IInHandRecovery
                         lastInUseAt = Stopwatch.GetTimestamp();
                         inUse.Add(file);
                         return;
+                    case HoldOutcome.InUse when !file.IsProbe && left.IsASecondName(file):
+                        // A second name of a file that is in its place, which something has
+                        // open: what a power cut leaves, met while the file is in use. Nothing
+                        // is out of its place, so it is in no count and on no list, and a
+                        // later scan removes it.
+                        CrashLog.TryWriteLine(
+                            $"A name in '{file.Folder}' inside the Installer folder, '{file.Name}', is a second name of the file of that name in the Installer folder, which is in its place and in use. It is left for a later scan to remove.");
+                        break;
                     case HoldOutcome.InUse:
                         // The app's own empty file was never in the Installer folder, so
                         // it is not one a person is told could not go back there.
                         leftInUse++;
                         if (!file.IsProbe) forALaterScan.Add(LyingAt(file));
                         CrashLog.TryWrite(new IOException(
-                            $"A file an earlier Move or Delete left in '{InHandFolders.FolderName}\\{file.Batch}' inside the Installer folder, '{file.Name}', is left where it is: something other than a running batch has it open.",
+                            $"A file an earlier Move or Delete left in '{file.Folder}' inside the Installer folder, '{file.Name}', is left where it is: something other than a running batch has it open.",
                             new Win32Exception(hold.WindowsError)));
                         break;
                     case HoldOutcome.Gone:
@@ -387,7 +401,7 @@ internal sealed class InHandRecovery : IInHandRecovery
                         // so it is not one a person is told could not go back there.
                         if (!file.IsProbe) forALaterScan.Add(LyingAt(file));
                         CrashLog.TryWrite(new IOException(
-                            $"A file an earlier Move or Delete left in '{InHandFolders.FolderName}\\{file.Batch}' inside the Installer folder, '{file.Name}', is left where it is: "
+                            $"A file an earlier Move or Delete left in '{file.Folder}' inside the Installer folder, '{file.Name}', is left where it is: "
                             + (hold.Outcome == HoldOutcome.NotAPlainFile
                                 ? "it is a link or a folder, which the app does not act on."
                                 : "Windows refused to open it."),
@@ -426,9 +440,9 @@ internal sealed class InHandRecovery : IInHandRecovery
 
         return Result();
 
-        // Where the file lies: its batch's folder inside the app's own folder in the Installer folder.
+        // Where the file lies: its batch's folder, or that folder's folder of second names, inside the app's own folder in the Installer folder.
         string LyingAt(LeftFile file) => PathText.Combine(
-            PathText.Combine(PathText.Combine(installerFolder, InHandFolders.FolderName), file.Batch), file.Name);
+            PathText.Combine(installerFolder, file.Folder), file.Name);
 
         void PutBackOne(LeftFile file, IHeldFile hold, CancellationToken cancellationToken)
         {
@@ -438,7 +452,7 @@ internal sealed class InHandRecovery : IInHandRecovery
                 return;
             }
 
-            var at = $"A file an earlier Move or Delete left in '{InHandFolders.FolderName}\\{file.Batch}' inside the Installer folder";
+            var at = $"A file an earlier Move or Delete left in '{file.Folder}' inside the Installer folder";
             if (code != Kernel32.ERROR_ALREADY_EXISTS)
             {
                 refused++;
@@ -450,6 +464,22 @@ internal sealed class InHandRecovery : IInHandRecovery
             }
 
             var compared = hold.RemoveIfItsPlaceHoldsTheSameFile(cancellationToken, out var error);
+            switch (compared)
+            {
+                case CopyInPlace.SecondName:
+                    secondNamesRemoved++;
+                    CrashLog.TryWriteLine(
+                        $"{at}, '{file.Name}', was a second name of the file of that name in the Installer folder, and is removed. That file is in its place.");
+                    return;
+                case CopyInPlace.SecondNameStayed:
+                    // The file is in its place, so it is in no count of files left and on no
+                    // list; every later scan tries the removal again.
+                    CrashLog.TryWrite(new IOException(
+                        $"{at}, '{file.Name}', is a second name of the file of that name in the Installer folder, which is in its place, and is left where it is: Windows refused to remove it.",
+                        new Win32Exception(error)));
+                    return;
+            }
+
             if (compared == CopyInPlace.Removed)
             {
                 // Two batches can each have left a copy of the one file in its place: both

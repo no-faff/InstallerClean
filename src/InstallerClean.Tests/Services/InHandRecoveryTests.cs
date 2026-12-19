@@ -74,23 +74,14 @@ public sealed class InHandRecoveryTests : IDisposable
     /// <summary>Records each call into the hand's own steps, so the order against the hand shows.</summary>
     private sealed class ThrowingTasks : IPutBackTasks
     {
-        public PutBackTaskMade Make(string installerFolder, string batch) => throw new NotSupportedException();
-
-        public void Remove(string installerFolder, string batch) => throw new NotSupportedException();
-
         public void RemoveStale(string installerFolder) => throw new InvalidOperationException("the task folder would not read");
 
-        public bool KeepForUninstall(string installerFolder, IReadOnlyCollection<string> batchesWithFilesLeft, bool holdsLock = false) =>
-            throw new NotSupportedException();
+        public void RemoveAllForUninstall(bool holdsLock) => throw new NotSupportedException();
     }
 
     private sealed class RecordingTasks(List<string> steps) : IPutBackTasks
     {
         public List<string> Asked { get; } = [];
-
-        public PutBackTaskMade Make(string installerFolder, string batch) => throw new NotSupportedException();
-
-        public void Remove(string installerFolder, string batch) => throw new NotSupportedException();
 
         public void RemoveStale(string installerFolder)
         {
@@ -98,8 +89,7 @@ public sealed class InHandRecoveryTests : IDisposable
             steps.Add("remove-stale");
         }
 
-        public bool KeepForUninstall(string installerFolder, IReadOnlyCollection<string> batchesWithFilesLeft, bool holdsLock = false) =>
-            throw new NotSupportedException();
+        public void RemoveAllForUninstall(bool holdsLock) => throw new NotSupportedException();
     }
 
     [Fact]
@@ -216,7 +206,7 @@ public sealed class InHandRecoveryTests : IDisposable
         Assert.Equal(1, result.LeftInUse);
         Assert.Equal(0, result.LeftRefused + result.LeftNameTaken);
         Assert.Equal([Hand(BatchA, "a.msi")], result.LeftForALaterScan);
-        Assert.Equal(["open", "hold a.msi", "held? " + BatchA, "hold a.msi", "close"], _hand.Steps);
+        Assert.Equal(["open", "hold a.msi", "held? " + BatchA, "hold a.msi", "second? a.msi", "close"], _hand.Steps);
         var entry = Assert.Single(EventLogRecorder.Entries);
         Assert.Equal(CliEventClass.ScanLeftInHandNotice, entry.Class);
         Assert.Contains("a.msi", entry.Text, StringComparison.Ordinal);
@@ -372,7 +362,7 @@ public sealed class InHandRecoveryTests : IDisposable
         Assert.Equal([Hand(BatchA, "a.msi"), Hand(BatchA, "b.msi")], result.LeftForALaterScan);
         Assert.Equal(
             ["open", "hold a.msi", "hold b.msi", "hold c.msi", "put-back c.msi", "let-go c.msi",
-                "held? " + BatchA, "hold a.msi", "hold b.msi", "close"],
+                "held? " + BatchA, "hold a.msi", "second? a.msi", "hold b.msi", "second? b.msi", "close"],
             _hand.Steps);
     }
 

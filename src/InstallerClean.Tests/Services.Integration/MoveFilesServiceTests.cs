@@ -1,3 +1,4 @@
+using InstallerClean.Interop.Native;
 using InstallerClean.Models;
 using InstallerClean.Services;
 using InstallerClean.Tests.Helpers;
@@ -35,6 +36,58 @@ public class MoveFilesServiceTests : IDisposable
         Assert.True(File.Exists(Path.Combine(_destDir, "test.msi")));
         // The batch's own folder is removed once it is empty, and so is the folder above it.
         Assert.False(Directory.Exists(Path.Combine(_sourceDir, InHandFolders.FolderName)));
+    }
+
+    [Fact]
+    public async Task MoveFilesAsync_counts_as_moved_a_file_whose_destination_name_is_a_hard_link_of_it_and_leaves_one_name()
+    {
+        var file = Path.Combine(_sourceDir, "test.msi");
+        var inDestination = Path.Combine(_destDir, "test.msi");
+        var content = new byte[] { 9, 8, 7, 6, 5, 4 };
+        await File.WriteAllBytesAsync(file, content);
+        Assert.True(Kernel32.CreateHardLink(inDestination, file, IntPtr.Zero));
+
+        var svc = new MoveFilesService(new System.IO.Abstractions.FileSystem(), null, null, new HandleInHandFolder(), new HandleDestinationGuard(), _sourceDir);
+        var result = await svc.MoveFilesAsync(StandingChecks.Of(file), _destDir);
+
+        Assert.Empty(result.Errors);
+        Assert.Equal(1, result.MovedCount);
+        Assert.False(File.Exists(file));
+        Assert.Equal(content, File.ReadAllBytes(inDestination));
+        Assert.Equal(1u, LinkCount(inDestination));
+        Assert.False(Directory.Exists(Path.Combine(_sourceDir, InHandFolders.FolderName)));
+        Assert.Equal(["test.msi"], Directory.EnumerateFileSystemEntries(_destDir).Select(Path.GetFileName));
+    }
+
+    [Fact]
+    public async Task MoveFilesAsync_refuses_a_file_whose_destination_name_holds_a_different_file_and_touches_neither()
+    {
+        var file = Path.Combine(_sourceDir, "test.msi");
+        var inDestination = Path.Combine(_destDir, "test.msi");
+        var original = new byte[] { 1, 2, 3, 4 };
+        var other = new byte[] { 1, 2, 3, 4 };
+        await File.WriteAllBytesAsync(file, original);
+        await File.WriteAllBytesAsync(inDestination, other);
+
+        var svc = new MoveFilesService(new System.IO.Abstractions.FileSystem(), null, null, new HandleInHandFolder(), new HandleDestinationGuard(), _sourceDir);
+        var result = await svc.MoveFilesAsync(StandingChecks.Of(file), _destDir);
+
+        Assert.IsType<DestinationCollision>(Assert.Single(result.Errors));
+        Assert.Equal(0, result.MovedCount);
+        Assert.Equal(original, File.ReadAllBytes(file));
+        Assert.Equal(other, File.ReadAllBytes(inDestination));
+        Assert.Equal(1u, LinkCount(file));
+        Assert.Equal(1u, LinkCount(inDestination));
+    }
+
+    private static uint LinkCount(string path)
+    {
+        using var handle = Kernel32.CreateFile(
+            path, Kernel32.FILE_READ_ATTRIBUTES, Kernel32.FILE_SHARE_ALL, IntPtr.Zero,
+            Kernel32.OPEN_EXISTING, Kernel32.FILE_FLAG_OPEN_REPARSE_POINT, IntPtr.Zero);
+        Assert.False(handle.IsInvalid);
+        Assert.True(Kernel32.GetFileInformationByHandle(handle, out var info));
+        return info.nNumberOfLinks;
     }
 
     [Fact]

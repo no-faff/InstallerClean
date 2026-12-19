@@ -171,21 +171,12 @@ internal static class CliExitCode
     public const int Partial = 2;
 
     /// <summary>
-    /// 3: the uninstaller's put-back (<see cref="CliContract.UninstallPutBackSwitch"/>) left
-    /// files in the app's own folder inside the Installer folder, and each batch's folder holding
-    /// one has its start-up put-back task, made to run Windows PowerShell, the put-back having had
-    /// its turn or not. No other run answers it, and no failure does, so the uninstaller tells
-    /// the person a task will put the files back only on this code.
-    /// </summary>
-    public const int LeftWithATask = 3;
-
-    /// <summary>
     /// 75 (POSIX EX_TEMPFAIL): a temporary condition blocked the run, the
     /// single-instance mutex was held, a pending Windows Installer
     /// transaction blocks cache changes, or the put-back of
     /// <see cref="CliContract.PutBackSwitch"/> or <see cref="CliContract.UninstallPutBackSwitch"/>
-    /// waited out another put-back's turn (<see cref="Services.InHandRecoveryResult.NoTurn"/>),
-    /// the second answering <see cref="LeftWithATask"/> instead where every file left has its task. Distinct from <see cref="Error"/> so a
+    /// waited out another put-back's turn (<see cref="Services.InHandRecoveryResult.NoTurn"/>).
+    /// Distinct from <see cref="Error"/> so a
     /// retry-on-transient policy can fire here and back off on hard failure.
     /// </summary>
     public const int Transient = 75;
@@ -429,10 +420,10 @@ internal static class CliContract
     internal const string CancelEventSwitch = "/cancelevent:";
 
     /// <summary>
-    /// The command line's put-back run (a put-back task runs its own put-back in Windows
-    /// PowerShell, <see cref="PutBackTaskDefinition.PowerShellScript"/>): put back
+    /// The command line's put-back run: put back
     /// into the Installer folder what earlier batches left in the app's own folder there,
-    /// print what it did, and remove each put-back task with nothing left to put back. It
+    /// print what it did, and remove each put-back task an older copy registered whose batch's
+    /// folder is gone. It
     /// asks nothing, reads no update, sends no report and takes no single-instance lock, as a
     /// scan's put-back runs beside a batch in another process. Not in the help.
     /// </summary>
@@ -440,12 +431,10 @@ internal static class CliContract
 
     /// <summary>
     /// The command the uninstaller runs before it removes any file: the put-back of
-    /// <see cref="PutBackSwitch"/>, then each put-back task whose batch's folder is still there,
-    /// and one for each batch whose folder holds a file, made again to run Windows PowerShell (<see cref="IPutBackTasks.KeepForUninstall"/>),
-    /// which needs nothing the uninstall removes, or deleted where it may not be named in a
-    /// task, every other put-back task deleted, and, with <see cref="UninstallLockHeldSwitch"/>
-    /// after it, the tasks' folder in Task Scheduler deleted where no task is left in it. Its
-    /// exit code is <see cref="UninstallPutBackExitCode"/>.
+    /// <see cref="PutBackSwitch"/>, then every put-back task an older copy registered deleted
+    /// (<see cref="IPutBackTasks.RemoveAllForUninstall"/>) and, with <see cref="UninstallLockHeldSwitch"/>
+    /// after it, the tasks' folder in Task Scheduler deleted where no task is left in it. It
+    /// makes no task. Its exit code is <see cref="UninstallPutBackExitCode"/>.
     /// Not in the help.
     ///
     /// DO NOT RENAME IT: the uninstaller runs it by this name.
@@ -454,7 +443,7 @@ internal static class CliContract
 
     /// <summary>
     /// The one token that may follow <see cref="UninstallPutBackSwitch"/>: the uninstaller holds
-    /// InstallerClean's lock, so no batch can be registering a task, and the put-back may
+    /// InstallerClean's lock, so no older copy can be registering a task, and the put-back may
     /// delete the tasks' folder in Task Scheduler where none is left in it. Not in the help.
     ///
     /// DO NOT RENAME IT: the uninstaller passes it by this name.
@@ -616,19 +605,15 @@ internal static class CliContract
     /// The exit code of a <see cref="UninstallPutBackSwitch"/> run whose put-back ended with
     /// <paramref name="putBack"/>, <see cref="PutBackExitCode"/>'s code, and whose read of the
     /// folder afterwards found files left in <paramref name="batchesWithFilesLeft"/>' folders
-    /// (null where a folder would not list), each of whose tasks was kept where
-    /// <paramref name="kept"/>:
+    /// (null where a folder would not list):
     /// <list type="bullet">
     /// <item>no batch with a file left: <paramref name="putBack"/>;</item>
-    /// <item>some, every one with its task: <see cref="CliExitCode.LeftWithATask"/>, whether or
-    /// not the put-back's wait for its turn ran out;</item>
     /// <item>otherwise <paramref name="putBack"/>, and <see cref="CliExitCode.Error"/> where that
     /// is <see cref="CliExitCode.Ok"/>, so a file left never answers as nothing left.</item>
     /// </list>
     /// </summary>
-    internal static int UninstallPutBackExitCode(int putBack, IReadOnlyCollection<string>? batchesWithFilesLeft, bool kept) =>
+    internal static int UninstallPutBackExitCode(int putBack, IReadOnlyCollection<string>? batchesWithFilesLeft) =>
         batchesWithFilesLeft is { Count: 0 } ? putBack
-        : batchesWithFilesLeft is not null && kept ? CliExitCode.LeftWithATask
         : putBack == CliExitCode.Ok ? CliExitCode.Error
         : putBack;
 

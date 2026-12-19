@@ -38,6 +38,9 @@ internal sealed class ScriptedInHandFolder(IFileSystem fileSystem) : IInHandFold
     /// <summary>The folder of the last batch opened.</summary>
     public string? BatchFolder { get; private set; }
 
+    /// <summary>The folder of second names of the last batch opened, where a file it could not put back is left.</summary>
+    public string? BatchSecondNamesFolder { get; private set; }
+
     /// <summary>The next <paramref name="times"/> opens of <paramref name="path"/>, to hold it or to copy it, find it in use.</summary>
     public ScriptedInHandFolder InUse(string path, int times = 1)
     {
@@ -97,6 +100,7 @@ internal sealed class ScriptedInHandFolder(IFileSystem fileSystem) : IInHandFold
         var batch = _inner.OpenBatch(installerFolder, out failureCode);
         if (batch is null) return null;
         BatchFolder = batch.Folder;
+        BatchSecondNamesFolder = batch.SecondNamesFolder;
         return new Batch(this, batch);
     }
 
@@ -124,6 +128,8 @@ internal sealed class ScriptedInHandFolder(IFileSystem fileSystem) : IInHandFold
     private sealed class Batch(ScriptedInHandFolder script, IInHandBatch inner) : IInHandBatch
     {
         public string Folder => inner.Folder;
+
+        public string SecondNamesFolder => inner.SecondNamesFolder;
 
         public string Name => inner.Name;
 
@@ -155,6 +161,10 @@ internal sealed class ScriptedInHandFolder(IFileSystem fileSystem) : IInHandFold
             var reach = inner.ReachOf(destination, out failureCode);
             return script.Reach ?? reach;
         }
+
+        public FileIdentity? IdentityAt(string path) => inner.IdentityAt(path);
+
+        public FileIdentity? IdentityAt(DestinationFolder destination, string name) => inner.IdentityAt(destination, name);
 
         public void Dispose() => inner.Dispose();
     }

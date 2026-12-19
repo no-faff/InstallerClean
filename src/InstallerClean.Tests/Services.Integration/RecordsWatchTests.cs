@@ -1,5 +1,7 @@
+using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Principal;
+using InstallerClean.Interop.Native;
 using InstallerClean.Services;
 using InstallerClean.Tests.Helpers;
 using Microsoft.Win32;
@@ -340,7 +342,10 @@ public sealed class RecordsWatchTests : IDisposable
                     Assert.Equal(HoldOutcome.Held, hold.Outcome);
                     using var held = hold.File!;
                     Assert.True(held.TakeOut(out var takeCode), $"the take was refused: {takeCode}");
-                    Assert.False(File.Exists(path));
+                    // The name stays in its place, marked: Windows refuses every read of it.
+                    Assert.True(
+                        !Kernel32.GetFileAttributesEx(path, Kernel32.GetFileExInfoStandard, out _)
+                        && Marshal.GetLastWin32Error() == Kernel32.ERROR_ACCESS_DENIED);
                     Assert.True(held.PutBack(out var backCode), $"the put-back was refused: {backCode}");
                 }
 
@@ -359,8 +364,8 @@ public sealed class RecordsWatchTests : IDisposable
         }
         finally
         {
-            // Wherever a failure left the file: in its place, or in the batch's folder,
-            // which is gone where the batch ended with nothing in it.
+            // Wherever a failure left the file: in its place, or under its second name in the
+            // batch's folder, which is gone where the batch ended with nothing in it.
             File.Delete(path);
             if (batchFolder is not null && Directory.Exists(batchFolder))
                 File.Delete(Path.Combine(batchFolder, name));

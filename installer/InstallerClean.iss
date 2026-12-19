@@ -52,6 +52,12 @@
 ; The mutex Setup holds while it runs, named by SetupMutex, so a second setup does
 ; not start while one is renaming and writing the files in {app}.
 #define SetupMutexName "Global\InstallerClean_Setup"
+
+; The folder inside each batch's folder where a Move or Delete gives a file its second
+; name. It matches InHandFolders.SecondNamesFolderName in
+; src/InstallerClean.Core/Services/IInHandFolder.cs, and
+; scripts/check-setup-held-copies.mjs holds the two together.
+#define SecondNamesFolder "marked"
 ; What [Code] adds to the name of each file it holds aside while Setup writes. The
 ; window and the command line never delete a file under this name, which can be the
 ; only copy of an earlier version; Setup moves it back, or deletes it once an install
@@ -678,22 +684,49 @@ begin
   end;
 end;
 
+// Adds to Names the name of each file in Folder, a folder of InstallerClean's temporary
+// folder, but the app's own empty file a batch makes, named InstallerClean-<32 hex>.tmp: each
+// name once, whatever its case, since one name can be left in two batches' folders and only
+// one file can have it in the Installer folder. The files in a folder of the name
+// SecondNames inside it are added too where WithSecondNames is set, Folder then being a
+// batch's folder. False where a folder will not list.
+function AddFilesLeftIn(const Folder: String; WithSecondNames: Boolean; Names: TStringList): Boolean;
+var
+  Files: TFindRec;
+begin
+  Result := FindFirst(Folder + '\*', Files);
+  if not Result then Exit;
+  try
+    repeat
+      if Files.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0 then
+      begin
+        if WithSecondNames and (CompareText(Files.Name, '{#SecondNamesFolder}') = 0)
+          and not AddFilesLeftIn(Folder + '\' + Files.Name, False, Names) then
+        begin
+          Result := False;
+          Exit;
+        end;
+      end
+      else if not ((Files.SizeLow = 0) and (Files.SizeHigh = 0) and IsProbeName(Files.Name))
+        and (Names.IndexOf(Files.Name) < 0) then
+        Names.Add(Files.Name);
+    until not FindNext(Files);
+  finally
+    FindClose(Files);
+  end;
+end;
+
 // The installer files a cut-short Move or Delete left in InstallerClean's temporary folder
-// inside the Installer folder, one folder for each batch: every file in a batch's
-// folder but the app's own empty file a batch makes, named InstallerClean-<32 hex>.tmp.
-// -1 where the folder is there and will not list, or a batch's folder will not, so
-// that no count is ever given short. OnlyBatch is the name of the batch's folder, as
-// it is on disk, where every file counted is in that one folder, and empty otherwise,
-// a count of -1 included.
-function FilesLeftInTheTemporaryFolder(var OnlyBatch: String): Integer;
+// inside the Installer folder, one folder for each batch: the names of the files in each
+// batch's folder and in its folder of second names (AddFilesLeftIn), added to Names, and
+// how many there are. -1 where the folder is there and will not list, or a folder inside it
+// will not, so that no count is ever given short.
+function FilesLeftInTheTemporaryFolder(Names: TStringList): Integer;
 var
   Root: String;
-  Batches, Files: TFindRec;
-  Several: Boolean;
+  Batches: TFindRec;
 begin
   Result := 0;
-  OnlyBatch := '';
-  Several := False;
   Root := ExpandConstant('{win}\Installer\InstallerClean-temp');
   if not DirExists(Root) then Exit;
   if not FindFirst(Root + '\*', Batches) then
@@ -704,36 +737,35 @@ begin
   try
     repeat
       if (Batches.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0)
-        and (Batches.Name <> '.') and (Batches.Name <> '..') then
+        and (Batches.Name <> '.') and (Batches.Name <> '..')
+        and not AddFilesLeftIn(Root + '\' + Batches.Name, True, Names) then
       begin
-        if not FindFirst(Root + '\' + Batches.Name + '\*', Files) then
-        begin
-          Result := -1;
-          OnlyBatch := '';
-          Exit;
-        end;
-        try
-          repeat
-            if (Files.Attributes and FILE_ATTRIBUTE_DIRECTORY = 0)
-              and not ((Files.SizeLow = 0) and (Files.SizeHigh = 0) and IsProbeName(Files.Name)) then
-            begin
-              Result := Result + 1;
-              if OnlyBatch = '' then
-                OnlyBatch := Batches.Name
-              else if OnlyBatch <> Batches.Name then
-                Several := True;
-            end;
-          until not FindNext(Files);
-        finally
-          FindClose(Files);
-        end;
+        Result := -1;
+        Exit;
       end;
     until not FindNext(Batches);
   finally
     FindClose(Batches);
   end;
-  if Several then
-    OnlyBatch := '';
+  Result := Names.Count;
+end;
+
+// Names as a list a sentence can carry, in the uninstall's language: each name joined to
+// those before it through UninstallListSeparator, and the last through
+// UninstallListLastSeparator, each of which places its two parts itself (%1 and %2), so
+// "a, b and c" in English.
+function JoinedNames(Names: TStringList): String;
+var
+  I: Integer;
+begin
+  Result := '';
+  for I := 0 to Names.Count - 1 do
+    if I = 0 then
+      Result := Names.Strings[I]
+    else if I = Names.Count - 1 then
+      Result := FmtMessage(CustomMessage('UninstallListLastSeparator'), [Result, Names.Strings[I]])
+    else
+      Result := FmtMessage(CustomMessage('UninstallListSeparator'), [Result, Names.Strings[I]]);
 end;
 
 // Path, a full path on a drive letter, spelt as each folder and file in it is named on
@@ -951,20 +983,15 @@ begin
 end;
 
 // Before any file is removed, the command line puts back into the Installer folder
-// what a cut-short Move or Delete left in InstallerClean's temporary folder there. It makes
-// again the start-up put-back task of each batch whose folder is still there, and makes one
-// for each batch whose folder holds a file and has none, to run Windows PowerShell, which
-// needs nothing the uninstall removes, or deletes those tasks where Windows PowerShell may
-// not be named in a task. It deletes the tasks of batches whose folders are gone, whether
-// or not its put-back ran, and the tasks' folder in Task Scheduler where none is left, but
-// only where the uninstaller holds the single-instance mutex, which it says by passing
-// /lock-held. Its exit code 3, and only that, says files are left and each has a task that
-// puts it back; 75
-// says its put-back did not run, another put-back holding the turn, and no task is
-// counted on. The uninstall goes on whatever it finds. Where a file is still in that
+// what a cut-short Move or Delete left in InstallerClean's temporary folder there. It
+// deletes every put-back task an older copy of InstallerClean registered, whether or not its
+// put-back ran, and the tasks' folder in Task Scheduler where none is left, but only where
+// the uninstaller holds the single-instance mutex, which it says by passing /lock-held. It
+// makes no task. Its exit code 75 says its put-back did not run, another put-back holding
+// the turn. The uninstall goes on whatever it finds. Where a file is still in that
 // folder afterwards the person is told, and the uninstall log (UninstallLogging) says so
 // either way and holds what the command line printed. The switch, and the command line's
-// name in [Files], stay as PutBackTaskTarget.CommandLineFileName and the command line's
+// name in [Files], stay as AppCopy.CommandLineFileName and the command line's
 // switches name them: check-setup-held-copies holds this call, and the uninstall name it
 // renames the command line to, to them.
 //
@@ -986,9 +1013,10 @@ end;
 // replaced comes back once the command line ends.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
-  CommandLine, Exe, Folder, Installer, Batch, Where, Mode, Key, Message, Status, LockHeldArgument: String;
+  CommandLine, Exe, Folder, Installer, Key, Message, Status, LockHeldArgument: String;
+  Names: TStringList;
   ResultCode, Left: Integer;
-  Ran, Tasked, Held, Said: Boolean;
+  Ran, Held, Said: Boolean;
 begin
   if CurUninstallStep <> usUninstall then Exit;
 
@@ -1034,50 +1062,45 @@ begin
     if Said then UninstallProgressForm.StatusLabel.Caption := Status;
   end;
 
-  Left := FilesLeftInTheTemporaryFolder(Batch);
-  // Exit code 3 alone says every file left has a start-up task that puts it back; any
-  // other answer, or none, means no task can be counted on. Without the single-instance
-  // mutex, a Move or Delete running beside the uninstall can start after the command line
-  // read the folder, and its own task can fail to register, so no task is counted on then
-  // either.
-  Tasked := Ran and (ResultCode = 3) and Held;
-  if Left = 0 then
-  begin
-    if Ran and (ResultCode <> 0) then
-      Log(Format('%s lists no file, and the command line ended with exit code %d.', [Folder, ResultCode]));
-    Exit;
+  Names := TStringList.Create;
+  try
+    Left := FilesLeftInTheTemporaryFolder(Names);
+    if Left = 0 then
+    begin
+      if Ran and (ResultCode <> 0) then
+        Log(Format('%s lists no file, and the command line ended with exit code %d.', [Folder, ResultCode]));
+      Exit;
+    end;
+
+    if Left < 0 then
+      Log(Format('%s would not list, so the files still there are not counted.', [Folder]))
+    else
+      Log(Format('Files still in %s: %d.', [Folder, Left]));
+
+    // The command line reads the folder itself once its put-back is over, and leaves out of
+    // what it finds there the second name of a file that is in its place in the Installer
+    // folder, which a power cut can leave beside it. Exit code 0 says it found nothing out of
+    // its place, so a name still counted here is such a second name, and no box is shown.
+    if Ran and (ResultCode = 0) and (Left > 0) then
+    begin
+      Log('The command line found no file out of its place, so each name still there is a second name of a file in its place.');
+      Exit;
+    end;
+    if UninstallSilent then Exit;
+
+    // The box names the files left and the temporary folder they are inside, and, where
+    // a folder would not list, the folder alone.
+    if Left < 0 then
+      Key := 'UninstallFilesUncountedNoTask'
+    else if Left = 1 then
+      Key := 'UninstallFileLeftNoTask'
+    else
+      Key := 'UninstallFilesLeftNoTask';
+    Message := FmtMessage(CustomMessage(Key), [IntToStr(Left), Folder, Installer, JoinedNames(Names)]);
+    SuppressibleMsgBox(Message, mbInformation, MB_OK, IDOK);
+  finally
+    Names.Free;
   end;
-
-  if Left < 0 then
-    Log(Format('%s would not list, so the files still there are not counted.', [Folder]))
-  else
-    Log(Format('Files still in %s: %d.', [Folder, Left]));
-  if Tasked then
-    Log('A start-up task puts them back.')
-  else
-    Log('No start-up task can be counted on to put them back.');
-  if UninstallSilent then Exit;
-
-  // The box names the batch's own folder where every file left is in one, and the folder
-  // that holds them all otherwise.
-  if Tasked then
-    Mode := 'Task'
-  else
-    Mode := 'NoTask';
-  if Left < 0 then
-    Key := 'UninstallFilesUncounted' + Mode
-  else if Left = 1 then
-    Key := 'UninstallFileLeft' + Mode
-  else if Batch = '' then
-    Key := 'UninstallFilesLeft' + Mode + 'Folders'
-  else
-    Key := 'UninstallFilesLeft' + Mode;
-  if Batch = '' then
-    Where := Folder
-  else
-    Where := Folder + '\' + Batch;
-  Message := FmtMessage(CustomMessage(Key), [IntToStr(Left), Where, Installer]);
-  SuppressibleMsgBox(Message, mbInformation, MB_OK, IDOK);
 end;
 
 // Once every file Inno Setup could remove is removed, what a running program still holds

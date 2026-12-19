@@ -29,8 +29,27 @@ public class CliScanNoticeOrderTests
     private static string Hand(string name) =>
         @"C:\Windows\Installer\InstallerClean-temp\0123456789abcdef0123456789abcdef\" + name;
 
-    // The paths as the line for the files left shows them: each spelt as a person reads it.
-    private static string Shown(params string[] paths) => string.Join(", ", paths.Select(InstallerCacheHelpers.AsShown));
+    // The names of the files at the paths, each once whatever the case, in first-seen order.
+    private static List<string> NamesOf(params string[] paths) =>
+        paths.Select(path => path.Substring(path.LastIndexOf('\\') + 1)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    // The line for files put back: singular for one name, plural for more, the names as a list.
+    private static string PutBack(string singular, string plural, params string[] paths)
+    {
+        var names = NamesOf(paths);
+        return string.Format(names.Count == 1 ? singular : plural, DisplayHelpers.JoinAsList(names));
+    }
+
+    // The line for files left: the names as a list, the temporary folder as a person reads it, and the count.
+    private static string Left(string singular, string plural, params string[] paths)
+    {
+        var names = NamesOf(paths);
+        return string.Format(
+            names.Count == 1 ? singular : plural, DisplayHelpers.JoinAsList(names), InHandFolders.FolderAsShown, names.Count);
+    }
+
+    // The line that a put-back could not finish.
+    private static string Stopped(string format) => string.Format(format, InHandFolders.FolderAsShown);
     private static readonly SourceRootGivenUp DriveE = new("E:", SourceRootGiveUpRoute.NoAnswer, 1);
 
     [Fact]
@@ -66,8 +85,8 @@ public class CliScanNoticeOrderTests
 
         var lines = run.Stdout.Split(Environment.NewLine);
         Assert.Equal(Strings.Cli_ScanningInstaller, lines[0]);
-        Assert.Equal(string.Format(Strings.Cli_ScanPutBack, "a.msi, b.msp"), lines[1]);
-        Assert.Single(lines, l => l.StartsWith(Opening(Strings.Cli_ScanPutBack), StringComparison.Ordinal));
+        Assert.Equal(PutBack(Strings.Cli_ScanPutBack_Singular, Strings.Cli_ScanPutBack_Plural, @"C:\Windows\Installer\a.msi", @"C:\Windows\Installer\b.msp"), lines[1]);
+        Assert.Single(lines, l => l.StartsWith(PutBackOpening(), StringComparison.Ordinal));
     }
 
     [Theory]
@@ -81,9 +100,9 @@ public class CliScanNoticeOrderTests
 
         var lines = run.Stdout.Split(Environment.NewLine);
         Assert.Equal(Strings.Cli_ScanningInstaller, lines[0]);
-        Assert.Equal(string.Format(Strings.Cli_ScanPutBack, "a.msi"), lines[1]);
-        Assert.Equal(string.Format(Strings.Cli_ScanLeftInHand_Plural, Shown(Hand("b.msp"), Hand("c.msi"))), lines[2]);
-        Assert.Single(lines, l => l.StartsWith(Opening(Strings.Cli_ScanLeftInHand_Plural), StringComparison.Ordinal));
+        Assert.Equal(PutBack(Strings.Cli_ScanPutBack_Singular, Strings.Cli_ScanPutBack_Plural, @"C:\Windows\Installer\a.msi"), lines[1]);
+        Assert.Equal(Left(Strings.Cli_ScanLeftInHand_Singular, Strings.Cli_ScanLeftInHand_Plural, Hand("b.msp"), Hand("c.msi")), lines[2]);
+        Assert.Single(lines, l => l == lines[2]);
     }
 
     [Fact]
@@ -93,8 +112,8 @@ public class CliScanNoticeOrderTests
             [], LeftNameTaken: 1, LeftForALaterScan: [Hand("b.msp")]));
 
         var lines = run.Stdout.Split(Environment.NewLine);
-        Assert.Equal(string.Format(Strings.Cli_ScanLeftInHand_Singular, Shown(Hand("b.msp"))), lines[1]);
-        Assert.DoesNotContain(Opening(Strings.Cli_ScanPutBack), run.Stdout, StringComparison.Ordinal);
+        Assert.Equal(Left(Strings.Cli_ScanLeftInHand_Singular, Strings.Cli_ScanLeftInHand_Plural, Hand("b.msp")), lines[1]);
+        Assert.DoesNotContain(PutBackOpening(), run.Stdout, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -136,7 +155,7 @@ public class CliScanNoticeOrderTests
     {
         var run = await Run("/s", EveryNotice());
 
-        Assert.DoesNotContain(Opening(Strings.Cli_ScanPutBack), run.Stdout, StringComparison.Ordinal);
+        Assert.DoesNotContain(PutBackOpening(), run.Stdout, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -148,7 +167,7 @@ public class CliScanNoticeOrderTests
 
         var lines = run.Stdout.Split(Environment.NewLine);
         Assert.Equal(Strings.Cli_ScanningInstaller, lines[0]);
-        Assert.Equal(string.Format(Strings.Cli_ScanPutBack, "a.msi"), lines[1]);
+        Assert.Equal(PutBack(Strings.Cli_ScanPutBack_Singular, Strings.Cli_ScanPutBack_Plural, @"C:\Windows\Installer\a.msi"), lines[1]);
         Assert.Contains(lines, l => l.Contains("The scan stopped.", StringComparison.Ordinal));
         Assert.NotEqual(CliExitCode.Ok, run.ExitCode);
     }
@@ -161,7 +180,7 @@ public class CliScanNoticeOrderTests
         var run = await Run("/s", OffersNothing(),
             putBack: [@"C:\Windows\Installer\a.msi"], scanFails: new OperationCanceledException(), stop: stop);
 
-        Assert.Equal(string.Format(Strings.Cli_ScanPutBack, "a.msi"), run.Stdout.Split(Environment.NewLine)[1]);
+        Assert.Equal(PutBack(Strings.Cli_ScanPutBack_Singular, Strings.Cli_ScanPutBack_Plural, @"C:\Windows\Installer\a.msi"), run.Stdout.Split(Environment.NewLine)[1]);
         Assert.Equal(CliExitCode.Cancelled, run.ExitCode);
     }
 
@@ -414,6 +433,17 @@ public class CliScanNoticeOrderTests
     // A sentence's words up to its first placeholder, which no name or count changes.
     private static string Opening(string value) =>
         value.Contains('{') ? value[..value.IndexOf('{')] : value;
+
+    // The words the put-back line's singular and plural both open with, whichever the
+    // count chose.
+    private static string PutBackOpening()
+    {
+        var one = Opening(Strings.Cli_ScanPutBack_Singular);
+        var more = Opening(Strings.Cli_ScanPutBack_Plural);
+        var shared = 0;
+        while (shared < one.Length && shared < more.Length && one[shared] == more[shared]) shared++;
+        return one[..shared];
+    }
 
     private sealed record RunResult(
         int ExitCode, string Stdout, IReadOnlyList<(CliEventClass Class, string Text)> Entries,

@@ -1,5 +1,6 @@
 using InstallerClean.Helpers;
 using InstallerClean.Resources;
+using InstallerClean.Services;
 
 namespace InstallerClean.Models;
 
@@ -25,6 +26,14 @@ public abstract record FileOperationError(string FilePath)
     /// answers here with the sentence about a single file.
     /// </summary>
     public abstract string LocalisedMessage { get; }
+
+    /// <summary>
+    /// Whether <see cref="LocalisedMessage"/> names the file itself, so that it is
+    /// shown whole and alone: the CLI prints no filename before it, and the
+    /// completion overlay lists no filename under it. Each file then has a message
+    /// of its own, so each is a bucket of its own.
+    /// </summary>
+    public virtual bool NamesItsFile => false;
 
     /// <summary>
     /// Heading the completion overlay puts above a bucket of
@@ -204,13 +213,20 @@ public sealed record UnknownError(string FilePath)
 }
 
 /// <summary>
-/// A file the batch had renamed into its own folder inside the Installer folder, and
-/// could not rename back when it then had to. The file is whole, in
-/// <paramref name="InHandFolder"/>, which the message names so that a person can find it.
+/// A file the batch took out of use and could not put back when it then had to: Windows
+/// would not take the mark off its name, nor rename its second name back. The file is
+/// whole, in <paramref name="InHandFolder"/>, a folder inside the app's temporary folder in
+/// the Installer folder. The message names the file and that temporary folder, so that a
+/// person can find it without the batch's own folder names.
 /// </summary>
 public sealed record FileLeftInHand(string FilePath, string InHandFolder)
     : FileOperationError(FilePath)
 {
+    public override bool NamesItsFile => true;
+
     public override string LocalisedMessage =>
-        string.Format(Strings.Error_FileLeftInHand, InHandFolder);
+        string.Format(
+            Strings.Error_FileLeftInHand,
+            PathText.GetFileName(FilePath),
+            InHandFolders.FolderAsShown);
 }

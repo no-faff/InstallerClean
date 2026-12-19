@@ -17,8 +17,27 @@ public class CliPutBackTests
     // Where a file of a batch lies in the app's temporary folder, as the put-back's result names it.
     private static string Hand(string batch, string name) => Installer + @"\InstallerClean-temp\" + batch + @"\" + name;
 
-    // The paths as the line for the files left shows them: each spelt as a person reads it.
-    private static string Shown(params string[] paths) => string.Join(", ", paths.Select(InstallerCacheHelpers.AsShown));
+    // The names of the files at the paths, each once whatever the case, in first-seen order.
+    private static List<string> NamesOf(params string[] paths) =>
+        paths.Select(path => path.Substring(path.LastIndexOf('\\') + 1)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    // The line for files put back: singular for one name, plural for more, the names as a list.
+    private static string PutBack(string singular, string plural, params string[] paths)
+    {
+        var names = NamesOf(paths);
+        return string.Format(names.Count == 1 ? singular : plural, DisplayHelpers.JoinAsList(names));
+    }
+
+    // The line for files left: the names as a list, the temporary folder as a person reads it, and the count.
+    private static string Left(string singular, string plural, params string[] paths)
+    {
+        var names = NamesOf(paths);
+        return string.Format(
+            names.Count == 1 ? singular : plural, DisplayHelpers.JoinAsList(names), InHandFolders.FolderAsShown, names.Count);
+    }
+
+    // The line that a put-back could not finish.
+    private static string Stopped(string format) => string.Format(format, InHandFolders.FolderAsShown);
     private const string BatchA = "0123456789abcdef0123456789abcdef";
 
     private sealed class ScriptedRecovery(Func<InHandRecoveryResult> answer) : IInHandRecovery
@@ -75,10 +94,10 @@ public class CliPutBackTests
     }
 
     private static (int Code, RecordingPutBackTasks Tasks) RunUninstall(
-        IInHandRecovery recovery, ScriptedLeftInHand? folder = null, bool keepAnswer = true,
+        IInHandRecovery recovery, ScriptedLeftInHand? folder = null,
         CancelKey? cancelKey = null, bool holdsLock = false)
     {
-        var tasks = new RecordingPutBackTasks { KeepAnswer = keepAnswer };
+        var tasks = new RecordingPutBackTasks();
         var original = Console.Out;
         using var buffer = new StringWriter();
         try
@@ -141,6 +160,26 @@ public class CliPutBackTests
     }
 
     [Fact]
+    public void One_file_put_back_takes_the_singular_and_two_take_the_plural_naming_both()
+    {
+        var one = new InHandRecoveryResult([Installer + @"\a.msi"]);
+        var two = new InHandRecoveryResult([Installer + @"\a.msi", Installer + @"\b.msp"]);
+
+        Assert.Equal([string.Format(Strings.Cli_PutBackPutBack_Singular, "a.msi")], PutBackReport.PutBackRunLines(one));
+        Assert.Equal([string.Format(Strings.Cli_PutBackPutBack_Plural, "a.msi and b.msp")], PutBackReport.PutBackRunLines(two));
+        Assert.Equal(string.Format(Strings.Cli_ScanPutBack_Singular, "a.msi"), PutBackReport.CommandLine(one));
+        Assert.Equal(string.Format(Strings.Cli_ScanPutBack_Plural, "a.msi and b.msp"), PutBackReport.CommandLine(two));
+    }
+
+    [Fact]
+    public void A_name_put_back_from_two_batches_is_named_and_counted_once()
+    {
+        var result = new InHandRecoveryResult([Hand(BatchA, "a.msi"), Hand("fedcba9876543210fedcba9876543210", "A.MSI")]);
+
+        Assert.Equal([string.Format(Strings.Cli_PutBackPutBack_Singular, "a.msi")], PutBackReport.PutBackRunLines(result));
+    }
+
+    [Fact]
     public void A_run_that_left_a_file_prints_both_lines_and_exits_partial()
     {
         var result = new InHandRecoveryResult(
@@ -151,8 +190,8 @@ public class CliPutBackTests
             new ScriptedRecovery(() => result), new ScriptedLeftInHand().Batch(BatchA, ("b.msp", 7), ("c.msi", 9)));
 
         Assert.Equal(
-            string.Format(Strings.Cli_PutBackPutBack, "a.msi") + Environment.NewLine
-            + string.Format(Strings.Cli_PutBackLeftInHand_Plural, Shown(Hand(BatchA, "b.msp"), Hand(BatchA, "c.msi"))) + Environment.NewLine,
+            PutBack(Strings.Cli_PutBackPutBack_Singular, Strings.Cli_PutBackPutBack_Plural, "a.msi") + Environment.NewLine
+            + Left(Strings.Cli_PutBackLeftInHand_Singular, Strings.Cli_PutBackLeftInHand_Plural, Hand(BatchA, "b.msp"), Hand(BatchA, "c.msi")) + Environment.NewLine,
             output);
         Assert.Equal(CliExitCode.Partial, code);
     }
@@ -234,7 +273,7 @@ public class CliPutBackTests
         var result = new InHandRecoveryResult([Installer + @"\a.msi"]) { StoppedPartWay = true };
 
         Assert.Equal(
-            [string.Format(Strings.Cli_PutBackPutBack, "a.msi"), Strings.Cli_PutBackStoppedPartWay],
+            [PutBack(Strings.Cli_PutBackPutBack_Singular, Strings.Cli_PutBackPutBack_Plural, "a.msi"), Stopped(Strings.Cli_PutBackStoppedPartWay)],
             PutBackReport.PutBackRunLines(result));
     }
 
@@ -244,10 +283,10 @@ public class CliPutBackTests
         var result = new InHandRecoveryResult([Installer + @"\a.msi"]) { StoppedPartWay = true };
 
         Assert.Equal(
-            [PutBackReport.CommandLine(result), Strings.Cli_PutBackStoppedPartWay],
+            [PutBackReport.CommandLine(result), Stopped(Strings.Cli_PutBackStoppedPartWay)],
             PutBackReport.CommandLines(result));
         Assert.DoesNotContain(
-            Strings.Cli_PutBackStoppedPartWay, PutBackReport.CommandLines(result with { StoppedPartWay = false }));
+            Stopped(Strings.Cli_PutBackStoppedPartWay), PutBackReport.CommandLines(result with { StoppedPartWay = false }));
     }
 
     [Fact]
@@ -257,11 +296,11 @@ public class CliPutBackTests
         var left = new InHandRecoveryResult([], LeftNameTaken: 1, LeftForALaterScan: [Hand(BatchA, "b.msp")]);
         var leftLine = PutBackReport.WindowLines(left);
 
-        Assert.Equal(Strings.Summary_PutBackStoppedPartWay, PutBackReport.WindowLines(stopped));
+        Assert.Equal(Stopped(Strings.Summary_PutBackStoppedPartWay), PutBackReport.WindowLines(stopped));
         Assert.Equal(
-            leftLine + Environment.NewLine + Environment.NewLine + Strings.Summary_PutBackStoppedPartWay,
+            leftLine + Environment.NewLine + Environment.NewLine + Stopped(Strings.Summary_PutBackStoppedPartWay),
             PutBackReport.WindowLines(left with { StoppedPartWay = true }));
-        Assert.DoesNotContain(Strings.Summary_PutBackStoppedPartWay, leftLine);
+        Assert.DoesNotContain(Stopped(Strings.Summary_PutBackStoppedPartWay), leftLine);
         Assert.Empty(PutBackReport.WindowLines(InHandRecoveryResult.None));
     }
 
@@ -272,7 +311,7 @@ public class CliPutBackTests
         var (code, output) = Run(
             new ScriptedRecovery(() => InHandRecoveryResult.None), new ScriptedLeftInHand().Batch(BatchA, ("b.msp", 7)));
 
-        Assert.Equal(string.Format(Strings.Cli_PutBackLeftInHand_Singular, Shown(Hand(BatchA, "b.msp"))) + Environment.NewLine, output);
+        Assert.Equal(Left(Strings.Cli_PutBackLeftInHand_Singular, Strings.Cli_PutBackLeftInHand_Plural, Hand(BatchA, "b.msp")) + Environment.NewLine, output);
         Assert.Equal(CliExitCode.Error, code);
     }
 
@@ -282,7 +321,7 @@ public class CliPutBackTests
         EventLogRecorder.Entries.Where(e => e.Class == CliEventClass.ScanLeftInHandNotice).Select(e => e.Text);
 
     private static string OneLeft(string path) =>
-        string.Format(Strings.Cli_PutBackLeftInHand_Singular, Shown(path)) + Environment.NewLine;
+        Left(Strings.Cli_PutBackLeftInHand_Singular, Strings.Cli_PutBackLeftInHand_Plural, path) + Environment.NewLine;
 
     [Fact]
     public void A_running_batchs_file_that_the_put_back_did_not_name_is_not_reported_left()
@@ -362,7 +401,7 @@ public class CliPutBackTests
 
         var (code, output) = Run(new ScriptedRecovery(() => result), hand);
 
-        Assert.Equal(Strings.Cli_PutBackStoppedPartWay + Environment.NewLine, output);
+        Assert.Equal(Stopped(Strings.Cli_PutBackStoppedPartWay) + Environment.NewLine, output);
         Assert.Equal(CliExitCode.Error, code);
     }
 
@@ -388,7 +427,8 @@ public class CliPutBackTests
         Run(new ScriptedRecovery(() => InHandRecoveryResult.None), hand);
 
         Assert.Equal(
-            ["held? " + BatchA, "gone? b.msp", "gone? c.msi", "held? " + BatchRunningOne, "gone? d.msi"],
+            ["held? " + BatchA, "gone? b.msp", "second? b.msp", "gone? c.msi", "second? c.msi",
+                "held? " + BatchRunningOne, "gone? d.msi", "second? d.msi"],
             hand.Steps.Where(step => step.Contains("? ")));
     }
 
@@ -410,7 +450,7 @@ public class CliPutBackTests
 
         var (code, output) = Run(new ScriptedRecovery(() => result));
 
-        Assert.Equal(string.Format(Strings.Cli_PutBackPutBack, "a.msi") + Environment.NewLine, output);
+        Assert.Equal(PutBack(Strings.Cli_PutBackPutBack_Singular, Strings.Cli_PutBackPutBack_Plural, "a.msi") + Environment.NewLine, output);
         Assert.Equal(CliExitCode.Ok, code);
     }
 
@@ -420,7 +460,7 @@ public class CliPutBackTests
         var (code, output) = Run(
             new ScriptedRecovery(() => InHandRecoveryResult.None), new ScriptedLeftInHand { EveryBatchListed = false });
 
-        Assert.Equal(Strings.Cli_PutBackStoppedPartWay + Environment.NewLine, output);
+        Assert.Equal(Stopped(Strings.Cli_PutBackStoppedPartWay) + Environment.NewLine, output);
         Assert.Equal(CliExitCode.Error, code);
     }
 
@@ -431,7 +471,7 @@ public class CliPutBackTests
 
         var (code, output) = Run(new ScriptedRecovery(() => result));
 
-        Assert.Equal(string.Format(Strings.Cli_PutBackPutBack, "a.msi") + Environment.NewLine, output);
+        Assert.Equal(PutBack(Strings.Cli_PutBackPutBack_Singular, Strings.Cli_PutBackPutBack_Plural, "a.msi") + Environment.NewLine, output);
         Assert.Equal(CliExitCode.Ok, code);
     }
 
@@ -462,14 +502,12 @@ public class CliPutBackTests
     private const string BatchB = "fedcba9876543210fedcba9876543210";
 
     [Fact]
-    public void An_uninstall_put_back_with_nothing_left_exits_ok_and_asks_for_no_batch_to_be_kept()
+    public void An_uninstall_put_back_with_nothing_left_exits_ok_and_removes_every_task_once()
     {
         var (code, tasks) = RunUninstall(new ScriptedRecovery(() => InHandRecoveryResult.None));
 
         Assert.Equal(CliExitCode.Ok, code);
-        Assert.Equal(["keep-for-uninstall"], tasks.Steps);
-        Assert.Empty(Assert.Single(tasks.Kept));
-        Assert.Equal([Installer], tasks.Folders);
+        Assert.Equal(["remove-all-for-uninstall"], tasks.Steps);
     }
 
     [Theory]
@@ -483,87 +521,53 @@ public class CliPutBackTests
     }
 
     [Fact]
-    public void An_uninstall_put_back_that_left_a_file_in_one_batch_exits_3_where_its_task_is_kept()
+    public void An_uninstall_put_back_that_did_not_have_its_turn_exits_transient_and_still_removes_every_task()
+    {
+        var (code, tasks) = RunUninstall(
+            new ScriptedRecovery(() => InHandRecoveryResult.None with { NoTurn = true }),
+            new ScriptedLeftInHand().Batch(BatchB, ("b.msp", 7)));
+
+        Assert.Equal(CliExitCode.Transient, code);
+        Assert.Equal(["remove-all-for-uninstall"], tasks.Steps);
+    }
+
+    [Fact]
+    public void An_uninstall_put_back_that_left_a_file_with_nothing_put_back_exits_error()
     {
         var (code, tasks) = RunUninstall(
             new ScriptedRecovery(() => InHandRecoveryResult.None),
             new ScriptedLeftInHand().Batch(BatchB, ("b.msp", 7)));
 
-        Assert.Equal(CliExitCode.LeftWithATask, code);
-        Assert.Equal([BatchB], Assert.Single(tasks.Kept));
+        Assert.Equal(CliExitCode.Error, code);
+        Assert.Equal(["remove-all-for-uninstall"], tasks.Steps);
     }
 
     [Fact]
-    public void An_uninstall_put_back_that_did_not_have_its_turn_exits_3_where_the_task_of_the_batch_left_is_kept()
-    {
-        var (code, tasks) = RunUninstall(
-            new ScriptedRecovery(() => InHandRecoveryResult.None with { NoTurn = true }),
-            new ScriptedLeftInHand().Batch(BatchB, ("b.msp", 7)));
-
-        Assert.Equal(CliExitCode.LeftWithATask, code);
-        Assert.Equal([BatchB], Assert.Single(tasks.Kept));
-    }
-
-    [Fact]
-    public void An_uninstall_put_back_that_did_not_have_its_turn_exits_transient_where_the_task_is_not_kept()
-    {
-        var (code, tasks) = RunUninstall(
-            new ScriptedRecovery(() => InHandRecoveryResult.None with { NoTurn = true }),
-            new ScriptedLeftInHand().Batch(BatchB, ("b.msp", 7)), keepAnswer: false);
-
-        Assert.Equal(CliExitCode.Transient, code);
-        Assert.Equal([BatchB], Assert.Single(tasks.Kept));
-    }
-
-    [Fact]
-    public void An_uninstall_put_back_that_put_one_back_and_left_another_exits_3_where_the_task_is_kept()
+    public void An_uninstall_put_back_that_put_one_back_and_left_another_exits_partial()
     {
         var result = new InHandRecoveryResult([Installer + @"\a.msi"], LeftNameTaken: 1, LeftForALaterScan: [Hand(BatchB, "b.msp")]);
 
         var (code, tasks) = RunUninstall(
             new ScriptedRecovery(() => result), new ScriptedLeftInHand().Batch(BatchB, ("b.msp", 7)));
 
-        Assert.Equal(CliExitCode.LeftWithATask, code);
-        Assert.Equal([BatchB], Assert.Single(tasks.Kept));
-    }
-
-    [Fact]
-    public void An_uninstall_put_back_that_left_a_file_with_nothing_put_back_exits_error_where_the_task_is_not_kept()
-    {
-        var (code, tasks) = RunUninstall(
-            new ScriptedRecovery(() => InHandRecoveryResult.None),
-            new ScriptedLeftInHand().Batch(BatchB, ("b.msp", 7)), keepAnswer: false);
-
-        Assert.Equal(CliExitCode.Error, code);
-        Assert.Equal([BatchB], Assert.Single(tasks.Kept));
-    }
-
-    [Fact]
-    public void An_uninstall_put_back_that_put_one_back_and_left_another_exits_partial_where_the_task_is_not_kept()
-    {
-        var result = new InHandRecoveryResult([Installer + @"\a.msi"], LeftNameTaken: 1, LeftForALaterScan: [Hand(BatchB, "b.msp")]);
-
-        var (code, tasks) = RunUninstall(
-            new ScriptedRecovery(() => result), new ScriptedLeftInHand().Batch(BatchB, ("b.msp", 7)), keepAnswer: false);
-
         Assert.Equal(CliExitCode.Partial, code);
-        Assert.Equal([BatchB], Assert.Single(tasks.Kept));
+        Assert.Equal(["remove-all-for-uninstall"], tasks.Steps);
     }
 
     [Fact]
-    public void An_uninstall_put_back_with_a_batch_folder_that_will_not_list_keeps_tasks_by_their_folders_alone_and_exits_what_the_put_back_did()
+    public void An_uninstall_put_back_with_a_batch_folder_that_will_not_list_exits_what_the_put_back_did()
     {
         // RunPutBack counts the folder that will not list as stopped part way, so its code is error (1).
         var (code, tasks) = RunUninstall(
             new ScriptedRecovery(() => InHandRecoveryResult.None),
-            new ScriptedLeftInHand { EveryBatchListed = false }, keepAnswer: true);
+            new ScriptedLeftInHand { EveryBatchListed = false });
 
         Assert.Equal(CliExitCode.Error, code);
-        Assert.Empty(Assert.Single(tasks.Kept));
+        Assert.Equal(["remove-all-for-uninstall"], tasks.Steps);
     }
 
     [Fact]
-    public void An_uninstall_put_back_cancelled_exits_cancelled_and_keeps_no_task()
+    public void An_uninstall_put_back_cancelled_exits_cancelled_and_removes_no_task()
     {
         var (key, recovery) = Closed(new OperationCanceledException());
 

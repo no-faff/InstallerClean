@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.IO.Abstractions;
 using InstallerClean.Helpers;
+using InstallerClean.Interop.Native;
 using InstallerClean.Models;
 
 namespace InstallerClean.Services;
@@ -11,19 +12,20 @@ namespace InstallerClean.Services;
 ///
 /// 1. Look (<see cref="BatchRun.Look"/>). Not clean: settle, and start the file again if
 ///    it is still in the batch. Nothing has been touched.
-/// 2. Ask the host's question, open the file so that nothing else can open it, and rename
-///    it out of its place into the batch's folder.
+/// 2. Ask the host's question, open the file so that nothing else can open it to read or
+///    write, and take it out of use where it stands (<see cref="IHeldFile.TakeOut"/>): a
+///    second name in the batch's folder, and its name in the Installer folder marked for
+///    deletion, which Windows then refuses every open of.
 /// 3. Look again. Not clean: put the file back, settle, and start it again if it is still
 ///    in the batch.
-/// 4. Through the handle, clear the read-only attribute if it is set and ask for the file
-///    to be deleted when the handle closes; close the handle.
+/// 4. Remove the second name, and close the handle, which lets the marked name go.
 ///
-/// THE FILE LEAVES ITS PLACE BEFORE THE SECOND LOOK, and that order is the guard. Windows
-/// Installer takes up a cached file only where it finds the file at its recorded path, and
-/// writes its record of the use before it looks. So a file that is out of its place, with
-/// the records then read unchanged, has not been taken up, however long the calls took.
-/// Deleting first and looking after would act on a file a record had just been written
-/// for.
+/// THE FILE IS TAKEN OUT OF USE BEFORE THE SECOND LOOK, and that order is the guard.
+/// Windows Installer takes up a cached file only where it finds a usable file at its
+/// recorded path, and writes its record of the use before it looks. So a file whose name
+/// is marked, with the records then read unchanged, has not been taken up, however long the
+/// calls took. Deleting first and looking after would act on a file a record had just been
+/// written for.
 ///
 /// NOTHING THAT CAN BLOCK RUNS BETWEEN STEP 2'S OPEN AND STEP 4. From the open on,
 /// nothing else can open the file, so it is held only for the few calls that remove it:
@@ -36,7 +38,6 @@ public sealed class DeleteFilesService : IDeleteFilesService
     private readonly IPendingRebootService _signals;
     private readonly IBatchCheck _batchCheck;
     private readonly IInHandFolder _hand;
-    private readonly IPutBackTasks _tasks;
 
     /// <summary>
     /// Test-only real-folder override for the Installer folder (null in production). See
@@ -50,12 +51,6 @@ public sealed class DeleteFilesService : IDeleteFilesService
         IFileSystem fileSystem, IPendingRebootService signals, IBatchCheck batchCheck, IInHandFolder hand)
         : this(fileSystem, signals, batchCheck, hand, installerFolderOverride: null) { }
 
-    /// <summary>The app's own, with the put-back task each batch makes (<see cref="IPutBackTasks"/>).</summary>
-    public DeleteFilesService(
-        IFileSystem fileSystem, IPendingRebootService signals, IBatchCheck batchCheck, IInHandFolder hand,
-        IPutBackTasks putBackTasks)
-        : this(fileSystem, signals, batchCheck, hand, null, putBackTasks) { }
-
     /// <summary>
     /// Test constructor for a substituted filesystem: signals that read clean, a hand that
     /// acts by path through <paramref name="fileSystem"/>, and no later check, so a test
@@ -68,9 +63,8 @@ public sealed class DeleteFilesService : IDeleteFilesService
     /// <summary>Seam constructor: each piece a test passes as null takes the quiet form the constructor above names.</summary>
     internal DeleteFilesService(
         IFileSystem fileSystem, IPendingRebootService? signals, IBatchCheck? batchCheck, IInHandFolder? hand,
-        string? installerFolderOverride, IPutBackTasks? putBackTasks = null)
+        string? installerFolderOverride)
     {
-        _tasks = putBackTasks ?? NoPutBackTasks.Instance;
         _fs = fileSystem;
         _signals = signals ?? QuietInstallerSignals.Instance;
         _batchCheck = batchCheck ?? NoLaterBatchCheck.Instance;
@@ -108,11 +102,7 @@ public sealed class DeleteFilesService : IDeleteFilesService
         // The batch's folder is made before any file is opened, and removed when the
         // batch ends where it is empty. Declared after the run so that it is disposed of
         // first; every held file is closed before either.
-        //
-        // Its put-back task is declared before it, so that it is disposed of after the
-        // hand, when whether the batch's folder went is known.
         var installerFolder = _installerFolderOverride ?? InstallerCacheHelpers.InstallerFolder;
-        using var putBackTask = new BatchPutBackTask(_tasks, installerFolder);
         using var hand = _hand.OpenBatch(installerFolder, out var handError);
         if (hand is null)
         {
@@ -123,10 +113,6 @@ public sealed class DeleteFilesService : IDeleteFilesService
                 Ended: new BatchEnd(BatchEndReason.InHandFolderUnavailable, WindowsError: handError),
                 Counts: run.Counts);
         }
-
-        // Made before any file is held, so a file that is out of its place when the process
-        // dies or the power goes has a task to put it back at the next start-up or sign-in.
-        putBackTask.MakeFor(hand);
 
         var deleted = 0;
         var cancelled = false;
@@ -169,8 +155,7 @@ public sealed class DeleteFilesService : IDeleteFilesService
 
         return new DeleteResult(deleted, run.Errors.AsReadOnly(), cancelled,
             run.HeldBack.ToList().AsReadOnly(), run.HeldBackReasons, run.Ended,
-            run.SourceRootsGivenUp.ToList().AsReadOnly(), run.SourceWaitCount, run.CheckCounts, run.Counts,
-            putBackTask.Made);
+            run.SourceRootsGivenUp.ToList().AsReadOnly(), run.SourceWaitCount, run.CheckCounts, run.Counts);
     }
 
     private static async Task<FileOutcome> DeleteOneAsync(
@@ -215,7 +200,7 @@ public sealed class DeleteFilesService : IDeleteFilesService
                 if (held is null) return FileOutcome.NotActed;
 
                 // The comparison with the check's reading, through the held handle and
-                // before the rename below, which moves the file's change time.
+                // before the take below, whose second name moves the file's change time.
                 var compared = run.CompareAtTake(held, filePath, out _);
                 if (compared != TakeComparison.Same)
                 {
@@ -235,7 +220,7 @@ public sealed class DeleteFilesService : IDeleteFilesService
                     continue;
                 }
 
-                if (!run.TakeOut(held, lastTry))
+                if (!run.TakeOut(held, hand, lastTry))
                 {
                     held = null;
                     return FileOutcome.NotActed;
@@ -264,7 +249,16 @@ public sealed class DeleteFilesService : IDeleteFilesService
 
                 var returned = run.PutBack(held, hand);
                 held = null;
-                if (returned) run.RefuseByWindowsError(filePath, deleteError, "the delete");
+                if (!returned) return FileOutcome.NotActed;
+
+                // A sharing or lock violation here is another program's: it took the mark off
+                // the file's name through a handle it opened before the mark. The file is in
+                // its place and in use, and is tried once more after the last file, as a file
+                // refused at the take is.
+                if (deleteError is Kernel32.ERROR_SHARING_VIOLATION or Kernel32.ERROR_LOCK_VIOLATION)
+                    run.RefuseAsInUse(filePath, lastTry);
+                else
+                    run.RefuseByWindowsError(filePath, deleteError, "the delete");
                 return FileOutcome.NotActed;
             }
             catch (Exception ex) when (!BatchStop.EndsBatch(ex, cancellationToken))
@@ -280,8 +274,8 @@ public sealed class DeleteFilesService : IDeleteFilesService
             }
             finally
             {
-                // Every way out with a file in hand ends in a put-back: closing the handle
-                // alone leaves the file in the batch's folder.
+                // Every way out with a file in hand ends in a put-back, which files a file
+                // that would not go back.
                 if (held is not null) run.PutBack(held, hand);
             }
         }

@@ -46,10 +46,11 @@ internal static class Ntdll
 
     /// <summary>
     /// Sets one class of information on the file <paramref name="FileHandle"/> names.
-    /// Declared for <see cref="FileRenameInformation"/>, whose buffer holds a handle to
-    /// the directory the new name is relative to: the Win32 call that takes the same
-    /// buffer turns the name into a full path first, so only this one renames a file
-    /// into the directory a handle names. The return value is an NTSTATUS.
+    /// Declared for <see cref="FileRenameInformation"/> and <see cref="FileLinkInformation"/>,
+    /// whose buffers hold a handle to the directory the new name is relative to: the Win32
+    /// call that takes a rename's buffer turns the name into a full path first, and has no
+    /// class for a link at all, so only this one renames a file into, or makes a second
+    /// name for it in, the directory a handle names. The return value is an NTSTATUS.
     /// </summary>
     [DllImport(Library, EntryPoint = "NtSetInformationFile", ExactSpelling = true)]
     public static extern int NtSetInformationFile(
@@ -61,6 +62,9 @@ internal static class Ntdll
 
     /// <summary>FileRenameInformation of FILE_INFORMATION_CLASS.</summary>
     public const int FileRenameInformation = 10;
+
+    /// <summary>FileLinkInformation of FILE_INFORMATION_CLASS.</summary>
+    public const int FileLinkInformation = 11;
 
     /// <summary>
     /// Fills <paramref name="FileInformation"/> with the next entries of the folder

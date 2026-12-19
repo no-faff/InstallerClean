@@ -103,10 +103,6 @@ public interface IMoveFilesService
 /// is still where it was, and the person can delete it. Empty for a rename, and for a batch whose
 /// every discarded copy went.
 /// </param>
-/// <param name="PutBackTask">
-/// What became of the batch's start-up put-back task (<see cref="PutBackTaskMade"/>); the default,
-/// <see cref="PutBackTaskOutcome.NotAsked"/>, for a batch that made no folder.
-/// </param>
 public record MoveResult(
     int MovedCount,
     IReadOnlyList<FileOperationError> Errors,
@@ -118,7 +114,6 @@ public record MoveResult(
     int SourceWaitCount = 0,
     BatchCheckCounts CheckCounts = default,
     BatchRunCounts Counts = default,
-    PutBackTaskMade PutBackTask = default,
     IReadOnlyList<string>? SpareCopiesLeft = null)
 {
     /// <summary>Never null: an absent list reads as no spare copy left.</summary>

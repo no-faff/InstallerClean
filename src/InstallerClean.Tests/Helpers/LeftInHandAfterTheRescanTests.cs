@@ -11,7 +11,7 @@ namespace InstallerClean.Tests.Helpers;
 /// </summary>
 public class LeftInHandAfterTheRescanTests
 {
-    private const string Folder = @"C:\Windows\Installer\InstallerClean-temp\0123456789abcdef0123456789abcdef";
+    private const string Folder = @"C:\Windows\Installer\InstallerClean-temp\0123456789abcdef0123456789abcdef\marked";
 
     private static readonly FileOperationError Left = new FileLeftInHand(@"C:\WINDOWS\Installer\a.msi", Folder);
     private static readonly FileOperationError InUse = new FileInUse(@"C:\Windows\Installer\b.msp");
