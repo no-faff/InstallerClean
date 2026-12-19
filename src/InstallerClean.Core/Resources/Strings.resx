@@ -1143,10 +1143,10 @@ The files themselves were not moved and are still in {InstallerFolder}. Windows 
        another file has the name, Windows refused, or something other than a running batch
        has the file open. Every later scan tries again. Singular for one file, plural for
        more. -->
-  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>One file - {0} - is in the wrong folder. An earlier Move or Delete was cut short while it was working on that file.
+  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>One file - {0} - is in the wrong folder. An earlier Move or Delete left it there.
 
 It belongs in {InstallerFolder}, with the other files left alone, but is now inside {1}. InstallerClean couldn't move it back this time and will try again at the next scan, or you can move it back yourself.</value></data>
-  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>{2} files - {0} - are in the wrong folder. An earlier Move or Delete was cut short while it was working on those files.
+  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>{2} files - {0} - are in the wrong folder. An earlier Move or Delete left them there.
 
 They belong in {InstallerFolder}, with the other files left alone, but are now inside {1}. InstallerClean couldn't move them back this time and will try again at the next scan, or you can move them back yourself.</value></data>
   <!-- 0 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1820,8 +1820,8 @@ Run InstallerClean again as administrator.</value></data>
        Printed after the scanning line by /s, /d and /m where the scan put back
        files an earlier Move or Delete had left in InstallerClean's temporary folder inside
        the Installer folder. Singular for one file, plural for more. -->
-  <data name="Cli.ScanPutBack.Singular" xml:space="preserve"><value>Moved back into {InstallerFolder}, where it belongs: {0}. An earlier Move or Delete was cut short and had left it in the wrong folder.</value></data>
-  <data name="Cli.ScanPutBack.Plural" xml:space="preserve"><value>Moved back into {InstallerFolder}, where they belong: {0}. An earlier Move or Delete was cut short and had left them in the wrong folder.</value></data>
+  <data name="Cli.ScanPutBack.Singular" xml:space="preserve"><value>Moved back into {InstallerFolder}, where it belongs: {0}. An earlier Move or Delete had left it in the wrong folder.</value></data>
+  <data name="Cli.ScanPutBack.Plural" xml:space="preserve"><value>Moved back into {InstallerFolder}, where they belong: {0}. An earlier Move or Delete had left them in the wrong folder.</value></data>
   <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
        "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
        1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1831,15 +1831,15 @@ Run InstallerClean again as administrator.</value></data>
        scan did not put back, because another file has the name, Windows refused, or
        something other than a running batch has the file open. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>One file - {0} - is in the wrong folder. An earlier Move or Delete was cut short while it was working on that file. It belongs in {InstallerFolder}, with the other files left alone, but is now inside {1}. InstallerClean couldn't move it back this time and will try again at the next scan, or you can move it back yourself.</value></data>
-  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>{2} files - {0} - are in the wrong folder. An earlier Move or Delete was cut short while it was working on those files. They belong in {InstallerFolder}, with the other files left alone, but are now inside {1}. InstallerClean couldn't move them back this time and will try again at the next scan, or you can move them back yourself.</value></data>
+  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>One file - {0} - is in the wrong folder. An earlier Move or Delete left it there. It belongs in {InstallerFolder}, with the other files left alone, but is now inside {1}. InstallerClean couldn't move it back this time and will try again at the next scan, or you can move it back yourself.</value></data>
+  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>{2} files - {0} - are in the wrong folder. An earlier Move or Delete left them there. They belong in {InstallerFolder}, with the other files left alone, but are now inside {1}. InstallerClean couldn't move them back this time and will try again at the next scan, or you can move them back yourself.</value></data>
   <!-- 0 = the names of the files put back, without their folder, as a list ending in "and"
        (Display.ListSeparator, then Display.ListLastSeparator before the last).
        Printed by the command line's /putback run when it has put back files an earlier Move or Delete had
        left in InstallerClean's temporary folder inside the Installer folder. Singular for one
        file, plural for more. -->
-  <data name="Cli.PutBackPutBack.Singular" xml:space="preserve"><value>Moved back into {InstallerFolder}, where it belongs: {0}. An earlier Move or Delete was cut short and had left it in the wrong folder.</value></data>
-  <data name="Cli.PutBackPutBack.Plural" xml:space="preserve"><value>Moved back into {InstallerFolder}, where they belong: {0}. An earlier Move or Delete was cut short and had left them in the wrong folder.</value></data>
+  <data name="Cli.PutBackPutBack.Singular" xml:space="preserve"><value>Moved back into {InstallerFolder}, where it belongs: {0}. An earlier Move or Delete had left it in the wrong folder.</value></data>
+  <data name="Cli.PutBackPutBack.Plural" xml:space="preserve"><value>Moved back into {InstallerFolder}, where they belong: {0}. An earlier Move or Delete had left them in the wrong folder.</value></data>
   <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
        "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
        1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1849,8 +1849,8 @@ Run InstallerClean again as administrator.</value></data>
        still there once it is done, whatever kept it there, but for a file taken to be
        one a Move or Delete running now has in hand. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>One file - {0} - is in the wrong folder. An earlier Move or Delete was cut short while it was working on that file. It belongs in {InstallerFolder}, with the other files left alone, but is now inside {1}. InstallerClean couldn't move it back this time and will try again at the next scan, or you can move it back yourself.</value></data>
-  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>{2} files - {0} - are in the wrong folder. An earlier Move or Delete was cut short while it was working on those files. They belong in {InstallerFolder}, with the other files left alone, but are now inside {1}. InstallerClean couldn't move them back this time and will try again at the next scan, or you can move them back yourself.</value></data>
+  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>One file - {0} - is in the wrong folder. An earlier Move or Delete left it there. It belongs in {InstallerFolder}, with the other files left alone, but is now inside {1}. InstallerClean couldn't move it back this time and will try again at the next scan, or you can move it back yourself.</value></data>
+  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>{2} files - {0} - are in the wrong folder. An earlier Move or Delete left them there. They belong in {InstallerFolder}, with the other files left alone, but are now inside {1}. InstallerClean couldn't move them back this time and will try again at the next scan, or you can move them back yourself.</value></data>
   <!-- Printed by the command line's /putback run, and by the scan of /s, /d and /m, when the put-back
        could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
        would not open or list. 0 = the full path of InstallerClean's temporary folder,
