@@ -2,6 +2,27 @@
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/spec/v2.0.0.html).
 
+## [3.9.2] - Unreleased
+
+### Added
+
+- The opt-in report now counts the installer files kept because they can be a program's lost installer copy, the programs that keep such a file, the programs that keep every installer package because their record does not settle which file the copy is, and the second names of files in their place that a scan removed. For leftover Windows Installer program records, it counts how many have no program published under them, how many have one, how many the published lists leave unsettled, and how many the lists could not be read for. It no longer carries the fields about the start-up task. Four existing counts change meaning at this version, so they do not form one series with the same counts in reports from earlier versions: the two counts of records no installation lists, the count of programs kept for want of a recorded cached installer, and the count of programs their sources release. The report's format version is now 16.
+
+### Changed
+
+- The follow-up report is offered only after a run that no Windows Installer signal held back, in the window and on the command line. After a run that one did hold back, or a Move or Delete that stopped because a signal would not clear, the follow-up stays waiting for the next run.
+- For its last check before moving or deleting a file, a Move or Delete makes the file unusable where it stands, in `C:\Windows\Installer`, instead of moving it out to InstallerClean's temporary folder there. A power cut during that check leaves the file in its place. If InstallerClean is ended during it, the file is kept whole in a folder inside InstallerClean's temporary folder, and the next scan or an uninstall puts it back.
+- The lines about an installer file InstallerClean could not put back are reworded in the main window, the command line and the uninstaller, in every language. They say the file is in the wrong folder, give its name and say it is inside InstallerClean's temporary folder in `C:\Windows\Installer`. The finished screen's line for a file Windows would not let InstallerClean put back now gives the file's name and where it belongs, as the other lines do. The uninstaller now names the files, where before it gave only how many there were.
+
+### Removed
+
+- The scheduled task a Move or Delete made to put back, at the next start-up or sign-in, a file it had not put back itself, and the start-up task the uninstaller kept for 30 days for a file it could not put back. With the change above, a power cut leaves no file to put back, and the next scan puts back a file InstallerClean was ended on. Each scan removes a task an earlier version made once the folder it was for is gone, and uninstalling InstallerClean removes every one.
+
+### Fixed
+
+- A program whose Windows Installer record names no cached installer and no package code that can be read no longer has its lost installer copy listed, unless every installer package at the program's sources is the program's own and the copy has the same package code as one of them. Otherwise InstallerClean keeps the installer files that declare the program's product code. Where the program's sources do not hold only its own packages and its record shows a transform, an instance or a patch, or cannot be read, nothing tells which file the copy is, and it keeps every installer package. 3.9.0 and 3.9.1 listed the copy unless it was the same file as a package at the program's sources or, where a source could not be compared by file, had the name of one, including where those held nothing.
+- Where no installed program is published under a leftover Windows Installer program record, InstallerClean no longer keeps files for that record. Before, such a record could keep every installer package on the PC, the files that declare its product code and the patches it names. The file the record names as its cached installer is still kept, and a record InstallerClean cannot show to be a leftover is kept as before.
+
 ## [3.9.1] - 2026-12-18
 
 ### Added
