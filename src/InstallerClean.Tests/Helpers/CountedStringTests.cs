@@ -232,8 +232,10 @@ public class CountedStringTests
     /// The other part: counted prefixes whose <c>{0}</c> lists the files' names or paths
     /// and is never a number. Their one-form says "one file", "this file" or "it" in
     /// words, as a cardinality string does, and the placeholder only lists what it
-    /// names, so there is no numeral for it to agree with. Read as grammatical, Russian
-    /// would say "this file" before twenty-one names. Taken from the call sites, which
+    /// names, so the one-form has no numeral to agree with. Read as grammatical, Russian
+    /// would say "one file" before twenty-one names. A count in the plural alone, as the
+    /// LeftInHand plurals open on, is what a cardinality string's plural may carry: the
+    /// selector keeps the paucal band for it. Taken from the call sites, which
     /// format each with a list of the files (<see cref="DisplayHelpers.JoinAsList"/> or
     /// <c>string.Join(", ", paths)</c>).
     /// </summary>

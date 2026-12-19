@@ -429,7 +429,8 @@ internal static class DisplayHelpers
             or "Completion.RecentChange"
             // "One file" or "this file" against "these files", or "where it belongs"
             // against "where they belong", where {0} lists the files' names or paths and
-            // is never a number.
+            // is never a number. The LeftInHand plurals open on a count ({2} files), a
+            // numeral in the plural alone, which CardinalCategoryFor's paucal band serves.
             or "Cli.PutBackLeftInHand" or "Cli.ScanLeftInHand" or "Summary.LeftInHand"
             or "Cli.PutBackPutBack" or "Cli.ScanPutBack"
             or "Cli.SpareCopy" or "Completion.SpareCopy"
