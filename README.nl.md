@@ -51,7 +51,7 @@
 - **Hoeveel ruimte:** De grafiek hierboven toont de uitkomsten van de optionele rapporten die via de app zijn verstuurd (bedankt allemaal). Van de <!-- reports-freedpct-start -->63%<!-- reports-freedpct-end --> die ruimte heeft vrijgemaakt, is de mediaan van wat er vrijkwam <!-- reports-median-start -->1,4 GB<!-- reports-median-end -->. Dat zijn bestanden waarvan je waarschijnlijk niet wist dat ze bestonden en die alleen maar ruimte innemen. <!-- reports-over5gb-start -->19,5%<!-- reports-over5gb-end --> van *alle* machines haalde er 5 GB of meer uit, en sommige maakten honderden GB vrij. Hoe meer MSI-software je installeert, hoe meer overbodige bestanden je krijgt.
   <!-- reports-scaled-start -->
   <details>
-  <summary><kbd>Klik om te zien</kbd> hoe de grafiek eruit zou zien als de rapporten een exact beeld gaven van alle 167.125 downloads</summary>
+  <summary><kbd>Klik om te zien</kbd> hoe de grafiek eruit zou zien als de rapporten een exact beeld gaven van alle 167.960 downloads</summary>
   <p align="center">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/reports-nl-scaled-dark.svg" />
