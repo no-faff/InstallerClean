@@ -51,7 +51,7 @@
 - **Berapa banyak ruang:** Diagram di atas menunjukkan hasil laporan opsional yang dikirim lewat aplikasi (terima kasih, semuanya). Dari <!-- reports-freedpct-start -->63%<!-- reports-freedpct-end --> yang mengosongkan ruang, median yang dikosongkan adalah <!-- reports-median-start -->1,4 GB<!-- reports-median-end -->. Itu file-file yang mungkin tak pernah Anda tahu ada, yang hanya diam memakan ruang. <!-- reports-over5gb-start -->19,4%<!-- reports-over5gb-end --> dari *semua* mesin mengosongkan 5 GB atau lebih, dan sebagian mengosongkan ratusan GB. Makin banyak perangkat lunak berbasis MSI yang Anda pasang, makin banyak pula file tak diperlukan yang menumpuk.
   <!-- reports-scaled-start -->
   <details>
-  <summary><kbd>Klik untuk melihat</kbd> seperti apa diagramnya jika laporan itu gambaran persis dari semua 169.177 unduhan</summary>
+  <summary><kbd>Klik untuk melihat</kbd> seperti apa diagramnya jika laporan itu gambaran persis dari semua 169.532 unduhan</summary>
   <p align="center">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/reports-id-scaled-dark.svg" />
