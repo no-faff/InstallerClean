@@ -16,11 +16,12 @@ namespace InstallerClean.Services;
 /// WHERE A RENAME REACHES THE DESTINATION, each file goes through four steps:
 /// 1. Look (<see cref="BatchRun.Look"/>). Not clean: settle, and start the file again if
 ///    it is still in the batch.
-/// 2. Ask the host's question, open the file so that nothing else can open it, and rename
-///    it out of its place into the batch's folder.
+/// 2. Ask the host's question, open the file so that nothing else can open it to read or
+///    write, and take it out of use where it stands (<see cref="IHeldFile.TakeOut"/>): a
+///    second name in the batch's folder, and its name in the Installer folder marked.
 /// 3. Look again. Not clean: put the file back, settle, and start it again.
-/// 4. Rename the file through its handle to its name in the destination, replacing
-///    nothing.
+/// 4. Rename the second name to the file's name in the destination, replacing nothing;
+///    the marked name goes as its handle closes.
 ///
 /// WHERE IT DOES NOT, THE COPY COMES FIRST, with the original untouched in its place:
 /// 1. Look, so that a copy is not made for nothing.
@@ -28,18 +29,18 @@ namespace InstallerClean.Services;
 ///    a temporary name. Finish the copy: check its length, carry the attributes and the
 ///    last-write time across, and give it its real name.
 /// 3. Look. Not clean: settle, keeping the copy.
-/// 4. Ask the host's question, open the original so that nothing else can open it, check
-///    that it is still the file the copy was made from, and rename it into the batch's
-///    folder.
+/// 4. Ask the host's question, open the original so that nothing else can open it to read
+///    or write, check that it is still the file the copy was made from, and take it out of
+///    use where it stands.
 /// 5. Look again. Not clean: put the original back and settle, keeping the copy.
-/// 6. Delete the original through its handle.
+/// 6. Delete the original through its handles.
 /// A copy whose original then stays where it was, for any reason, is removed.
 ///
-/// THE FILE LEAVES ITS PLACE BEFORE THE LAST LOOK ON BOTH WAYS, for the reason
+/// THE FILE IS TAKEN OUT OF USE BEFORE THE LAST LOOK ON BOTH WAYS, for the reason
 /// <see cref="DeleteFilesService"/> gives, and nothing that can block runs between the
-/// open that shares nothing and the finish. That is why the copy is made, finished and
-/// named before the original is taken: a destination that is slow or fails is never what
-/// keeps a file out of its place.
+/// hold and the finish. That is why the copy is made, finished and named before the
+/// original is taken: a destination that is slow or fails is never what keeps a file out
+/// of use.
 /// </summary>
 public sealed class MoveFilesService : IMoveFilesService
 {
@@ -81,7 +82,6 @@ public sealed class MoveFilesService : IMoveFilesService
     private readonly IPendingRebootService _signals;
     private readonly IBatchCheck _batchCheck;
     private readonly IInHandFolder _hand;
-    private readonly IPutBackTasks _tasks;
     private readonly IDestinationGuard _destinationGuard;
 
     /// <summary>
@@ -104,12 +104,6 @@ public sealed class MoveFilesService : IMoveFilesService
         IDestinationGuard destinationGuard)
         : this(fileSystem, signals, batchCheck, hand, destinationGuard, installerFolderOverride: null) { }
 
-    /// <summary>The app's own, with the put-back task each batch makes (<see cref="IPutBackTasks"/>).</summary>
-    public MoveFilesService(
-        IFileSystem fileSystem, IPendingRebootService signals, IBatchCheck batchCheck, IInHandFolder hand,
-        IDestinationGuard destinationGuard, IPutBackTasks putBackTasks)
-        : this(fileSystem, signals, batchCheck, hand, destinationGuard, null, putBackTasks) { }
-
     /// <summary>
     /// Test constructor for a substituted filesystem: signals that read clean, a hand and
     /// a destination guard that act by path through <paramref name="fileSystem"/>, and no
@@ -122,9 +116,8 @@ public sealed class MoveFilesService : IMoveFilesService
     /// <summary>Seam constructor: each piece a test passes as null takes the quiet form the constructor above names.</summary>
     internal MoveFilesService(
         IFileSystem fileSystem, IPendingRebootService? signals, IBatchCheck? batchCheck, IInHandFolder? hand,
-        IDestinationGuard? destinationGuard, string? installerFolderOverride, IPutBackTasks? putBackTasks = null)
+        IDestinationGuard? destinationGuard, string? installerFolderOverride)
     {
-        _tasks = putBackTasks ?? NoPutBackTasks.Instance;
         _fs = fileSystem;
         _signals = signals ?? QuietInstallerSignals.Instance;
         _batchCheck = batchCheck ?? NoLaterBatchCheck.Instance;
@@ -352,11 +345,7 @@ public sealed class MoveFilesService : IMoveFilesService
         // before any file is opened, and removed when the batch ends where it is empty.
         // Declared after the run so that it is disposed of first; every held file is
         // closed before either.
-        //
-        // Its put-back task is declared before it, so that it is disposed of after the
-        // hand, when whether the batch's folder went is known.
         var installerFolder = _installerFolderOverride ?? InstallerCacheHelpers.InstallerFolder;
-        using var putBackTask = new BatchPutBackTask(_tasks, installerFolder);
         using var hand = _hand.OpenBatch(installerFolder, out var handError);
         if (hand is null)
         {
@@ -379,12 +368,6 @@ public sealed class MoveFilesService : IMoveFilesService
         // What a Move into this folder left when it was cut short goes before this one sends
         // anything: a part-made copy can be as large as the file it was a copy of.
         _destinationGuard.ClearLeftovers(destination);
-
-        // Made once the batch will go ahead and before any file is held, so a file that is
-        // out of its place when the process dies or the power goes has a task to put it back
-        // at the next start-up or sign-in, and every result from here carries what became
-        // of it.
-        putBackTask.MakeFor(hand);
 
         // Asked once, before any file is taken, because a file that cannot go by a rename
         // has to be copied before it is taken. An answer that was not established is
@@ -438,7 +421,7 @@ public sealed class MoveFilesService : IMoveFilesService
         return (new MoveResult(batch.Moved, run.Errors.AsReadOnly(), cancelled,
             run.HeldBack.ToList().AsReadOnly(), run.HeldBackReasons, run.Ended,
             run.SourceRootsGivenUp.ToList().AsReadOnly(), run.SourceWaitCount, run.CheckCounts, run.Counts,
-            putBackTask.Made, batch.SpareCopies.AsReadOnly()),
+            batch.SpareCopies.AsReadOnly()),
             batch.AbortReason);
     }
 
@@ -560,6 +543,10 @@ public sealed class MoveFilesService : IMoveFilesService
 
                     if (!run.PassesSourceChecks(sourcePath)) return FileOutcome.NotActed;
 
+                    // Set where the destination already holds this very file under its name,
+                    // and the Move of it is finished by removing its name in the Installer folder.
+                    var alreadyThere = false;
+
                     if (!copy.Made)
                     {
                         // A NAME ALREADY IN THE DESTINATION IS REFUSED AND NOT WORKED
@@ -587,10 +574,27 @@ public sealed class MoveFilesService : IMoveFilesService
                         // it is and the file is refused then. This test is what makes the
                         // ordinary clash a stated refusal before anything is opened or
                         // copied.
+                        //
+                        // THE ONE NAME TAKEN THAT IS NOT REFUSED is a name the file itself has
+                        // in the destination: one file under its name in the Installer folder
+                        // and under the same name in the destination, on one volume. A Move
+                        // renames the file's second name into the destination and then lets its
+                        // name in the Installer folder go, and a power cut between the two
+                        // leaves exactly that. The backup the person asked for is already
+                        // there, so the Move of the file is finished as a Delete of its name in
+                        // the Installer folder, with every look and check a Delete makes, and
+                        // counts as moved.
                         if (service._fs.File.Exists(PathText.Combine(destinationFolder, fileName)))
                         {
-                            run.Refuse(NameTaken(sourcePath, fileName));
-                            return FileOutcome.NotActed;
+                            alreadyThere = !byCopy
+                                && hand.IdentityAt(sourcePath) is { } here
+                                && hand.IdentityAt(destination, fileName) is { } there
+                                && here == there;
+                            if (!alreadyThere)
+                            {
+                                run.Refuse(NameTaken(sourcePath, fileName));
+                                return FileOutcome.NotActed;
+                            }
                         }
 
                         if (byCopy)
@@ -631,7 +635,7 @@ public sealed class MoveFilesService : IMoveFilesService
                     if (held is null) return FileOutcome.NotActed;
 
                     // The comparison with the check's reading, through the held handle and
-                    // before the take below, whose rename moves the file's change time. By
+                    // before the take below, whose second name moves the file's change time. By
                     // copy, the stamp is read whether or not the check read the file, for
                     // the comparison with the copy after it, and a file that is let go
                     // takes its copy with it.
@@ -667,7 +671,7 @@ public sealed class MoveFilesService : IMoveFilesService
                         // another. Only a file whose identity, length and last-write time are
                         // those the copy was made from is the file the copy is of. The change
                         // time is compared too, except for a copy whose file has been put back
-                        // since the copy was made: the put-back's rename moves it, so such a
+                        // since the copy was made: the take's second name moves it, so such a
                         // copy is compared by identity, length and last-write time.
                         var nowToCompare = copy.FilePutBack ? now with { ChangeTime = 0 } : now;
                         var copyStamp = copy.FilePutBack ? copy.Stamp with { ChangeTime = 0 } : copy.Stamp;
@@ -692,13 +696,26 @@ public sealed class MoveFilesService : IMoveFilesService
                         }
                     }
 
-                    if (!run.TakeOut(held, lastTry))
+                    // The file held is the one the destination names: read again through the
+                    // held handle, since either name can have changed since the test above.
+                    if (alreadyThere
+                        && (!held.TryReadStamp(out var heldStamp)
+                            || hand.IdentityAt(destination, fileName) is not { } stillThere
+                            || stillThere != heldStamp.Identity))
+                    {
+                        held.Dispose();
+                        held = null;
+                        run.Refuse(NameTaken(sourcePath, fileName));
+                        return FileOutcome.NotActed;
+                    }
+
+                    if (!run.TakeOut(held, hand, lastTry))
                     {
                         held = null;
                         return FileOutcome.NotActed;
                     }
 
-                    // The look with the file out of its place.
+                    // The look with the file out of use.
                     look = run.Look();
                     if (look != LookResult.Clean)
                     {
@@ -710,11 +727,12 @@ public sealed class MoveFilesService : IMoveFilesService
                         continue;
                     }
 
-                    // The finish. By copy, the original is deleted through its handle,
+                    // The finish. By copy, and where the destination already holds the file,
+                    // the original is deleted through its handles,
                     // where a true answer means closing the handle deletes it. By rename,
                     // the file goes on to its name in the destination. A refusal of either
                     // puts the file back.
-                    if (byCopy ? held.Delete(out var finishError) : held.MoveInto(destination, fileName, out finishError))
+                    if (byCopy || alreadyThere ? held.Delete(out var finishError) : held.MoveInto(destination, fileName, out finishError))
                     {
                         held.Dispose();
                         held = null;
@@ -726,7 +744,16 @@ public sealed class MoveFilesService : IMoveFilesService
                     var returned = run.PutBack(held, hand);
                     held = null;
                     if (!returned) return FileOutcome.NotActed;
-                    if (byCopy)
+                    // The take's second name moved the file's change time, as a put-back after
+                    // a look does, for a copy compared with the file at a later try.
+                    copy.FilePutBack = true;
+                    if (finishError is Kernel32.ERROR_SHARING_VIOLATION or Kernel32.ERROR_LOCK_VIOLATION)
+                        // Another program took the mark off the file's name in the Installer
+                        // folder, through a handle it opened before the mark: the file is in
+                        // its place and in use, and is tried once more after the last file, as
+                        // a file refused at the take is.
+                        run.RefuseAsInUse(sourcePath, lastTry);
+                    else if (byCopy || alreadyThere)
                         run.RefuseByWindowsError(sourcePath, finishError, "the delete of the original");
                     else if (finishError == Kernel32.ERROR_ALREADY_EXISTS)
                         run.Refuse(NameTaken(sourcePath, fileName));
@@ -752,8 +779,8 @@ public sealed class MoveFilesService : IMoveFilesService
                 }
                 finally
                 {
-                    // Every way out with a file in hand ends in a put-back: closing the
-                    // handle alone leaves the file in the batch's folder.
+                    // Every way out with a file in hand ends in a put-back, which files a
+                    // file that would not go back.
                     if (held is not null) run.PutBack(held, hand);
                 }
             }

@@ -1,20 +1,30 @@
 namespace InstallerClean.Services;
 
 /// <summary>
-/// The app's own folder inside the Installer folder, which a file passes through on its
-/// way out. A Move or Delete opens each file so that nothing else can open it, renames
-/// it out of its place into the batch's folder here, looks once more at whether Windows
-/// Installer is busy or its records have changed, and only then deletes the file or
-/// sends it on. Where that look says no, one rename puts the file straight back.
+/// The app's own folder inside the Installer folder, where a file being removed has a
+/// second name for a moment. A Move or Delete opens each file so that nothing else can
+/// open it to read or write, gives it a second name in the batch's folder here
+/// (<see cref="InHandFolders.SecondNamesFolderName"/>), marks its
+/// name in the Installer folder for deletion so that Windows refuses every open of that
+/// name, looks once more at whether Windows Installer is busy or its records have changed,
+/// and only then lets the file go or sends it on. Where that look says no, the mark comes
+/// off and the second name goes, and the file is in its place. It never leaves it.
 ///
-/// WHY A FILE LEAVES ITS PLACE BEFORE THE LAST LOOK. Windows Installer takes up a cached
-/// file only where it finds the file at its recorded path, and writes its record of the
-/// use before it looks. So a file that has left its place, with the records then read
-/// unchanged, has not been taken up, however long the app's own calls took.
+/// WHY A FILE IS MARKED BEFORE THE LAST LOOK. Windows Installer takes up a cached file only
+/// where it finds the file at its recorded path, and writes its record of the use before it
+/// looks. A marked name answers every open, Windows Installer's included, as no usable file.
+/// So a file whose name has been marked, with the records then read unchanged, has not been
+/// taken up, however long the app's own calls took. An operation that meets the marked name
+/// goes on as it would with no file there: a repair can drop its record of a patch whose file
+/// it could not open. The last look then reads the records changed and the file goes back,
+/// as a file that record no longer names.
 ///
-/// AT MOST ONE FILE IS EVER OUT OF ITS PLACE, and only for the calls that remove it.
-/// Windows Installer looks for a cached file at its recorded path and nowhere else, so
-/// nothing is taken that is not about to go.
+/// AT MOST ONE FILE IS EVER MARKED, and only for the calls that remove it.
+///
+/// THE SECOND NAME IS FOR A PROCESS KILLED WHILE A NAME IS MARKED. Windows then closes the
+/// app's handles and the marked name goes, before the last look has been acted on; the file
+/// is whole under its second name here, and the next scan gives it its name back. A power
+/// cut forgets the mark, and leaves the file in its place.
 ///
 /// <see cref="HandleInHandFolder"/> is the way the app does it, on file handles;
 /// <see cref="ByPathInHandFolder"/> is the one the test seams use, where the filesystem
@@ -41,9 +51,10 @@ public interface IInHandFolder
     /// false where the folder is not there or is being removed, as one is whose last batch
     /// has just ended, and where the answer is not null.
     ///
-    /// A BATCH THAT ENDS LEAVES NOTHING. A process that dies with a file out of its place
-    /// leaves that one file in its batch's folder, whole, and a file Windows would not let
-    /// a batch put back stays the same way. The scan puts each back before it lists
+    /// A BATCH THAT ENDS LEAVES NOTHING. A process killed with a file's name marked leaves
+    /// that one file in its batch's folder, whole, under its second name, and a file Windows
+    /// would not let a batch put back stays the same way. A power cut can leave a second name
+    /// there of a file that is in its place. The scan deals with each before it lists
     /// anything (<see cref="IInHandRecovery"/>).
     /// </summary>
     ILeftInHand? OpenLeft(string installerFolder, out bool unopened);
@@ -58,16 +69,29 @@ public static class InHandFolders
     /// </summary>
     public const string FolderName = "InstallerClean-temp";
 
+    /// <summary>
+    /// The folder inside each batch's folder where the batch gives a file its second name.
+    ///
+    /// A SECOND NAME IS MADE ONE FOLDER DOWN, OUT OF REACH OF THE PUT-BACK TASK OF
+    /// INSTALLERCLEAN 3.9.0 AND 3.9.1, which a PC that ran either can still have registered.
+    /// That task moves each .msi and .msp file directly in a batch's folder into the
+    /// Installer folder by its path, wherever Windows PowerShell's Test-Path answers that its
+    /// name there is free. Test-Path answers so for a marked name, and Windows lets the move
+    /// of a second name onto the marked name of the same file through: the second name goes,
+    /// and the name in the Installer folder is an ordinary one again. The file would then be
+    /// usable during the last look, deleted with what the batch holds as its second name, and
+    /// deleted by a kill with no other name to keep it. That task, and those versions' own
+    /// put-back, list only the files directly in each batch's folder.
+    ///
+    /// So a file a killed batch left under its second name is put back by a scan or an
+    /// uninstall of a copy of the app that reads this folder. A copy of 3.9.0 or 3.9.1
+    /// leaves it where it is, whole, and the next scan of this version or a later one puts it
+    /// back.
+    /// </summary>
+    public const string SecondNamesFolderName = "marked";
+
     private const string ProbePrefix = "InstallerClean-";
     private const string ProbeSuffix = ".tmp";
-
-    /// <summary>
-    /// The names <see cref="IsProbeName"/> takes, as a regular expression matched ignoring case:
-    /// what the put-back task run by PowerShell tests a name by (<see cref="PutBackTaskDefinition"/>).
-    /// </summary>
-    internal static readonly string ProbeNamePattern =
-        "^" + System.Text.RegularExpressions.Regex.Escape(ProbePrefix) + "[0-9a-f]{32}"
-        + System.Text.RegularExpressions.Regex.Escape(ProbeSuffix) + "$";
 
     /// <summary>
     /// A new name for the empty file a batch makes in its own folder to ask whether a
@@ -132,7 +156,8 @@ public interface ILeftInHand : IDisposable
     /// (<see cref="IHeldFile.IsOut"/>), its <see cref="IHeldFile.RecordedPath"/> is its
     /// own name directly in the Installer folder, and <see cref="IHeldFile.PutBack"/>
     /// renames it there, replacing nothing. Where that name is taken,
-    /// <see cref="IHeldFile.RemoveIfItsPlaceHoldsTheSameFile"/> compares the two.
+    /// <see cref="IHeldFile.RemoveIfItsPlaceHoldsTheSameFile"/> tells whether the two are
+    /// one file under two names, and otherwise compares them.
     /// </summary>
     FileHold Hold(LeftFile file);
 
@@ -157,20 +182,47 @@ public interface ILeftInHand : IDisposable
     /// file sharing nothing, is not disturbed.
     /// </summary>
     bool IsGone(LeftFile file);
+
+    /// <summary>
+    /// Whether <paramref name="file"/>, one this listing holds, is a second name of the file
+    /// that stands under its name directly in the Installer folder: the two names are one
+    /// file on one volume. Each name is opened asking only to read attributes and sharing
+    /// everything, which Windows lets in beside any other open, so it answers where the file
+    /// is in use and a hold of it is refused. False where either will not open or the two are
+    /// different files.
+    /// </summary>
+    bool IsASecondName(LeftFile file);
 }
 
 /// <summary>One batch's folder as an earlier batch left it.</summary>
 /// <param name="Name">The folder's name inside <see cref="InHandFolders.FolderName"/>.</param>
-/// <param name="Files">The files in it. Folders in it are not listed: no batch makes one.</param>
+/// <param name="Files">
+/// The files in it, and those in its <see cref="InHandFolders.SecondNamesFolderName"/> folder.
+/// No other folder in it is listed: no batch makes one.
+/// </param>
 public sealed record LeftBatch(string Name, IReadOnlyList<LeftFile> Files);
 
-/// <summary>One file in a batch's folder.</summary>
+/// <summary>One file in a batch's folder, or in that folder's <see cref="InHandFolders.SecondNamesFolderName"/> folder.</summary>
 /// <param name="Batch">The name of the batch's folder it is in.</param>
-/// <param name="Name">The file's name, which is the name it had in the Installer folder.</param>
+/// <param name="Name">The file's name, which is its name in the Installer folder.</param>
 /// <param name="Length">Its length in bytes, as the folder's listing gave it.</param>
 /// <param name="Attributes">Its attributes, as the folder's listing gave them.</param>
-public sealed record LeftFile(string Batch, string Name, long Length, FileAttributes Attributes = default)
+/// <param name="AsSecondName">
+/// Whether it is in the batch's <see cref="InHandFolders.SecondNamesFolderName"/> folder, where a
+/// batch gives a file its second name. A file directly in the batch's folder is one an older
+/// copy of the app moved out of its place, or the empty file of <see cref="IsProbe"/>.
+/// </param>
+public sealed record LeftFile(
+    string Batch, string Name, long Length, FileAttributes Attributes = default, bool AsSecondName = false)
 {
+    /// <summary>
+    /// The folder the file is in, from the Installer folder down: the app's folder, the
+    /// batch's, and its <see cref="InHandFolders.SecondNamesFolderName"/> folder where the file is in that.
+    /// </summary>
+    public string Folder => AsSecondName
+        ? InHandFolders.FolderName + "\\" + Batch + "\\" + InHandFolders.SecondNamesFolderName
+        : InHandFolders.FolderName + "\\" + Batch;
+
     /// <summary>
     /// Whether this is the empty file a batch makes to ask whether a rename reaches a
     /// destination, left by a process that died before removing it. It was never in the
@@ -191,6 +243,12 @@ public interface IInHandBatch : IDisposable
     /// <summary>The batch's folder, as a full path.</summary>
     string Folder { get; }
 
+    /// <summary>
+    /// The batch's folder of second names (<see cref="InHandFolders.SecondNamesFolderName"/>), as a
+    /// full path: where a file the batch could not put back is left.
+    /// </summary>
+    string SecondNamesFolder { get; }
+
     /// <summary>The batch's folder's own name inside <see cref="InHandFolders.FolderName"/>: 32 hex digits.</summary>
     string Name { get; }
 
@@ -202,13 +260,20 @@ public interface IInHandBatch : IDisposable
 
     /// <summary>
     /// Opens the file at <paramref name="path"/> where it stands, so that nothing else
-    /// can open it, without following a link. The file has not moved.
+    /// can open it to read, write or run it, without following a link. The file has not
+    /// moved.
     ///
-    /// THE OPEN SHARES NOTHING, so Windows refuses it whenever anything has the file open,
-    /// to read, write or delete, and that refusal is <see cref="HoldOutcome.InUse"/>: an
-    /// answer from Windows that something is using the file at this moment. It is what
-    /// keeps a file whose installer has a window open and has raised no other sign. Do
-    /// not add a sharing flag to it.
+    /// THE OPEN SHARES DELETION AND NOTHING ELSE, so Windows refuses it whenever anything
+    /// has the file open to read, write or run it, and that refusal is
+    /// <see cref="HoldOutcome.InUse"/>: an answer from Windows that something is using the
+    /// file at this moment. It is what keeps a file whose installer has a window open and
+    /// has raised no other sign. Deletion is shared because the take opens a second handle
+    /// on the file's second name, with the right to delete it, beside this one, and Windows
+    /// lets that in only where each handle shares deletion. It lets in an open by another
+    /// program that asks only to delete or rename the file too, and the take reads the
+    /// file's name again once it is marked for that reason. Sharing reading or writing would
+    /// let Windows Installer open the file beside the hold; share nothing more. Two batches
+    /// never hold one file: the single-instance lock keeps two batches from running at once.
     /// </summary>
     FileHold Hold(string path);
 
@@ -223,10 +288,28 @@ public interface IInHandBatch : IDisposable
     /// <summary>
     /// Whether a file can be renamed from this batch's folder into
     /// <paramref name="destination"/>, asked of Windows by renaming an empty file of the
-    /// app's own there and removing it. A Move must know before it takes any file: a file
-    /// that cannot go by a rename is copied first, with the original untouched in its place.
+    /// app's own there and removing it. A Move must know before it takes any file: the take
+    /// sends a file on by renaming its second name, made in this folder, into the
+    /// destination, and a file that cannot go by a rename is copied first, with the original
+    /// untouched in its place.
     /// </summary>
     RenameReach ReachOf(DestinationFolder destination, out int failureCode);
+
+    /// <summary>
+    /// Which file is at <paramref name="path"/>, read by an open that asks only to read
+    /// attributes and shares everything, so it neither waits on nor keeps out any other
+    /// open, without following a link. Null where nothing opens there, what opens is a link
+    /// or a folder, or the identity will not read, and wherever files have no identity to
+    /// read, as on a substitute filesystem.
+    /// </summary>
+    FileIdentity? IdentityAt(string path);
+
+    /// <summary>
+    /// Which file is under <paramref name="name"/> in <paramref name="destination"/>, read as
+    /// <see cref="IdentityAt(string)"/> reads it, relative to the destination's own handle
+    /// where it has one.
+    /// </summary>
+    FileIdentity? IdentityAt(DestinationFolder destination, string name);
 }
 
 /// <summary>Whether a rename from the batch's folder reaches a destination.</summary>
@@ -282,11 +365,11 @@ public readonly record struct CopySourceOpen(HoldOutcome Outcome, ICopySource? S
 /// <summary>
 /// What tells one state of one file from any other: which file it is, how long it is,
 /// when it was last written and when it last changed. The change time moves on any write,
-/// any rename and any change of its attributes or permissions, and not on a read. A copy
-/// is made from one open of a file and the file is then taken through another; the two
-/// opens are of the same bytes where their stamps are equal. The full check's reading of
-/// each file (<see cref="StandingCheck.Baseline"/>) is compared with the file as it is
-/// held, before it leaves its place.
+/// any rename, any new name and any change of its attributes or permissions, and not on a
+/// read. A copy is made from one open of a file and the file is then taken through
+/// another; the two opens are of the same bytes where their stamps are equal. The full
+/// check's reading of each file (<see cref="StandingCheck.Baseline"/>) is compared with the
+/// file as it is held, before it is given its second name.
 /// </summary>
 public readonly record struct FileStamp(FileIdentity Identity, long Length, long LastWriteTime, long ChangeTime);
 
@@ -307,59 +390,76 @@ public interface ICopySource : IDisposable
 }
 
 /// <summary>
-/// A file the app has open so that nothing else can open it. It is either in its place
-/// or in the batch's folder, and every act on it is made through the one handle.
+/// A file the app has open so that nothing else can open it to read, write or run it, and
+/// every act on it is made through its own handles. A file a batch holds is in its place,
+/// usable or out of use (<see cref="IsOut"/>); a file an earlier batch left is in that
+/// batch's folder.
 ///
-/// DISPOSE OF IT ONLY WHEN THE FILE IS IN A FINISHED PLACE: deleted, at its destination,
-/// or back at its recorded path. Disposing closes the handle wherever the file is, and a
-/// file left in the batch's folder stays there, whole, until a scan puts it back
-/// (<see cref="IInHandRecovery"/>).
+/// DISPOSING OF A FILE A BATCH HOLDS NEVER LEAVES IT MARKED: one taken out of use and not
+/// deleted or moved is put back first. A file an earlier batch left stays where it lies
+/// until a scan puts it back (<see cref="IInHandRecovery"/>).
 /// </summary>
 public interface IHeldFile : IDisposable
 {
     /// <summary>The path the file was held at, which <see cref="PutBack"/> returns it to.</summary>
     string RecordedPath { get; }
 
-    /// <summary>Whether the file is out of its place, in the batch's folder.</summary>
+    /// <summary>
+    /// Whether the file is out of use: for a file a batch holds, its name in the Installer
+    /// folder is marked for deletion, or the file could not be put back and lies under its
+    /// second name in the batch's folder; for a file an earlier batch left, it is not yet
+    /// back in the Installer folder.
+    /// </summary>
     bool IsOut { get; }
 
     /// <summary>The file's stamp, read from the handle. False where it could not be read.</summary>
     bool TryReadStamp(out FileStamp stamp);
 
     /// <summary>
-    /// Renames the file into the batch's folder, keeping its name and replacing nothing.
-    /// False where Windows refused, with the file still in its place.
+    /// Takes a file a batch holds out of use where it stands: gives it a second name in the
+    /// batch's folder, the name it has, replacing nothing, and marks its name in the
+    /// Installer folder for deletion, so that Windows refuses every open of that name while
+    /// the file stays whole. False where Windows refused, with the file in its place and
+    /// not marked; where the file could not be put back after a refusal, it is out of its
+    /// place, under its second name (<see cref="IsOut"/>).
+    /// <see cref="Interop.Native.Kernel32.ERROR_SHARING_VIOLATION"/> says something other than
+    /// the app renamed the file, or put another under its second name, while it was held.
     /// </summary>
     bool TakeOut(out int failureCode);
 
     /// <summary>
-    /// Renames the file back to <see cref="RecordedPath"/>, replacing nothing. False
-    /// where Windows refused, with the file still in the batch's folder: something now
-    /// stands under its name, or the rename failed.
+    /// Puts the file back in use at <see cref="RecordedPath"/>. For a file a batch holds,
+    /// the mark comes off and the second name goes; where the mark will not come off, the
+    /// marked name is let go and the second name renamed back, replacing nothing. For a file
+    /// an earlier batch left, it is renamed back, replacing nothing. False where Windows
+    /// refused, with the file in the batch's folder: something now stands under its name, or
+    /// the rename failed.
     /// </summary>
     bool PutBack(out int failureCode);
 
     /// <summary>
-    /// Asks for the file to be deleted when its handle closes, clearing the read-only
-    /// attribute first where the file has it. True means disposing of this now deletes
-    /// the file. False where Windows refused, with the attribute as it was and the file
-    /// where it was.
+    /// Asks for the file to be deleted when its handle closes. For a file a batch has taken
+    /// out of use, its second name goes now and its marked name as the handle closes. True
+    /// means disposing of this now deletes the file. False where Windows refused, with the
+    /// file as it was.
     /// </summary>
     bool Delete(out int failureCode);
 
     /// <summary>
     /// Renames the file to <paramref name="name"/> in <paramref name="destination"/>,
-    /// replacing nothing. False where Windows refused, with the file where it was;
-    /// <see cref="Interop.Native.Kernel32.ERROR_NOT_SAME_DEVICE"/> says the destination is
-    /// on another volume.
+    /// replacing nothing: for a file a batch has taken out of use, its second name is
+    /// renamed, and its marked name goes as the handle closes. False where Windows refused,
+    /// with the file where it was; <see cref="Interop.Native.Kernel32.ERROR_NOT_SAME_DEVICE"/>
+    /// says the destination is on another volume.
     /// </summary>
     bool MoveInto(DestinationFolder destination, string name, out int failureCode);
 
     /// <summary>
     /// For a file an earlier batch left (<see cref="ILeftInHand.Hold"/>) whose name is
-    /// taken in the Installer folder: compares this file with the one at
-    /// <see cref="RecordedPath"/>, byte for byte, and deletes this one where the two are
-    /// the same. The file at <see cref="RecordedPath"/> is opened so that nothing can
+    /// taken in the Installer folder: where the file at <see cref="RecordedPath"/> is this
+    /// very file under its other name, removes this name
+    /// (<see cref="CopyInPlace.SecondName"/>); otherwise compares this file with that one,
+    /// byte for byte, and deletes this one where the two are the same. The file at <see cref="RecordedPath"/> is opened so that nothing can
     /// write, rename or delete it until this file's delete is done, so the two are never
     /// both gone. On <see cref="CopyInPlace.Removed"/> this hold is closed and the file
     /// gone; on any other answer both files are as they were, with the Windows error in
@@ -388,4 +488,17 @@ public enum CopyInPlace
 
     /// <summary>The two are the same, and Windows refused the held copy's delete.</summary>
     DeleteRefused,
+
+    /// <summary>
+    /// The file in the Installer folder is the held file itself, under its other name: the
+    /// held name was only a second name, and it is removed, with the file untouched in its
+    /// place.
+    /// </summary>
+    SecondName,
+
+    /// <summary>
+    /// The file in the Installer folder is the held file itself, under its other name, and
+    /// Windows refused the removal of the held name. The file is in its place either way.
+    /// </summary>
+    SecondNameStayed,
 }

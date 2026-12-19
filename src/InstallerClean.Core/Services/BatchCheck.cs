@@ -31,7 +31,7 @@ namespace InstallerClean.Services;
 ///
 /// EACH FILE'S STAMP IS READ AFTER THE WATCH IS ARMED AND BEFORE THE FULL CHECK READS
 /// ANYTHING OF THE FILE. A batch compares it with the file as it holds it, before the file
-/// leaves its place, so a change made to the file at any time after the reading shows
+/// is taken out of use, so a change made to the file at any time after the reading shows
 /// there, whatever made it. A reading taken after the full check would make a change made
 /// during the check part of the reading, and that change would then pass.
 ///

@@ -607,6 +607,24 @@ internal static class Kernel32
     public const uint FileIdInfo = 18;
 
     /// <summary>
+    /// The same call as <see cref="GetFileInformationByHandleEx"/>, declared a third time for
+    /// <see cref="FileNameInfo"/>, whose FILE_NAME_INFO is a length in bytes followed by the
+    /// name and so is read from a buffer the caller sizes. The name is the one the handle
+    /// was opened through, or the one it has since been renamed to, as a path from the root
+    /// of its volume without the volume itself.
+    /// </summary>
+    [DllImport(Library, EntryPoint = "GetFileInformationByHandleEx", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool GetFileNameInfoByHandle(
+        SafeFileHandle hFile,
+        uint fileInformationClass,
+        IntPtr lpFileInformation,
+        uint dwBufferSize);
+
+    /// <summary>FileNameInfo of FILE_INFO_BY_HANDLE_CLASS.</summary>
+    public const uint FileNameInfo = 2;
+
+    /// <summary>
     /// Opens the file or folder whose id <paramref name="lpFileId"/> holds, on the volume
     /// <paramref name="hVolumeHint"/> is a handle on. The id is the 128-bit one
     /// <see cref="FILE_ID_INFO"/> carries, given as <see cref="ExtendedFileIdType"/>, so one read
@@ -898,6 +916,38 @@ internal static class Kernel32
 
     /// <summary>FileBasicInfo of FILE_INFO_BY_HANDLE_CLASS.</summary>
     public const uint FileBasicInfo = 0;
+
+    /// <summary>
+    /// The same call as <see cref="GetFileInformationByHandleEx"/>, declared again for
+    /// <see cref="FILE_STANDARD_INFO"/>, because the API writes a different struct for each
+    /// class and an out-parameter has one type. The handle needs no right beyond being open.
+    /// </summary>
+    [DllImport(Library, EntryPoint = "GetFileInformationByHandleEx", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool GetFileStandardInfoByHandle(
+        SafeFileHandle hFile,
+        uint fileInformationClass,
+        out FILE_STANDARD_INFO lpFileInformation,
+        uint dwBufferSize);
+
+    /// <summary>
+    /// The file's sizes, how many names it has, and whether a delete is pending on the name
+    /// the handle was opened through. Byte-for-byte the FILE_STANDARD_INFO the API writes:
+    /// its two BOOLEANs are one byte each, and sequential layout pads the struct to its
+    /// eight-byte alignment, which is the size the API expects to be told.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FILE_STANDARD_INFO
+    {
+        public long AllocationSize;
+        public long EndOfFile;
+        public uint NumberOfLinks;
+        public byte DeletePending;
+        public byte Directory;
+    }
+
+    /// <summary>FileStandardInfo of FILE_INFO_BY_HANDLE_CLASS.</summary>
+    public const uint FileStandardInfo = 1;
 
     /// <summary>
     /// The name of the file system on the volume that holds the file behind

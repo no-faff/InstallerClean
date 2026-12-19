@@ -1486,7 +1486,7 @@ InstallerClean уже был запущен от имени администра
   <data name="Error.IOFailure.Plural" xml:space="preserve"><value>Не удалось прочитать или записать эти файлы, поэтому они оставлены на месте.</value></data>
   <data name="Error.UnknownError.Singular" xml:space="preserve"><value>С этим файлом произошло что-то непредвиденное, поэтому он оставлен на месте.</value></data>
   <data name="Error.UnknownError.Plural" xml:space="preserve"><value>С этими файлами произошло что-то непредвиденное, поэтому они оставлены на месте.</value></data>
-  <data name="Error.FileLeftInHand" xml:space="preserve"><value>InstallerClean отложил этот файл для последней проверки, и Windows не позволил вернуть его на место. Файл находится в {0}. Следующее сканирование попробует снова.</value><comment>A per-file error on the finished screen and in the command line's list: the file was renamed into InstallerClean's temporary folder inside the Installer folder and could not be renamed back. 0 = the full path of that folder.</comment></data>
+  <data name="Error.FileLeftInHand" xml:space="preserve"><value>InstallerClean отложил этот файл для последней проверки, и Windows не позволил вернуть его на место. Файл находится в {0}. Следующее сканирование попробует снова.</value><comment>A per-file error on the finished screen and in the command line's list: Windows would not take the mark off the file's name in the Installer folder, nor give it its name back, so it is under its second name in its batch's folder inside InstallerClean's temporary folder there. 0 = the full path of that folder.</comment></data>
   <!-- 0 = destination -->
   <data name="Error.MoveIntoInstaller" xml:space="preserve"><value>Перемещение файлов в папку Windows Installer отклонено (назначение: {0}).</value></data>
   <!-- 0 = the relative path the caller passed. Shown to a user who typed a
@@ -1823,9 +1823,8 @@ InstallerClean уже был запущен от имени администра
        and then went ahead without it. No placeholder but the folder. -->
   <!-- Printed by the command line's /putback run and by the uninstaller's put-back, when another put-back
        was still running after the run had waited for it, so this run put nothing back.
-       No placeholder but the folder. /putback then exits 75; the uninstaller's
-       put-back goes on to keep a start-up task for each file still out of its place,
-       and exits 3 where each has one and 75 otherwise. -->
+       No placeholder but the folder. /putback then exits 75, and so does the
+       uninstaller's put-back. -->
   <!-- 0 = file count, 1 = pluralised noun, 2 = size display. Never reached with
        a count of zero: that run prints another line instead, so this one does not
        have to read sensibly at "0 ... (0 B)". -->
@@ -2306,13 +2305,11 @@ InstallerClean уже был запущен от имени администра
        for that reason (Event ID 3010, Warning). Application Event Log, read by machines:
        written in English whatever the language of the PC. -->
   <!-- 0 = the names of the files put back, separated by a comma and a space.
-       Written by the command line's /putback run as the files go back, and in the same
-       English by the PowerShell of the start-up task that does the same, under the same Event ID as
-       Cli.EventLogScanPutBack (3008, Information). Application Event Log, read by
+       Written by the command line's /putback run as the files go back, under the same
+       Event ID as Cli.EventLogScanPutBack (3008, Information). Application Event Log, read by
        machines: written in English whatever the language of the PC. -->
   <!-- 0 = the names of the files, separated by a comma and a space. Written by the
-       command line's /putback run, and in the same English by the PowerShell of the
-       start-up task that does the same, for files it did not put back, under the same
+       command line's /putback run, for files it did not put back, under the same
        Event ID as Cli.EventLogScanLeftInHand (3009, Warning). Application Event
        Log, read by machines: written in English whatever the language of the PC. -->
   <!-- 0 = mode arg. Audit entry for a run cancelled before its scan, and for a /s

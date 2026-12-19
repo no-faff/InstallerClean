@@ -204,9 +204,10 @@ public sealed record UnknownError(string FilePath)
 }
 
 /// <summary>
-/// A file the batch had renamed into its own folder inside the Installer folder, and
-/// could not rename back when it then had to. The file is whole, in
-/// <paramref name="InHandFolder"/>, which the message names so that a person can find it.
+/// A file the batch took out of use and could not put back when it then had to: Windows
+/// would not take the mark off its name, nor rename its second name back. The file is
+/// whole, in <paramref name="InHandFolder"/>, which the message names so that a person can
+/// find it.
 /// </summary>
 public sealed record FileLeftInHand(string FilePath, string InHandFolder)
     : FileOperationError(FilePath)

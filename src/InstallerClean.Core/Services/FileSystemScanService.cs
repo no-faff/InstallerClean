@@ -242,10 +242,11 @@ public sealed class FileSystemScanService : IFileSystemScanService
         // scan named as left were looked for.
         if (_recovery is not null) progress?.Report(ScanProgressUpdate.ForPutBack(putBack));
 
-        if (putBack.PutBack.Count > 0)
+        if (putBack.PutBack.Count > 0 || putBack.SecondNamesRemoved > 0)
         {
             // See InHandPause.AfterAPutBack: the clock read below must be in a later
-            // step of the system clock than the rename was.
+            // step of the system clock than the rename was, or the removal of a file's
+            // second name, which changes its count of names.
             await InHandPause.SinceAsync(Stopwatch.GetTimestamp(), InHandPause.AfterAPutBack, cancellationToken)
                 .ConfigureAwait(false);
         }

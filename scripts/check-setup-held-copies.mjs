@@ -19,7 +19,7 @@
 // - the window is opened anywhere but DeinitializeSetup after its exit for a completed
 //   install, or [Code] starts any other program through an Exec or ShellExec call (but the
 //   uninstall's put-back, the command line with CliContract.UninstallPutBackSwitch from
-//   CurUninstallStepChanged, by PutBackTaskTarget.CommandLineFileName or the uninstall
+//   CurUninstallStepChanged, by AppCopy.CommandLineFileName or the uninstall
 //   name it was renamed to) or declares any external but MoveFileW, MoveFileExW and
 //   DeleteFileW, and the calls the uninstaller makes for the single-instance mutex, which
 //   name no file and start no program, or makes
@@ -27,7 +27,9 @@
 //   is not
 //   HandOverContract.UpdateFailedSwitch, left out where the person cancelled and set
 //   before the start, or a [Run] entry in this file carries Parameters;
-// - CancelButtonClick does not ask Setup's own question and record only a yes.
+// - CancelButtonClick does not ask Setup's own question and record only a yes;
+// - the SecondNamesFolder define differs from InHandFolders.SecondNamesFolderName, the
+//   folder in each batch's folder whose files the uninstaller counts as left.
 //
 // Before any file is written, the setup renames each file it writes to {app} aside, and
 // moves each back where the install fails or where one cannot be renamed, so a file a
@@ -96,6 +98,16 @@ if (csDone !== undefined && issDone !== undefined && csDone !== issDone) {
 // A held file can be the only copy of an earlier one, so the app never deletes one.
 if (issHeld !== undefined && issDone !== undefined && (issHeld === issDone || issDone.startsWith(issHeld) || issHeld.startsWith(issDone))) {
   problems.push(`${SETUP_FILE}: DoneSuffix '${issDone}' does not tell a done file from a held one ('${issHeld}')`);
+}
+// The uninstaller counts the files a cut-short Move or Delete left under their second
+// names in this folder, and would count none of them under another name.
+const inHandFile = 'src/InstallerClean.Core/Services/IInHandFolder.cs';
+const secondNames = [...readCSharp(read(inHandFile)).code.matchAll(/const\s+string\s+SecondNamesFolderName\s*=\s*"([^"]*)"/g)]
+  .map((m) => m[1]);
+if (secondNames.length !== 1) problems.push(`${inHandFile}: expected one 'const string SecondNamesFolderName', found ${secondNames.length}`);
+const issSecondNames = define('SecondNamesFolder');
+if (secondNames.length === 1 && issSecondNames !== undefined && secondNames[0] !== issSecondNames) {
+  problems.push(`SecondNamesFolder is '${issSecondNames}' in ${SETUP_FILE}, InHandFolders.SecondNamesFolderName is '${secondNames[0]}' in ${inHandFile}`);
 }
 if (issHeld !== undefined && code.includes(issHeld)) {
   problems.push(`${CODE_FILE}: names the held suffix '${issHeld}', which only the setup moves and only the uninstaller deletes`);
@@ -227,7 +239,7 @@ const setupCode = setupSource.slice(setupSource.search(/^\[Code\]/im));
 const allOpens = [...setupCode.matchAll(/\b(?:ShellExec|ShellExecAsOriginalUser|Exec|ExecAsOriginalUser|ExecAndLogOutput|ExecAndCaptureOutput)\s*\(/gi)]
   .map((m) => ({ index: setupSource.length - setupCode.length + m.index }));
 // The uninstall's put-back is the one other program [Code] starts: the command line, from
-// CurUninstallStepChanged, with the switch the put-back tasks run.
+// CurUninstallStepChanged, with the switch the put-back runs.
 const uninstallStep = setupSource.match(/procedure\s+CurUninstallStepChanged\s*\([^)]*\)\s*;[\s\S]*?\nbegin([\s\S]*?)\nend;/i);
 const inUninstallStep = (m) => uninstallStep
   && m.index >= uninstallStep.index && m.index < uninstallStep.index + uninstallStep[0].length;
@@ -246,7 +258,7 @@ const lockHeldSwitch = (() => {
   return found[0];
 })();
 const commandLineName = (() => {
-  const file = 'src/InstallerClean.Core/Services/PutBackTaskTarget.cs';
+  const file = 'src/InstallerClean.Core/Services/AppCopy.cs';
   const found = [...readCSharp(read(file)).code.matchAll(/const\s+string\s+CommandLineFileName\s*=\s*"([^"]*)"/g)].map((m) => m[1]);
   if (found.length !== 1) problems.push(`${file}: expected one 'const string CommandLineFileName', found ${found.length}`);
   return found[0];
@@ -298,7 +310,7 @@ else {
   const exe = body.match(/CommandLine\s*:=\s*ExpandConstant\('\{app\}\\([^']*)'\)/i);
   if (!exe) problems.push(`${SETUP_FILE}: CurUninstallStepChanged does not set CommandLine to a file in {app}`);
   else if (commandLineName !== undefined && exe[1].toLowerCase() !== commandLineName.toLowerCase()) {
-    problems.push(`${SETUP_FILE}: the uninstall runs {app}\\${exe[1]}, not PutBackTaskTarget.CommandLineFileName ${commandLineName}`);
+    problems.push(`${SETUP_FILE}: the uninstall runs {app}\\${exe[1]}, not AppCopy.CommandLineFileName ${commandLineName}`);
   }
 }
 // The uninstall renames two files, each from its own name in {app}: the command line in
@@ -319,7 +331,7 @@ else if (!held.has(windowFile.toLowerCase()) || !/\.exe$/i.test(windowFile)) {
 const queueCommandLine = queueLeftovers ? [...queueLeftovers[1].matchAll(/\bCommandLine\s*:=\s*([^;]*);/gi)] : [];
 const queueCommandLineFile = queueCommandLine.length === 1 ? queueCommandLine[0][1].match(/^\s*ExpandConstant\('\{app\}\\([^'\\]*)'\)\s*$/i)?.[1] : undefined;
 if (queueLeftovers && (queueCommandLineFile === undefined || (commandLineName !== undefined && queueCommandLineFile.toLowerCase() !== commandLineName.toLowerCase()))) {
-  problems.push(`${SETUP_FILE}: QueueLeftoversForRestart does not set CommandLine once, to {app}\\PutBackTaskTarget.CommandLineFileName`);
+  problems.push(`${SETUP_FILE}: QueueLeftoversForRestart does not set CommandLine once, to {app}\\AppCopy.CommandLineFileName`);
 }
 for (const m of setupCode.matchAll(/(?<!function\s+)\bRenameForUninstall\s*\(\s*([^()]*?)\s*\)/gi)) {
   const at = setupSource.length - setupCode.length + m.index;
@@ -479,4 +491,4 @@ if (problems.length > 0) {
   for (const p of problems) console.error(`check-setup-held-copies: ${p}`);
   process.exit(1);
 }
-console.log(`check-setup-held-copies: AppFile names each of the ${written.size} files the setup writes to {app}, HoldAllAside and the completed install's clean-up cover it, the window is told of a failed Update now only from DeinitializeSetup, and the names match ExeReplacement and HandOverContract`);
+console.log(`check-setup-held-copies: AppFile names each of the ${written.size} files the setup writes to {app}, HoldAllAside and the completed install's clean-up cover it, the window is told of a failed Update now only from DeinitializeSetup, and the names match ExeReplacement, HandOverContract and InHandFolders`);

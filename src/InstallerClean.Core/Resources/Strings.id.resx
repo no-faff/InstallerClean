@@ -1486,7 +1486,7 @@ Detail di {1}.</value></data>
   <data name="Error.IOFailure.Plural" xml:space="preserve"><value>Membaca atau menulis file-file ini gagal, jadi semuanya dibiarkan di tempatnya.</value></data>
   <data name="Error.UnknownError.Singular" xml:space="preserve"><value>Terjadi masalah tak terduga pada file ini, jadi file ini dibiarkan di tempatnya.</value></data>
   <data name="Error.UnknownError.Plural" xml:space="preserve"><value>Terjadi masalah tak terduga pada file-file ini, jadi semuanya dibiarkan di tempatnya.</value></data>
-  <data name="Error.FileLeftInHand" xml:space="preserve"><value>InstallerClean menyisihkan file ini untuk satu pemeriksaan terakhir dan Windows tidak mengizinkannya mengembalikan file itu. File ini ada di {0}. Pemindaian berikutnya akan mencoba lagi.</value><comment>A per-file error on the finished screen and in the command line's list: the file was renamed into InstallerClean's temporary folder inside the Installer folder and could not be renamed back. 0 = the full path of that folder.</comment></data>
+  <data name="Error.FileLeftInHand" xml:space="preserve"><value>InstallerClean menyisihkan file ini untuk satu pemeriksaan terakhir dan Windows tidak mengizinkannya mengembalikan file itu. File ini ada di {0}. Pemindaian berikutnya akan mencoba lagi.</value><comment>A per-file error on the finished screen and in the command line's list: Windows would not take the mark off the file's name in the Installer folder, nor give it its name back, so it is under its second name in its batch's folder inside InstallerClean's temporary folder there. 0 = the full path of that folder.</comment></data>
   <!-- 0 = destination -->
   <data name="Error.MoveIntoInstaller" xml:space="preserve"><value>Menolak memindahkan file ke dalam folder Windows Installer (tujuan: {0}).</value></data>
   <!-- 0 = the relative path the caller passed. Shown to a user who typed a
@@ -1844,9 +1844,8 @@ Jalankan InstallerClean lagi sebagai administrator.</value></data>
   <data name="Cli.ScanPutBackNoTurn" xml:space="preserve"><value>Proses InstallerClean lain masih mengembalikan file ke {InstallerFolder}, jadi pemindaian ini dilanjutkan tanpa menunggunya selesai.</value></data>
   <!-- Printed by the command line's /putback run and by the uninstaller's put-back, when another put-back
        was still running after the run had waited for it, so this run put nothing back.
-       No placeholder but the folder. /putback then exits 75; the uninstaller's
-       put-back goes on to keep a start-up task for each file still out of its place,
-       and exits 3 where each has one and 75 otherwise. -->
+       No placeholder but the folder. /putback then exits 75, and so does the
+       uninstaller's put-back. -->
   <data name="Cli.PutBackNoTurn" xml:space="preserve"><value>Proses ini tidak mengembalikan apa pun: proses InstallerClean lain masih mengembalikan file ke {InstallerFolder} saat proses ini berhenti menunggunya.</value></data>
   <!-- 0 = file count, 1 = pluralised noun, 2 = size display. Never reached with
        a count of zero: that run prints another line instead, so this one does not
@@ -2403,13 +2402,11 @@ Jalankan InstallerClean lagi sebagai administrator.</value></data>
        for that reason (Event ID 3010, Warning). Application Event Log, read by machines:
        written in English whatever the language of the PC. -->
   <!-- 0 = the names of the files put back, separated by a comma and a space.
-       Written by the command line's /putback run as the files go back, and in the same
-       English by the PowerShell of the start-up task that does the same, under the same Event ID as
-       Cli.EventLogScanPutBack (3008, Information). Application Event Log, read by
+       Written by the command line's /putback run as the files go back, under the same
+       Event ID as Cli.EventLogScanPutBack (3008, Information). Application Event Log, read by
        machines: written in English whatever the language of the PC. -->
   <!-- 0 = the names of the files, separated by a comma and a space. Written by the
-       command line's /putback run, and in the same English by the PowerShell of the
-       start-up task that does the same, for files it did not put back, under the same
+       command line's /putback run, for files it did not put back, under the same
        Event ID as Cli.EventLogScanLeftInHand (3009, Warning). Application Event
        Log, read by machines: written in English whatever the language of the PC. -->
   <!-- 0 = mode arg. Audit entry for a run cancelled before its scan, and for a /s

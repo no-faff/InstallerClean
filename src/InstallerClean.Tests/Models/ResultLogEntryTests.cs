@@ -80,11 +80,6 @@ public class ResultLogEntryTests
         FilesRefusedChangedAtTakeCount: 0,
         FilesRefusedCopyKeptChangingCount: 0,
         EndedReason: OperationEndedReasons.None,
-        PutBackTask: PutBackTaskLabels.None,
-        PutBackTaskError: null,
-        PutBackTaskRefusedAt: PutBackTaskRefusedAtLabels.None,
-        PutBackTaskRefusedWhy: PutBackTaskRefusedWhyLabels.None,
-        PutBackTaskRefusedFor: PutBackTaskRefusedForLabels.None,
         SpareCopiesLeftCount: 0);
 
     /// <summary>A check made when Move or Delete is clicked that held back by <paramref name="reasons"/>.</summary>
@@ -266,7 +261,8 @@ public class ResultLogEntryTests
         SourcesUnsettledLetThroughCount: 0,
         DeclaredInstalledLostCopyByProductCodeCount: 0,
         SecondCopyHeldByProductCodeForLostCopyCount: 0,
-        SecondCopyKeepNoneRecordedProductCodeMayDifferCount: 0);
+        SecondCopyKeepNoneRecordedProductCodeMayDifferCount: 0,
+        InHandSecondNameRemovedCount: 0);
 
     private static MachineInfo SampleMachine() => new(
         ShortNameCreation: ShortNameCreationLabels.NoVolumes,
@@ -756,6 +752,7 @@ public class ResultLogEntryTests
                 "declaredInstalledLostCopyByProductCodeCount",
                 "secondCopyHeldByProductCodeForLostCopyCount",
                 "secondCopyKeepNoneRecordedProductCodeMayDifferCount",
+                "inHandSecondNameRemovedCount",
             ],
             root.GetProperty("scan").EnumerateObject().Select(p => p.Name));
 
@@ -781,7 +778,7 @@ public class ResultLogEntryTests
                 // Schema 14's: the sixth cause of a file held back and the part later checks
                 // held back; the batch's full checks and waits; its settles by what each look
                 // found; its put-backs, files in use and files not finished with; a Move's
-                // copies; why the batch ended; and what became of its start-up put-back task.
+                // copies; and why the batch ended.
                 "heldBackLackingProgram", "heldBackByLaterChecksCount",
                 "fullCheckCount", "fullCheckNotStandingCount", "fullCheckMs", "laterFullCheckCount",
                 "installerWaitMs", "waitsForMutexCount", "waitsForInProgressKeyCount",
@@ -796,9 +793,6 @@ public class ResultLogEntryTests
                 "settlesForChangedSinceCheckCount", "filesRefusedUnreadAtTakeCount", "baselineReadsFailedCount",
                 "filesRefusedChangedAtTakeCount", "filesRefusedCopyKeptChangingCount",
                 "endedReason",
-                "putBackTask", "putBackTaskError",
-                // Schema 16's: where a task was refused for permissions, what was wrong and whose it was.
-                "putBackTaskRefusedAt", "putBackTaskRefusedWhy", "putBackTaskRefusedFor",
                 "spareCopiesLeftCount",
             ],
             root.GetProperty("operation").EnumerateObject().Select(p => p.Name));
@@ -2113,7 +2107,7 @@ public class ResultLogEntryTests
                 StoppedPatchLists: 9),
             PutBack: new InHandRecoveryResult(
                 [@"C:\Windows\Installer\x.msi", @"C:\Windows\Installer\y.msi"], LeftNameTaken: 12, LeftRefused: 15,
-                RemovedAsCopies: 1));
+                RemovedAsCopies: 1, SecondNamesRemoved: 4));
 
         var s = ScanInfo.From(scan, 0);
 
@@ -2123,6 +2117,7 @@ public class ResultLogEntryTests
         Assert.Equal(
             (2, 1, 12, 15),
             (s.InHandPutBackCount, s.InHandRemovedAsCopyCount, s.InHandLeftNameTakenCount, s.InHandLeftRefusedCount));
+        Assert.Equal(4, s.InHandSecondNameRemovedCount);
         Assert.Equal(
             (5, 6, 7, 8),
             (s.StoppedProductListCount, s.UnnamedProductListEntryCount, s.StoppedListInstallationCount,
@@ -2273,204 +2268,20 @@ public class ResultLogEntryTests
         Assert.Equal(1_800_100, op.DurationMs);
     }
 
-    [Theory]
-    [InlineData(PutBackTaskOutcome.NotAsked, "none")]
-    [InlineData(PutBackTaskOutcome.MadePowerShell, "madePowerShell")]
-    [InlineData(PutBackTaskOutcome.Failed, "failed")]
-    [InlineData(PutBackTaskOutcome.PowerShellWritable, "powerShellWritable")]
-    [InlineData(PutBackTaskOutcome.PowerShellMissing, "powerShellMissing")]
-    [InlineData(PutBackTaskOutcome.NotOnWindowsVolume, "notOnWindowsVolume")]
-    public void Each_put_back_task_outcome_of_a_delete_and_of_a_move_is_its_label(
-        PutBackTaskOutcome outcome, string label)
-    {
-        var made = new PutBackTaskMade(outcome);
-
-        var delete = OperationInfo.FromDelete(
-            new DeleteResult(1, Array.Empty<FileOperationError>(), PutBackTask: made),
-            bytesFreed: 0, durationMs: 0, check: Check(), firstCheck: default);
-        var move = OperationInfo.FromMove(
-            new MoveResult(1, Array.Empty<FileOperationError>(), PutBackTask: made), bytesFreed: 0, durationMs: 0,
-            moveDestinationKind: MoveDestinationKinds.SameDrive, check: Check(), firstCheck: default);
-
-        Assert.Equal(label, delete.PutBackTask);
-        Assert.Equal(label, move.PutBackTask);
-        Assert.Equal(label, PutBackTaskLabels.For(outcome));
-    }
-
-    [Fact]
-    public void A_failed_put_back_task_carries_its_windows_error_and_no_other_outcome_carries_one()
-    {
-        var failed = OperationInfo.FromDelete(
-            new DeleteResult(1, Array.Empty<FileOperationError>(),
-                PutBackTask: new PutBackTaskMade(PutBackTaskOutcome.Failed, 5)),
-            bytesFreed: 0, durationMs: 0, check: Check(), firstCheck: default);
-        var failedWithoutAnError = OperationInfo.FromMove(
-            new MoveResult(1, Array.Empty<FileOperationError>(),
-                PutBackTask: new PutBackTaskMade(PutBackTaskOutcome.Failed)),
-            bytesFreed: 0, durationMs: 0, moveDestinationKind: MoveDestinationKinds.SameDrive, check: Check(),
-            firstCheck: default);
-
-        Assert.Equal(("failed", 5), (failed.PutBackTask, failed.PutBackTaskError));
-        Assert.Equal(("failed", (int?)null), (failedWithoutAnError.PutBackTask, failedWithoutAnError.PutBackTaskError));
-
-        foreach (var outcome in Enum.GetValues(typeof(PutBackTaskOutcome)).Cast<PutBackTaskOutcome>()
-                     .Where(o => o != PutBackTaskOutcome.Failed))
-        {
-            var op = OperationInfo.FromDelete(
-                new DeleteResult(1, Array.Empty<FileOperationError>(), PutBackTask: new PutBackTaskMade(outcome, 5)),
-                bytesFreed: 0, durationMs: 0, check: Check(), firstCheck: default);
-            Assert.Null(op.PutBackTaskError);
-        }
-    }
-
-    [Fact]
-    public void Every_put_back_task_outcome_has_its_own_label()
-    {
-        var labels = Enum.GetValues(typeof(PutBackTaskOutcome)).Cast<PutBackTaskOutcome>()
-            .Select(PutBackTaskLabels.For).ToList();
-
-        Assert.Equal(labels.Count, labels.Distinct().Count());
-        Assert.Equal(typeof(PutBackTaskLabels).GetFields().Select(f => (string)f.GetValue(null)!).OrderBy(l => l),
-            labels.OrderBy(l => l));
-    }
-
-    [Fact]
-    public void A_put_back_task_outcome_with_no_label_fails_rather_than_sending_one_the_receiver_does_not_know() =>
-        Assert.Throws<ArgumentOutOfRangeException>(() => PutBackTaskLabels.For((PutBackTaskOutcome)99));
-
-    [Fact]
-    public void A_scan_only_report_and_a_batch_whose_first_check_never_stood_have_no_put_back_task()
-    {
-        var scanOnly = OperationInfo.ScanOnly();
-        var first = new BatchCheckResult(null, new BatchEnd(BatchEndReason.WaitBoundReached), default);
-        var notStarted = OperationInfo.NotStarted(OperationKinds.Move, MoveDestinationKinds.SameDrive, first,
-            fileCount: 3, durationMs: 10);
-
-        Assert.Equal(("none", (int?)null), (scanOnly.PutBackTask, scanOnly.PutBackTaskError));
-        Assert.Equal(("none", (int?)null), (notStarted.PutBackTask, notStarted.PutBackTaskError));
-    }
-
     [Fact]
     public void A_scan_only_report_ended_for_no_reason() =>
         Assert.Equal(OperationEndedReasons.None, OperationInfo.ScanOnly().EndedReason);
 
     [Fact]
-    public void Every_ended_reason_outcome_and_put_back_task_label_is_one_the_receiver_accepts_from_schema_14()
+    public void Every_ended_reason_and_outcome_label_is_one_the_receiver_accepts_from_schema_14()
     {
         // The receiver's OPERATION_ENDED_REASONS and OPERATION_OUTCOMES_V14, as at schema 14.
         string[] reasons = ["none", "signalNotClearing", "waitBound", "recordsKeptChanging", "watchNotArmed",
             "batchFolderNotMade", "checkFailed", "destinationLost"];
         string[] outcomes = ["complete", "partial", "cancelled", "failed", "noFiles", "endedEarly"];
-        string[] putBackTasks = ["none", "madePowerShell", "failed", "powerShellWritable", "powerShellMissing", "notOnWindowsVolume"];
 
         Assert.Equal(reasons, typeof(OperationEndedReasons).GetFields().Select(f => (string)f.GetValue(null)!));
         Assert.Equal(outcomes.OrderBy(o => o),
             typeof(OperationOutcomes).GetFields().Select(f => (string)f.GetValue(null)!).OrderBy(o => o));
-        Assert.Equal(putBackTasks, typeof(PutBackTaskLabels).GetFields().Select(f => (string)f.GetValue(null)!));
-    }
-
-    [Theory]
-    [InlineData(PutBackTaskRefusedAt.None, "none")]
-    [InlineData(PutBackTaskRefusedAt.Exe, "exe")]
-    [InlineData(PutBackTaskRefusedAt.ExeConfig, "exeConfig")]
-    [InlineData(PutBackTaskRefusedAt.ExeFolder, "exeFolder")]
-    [InlineData(PutBackTaskRefusedAt.InsideFile, "insideFile")]
-    [InlineData(PutBackTaskRefusedAt.InsideFolder, "insideFolder")]
-    [InlineData(PutBackTaskRefusedAt.AboveWindowsPowerShell, "aboveWindowsPowerShell")]
-    [InlineData(PutBackTaskRefusedAt.AboveSystem32, "aboveSystem32")]
-    [InlineData(PutBackTaskRefusedAt.AboveWindows, "aboveWindows")]
-    [InlineData(PutBackTaskRefusedAt.AboveRoot, "aboveRoot")]
-    [InlineData(PutBackTaskRefusedAt.DotNetRuntime, "dotNetRuntime")]
-    [InlineData(PutBackTaskRefusedAt.Gac, "gac")]
-    [InlineData(PutBackTaskRefusedAt.NativeImages, "nativeImages")]
-    [InlineData(PutBackTaskRefusedAt.System32File, "system32File")]
-    [InlineData(PutBackTaskRefusedAt.AmsiProvider, "amsiProvider")]
-    [InlineData(PutBackTaskRefusedAt.Unknown, "unknown")]
-    public void Each_refused_at_class_is_its_label(PutBackTaskRefusedAt at, string label) =>
-        Assert.Equal(label, PutBackTaskRefusedAtLabels.For(at));
-
-    [Theory]
-    [InlineData(PutBackTaskRefusedWhy.None, "none")]
-    [InlineData(PutBackTaskRefusedWhy.Owner, "owner")]
-    [InlineData(PutBackTaskRefusedWhy.Grant, "grant")]
-    [InlineData(PutBackTaskRefusedWhy.EntryKind, "entryKind")]
-    [InlineData(PutBackTaskRefusedWhy.NoList, "noList")]
-    [InlineData(PutBackTaskRefusedWhy.Unreadable, "unreadable")]
-    [InlineData(PutBackTaskRefusedWhy.WouldNotList, "wouldNotList")]
-    [InlineData(PutBackTaskRefusedWhy.TooDeep, "tooDeep")]
-    [InlineData(PutBackTaskRefusedWhy.Threw, "threw")]
-    public void Each_refused_why_class_is_its_label(PutBackTaskRefusedWhy why, string label) =>
-        Assert.Equal(label, PutBackTaskRefusedWhyLabels.For(why));
-
-    [Theory]
-    [InlineData(PutBackTaskRefusedFor.None, "none")]
-    [InlineData(PutBackTaskRefusedFor.Account, "account")]
-    [InlineData(PutBackTaskRefusedFor.Users, "users")]
-    [InlineData(PutBackTaskRefusedFor.AuthenticatedUsers, "authenticatedUsers")]
-    [InlineData(PutBackTaskRefusedFor.Everyone, "everyone")]
-    [InlineData(PutBackTaskRefusedFor.Interactive, "interactive")]
-    [InlineData(PutBackTaskRefusedFor.CreatorOwner, "creatorOwner")]
-    [InlineData(PutBackTaskRefusedFor.Service, "service")]
-    [InlineData(PutBackTaskRefusedFor.AppPackage, "appPackage")]
-    [InlineData(PutBackTaskRefusedFor.Other, "other")]
-    public void Each_refused_for_class_is_its_label(PutBackTaskRefusedFor whose, string label) =>
-        Assert.Equal(label, PutBackTaskRefusedForLabels.For(whose));
-
-    [Fact]
-    public void Every_refusal_class_has_its_own_label_and_the_label_classes_hold_no_other()
-    {
-        var at = Enum.GetValues(typeof(PutBackTaskRefusedAt)).Cast<PutBackTaskRefusedAt>().Select(PutBackTaskRefusedAtLabels.For).ToList();
-        var why = Enum.GetValues(typeof(PutBackTaskRefusedWhy)).Cast<PutBackTaskRefusedWhy>().Select(PutBackTaskRefusedWhyLabels.For).ToList();
-        var whose = Enum.GetValues(typeof(PutBackTaskRefusedFor)).Cast<PutBackTaskRefusedFor>().Select(PutBackTaskRefusedForLabels.For).ToList();
-
-        Assert.Equal(at.Count, at.Distinct().Count());
-        Assert.Equal(why.Count, why.Distinct().Count());
-        Assert.Equal(whose.Count, whose.Distinct().Count());
-        Assert.Equal(typeof(PutBackTaskRefusedAtLabels).GetFields().Select(f => (string)f.GetValue(null)!).OrderBy(l => l), at.OrderBy(l => l));
-        Assert.Equal(typeof(PutBackTaskRefusedWhyLabels).GetFields().Select(f => (string)f.GetValue(null)!).OrderBy(l => l), why.OrderBy(l => l));
-        Assert.Equal(typeof(PutBackTaskRefusedForLabels).GetFields().Select(f => (string)f.GetValue(null)!).OrderBy(l => l), whose.OrderBy(l => l));
-    }
-
-    [Fact]
-    public void A_refusal_class_with_no_label_fails_rather_than_sending_one_the_receiver_does_not_know()
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() => PutBackTaskRefusedAtLabels.For((PutBackTaskRefusedAt)99));
-        Assert.Throws<ArgumentOutOfRangeException>(() => PutBackTaskRefusedWhyLabels.For((PutBackTaskRefusedWhy)99));
-        Assert.Throws<ArgumentOutOfRangeException>(() => PutBackTaskRefusedForLabels.For((PutBackTaskRefusedFor)99));
-    }
-
-    [Fact]
-    public void A_task_refused_for_permissions_reports_where_why_and_for_whom_in_a_delete_and_in_a_move()
-    {
-        var made = new PutBackTaskMade(PutBackTaskOutcome.PowerShellWritable, null,
-            new PutBackTaskRefusal(PutBackTaskRefusedAt.Gac, PutBackTaskRefusedWhy.Grant, PutBackTaskRefusedFor.Users));
-
-        var delete = OperationInfo.FromDelete(
-            new DeleteResult(1, Array.Empty<FileOperationError>(), PutBackTask: made),
-            bytesFreed: 0, durationMs: 0, check: Check(), firstCheck: default);
-        var move = OperationInfo.FromMove(
-            new MoveResult(1, Array.Empty<FileOperationError>(), PutBackTask: made), bytesFreed: 0, durationMs: 0,
-            moveDestinationKind: MoveDestinationKinds.SameDrive, check: Check(), firstCheck: default);
-
-        Assert.Equal(("gac", "grant", "users"), (delete.PutBackTaskRefusedAt, delete.PutBackTaskRefusedWhy, delete.PutBackTaskRefusedFor));
-        Assert.Equal(("gac", "grant", "users"), (move.PutBackTaskRefusedAt, move.PutBackTaskRefusedWhy, move.PutBackTaskRefusedFor));
-    }
-
-    [Fact]
-    public void Every_outcome_but_a_refusal_for_permissions_reports_none_for_where_why_and_for_whom()
-    {
-        var refusal = new PutBackTaskRefusal(PutBackTaskRefusedAt.Exe, PutBackTaskRefusedWhy.Owner, PutBackTaskRefusedFor.Account);
-
-        foreach (var outcome in Enum.GetValues(typeof(PutBackTaskOutcome)).Cast<PutBackTaskOutcome>()
-                     .Where(o => o != PutBackTaskOutcome.PowerShellWritable))
-        {
-            var op = OperationInfo.FromDelete(
-                new DeleteResult(1, Array.Empty<FileOperationError>(), PutBackTask: new PutBackTaskMade(outcome, 5, refusal)),
-                bytesFreed: 0, durationMs: 0, check: Check(), firstCheck: default);
-            Assert.Equal(("none", "none", "none"), (op.PutBackTaskRefusedAt, op.PutBackTaskRefusedWhy, op.PutBackTaskRefusedFor));
-        }
-
-        var scanOnly = OperationInfo.ScanOnly();
-        Assert.Equal(("none", "none", "none"), (scanOnly.PutBackTaskRefusedAt, scanOnly.PutBackTaskRefusedWhy, scanOnly.PutBackTaskRefusedFor));
     }
 }

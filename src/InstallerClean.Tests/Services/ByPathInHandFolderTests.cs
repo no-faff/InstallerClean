@@ -57,7 +57,7 @@ public class ByPathInHandFolderTests
     }
 
     [Fact]
-    public void A_file_goes_out_into_the_batchs_folder_and_back_to_its_place()
+    public void A_file_goes_out_into_the_batchs_folder_of_second_names_and_back_to_its_place()
     {
         var path = Cached("a.msp");
         using var batch = _hand.OpenBatch(Installer, out _)!;
@@ -66,7 +66,8 @@ public class ByPathInHandFolderTests
         Assert.True(held.TakeOut(out _));
         Assert.True(held.IsOut);
         Assert.False(_fs.File.Exists(path));
-        Assert.True(_fs.File.Exists(batch.Folder + @"\a.msp"));
+        Assert.True(_fs.File.Exists(batch.Folder + @"\" + InHandFolders.SecondNamesFolderName + @"\a.msp"));
+        Assert.Empty(_fs.Directory.GetFiles(batch.Folder));
 
         Assert.True(held.PutBack(out _));
         Assert.False(held.IsOut);
@@ -74,13 +75,13 @@ public class ByPathInHandFolderTests
     }
 
     [Fact]
-    public void A_file_whose_name_was_taken_meanwhile_stays_in_the_batchs_folder_which_is_then_left()
+    public void A_file_whose_name_was_taken_meanwhile_stays_in_the_batchs_folder_of_second_names_which_is_then_left()
     {
         var path = Cached("a.msp");
         string folder;
         using (var batch = _hand.OpenBatch(Installer, out _)!)
         {
-            folder = batch.Folder;
+            folder = batch.SecondNamesFolder;
             using var held = Held(batch, path);
             Assert.True(held.TakeOut(out _));
             _fs.AddFile(path, new MockFileData([9]));
@@ -104,7 +105,7 @@ public class ByPathInHandFolderTests
         Assert.True(held.Delete(out _));
 
         Assert.False(_fs.File.Exists(path));
-        Assert.Empty(_fs.Directory.GetFiles(batch.Folder));
+        Assert.Empty(_fs.Directory.GetFiles(batch.SecondNamesFolder));
     }
 
     [Fact]
@@ -193,14 +194,14 @@ public class ByPathInHandFolderTests
             Assert.True(gone.TakeOut(out _));
             gone.Dispose();
         }
-        Assert.True(_fs.File.Exists(folder + @"\a.msp"));
+        Assert.True(_fs.File.Exists(folder + @"\" + InHandFolders.SecondNamesFolderName + @"\a.msp"));
 
         using (var left = _hand.OpenLeft(Installer, out _)!)
         {
             var batch = Assert.Single(left.Batches);
             Assert.Equal(folder, Installer + @"\" + InHandFolders.FolderName + @"\" + batch.Name);
             var file = Assert.Single(batch.Files);
-            Assert.Equal(("a.msp", 5L), (file.Name, file.Length));
+            Assert.Equal(("a.msp", 5L, true), (file.Name, file.Length, file.AsSecondName));
 
             using var held = Assert.IsAssignableFrom<IHeldFile>(left.Hold(file).File);
             Assert.True(held.IsOut);
@@ -220,7 +221,7 @@ public class ByPathInHandFolderTests
         string folder;
         using (var batch = _hand.OpenBatch(Installer, out _)!)
         {
-            folder = batch.Folder;
+            folder = batch.SecondNamesFolder;
             var gone = Held(batch, path);
             Assert.True(gone.TakeOut(out _));
             gone.Dispose();
@@ -236,6 +237,29 @@ public class ByPathInHandFolderTests
 
         Assert.Equal([1, 2, 3, 4, 5], _fs.File.ReadAllBytes(folder + @"\a.msp"));
         Assert.Equal([9], _fs.File.ReadAllBytes(path));
+    }
+
+    [Fact]
+    public void A_file_directly_in_a_batchs_folder_and_one_in_its_folder_of_second_names_are_both_listed_and_put_back()
+    {
+        var folder = Installer + @"\" + InHandFolders.FolderName + @"\0123456789abcdef0123456789abcdef";
+        _fs.AddFile(folder + @"\older.msp", new MockFileData([1, 2, 3]));
+        _fs.AddFile(folder + @"\" + InHandFolders.SecondNamesFolderName + @"\newer.msp", new MockFileData([4, 5]));
+
+        using (var left = _hand.OpenLeft(Installer, out _)!)
+        {
+            var files = Assert.Single(left.Batches).Files.OrderBy(file => file.Name, StringComparer.Ordinal).ToList();
+            Assert.Equal([("newer.msp", true), ("older.msp", false)], files.Select(file => (file.Name, file.AsSecondName)));
+            foreach (var file in files)
+            {
+                using var held = Assert.IsAssignableFrom<IHeldFile>(left.Hold(file).File);
+                Assert.True(held.PutBack(out _));
+            }
+        }
+
+        Assert.Equal([1, 2, 3], _fs.File.ReadAllBytes(Installer + @"\older.msp"));
+        Assert.Equal([4, 5], _fs.File.ReadAllBytes(Installer + @"\newer.msp"));
+        Assert.False(_fs.Directory.Exists(Installer + @"\" + InHandFolders.FolderName));
     }
 
     [Fact]

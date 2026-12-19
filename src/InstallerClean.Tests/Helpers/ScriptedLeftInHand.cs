@@ -19,6 +19,7 @@ internal sealed class ScriptedLeftInHand : IInHandFolder
     private readonly Dictionary<string, Queue<HoldOutcome>> _holdsInTurn = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _heldFolders = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _gone = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _secondNames = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>False where there is no temporary folder, and <see cref="OpenLeft"/> answers null.</summary>
     public bool HasInHandFolder { get; set; } = true;
@@ -34,7 +35,7 @@ internal sealed class ScriptedLeftInHand : IInHandFolder
 
     /// <summary>
     /// Every act, in order: "open", "hold name", "put-back name", "compare name",
-    /// "delete name", "let-go name", "held? batch", "gone? name" and "close".
+    /// "delete name", "let-go name", "held? batch", "gone? name", "second? name" and "close".
     /// </summary>
     public List<string> Steps { get; } = [];
 
@@ -79,6 +80,16 @@ internal sealed class ScriptedLeftInHand : IInHandFolder
     public ScriptedLeftInHand GoneAfterTheListing(string file)
     {
         _gone.Add(file);
+        return this;
+    }
+
+    /// <summary>
+    /// The file named <paramref name="file"/> is a second name of the file under its name in
+    /// the Installer folder (<see cref="ILeftInHand.IsASecondName"/>).
+    /// </summary>
+    public ScriptedLeftInHand SecondNameOfAFileInPlace(string file)
+    {
+        _secondNames.Add(file);
         return this;
     }
 
@@ -164,6 +175,12 @@ internal sealed class ScriptedLeftInHand : IInHandFolder
         {
             owner.Steps.Add("gone? " + file.Name);
             return owner._gone.Contains(file.Name);
+        }
+
+        public bool IsASecondName(LeftFile file)
+        {
+            owner.Steps.Add("second? " + file.Name);
+            return owner._secondNames.Contains(file.Name);
         }
 
         public void Dispose() => owner.Steps.Add("close");

@@ -484,8 +484,8 @@ internal static class Program
             case CliCommand.PutBack:
             case CliCommand.UninstallPutBack:
                 // Refused without administrator rights as a scan is: the put-back reaches the
-                // Installer folder and the put-back tasks, which SYSTEM and administrators
-                // alone may change.
+                // Installer folder and the put-back tasks an older copy registered, which
+                // SYSTEM and administrators alone may change.
                 if (!AdministratorRights.Held())
                 {
                     Console.WriteLine(Strings.Cli_PutBackAdminRightsNeeded);
@@ -960,8 +960,8 @@ internal static class Program
     /// The <see cref="CliContract.PutBackSwitch"/> run: <paramref name="recovery"/> puts back
     /// what earlier batches left in the app's temporary folder inside
     /// <paramref name="installerFolder"/>, the Installer folder, and
-    /// removes each put-back task with nothing left to put back, and the run prints what it
-    /// put back and what it left, and nothing else. The Application log and the crash log
+    /// removes each put-back task an older copy registered whose batch's folder is gone, and the
+    /// run prints what it put back and what it left, and nothing else. The Application log and the crash log
     /// have what the put-back writes there. Exit code from
     /// <see cref="CliContract.PutBackExitCode"/>, or <see cref="ExitCancelled"/> on Ctrl+C,
     /// with whatever was put back by then staying back and printed.
@@ -1032,15 +1032,11 @@ internal static class Program
 
     /// <summary>
     /// The <see cref="CliContract.UninstallPutBackSwitch"/> run: the put-back of
-    /// <see cref="RunPutBack"/>, then the tasks kept for what it left
-    /// (<see cref="IPutBackTasks.KeepForUninstall"/>), and the exit code
-    /// <see cref="CliContract.UninstallPutBackExitCode"/> gives. A put-back whose wait for its
-    /// turn ran out still has its tasks kept: the task of every batch whose folder is still there
-    /// is made again, and one made for each batch whose folder holds a file and has none, to
-    /// need nothing the uninstall removes, whatever the put-back holding the turn then does with
-    /// it, or deleted where Windows PowerShell may not be named in a task. With
-    /// <paramref name="holdsLock"/> the tasks' folder in Task Scheduler is deleted where no task
-    /// is left in it.
+    /// <see cref="RunPutBack"/>, then every put-back task an older copy registered deleted
+    /// (<see cref="IPutBackTasks.RemoveAllForUninstall"/>), whether or not the put-back's wait
+    /// for its turn ran out, and the exit code <see cref="CliContract.UninstallPutBackExitCode"/>
+    /// gives. It makes no task. With <paramref name="holdsLock"/> the tasks' folder in Task
+    /// Scheduler is deleted where no task is left in it.
     /// </summary>
     internal static int RunUninstallPutBack(
         IInHandRecovery recovery, IInHandFolder hand, IPutBackTasks tasks, string installerFolder,
@@ -1050,15 +1046,14 @@ internal static class Program
         if (putBack == ExitCancelled) return putBack;
 
         var batches = BatchesWithFilesLeft(hand, installerFolder);
-        // Where the folder will not list, each task is still kept or deleted by its own batch's
-        // folder, and the exit code counts on none.
-        var kept = tasks.KeepForUninstall(installerFolder, batches ?? Array.Empty<string>(), holdsLock);
-        return CliContract.UninstallPutBackExitCode(putBack, batches, kept);
+        tasks.RemoveAllForUninstall(holdsLock);
+        return CliContract.UninstallPutBackExitCode(putBack, batches);
     }
 
     /// <summary>
     /// The batches whose folder inside the app's temporary folder in <paramref name="installerFolder"/>
-    /// still holds a file other than the app's own empty ones, or null where a folder will not
+    /// still holds a file other than the app's own empty ones and the second names of files in
+    /// their place (<see cref="ILeftInHand.IsASecondName"/>), or null where a folder will not
     /// list or the read fails.
     /// </summary>
     internal static IReadOnlyCollection<string>? BatchesWithFilesLeft(IInHandFolder hand, string installerFolder)
@@ -1068,7 +1063,8 @@ internal static class Program
             using var left = hand.OpenLeft(installerFolder, out var unopened);
             if (left is null) return unopened ? null : Array.Empty<string>();
             if (!left.EveryBatchListed) return null;
-            return left.Batches.SelectMany(batch => batch.Files).Where(file => !file.IsProbe)
+            return left.Batches.SelectMany(batch => batch.Files)
+                .Where(file => !file.IsProbe && !left.IsASecondName(file))
                 .Select(file => file.Batch).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
@@ -1092,7 +1088,9 @@ internal static class Program
     /// put-back named stays: it could not be put back, whatever holds the folder now. So does a
     /// file it did not reach (<see cref="InHandRecoveryResult.DidNotReach"/>), held folder or
     /// not. A file no longer in its batch's folder once that folder has been asked about
-    /// (<see cref="ILeftInHand.IsGone"/>) is not out of its place and is left out too.
+    /// (<see cref="ILeftInHand.IsGone"/>) is not out of its place and is left out too, and so is
+    /// a second name of a file in its place (<see cref="ILeftInHand.IsASecondName"/>), which a
+    /// power cut can leave and the put-back leaves where the file is in use.
     ///
     /// The read settles whether the put-back stopped part way: it did where a batch's folder is
     /// there and will not list, where the app's folder is there and will not open or list, or
@@ -1110,7 +1108,6 @@ internal static class Program
                     ? result with { StoppedPartWay = true }
                     : result with { LeftForALaterScan = Array.Empty<string>(), StoppedPartWay = false };
 
-            var inHand = PathText.Combine(installerFolder, InHandFolders.FolderName);
             var still = new List<string>();
             foreach (var batch in left.Batches)
             {
@@ -1121,12 +1118,18 @@ internal static class Program
                 foreach (var file in files)
                 {
                     if (left.IsGone(file)) continue;
-                    var path = PathText.Combine(PathText.Combine(inHand, file.Batch), file.Name);
+                    var path = PathText.Combine(PathText.Combine(installerFolder, file.Folder), file.Name);
+                    if (left.IsASecondName(file) && !result.LeftForALaterScan.Contains(path, StringComparer.OrdinalIgnoreCase))
+                    {
+                        CrashLog.TryWriteLine(
+                            $"A name in '{file.Folder}' inside the Installer folder, '{file.Name}', is a second name of the file of that name in the Installer folder, which is in its place, so it is not reported as left.");
+                        continue;
+                    }
                     if (running && !result.DidNotReach(path)
                         && !result.LeftForALaterScan.Contains(path, StringComparer.OrdinalIgnoreCase))
                     {
                         CrashLog.TryWrite(new IOException(
-                            $"A file in '{InHandFolders.FolderName}\\{file.Batch}' inside the Installer folder, '{file.Name}', is in a folder held open when the folder is read after the put-back, which reads as a batch still running, so it is not reported as left."));
+                            $"A file in '{file.Folder}' inside the Installer folder, '{file.Name}', is in a folder held open when the folder is read after the put-back, which reads as a batch still running, so it is not reported as left."));
                         continue;
                     }
 

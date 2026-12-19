@@ -25,7 +25,7 @@ internal sealed class ByPathInHandFolder(IFileSystem fileSystem) : IInHandFolder
             PathText.Combine(installerFolder, InHandFolders.FolderName), Guid.NewGuid().ToString("N"));
         try
         {
-            _fs.Directory.CreateDirectory(folder);
+            _fs.Directory.CreateDirectory(PathText.Combine(folder, InHandFolders.SecondNamesFolderName));
             return new Batch(_fs, folder);
         }
         catch (Exception ex)
@@ -56,6 +56,13 @@ internal sealed class ByPathInHandFolder(IFileSystem fileSystem) : IInHandFolder
                     var info = _fs.FileInfo.New(file);
                     files.Add(new LeftFile(name, PathText.GetFileName(file), info.Length, info.Attributes));
                 }
+                var secondNames = PathText.Combine(folder, InHandFolders.SecondNamesFolderName);
+                if (_fs.Directory.Exists(secondNames))
+                    foreach (var file in _fs.Directory.GetFiles(secondNames))
+                    {
+                        var info = _fs.FileInfo.New(file);
+                        files.Add(new LeftFile(name, PathText.GetFileName(file), info.Length, info.Attributes, AsSecondName: true));
+                    }
                 batches.Add(new LeftBatch(name, files));
             }
             return new Left(_fs, installerFolder, inHand, batches);
@@ -79,15 +86,18 @@ internal sealed class ByPathInHandFolder(IFileSystem fileSystem) : IInHandFolder
         // A substitute filesystem has no handles, so nothing holds a folder.
         public bool BatchFolderHeld(string batch) => false;
 
+        // Nor second names: each path is a file of its own.
+        public bool IsASecondName(LeftFile file) => false;
+
         public bool IsGone(LeftFile file)
         {
-            var path = PathText.Combine(PathText.Combine(inHand, file.Batch), file.Name);
+            var path = PathText.Combine(FolderOf(file), file.Name);
             return !fs.File.Exists(path) && !fs.Directory.Exists(path);
         }
 
         public FileHold Hold(LeftFile file)
         {
-            var folder = PathText.Combine(inHand, file.Batch);
+            var folder = FolderOf(file);
             var path = PathText.Combine(folder, file.Name);
             try
             {
@@ -106,6 +116,10 @@ internal sealed class ByPathInHandFolder(IFileSystem fileSystem) : IInHandFolder
             }
         }
 
+        private string FolderOf(LeftFile file) => file.AsSecondName
+            ? PathText.Combine(PathText.Combine(inHand, file.Batch), InHandFolders.SecondNamesFolderName)
+            : PathText.Combine(inHand, file.Batch);
+
         public void Dispose()
         {
             // Each folder goes only where it is empty, as the app's own does.
@@ -114,8 +128,9 @@ internal sealed class ByPathInHandFolder(IFileSystem fileSystem) : IInHandFolder
                 foreach (var batch in Batches)
                 {
                     var folder = PathText.Combine(inHand, batch.Name);
-                    if (fs.Directory.Exists(folder) && !fs.Directory.EnumerateFileSystemEntries(folder).Any())
-                        fs.Directory.Delete(folder);
+                    foreach (var each in new[] { PathText.Combine(folder, InHandFolders.SecondNamesFolderName), folder })
+                        if (fs.Directory.Exists(each) && !fs.Directory.EnumerateFileSystemEntries(each).Any())
+                            fs.Directory.Delete(each);
                 }
                 if (fs.Directory.Exists(inHand) && !fs.Directory.EnumerateFileSystemEntries(inHand).Any())
                     fs.Directory.Delete(inHand);
@@ -131,6 +146,8 @@ internal sealed class ByPathInHandFolder(IFileSystem fileSystem) : IInHandFolder
     {
         public string Folder { get; } = folder;
 
+        public string SecondNamesFolder => PathText.Combine(Folder, InHandFolders.SecondNamesFolderName);
+
         public string Name => PathText.GetFileName(Folder);
 
         public bool FolderRemoved { get; private set; }
@@ -143,7 +160,7 @@ internal sealed class ByPathInHandFolder(IFileSystem fileSystem) : IInHandFolder
                     return new FileHold(fs.Directory.Exists(path) ? HoldOutcome.NotAPlainFile : HoldOutcome.Gone);
                 var attributes = fs.File.GetAttributes(path);
                 if (attributes.HasFlag(FileAttributes.ReparsePoint)) return new FileHold(HoldOutcome.NotAPlainFile);
-                return new FileHold(HoldOutcome.Held, new HeldFile(fs, path, Folder));
+                return new FileHold(HoldOutcome.Held, new HeldFile(fs, path, SecondNamesFolder));
             }
             catch (Exception ex)
             {
@@ -186,10 +203,15 @@ internal sealed class ByPathInHandFolder(IFileSystem fileSystem) : IInHandFolder
                 : RenameReach.AnotherVolume;
         }
 
+        // A substitute filesystem keeps no file identities.
+        public FileIdentity? IdentityAt(string path) => null;
+
+        public FileIdentity? IdentityAt(DestinationFolder destination, string name) => null;
+
         public void Dispose()
         {
             // Each folder goes only where it is empty, as the app's own does.
-            foreach (var each in new[] { Folder, PathText.GetDirectoryName(Folder) })
+            foreach (var each in new[] { SecondNamesFolder, Folder, PathText.GetDirectoryName(Folder) })
             {
                 try
                 {
@@ -224,11 +246,12 @@ internal sealed class ByPathInHandFolder(IFileSystem fileSystem) : IInHandFolder
         public void Dispose() => Content.Dispose();
     }
 
+    /// <param name="secondNames">The batch's folder of second names, where <see cref="TakeOut"/> moves the file.</param>
     /// <param name="lyingAt">
-    /// For a file an earlier batch left: where it lies, in that batch's folder. Null for
-    /// a file held in its place.
+    /// For a file an earlier batch left: where it lies, in that batch's folder or its folder
+    /// of second names. Null for a file held in its place.
     /// </param>
-    private sealed class HeldFile(IFileSystem fs, string recordedPath, string batchFolder, string? lyingAt = null)
+    private sealed class HeldFile(IFileSystem fs, string recordedPath, string secondNames, string? lyingAt = null)
         : IHeldFile
     {
         private string _current = lyingAt ?? recordedPath;
@@ -253,7 +276,7 @@ internal sealed class ByPathInHandFolder(IFileSystem fileSystem) : IInHandFolder
 
         public bool TakeOut(out int failureCode)
         {
-            if (!Move(PathText.Combine(batchFolder, PathText.GetFileName(RecordedPath)), out failureCode)) return false;
+            if (!Move(PathText.Combine(secondNames, PathText.GetFileName(RecordedPath)), out failureCode)) return false;
             IsOut = true;
             return true;
         }

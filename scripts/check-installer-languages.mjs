@@ -64,9 +64,8 @@ const REQUIRED_MESSAGE_KEYS = [
 ];
 const REQUIRED_CUSTOM_KEYS = [
   'UninstallApp', 'LaunchApp', 'NeedsNetFramework48',
-  'UninstallFileLeftTask', 'UninstallFilesLeftTask', 'UninstallFilesLeftTaskFolders',
   'UninstallFileLeftNoTask', 'UninstallFilesLeftNoTask', 'UninstallFilesLeftNoTaskFolders',
-  'UninstallFilesUncountedTask', 'UninstallFilesUncountedNoTask', 'UninstallPuttingBack',
+  'UninstallFilesUncountedNoTask', 'UninstallPuttingBack',
 ];
 
 // Lines a language rightly writes exactly as the English does. Empty: every

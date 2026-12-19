@@ -75,10 +75,10 @@ public class CliPutBackTests
     }
 
     private static (int Code, RecordingPutBackTasks Tasks) RunUninstall(
-        IInHandRecovery recovery, ScriptedLeftInHand? folder = null, bool keepAnswer = true,
+        IInHandRecovery recovery, ScriptedLeftInHand? folder = null,
         CancelKey? cancelKey = null, bool holdsLock = false)
     {
-        var tasks = new RecordingPutBackTasks { KeepAnswer = keepAnswer };
+        var tasks = new RecordingPutBackTasks();
         var original = Console.Out;
         using var buffer = new StringWriter();
         try
@@ -462,14 +462,12 @@ public class CliPutBackTests
     private const string BatchB = "fedcba9876543210fedcba9876543210";
 
     [Fact]
-    public void An_uninstall_put_back_with_nothing_left_exits_ok_and_asks_for_no_batch_to_be_kept()
+    public void An_uninstall_put_back_with_nothing_left_exits_ok_and_removes_every_task_once()
     {
         var (code, tasks) = RunUninstall(new ScriptedRecovery(() => InHandRecoveryResult.None));
 
         Assert.Equal(CliExitCode.Ok, code);
-        Assert.Equal(["keep-for-uninstall"], tasks.Steps);
-        Assert.Empty(Assert.Single(tasks.Kept));
-        Assert.Equal([Installer], tasks.Folders);
+        Assert.Equal(["remove-all-for-uninstall"], tasks.Steps);
     }
 
     [Theory]
@@ -483,87 +481,53 @@ public class CliPutBackTests
     }
 
     [Fact]
-    public void An_uninstall_put_back_that_left_a_file_in_one_batch_exits_3_where_its_task_is_kept()
+    public void An_uninstall_put_back_that_did_not_have_its_turn_exits_transient_and_still_removes_every_task()
+    {
+        var (code, tasks) = RunUninstall(
+            new ScriptedRecovery(() => InHandRecoveryResult.None with { NoTurn = true }),
+            new ScriptedLeftInHand().Batch(BatchB, ("b.msp", 7)));
+
+        Assert.Equal(CliExitCode.Transient, code);
+        Assert.Equal(["remove-all-for-uninstall"], tasks.Steps);
+    }
+
+    [Fact]
+    public void An_uninstall_put_back_that_left_a_file_with_nothing_put_back_exits_error()
     {
         var (code, tasks) = RunUninstall(
             new ScriptedRecovery(() => InHandRecoveryResult.None),
             new ScriptedLeftInHand().Batch(BatchB, ("b.msp", 7)));
 
-        Assert.Equal(CliExitCode.LeftWithATask, code);
-        Assert.Equal([BatchB], Assert.Single(tasks.Kept));
+        Assert.Equal(CliExitCode.Error, code);
+        Assert.Equal(["remove-all-for-uninstall"], tasks.Steps);
     }
 
     [Fact]
-    public void An_uninstall_put_back_that_did_not_have_its_turn_exits_3_where_the_task_of_the_batch_left_is_kept()
-    {
-        var (code, tasks) = RunUninstall(
-            new ScriptedRecovery(() => InHandRecoveryResult.None with { NoTurn = true }),
-            new ScriptedLeftInHand().Batch(BatchB, ("b.msp", 7)));
-
-        Assert.Equal(CliExitCode.LeftWithATask, code);
-        Assert.Equal([BatchB], Assert.Single(tasks.Kept));
-    }
-
-    [Fact]
-    public void An_uninstall_put_back_that_did_not_have_its_turn_exits_transient_where_the_task_is_not_kept()
-    {
-        var (code, tasks) = RunUninstall(
-            new ScriptedRecovery(() => InHandRecoveryResult.None with { NoTurn = true }),
-            new ScriptedLeftInHand().Batch(BatchB, ("b.msp", 7)), keepAnswer: false);
-
-        Assert.Equal(CliExitCode.Transient, code);
-        Assert.Equal([BatchB], Assert.Single(tasks.Kept));
-    }
-
-    [Fact]
-    public void An_uninstall_put_back_that_put_one_back_and_left_another_exits_3_where_the_task_is_kept()
+    public void An_uninstall_put_back_that_put_one_back_and_left_another_exits_partial()
     {
         var result = new InHandRecoveryResult([Installer + @"\a.msi"], LeftNameTaken: 1, LeftForALaterScan: [Hand(BatchB, "b.msp")]);
 
         var (code, tasks) = RunUninstall(
             new ScriptedRecovery(() => result), new ScriptedLeftInHand().Batch(BatchB, ("b.msp", 7)));
 
-        Assert.Equal(CliExitCode.LeftWithATask, code);
-        Assert.Equal([BatchB], Assert.Single(tasks.Kept));
-    }
-
-    [Fact]
-    public void An_uninstall_put_back_that_left_a_file_with_nothing_put_back_exits_error_where_the_task_is_not_kept()
-    {
-        var (code, tasks) = RunUninstall(
-            new ScriptedRecovery(() => InHandRecoveryResult.None),
-            new ScriptedLeftInHand().Batch(BatchB, ("b.msp", 7)), keepAnswer: false);
-
-        Assert.Equal(CliExitCode.Error, code);
-        Assert.Equal([BatchB], Assert.Single(tasks.Kept));
-    }
-
-    [Fact]
-    public void An_uninstall_put_back_that_put_one_back_and_left_another_exits_partial_where_the_task_is_not_kept()
-    {
-        var result = new InHandRecoveryResult([Installer + @"\a.msi"], LeftNameTaken: 1, LeftForALaterScan: [Hand(BatchB, "b.msp")]);
-
-        var (code, tasks) = RunUninstall(
-            new ScriptedRecovery(() => result), new ScriptedLeftInHand().Batch(BatchB, ("b.msp", 7)), keepAnswer: false);
-
         Assert.Equal(CliExitCode.Partial, code);
-        Assert.Equal([BatchB], Assert.Single(tasks.Kept));
+        Assert.Equal(["remove-all-for-uninstall"], tasks.Steps);
     }
 
     [Fact]
-    public void An_uninstall_put_back_with_a_batch_folder_that_will_not_list_keeps_tasks_by_their_folders_alone_and_exits_what_the_put_back_did()
+    public void An_uninstall_put_back_with_a_batch_folder_that_will_not_list_exits_what_the_put_back_did()
     {
         // RunPutBack counts the folder that will not list as stopped part way, so its code is error (1).
         var (code, tasks) = RunUninstall(
             new ScriptedRecovery(() => InHandRecoveryResult.None),
-            new ScriptedLeftInHand { EveryBatchListed = false }, keepAnswer: true);
+            new ScriptedLeftInHand { EveryBatchListed = false });
 
         Assert.Equal(CliExitCode.Error, code);
-        Assert.Empty(Assert.Single(tasks.Kept));
+        Assert.Equal(["remove-all-for-uninstall"], tasks.Steps);
     }
 
     [Fact]
-    public void An_uninstall_put_back_cancelled_exits_cancelled_and_keeps_no_task()
+    public void An_uninstall_put_back_cancelled_exits_cancelled_and_removes_no_task()
     {
         var (key, recovery) = Closed(new OperationCanceledException());
 

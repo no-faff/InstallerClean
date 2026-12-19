@@ -236,6 +236,47 @@ public sealed class DirectoryGuardMarkTests : IDisposable
     }
 
     /// <summary>
+    /// What a Delete reads before it finishes: whether the name is still marked, through the
+    /// handle it holds on that name.
+    /// </summary>
+    [Fact]
+    public void A_name_reads_as_marked_for_delete_after_the_mark_and_not_after_it_is_cleared()
+    {
+        var path = Cached("a.msi");
+
+        using var held = Hold(path);
+
+        Assert.Equal(false, DirectoryGuard.IsMarkedForDelete(held));
+        var mark = Mark(held);
+        Assert.Equal(true, DirectoryGuard.IsMarkedForDelete(held));
+        Assert.True(DirectoryGuard.ClearDeleteMark(held, mark));
+        Assert.Equal(false, DirectoryGuard.IsMarkedForDelete(held));
+    }
+
+    /// <summary>
+    /// The hold shares deletion, so a program that opened the name with the right to delete it
+    /// can take the mark off through its own handle, and the hold's handle then reads it as off.
+    /// </summary>
+    [Fact]
+    public void A_mark_taken_off_through_another_handle_opened_with_the_right_to_delete_reads_as_off_through_the_hold()
+    {
+        var path = Cached("a.msi");
+
+        using var held = Hold(path);
+        using var other = Kernel32.CreateFile(
+            path, Ntdll.DELETE, Kernel32.FILE_SHARE_ALL, IntPtr.Zero,
+            Kernel32.OPEN_EXISTING, Kernel32.FILE_FLAG_OPEN_REPARSE_POINT, IntPtr.Zero);
+        Assert.False(other.IsInvalid, $"the open to delete was refused: {Marshal.GetLastWin32Error()}");
+        var mark = Mark(held);
+        Assert.Equal(true, DirectoryGuard.IsMarkedForDelete(held));
+
+        Assert.True(DirectoryGuard.ClearDeleteMark(other, mark), $"the clear was refused: {Marshal.GetLastWin32Error()}");
+
+        Assert.Equal(false, DirectoryGuard.IsMarkedForDelete(held));
+        Assert.Equal(0, AttributesError(path));
+    }
+
+    /// <summary>
     /// A cleared mark changes nothing on disk, so a file a not-clean look leaves in its place is
     /// the file the check read: the same identity, bytes, times and attributes, read-only
     /// included, which the POSIX form ignores rather than clears.

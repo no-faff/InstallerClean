@@ -234,7 +234,7 @@ public sealed record ResultLogEntry(
     /// settles by what each look found, its put-backs, its files in use and not finished with,
     /// a Move's copies, why the batch ended, and what became of its start-up put-back task with
     /// the Windows error behind a failed one
-    /// (<see cref="OperationInfo.HeldBackLackingProgram"/> to <see cref="OperationInfo.PutBackTaskError"/>),
+    /// (<see cref="OperationInfo.HeldBackLackingProgram"/> to <c>operation.putBackTaskError</c>),
     /// then the spare copies a Move left (<see cref="OperationInfo.SpareCopiesLeftCount"/>).
     /// A BATCH THAT ENDED BEFORE ITS LAST FILE, OR WAS CANCELLED, REPORTS FROM 14: its outcome is
     /// <c>endedEarly</c> or <c>cancelled</c>, which no earlier schema sends.
@@ -273,21 +273,20 @@ public sealed record ResultLogEntry(
     /// <c>scan.secondCopyReleasedBySourcesCount</c> and the <c>scan.secondCopyKeep...</c> counts
     /// NARROW: an installation held by name for a package code that is no GUID is in none of them.
     ///
-    /// SCHEMA 16 ADDS KEYS UNDER <c>operation</c> AND TAKES NONE AWAY: where a batch's start-up task was
-    /// not made because of someone's permissions, which object it was, what was wrong there and whose
-    /// permission it was, as three labels with no path, name or SID
-    /// (<see cref="OperationInfo.PutBackTaskRefusedAt"/> to <see cref="OperationInfo.PutBackTaskRefusedFor"/>),
-    /// each <c>none</c> where no task was refused for that. They sit between
-    /// <see cref="OperationInfo.PutBackTaskError"/> and <see cref="OperationInfo.SpareCopiesLeftCount"/>.
-    /// It also adds three keys at the end of <c>scan</c>: the files kept as an installation's lost
+    /// SCHEMA 16 TAKES TWO KEYS AWAY UNDER <c>operation</c>: <c>putBackTask</c> and
+    /// <c>putBackTaskError</c>, which came in at 14, since a batch makes no start-up task. It adds four
+    /// keys at the end of <c>scan</c>: the files kept as an installation's lost
     /// cached copy by the product code they declare
     /// (<see cref="ScanInfo.DeclaredInstalledLostCopyByProductCodeCount"/>), the installations whose
     /// lost cached copy is kept that way (<see cref="ScanInfo.SecondCopyHeldByProductCodeForLostCopyCount"/>),
-    /// and those that keep every installation package because their record does not settle which
-    /// file that copy is (<see cref="ScanInfo.SecondCopyKeepNoneRecordedProductCodeMayDifferCount"/>).
+    /// those that keep every installation package because their record does not settle which
+    /// file that copy is (<see cref="ScanInfo.SecondCopyKeepNoneRecordedProductCodeMayDifferCount"/>),
+    /// and the second names of files standing in their place that the scan removed from the app's own
+    /// folder in the Installer folder (<see cref="ScanInfo.InHandSecondNameRemovedCount"/>).
     /// <c>scan.secondCopyKeepNoneRecordedCount</c> WIDENS AT 16, taking such an installation whose
     /// record does not settle which file that copy is, and <c>scan.secondCopyReleasedBySourcesCount</c>
-    /// NARROWS by it; the last of the three keys is the fourth part of the first.
+    /// NARROWS by it; the third of the product-code keys is the fourth part of what kept each
+    /// installation in <c>scan.secondCopyKeepNoneRecordedCount</c>.
     ///
     /// A receiver that does not recognise a version stores the report under a
     /// lenient v&lt;n&gt;-unknown/ prefix rather than rejecting it, so a bump
@@ -2183,6 +2182,11 @@ public sealed record MachineInfo(
 /// package at them shown to be their own, that record no package code that reads, and whose record
 /// shows a transform, an instance or a patch, or did not read.
 /// </param>
+/// <param name="InHandSecondNameRemovedCount">
+/// Second names of a file standing in its place in the Installer folder that the scan removed from
+/// the app's own folder there, as a batch cut short leaves one (<see cref="Services.InHandRecoveryResult.SecondNamesRemoved"/>).
+/// None is in <paramref name="InHandPutBackCount"/>, since the file never left its place.
+/// </param>
 public sealed record ScanInfo(
     long DurationMs,
     int RegisteredCount,
@@ -2359,7 +2363,8 @@ public sealed record ScanInfo(
     int SourcesUnsettledLetThroughCount,
     int DeclaredInstalledLostCopyByProductCodeCount,
     int SecondCopyHeldByProductCodeForLostCopyCount,
-    int SecondCopyKeepNoneRecordedProductCodeMayDifferCount)
+    int SecondCopyKeepNoneRecordedProductCodeMayDifferCount,
+    int InHandSecondNameRemovedCount)
 {
     public static ScanInfo From(ScanResult scan, long durationMs)
     {
@@ -2605,7 +2610,8 @@ public sealed record ScanInfo(
             // kept them or kept every package for one.
             installedBy.LostCopyByProductCode,
             cachedPackages.HeldByProductCodeForLostCopy,
-            cachedPackages.KeptNoneRecordedProductCodeMayDiffer);
+            cachedPackages.KeptNoneRecordedProductCodeMayDiffer,
+            scan.PutBack.SecondNamesRemoved);
     }
 }
 
@@ -2738,28 +2744,6 @@ public sealed record ScanInfo(
 /// <c>none</c> where it did not, a cancelled batch included, whose cancel is its
 /// <paramref name="Outcome"/>.
 /// </param>
-/// <param name="PutBackTask">
-/// What became of the batch's start-up put-back task, as <see cref="PutBackTaskLabels"/> labels it:
-/// <c>none</c> where none was asked for, which is every scan-only operation and every batch that
-/// made no folder.
-/// </param>
-/// <param name="PutBackTaskError">
-/// The Windows error behind <paramref name="PutBackTask"/> where it is <c>failed</c> and the
-/// failure carried one, from Task Scheduler or from reading what the task would run;
-/// otherwise null.
-/// </param>
-/// <param name="PutBackTaskRefusedAt">
-/// Which object the permission test refused to let the task name, as <see cref="PutBackTaskRefusedAtLabels"/>
-/// labels it: <c>none</c> unless <paramref name="PutBackTask"/> is <c>powerShellWritable</c>. No path.
-/// </param>
-/// <param name="PutBackTaskRefusedWhy">
-/// What the test found wrong there, as <see cref="PutBackTaskRefusedWhyLabels"/> labels it: <c>none</c>
-/// where <paramref name="PutBackTaskRefusedAt"/> is.
-/// </param>
-/// <param name="PutBackTaskRefusedFor">
-/// Whose permission it was, as <see cref="PutBackTaskRefusedForLabels"/> labels it: <c>none</c> where
-/// the finding names no one. No name and no SID.
-/// </param>
 /// <param name="SpareCopiesLeftCount">
 /// FILES: the copies a Move by copy left in the Move folder while the original stayed in the Installer
 /// folder (<see cref="MoveResult.SpareCopiesLeft"/>). 0 for a Delete and for a scan-only report. NOT THE
@@ -2823,11 +2807,6 @@ public sealed record OperationInfo(
     int FilesRefusedChangedAtTakeCount,
     int FilesRefusedCopyKeptChangingCount,
     string EndedReason,
-    string PutBackTask,
-    int? PutBackTaskError,
-    string PutBackTaskRefusedAt,
-    string PutBackTaskRefusedWhy,
-    string PutBackTaskRefusedFor,
     int SpareCopiesLeftCount)
 {
     // Every held-back cause, every give-up count and every count of the batch nought, no
@@ -2838,8 +2817,7 @@ public sealed record OperationInfo(
             0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0,
-            OperationEndedReasons.None, PutBackTaskLabels.None, null,
-            PutBackTaskRefusedAtLabels.None, PutBackTaskRefusedWhyLabels.None, PutBackTaskRefusedForLabels.None, 0);
+            OperationEndedReasons.None, 0);
 
     /// <summary>
     /// The operation block of a Move. <paramref name="check"/> is the result of the check made
@@ -2854,7 +2832,7 @@ public sealed record OperationInfo(
         Build(OperationKinds.Move, result.MovedCount, result.Errors, result.Cancelled,
             destinationLost ? OperationEndedReasons.DestinationLost : OperationEndedReasons.For(result.Ended),
             bytesFreed, durationMs, moveDestinationKind, check, firstCheck, result.CheckCounts,
-            result.Counts, result.HeldBack.Count, result.PutBackTask, result.SpareCopiesLeft.Count);
+            result.Counts, result.HeldBack.Count, result.SpareCopiesLeft.Count);
 
     /// <summary>
     /// The operation block of a Delete, <paramref name="check"/> and
@@ -2864,7 +2842,7 @@ public sealed record OperationInfo(
         ReverifyResult check, BatchCheckCounts firstCheck) =>
         Build(OperationKinds.Delete, result.DeletedCount, result.Errors, result.Cancelled,
             OperationEndedReasons.For(result.Ended), bytesFreed, durationMs, null, check, firstCheck,
-            result.CheckCounts, result.Counts, result.HeldBack.Count, result.PutBackTask, 0);
+            result.CheckCounts, result.Counts, result.HeldBack.Count, 0);
 
     /// <summary>
     /// The operation block of a Move or Delete whose first check never stood
@@ -2877,17 +2855,15 @@ public sealed record OperationInfo(
         Build(kind, 0, Array.Empty<FileOperationError>(), cancelled: false,
             OperationEndedReasons.For(firstCheck.Ended), 0, durationMs, moveDestinationKind,
             new ReverifyResult(Array.Empty<string>(), Array.Empty<string>()), firstCheck.Counts,
-            default, new BatchRunCounts(FilesNotFinished: fileCount), 0, default, 0);
+            default, new BatchRunCounts(FilesNotFinished: fileCount), 0, 0);
 
     private static OperationInfo Build(
         string kind, int processed, IReadOnlyList<FileOperationError> errors, bool cancelled, string endedReason,
         long bytesFreed, long durationMs, string? moveDestinationKind, ReverifyResult check,
         BatchCheckCounts first, BatchCheckCounts later, BatchRunCounts run, int heldBackByLaterChecks,
-        PutBackTaskMade putBack, int spareCopiesLeft)
+        int spareCopiesLeft)
     {
         var heldBack = check.Reasons;
-        // Only a refusal on permissions has a place, a reason and an owner to report.
-        var refusal = putBack.Outcome == PutBackTaskOutcome.PowerShellWritable ? putBack.Refusal : default;
         var givenUp = SourcesGivenUpCounts.Of(check);
         var checks = first + later;
         return new(
@@ -2945,11 +2921,6 @@ public sealed record OperationInfo(
             run.FilesRefusedChangedAtTake,
             run.FilesRefusedCopyKeptChanging,
             endedReason,
-            PutBackTaskLabels.For(putBack.Outcome),
-            putBack.Outcome == PutBackTaskOutcome.Failed ? putBack.WindowsError : null,
-            PutBackTaskRefusedAtLabels.For(refusal.At),
-            PutBackTaskRefusedWhyLabels.For(refusal.Why),
-            PutBackTaskRefusedForLabels.For(refusal.For),
             spareCopiesLeft);
     }
 
@@ -3171,150 +3142,6 @@ public static class OperationEndedReasons
         BatchEndReason.CheckFailed => CheckFailed,
         { } reason => throw new ArgumentOutOfRangeException(nameof(ended), reason,
             "A batch end with no report label. Add it here and to the receiver's list in the same edit."),
-    };
-}
-
-/// <summary>The labels of <see cref="OperationInfo.PutBackTask"/>.</summary>
-public static class PutBackTaskLabels
-{
-    public const string None = "none";
-    public const string MadePowerShell = "madePowerShell";
-    public const string Failed = "failed";
-    public const string PowerShellWritable = "powerShellWritable";
-    public const string PowerShellMissing = "powerShellMissing";
-    public const string NotOnWindowsVolume = "notOnWindowsVolume";
-
-    /// <summary>
-    /// The label for <paramref name="outcome"/>.
-    ///
-    /// AN OUTCOME WITH NO LABEL HERE THROWS, so the first report meeting it fails rather than
-    /// sending a label the receiver does not know. A member added to
-    /// <see cref="PutBackTaskOutcome"/> gains a label here, and in the receiver's list, in the same edit.
-    /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">An outcome with no label, a defect in this type.</exception>
-    internal static string For(PutBackTaskOutcome outcome) => outcome switch
-    {
-        PutBackTaskOutcome.NotAsked => None,
-        PutBackTaskOutcome.MadePowerShell => MadePowerShell,
-        PutBackTaskOutcome.Failed => Failed,
-        PutBackTaskOutcome.PowerShellWritable => PowerShellWritable,
-        PutBackTaskOutcome.PowerShellMissing => PowerShellMissing,
-        PutBackTaskOutcome.NotOnWindowsVolume => NotOnWindowsVolume,
-        _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome,
-            "A put-back task outcome with no report label. Add it here and to the receiver's list in the same edit."),
-    };
-}
-
-/// <summary>The labels of <see cref="OperationInfo.PutBackTaskRefusedAt"/>.</summary>
-public static class PutBackTaskRefusedAtLabels
-{
-    public const string None = "none";
-    public const string Exe = "exe";
-    public const string ExeConfig = "exeConfig";
-    public const string ExeFolder = "exeFolder";
-    public const string InsideFile = "insideFile";
-    public const string InsideFolder = "insideFolder";
-    public const string AboveWindowsPowerShell = "aboveWindowsPowerShell";
-    public const string AboveSystem32 = "aboveSystem32";
-    public const string AboveWindows = "aboveWindows";
-    public const string AboveRoot = "aboveRoot";
-    public const string DotNetRuntime = "dotNetRuntime";
-    public const string Gac = "gac";
-    public const string NativeImages = "nativeImages";
-    public const string System32File = "system32File";
-    public const string AmsiProvider = "amsiProvider";
-    public const string Unknown = "unknown";
-
-    /// <summary>
-    /// The label for <paramref name="at"/>. A member with no label here throws, so the first report
-    /// meeting it fails rather than sending a label the receiver does not know; a member added to
-    /// <see cref="PutBackTaskRefusedAt"/> gains a label here, and in the receiver's list, in the same edit.
-    /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">A member with no label, a defect in this type.</exception>
-    internal static string For(PutBackTaskRefusedAt at) => at switch
-    {
-        PutBackTaskRefusedAt.None => None,
-        PutBackTaskRefusedAt.Exe => Exe,
-        PutBackTaskRefusedAt.ExeConfig => ExeConfig,
-        PutBackTaskRefusedAt.ExeFolder => ExeFolder,
-        PutBackTaskRefusedAt.InsideFile => InsideFile,
-        PutBackTaskRefusedAt.InsideFolder => InsideFolder,
-        PutBackTaskRefusedAt.AboveWindowsPowerShell => AboveWindowsPowerShell,
-        PutBackTaskRefusedAt.AboveSystem32 => AboveSystem32,
-        PutBackTaskRefusedAt.AboveWindows => AboveWindows,
-        PutBackTaskRefusedAt.AboveRoot => AboveRoot,
-        PutBackTaskRefusedAt.DotNetRuntime => DotNetRuntime,
-        PutBackTaskRefusedAt.Gac => Gac,
-        PutBackTaskRefusedAt.NativeImages => NativeImages,
-        PutBackTaskRefusedAt.System32File => System32File,
-        PutBackTaskRefusedAt.AmsiProvider => AmsiProvider,
-        PutBackTaskRefusedAt.Unknown => Unknown,
-        _ => throw new ArgumentOutOfRangeException(nameof(at), at,
-            "A refused-at class with no report label. Add it here and to the receiver's list in the same edit."),
-    };
-}
-
-/// <summary>The labels of <see cref="OperationInfo.PutBackTaskRefusedWhy"/>.</summary>
-public static class PutBackTaskRefusedWhyLabels
-{
-    public const string None = "none";
-    public const string Owner = "owner";
-    public const string Grant = "grant";
-    public const string EntryKind = "entryKind";
-    public const string NoList = "noList";
-    public const string Unreadable = "unreadable";
-    public const string WouldNotList = "wouldNotList";
-    public const string TooDeep = "tooDeep";
-    public const string Threw = "threw";
-
-    /// <summary>The label for <paramref name="why"/>, as <see cref="PutBackTaskRefusedAtLabels.For"/> answers for its own.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">A member with no label, a defect in this type.</exception>
-    internal static string For(PutBackTaskRefusedWhy why) => why switch
-    {
-        PutBackTaskRefusedWhy.None => None,
-        PutBackTaskRefusedWhy.Owner => Owner,
-        PutBackTaskRefusedWhy.Grant => Grant,
-        PutBackTaskRefusedWhy.EntryKind => EntryKind,
-        PutBackTaskRefusedWhy.NoList => NoList,
-        PutBackTaskRefusedWhy.Unreadable => Unreadable,
-        PutBackTaskRefusedWhy.WouldNotList => WouldNotList,
-        PutBackTaskRefusedWhy.TooDeep => TooDeep,
-        PutBackTaskRefusedWhy.Threw => Threw,
-        _ => throw new ArgumentOutOfRangeException(nameof(why), why,
-            "A refused-why class with no report label. Add it here and to the receiver's list in the same edit."),
-    };
-}
-
-/// <summary>The labels of <see cref="OperationInfo.PutBackTaskRefusedFor"/>.</summary>
-public static class PutBackTaskRefusedForLabels
-{
-    public const string None = "none";
-    public const string Account = "account";
-    public const string Users = "users";
-    public const string AuthenticatedUsers = "authenticatedUsers";
-    public const string Everyone = "everyone";
-    public const string Interactive = "interactive";
-    public const string CreatorOwner = "creatorOwner";
-    public const string Service = "service";
-    public const string AppPackage = "appPackage";
-    public const string Other = "other";
-
-    /// <summary>The label for <paramref name="whose"/>, as <see cref="PutBackTaskRefusedAtLabels.For"/> answers for its own.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">A member with no label, a defect in this type.</exception>
-    internal static string For(PutBackTaskRefusedFor whose) => whose switch
-    {
-        PutBackTaskRefusedFor.None => None,
-        PutBackTaskRefusedFor.Account => Account,
-        PutBackTaskRefusedFor.Users => Users,
-        PutBackTaskRefusedFor.AuthenticatedUsers => AuthenticatedUsers,
-        PutBackTaskRefusedFor.Everyone => Everyone,
-        PutBackTaskRefusedFor.Interactive => Interactive,
-        PutBackTaskRefusedFor.CreatorOwner => CreatorOwner,
-        PutBackTaskRefusedFor.Service => Service,
-        PutBackTaskRefusedFor.AppPackage => AppPackage,
-        PutBackTaskRefusedFor.Other => Other,
-        _ => throw new ArgumentOutOfRangeException(nameof(whose), whose,
-            "A refused-for class with no report label. Add it here and to the receiver's list in the same edit."),
     };
 }
 

@@ -239,6 +239,21 @@ internal static class DirectoryGuard
 
     /// <summary>
     /// Opens the file <paramref name="leaf"/> inside <paramref name="directory"/> with
+    /// <paramref name="access"/>, sharing deletion and nothing else, resolved against that
+    /// handle and without following a link in <paramref name="leaf"/>. Windows refuses it
+    /// while anything has the file open to read, write or run it, under any of its names,
+    /// and while it is open refuses every such open; an open asking only to delete or rename
+    /// is let in beside it. Null where the open fails, with the NTSTATUS in
+    /// <paramref name="status"/>.
+    /// </summary>
+    internal static SafeFileHandle? OpenChildFileSharingDelete(
+        SafeFileHandle directory, string leaf, uint access, out int status) =>
+        OpenChildNoFollow(
+            directory, leaf, access, Kernel32.FILE_SHARE_DELETE,
+            Ntdll.FILE_OPEN, Ntdll.FILE_OPEN_REPARSE_POINT | Ntdll.FILE_NON_DIRECTORY_FILE, IntPtr.Zero, out status);
+
+    /// <summary>
+    /// Opens the file <paramref name="leaf"/> inside <paramref name="directory"/> with
     /// <paramref name="access"/>, sharing reading and nothing else, resolved against that
     /// handle and without following a link in <paramref name="leaf"/>. While it is open
     /// nothing can write, rename or delete the file. Null where the open fails, with the
@@ -472,6 +487,38 @@ internal static class DirectoryGuard
             if (directoryHeld) directory.DangerousRelease();
             Marshal.FreeHGlobal(buffer);
         }
+    }
+
+    /// <summary>
+    /// The name the file <paramref name="handle"/> names has through that handle: the one it
+    /// was opened through, or the one a rename through any handle has since given it, as a
+    /// path from the root of its volume without the volume itself. A second name made for
+    /// the file leaves it as it was. Null where Windows will not give it.
+    /// </summary>
+    internal static string? NameOf(SafeFileHandle handle)
+    {
+        // FILE_NAME_INFO: the name's length in bytes, then the name. A path inside the
+        // Installer folder fits the first size; a longer one is read again at its own.
+        var size = 1024;
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            var buffer = Marshal.AllocHGlobal(size);
+            try
+            {
+                if (Kernel32.GetFileNameInfoByHandle(handle, Kernel32.FileNameInfo, buffer, (uint)size))
+                {
+                    var bytes = Marshal.ReadInt32(buffer);
+                    return Marshal.PtrToStringUni(buffer + sizeof(int), bytes / sizeof(char));
+                }
+                if (Marshal.GetLastWin32Error() != Kernel32.ERROR_MORE_DATA) return null;
+                size = sizeof(int) + Marshal.ReadInt32(buffer) + sizeof(char);
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(buffer);
+            }
+        }
+        return null;
     }
 
     // FILE_RENAME_INFORMATION and FILE_LINK_INFORMATION share one layout, as the x64 headers
@@ -967,6 +1014,19 @@ internal static class DirectoryGuard
                 return true;
         }
     }
+
+    /// <summary>
+    /// Whether a delete is pending on the name <paramref name="handle"/> was opened through:
+    /// true while a mark set through any handle on that name is on, and false once it has been
+    /// taken off, through this handle or another one opened on the name with the right to
+    /// delete. Null where Windows will not say.
+    /// </summary>
+    internal static bool? IsMarkedForDelete(SafeFileHandle handle) =>
+        Kernel32.GetFileStandardInfoByHandle(
+            handle, Kernel32.FileStandardInfo, out var info,
+            (uint)System.Runtime.CompilerServices.Unsafe.SizeOf<Kernel32.FILE_STANDARD_INFO>())
+            ? info.DeletePending != 0
+            : null;
 
     /// <summary>
     /// Sets the read-only attribute of the file <paramref name="handle"/> names, keeping

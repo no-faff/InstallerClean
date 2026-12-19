@@ -60,7 +60,7 @@ internal enum TakeComparison
 ///
 /// THE LOOK is a read of the watch armed before the batch's last full check and a read of
 /// whether Windows Installer is busy. A service looks before it begins on a file and
-/// again once the file is out of its place, and acts only on clean looks; a Move that
+/// again once the file is out of use, and acts only on clean looks; a Move that
 /// copies a file looks before the copy as well.
 ///
 /// THE SETTLE is what follows a look that is not clean: the watch is given up, the full
@@ -69,8 +69,8 @@ internal enum TakeComparison
 /// held back, and the run goes on under the new check's watch. A file in hand is put back
 /// before a settle begins, since a full check reads each file in its place.
 ///
-/// THE COMPARISON AT THE TAKE is made on the file as it is held, before it leaves its
-/// place: its stamp, read through the held handle, against the standing check's reading of
+/// THE COMPARISON AT THE TAKE is made on the file as it is held, before it is taken out of
+/// use: its stamp, read through the held handle, against the standing check's reading of
 /// it (<see cref="CompareAtTake(IHeldFile, string, out FileStamp, bool)"/>). A file that has changed since the check read it is let
 /// go and the batch settles, so the check is made again on the file as it now is.
 /// </summary>
@@ -547,27 +547,34 @@ internal sealed class BatchRun : IDisposable
     }
 
     /// <summary>
-    /// Renames a held file out of its place into the batch's folder. False where Windows
-    /// refused, with the file still in its place, the handle closed and the file filed, or
-    /// remembered as in use where the refusal was a sharing or lock violation.
+    /// Takes a held file out of use (<see cref="IHeldFile.TakeOut"/>). False where Windows
+    /// refused, with the file in its place, the handle closed and the file filed, or
+    /// remembered as in use where the refusal was a sharing or lock violation. A take that
+    /// could not be undone leaves the file out of its place, and it is filed as a put-back
+    /// would file it (<see cref="PutBack"/>).
     /// </summary>
-    internal bool TakeOut(IHeldFile held, bool lastTry)
+    internal bool TakeOut(IHeldFile held, IInHandBatch hand, bool lastTry)
     {
         if (held.TakeOut(out var code)) return true;
+        if (held.IsOut)
+        {
+            PutBack(held, hand);
+            return false;
+        }
         held.Dispose();
         if (code is Kernel32.ERROR_SHARING_VIOLATION or Kernel32.ERROR_LOCK_VIOLATION)
             RefuseAsInUse(held.RecordedPath, lastTry);
         else
-            RefuseByWindowsError(held.RecordedPath, code, "the rename into the batch's folder");
+            RefuseByWindowsError(held.RecordedPath, code, "the take");
         return false;
     }
 
     /// <summary>
-    /// Puts a held file back where it was recorded, if it is out of its place, and closes
-    /// its handle. False where the file would not go back: it is then left whole in the
-    /// batch's folder, filed with that folder's path so that a person can find it, and
+    /// Puts a held file back in use where it was recorded, if it is out of use, and closes
+    /// its handles. False where the file would not go back: it is then left whole in the
+    /// batch's folder of second names, filed with that folder's path so that a person can find it, and
     /// finished with. <paramref name="forALook"/> is true where a look made with the file out
-    /// of its place was not clean, and the file is then counted as put back
+    /// of use was not clean, and the file is then counted as put back
     /// (<see cref="BatchRunCounts.PutBacks"/>) where it went back.
     /// </summary>
     internal bool PutBack(IHeldFile held, IInHandBatch hand, bool forALook = false)
@@ -579,10 +586,10 @@ internal sealed class BatchRun : IDisposable
         {
             FailureLog.Record(
                 new IOException(
-                    $"{_operation}: {held.RecordedPath} could not be renamed back to its place and is in {hand.Folder}.",
+                    $"{_operation}: {held.RecordedPath} could not be put back in its place and is in {hand.SecondNamesFolder}.",
                     new Win32Exception(code)),
                 cause: $"put back:{code}");
-            Refuse(new FileLeftInHand(held.RecordedPath, hand.Folder));
+            Refuse(new FileLeftInHand(held.RecordedPath, hand.SecondNamesFolder));
         }
         else if (wasOut)
         {
