@@ -1662,6 +1662,21 @@ public class DeclaredProductCheckUnlistedKeyTests
         var holds = HoldsOf(pc, [Installed(System, KeyCode, Cached)], Package(First), Package(Second));
 
         Assert.Equal((0, 0, 1), (holds.KeysCachedPackageGone, holds.KeysRecordUnsaid, holds.KeysCachedPackageUnsaid));
+        Assert.Equal(0, holds.KeysCachedPackageIsAFolder);
+    }
+
+    [Fact]
+    public void A_key_whose_cached_package_names_a_folder_is_counted_as_one()
+    {
+        var pc = new Pc();
+        pc.Disk.AddDirectory(Cached);
+        pc.Files.Answers(Cached, FileIdentityRead.OpenRefused);
+
+        var holds = HoldsOf(pc, [Installed(System, KeyCode, Cached)], Package(First), Package(Second));
+
+        Assert.Equal(1, holds.KeysCachedPackageUnsaid);
+        Assert.Equal(1, holds.KeysCachedPackageIsAFolder);
+        Assert.Equal(2, holds.NotAllSeen);
     }
 
     [Fact]

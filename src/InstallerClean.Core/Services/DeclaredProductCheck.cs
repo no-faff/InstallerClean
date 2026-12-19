@@ -4599,7 +4599,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// Adds to <paramref name="names"/> every package name one installation's record gives: the API's
     /// <c>PackageName</c> and the <c>SourceList</c> key's (<see cref="AddStoredPackageName"/>), with the
     /// key and what it holds in <paramref name="listKey"/> and <paramref name="sourceList"/>. Answers
-    /// <see cref="SourceRefusal.None"/> only where either name is one plain name
+    /// <see cref="SourceRefusal.None"/> only where each name is one plain name
     /// (<see cref="SpellsMoreThanAName"/>), and otherwise what kept them from being read.
     /// </summary>
     private SourceRefusal ReadPackageNames(
@@ -5127,12 +5127,14 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             var cachedFirst = key.CachedPackages.Count == 0 && !recordsNone
                 ? UnlistedCachedHalf.RecordUnsaid
                 : UnlistedCachedHalf.Said;
+            var cachedIsAFolder = false;
             foreach (var path in key.CachedPackages)
             {
                 if (AddCachedPackage(path, packages, codes, out var unsaid, out var namesNothing)) continue;
 
                 cachedSaid = false;
                 cachedUnsaid ??= unsaid;
+                cachedIsAFolder |= !namesNothing && IsAFolder(path);
                 if (cachedFirst == UnlistedCachedHalf.Said)
                     cachedFirst = namesNothing ? UnlistedCachedHalf.PackageGone : UnlistedCachedHalf.PackageUnsaid;
             }
@@ -5141,7 +5143,8 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                 key, properties, recordsNone, pass, namesAFileInInstallerFolder, packages, byName, out var givenUp,
                 out var sourcesUnsaid, out var sourcesRefused);
 
-            keyCounts.Add(cachedFirst, sourcesSeen, sourcesRefused.SettledByInstallerFolder, sourcesRefused.HiveNotLoaded, cachedSaid);
+            keyCounts.Add(cachedFirst, sourcesSeen, sourcesRefused.SettledByInstallerFolder, sourcesRefused.HiveNotLoaded, cachedSaid,
+                cachedIsAFolder);
 
             if (cachedSaid && sourcesSeen) continue;
 
@@ -5288,6 +5291,22 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         packages.Add(identity);
         codes.Add(declared.Value.Code);
         return true;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="path"/> names a folder, for the report alone: false where the
+    /// check has no file system or the question throws. It decides nothing.
+    /// </summary>
+    private bool IsAFolder(string path)
+    {
+        try
+        {
+            return _fileSystem?.Directory.Exists(path) == true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return false;
+        }
     }
 
     /// <summary>
@@ -6501,6 +6520,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             KeysHiveNotLoaded = UnlistedRead?.KeyCounts.HiveNotLoaded ?? 0,
             KeysSourcesUnread = UnlistedRead?.KeyCounts.SourcesUnread ?? 0,
             KeysNoCachedPackageInstallerFolder = UnlistedRead?.KeyCounts.NoCachedPackageInstallerFolder ?? 0,
+            KeysCachedPackageIsAFolder = UnlistedRead?.KeyCounts.PackageIsAFolder ?? 0,
         };
 
         /// <summary>

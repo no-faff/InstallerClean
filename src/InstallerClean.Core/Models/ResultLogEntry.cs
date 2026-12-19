@@ -274,8 +274,8 @@ public sealed record ResultLogEntry(
     /// NARROW: an installation held by name for a package code that is no GUID is in none of them.
     ///
     /// SCHEMA 16 TAKES TWO KEYS AWAY UNDER <c>operation</c>: <c>putBackTask</c> and
-    /// <c>putBackTaskError</c>, which came in at 14, since a batch makes no start-up task. It adds four
-    /// keys at the end of <c>scan</c>: the files kept as an installation's lost
+    /// <c>putBackTaskError</c>, which came in at 14, since a batch makes no start-up task. It adds ten
+    /// keys at the end of <c>scan</c>, in two groups. The first four: the files kept as an installation's lost
     /// cached copy by the product code they declare
     /// (<see cref="ScanInfo.DeclaredInstalledLostCopyByProductCodeCount"/>), the installations whose
     /// lost cached copy is kept that way (<see cref="ScanInfo.SecondCopyHeldByProductCodeForLostCopyCount"/>),
@@ -287,6 +287,11 @@ public sealed record ResultLogEntry(
     /// record does not settle which file that copy is, and <c>scan.secondCopyReleasedBySourcesCount</c>
     /// NARROWS by it; the third of the product-code keys is the fourth part of what kept each
     /// installation in <c>scan.secondCopyKeepNoneRecordedCount</c>.
+    /// The last six keys, after the second names, are for the product keys under <c>UserData</c> no installation accounts
+    /// for, from <see cref="ScanInfo.UnlistedKeysPublishedNowhereWithInstallPropertiesCount"/> to
+    /// <see cref="ScanInfo.UnlistedKeysCachedPackageIsAFolderCount"/>. <c>scan.unlistedKeysWithInstallPropertiesCount</c>
+    /// and <c>scan.unlistedKeysWithoutInstallPropertiesCount</c> NARROW AT 16: a key published nowhere
+    /// is no longer handed to the declared-product screen, and is counted in the first two of the six instead.
     ///
     /// A receiver that does not recognise a version stores the report under a
     /// lenient v&lt;n&gt;-unknown/ prefix rather than rejecting it, so a bump
@@ -2187,6 +2192,39 @@ public sealed record MachineInfo(
 /// the app's own folder there, as a batch cut short leaves one (<see cref="Services.InHandRecoveryResult.SecondNamesRemoved"/>).
 /// None is in <paramref name="InHandPutBackCount"/>, since the file never left its place.
 /// </param>
+/// <param name="UnlistedKeysPublishedNowhereWithInstallPropertiesCount">
+/// KEYS: product keys under <c>UserData</c> whose name is a code and that no installation the walk
+/// listed or the recovery found accounts for, with an <c>InstallProperties</c> key, whose account's
+/// published lists all read, hold only program codes and name none of them as this key's code, and whose
+/// code Windows Installer's keyed answer settled. No program is published under such a key, so the
+/// declared-product screen is not handed it and it keeps no file
+/// (<see cref="EnumerationCensus.UnlistedKeysPublishedNowhereWithInstallProperties"/>).
+///
+/// THE FIVE KEYS FROM THIS ONE ADD UP TO EVERY SUCH KEY, each key in exactly one. This one and the next
+/// are the keys left out; the three after are the keys still handed to the screen, and add up to
+/// <see cref="UnlistedKeysWithInstallPropertiesCount"/> plus <see cref="UnlistedKeysWithoutInstallPropertiesCount"/>.
+/// </param>
+/// <param name="UnlistedKeysPublishedNowhereWithoutInstallPropertiesCount">
+/// KEYS: the same, without an <c>InstallProperties</c> key.
+/// </param>
+/// <param name="UnlistedKeysPublishedCount">
+/// KEYS: of the same keys before the split, those whose code a published list of their account names,
+/// whether or not every list read: a program the walks did not list.
+/// </param>
+/// <param name="UnlistedKeysListsUnreadCount">
+/// KEYS: of the same, not in the one before, those whose account's published lists did not all read,
+/// held a name that is not a program code, or were not read at all (no way to read them, or an account
+/// subtree whose name is not an account).
+/// </param>
+/// <param name="UnlistedKeysUnsettledCount">
+/// KEYS: of the same, those whose account's lists read whole and name no code of theirs, and whose code
+/// Windows Installer's keyed answer did not settle.
+/// </param>
+/// <param name="UnlistedKeysCachedPackageIsAFolderCount">
+/// KEYS, of <see cref="UnlistedKeysWithInstallPropertiesCount"/> that were not all seen, whose cached half
+/// did not say and a cached package of which that did not read names a folder, wherever met. 0 where the
+/// check had no file system to ask.
+/// </param>
 public sealed record ScanInfo(
     long DurationMs,
     int RegisteredCount,
@@ -2364,7 +2402,13 @@ public sealed record ScanInfo(
     int DeclaredInstalledLostCopyByProductCodeCount,
     int SecondCopyHeldByProductCodeForLostCopyCount,
     int SecondCopyKeepNoneRecordedProductCodeMayDifferCount,
-    int InHandSecondNameRemovedCount)
+    int InHandSecondNameRemovedCount,
+    int UnlistedKeysPublishedNowhereWithInstallPropertiesCount,
+    int UnlistedKeysPublishedNowhereWithoutInstallPropertiesCount,
+    int UnlistedKeysPublishedCount,
+    int UnlistedKeysListsUnreadCount,
+    int UnlistedKeysUnsettledCount,
+    int UnlistedKeysCachedPackageIsAFolderCount)
 {
     public static ScanInfo From(ScanResult scan, long durationMs)
     {
@@ -2611,7 +2655,14 @@ public sealed record ScanInfo(
             installedBy.LostCopyByProductCode,
             cachedPackages.HeldByProductCodeForLostCopy,
             cachedPackages.KeptNoneRecordedProductCodeMayDiffer,
-            scan.PutBack.SecondNamesRemoved);
+            scan.PutBack.SecondNamesRemoved,
+            // What the published lists say of each product key no installation accounts for.
+            scan.Census.UnlistedKeysPublishedNowhereWithInstallProperties,
+            scan.Census.UnlistedKeysPublishedNowhereWithoutInstallProperties,
+            scan.Census.UnlistedKeysPublished,
+            scan.Census.UnlistedKeysListsUnread,
+            scan.Census.UnlistedKeysUnsettled,
+            scan.UnlistedKeyHolds.KeysCachedPackageIsAFolder);
     }
 }
 

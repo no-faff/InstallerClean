@@ -453,6 +453,9 @@ public sealed record UnlistedKeyHolds(int WithInstallProperties, int WithoutInst
     /// <summary>Keys not all seen, sources half: a key recording no cached package whose InstallSource is, or is not shown not to be, the Installer folder.</summary>
     public int KeysNoCachedPackageInstallerFolder { get; init; }
 
+    /// <summary>Keys not all seen, cached half: a cached package that did not read names a folder, wherever met.</summary>
+    public int KeysCachedPackageIsAFolder { get; init; }
+
     /// <summary>A pass that kept nothing for such a key.</summary>
     public static UnlistedKeyHolds None { get; } = new(0, 0);
 }

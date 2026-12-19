@@ -262,7 +262,13 @@ public class ResultLogEntryTests
         DeclaredInstalledLostCopyByProductCodeCount: 0,
         SecondCopyHeldByProductCodeForLostCopyCount: 0,
         SecondCopyKeepNoneRecordedProductCodeMayDifferCount: 0,
-        InHandSecondNameRemovedCount: 0);
+        InHandSecondNameRemovedCount: 0,
+        UnlistedKeysPublishedNowhereWithInstallPropertiesCount: 0,
+        UnlistedKeysPublishedNowhereWithoutInstallPropertiesCount: 0,
+        UnlistedKeysPublishedCount: 0,
+        UnlistedKeysListsUnreadCount: 0,
+        UnlistedKeysUnsettledCount: 0,
+        UnlistedKeysCachedPackageIsAFolderCount: 0);
 
     private static MachineInfo SampleMachine() => new(
         ShortNameCreation: ShortNameCreationLabels.NoVolumes,
@@ -753,6 +759,13 @@ public class ResultLogEntryTests
                 "secondCopyHeldByProductCodeForLostCopyCount",
                 "secondCopyKeepNoneRecordedProductCodeMayDifferCount",
                 "inHandSecondNameRemovedCount",
+                // Schema 16: what the published lists say of each product key no installation accounts for.
+                "unlistedKeysPublishedNowhereWithInstallPropertiesCount",
+                "unlistedKeysPublishedNowhereWithoutInstallPropertiesCount",
+                "unlistedKeysPublishedCount",
+                "unlistedKeysListsUnreadCount",
+                "unlistedKeysUnsettledCount",
+                "unlistedKeysCachedPackageIsAFolderCount",
             ],
             root.GetProperty("scan").EnumerateObject().Select(p => p.Name));
 
@@ -883,7 +896,13 @@ public class ResultLogEntryTests
             .Replace("unlistedKeysCachedPackageUnsaidCount", "")
             .Replace("unlistedKeysHiveNotLoadedCount", "")
             .Replace("unlistedKeysSourcesUnreadCount", "")
-            .Replace("unlistedKeysNoCachedPackageInstallerFolderCount", "");
+            .Replace("unlistedKeysNoCachedPackageInstallerFolderCount", "")
+            .Replace("unlistedKeysPublishedNowhereWithInstallPropertiesCount", "")
+            .Replace("unlistedKeysPublishedNowhereWithoutInstallPropertiesCount", "")
+            .Replace("unlistedKeysPublishedCount", "")
+            .Replace("unlistedKeysListsUnreadCount", "")
+            .Replace("unlistedKeysUnsettledCount", "")
+            .Replace("unlistedKeysCachedPackageIsAFolderCount", "");
         Assert.DoesNotContain("unlisted", withoutTheKeyCounts, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -1287,6 +1306,35 @@ public class ResultLogEntryTests
 
         using var doc = JsonDocument.Parse(JsonSerializer.Serialize(info, JsonOptions));
         Assert.Equal(2, doc.RootElement.GetProperty("unlistedKeysWithoutInstallPropertiesListUnreadCount").GetInt32());
+    }
+
+    [Fact]
+    public void What_the_published_lists_say_of_each_unlisted_key_is_sent_under_its_own_name()
+    {
+        var scan = new ScanResult(
+            Array.Empty<OrphanedFile>(),
+            Array.Empty<RegisteredPackage>(),
+            0,
+            Census: new EnumerationCensus(
+                UnlistedKeysPublishedNowhereWithInstallProperties: 1,
+                UnlistedKeysPublishedNowhereWithoutInstallProperties: 2,
+                UnlistedKeysPublished: 3,
+                UnlistedKeysListsUnread: 4,
+                UnlistedKeysUnsettled: 5),
+            UnlistedKeyHolds: new UnlistedKeyHolds(0, 0) { KeysCachedPackageIsAFolder = 6 });
+
+        var info = ScanInfo.From(scan, 10);
+
+        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(info, JsonOptions));
+        Assert.Equal(
+            [1, 2, 3, 4, 5, 6],
+            new[]
+            {
+                "unlistedKeysPublishedNowhereWithInstallPropertiesCount",
+                "unlistedKeysPublishedNowhereWithoutInstallPropertiesCount",
+                "unlistedKeysPublishedCount", "unlistedKeysListsUnreadCount", "unlistedKeysUnsettledCount",
+                "unlistedKeysCachedPackageIsAFolderCount",
+            }.Select(name => doc.RootElement.GetProperty(name).GetInt32()));
     }
 
     [Fact]
