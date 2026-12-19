@@ -64,13 +64,28 @@ const REQUIRED_MESSAGE_KEYS = [
 ];
 const REQUIRED_CUSTOM_KEYS = [
   'UninstallApp', 'LaunchApp', 'NeedsNetFramework48',
-  'UninstallFileLeftNoTask', 'UninstallFilesLeftNoTask', 'UninstallFilesLeftNoTaskFolders',
+  'UninstallFileLeftNoTask', 'UninstallFilesLeftNoTask',
   'UninstallFilesUncountedNoTask', 'UninstallPuttingBack',
+  'UninstallListSeparator', 'UninstallListLastSeparator',
 ];
 
-// Lines a language rightly writes exactly as the English does. Empty: every
-// line is translated today.
-const SAME_AS_ENGLISH = new Set([]);
+// Lines a language rightly writes exactly as the English does: a comma and a
+// space between names in a list, which these languages write too.
+const SAME_AS_ENGLISH = new Set([
+  'indonesian.UninstallListSeparator',
+  'german.UninstallListSeparator',
+  'spanish.UninstallListSeparator',
+  'french.UninstallListSeparator',
+  'italian.UninstallListSeparator',
+  'dutch.UninstallListSeparator',
+  'polish.UninstallListSeparator',
+  'brazilianportuguese.UninstallListSeparator',
+  'vietnamese.UninstallListSeparator',
+  'turkish.UninstallListSeparator',
+  'russian.UninstallListSeparator',
+  'ukrainian.UninstallListSeparator',
+  'korean.UninstallListSeparator',
+]);
 
 const errors = [];
 

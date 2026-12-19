@@ -638,7 +638,7 @@ public class DeleteFilesServiceStepsTests
         var error = Assert.IsType<FileLeftInHand>(Assert.Single(result.Errors));
         Assert.Equal(A, error.FilePath);
         Assert.Equal(_hand.BatchSecondNamesFolder, error.InHandFolder);
-        Assert.Contains(_hand.BatchSecondNamesFolder!, error.LocalisedMessage);
+        Assert.True(error.NamesItsFile);
         Assert.True(_fs.File.Exists(_fs.Path.Combine(_hand.BatchSecondNamesFolder!, "a.msi")));
         Assert.False(_fs.File.Exists(A));
         Assert.Equal(2, result.DeletedCount);

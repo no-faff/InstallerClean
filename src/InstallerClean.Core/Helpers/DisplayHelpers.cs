@@ -427,9 +427,11 @@ internal static class DisplayHelpers
             or "Error.UnknownError" or "Error.FileKeptChanging" or "Error.SpareCopyStayed"
             or "Error.SourceIsReparsePoint" or "Error.CandidateOutsideCache"
             or "Completion.RecentChange"
-            // "This file" against "these files", where {0} is the files' paths and
-            // never a number.
+            // "One file" or "this file" against "these files", or "where it belongs"
+            // against "where they belong", where {0} lists the files' names or paths and
+            // is never a number.
             or "Cli.PutBackLeftInHand" or "Cli.ScanLeftInHand" or "Summary.LeftInHand"
+            or "Cli.PutBackPutBack" or "Cli.ScanPutBack"
             or "Cli.SpareCopy" or "Completion.SpareCopy"
             // "The file listed above" against "the 3 files listed above": the one-form
             // names no number.
@@ -580,6 +582,20 @@ internal static class DisplayHelpers
     /// </summary>
     internal static string Pluralise(int count, string flat, string keyPrefix) =>
         Pluralise(count, flat, flat, keyPrefix);
+
+    /// <summary>
+    /// <paramref name="items"/> as a list a sentence can carry: each item but the last after
+    /// <see cref="Strings.Display_ListSeparator"/>, and the last after
+    /// <see cref="Strings.Display_ListLastSeparator"/>, so "a, b and c" in English. One item
+    /// is itself, and none is empty.
+    /// </summary>
+    internal static string JoinAsList(IReadOnlyList<string> items) => items.Count switch
+    {
+        0 => string.Empty,
+        1 => items[0],
+        _ => string.Join(Strings.Display_ListSeparator, items.Take(items.Count - 1))
+            + Strings.Display_ListLastSeparator + items[items.Count - 1],
+    };
 
     /// <summary>"file"/"files" pair, sourced from Strings.resx.</summary>
     internal static string PluraliseFile(int count) =>

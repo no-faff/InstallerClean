@@ -1,3 +1,5 @@
+using InstallerClean.Helpers;
+
 namespace InstallerClean.Services;
 
 /// <summary>
@@ -68,6 +70,12 @@ public static class InHandFolders
     /// only the files directly in the Installer folder, so nothing in here is ever listed.
     /// </summary>
     public const string FolderName = "InstallerClean-temp";
+
+    /// <summary>
+    /// The full path of <see cref="FolderName"/> as a person reads it, in the Installer folder
+    /// spelt as it is on disk (<see cref="InstallerCacheHelpers.InstallerFolderAsShown"/>).
+    /// </summary>
+    internal static string FolderAsShown => PathText.Combine(InstallerCacheHelpers.InstallerFolderAsShown, FolderName);
 
     /// <summary>
     /// The folder inside each batch's folder where the batch gives a file its second name.

@@ -332,7 +332,8 @@ public static class Strings
     public static string Cli_PutBackLeftInHand_Plural => Get("Cli.PutBackLeftInHand.Plural");
     public static string Cli_PutBackLeftInHand_Singular => Get("Cli.PutBackLeftInHand.Singular");
     public static string Cli_PutBackNoTurn => Get("Cli.PutBackNoTurn");
-    public static string Cli_PutBackPutBack => Get("Cli.PutBackPutBack");
+    public static string Cli_PutBackPutBack_Plural => Get("Cli.PutBackPutBack.Plural");
+    public static string Cli_PutBackPutBack_Singular => Get("Cli.PutBackPutBack.Singular");
     public static string Cli_PutBackStoppedPartWay => Get("Cli.PutBackStoppedPartWay");
     public static string Cli_PutBackTooManyArguments => Get("Cli.PutBackTooManyArguments");
     public static string Cli_ReportCancelledWhileSending => Get("Cli.ReportCancelledWhileSending");
@@ -347,7 +348,8 @@ public static class Strings
     public static string Cli_ReportWaiting => Get("Cli.ReportWaiting");
     public static string Cli_ScanLeftInHand_Plural => Get("Cli.ScanLeftInHand.Plural");
     public static string Cli_ScanLeftInHand_Singular => Get("Cli.ScanLeftInHand.Singular");
-    public static string Cli_ScanPutBack => Get("Cli.ScanPutBack");
+    public static string Cli_ScanPutBack_Plural => Get("Cli.ScanPutBack.Plural");
+    public static string Cli_ScanPutBack_Singular => Get("Cli.ScanPutBack.Singular");
     public static string Cli_ScanPutBackNoTurn => Get("Cli.ScanPutBackNoTurn");
     public static string Cli_ScanSignal_AccessRefused => Get("Cli.ScanSignal.AccessRefused");
     public static string Cli_ScanSignal_Busy => Get("Cli.ScanSignal.Busy");
@@ -437,6 +439,7 @@ public static class Strings
     public static string Display_Elapsed_S => Get("Display.Elapsed.S");
     public static string Display_ElapsedLong_LessThanASecond => Get("Display.ElapsedLong.LessThanASecond");
     public static string Display_ElapsedLong_Seconds => Get("Display.ElapsedLong.Seconds");
+    public static string Display_ListLastSeparator => Get("Display.ListLastSeparator");
     public static string Display_ListSeparator => Get("Display.ListSeparator");
     public static string Display_SentenceSeparator => Get("Display.SentenceSeparator");
     public static string Display_Size_B => Get("Display.Size.B");

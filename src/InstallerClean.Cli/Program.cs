@@ -1275,6 +1275,20 @@ internal static class Program
         MachineContract.English(() => $"{count} {DisplayHelpers.PluraliseError(count)}:");
 
     /// <summary>
+    /// One file's entry under <see cref="ErrorsHeader"/>: its name, a colon and its error's
+    /// sentence, on one indented line. An error that names its file
+    /// (<see cref="FileOperationError.NamesItsFile"/>) is its sentence alone, each of its
+    /// lines indented the same, an empty line between its paragraphs left empty.
+    /// </summary>
+    internal static string FileErrorLines(FileOperationError error)
+    {
+        if (!error.NamesItsFile) return $"  {PathText.GetFileName(error.FilePath)}: {error.LocalisedMessage}";
+        return string.Join(
+            Environment.NewLine,
+            error.LocalisedMessage.Replace("\r\n", "\n").Split('\n').Select(line => line.Length == 0 ? line : "  " + line));
+    }
+
+    /// <summary>
     /// Prints the line naming each spare copy a Move by copy left in the backup folder
     /// (<see cref="SpareCopyReport"/>). A Move that left none prints nothing. Not a
     /// machine-read line: the run's exit code and the Application-channel summary are what
@@ -2105,7 +2119,7 @@ internal static class Program
                     // text. A script that does read it matches `[0-9]+ errors?:`.
                     Console.WriteLine(ErrorsHeader(result.Errors.Count));
                     foreach (var err in result.Errors)
-                        Console.WriteLine($"  {PathText.GetFileName(err.FilePath)}: {err.LocalisedMessage}");
+                        Console.WriteLine(FileErrorLines(err));
                 }
 
                 // A batch that ended before its last file has printed what it did, above:
@@ -2309,7 +2323,7 @@ internal static class Program
                 // noun and what is and is not published about this line.
                 Console.WriteLine(ErrorsHeader(moveResult.Errors.Count));
                 foreach (var err in moveResult.Errors)
-                    Console.WriteLine($"  {PathText.GetFileName(err.FilePath)}: {err.LocalisedMessage}");
+                    Console.WriteLine(FileErrorLines(err));
             }
             // The spare copies a Move by copy could not delete, after the error block for the
             // same reason as the line below, and before it, so the line naming the backup
@@ -3016,7 +3030,7 @@ internal static class Program
             // See the /d branch for the English-forced noun.
             Console.WriteLine(ErrorsHeader(partial.Errors.Count));
             foreach (var err in partial.Errors)
-                Console.WriteLine($"  {PathText.GetFileName(err.FilePath)}: {err.LocalisedMessage}");
+                Console.WriteLine(FileErrorLines(err));
         }
         ReportSpareCopies(partial.SpareCopiesLeft);
         // The command line's wording of the guard's sentence rather than

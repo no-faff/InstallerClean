@@ -128,6 +128,28 @@ public class CliHeldBackTests
     public void The_error_header_is_singular_for_one_and_plural_for_more(int count, string expected) =>
         Assert.Equal(expected, Program.ErrorsHeader(count));
 
+    [Fact]
+    public void A_file_error_is_its_name_and_its_sentence_on_one_indented_line()
+    {
+        var error = new FileInUse(@"C:\Windows\Installer\a.msi");
+
+        Assert.Equal("  a.msi: " + error.LocalisedMessage, Program.FileErrorLines(error));
+    }
+
+    [Fact]
+    public void An_error_that_names_its_file_is_its_paragraphs_alone_each_line_indented()
+    {
+        var error = new FileLeftInHand(
+            @"C:\Windows\Installer\1a2b3c.msi", @"C:\Windows\Installer\InstallerClean-temp\0123456789abcdef0123456789abcdef\marked");
+        var paragraphs = error.LocalisedMessage.Replace("\r\n", "\n").Split(["\n\n"], StringSplitOptions.None);
+
+        Assert.Equal(2, paragraphs.Length);
+        Assert.Equal(
+            "  " + paragraphs[0] + Environment.NewLine + Environment.NewLine + "  " + paragraphs[1],
+            Program.FileErrorLines(error));
+        Assert.DoesNotContain("1a2b3c.msi:", Program.FileErrorLines(error));
+    }
+
     [Theory]
     [InlineData("de")]
     [InlineData("ru")]

@@ -35,11 +35,8 @@ public class CompletionViewModelTests
     {
         // The grouping key is (type, message) rather than type alone, and this
         // is what that buys: a bucket's heading is taken from its FIRST member,
-        // so a type that ever tailors its wording would otherwise print one
-        // file's sentence over files that failed differently. Nothing shipped
-        // tailors one today; the comment on FormatErrorBreakdown keeps the key
-        // that way for the category that will, and this is the test that says
-        // what "that way" means.
+        // so a type that tailors its wording would otherwise print one file's
+        // sentence over files that failed differently.
         var errors = new List<FileOperationError>
         {
             new VaryingMessage(@"C:\Windows\Installer\a.msi", "One thing went wrong."),
@@ -52,6 +49,33 @@ public class CompletionViewModelTests
         Assert.Contains("A different thing went wrong.", text);
         Assert.Contains("- a.msi", text);
         Assert.Contains("- b.msi", text);
+    }
+
+    [Fact]
+    public void FormatErrorBreakdown_shows_a_message_that_names_its_file_whole_with_an_empty_line_after_it()
+    {
+        var left = new FileLeftInHand(
+            @"C:\Windows\Installer\1a2b3c.msi", @"C:\Windows\Installer\InstallerClean-temp\0123456789abcdef0123456789abcdef\marked");
+        var errors = new List<FileOperationError> { left, new FileInUse(@"C:\Windows\Installer\b.msi") };
+
+        var text = CompletionViewModel.FormatErrorBreakdown(errors);
+
+        Assert.StartsWith(left.LocalisedMessage + Environment.NewLine + Environment.NewLine + Strings.Error_FileInUse_Singular, text);
+        Assert.DoesNotContain("- 1a2b3c.msi", text);
+        Assert.EndsWith("- b.msi", text);
+    }
+
+    [Fact]
+    public void The_message_of_a_file_left_in_hand_names_the_file_and_the_temporary_folder_and_no_batch()
+    {
+        var message = new FileLeftInHand(
+            @"C:\Windows\Installer\1a2b3c.msi", @"C:\Windows\Installer\InstallerClean-temp\0123456789abcdef0123456789abcdef\marked")
+            .LocalisedMessage;
+
+        Assert.Contains(" - 1a2b3c.msi - ", message);
+        Assert.Contains(PathText.Combine(InstallerCacheHelpers.InstallerFolderAsShown, InHandFolders.FolderName), message);
+        Assert.DoesNotContain("0123456789abcdef", message);
+        Assert.DoesNotContain("marked", message);
     }
 
     [Fact]
