@@ -62,7 +62,7 @@
   </details>
   <!-- reports-scaled-end -->
 - <a id="is-it-safe"></a>**È sicuro:** Sì. Indica un file come eliminabile solo quando i record di Windows Installer, letti in due modi, mostrano che niente di installato sul PC ne ha bisogno, e controlla di nuovo ogni file subito prima di spostarlo o eliminarlo. Tutto ciò che non riesce a stabilire, lo lascia stare. [Come funziona](#come-funziona) entra nei dettagli. InstallerClean è stato scaricato più di 150.000 volte, e più di 6.000 PC hanno inviato il rapporto facoltativo e dettagliato su com'è andata la loro prima esecuzione. Fra i [problemi segnalati](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue) dagli utenti, nessuno riguarda un danno causato dall'app; dove l'app ha sbagliato sui file, l'errore è stato dalla parte della prudenza, ed è stato corretto. Se gestisci i PC tramite WSUS o un punto di installazione condiviso, [leggi prima questo](#sysadmins).
-- **Niente su di te:** Open source (Apache 2.0). Nessun account, nessuna pubblicità, nessun tracciamento, e niente che giri in background, a meno che un'operazione Sposta o Elimina non venga interrotta: in quel caso un'attività all'avvio rimette a posto i file. Quando lo avvii controlla su GitHub se c'è una versione più recente, cosa che puoi disattivare, e la prima volta che lo usi su un PC invia un rapporto anonimo su com'è andata l'esecuzione (e, in rari casi, un rapporto successivo), a meno che tu non tolga la spunta alla casella nella schermata dei risultati.
+- **Niente su di te:** Open source (Apache 2.0). Nessun account, nessuna pubblicità, nessun tracciamento, e niente che giri in background. Quando lo avvii controlla su GitHub se c'è una versione più recente, cosa che puoi disattivare, e la prima volta che lo usi su un PC invia un rapporto anonimo su com'è andata l'esecuzione (e, in rari casi, un rapporto successivo), a meno che tu non tolga la spunta alla casella nella schermata dei risultati.
 - **Come ottenerlo:** [Scarica l'ultima versione](../../releases/latest). Avvialo; supera [l'eventuale avviso di Windows](#unknown-publisher) e [la richiesta di amministratore](#admin). Sposta o elimina quello che trova. Fatto.
 
 [![Sostienimi su Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nofaff)
@@ -229,11 +229,12 @@ Se a una qualsiasi di queste domande non si può rispondere, il file resta e, se
 
 **Poi gestisce un file alla volta.** Per ogni file:
 
-1. apre il file in modo che nient'altro possa aprirlo, e controlla che sia ancora il file che il controllo ha letto;
-2. lo toglie dalla sua posizione spostandolo nella cartella temporanea di InstallerClean, `C:\Windows\Installer\InstallerClean-temp`, e guarda di nuovo i record e Windows Installer. Windows Installer registra che userà un file prima di cercarlo, quindi un file che è fuori posto mentre i record restano uguali non è stato preso in uso;
-3. lo elimina, oppure lo sposta nella tua cartella di backup.
+1. apre il file in modo che nient'altro possa leggerlo, scriverlo o eseguirlo;
+2. lo segna per l'eliminazione dov'è;
+3. controlla ancora una volta che i record di Windows Installer non siano cambiati e che non stia installando niente;
+4. lascia completare l'eliminazione. Per uno Sposta, a quel punto il file è già nella tua cartella di backup.
 
-Se qualcosa cambia o va storto strada facendo, il file torna subito dov'era, e InstallerClean controlla di nuovo prima di proseguire. C'è un solo file alla volta fuori dal suo posto, e solo fra il passaggio 2 e il 3. InstallerClean non acquisisce il lock di Windows Installer mentre lavora, quindi un'installazione che parte nel frattempo non viene messa in attesa: InstallerClean se ne accorge al controllo successivo, rimette a posto il file che ha fuori e aspetta.
+Se qualcosa cambia o va storto, lascia il file al suo posto. Nel raro caso in cui Windows non lo permetta, la schermata finale dice dov'è il file e dove appartiene.
 
 **Mantiene il PC attivo mentre è in corso un'operazione Sposta o Elimina.** Chiede a Windows di non lasciare che il PC vada in sospensione da solo, e ritira la richiesta quando l'operazione finisce. Lo schermo può comunque spegnersi, e chiudere il coperchio o scegliere Sospendi manda comunque il PC in sospensione.
 
@@ -241,13 +242,11 @@ Se qualcosa cambia o va storto strada facendo, il file torna subito dov'era, e I
 
 ### Se un'operazione Sposta o Elimina viene interrotta
 
-Se manca la corrente, l'app viene chiusa o Windows non permette di rimettere a posto un file, un file può restare nella cartella temporanea di InstallerClean, `C:\Windows\Installer\InstallerClean-temp`. Windows Installer non può usare un file lì dentro e potrebbe averne ancora bisogno, quindi non eliminarlo. InstallerClean lo rimette a posto:
+**Se manca la corrente,** non si perde niente: ogni file è al suo posto, eliminato o nella tua cartella di backup. Uno Sposta interrotto a metà può lasciare un file in entrambi i posti.
 
-- alla scansione successiva, prima di indicare qualunque cosa;
-- al successivo avvio o accesso, tramite un'attività pianificata che ogni operazione Sposta o Elimina crea quando possibile, che tu riapra o no InstallerClean. L'attività sparisce quando non resta più niente da rimettere a posto, o dopo 30 giorni;
-- quando InstallerClean viene disinstallato.
+**Se InstallerClean viene chiuso o terminato nel momento in cui un file viene segnato,** Windows toglie il nome del file da `C:\Windows\Installer`, ma il file in sé viene conservato, intero e con il suo nome, in una cartella dentro `C:\Windows\Installer\InstallerClean-temp`. Non eliminarlo: Windows Installer potrebbe averne ancora bisogno. InstallerClean lo rimette al suo posto alla scansione successiva, prima di indicare qualunque cosa, e quando viene disinstallato. Se non ci riesce, indica il file e dove appartiene, così puoi rimetterlo al suo posto tu.
 
-Rimettere un file a posto non sostituisce niente. Se uno non può tornare, InstallerClean dice qual è, perché si trova lì e come rimetterlo a posto manualmente.
+Le versioni 3.9.0 e 3.9.1 creavano un'attività pianificata per rimettere al loro posto questi file. Questa versione non ne crea nessuna. Rimuove quelle attività quando non resta più niente da rimettere al loro posto, e disinstallarla le rimuove tutte.
 
 ## Download
 
@@ -362,7 +361,7 @@ Ogni scansione, eliminazione o spostamento scrive una voce di esito nel registro
 | `3009` | Avviso: non è stato ancora possibile rimettere a posto i file che un'operazione Sposta o Elimina precedente aveva lasciato nella cartella temporanea di InstallerClean |
 | `3010` | Avviso: InstallerClean non ha salvato le impostazioni, il rapporto o il registro di arresto anomalo, perché la sua cartella, o la cartella NoFaff che la contiene, è una giunzione o un collegamento simbolico |
 
-La serie `3000` è un avviso e non un esito, e non conta come risultato dell'esecuzione, con un'eccezione: un'esecuzione annullata dopo che il suo aggiornamento è fallito scrive il suo `3006` come unica voce. Anche la finestra dell'app e l'attività pianificata che rimette a posto i file scrivono `3008` e `3009`, la finestra può scrivere `3010` come la riga di comando, e la versione più recente avviata da un aggiornamento dell'una o dell'altra scrive `3007`. Il tipo di voce è Informazioni quando nell'esecuzione non è andato storto niente e Avviso quando invece sì, `4000` compreso: non viene scritto niente a livello Errore. **Il registro eventi è sempre in inglese**, qualunque sia la lingua di visualizzazione del computer, così una ricerca su una frase nota ha un bersaglio stabile. È la console a essere tradotta: segue la lingua del computer, e formatta dimensioni e date secondo la sua area geografica.
+La serie `3000` è un avviso e non un esito, e non conta come risultato dell'esecuzione, con un'eccezione: un'esecuzione annullata dopo che il suo aggiornamento è fallito scrive il suo `3006` come unica voce. Anche la finestra dell'app scrive `3008` e `3009`, la finestra può scrivere `3010` come la riga di comando, e la versione più recente avviata da un aggiornamento dell'una o dell'altra scrive `3007`. Il tipo di voce è Informazioni quando nell'esecuzione non è andato storto niente e Avviso quando invece sì, `4000` compreso: non viene scritto niente a livello Errore. **Il registro eventi è sempre in inglese**, qualunque sia la lingua di visualizzazione del computer, così una ricerca su una frase nota ha un bersaglio stabile. È la console a essere tradotta: segue la lingua del computer, e formatta dimensioni e date secondo la sua area geografica.
 
 ### Esempi
 
@@ -404,7 +403,7 @@ switch ($LASTEXITCODE) {
 - **Tutto va su stdout**, errori compresi, una volta avviato. Basati sul codice di uscita invece di analizzare il testo. I rifiuti su un PC su cui non può girare (Windows 10 precedente alla versione 1607, o niente .NET Framework 4.8), e quello per un file di configurazione piazzato accanto, vanno su stderr ed escono con `1`.
 - **Lo spostamento rifiuta invece di rinominare.** Se la destinazione contiene già un file con quel nome, quel file resta nella cache e viene nominato nell'output, e il resto del lotto si sposta lo stesso. Un'esecuzione in cui ogni file va in conflitto non elabora niente ed esce con `1`.
 - **Niente svuota la cartella di backup.** `/m` non fa che aggiungere. Sei tu a doverla ripulire.
-- **`taskkill /pid` non è un annullamento pulito.** L'esecuzione successiva recupera il lock di istanza singola. Un'esecuzione interrotta mentre un file si trova nella cartella temporanea di InstallerClean lo lascia lì finché la scansione successiva o il successivo avvio non lo rimette a posto.
+- **`taskkill /pid` non è un annullamento pulito.** L'esecuzione successiva recupera il lock di istanza singola. Un'esecuzione interrotta mentre un file è segnato lo lascia nella cartella temporanea di InstallerClean finché la scansione successiva non lo rimette al suo posto.
 - **La prima esecuzione registra un'origine per il registro eventi**, in `HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\InstallerClean`. Lasciala dov'è: il Visualizzatore eventi legge la descrizione di una voce attraverso la sua origine, quindi rimuoverla trasforma ogni voce già scritta dallo strumento in un errore di origine sconosciuta.
 
 ### Perché `installerclean-cli` e non `installerclean.exe`
@@ -458,8 +457,8 @@ Nessuna pubblicità. Le uniche altre connessioni sono il controllo della version
 ## Cosa non fa
 
 - WinSxS (`C:\Windows\WinSxS`) è una cartella diversa con regole diverse. Per quella, esegui `Dism /Online /Cleanup-Image /StartComponentCleanup` da un prompt con privilegi elevati.
-- Nessun servizio in background e nessuna pulizia automatica. L'app gira solo quando la avvii tu. Se un'operazione Sposta o Elimina viene interrotta, un'attività all'avvio rimette a posto i file, poi sparisce.
-- Non modifica i tuoi programmi installati né il database di Windows Installer, li legge soltanto. Scrive due cose nel registro di sistema: la registrazione una tantum dell'origine eventi, che permette alle sue voci di comparire nel registro eventi di Windows, effettuata da chi scrive per primo una voce fra lo strumento da riga di comando, l'app e l'attività pianificata che rimette a posto i file, e un valore che annota che il PC ha avuto la sua prima esecuzione, così il primo rapporto anonimo viene proposto una volta sola.
+- Nessun servizio in background e nessuna pulizia automatica. L'app gira solo quando la avvii tu.
+- Non modifica i tuoi programmi installati né il database di Windows Installer, li legge soltanto. Scrive due cose nel registro di sistema: la registrazione una tantum dell'origine eventi, che permette alle sue voci di comparire nel registro eventi di Windows, effettuata da chi scrive per primo una voce fra lo strumento da riga di comando e l'app, e un valore che annota che il PC ha avuto la sua prima esecuzione, così il primo rapporto anonimo viene proposto una volta sola.
 - Di sua iniziativa fa due tipi di connessione: un rapido controllo sulla pagina delle release di GitHub quando lo avvii, per vedere se c'è una versione più recente (puoi disattivarlo in Info programma), e un rapporto anonimo sulla prima esecuzione su un PC, più, in rari casi, un rapporto successivo (numeri sull'esecuzione, niente che nomini te o i tuoi file), a meno che tu non tolga la spunta alla sua casella. Tutto il resto succede solo quando glielo dici tu: i link alla documentazione su GitHub e a una pagina per le donazioni, che si aprono nel tuo browser se li clicchi.
 - Niente barre degli strumenti, niente software incluso, niente adware.
 
@@ -495,7 +494,7 @@ La differenza fra i due strumenti sta in cosa ciascuno chiede a Windows, non in 
 <a id="recovery"></a>
 ## Se dovesse mancare un file in `C:\Windows\Installer`
 
-Se ti manca davvero un file da quella cartella, il programma a cui apparteneva continua a funzionare normalmente. Ma quando proverai ad aggiornare o disinstallare quel programma, con ogni probabilità fallirà. Windows va a cercare il file, non lo trova, e il passaggio si ferma.
+Se manca un file in quella cartella, il programma a cui apparteneva continua a funzionare normalmente. Il file conta solo quando Windows ne ha bisogno: per aggiornare, riparare o disinstallare quel programma. Se Windows riesce ancora a raggiungere il programma di installazione da cui il programma era stato installato in origine, usa quello al suo posto e il passaggio procede. Se non ci riesce, il passaggio si ferma e il programma resta com'era.
 
 InstallerClean indica come sicuri da eliminare solo file che non servono, ma l'app sa riconoscere un file mancante, quindi segnala ognuno di quelli che trova con un triangolo di avviso e un link che porta qui. Ecco cosa fare per provare a riparare il programma:
 

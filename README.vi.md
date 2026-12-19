@@ -62,7 +62,7 @@
   </details>
   <!-- reports-scaled-end -->
 - <a id="is-it-safe"></a>**Có an toàn không:** Có. Nó chỉ liệt kê một tệp khi các bản ghi của Windows Installer, được đọc theo hai cách, cho thấy không có gì đã cài trên máy cần đến tệp đó, và nó kiểm tra lại từng tệp ngay trước khi chuyển hoặc xóa. Bất cứ thứ gì nó không xác định được thì nó để nguyên. Phần [Cách hoạt động](#cách-hoạt-động) có chi tiết. InstallerClean đã được tải về hơn 150.000 lần, và hơn 6.000 máy đã gửi báo cáo chi tiết tùy chọn về lần chạy đầu tiên của mình. Trong các [issue](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue) mọi người đã nêu, không có cái nào nói về việc nó làm hỏng thứ gì; khi nó từng sai về các tệp, nó sai theo hướng thận trọng, và điều đó đã được sửa. Nếu bạn quản lý các máy qua WSUS hoặc một điểm cài đặt dùng chung, [hãy đọc phần này trước](#sysadmins).
-- **Không thu thập gì về bạn:** Mã nguồn mở (Apache 2.0). Không tài khoản, không quảng cáo, không theo dõi, và không có gì chạy ngầm, trừ khi một thao tác Chuyển hoặc Xóa bị ngắt giữa chừng: khi đó một tác vụ khởi động sẽ đặt các tệp về lại. Nó kiểm tra GitHub xem có phiên bản mới hơn không mỗi khi bạn chạy nó, việc này bạn có thể tắt, và lần đầu tiên bạn chạy nó trên một máy tính, nó gửi một báo cáo ẩn danh về việc lượt chạy đó diễn ra thế nào (và, trong một số ít trường hợp, một báo cáo bổ sung), trừ khi bạn bỏ chọn ô trên màn hình kết quả.
+- **Không thu thập gì về bạn:** Mã nguồn mở (Apache 2.0). Không tài khoản, không quảng cáo, không theo dõi, và không có gì chạy ngầm. Nó kiểm tra GitHub xem có phiên bản mới hơn không mỗi khi bạn chạy nó, việc này bạn có thể tắt, và lần đầu tiên bạn chạy nó trên một máy tính, nó gửi một báo cáo ẩn danh về việc lượt chạy đó diễn ra thế nào (và, trong một số ít trường hợp, một báo cáo bổ sung), trừ khi bạn bỏ chọn ô trên màn hình kết quả.
 - **Tải về:** [Tải bản phát hành mới nhất](../../releases/latest). Chạy nó; bấm qua [mọi cảnh báo Windows hiện ra](#unknown-publisher) và [lời nhắc quyền quản trị](#admin). Chuyển hoặc xóa những gì nó tìm được. Xong.
 
 [![Ủng hộ tôi trên Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nofaff)
@@ -229,11 +229,12 @@ Nếu có điều nào trong số đó không trả lời được, tệp ở l�
 
 **Rồi nó xử lý từng tệp một.** Với mỗi tệp, nó:
 
-1. mở tệp sao cho không gì khác mở được, và kiểm tra nó vẫn là tệp mà lần kiểm tra đã đọc;
-2. chuyển nó ra khỏi chỗ của nó vào thư mục tạm của InstallerClean, `C:\Windows\Installer\InstallerClean-temp`, rồi xem lại các bản ghi và Windows Installer. Windows Installer ghi lại rằng nó sắp dùng một tệp trước khi đi tìm tệp đó, nên một tệp nằm ngoài chỗ của nó trong khi các bản ghi vẫn y nguyên là tệp chưa được dùng đến;
-3. xóa nó, hoặc chuyển tiếp nó vào thư mục sao lưu của bạn.
+1. mở tệp sao cho không gì khác đọc, ghi hay chạy được nó;
+2. đánh dấu nó để xóa ngay tại chỗ;
+3. kiểm tra thêm một lần nữa rằng các bản ghi của Windows Installer không đổi và nó không đang cài đặt gì;
+4. cho việc xóa diễn ra. Với Chuyển, lúc đó tệp đã nằm trong thư mục sao lưu của bạn.
 
-Nếu có điều gì thay đổi hoặc trục trặc trên đường đi, tệp được trả ngay về chỗ cũ, và InstallerClean kiểm tra lại trước khi đi tiếp. Mỗi lúc chỉ có một tệp nằm ngoài chỗ của nó, và chỉ giữa bước 2 và bước 3. InstallerClean không giữ khóa riêng của Windows Installer trong lúc làm việc, nên một lần cài đặt bắt đầu giữa chừng không bị cản: InstallerClean thấy nó ở lần xem kế tiếp, trả về chỗ cũ mọi tệp đang để ngoài, rồi chờ.
+Nếu có điều gì thay đổi hoặc trục trặc, nó giữ nguyên tệp tại chỗ. Trong trường hợp hiếm hoi Windows không cho phép, màn hình kết thúc cho biết tệp đang ở đâu và nó thuộc về đâu.
 
 **Nó giữ cho máy tính thức trong khi một thao tác Chuyển hoặc Xóa đang chạy.** Nó yêu cầu Windows không để máy tự chuyển sang chế độ ngủ, và rút lại yêu cầu đó khi lượt chạy kết thúc. Màn hình vẫn có thể tắt, và gập nắp máy hoặc chọn Ngủ vẫn đưa máy vào chế độ ngủ.
 
@@ -241,13 +242,11 @@ Nếu có điều gì thay đổi hoặc trục trặc trên đường đi, tệ
 
 ### Nếu một thao tác Chuyển hoặc Xóa bị ngắt giữa chừng
 
-Nếu mất điện, ứng dụng bị đóng, hoặc Windows không cho đặt một tệp trở lại, một tệp có thể bị bỏ lại trong thư mục tạm của InstallerClean, `C:\Windows\Installer\InstallerClean-temp`. Windows Installer không dùng được một tệp ở đó và có thể vẫn cần đến nó, nên đừng xóa nó. InstallerClean đặt nó trở lại:
+**Nếu mất điện,** không mất gì cả: mỗi tệp hoặc ở đúng chỗ, hoặc đã bị xóa, hoặc nằm trong thư mục sao lưu của bạn. Một thao tác Chuyển bị ngắt giữa chừng có thể để một tệp ở cả hai nơi.
 
-- ở lần quét kế tiếp, trước khi nó liệt kê bất cứ thứ gì;
-- ở lần khởi động hoặc đăng nhập kế tiếp, qua một tác vụ theo lịch mà mỗi thao tác Chuyển hoặc Xóa tạo ra ở nơi có thể, dù bạn có mở lại InstallerClean hay không. Tác vụ đó biến mất khi không còn gì để đặt lại, hoặc sau 30 ngày;
-- khi InstallerClean được gỡ cài đặt.
+**Nếu InstallerClean bị đóng hoặc bị kill đúng lúc một tệp đang được đánh dấu,** Windows gỡ tên tệp khỏi `C:\Windows\Installer`, nhưng bản thân tệp vẫn được giữ nguyên vẹn và đúng tên của nó trong một thư mục bên trong `C:\Windows\Installer\InstallerClean-temp`. Đừng xóa nó: Windows Installer có thể vẫn cần đến. InstallerClean chuyển nó trở lại ở lần quét kế tiếp, trước khi liệt kê bất cứ thứ gì, và khi được gỡ cài đặt. Nếu không làm được, nó nêu tên tệp và nơi tệp thuộc về, để bạn tự chuyển nó về.
 
-Việc đặt một tệp trở lại không thay thế gì cả. Nếu một tệp không về được, InstallerClean cho biết đó là tệp nào, vì sao nó ở đó và cách tự chuyển nó về.
+Các phiên bản 3.9.0 và 3.9.1 tạo một tác vụ theo lịch để chuyển những tệp như vậy trở lại. Phiên bản này không tạo tác vụ nào. Nó gỡ các tác vụ đó khi không còn gì để chuyển trở lại, và gỡ cài đặt nó sẽ gỡ tất cả.
 
 ## Tải về
 
@@ -362,7 +361,7 @@ Mỗi lần quét, Xóa hoặc Chuyển đều ghi một mục kết quả vào 
 | `3009` | Thông báo: những tệp mà một thao tác Chuyển hoặc Xóa trước đó để lại trong thư mục tạm của InstallerClean chưa đặt trở lại được |
 | `3010` | Thông báo: InstallerClean không lưu cài đặt, báo cáo hay nhật ký sự cố của nó, vì thư mục của nó, hoặc thư mục NoFaff chứa nó, là một junction hoặc liên kết tượng trưng |
 
-Dải `3000` là thông báo chứ không phải kết quả, và không tính là kết quả của lượt chạy, với một ngoại lệ: một lượt chạy bị hủy sau khi bản cập nhật của nó thất bại ghi `3006` làm mục duy nhất của mình. Cửa sổ ứng dụng và tác vụ theo lịch đặt các tệp trở lại cũng ghi `3008` và `3009`, cửa sổ có thể ghi `3010` như dòng lệnh, và phiên bản mới hơn mà một lần cập nhật từ một trong hai khởi chạy sẽ ghi `3007`. Loại mục là Information khi lượt chạy không có gì trục trặc và là Warning khi có, kể cả `4000`: không có gì được ghi ở mức Error. **Nhật ký sự kiện luôn bằng tiếng Anh**, bất kể ngôn ngữ hiển thị của máy, nên một lệnh tìm theo cụm từ đã biết luôn có đích ổn định. Phần được dịch là dòng lệnh: nó theo ngôn ngữ của chính máy, và nó viết kích thước cùng ngày tháng theo vùng của máy.
+Dải `3000` là thông báo chứ không phải kết quả, và không tính là kết quả của lượt chạy, với một ngoại lệ: một lượt chạy bị hủy sau khi bản cập nhật của nó thất bại ghi `3006` làm mục duy nhất của mình. Cửa sổ ứng dụng cũng ghi `3008` và `3009`, cửa sổ có thể ghi `3010` như dòng lệnh, và phiên bản mới hơn mà một lần cập nhật từ một trong hai khởi chạy sẽ ghi `3007`. Loại mục là Information khi lượt chạy không có gì trục trặc và là Warning khi có, kể cả `4000`: không có gì được ghi ở mức Error. **Nhật ký sự kiện luôn bằng tiếng Anh**, bất kể ngôn ngữ hiển thị của máy, nên một lệnh tìm theo cụm từ đã biết luôn có đích ổn định. Phần được dịch là dòng lệnh: nó theo ngôn ngữ của chính máy, và nó viết kích thước cùng ngày tháng theo vùng của máy.
 
 ### Ví dụ thực tế
 
@@ -404,7 +403,7 @@ switch ($LASTEXITCODE) {
 - **Mọi thứ đều đi ra stdout**, kể cả lỗi, một khi nó đã bắt đầu chạy. Hãy dựa vào mã thoát thay vì phân tích văn bản. Những lần từ chối trên một máy mà nó không chạy được (Windows 10 cũ hơn phiên bản 1607, hoặc không có .NET Framework 4.8), và lần từ chối vì một tệp cấu hình bị đặt sẵn cạnh nó, đi ra stderr, và thoát với mã `1`.
 - **Chuyển sẽ từ chối chứ không đổi tên.** Nếu đích đã có sẵn một tệp trùng tên, tệp đó được để lại trong bộ nhớ đệm và được nêu tên trong kết quả in ra, còn phần còn lại của lô vẫn được chuyển. Một lượt chạy mà mọi tệp đều trùng tên thì không xử lý gì và thoát với mã `1`.
 - **Không có gì tự dọn thư mục sao lưu.** `/m` chỉ thêm vào chứ không bao giờ bớt đi. Thư mục đó cần chính bạn dọn.
-- **`taskkill /pid` không phải một lần hủy êm.** Lượt chạy kế tiếp sẽ khôi phục khóa một-thực-thể. Một lượt chạy bị kill khi có một tệp đang nằm trong thư mục tạm của InstallerClean sẽ để nó ở đó cho đến khi lần quét kế tiếp hoặc lần khởi động kế tiếp đặt nó trở lại.
+- **`taskkill /pid` không phải một lần hủy êm.** Lượt chạy kế tiếp sẽ khôi phục khóa một-thực-thể. Một lượt chạy bị kill khi một tệp đang được đánh dấu sẽ để nó trong thư mục tạm của InstallerClean cho đến khi lần quét kế tiếp chuyển nó trở lại.
 - **Lần chạy đầu tiên đăng ký một nguồn nhật ký sự kiện**, tại `HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\InstallerClean`. Hãy để nguyên nó ở đó: Trình xem Sự kiện đọc phần mô tả của một mục thông qua nguồn của mục đó, nên xóa nguồn đi sẽ biến mọi mục mà công cụ này đã ghi thành lỗi nguồn-không-xác-định.
 
 ### Vì sao là `installerclean-cli` chứ không phải `installerclean.exe`
@@ -458,8 +457,8 @@ Không quảng cáo. Những kết nối duy nhất còn lại là lần kiểm 
 ## Những gì nó không làm
 
 - WinSxS (`C:\Windows\WinSxS`) là một thư mục khác với những quy tắc khác. Với thư mục đó, hãy chạy `Dism /Online /Cleanup-Image /StartComponentCleanup` từ một dấu nhắc lệnh có quyền nâng cao.
-- Không có dịch vụ chạy ngầm và không tự động dọn. Ứng dụng chỉ chạy khi bạn khởi động nó. Nếu một thao tác Chuyển hoặc Xóa bị ngắt giữa chừng, một tác vụ khởi động sẽ đặt các tệp trở lại, rồi biến mất.
-- Nó không thay đổi các chương trình đã cài đặt của bạn hay cơ sở dữ liệu Windows Installer, chỉ đọc chúng. Nó ghi hai thứ vào registry: việc đăng ký nguồn sự kiện, chỉ làm một lần, để các mục của nó hiện ra trong Nhật ký Sự kiện Windows (do bên nào trong công cụ dòng lệnh, ứng dụng hoặc tác vụ theo lịch đặt các tệp trở lại ghi một mục trước thì bên đó thực hiện), và một giá trị ghi nhận rằng máy đã có lần chạy đầu tiên, để báo cáo ẩn danh đầu tiên chỉ được đề nghị gửi một lần.
+- Không có dịch vụ chạy ngầm và không tự động dọn. Ứng dụng chỉ chạy khi bạn khởi động nó.
+- Nó không thay đổi các chương trình đã cài đặt của bạn hay cơ sở dữ liệu Windows Installer, chỉ đọc chúng. Nó ghi hai thứ vào registry: việc đăng ký nguồn sự kiện, chỉ làm một lần, để các mục của nó hiện ra trong Nhật ký Sự kiện Windows (do bên nào trong công cụ dòng lệnh hoặc ứng dụng ghi một mục trước thì bên đó thực hiện), và một giá trị ghi nhận rằng máy đã có lần chạy đầu tiên, để báo cáo ẩn danh đầu tiên chỉ được đề nghị gửi một lần.
 - Nó tự mình tạo hai loại kết nối: một lần xem nhanh trang phát hành của GitHub mỗi khi bạn chạy, để biết có phiên bản mới hơn không (bạn có thể tắt việc này trong cửa sổ Giới thiệu), và một báo cáo ẩn danh về lượt chạy đầu tiên trên một máy tính, cùng, trong một số ít trường hợp, một báo cáo bổ sung (những con số về lượt chạy, không có gì nêu tên bạn hay các tệp của bạn), trừ khi bạn bỏ chọn ô gửi báo cáo. Mọi thứ khác chỉ xảy ra khi bạn yêu cầu: các liên kết tới tài liệu trên GitHub và tới một trang quyên góp, sẽ mở trong trình duyệt của bạn nếu bạn bấm vào.
 - Không thanh công cụ, không phần mềm đi kèm, không phần mềm quảng cáo.
 
@@ -495,7 +494,7 @@ Khác biệt giữa hai công cụ ở đây nằm ở chỗ mỗi bên hỏi Wi
 <a id="recovery"></a>
 ## Nếu có lúc nào đó thiếu một tệp trong `C:\Windows\Installer`
 
-Nếu bạn đúng là thiếu một tệp trong thư mục đó, chương trình mà tệp ấy thuộc về vẫn chạy bình thường. Nhưng khi bạn thử cập nhật hoặc gỡ cài đặt chương trình đó thì nhiều khả năng việc ấy sẽ thất bại. Windows đi tìm tệp, không thấy, và bước đó dừng lại.
+Nếu thiếu một tệp trong thư mục đó, chương trình mà tệp ấy thuộc về vẫn chạy bình thường. Tệp chỉ quan trọng khi Windows cần đến nó: để cập nhật, sửa chữa hoặc gỡ cài đặt chương trình đó. Nếu Windows vẫn truy cập được trình cài đặt mà chương trình được cài đặt lần đầu, nó sẽ dùng trình cài đặt đó thay thế và bước ấy tiếp tục. Nếu không, bước đó dừng lại và chương trình giữ nguyên như cũ.
 
 InstallerClean chỉ liệt kê một tệp là có thể xóa an toàn khi tệp đó không cần đến, nhưng nó có biết khi nào một tệp bị thiếu, nên nó đánh dấu mọi tệp như vậy mà nó tìm thấy bằng một hình tam giác cảnh báo và một liên kết trỏ tới đây. Đây là những việc cần làm để thử sửa chương trình:
 

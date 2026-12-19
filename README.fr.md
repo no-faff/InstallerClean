@@ -62,7 +62,7 @@
   </details>
   <!-- reports-scaled-end -->
 - <a id="is-it-safe"></a>**Est-ce sûr :** Oui. Il ne place un fichier dans la liste que si les enregistrements de Windows Installer, lus de deux façons, montrent que rien de ce qui est installé sur le PC n'en a besoin, et il revérifie chaque fichier juste avant de le déplacer ou de le supprimer. Tout ce qu'il ne peut pas trancher, il le laisse de côté. [Comment ça marche](#comment-ça-marche) donne le détail. InstallerClean a été téléchargé plus de 150 000 fois, et plus de 6 000 PC ont envoyé le rapport détaillé facultatif sur le déroulement de leur première exécution. Parmi les [tickets](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue) ouverts par les utilisateurs, aucun ne signale qu'il ait cassé quoi que ce soit ; là où il s'est trompé sur les fichiers, il s'est trompé du côté de la prudence, et cela a été corrigé. Si vous gérez des PC via WSUS ou un point d'installation partagé, [lisez d'abord ceci](#sysadmins).
-- **Rien sur vous :** Open source (Apache 2.0). Pas de compte, pas de publicité, pas de pistage, rien qui tourne en arrière-plan, sauf si un déplacement ou une suppression est interrompu : une tâche de démarrage remet alors les fichiers en place. Il vérifie sur GitHub s'il existe une version plus récente quand vous le lancez, ce que vous pouvez désactiver, et à la fin de sa première exécution sur un PC, il envoie un rapport anonyme sur le déroulement de l'exécution (et, dans de rares cas, un rapport de suivi), sauf si vous décochez la case sur l'écran de résultat.
+- **Rien sur vous :** Open source (Apache 2.0). Pas de compte, pas de publicité, pas de pistage, rien qui tourne en arrière-plan. Il vérifie sur GitHub s'il existe une version plus récente quand vous le lancez, ce que vous pouvez désactiver, et à la fin de sa première exécution sur un PC, il envoie un rapport anonyme sur le déroulement de l'exécution (et, dans de rares cas, un rapport de suivi), sauf si vous décochez la case sur l'écran de résultat.
 - **Comment l'obtenir :** [Téléchargez la dernière version](../../releases/latest). Lancez-la ; passez [l'avertissement que Windows peut afficher](#unknown-publisher) et [l'invite d'administrateur](#admin). Déplacez ou supprimez ce qu'il trouve. C'est tout.
 
 [![Soutenez-moi sur Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nofaff)
@@ -229,11 +229,12 @@ Si l'un de ces points ne peut pas être établi, le fichier reste et, si l'analy
 
 **Ensuite, il traite un fichier à la fois.** Pour chaque fichier, il :
 
-1. ouvre le fichier de façon que rien d'autre ne puisse l'ouvrir, et vérifie que c'est toujours le fichier que la vérification a lu ;
-2. le retire de son emplacement pour le placer dans le dossier temporaire d'InstallerClean, `C:\Windows\Installer\InstallerClean-temp`, et regarde de nouveau les enregistrements et Windows Installer. Windows Installer note qu'il va utiliser un fichier avant de le chercher : un fichier sorti de son emplacement alors que les enregistrements restent les mêmes n'a donc pas été sollicité ;
-3. le supprime, ou le déplace ensuite vers votre dossier de sauvegarde.
+1. ouvre le fichier de façon que rien d'autre ne puisse le lire, l'écrire ni l'exécuter ;
+2. le marque pour suppression là où il se trouve ;
+3. vérifie une dernière fois que les enregistrements de Windows Installer n'ont pas changé et qu'il n'installe rien ;
+4. laisse la suppression aboutir. Pour un déplacement, le fichier est alors déjà dans votre dossier de sauvegarde.
 
-Si quoi que ce soit a changé ou tourne mal en chemin, le fichier retourne aussitôt là où il était, et InstallerClean revérifie avant de continuer. Un seul fichier est hors de son emplacement à la fois, et seulement entre les étapes 2 et 3. InstallerClean ne prend pas le verrou propre à Windows Installer pendant qu'il travaille : une installation qui démarre entre-temps n'est donc pas retardée. InstallerClean la voit à son contrôle suivant, remet en place tout fichier qu'il a sorti, et attend.
+Si quoi que ce soit a changé ou tourne mal, il laisse le fichier en place. Dans le cas rare où Windows ne le permet pas, l'écran de fin indique où se trouve le fichier et où il doit se trouver.
 
 **Il maintient le PC éveillé pendant un déplacement ou une suppression.** Il demande à Windows de ne pas laisser le PC se mettre en veille de lui-même, et retire cette demande à la fin de l'opération. L'écran peut toujours s'éteindre, et fermer le capot ou choisir Mettre en veille met toujours le PC en veille.
 
@@ -241,13 +242,11 @@ Si quoi que ce soit a changé ou tourne mal en chemin, le fichier retourne aussi
 
 ### Si un déplacement ou une suppression est interrompu
 
-Si le courant est coupé, que l'application est fermée ou que Windows refuse de remettre un fichier en place, un fichier peut rester dans le dossier temporaire d'InstallerClean, `C:\Windows\Installer\InstallerClean-temp`. Windows Installer ne peut pas utiliser un fichier qui s'y trouve et peut encore en avoir besoin : ne le supprimez donc pas. InstallerClean le remet en place :
+**Si le courant est coupé,** rien n'est perdu : chaque fichier est à son emplacement, supprimé, ou dans votre dossier de sauvegarde. Un déplacement interrompu en cours de route peut laisser un fichier aux deux endroits.
 
-- à l'analyse suivante, avant de lister quoi que ce soit ;
-- au prochain démarrage ou à la prochaine ouverture de session, par une tâche planifiée que chaque déplacement ou suppression crée quand c'est possible, que vous rouvriez InstallerClean ou non. La tâche disparaît dès qu'il n'y a plus rien à remettre en place, ou au bout de 30 jours ;
-- quand InstallerClean est désinstallé.
+**Si InstallerClean est fermé ou tué au moment où un fichier est marqué,** Windows retire le nom du fichier de `C:\Windows\Installer`, mais le fichier lui-même est conservé, intact et sous son propre nom, dans un dossier à l'intérieur de `C:\Windows\Installer\InstallerClean-temp`. Ne le supprimez pas : Windows Installer peut encore en avoir besoin. InstallerClean le remet en place à l'analyse suivante, avant de lister quoi que ce soit, et quand il est désinstallé. S'il n'y parvient pas, il nomme le fichier et indique où il doit se trouver, pour que vous puissiez le remettre vous-même.
 
-Remettre un fichier en place ne remplace rien. Si l'un d'eux ne peut pas retourner, InstallerClean dit de quel fichier il s'agit, pourquoi il est là et comment le remettre vous-même.
+Les versions 3.9.0 et 3.9.1 créaient une tâche planifiée pour remettre ces fichiers en place. Cette version n'en crée aucune. Elle supprime ces tâches dès qu'il n'y a plus rien à remettre en place, et la désinstaller les supprime toutes.
 
 ## Téléchargement
 
@@ -362,7 +361,7 @@ Chaque analyse, suppression ou déplacement écrit une entrée de résultat dans
 | `3009` | Avis : des fichiers qu'un déplacement ou une suppression antérieur avait laissés dans le dossier temporaire d'InstallerClean n'ont pas pu encore être remis en place |
 | `3010` | Avis : InstallerClean n'a pas enregistré ses réglages, son rapport ni son journal de plantage, parce que son dossier, ou le dossier NoFaff qui le contient, est une jonction ou un lien symbolique |
 
-La plage `3000` est un avis et non un résultat, et ne compte pas comme résultat d'exécution, à une exception près : une exécution annulée après l'échec de sa mise à jour écrit son `3006` comme seule entrée. La fenêtre de l'application et la tâche planifiée qui remet les fichiers en place écrivent aussi `3008` et `3009`, la fenêtre peut écrire `3010` comme le fait la ligne de commande, et quand une mise à jour lancée par l'une ou l'autre démarre la version plus récente, celle-ci écrit `3007`. Le type d'entrée est Information quand rien n'a mal tourné dans l'exécution, et Avertissement dans le cas contraire, `4000` compris : rien n'est écrit au niveau Erreur. **Le journal des événements est toujours en anglais**, quelle que soit la langue d'affichage de la machine, pour qu'une recherche sur une expression connue ait une cible stable. La partie traduite, c'est la console : elle suit la langue de la machine, et écrit les tailles et les dates selon sa région.
+La plage `3000` est un avis et non un résultat, et ne compte pas comme résultat d'exécution, à une exception près : une exécution annulée après l'échec de sa mise à jour écrit son `3006` comme seule entrée. La fenêtre de l'application écrit aussi `3008` et `3009`, la fenêtre peut écrire `3010` comme le fait la ligne de commande, et quand une mise à jour lancée par l'une ou l'autre démarre la version plus récente, celle-ci écrit `3007`. Le type d'entrée est Information quand rien n'a mal tourné dans l'exécution, et Avertissement dans le cas contraire, `4000` compris : rien n'est écrit au niveau Erreur. **Le journal des événements est toujours en anglais**, quelle que soit la langue d'affichage de la machine, pour qu'une recherche sur une expression connue ait une cible stable. La partie traduite, c'est la console : elle suit la langue de la machine, et écrit les tailles et les dates selon sa région.
 
 ### Exemples
 
@@ -404,7 +403,7 @@ switch ($LASTEXITCODE) {
 - **Tout va sur stdout**, erreurs comprises, une fois qu'il a démarré. Fondez-vous sur le code de sortie plutôt que sur l'analyse du texte. Les refus sur un PC où il ne peut pas s'exécuter (Windows 10 antérieur à la version 1607, ou absence de .NET Framework 4.8), et celui d'un fichier de configuration déposé à côté de lui, vont sur stderr et se terminent avec `1`.
 - **Le déplacement refuse plutôt que de renommer.** Si la destination contient déjà un fichier de ce nom, ce fichier est laissé dans le cache et nommé dans la sortie, et le reste du lot est tout de même déplacé. Une exécution où tous les fichiers entrent en collision ne traite rien et se termine avec `1`.
 - **Rien ne vide le dossier de sauvegarde.** `/m` ne fait qu'ajouter. C'est à vous de le vider.
-- **`taskkill /pid` n'est pas une annulation propre.** L'exécution suivante récupère le verrou d'instance unique. Une exécution tuée alors qu'un fichier est dans le dossier temporaire d'InstallerClean l'y laisse jusqu'à ce que l'analyse suivante ou le prochain démarrage le remette en place.
+- **`taskkill /pid` n'est pas une annulation propre.** L'exécution suivante récupère le verrou d'instance unique. Une exécution tuée alors qu'un fichier est marqué le laisse dans le dossier temporaire d'InstallerClean jusqu'à ce que l'analyse suivante le remette en place.
 - **La première exécution enregistre une source de journal d'événements**, sous `HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\InstallerClean`. Laissez-la en place : l'Observateur d'événements lit la description d'une entrée à travers sa source, et la retirer transformerait chaque entrée déjà écrite par l'outil en erreur de source inconnue.
 
 ### Pourquoi `installerclean-cli` et pas `installerclean.exe`
@@ -458,8 +457,8 @@ Pas de publicité. Les seules autres connexions sont la vérification de version
 ## Ce qu'il ne fait pas
 
 - WinSxS (`C:\Windows\WinSxS`) est un dossier différent, avec des règles différentes. Pour celui-là, exécutez `Dism /Online /Cleanup-Image /StartComponentCleanup` depuis une invite élevée.
-- Aucun service en arrière-plan, aucun nettoyage automatique. L'application ne s'exécute que quand vous la lancez. Si un déplacement ou une suppression est interrompu, une tâche de démarrage remet les fichiers en place, puis disparaît.
-- Il ne modifie ni vos programmes installés ni la base de données de Windows Installer, il ne fait que les lire. Il écrit deux choses dans le registre : l'enregistrement, fait une seule fois, de la source d'événements qui permet à ses entrées d'apparaître dans le journal des événements de Windows (c'est le premier à écrire une entrée, de l'outil en ligne de commande, de l'application ou de la tâche planifiée qui remet les fichiers en place, qui s'en charge), et une valeur indiquant que le PC a eu sa première exécution, pour que le premier rapport anonyme ne soit proposé qu'une fois.
+- Aucun service en arrière-plan, aucun nettoyage automatique. L'application ne s'exécute que quand vous la lancez.
+- Il ne modifie ni vos programmes installés ni la base de données de Windows Installer, il ne fait que les lire. Il écrit deux choses dans le registre : l'enregistrement, fait une seule fois, de la source d'événements qui permet à ses entrées d'apparaître dans le journal des événements de Windows (c'est le premier à écrire une entrée, de l'outil en ligne de commande ou de l'application, qui s'en charge), et une valeur indiquant que le PC a eu sa première exécution, pour que le premier rapport anonyme ne soit proposé qu'une fois.
 - Il établit de lui-même deux types de connexion : une vérification rapide de la page des versions de GitHub quand vous le lancez, pour voir s'il en existe une plus récente (vous pouvez la désactiver dans À propos), et un rapport anonyme sur la première exécution sur un PC, et dans de rares cas un rapport de suivi (des chiffres sur l'exécution, rien qui vous nomme ni qui nomme vos fichiers), sauf si vous décochez sa case. Tout le reste n'arrive que lorsque vous le lui demandez : des liens vers la documentation GitHub et une page de dons, qui s'ouvrent dans votre navigateur si vous cliquez dessus.
 - Pas de barres d'outils, pas de logiciels groupés, pas de publiciels.
 
@@ -495,7 +494,7 @@ La différence entre les deux outils tient ici à ce que chacun demande à Windo
 <a id="recovery"></a>
 ## Si un fichier vient à manquer dans `C:\Windows\Installer`
 
-Si un fichier manque effectivement dans ce dossier, le programme auquel il appartenait continue de fonctionner normalement. Mais quand vous essaierez de mettre à jour ou de désinstaller ce programme, cela échouera probablement. Windows part chercher le fichier, ne le trouve pas, et l'étape s'arrête.
+Si un fichier manque dans ce dossier, le programme auquel il appartenait continue de fonctionner normalement. Le fichier n'a d'importance que lorsque Windows en a besoin : pour mettre à jour, réparer ou désinstaller ce programme. Si Windows peut encore atteindre l'installateur à partir duquel le programme a été installé à l'origine, il l'utilise à la place et l'étape se poursuit. S'il ne le peut pas, l'étape s'arrête et le programme reste tel qu'il était.
 
 InstallerClean ne place dans la liste des fichiers que vous pouvez supprimer sans risque que des fichiers qui ne sont pas nécessaires, mais l'application sait reconnaître un fichier manquant : elle signale donc chacun de ceux qu'elle trouve par un triangle d'avertissement et un lien qui renvoie ici. Voici quoi faire pour essayer de réparer le programme :
 

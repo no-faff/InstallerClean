@@ -62,7 +62,7 @@
   </details>
   <!-- reports-scaled-end -->
 - <a id="is-it-safe"></a>**Is het veilig:** Ja. Het merkt een bestand alleen aan als de records van Windows Installer, op twee manieren gelezen, laten zien dat niets wat op de pc is geïnstalleerd het nodig heeft, en het controleert elk bestand nog eens vlak voordat het dat verplaatst of verwijdert. Alles waar het niet uit komt, laat het ongemoeid. De details staan onder [Hoe het werkt](#hoe-het-werkt). InstallerClean is meer dan 150.000 keer gedownload, en meer dan 6.000 pc's hebben het optionele, uitgebreide rapport over hun eerste run ingestuurd. Van de [issues](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue) die mensen hebben aangemaakt gaat er geen over dat het iets kapotmaakt; waar het zich over de bestanden heeft vergist, was dat aan de voorzichtige kant, en dat is verholpen. Beheer je pc's via WSUS of een gedeeld installatiepunt? [Lees dit dan eerst](#sysadmins).
-- **Niets over jou:** Open source (Apache 2.0). Geen account, geen advertenties, geen tracking, en niets dat op de achtergrond draait, behalve wanneer een verplaatsing of verwijdering wordt afgebroken: dan zet een opstarttaak de bestanden terug. Het kijkt op GitHub of er een nieuwere versie is wanneer je het start, wat je kunt uitzetten, en de eerste keer dat je het op een pc draait, verstuurt het één anoniem rapport over hoe de run ging (en, in zeldzame gevallen, één vervolgrapport), tenzij je op het resultaatscherm het vinkje weghaalt.
+- **Niets over jou:** Open source (Apache 2.0). Geen account, geen advertenties, geen tracking, en niets dat op de achtergrond draait. Het kijkt op GitHub of er een nieuwere versie is wanneer je het start, wat je kunt uitzetten, en de eerste keer dat je het op een pc draait, verstuurt het één anoniem rapport over hoe de run ging (en, in zeldzame gevallen, één vervolgrapport), tenzij je op het resultaatscherm het vinkje weghaalt.
 - **Downloaden:** [Download de nieuwste versie](../../releases/latest). Voer hem uit; klik je door [een eventuele waarschuwing van Windows](#unknown-publisher) en [de beheerdersvraag](#admin) heen. Verplaats of verwijder wat het vindt. Klaar.
 
 [![Steun me op Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nofaff)
@@ -229,11 +229,12 @@ Kan iets daarvan niet worden beantwoord, dan blijft het bestand staan en, als de
 
 **Daarna behandelt het één bestand tegelijk.** Voor elk bestand:
 
-1. opent het bestand zo dat niets anders het kan openen, en controleert het dat het nog steeds het bestand is dat de controle las;
-2. verplaatst het van zijn plek naar de tijdelijke map van InstallerClean, `C:\Windows\Installer\InstallerClean-temp`, en kijkt het opnieuw naar de records en naar Windows Installer. Windows Installer legt vast dat het een bestand gaat gebruiken voordat het ernaar zoekt, dus een bestand dat van zijn plek is terwijl de records gelijk blijven, is niet in gebruik genomen;
-3. verwijdert het, of verplaatst het door naar je back-upmap.
+1. opent het bestand zo dat niets anders het kan lezen, schrijven of uitvoeren;
+2. markeert het bestand voor verwijdering op de plek waar het staat;
+3. controleert nog één keer dat de records van Windows Installer niet zijn veranderd en dat er niets wordt geïnstalleerd;
+4. laat de verwijdering doorgaan. Bij een verplaatsing staat het bestand dan al in je back-upmap.
 
-Is er onderweg iets veranderd of gaat er iets mis, dan gaat het bestand meteen terug naar waar het was, en controleert InstallerClean opnieuw voordat het verdergaat. Er is maar één bestand tegelijk van zijn plek, en alleen tussen stap 2 en 3. InstallerClean neemt de eigen vergrendeling van Windows Installer niet terwijl het werkt, dus een installatie die intussen begint, wordt niet opgehouden: InstallerClean ziet hem de volgende keer dat het kijkt, zet elk bestand terug dat het van zijn plek heeft, en wacht.
+Is er iets veranderd of gaat er iets mis, dan blijft het bestand op zijn plek staan. In het zeldzame geval dat Windows dat niet toestaat, zegt het eindscherm waar het bestand staat en waar het hoort.
 
 **Het houdt de pc wakker terwijl een verplaatsing of verwijdering loopt.** Het vraagt Windows de pc niet vanzelf in de slaapstand te laten gaan, en trekt dat verzoek in als de run klaar is. Het scherm kan nog steeds uitgaan, en als je het deksel dichtdoet of Slaapstand kiest, gaat de pc nog steeds in de slaapstand.
 
@@ -241,13 +242,11 @@ Is er onderweg iets veranderd of gaat er iets mis, dan gaat het bestand meteen t
 
 ### Als een verplaatsing of verwijdering wordt afgebroken
 
-Valt de stroom uit, wordt de app gesloten of laat Windows een bestand niet terug, dan kan er een bestand achterblijven in de tijdelijke map van InstallerClean, `C:\Windows\Installer\InstallerClean-temp`. Windows Installer kan een bestand daar niet gebruiken en heeft het misschien nog nodig, dus verwijder het niet. InstallerClean zet het terug:
+**Valt de stroom uit,** dan gaat er niets verloren: elk bestand staat op zijn plek, is verwijderd of staat in je back-upmap. Een verplaatsing die halverwege wordt afgebroken, kan een bestand op beide plekken achterlaten.
 
-- bij de volgende scan, voordat het iets aanmerkt;
-- bij de volgende opstart of aanmelding, via een geplande taak die bij elke verplaatsing of verwijdering wordt aangemaakt waar dat kan, ook als je InstallerClean niet opnieuw opent. De taak verdwijnt zodra er niets meer terug te zetten is, of na 30 dagen;
-- wanneer InstallerClean wordt gedeïnstalleerd.
+**Wordt InstallerClean gesloten of beëindigd op het moment dat een bestand wordt gemarkeerd,** dan haalt Windows de naam van het bestand uit `C:\Windows\Installer`, maar het bestand zelf blijft heel en onder zijn eigen naam bewaard in een map binnen `C:\Windows\Installer\InstallerClean-temp`. Verwijder het niet: Windows Installer heeft het misschien nog nodig. InstallerClean zet het terug bij de volgende scan, voordat het iets aanmerkt, en wanneer het wordt gedeïnstalleerd. Lukt dat niet, dan noemt het het bestand en zegt het waar het hoort, zodat je het zelf kunt terugzetten.
 
-Terugzetten vervangt niets. Kan een bestand niet terug, dan zegt InstallerClean welk bestand het is, waarom het daar staat en hoe je het zelf terugzet.
+Versies 3.9.0 en 3.9.1 maakten een geplande taak aan om zulke bestanden terug te zetten. Deze versie maakt er geen aan. Het verwijdert die taken zodra er niets meer terug te zetten is, en bij het deïnstalleren verwijdert het ze allemaal.
 
 ## Download
 
@@ -362,7 +361,7 @@ Elke scan, verwijdering of verplaatsing schrijft een vermelding met de uitkomst 
 | `3009` | Melding: bestanden die een eerdere verplaatsing of verwijdering in de tijdelijke map van InstallerClean had achtergelaten, konden nog niet worden teruggezet |
 | `3010` | Melding: InstallerClean heeft zijn instellingen, rapport of crashlog niet opgeslagen, omdat zijn map, of de NoFaff-map waarin die staat, een junction of symbolische koppeling is |
 
-De `3000`-reeks is een melding en geen uitkomst, en telt niet als resultaat van de run, op één uitzondering na: een run die is geannuleerd nadat zijn update mislukte, schrijft zijn `3006` als enige vermelding. Het venster van de app en de geplande taak die bestanden terugzet, schrijven ook `3008` en `3009`, het venster kan `3010` schrijven zoals de opdrachtregel dat kan, en de nieuwere versie die een update vanuit een van beide start, schrijft `3007`. Het type vermelding is Informatie waar er niets is misgegaan met de run, en Waarschuwing waar dat wel zo is, `4000` inbegrepen: er wordt niets op niveau Fout geschreven. **Het gebeurtenislogboek is altijd in het Engels**, wat de weergavetaal van de machine ook is, zodat een zoekactie op een bekende zin een vast doelwit heeft. Vertaald is de console: die volgt de taal van de machine zelf, en schrijft groottes en datums volgens de regio ervan.
+De `3000`-reeks is een melding en geen uitkomst, en telt niet als resultaat van de run, op één uitzondering na: een run die is geannuleerd nadat zijn update mislukte, schrijft zijn `3006` als enige vermelding. Het venster van de app schrijft ook `3008` en `3009`, het venster kan `3010` schrijven zoals de opdrachtregel dat kan, en de nieuwere versie die een update vanuit een van beide start, schrijft `3007`. Het type vermelding is Informatie waar er niets is misgegaan met de run, en Waarschuwing waar dat wel zo is, `4000` inbegrepen: er wordt niets op niveau Fout geschreven. **Het gebeurtenislogboek is altijd in het Engels**, wat de weergavetaal van de machine ook is, zodat een zoekactie op een bekende zin een vast doelwit heeft. Vertaald is de console: die volgt de taal van de machine zelf, en schrijft groottes en datums volgens de regio ervan.
 
 ### Voorbeelden
 
@@ -404,7 +403,7 @@ switch ($LASTEXITCODE) {
 - **Alles gaat naar stdout**, fouten inbegrepen, zodra het is gestart. Ga af op de afsluitcode in plaats van de tekst te parsen. De weigeringen op een pc waar het niet op kan draaien (Windows 10 ouder dan versie 1607, of geen .NET Framework 4.8), en die voor een configuratiebestand dat ernaast is geplant, gaan naar stderr en sluiten af met `1`.
 - **Verplaatsen weigert in plaats van te hernoemen.** Staat er op de bestemming al een bestand met die naam, dan blijft dat bestand in de cache staan en wordt het in de uitvoer genoemd, en de rest van de batch wordt gewoon verplaatst. Een run waarin elk bestand botst, verwerkt niets en sluit af met `1`.
 - **Niets leegt de back-upmap.** `/m` voegt alleen maar toe. Die map moet je zelf opruimen.
-- **`taskkill /pid` is geen nette annulering.** De volgende run herstelt de vergrendeling die maar één instantie toelaat. Een run die wordt beëindigd terwijl een bestand in de tijdelijke map van InstallerClean staat, laat het daar staan tot de volgende scan of de volgende opstart het terugzet.
+- **`taskkill /pid` is geen nette annulering.** De volgende run herstelt de vergrendeling die maar één instantie toelaat. Een run die wordt beëindigd terwijl een bestand is gemarkeerd, laat het in de tijdelijke map van InstallerClean staan tot de volgende scan het terugzet.
 - **De eerste run registreert een bron voor het gebeurtenislogboek**, op `HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\InstallerClean`. Laat die staan: Logboeken leest de beschrijving van een vermelding via de bron ervan, dus als je hem weghaalt, wordt elke vermelding die het programma al heeft geschreven een fout over een onbekende bron.
 
 ### Waarom `installerclean-cli` en niet `installerclean.exe`
@@ -458,8 +457,8 @@ Geen advertenties. De enige andere verbindingen zijn de versiecontrole bij het s
 ## Wat het niet doet
 
 - WinSxS (`C:\Windows\WinSxS`) is een andere map met andere regels. Draai daarvoor `Dism /Online /Cleanup-Image /StartComponentCleanup` vanaf een opdrachtprompt met beheerdersrechten.
-- Geen achtergrondservice, geen automatisch opruimen. De app draait alleen wanneer jij hem start. Wordt een verplaatsing of verwijdering afgebroken, dan zet een opstarttaak de bestanden terug, en verdwijnt daarna.
-- Het verandert niets aan je geïnstalleerde programma's of aan de Windows Installer-database, het leest ze alleen. Het schrijft twee dingen naar het register: de eenmalige registratie van de gebeurtenisbron waardoor zijn vermeldingen in het Windows-gebeurtenislogboek verschijnen, gedaan door het opdrachtregelprogramma, de app of de geplande taak die bestanden terugzet, afhankelijk van welke als eerste een vermelding schrijft, en een waarde die vastlegt dat de pc zijn eerste run heeft gehad, zodat het eerste anonieme rapport maar één keer wordt aangeboden.
+- Geen achtergrondservice, geen automatisch opruimen. De app draait alleen wanneer jij hem start.
+- Het verandert niets aan je geïnstalleerde programma's of aan de Windows Installer-database, het leest ze alleen. Het schrijft twee dingen naar het register: de eenmalige registratie van de gebeurtenisbron waardoor zijn vermeldingen in het Windows-gebeurtenislogboek verschijnen, gedaan door het opdrachtregelprogramma of de app, afhankelijk van welke als eerste een vermelding schrijft, en een waarde die vastlegt dat de pc zijn eerste run heeft gehad, zodat het eerste anonieme rapport maar één keer wordt aangeboden.
 - Het maakt uit zichzelf twee soorten verbinding: een korte blik op de releasepagina van GitHub wanneer je het start, om te zien of er een nieuwere versie is (dat kun je uitzetten in Over), en een anoniem rapport van de eerste run op een pc, en in zeldzame gevallen één vervolgrapport (getallen over de run, niets dat jou of je bestanden noemt), tenzij je het vinkje bij het rapport weghaalt. Al het andere gebeurt alleen als jij het zegt: links naar de GitHub-documentatie en een donatiepagina, die in je browser openen als je erop klikt.
 - Geen werkbalken, geen meegeleverde software, geen adware.
 
@@ -495,7 +494,7 @@ Het verschil tussen de twee tools zit hier in wat elk aan Windows vraagt, niet i
 <a id="recovery"></a>
 ## Als er ooit een bestand ontbreekt in `C:\Windows\Installer`
 
-Ontbreekt er inderdaad een bestand in die map, dan draait het programma waar het bij hoorde gewoon door. Maar probeer je dat programma bij te werken of te verwijderen, dan mislukt dat waarschijnlijk. Windows gaat het bestand zoeken, vindt het niet, en de stap loopt vast.
+Ontbreekt er een bestand in die map, dan draait het programma waar het bij hoorde gewoon door. Het bestand doet er alleen toe als Windows het nodig heeft: om dat programma bij te werken, te herstellen of te verwijderen. Kan Windows nog bij het installatiebestand waarmee het programma oorspronkelijk is geïnstalleerd, dan gebruikt het dat in plaats daarvan en gaat de stap door. Kan het dat niet, dan loopt de stap vast en blijft het programma zoals het was.
 
 InstallerClean merkt een bestand alleen aan als veilig te verwijderen wanneer het niet nodig is, maar het weet wel wanneer er een bestand ontbreekt, dus markeert het elk ontbrekend bestand dat het tegenkomt met een waarschuwingsdriehoek en een link naar deze plek. Zo probeer je het programma te repareren:
 

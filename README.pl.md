@@ -62,7 +62,7 @@
   </details>
   <!-- reports-scaled-end -->
 - <a id="is-it-safe"></a>**Czy to bezpieczne:** Tak. Umieszcza plik na liście tylko wtedy, gdy rekordy Instalatora Windows, odczytane na dwa sposoby, pokazują, że nic zainstalowanego na komputerze go nie potrzebuje, a każdy plik sprawdza jeszcze raz tuż przed przeniesieniem lub usunięciem. Wszystko, czego nie potrafi rozstrzygnąć, pozostawia bez zmian. Szczegóły są w części [Jak to działa](#jak-to-działa). InstallerClean pobrano ponad 150 000 razy, a ponad 6000 komputerów wysłało opcjonalny, szczegółowy raport o tym, jak poszedł ich pierwszy przebieg. Wśród [zgłoszeń](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue), które założyli ludzie, żadne nie dotyczy tego, że aplikacja coś zepsuła; tam, gdzie pomyliła się co do plików, była zbyt ostrożna, i zostało to naprawione. Jeśli zarządzasz komputerami przez WSUS albo ze wspólnego punktu instalacyjnego, [przeczytaj to najpierw](#sysadmins).
-- **Nic o tobie:** Otwarty kod źródłowy (Apache 2.0). Bez konta, bez reklam, bez śledzenia i bez niczego działającego w tle, chyba że przenoszenie albo usuwanie zostanie przerwane: wtedy zadanie uruchamiane przy starcie odkłada pliki na miejsce. Przy uruchomieniu sprawdza, czy na GitHubie jest nowsza wersja, co możesz wyłączyć, a przy pierwszym uruchomieniu na danym komputerze wysyła jeden anonimowy raport o jego przebiegu (a w rzadkich przypadkach jeden raport uzupełniający), chyba że na ekranie wyników odznaczysz pole.
+- **Nic o tobie:** Otwarty kod źródłowy (Apache 2.0). Bez konta, bez reklam, bez śledzenia i bez niczego działającego w tle. Przy uruchomieniu sprawdza, czy na GitHubie jest nowsza wersja, co możesz wyłączyć, a przy pierwszym uruchomieniu na danym komputerze wysyła jeden anonimowy raport o jego przebiegu (a w rzadkich przypadkach jeden raport uzupełniający), chyba że na ekranie wyników odznaczysz pole.
 - **Pobierz:** [Pobierz najnowszą wersję](../../releases/latest). Uruchom; przeklikaj się przez [ostrzeżenie, jakie pokaże Windows](#unknown-publisher) i [monit administratora](#admin). Przenieś albo usuń to, co znajdzie. Gotowe.
 
 [![Wesprzyj mnie na Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nofaff)
@@ -229,11 +229,12 @@ Jeśli na cokolwiek z tego nie da się odpowiedzieć, plik zostaje, a jeśli ska
 
 **Potem obsługuje jeden plik naraz.** Dla każdego pliku:
 
-1. otwiera plik tak, żeby nic innego nie mogło go otworzyć, i sprawdza, że to nadal ten plik, który odczytało sprawdzenie;
-2. przenosi go z jego miejsca do tymczasowego folderu InstallerClean, `C:\Windows\Installer\InstallerClean-temp`, i jeszcze raz patrzy na rekordy i na Instalator Windows. Instalator Windows zapisuje, że zamierza użyć pliku, zanim go poszuka, więc plik, który jest poza swoim miejscem, podczas gdy rekordy pozostają bez zmian, nie został wzięty do użytku;
-3. usuwa go albo przenosi dalej do twojego folderu kopii zapasowej.
+1. otwiera plik tak, żeby nic innego nie mogło go odczytać, zapisać ani uruchomić;
+2. oznacza go do usunięcia tam, gdzie leży;
+3. sprawdza jeszcze raz, że rekordy Instalatora Windows się nie zmieniły i że nic nie instaluje;
+4. pozwala usunięciu dojść do skutku. Przy przenoszeniu plik jest już wtedy w twoim folderze kopii zapasowej.
 
-Jeśli po drodze cokolwiek się zmieni lub pójdzie źle, plik wraca od razu na swoje miejsce, a InstallerClean sprawdza jeszcze raz, zanim pójdzie dalej. Poza swoim miejscem jest naraz tylko jeden plik, i tylko między krokami 2 i 3. InstallerClean nie zakłada w trakcie pracy blokady samego Instalatora Windows, więc instalacja, która w międzyczasie się rozpocznie, nie jest wstrzymywana: InstallerClean widzi ją przy następnym spojrzeniu, odkłada na miejsce każdy plik, który ma wtedy poza nim, i czeka.
+Jeśli cokolwiek się zmieni lub pójdzie źle, pozostawia plik na miejscu. W rzadkim przypadku, gdy Windows na to nie pozwala, ekran końcowy mówi, gdzie jest plik i gdzie powinien być.
 
 **Nie pozwala komputerowi zasnąć, gdy trwa przenoszenie albo usuwanie.** Prosi Windows, żeby nie pozwalał komputerowi samoczynnie zasnąć, i wycofuje tę prośbę, gdy przebieg się kończy. Ekran nadal może się wyłączyć, a zamknięcie pokrywy albo wybranie Uśpij nadal usypia komputer.
 
@@ -241,13 +242,11 @@ Jeśli po drodze cokolwiek się zmieni lub pójdzie źle, plik wraca od razu na 
 
 ### Jeśli przenoszenie albo usuwanie zostanie przerwane
 
-Jeśli zaniknie prąd, aplikacja zostanie zamknięta albo Windows nie pozwoli odłożyć pliku, plik może zostać w tymczasowym folderze InstallerClean, `C:\Windows\Installer\InstallerClean-temp`. Instalator Windows nie może użyć pliku w tym miejscu i może go nadal potrzebować, więc go nie usuwaj. InstallerClean odkłada go na miejsce:
+**Jeśli zaniknie prąd,** nic nie przepada: każdy plik jest na swoim miejscu, usunięty albo w twoim folderze kopii zapasowej. Przenoszenie przerwane w połowie może zostawić plik w obu miejscach.
 
-- przy następnym skanowaniu, zanim cokolwiek wypisze;
-- przy następnym uruchomieniu systemu lub zalogowaniu, przez zaplanowane zadanie, które tworzy każde przenoszenie lub usuwanie, o ile to możliwe, niezależnie od tego, czy otworzysz InstallerClean ponownie. Zadanie znika, gdy nie ma już nic do odłożenia, albo po 30 dniach;
-- przy odinstalowaniu InstallerClean.
+**Jeśli InstallerClean zostanie zamknięty lub zabity w chwili, gdy plik jest oznaczany,** Windows usuwa nazwę pliku z `C:\Windows\Installer`, ale sam plik zostaje zachowany, cały i pod własną nazwą, w folderze wewnątrz `C:\Windows\Installer\InstallerClean-temp`. Nie usuwaj go: Instalator Windows może go nadal potrzebować. InstallerClean przenosi go z powrotem przy następnym skanowaniu, zanim cokolwiek wypisze, oraz przy odinstalowaniu. Jeśli mu się nie uda, podaje nazwę pliku i to, gdzie powinien być, żeby można go było przenieść z powrotem samemu.
 
-Odłożenie pliku niczego nie zastępuje. Jeśli któryś nie może wrócić, InstallerClean mówi, który to plik, dlaczego tam jest i jak samemu przenieść go z powrotem.
+Wersje 3.9.0 i 3.9.1 tworzyły zaplanowane zadanie, które przenosiło takie pliki z powrotem. Ta wersja żadnego nie tworzy. Usuwa te zadania, gdy nie ma już nic do przeniesienia z powrotem, a odinstalowanie usuwa je wszystkie.
 
 ## Pobieranie
 
@@ -362,7 +361,7 @@ Każde skanowanie, usunięcie lub przeniesienie zapisuje wpis z wynikiem w dzien
 | `3009` | Powiadomienie: pliki, które wcześniejsze przenoszenie lub usuwanie zostawiło w tymczasowym folderze InstallerClean, nie mogły jeszcze zostać odłożone |
 | `3010` | Powiadomienie: InstallerClean nie zapisał swoich ustawień, raportu ani dziennika awarii, ponieważ jego folder albo folder NoFaff, w którym się znajduje, jest punktem połączenia (junction) lub dowiązaniem symbolicznym |
 
-Zakres `3000` to powiadomienie, a nie wynik, i nie liczy się jako rezultat przebiegu, z jednym wyjątkiem: przebieg anulowany po nieudanej aktualizacji zapisuje swoje `3006` jako jedyny wpis. Okno aplikacji i zaplanowane zadanie, które odkłada pliki na miejsce, zapisują także `3008` i `3009`, okno może zapisać `3010` tak jak wiersz poleceń, a nowsza wersja, którą uruchamia aktualizacja z któregokolwiek z nich, zapisuje `3007`. Typ wpisu to Informacje, gdy w przebiegu nic nie poszło źle, i Ostrzeżenie w przeciwnym razie, także dla `4000`: nic nie jest zapisywane na poziomie Błąd. **Dziennik zdarzeń jest zawsze po angielsku**, niezależnie od języka wyświetlania na komputerze, więc wyszukiwanie znanej frazy ma stały cel. Przetłumaczona jest za to konsola: podąża za językiem samego komputera, a rozmiary i daty zapisuje zgodnie z jego regionem.
+Zakres `3000` to powiadomienie, a nie wynik, i nie liczy się jako rezultat przebiegu, z jednym wyjątkiem: przebieg anulowany po nieudanej aktualizacji zapisuje swoje `3006` jako jedyny wpis. Okno aplikacji zapisuje także `3008` i `3009`, okno może zapisać `3010` tak jak wiersz poleceń, a nowsza wersja, którą uruchamia aktualizacja z któregokolwiek z nich, zapisuje `3007`. Typ wpisu to Informacje, gdy w przebiegu nic nie poszło źle, i Ostrzeżenie w przeciwnym razie, także dla `4000`: nic nie jest zapisywane na poziomie Błąd. **Dziennik zdarzeń jest zawsze po angielsku**, niezależnie od języka wyświetlania na komputerze, więc wyszukiwanie znanej frazy ma stały cel. Przetłumaczona jest za to konsola: podąża za językiem samego komputera, a rozmiary i daty zapisuje zgodnie z jego regionem.
 
 ### Przykłady użycia
 
@@ -404,7 +403,7 @@ switch ($LASTEXITCODE) {
 - **Wszystko idzie na stdout**, łącznie z błędami, gdy już ruszy. Opieraj się na kodzie wyjścia, a nie na analizowaniu tekstu. Odmowy na komputerze, na którym nie może działać (Windows 10 starszy niż wersja 1607 albo brak .NET Framework 4.8), oraz odmowa z powodu podrzuconego obok pliku konfiguracyjnego idą na stderr i kończą się kodem `1`.
 - **Przenoszenie odmawia, zamiast zmieniać nazwę.** Jeśli w folderze docelowym jest już plik o tej nazwie, ten plik zostaje w pamięci podręcznej i zostaje wymieniony z nazwy w wyniku, a reszta partii i tak się przenosi. Przebieg, w którym każdy plik trafia na kolizję, nie przetwarza nic i kończy się kodem `1`.
 - **Nic nie opróżnia folderu kopii zapasowej.** `/m` tylko dodaje. Opróżnianie go należy do ciebie.
-- **`taskkill /pid` to nie jest łagodne anulowanie.** Blokadę pojedynczej instancji odzyskuje następny przebieg. Przebieg zabity, gdy plik jest w tymczasowym folderze InstallerClean, zostawia go tam, dopóki następne skanowanie albo następne uruchomienie systemu nie odłoży go na miejsce.
+- **`taskkill /pid` to nie jest łagodne anulowanie.** Blokadę pojedynczej instancji odzyskuje następny przebieg. Przebieg zabity, gdy plik jest oznaczony, zostawia go w tymczasowym folderze InstallerClean, dopóki następne skanowanie nie przeniesie go z powrotem.
 - **Pierwszy przebieg rejestruje źródło dziennika zdarzeń**, w `HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\InstallerClean`. Zostaw je: Podgląd zdarzeń odczytuje opis wpisu przez jego źródło, więc usunięcie go zamienia każdy wpis, który narzędzie już zapisało, w błąd o nieznanym źródle.
 
 ### Dlaczego `installerclean-cli`, a nie `installerclean.exe`
@@ -458,8 +457,8 @@ Bez reklam. Poza raportami łączy się z siecią tylko w dwóch przypadkach: pr
 ## Czego nie robi
 
 - WinSxS (`C:\Windows\WinSxS`) to inny folder o innych zasadach. Do niego użyj `Dism /Online /Cleanup-Image /StartComponentCleanup` z wiersza poleceń z podwyższonymi uprawnieniami.
-- Brak usługi w tle i brak automatycznego czyszczenia. Aplikacja działa tylko wtedy, gdy ją uruchomisz. Jeśli przenoszenie albo usuwanie zostanie przerwane, zadanie uruchamiane przy starcie odkłada pliki na miejsce, a potem znika.
-- Nie zmienia ani twoich zainstalowanych programów, ani bazy danych Instalatora Windows, tylko je odczytuje. Zapisuje do rejestru dwie rzeczy. Pierwsza to jednorazowa rejestracja źródła zdarzeń, dzięki której wpisy InstallerClean pojawiają się w dzienniku zdarzeń systemu Windows; dokonuje jej to, co pierwsze zapisze wpis: narzędzie wiersza poleceń, aplikacja albo zaplanowane zadanie odkładające pliki na miejsce. Druga to wartość odnotowująca, że na komputerze odbył się pierwszy przebieg, dzięki czemu pierwszy anonimowy raport jest proponowany tylko raz.
+- Brak usługi w tle i brak automatycznego czyszczenia. Aplikacja działa tylko wtedy, gdy ją uruchomisz.
+- Nie zmienia ani twoich zainstalowanych programów, ani bazy danych Instalatora Windows, tylko je odczytuje. Zapisuje do rejestru dwie rzeczy. Pierwsza to jednorazowa rejestracja źródła zdarzeń, dzięki której wpisy InstallerClean pojawiają się w dzienniku zdarzeń systemu Windows; dokonuje jej to, co pierwsze zapisze wpis: narzędzie wiersza poleceń albo aplikacja. Druga to wartość odnotowująca, że na komputerze odbył się pierwszy przebieg, dzięki czemu pierwszy anonimowy raport jest proponowany tylko raz.
 - Z własnej inicjatywy aplikacja nawiązuje dwa rodzaje połączeń: przy uruchomieniu szybko sprawdza na stronie wydań GitHuba, czy jest nowsza wersja, co możesz wyłączyć w oknie O programie, oraz wysyła anonimowy raport z pierwszego przebiegu na danym komputerze, a w rzadkich przypadkach jeden raport uzupełniający (liczby o przebiegu, nic, co podaje, jak się nazywasz, ani jak nazywają się twoje pliki), chyba że odznaczysz jego pole. Cała reszta dzieje się tylko wtedy, gdy jej każesz: odnośniki do dokumentacji na GitHubie i do strony z darowiznami, które otwierają się w twojej przeglądarce, jeśli je klikniesz.
 - Bez pasków narzędzi, bez dołączanego oprogramowania, bez adware.
 
@@ -495,7 +494,7 @@ Różnica między tymi narzędziami polega tu na tym, z jakim pytaniem każde z 
 <a id="recovery"></a>
 ## Jeśli kiedykolwiek zabraknie pliku w `C:\Windows\Installer`
 
-Jeśli w tym folderze rzeczywiście brakuje pliku, program, do którego należał, nadal działa normalnie. Ale gdy spróbujesz ten program zaktualizować albo odinstalować, prawdopodobnie się nie uda. Windows szuka pliku, nie znajduje go i krok się zatrzymuje.
+Jeśli w tym folderze brakuje pliku, program, do którego należał, nadal działa normalnie. Plik ma znaczenie tylko wtedy, gdy Windows go potrzebuje: do aktualizacji, naprawy lub odinstalowania tego programu. Jeśli Windows nadal ma dostęp do instalatora, z którego program został pierwotnie zainstalowany, używa go zamiast tego pliku i krok się powiedzie. Jeśli nie ma, krok się zatrzymuje, a program pozostaje taki, jaki był.
 
 InstallerClean umieszcza plik na liście plików, które można bezpiecznie usunąć, tylko wtedy, gdy nie jest potrzebny, ale aplikacja rozpoznaje brakujący plik, więc każdy znaleziony oznacza trójkątem ostrzegawczym i odnośnikiem prowadzącym tutaj. Oto, co zrobić, żeby spróbować naprawić program:
 

@@ -62,7 +62,7 @@
   </details>
   <!-- reports-scaled-end -->
 - <a id="is-it-safe"></a>**Apakah aman:** Ya. InstallerClean mencantumkan sebuah file hanya kalau catatan Windows Installer, yang dibaca dengan dua cara, menunjukkan bahwa tidak ada yang terpasang di PC yang memerlukannya, dan ia memeriksa setiap file sekali lagi tepat sebelum memindahkan atau menghapusnya. Apa pun yang tidak bisa dipastikannya, dibiarkannya apa adanya. Rinciannya ada di [Cara kerjanya](#cara-kerjanya). InstallerClean sudah diunduh lebih dari 150.000 kali, dan lebih dari 6.000 PC telah mengirim laporan opsional yang terperinci tentang bagaimana proses pertamanya berjalan. Dari [issue](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue) yang diajukan orang, tidak satu pun yang melaporkan aplikasi ini merusak sesuatu; setiap kali aplikasi keliru soal file, kekeliruannya ada di sisi yang berhati-hati, dan itu sudah diperbaiki. Kalau Anda mengelola PC lewat WSUS atau titik instalasi bersama, [baca ini dulu](#sysadmins).
-- **Tak ada apa pun tentang Anda:** Sumber terbuka (Apache 2.0). Tanpa akun, tanpa iklan, tanpa pelacakan, dan tidak ada yang berjalan di latar belakang, kecuali jika Pindahkan atau Hapus permanen terhenti di tengah jalan: saat itu sebuah tugas yang berjalan saat Windows dimulai mengembalikan file-nya. Aplikasi memeriksa apakah ada versi yang lebih baru di GitHub saat Anda menjalankannya, dan itu bisa Anda matikan, lalu saat pertama kali Anda menjalankannya di sebuah PC, aplikasi mengirim satu laporan anonim tentang bagaimana prosesnya berjalan (dan, dalam kasus langka, satu laporan susulan), kecuali Anda menghapus centang kotak di layar hasil.
+- **Tak ada apa pun tentang Anda:** Sumber terbuka (Apache 2.0). Tanpa akun, tanpa iklan, tanpa pelacakan, dan tidak ada yang berjalan di latar belakang. Aplikasi memeriksa apakah ada versi yang lebih baru di GitHub saat Anda menjalankannya, dan itu bisa Anda matikan, lalu saat pertama kali Anda menjalankannya di sebuah PC, aplikasi mengirim satu laporan anonim tentang bagaimana prosesnya berjalan (dan, dalam kasus langka, satu laporan susulan), kecuali Anda menghapus centang kotak di layar hasil.
 - **Dapatkan:** [Unduh rilis terbaru](../../releases/latest). Jalankan; lewati [peringatan apa pun yang ditampilkan Windows](#unknown-publisher) dan [permintaan administrator](#admin). Pindahkan atau hapus apa yang ditemukannya. Selesai.
 
 [![Dukung saya di Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nofaff)
@@ -229,11 +229,12 @@ Kalau salah satu dari itu tidak bisa dijawab, file-nya dibiarkan dan, kalau pemi
 
 **Lalu aplikasi menangani satu file pada satu waktu.** Untuk setiap file, aplikasi:
 
-1. membuka file itu sehingga tidak ada program lain yang bisa membukanya, dan memeriksa bahwa itu masih file yang dibaca pemeriksaan tadi;
-2. memindahkannya dari tempatnya ke folder sementara InstallerClean, `C:\Windows\Installer\InstallerClean-temp`, dan melihat catatan serta Windows Installer sekali lagi. Windows Installer mencatat bahwa ia akan memakai sebuah file sebelum mencarinya, jadi selama catatannya tidak berubah, file yang sedang berada di luar tempatnya belum dipakai;
-3. menghapusnya, atau memindahkannya lebih lanjut ke folder cadangan Anda.
+1. membuka file itu sehingga tidak ada yang lain yang bisa membaca, menulis, atau menjalankannya;
+2. menandainya untuk dihapus di tempatnya berada;
+3. memeriksa sekali lagi bahwa catatan Windows Installer tidak berubah dan bahwa ia tidak sedang memasang apa pun;
+4. membiarkan penghapusan berjalan. Pada Pindahkan, file sudah ada di folder cadangan Anda saat itu.
 
-Kalau ada yang berubah atau salah di tengah jalan, file langsung dikembalikan ke tempat semula, dan InstallerClean memeriksa lagi sebelum melanjutkan. Hanya satu file yang berada di luar tempatnya pada satu waktu, dan hanya di antara langkah 2 dan 3. InstallerClean tidak mengambil kunci milik Windows Installer sendiri selama bekerja, jadi pemasangan yang dimulai pada saat itu tidak tertahan: InstallerClean melihatnya saat memeriksa berikutnya, mengembalikan file apa pun yang sedang dikeluarkannya, dan menunggu.
+Kalau ada yang berubah atau salah, file dibiarkan di tempatnya. Pada kasus langka ketika Windows tidak mengizinkannya, layar akhir menyebutkan di mana file itu berada dan di mana seharusnya.
 
 **Aplikasi menjaga PC tetap terjaga selama Pindahkan atau Hapus permanen berjalan.** Aplikasi meminta Windows agar tidak membiarkan PC tidur dengan sendirinya, dan menarik kembali permintaan itu saat prosesnya selesai. Layar tetap bisa mati, dan menutup penutup laptop atau memilih Tidur tetap membuat PC tidur.
 
@@ -241,13 +242,11 @@ Kalau ada yang berubah atau salah di tengah jalan, file langsung dikembalikan ke
 
 ### Jika Pindahkan atau Hapus permanen terhenti di tengah jalan
 
-Kalau listrik mati, aplikasi ditutup atau Windows tidak mengizinkan file dikembalikan, sebuah file bisa tertinggal di folder sementara InstallerClean, `C:\Windows\Installer\InstallerClean-temp`. Windows Installer tidak bisa memakai file di sana dan mungkin masih memerlukannya, jadi jangan dihapus. InstallerClean mengembalikannya:
+**Kalau listrik mati,** tidak ada yang hilang: setiap file ada di tempatnya, sudah dihapus, atau ada di folder cadangan Anda. Pindahkan yang terhenti di tengah jalan bisa meninggalkan sebuah file di kedua tempat.
 
-- pada pemindaian berikutnya, sebelum mencantumkan apa pun;
-- saat Windows dimulai atau saat Anda masuk berikutnya, lewat tugas terjadwal yang, bila memungkinkan, dibuat oleh setiap Pindahkan atau Hapus permanen, entah Anda membuka InstallerClean lagi atau tidak. Tugas itu dihapus begitu tidak ada lagi yang perlu dikembalikan, atau setelah 30 hari;
-- ketika InstallerClean dicopot.
+**Kalau InstallerClean ditutup atau dimatikan paksa pada saat sebuah file ditandai,** Windows menghapus nama file itu dari `C:\Windows\Installer`, tetapi file itu sendiri disimpan utuh dan dengan namanya sendiri di sebuah folder di dalam `C:\Windows\Installer\InstallerClean-temp`. Jangan dihapus: Windows Installer mungkin masih memerlukannya. InstallerClean mengembalikannya pada pemindaian berikutnya, sebelum mencantumkan apa pun, dan saat dicopot. Kalau tidak bisa, aplikasi menyebut file itu dan di mana seharusnya berada, supaya Anda bisa memindahkannya kembali sendiri.
 
-Mengembalikan file tidak mengganti apa pun. Kalau sebuah file tidak bisa dikembalikan, InstallerClean menyebut file yang mana, mengapa file itu ada di sana dan bagaimana Anda bisa mengembalikannya sendiri.
+Versi 3.9.0 dan 3.9.1 membuat tugas terjadwal untuk mengembalikan file semacam itu. Versi ini tidak membuat satu pun. Aplikasi menghapus tugas-tugas itu begitu tidak ada lagi yang perlu dikembalikan, dan mencopotnya menghapus semuanya.
 
 ## Unduh
 
@@ -362,7 +361,7 @@ Setiap pemindaian, Hapus permanen atau Pindahkan menulis satu entri hasil ke log
 | `3009` | Pemberitahuan: file yang ditinggalkan Pindahkan atau Hapus permanen sebelumnya di folder sementara InstallerClean belum bisa dikembalikan |
 | `3010` | Pemberitahuan: InstallerClean tidak menyimpan pengaturan, laporan atau log crash-nya, karena foldernya, atau folder NoFaff yang memuatnya, adalah junction atau tautan simbolis |
 
-Rentang `3000` adalah pemberitahuan dan bukan hasil, dan tidak dihitung sebagai hasil proses, dengan satu pengecualian: proses yang dibatalkan setelah pembaruannya gagal menulis `3006`-nya sebagai satu-satunya entri. Jendela aplikasi dan tugas terjadwal yang mengembalikan file juga menulis `3008` dan `3009`, jendela bisa menulis `3010` seperti halnya baris perintah, dan versi yang lebih baru yang dimulai oleh pembaruan dari salah satunya menulis `3007`. Jenis entrinya adalah Information kalau tidak ada yang salah dengan prosesnya dan Warning kalau ada, termasuk `4000`: tidak ada yang ditulis pada level Error. **Log peristiwa selalu dalam bahasa Inggris**, apa pun bahasa tampilan mesinnya, sehingga grep pada frasa yang sudah diketahui punya sasaran yang stabil. Yang diterjemahkan adalah konsolnya: ia mengikuti bahasa mesin itu sendiri, dan menulis ukuran serta tanggal menurut wilayahnya.
+Rentang `3000` adalah pemberitahuan dan bukan hasil, dan tidak dihitung sebagai hasil proses, dengan satu pengecualian: proses yang dibatalkan setelah pembaruannya gagal menulis `3006`-nya sebagai satu-satunya entri. Jendela aplikasi juga menulis `3008` dan `3009`, jendela bisa menulis `3010` seperti halnya baris perintah, dan versi yang lebih baru yang dimulai oleh pembaruan dari salah satunya menulis `3007`. Jenis entrinya adalah Information kalau tidak ada yang salah dengan prosesnya dan Warning kalau ada, termasuk `4000`: tidak ada yang ditulis pada level Error. **Log peristiwa selalu dalam bahasa Inggris**, apa pun bahasa tampilan mesinnya, sehingga grep pada frasa yang sudah diketahui punya sasaran yang stabil. Yang diterjemahkan adalah konsolnya: ia mengikuti bahasa mesin itu sendiri, dan menulis ukuran serta tanggal menurut wilayahnya.
 
 ### Contoh penggunaan
 
@@ -404,7 +403,7 @@ switch ($LASTEXITCODE) {
 - **Semuanya masuk ke stdout**, termasuk kesalahan, setelah ia mulai berjalan. Berpatokanlah pada kode keluar alih-alih mengurai teksnya. Penolakan pada PC yang tidak bisa menjalankannya (Windows 10 yang lebih lama dari versi 1607, atau tanpa .NET Framework 4.8), dan penolakan untuk file konfigurasi yang diletakkan di sebelahnya, masuk ke stderr dan keluar dengan `1`.
 - **Pemindahan menolak alih-alih mengganti nama.** Kalau tujuan sudah berisi file dengan nama itu, file tersebut dibiarkan di cache dan disebut dalam keluarannya, dan sisa batch tetap dipindahkan. Proses yang setiap file-nya bertabrakan tidak memproses apa pun dan keluar dengan `1`.
 - **Tidak ada yang mengosongkan folder cadangan.** `/m` hanya menambah. Folder itu perlu Anda bersihkan sendiri.
-- **`taskkill /pid` bukan pembatalan yang mulus.** Proses berikutnya memulihkan kunci instans-tunggal. Proses yang dimatikan saat sebuah file berada di folder sementara InstallerClean meninggalkannya di sana sampai pemindaian berikutnya atau saat Windows dimulai berikutnya mengembalikannya.
+- **`taskkill /pid` bukan pembatalan yang mulus.** Proses berikutnya memulihkan kunci instans-tunggal. Proses yang dimatikan saat sebuah file ditandai meninggalkannya di folder sementara InstallerClean sampai pemindaian berikutnya mengembalikannya.
 - **Proses pertama mendaftarkan sebuah sumber log peristiwa**, di `HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\InstallerClean`. Biarkan di sana: Pemantau Peristiwa membaca deskripsi sebuah entri melalui sumbernya, jadi menghapusnya mengubah setiap entri yang sudah ditulis alat ini menjadi kesalahan sumber-tidak-dikenal.
 
 ### Mengapa `installerclean-cli` dan bukan `installerclean.exe`
@@ -458,8 +457,8 @@ Tanpa iklan. Satu-satunya koneksi lain adalah pemeriksaan versi saat aplikasi di
 ## Apa yang tidak dilakukannya
 
 - WinSxS (`C:\Windows\WinSxS`) adalah folder berbeda dengan aturan berbeda. Untuk folder itu, jalankan `Dism /Online /Cleanup-Image /StartComponentCleanup` dari prompt yang dijalankan sebagai administrator.
-- Tanpa layanan latar belakang, tanpa pembersihan otomatis. Aplikasi hanya berjalan ketika Anda menjalankannya. Kalau Pindahkan atau Hapus permanen terhenti di tengah jalan, tugas yang berjalan saat Windows dimulai mengembalikan file-nya, lalu dihapus.
-- Aplikasi tidak mengubah program yang terpasang atau basis data Windows Installer, hanya membacanya. Aplikasi menulis dua hal ke registri: pendaftaran sumber peristiwa sekali saja yang membuat entrinya bisa muncul di Log Peristiwa Windows, dilakukan oleh mana pun yang lebih dulu menulis entri di antara alat baris perintah, aplikasi, atau tugas terjadwal yang mengembalikan file, dan sebuah nilai yang mencatat bahwa PC itu sudah menjalani proses pertamanya, sehingga laporan anonim pertama hanya ditawarkan sekali.
+- Tanpa layanan latar belakang, tanpa pembersihan otomatis. Aplikasi hanya berjalan ketika Anda menjalankannya.
+- Aplikasi tidak mengubah program yang terpasang atau basis data Windows Installer, hanya membacanya. Aplikasi menulis dua hal ke registri: pendaftaran sumber peristiwa sekali saja yang membuat entrinya bisa muncul di Log Peristiwa Windows, dilakukan oleh mana pun yang lebih dulu menulis entri di antara alat baris perintah atau aplikasi, dan sebuah nilai yang mencatat bahwa PC itu sudah menjalani proses pertamanya, sehingga laporan anonim pertama hanya ditawarkan sekali.
 - Ada dua jenis koneksi yang dibuatnya atas inisiatifnya sendiri: pemeriksaan cepat ke halaman rilis GitHub untuk versi yang lebih baru saat Anda menjalankannya, yang bisa Anda matikan di jendela Tentang, dan laporan anonim tentang proses pertama di sebuah PC, serta dalam kasus langka satu laporan susulan (angka-angka tentang prosesnya, tidak ada yang menyebut nama Anda atau file Anda), kecuali Anda menghapus centang kotaknya. Selebihnya hanya terjadi ketika Anda memerintahkannya: tautan ke dokumentasi GitHub dan halaman donasi, yang terbuka di peramban Anda kalau Anda mengekliknya.
 - Tanpa bilah alat, tanpa perangkat lunak yang dibundel, tanpa adware.
 
@@ -495,7 +494,7 @@ Perbedaan antara kedua alat di sini adalah apa yang masing-masing tanyakan kepad
 <a id="recovery"></a>
 ## Jika ada file yang hilang dari `C:\Windows\Installer`
 
-Kalau memang ada file yang hilang dari folder itu, program pemiliknya tetap berjalan normal. Tetapi ketika Anda mencoba memperbarui atau mencopot program tersebut, kemungkinan besar prosesnya gagal. Windows mencari file itu, tidak menemukannya, dan langkahnya berhenti.
+Kalau ada file yang hilang dari folder itu, program pemiliknya tetap berjalan normal. File itu baru berarti saat Windows membutuhkannya: untuk memperbarui, memperbaiki, atau mencopot program tersebut. Jika Windows masih bisa menjangkau pemasang yang dipakai saat program itu pertama kali dipasang, Windows memakainya sebagai gantinya dan langkahnya berlanjut. Jika tidak bisa, langkahnya berhenti dan program tetap seperti semula.
 
 InstallerClean mencantumkan sebuah file sebagai aman dihapus hanya kalau file itu tidak diperlukan, tetapi aplikasi memang tahu kapan sebuah file hilang, jadi ia menandai setiap file yang ditemukannya dengan segitiga peringatan dan tautan yang menunjuk ke sini. Inilah yang harus dilakukan untuk mencoba memperbaiki programnya:
 

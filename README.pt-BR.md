@@ -62,7 +62,7 @@
   </details>
   <!-- reports-scaled-end -->
 - <a id="is-it-safe"></a>**É seguro:** Sim. Ele só inclui um arquivo na lista quando os registros do Windows Installer, lidos de duas maneiras, mostram que nada instalado no PC precisa dele, e confere cada arquivo de novo logo antes de movê-lo ou excluí-lo. O que ele não consegue resolver, ele deixa de lado. [Como funciona](#como-funciona) traz os detalhes. O InstallerClean já foi baixado mais de 150.000 vezes, e mais de 6.000 PCs enviaram o relatório opcional e detalhado de como foi a primeira execução. Das [issues](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue) que as pessoas abriram, nenhuma é sobre ele ter quebrado alguma coisa; onde ele errou quanto aos arquivos, errou para o lado da cautela, e isso foi corrigido. Se você gerencia PCs com WSUS ou um ponto de instalação compartilhado, [leia isto primeiro](#sysadmins).
-- **Nada sobre você:** Código aberto (Apache 2.0). Sem conta, sem anúncios, sem rastreamento e nada rodando em segundo plano, a não ser que um Mover ou Excluir seja interrompido: aí uma tarefa de inicialização devolve os arquivos ao lugar. Ele consulta o GitHub em busca de uma versão mais recente quando você o executa, o que você pode desligar, e na primeira vez que você o executa em um PC ele envia um relatório anônimo de como foi a execução (e, em casos raros, um relatório complementar), a menos que você desmarque a caixa na tela de resultado.
+- **Nada sobre você:** Código aberto (Apache 2.0). Sem conta, sem anúncios, sem rastreamento e nada rodando em segundo plano. Ele consulta o GitHub em busca de uma versão mais recente quando você o executa, o que você pode desligar, e na primeira vez que você o executa em um PC ele envia um relatório anônimo de como foi a execução (e, em casos raros, um relatório complementar), a menos que você desmarque a caixa na tela de resultado.
 - **Como obter:** [Baixe a versão mais recente](../../releases/latest). Execute; passe [por qualquer aviso que o Windows mostrar](#unknown-publisher) e [pelo prompt de administrador](#admin). Mova ou exclua o que o InstallerClean encontrar. Pronto.
 
 [![Me apoie no Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nofaff)
@@ -229,11 +229,12 @@ Se qualquer uma dessas perguntas não puder ser respondida, o arquivo fica e, se
 
 **Depois ele cuida de um arquivo de cada vez.** Para cada arquivo, ele:
 
-1. abre o arquivo de modo que nada mais possa abri-lo, e confere que ainda é o arquivo que a conferência leu;
-2. tira o arquivo do lugar e o leva para a pasta temporária do InstallerClean, `C:\Windows\Installer\InstallerClean-temp`, e olha de novo os registros e o Windows Installer. O Windows Installer registra que vai usar um arquivo antes de procurá-lo, então um arquivo que está fora do lugar enquanto os registros continuam iguais não foi requisitado;
-3. exclui o arquivo, ou o leva para a sua pasta de backup.
+1. abre o arquivo de modo que nada mais possa lê-lo, gravá-lo nem executá-lo;
+2. marca o arquivo para exclusão onde ele está;
+3. confere mais uma vez que os registros do Windows Installer não mudaram e que ele não está instalando nada;
+4. deixa a exclusão se completar. Em um Mover, o arquivo já está na sua pasta de backup a essa altura.
 
-Se algo mudou ou dá errado no caminho, o arquivo volta direto para onde estava, e o InstallerClean confere de novo antes de continuar. Só um arquivo fica fora do lugar de cada vez, e só entre as etapas 2 e 3. O InstallerClean não toma o bloqueio do próprio Windows Installer enquanto trabalha, então uma instalação que começa nesse meio-tempo não fica travada: o InstallerClean percebe isso na próxima olhada, devolve qualquer arquivo que esteja fora do lugar e espera.
+Se algo mudou ou deu errado, ele deixa o arquivo onde estava. No raro caso em que o Windows não deixa, a tela final diz onde o arquivo está e onde ele pertence.
 
 **Ele mantém o PC acordado enquanto um Mover ou Excluir está em andamento.** Ele pede ao Windows que não deixe o PC entrar em suspensão por conta própria e retira o pedido quando a execução termina. A tela ainda pode desligar, e fechar a tampa ou escolher Suspender ainda faz o PC entrar em suspensão.
 
@@ -241,13 +242,11 @@ Se algo mudou ou dá errado no caminho, o arquivo volta direto para onde estava,
 
 ### Se um Mover ou Excluir for interrompido
 
-Se a energia cair, o aplicativo for fechado ou o Windows não deixar um arquivo voltar, um arquivo pode ficar na pasta temporária do InstallerClean, `C:\Windows\Installer\InstallerClean-temp`. O Windows Installer não consegue usar um arquivo que esteja lá e ainda pode precisar dele, então não o exclua. O InstallerClean o devolve:
+**Se a energia cair,** nada se perde: cada arquivo está no seu lugar, excluído ou na sua pasta de backup. Um Mover interrompido no meio pode deixar um arquivo nos dois lugares.
 
-- na próxima análise, antes de listar qualquer coisa;
-- na próxima inicialização ou no próximo login, por meio de uma tarefa agendada que cada Mover ou Excluir cria quando consegue, quer você abra o InstallerClean de novo ou não. A tarefa some quando não resta nada para devolver, ou depois de 30 dias;
-- quando o InstallerClean é desinstalado.
+**Se o InstallerClean for fechado ou encerrado no momento em que um arquivo é marcado,** o Windows tira o nome do arquivo de `C:\Windows\Installer`, mas o arquivo em si é mantido, inteiro e com o próprio nome, em uma pasta dentro de `C:\Windows\Installer\InstallerClean-temp`. Não o exclua: o Windows Installer ainda pode precisar dele. O InstallerClean o devolve ao lugar na próxima análise, antes de listar qualquer coisa, e quando é desinstalado. Se não conseguir, ele diz qual é o arquivo e onde ele pertence, para que você mesmo o devolva.
 
-Devolver um arquivo não substitui nada. Se um não puder voltar, o InstallerClean diz qual arquivo é, por que ele está lá e como devolvê-lo você mesmo.
+As versões 3.9.0 e 3.9.1 criavam uma tarefa agendada para devolver esses arquivos ao lugar. Esta versão não cria nenhuma. Ela remove essas tarefas quando não resta mais nada para devolver, e desinstalá-la remove todas.
 
 ## Download
 
@@ -362,7 +361,7 @@ Cada análise, Excluir ou Mover grava uma entrada de resultado no log do aplicat
 | `3009` | Aviso: arquivos que um Mover ou Excluir anterior tinha deixado na pasta temporária do InstallerClean ainda não puderam ser devolvidos |
 | `3010` | Aviso: o InstallerClean não gravou suas configurações, seu relatório ou seu log de falhas, porque a pasta dele, ou a pasta NoFaff que a contém, é uma junção ou um link simbólico |
 
-A faixa do `3000` é um aviso, e não um desfecho, e não conta como resultado de execução, com uma exceção: uma execução cancelada depois de a atualização dela ter falhado grava o `3006` como única entrada. A janela do aplicativo e a tarefa agendada que devolve os arquivos ao lugar também gravam o `3008` e o `3009`, a janela pode gravar o `3010` como a linha de comando pode, e a versão mais nova que uma atualização iniciada por uma delas abre grava o `3007`. O tipo da entrada é Informações quando nada deu errado na execução e Aviso quando deu, o `4000` inclusive: nada é gravado no nível Erro. **O log de eventos está sempre em inglês**, seja qual for o idioma de exibição da máquina, para que um grep em uma frase conhecida tenha um alvo estável. Quem é traduzido é o console: ele segue o idioma da própria máquina, e os tamanhos e as datas seguem a região dela.
+A faixa do `3000` é um aviso, e não um desfecho, e não conta como resultado de execução, com uma exceção: uma execução cancelada depois de a atualização dela ter falhado grava o `3006` como única entrada. A janela do aplicativo também grava o `3008` e o `3009`, a janela pode gravar o `3010` como a linha de comando pode, e a versão mais nova que uma atualização iniciada por uma delas abre grava o `3007`. O tipo da entrada é Informações quando nada deu errado na execução e Aviso quando deu, o `4000` inclusive: nada é gravado no nível Erro. **O log de eventos está sempre em inglês**, seja qual for o idioma de exibição da máquina, para que um grep em uma frase conhecida tenha um alvo estável. Quem é traduzido é o console: ele segue o idioma da própria máquina, e os tamanhos e as datas seguem a região dela.
 
 ### Exemplos
 
@@ -404,7 +403,7 @@ switch ($LASTEXITCODE) {
 - **Tudo vai para o stdout**, inclusive os erros, depois que ele começou. Oriente-se pelo código de saída em vez de analisar o texto. As recusas em um PC em que ele não pode rodar (Windows 10 anterior à versão 1607, ou sem o .NET Framework 4.8), e a de um arquivo de configuração plantado ao lado dele, vão para o stderr e saem com `1`.
 - **Mover recusa em vez de renomear.** Se o destino já tem um arquivo com aquele nome, esse arquivo fica no cache e é nomeado na saída, e o resto do lote é movido do mesmo jeito. Uma execução em que todos os arquivos colidem não processa nada e sai com `1`.
 - **Nada esvazia a pasta de backup.** O `/m` só acrescenta. Ela precisa ser limpa à parte.
-- **O `taskkill /pid` não é um cancelamento limpo.** A execução seguinte recupera o bloqueio de instância única. Uma execução encerrada enquanto um arquivo está na pasta temporária do InstallerClean o deixa lá até a próxima análise ou a próxima inicialização devolvê-lo ao lugar.
+- **O `taskkill /pid` não é um cancelamento limpo.** A execução seguinte recupera o bloqueio de instância única. Uma execução encerrada enquanto um arquivo está marcado o deixa na pasta temporária do InstallerClean até a próxima análise devolvê-lo ao lugar.
 - **A primeira execução cadastra uma fonte de log de eventos**, em `HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\InstallerClean`. Deixe onde está: o Visualizador de Eventos lê a descrição de uma entrada através da fonte dela, então remover essa fonte transforma toda entrada que a ferramenta já gravou num erro de fonte desconhecida.
 
 ### Por que `installerclean-cli` e não `installerclean.exe`?
@@ -458,8 +457,8 @@ Sem anúncios. As únicas outras conexões são a checagem de versão quando o a
 ## O que ele não faz
 
 - O WinSxS (`C:\Windows\WinSxS`) é uma pasta diferente, com regras diferentes. Para essa, rode `Dism /Online /Cleanup-Image /StartComponentCleanup` em um prompt elevado.
-- Sem serviço em segundo plano e sem limpeza automática. O aplicativo roda só quando você o abre. Se um Mover ou Excluir for interrompido, uma tarefa de inicialização devolve os arquivos ao lugar e some.
-- Ele não altera seus programas instalados nem o banco de dados do Windows Installer, apenas os consulta. Ele escreve duas coisas no Registro: o cadastro, feito uma única vez, da fonte de eventos que permite que as entradas dele apareçam no log de eventos do Windows, que fica a cargo de quem gravar uma entrada primeiro (a ferramenta de linha de comando, o aplicativo ou a tarefa agendada que devolve os arquivos ao lugar), e um valor que registra que o PC já teve sua primeira execução, para que o primeiro relatório anônimo só seja oferecido uma vez.
+- Sem serviço em segundo plano e sem limpeza automática. O aplicativo roda só quando você o abre.
+- Ele não altera seus programas instalados nem o banco de dados do Windows Installer, apenas os consulta. Ele escreve duas coisas no Registro: o cadastro, feito uma única vez, da fonte de eventos que permite que as entradas dele apareçam no log de eventos do Windows, que fica a cargo de quem gravar uma entrada primeiro (a ferramenta de linha de comando ou o aplicativo), e um valor que registra que o PC já teve sua primeira execução, para que o primeiro relatório anônimo só seja oferecido uma vez.
 - Ele faz dois tipos de conexão por conta própria: uma consulta rápida à página de versões do GitHub em busca de uma versão mais recente quando você o executa (dá para desligar em Sobre), e um relatório anônimo da primeira execução de um PC e, em casos raros, um relatório complementar (números sobre a execução, nada que nomeie você ou os seus arquivos), a menos que você desmarque a caixa dele. Todo o resto só acontece quando você manda: links para a documentação no GitHub e para uma página de doação, que abrem no seu navegador se você clicar.
 - Sem barras de ferramentas, sem software empacotado, sem adware.
 
@@ -495,7 +494,7 @@ A diferença entre as duas ferramentas aqui é o que cada uma pergunta ao Window
 <a id="recovery"></a>
 ## Se algum dia faltar um arquivo em `C:\Windows\Installer`
 
-Se você está mesmo com um arquivo faltando nessa pasta, o programa a que ele pertencia continua rodando normalmente. Mas, quando você for atualizar ou desinstalar esse programa, a operação provavelmente vai falhar. O Windows procura o arquivo, não encontra, e a etapa para ali.
+Se falta um arquivo nessa pasta, o programa a que ele pertencia continua rodando normalmente. O arquivo só importa quando o Windows precisa dele: para atualizar, reparar ou desinstalar esse programa. Se o Windows ainda consegue acessar o instalador a partir do qual o programa foi instalado originalmente, ele usa esse no lugar e a etapa segue em frente. Se não consegue, a etapa para e o programa fica como estava.
 
 O InstallerClean só inclui um arquivo na lista dos que podem ser excluídos com segurança quando o arquivo não é necessário, mas ele sabe quando um arquivo está faltando, então sinaliza cada um que encontra com um triângulo de aviso e um link apontando para cá. Veja o que fazer para tentar reparar o programa:
 

@@ -62,7 +62,7 @@
   </details>
   <!-- reports-scaled-end -->
 - <a id="is-it-safe"></a>**Ist es sicher:** Ja. Es führt eine Datei nur dann auf, wenn die Einträge von Windows Installer, auf zwei Arten gelesen, zeigen, dass nichts, was auf dem PC installiert ist, sie braucht, und es prüft jede Datei noch einmal, kurz bevor es sie verschiebt oder löscht. Alles, was es nicht klären kann, lässt es unangetastet. Die Einzelheiten stehen unter [Wie es funktioniert](#wie-es-funktioniert). InstallerClean wurde mehr als 150.000-mal heruntergeladen, und von mehr als 6.000 PCs ist der optionale, ausführliche Bericht darüber eingegangen, wie ihr erster Lauf verlief. Unter den [Issues](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue), die Leute erstellt haben, geht keines darum, dass es etwas kaputt gemacht hätte; wo es sich bei den Dateien geirrt hat, war es zu vorsichtig, und das ist behoben. Wenn du PCs über WSUS oder einen gemeinsamen Installationspunkt verwaltest, [lies zuerst dies](#sysadmins).
-- **Nichts über dich:** Quelloffen (Apache 2.0). Kein Konto, keine Werbung, kein Tracking, und nichts läuft im Hintergrund, außer wenn ein Verschieben oder Löschen abgebrochen wird: Dann legt eine Startaufgabe die Dateien zurück. Es sucht bei jedem Start auf GitHub nach einer neueren Version, was du abschalten kannst, und wenn es auf einem PC seinen ersten Lauf abschließt, sendet es einen anonymen Bericht darüber, wie es gelaufen ist (und in seltenen Fällen einen Folgebericht), es sei denn, du entfernst auf dem Ergebnisbildschirm das Häkchen.
+- **Nichts über dich:** Quelloffen (Apache 2.0). Kein Konto, keine Werbung, kein Tracking, und nichts läuft im Hintergrund. Es sucht bei jedem Start auf GitHub nach einer neueren Version, was du abschalten kannst, und wenn es auf einem PC seinen ersten Lauf abschließt, sendet es einen anonymen Bericht darüber, wie es gelaufen ist (und in seltenen Fällen einen Folgebericht), es sei denn, du entfernst auf dem Ergebnisbildschirm das Häkchen.
 - **Herunterladen:** [Lade die neueste Version herunter](../../releases/latest). Führe sie aus; klick dich durch [eine etwaige Warnung von Windows](#unknown-publisher) und [die Administrator-Abfrage](#admin). Verschiebe oder lösche, was es findet. Fertig.
 
 [![Unterstütze mich auf Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nofaff)
@@ -229,11 +229,12 @@ Lässt sich irgendetwas davon nicht beantworten, bleibt die Datei, und wenn der 
 
 **Dann bearbeitet es jede Datei einzeln.** Für jede Datei:
 
-1. öffnet es die Datei so, dass nichts anderes sie öffnen kann, und prüft, dass es noch die Datei ist, die die Prüfung gelesen hat;
-2. verschiebt es sie von ihrem Platz in den temporären Ordner von InstallerClean, `C:\Windows\Installer\InstallerClean-temp`, und schaut noch einmal in die Einträge und in Windows Installer. Windows Installer vermerkt, dass er eine Datei verwenden wird, bevor er nach ihr sucht. Liegt eine Datei nicht an ihrem Platz, während die Einträge gleich bleiben, wurde sie also nicht in Gebrauch genommen;
-3. löscht es sie oder verschiebt sie weiter in deinen Sicherungsordner.
+1. öffnet es die Datei so, dass nichts anderes sie lesen, beschreiben oder ausführen kann;
+2. markiert es sie zum Löschen an ihrem Platz;
+3. prüft es noch einmal, dass sich die Einträge von Windows Installer nicht geändert haben und dass er nichts installiert;
+4. lässt es das Löschen durchgehen. Bei einem Verschieben liegt die Datei dann schon in deinem Sicherungsordner.
 
-Hat sich unterwegs etwas geändert oder geht etwas schief, kommt die Datei sofort dorthin zurück, wo sie war, und InstallerClean prüft erneut, bevor es weitermacht. Es liegt immer nur eine Datei nicht an ihrem Platz, und nur zwischen Schritt 2 und 3. InstallerClean setzt während seiner Arbeit nicht die Sperre, die Windows Installer selbst verwendet; eine Installation, die in der Zwischenzeit startet, wird also nicht aufgehalten: InstallerClean bemerkt sie beim nächsten Nachsehen, legt jede Datei zurück, die es gerade herausgenommen hat, und wartet.
+Hat sich etwas geändert oder geht etwas schief, lässt es die Datei an ihrem Platz. In dem seltenen Fall, dass Windows das nicht zulässt, sagt der Abschlussbildschirm, wo die Datei liegt und wohin sie gehört.
 
 **Es hält den PC wach, solange ein Verschieben oder Löschen läuft.** Es bittet Windows, den PC nicht von selbst in den Energiesparmodus wechseln zu lassen, und zieht diese Bitte zurück, wenn der Lauf endet. Der Bildschirm kann sich weiterhin ausschalten, und das Zuklappen des Deckels oder „Energie sparen“ versetzt den PC trotzdem in den Energiesparmodus.
 
@@ -241,13 +242,11 @@ Hat sich unterwegs etwas geändert oder geht etwas schief, kommt die Datei sofor
 
 ### Wenn ein Verschieben oder Löschen abgebrochen wird
 
-Fällt der Strom aus, wird die App geschlossen oder lässt Windows eine Datei nicht zurück, kann eine Datei im temporären Ordner von InstallerClean, `C:\Windows\Installer\InstallerClean-temp`, zurückbleiben. Windows Installer kann eine Datei dort nicht verwenden und braucht sie womöglich noch, lösche sie also nicht. InstallerClean legt sie zurück:
+**Fällt der Strom aus,** geht nichts verloren: Jede Datei liegt an ihrem Platz, ist gelöscht oder liegt in deinem Sicherungsordner. Ein Verschieben, das mittendrin abbricht, kann eine Datei an beiden Orten hinterlassen.
 
-- beim nächsten Scan, bevor es etwas aufführt;
-- beim nächsten Start oder bei der nächsten Anmeldung, über eine geplante Aufgabe, die jedes Verschieben oder Löschen nach Möglichkeit anlegt, ob du InstallerClean noch einmal öffnest oder nicht. Die Aufgabe wird entfernt, sobald nichts mehr zurückzulegen ist, oder nach 30 Tagen;
-- wenn InstallerClean deinstalliert wird.
+**Wird InstallerClean in dem Moment geschlossen oder beendet, in dem eine Datei markiert wird,** entfernt Windows den Namen der Datei aus `C:\Windows\Installer`, die Datei selbst bleibt aber unversehrt und unter ihrem eigenen Namen in einem Ordner innerhalb von `C:\Windows\Installer\InstallerClean-temp` erhalten. Lösche sie nicht: Windows Installer braucht sie womöglich noch. InstallerClean legt sie beim nächsten Scan zurück, bevor es etwas aufführt, und wenn es deinstalliert wird. Gelingt das nicht, nennt es die Datei und sagt, wohin sie gehört, damit du sie selbst zurückverschieben kannst.
 
-Das Zurücklegen ersetzt nichts. Kann eine Datei nicht zurück, sagt InstallerClean, welche Datei es ist, warum sie dort liegt und wie du sie selbst zurückverschiebst.
+Die Versionen 3.9.0 und 3.9.1 haben eine geplante Aufgabe angelegt, die solche Dateien zurücklegte. Diese Version legt keine an. Sie entfernt diese Aufgaben, sobald nichts mehr zurückzulegen ist, und beim Deinstallieren entfernt sie alle.
 
 ## Download
 
@@ -362,7 +361,7 @@ Jeder Scan, jedes Löschen und jedes Verschieben schreibt einen Ergebniseintrag 
 | `3009` | Hinweis: Dateien, die ein früheres Verschieben oder Löschen im temporären Ordner von InstallerClean zurückgelassen hatte, konnten noch nicht zurückgelegt werden |
 | `3010` | Hinweis: InstallerClean hat seine Einstellungen, seinen Bericht oder sein Absturzprotokoll nicht gespeichert, weil sein Ordner oder der NoFaff-Ordner, der ihn enthält, eine Junction oder ein symbolischer Link ist |
 
-Der 3000er-Bereich ist ein Hinweis und kein Ergebnis eines Laufs, und er zählt auch nicht als eines, mit einer Ausnahme: Ein Lauf, der abgebrochen wird, nachdem sein Update fehlgeschlagen ist, schreibt sein `3006` als einzigen Eintrag. Das Fenster der App und die geplante Aufgabe, die Dateien zurücklegt, schreiben ebenfalls `3008` und `3009`, das Fenster kann `3010` schreiben wie die Befehlszeile, und die neuere Version, die ein Update von einem der beiden startet, schreibt `3007`. Der Eintragstyp ist Informationen, wenn beim Lauf nichts schiefgegangen ist, und Warnung, wenn doch, `4000` eingeschlossen: Auf der Stufe Fehler wird nichts geschrieben. **Das Ereignisprotokoll ist immer auf Englisch**, ganz gleich, welche Anzeigesprache der Rechner hat, ein grep auf eine bekannte Formulierung hat also ein festes Ziel. Übersetzt ist die Konsole: Sie richtet sich nach der Sprache des Rechners und schreibt Größen und Datumsangaben in den Formaten seiner Region.
+Der 3000er-Bereich ist ein Hinweis und kein Ergebnis eines Laufs, und er zählt auch nicht als eines, mit einer Ausnahme: Ein Lauf, der abgebrochen wird, nachdem sein Update fehlgeschlagen ist, schreibt sein `3006` als einzigen Eintrag. Das Fenster der App schreibt ebenfalls `3008` und `3009`, das Fenster kann `3010` schreiben wie die Befehlszeile, und die neuere Version, die ein Update von einem der beiden startet, schreibt `3007`. Der Eintragstyp ist Informationen, wenn beim Lauf nichts schiefgegangen ist, und Warnung, wenn doch, `4000` eingeschlossen: Auf der Stufe Fehler wird nichts geschrieben. **Das Ereignisprotokoll ist immer auf Englisch**, ganz gleich, welche Anzeigesprache der Rechner hat, ein grep auf eine bekannte Formulierung hat also ein festes Ziel. Übersetzt ist die Konsole: Sie richtet sich nach der Sprache des Rechners und schreibt Größen und Datumsangaben in den Formaten seiner Region.
 
 ### Beispiele
 
@@ -404,7 +403,7 @@ switch ($LASTEXITCODE) {
 - **Alles geht an stdout**, Fehler eingeschlossen, sobald es gestartet ist. Orientiere dich am Exit-Code, statt den Text auszuwerten. Die Verweigerungen auf einem PC, auf dem es nicht laufen kann (Windows 10 älter als Version 1607 oder kein .NET Framework 4.8), und die für eine daneben abgelegte Konfigurationsdatei gehen an stderr und beenden sich mit `1`.
 - **Verschieben verweigert, statt umzubenennen.** Liegt am Ziel schon eine Datei dieses Namens, bleibt diese Datei im Cache und wird in der Ausgabe genannt, und der Rest des Stapels wird trotzdem verschoben. Ein Lauf, bei dem jede Datei kollidiert, verarbeitet nichts und beendet sich mit `1`.
 - **Den Sicherungsordner leert nichts.** `/m` legt immer nur dazu. Ausräumen musst du ihn selbst.
-- **`taskkill /pid` ist kein sauberer Abbruch.** Der nächste Lauf holt sich die Einzelinstanz-Sperre zurück. Ein Lauf, der beendet wird, während eine Datei im temporären Ordner von InstallerClean liegt, lässt sie dort, bis der nächste Scan oder der nächste Start sie zurücklegt.
+- **`taskkill /pid` ist kein sauberer Abbruch.** Der nächste Lauf holt sich die Einzelinstanz-Sperre zurück. Ein Lauf, der beendet wird, während eine Datei markiert ist, lässt sie im temporären Ordner von InstallerClean, bis der nächste Scan sie zurücklegt.
 - **Der erste Lauf registriert eine Ereignisquelle**, unter `HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\InstallerClean`. Lass sie dort: Die Ereignisanzeige liest die Beschreibung eines Eintrags über seine Quelle, sie zu entfernen macht also aus jedem Eintrag, den das Programm schon geschrieben hat, einen Fehler wegen unbekannter Quelle.
 
 ### Warum `installerclean-cli` und nicht `installerclean.exe`
@@ -458,8 +457,8 @@ Keine Werbung. Die einzigen weiteren Verbindungen sind eine Versionsprüfung bei
 ## Was es nicht tut
 
 - WinSxS (`C:\Windows\WinSxS`) ist ein anderer Ordner mit anderen Regeln. Dafür führe `Dism /Online /Cleanup-Image /StartComponentCleanup` in einer Eingabeaufforderung mit erhöhten Rechten aus.
-- Kein Hintergrunddienst und kein automatisches Aufräumen. Die App läuft nur, wenn du sie startest. Wird ein Verschieben oder Löschen abgebrochen, legt eine Startaufgabe die Dateien zurück und verschwindet dann.
-- Sie verändert weder deine installierten Programme noch die Windows-Installer-Datenbank, sondern liest sie nur. Sie schreibt zwei Dinge in die Registrierung: die einmalige Registrierung der Ereignisquelle, durch die ihre Einträge im Windows-Ereignisprotokoll erscheinen können, angelegt von dem Teil, der als Erstes einen Eintrag schreibt (dem Befehlszeilenprogramm, der App oder der geplanten Aufgabe, die Dateien zurücklegt), und einen Wert, der festhält, dass der PC seinen ersten Lauf hatte, damit der erste anonyme Bericht nur einmal angeboten wird.
+- Kein Hintergrunddienst und kein automatisches Aufräumen. Die App läuft nur, wenn du sie startest.
+- Sie verändert weder deine installierten Programme noch die Windows-Installer-Datenbank, sondern liest sie nur. Sie schreibt zwei Dinge in die Registrierung: die einmalige Registrierung der Ereignisquelle, durch die ihre Einträge im Windows-Ereignisprotokoll erscheinen können, angelegt von dem Teil, der als Erstes einen Eintrag schreibt (dem Befehlszeilenprogramm oder der App), und einen Wert, der festhält, dass der PC seinen ersten Lauf hatte, damit der erste anonyme Bericht nur einmal angeboten wird.
 - Von sich aus stellt sie zwei Arten von Verbindungen her: beim Start eine kurze Abfrage der Releases-Seite von GitHub, um zu sehen, ob es eine neuere Version gibt, was du im Fenster „Über“ abschalten kannst, und einen anonymen Bericht vom ersten abgeschlossenen Lauf eines PCs, in seltenen Fällen dazu einen Folgebericht (Zahlen zum Lauf, nichts, was dich oder deine Dateien benennt), es sei denn, du entfernst das Häkchen in seinem Kästchen. Alles andere passiert nur, wenn du es ihr sagst: Links zur GitHub-Dokumentation und zu einer Spendenseite, die sich in deinem Browser öffnen, wenn du sie anklickst.
 - Keine Symbolleisten, keine gebündelte Software, keine Adware.
 
@@ -495,7 +494,7 @@ Der Unterschied zwischen den beiden Tools liegt hier darin, was jedes von Window
 <a id="recovery"></a>
 ## Wenn dir doch eine Datei aus `C:\Windows\Installer` fehlt
 
-Fehlt dir tatsächlich eine Datei aus diesem Ordner, läuft das Programm, zu dem sie gehörte, weiterhin normal. Aber wenn du versuchst, dieses Programm zu aktualisieren oder zu deinstallieren, wird das wahrscheinlich fehlschlagen. Windows sucht die Datei, findet sie nicht, und der Schritt bricht ab.
+Fehlt eine Datei in diesem Ordner, läuft das Programm, zu dem sie gehörte, weiterhin normal. Die Datei spielt nur dann eine Rolle, wenn Windows sie braucht: um dieses Programm zu aktualisieren, zu reparieren oder zu deinstallieren. Wenn Windows den Installer, mit dem das Programm ursprünglich installiert wurde, noch erreichen kann, nimmt es stattdessen diesen, und der Schritt läuft durch. Wenn nicht, bricht der Schritt ab, und das Programm bleibt, wie es war.
 
 InstallerClean führt eine Datei nur dann als bedenkenlos löschbar auf, wenn sie nicht gebraucht wird, aber es erkennt durchaus, wenn eine Datei fehlt, und kennzeichnet jede fehlende, die es findet, mit einem Warndreieck und einem Link hierher. So versuchst du, das Programm zu reparieren:
 
