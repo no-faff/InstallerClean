@@ -408,35 +408,18 @@ internal static class DirectoryGuard
     /// the buffer as it is. A full path goes through the Win32 call, which turns it into
     /// the form the kernel reads.
     /// </summary>
-    internal static unsafe bool RenameByHandle(
+    internal static bool RenameByHandle(
         SafeFileHandle file, SafeFileHandle? relativeTo, string name, out int failureCode, bool replace = false)
     {
         failureCode = 0;
-
-        // FILE_RENAME_INFO as the x64 headers lay it out: the replace flag at byte 0, the
-        // directory handle at 8, the name's length in bytes at 16 and the name from 20.
-        // The buffer starts zeroed, which is the flag saying that nothing is replaced and,
-        // with no directory, a null handle.
-        const int DirectoryOffset = 8, LengthOffset = 16, NameOffset = 20;
-        var nameBytes = name.Length * sizeof(char);
-        var size = Math.Max(NameOffset + nameBytes + sizeof(char), NameOffset + sizeof(int) + IntPtr.Size);
-        var buffer = Marshal.AllocHGlobal(size);
+        var buffer = NameInformation(name, replace, out var size);
         var directoryHeld = false;
         try
         {
-            new Span<byte>((void*)buffer, size).Clear();
-            if (replace) Marshal.WriteByte(buffer, 1);
             if (relativeTo is not null)
             {
                 relativeTo.DangerousAddRef(ref directoryHeld);
-                Marshal.WriteIntPtr(buffer, DirectoryOffset, relativeTo.DangerousGetHandle());
-            }
-            Marshal.WriteInt32(buffer, LengthOffset, nameBytes);
-            fixed (char* characters = name)
-                Buffer.MemoryCopy(characters, (byte*)buffer + NameOffset, nameBytes, nameBytes);
-
-            if (relativeTo is not null)
-            {
+                Marshal.WriteIntPtr(buffer, NameInformationDirectoryOffset, relativeTo.DangerousGetHandle());
                 var status = Ntdll.NtSetInformationFile(
                     file, out _, buffer, (uint)size, Ntdll.FileRenameInformation);
                 if (status >= 0) return true;
@@ -453,6 +436,70 @@ internal static class DirectoryGuard
             if (directoryHeld) relativeTo!.DangerousRelease();
             Marshal.FreeHGlobal(buffer);
         }
+    }
+
+    /// <summary>
+    /// Gives the file <paramref name="file"/> names a second name, <paramref name="leaf"/>
+    /// inside the directory <paramref name="directory"/> names, through the file's handle,
+    /// replacing nothing. The file is then one file under two names: no byte is copied, and
+    /// removing either name leaves it whole under the other, since Windows keeps a file for
+    /// as long as any name points to it. A handle opened with
+    /// <see cref="HandleInHandFolder.HoldAccess"/> is enough. Making the name moves the
+    /// file's change time, as a rename does, and leaves its other times as they were.
+    ///
+    /// False where Windows refuses, with its error in <paramref name="failureCode"/>:
+    /// <see cref="Kernel32.ERROR_ALREADY_EXISTS"/> where anything has the name,
+    /// <see cref="Kernel32.ERROR_NOT_SAME_DEVICE"/> where the directory is on another volume,
+    /// and another refusal on a file system that has no second names.
+    /// </summary>
+    internal static bool LinkByHandle(SafeFileHandle file, SafeFileHandle directory, string leaf, out int failureCode)
+    {
+        failureCode = 0;
+        var buffer = NameInformation(leaf, replace: false, out var size);
+        var directoryHeld = false;
+        try
+        {
+            directory.DangerousAddRef(ref directoryHeld);
+            Marshal.WriteIntPtr(buffer, NameInformationDirectoryOffset, directory.DangerousGetHandle());
+            var status = Ntdll.NtSetInformationFile(file, out _, buffer, (uint)size, Ntdll.FileLinkInformation);
+            if (status >= 0) return true;
+            failureCode = (int)Ntdll.RtlNtStatusToDosError(status);
+            return false;
+        }
+        finally
+        {
+            if (directoryHeld) directory.DangerousRelease();
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    // FILE_RENAME_INFORMATION and FILE_LINK_INFORMATION share one layout, as the x64 headers
+    // lay it out: the replace flag at byte 0, the directory handle at 8, the name's length in
+    // bytes at 16 and the name from 20.
+    private const int NameInformationDirectoryOffset = 8;
+    private const int NameInformationLengthOffset = 16;
+    private const int NameInformationNameOffset = 20;
+
+    /// <summary>
+    /// A buffer laid out as FILE_RENAME_INFORMATION and FILE_LINK_INFORMATION are, holding
+    /// <paramref name="name"/> and, where <paramref name="replace"/> is true, the flag saying
+    /// that a file or link already at the name is replaced. It starts zeroed, which is the
+    /// flag saying that nothing is replaced and a null directory handle; a caller with a
+    /// directory writes its handle in. The caller frees it.
+    /// </summary>
+    private static unsafe IntPtr NameInformation(string name, bool replace, out int size)
+    {
+        var nameBytes = name.Length * sizeof(char);
+        size = Math.Max(
+            NameInformationNameOffset + nameBytes + sizeof(char),
+            NameInformationNameOffset + sizeof(int) + IntPtr.Size);
+        var buffer = Marshal.AllocHGlobal(size);
+        new Span<byte>((void*)buffer, size).Clear();
+        if (replace) Marshal.WriteByte(buffer, 1);
+        Marshal.WriteInt32(buffer, NameInformationLengthOffset, nameBytes);
+        fixed (char* characters = name)
+            Buffer.MemoryCopy(characters, (byte*)buffer + NameInformationNameOffset, nameBytes, nameBytes);
+        return buffer;
     }
 
     /// <summary>
@@ -829,7 +876,7 @@ internal static class DirectoryGuard
         return false;
     }
 
-    private static unsafe void SetAttributesByHandle(SafeFileHandle handle, uint attributes)
+    private static unsafe bool SetAttributesByHandle(SafeFileHandle handle, uint attributes)
     {
         // Only the attributes SetFileAttributes can set are written. A FILE_BASIC_INFO
         // FileAttributes of zero leaves the attributes unchanged so, where nothing is
@@ -837,7 +884,7 @@ internal static class DirectoryGuard
         attributes &= FILE_ATTRIBUTE_VALID_SET_FLAGS;
         if (attributes == 0) attributes = FILE_ATTRIBUTE_NORMAL;
         var basic = new Kernel32.FILE_BASIC_INFO { FileAttributes = attributes };
-        Kernel32.SetFileBasicInfoByHandle(
+        return Kernel32.SetFileBasicInfoByHandle(
             handle, Kernel32.FileBasicInfo, in basic, (uint)sizeof(Kernel32.FILE_BASIC_INFO));
     }
 
@@ -865,15 +912,86 @@ internal static class DirectoryGuard
     /// are its attributes: for a read-only file the POSIX form asks the system to ignore
     /// the attribute, and the older form has it cleared and put back if the delete fails.
     /// </summary>
-    private static unsafe bool DeleteByHandle(SafeFileHandle handle, uint? fileAttributes = null)
+    private static bool DeleteByHandle(SafeFileHandle handle, uint? fileAttributes = null) =>
+        MarkByHandle(handle, fileAttributes, out _);
+
+    /// <summary>
+    /// Marks the name <paramref name="handle"/> was opened through to go when that handle
+    /// closes. From then on Windows refuses every new open of that name, a read of its
+    /// attributes by path included, while a listing of the folder, or a search for the name,
+    /// still shows it and the file is whole, until the mark is taken off
+    /// (<see cref="ClearDeleteMark"/>) or the handle closes. The mark is held in memory and nowhere on disk, so a power cut forgets it and
+    /// the file is in its place after the restart. A process that ends with the mark on, a
+    /// killed one included, has its handles closed by Windows, and the name then goes as if
+    /// the handle had been closed.
+    ///
+    /// <paramref name="attributes"/> are the file's, read through the handle. The POSIX form
+    /// is tried first, asking Windows to ignore the read-only attribute of a read-only file.
+    /// Where Windows or the file system does not take it, or Windows does not take the
+    /// flag that ignores read-only, which came after the form, the older form is set, with a
+    /// read-only attribute cleared for it and put back if the mark is refused. The cleared
+    /// attribute stays cleared while that mark stands and after it is taken off; the caller
+    /// puts it back (<see cref="PutReadOnlyBack"/>) once no other name of the file is still to
+    /// be marked, since marking a read-only name in the older form clears it again.
+    ///
+    /// <paramref name="mark"/> says which form was set, and is <see cref="DeleteMark.None"/>
+    /// where the answer is false. The last error after a false answer is the mark's own.
+    /// </summary>
+    internal static bool MarkForDelete(SafeFileHandle handle, uint attributes, out DeleteMark mark) =>
+        MarkByHandle(handle, attributes, out mark);
+
+    /// <summary>
+    /// Takes off a mark <see cref="MarkForDelete"/> set in the form <paramref name="mark"/>,
+    /// through the same handle, so that the name stays when the handle closes, and Windows
+    /// lets in opens of it again at once, as far as the handle's sharing allows. Nothing on
+    /// disk changes: the file's bytes, times and
+    /// attributes are as they were before the mark, except a read-only attribute the older
+    /// form cleared, which <see cref="PutReadOnlyBack"/> puts back. True for
+    /// <see cref="DeleteMark.None"/>, which has nothing to take off. The last error after a
+    /// false answer is the call's own, with the mark still on.
+    /// </summary>
+    internal static unsafe bool ClearDeleteMark(SafeFileHandle handle, DeleteMark mark)
     {
+        switch (mark)
+        {
+            case DeleteMark.Posix:
+                var posix = new Kernel32.FILE_DISPOSITION_INFO_EX { Flags = 0 };
+                return Kernel32.SetFileDispositionInfoEx(
+                    handle, Kernel32.FileDispositionInfoEx, in posix, (uint)sizeof(Kernel32.FILE_DISPOSITION_INFO_EX));
+            case DeleteMark.Older:
+                var plain = new Kernel32.FILE_DISPOSITION_INFO { DeleteFile = 0 };
+                return Kernel32.SetFileDispositionInfo(
+                    handle, Kernel32.FileDispositionInfo, in plain, (uint)sizeof(Kernel32.FILE_DISPOSITION_INFO));
+            default:
+                return true;
+        }
+    }
+
+    /// <summary>
+    /// Sets the read-only attribute of the file <paramref name="handle"/> names, keeping
+    /// the attributes it has now, for a file whose attribute the older form of
+    /// <see cref="MarkForDelete"/> cleared. The handle needs the right to write attributes.
+    /// False where Windows refuses, with its error as the last error.
+    /// </summary>
+    internal static bool PutReadOnlyBack(SafeFileHandle handle)
+    {
+        if (!Kernel32.GetFileInformationByHandle(handle, out var info)) return false;
+        return SetAttributesByHandle(handle, (info.dwFileAttributes & ~FILE_ATTRIBUTE_NORMAL) | FILE_ATTRIBUTE_READONLY);
+    }
+
+    private static unsafe bool MarkByHandle(SafeFileHandle handle, uint? fileAttributes, out DeleteMark mark)
+    {
+        mark = DeleteMark.None;
         var flags = Kernel32.FILE_DISPOSITION_FLAG_DELETE | Kernel32.FILE_DISPOSITION_FLAG_POSIX_SEMANTICS;
         if (fileAttributes is { } given && (given & FILE_ATTRIBUTE_READONLY) != 0)
             flags |= Kernel32.FILE_DISPOSITION_FLAG_IGNORE_READONLY_ATTRIBUTE;
         var posix = new Kernel32.FILE_DISPOSITION_INFO_EX { Flags = flags };
         if (Kernel32.SetFileDispositionInfoEx(
                 handle, Kernel32.FileDispositionInfoEx, in posix, (uint)sizeof(Kernel32.FILE_DISPOSITION_INFO_EX)))
+        {
+            mark = DeleteMark.Posix;
             return true;
+        }
 
         // A Windows build or file system that does not take the POSIX form is
         // answered with one of the codes below, and the older form is tried. Any other
@@ -882,9 +1000,11 @@ internal static class DirectoryGuard
         // success while the name is still there.
         if (!PosixFormIsNotTaken(Marshal.GetLastWin32Error())) return false;
 
-        return fileAttributes is { } attributes
+        var older = fileAttributes is { } attributes
             ? DeleteClearingReadOnly(handle, attributes)
             : DeleteByPlainForm(handle);
+        if (older) mark = DeleteMark.Older;
+        return older;
     }
 
     private static unsafe bool DeleteByPlainForm(SafeFileHandle handle)
@@ -914,4 +1034,23 @@ internal static class DirectoryGuard
         Kernel32.SetLastError(unchecked((uint)error));
         return false;
     }
+}
+
+/// <summary>The form in which <see cref="DirectoryGuard.MarkForDelete"/> marked a name to go.</summary>
+internal enum DeleteMark
+{
+    /// <summary>No mark is on. First member so that it is what the type's own zero carries.</summary>
+    None,
+
+    /// <summary>
+    /// The POSIX form: the name goes as the marking handle closes, whatever other handles
+    /// are open on the file.
+    /// </summary>
+    Posix,
+
+    /// <summary>
+    /// The older form, for a Windows build or file system that does not take the POSIX form:
+    /// the name goes once the last handle opened through it has closed.
+    /// </summary>
+    Older,
 }

@@ -1468,6 +1468,7 @@ internal static class Kernel32
 
     public const uint FILE_SHARE_READ        = 0x00000001;
     public const uint FILE_SHARE_WRITE       = 0x00000002;
+    public const uint FILE_SHARE_DELETE      = 0x00000004;
     public const uint FILE_SHARE_ALL         = 0x00000007;
 
     /// <summary>The right to list a folder's entries.</summary>
