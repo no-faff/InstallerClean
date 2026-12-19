@@ -494,7 +494,7 @@ The difference between the two tools here is what each asks Windows for, not a d
 <a id="recovery"></a>
 ## If a file is ever missing from `C:\Windows\Installer`
 
-If you do have a file missing from that folder, the program it belonged to still runs normally. But when you try to update or uninstall that program it will probably fail. Windows goes looking for the file, doesn't find it, and the step stops.
+If a file is missing from that folder, the program it belonged to still runs normally. The file matters only when Windows needs it: to update, repair or uninstall that program. If Windows can still reach the installer the program was first installed from, it uses that instead and the step goes ahead. If it can't, the step stops and the program stays as it was.
 
 InstallerClean lists a file as safe to delete only when it is not needed, but it does know when a file is missing, so it flags any it finds with a warning triangle and a link pointing here. This is what to do to try and repair the program:
 
