@@ -14,9 +14,9 @@
 
   <Program_Info>
     <Program_Name>InstallerClean</Program_Name>
-    <Program_Version>3.9.1</Program_Version>
+    <Program_Version>3.9.2</Program_Version>
     <Program_Release_Month>12</Program_Release_Month>
-    <Program_Release_Day>18</Program_Release_Day>
+    <Program_Release_Day>19</Program_Release_Day>
     <Program_Release_Year>2026</Program_Release_Year>
     <Program_Cost_Dollars>0</Program_Cost_Dollars>
     <Program_Cost_Other_Code>GBP</Program_Cost_Other_Code>
@@ -26,13 +26,13 @@
     <Program_Install_Support>Install and Uninstall</Program_Install_Support>
     <Program_OS_Support>Win10x64,Win11</Program_OS_Support>
     <Program_Language>English, Simplified Chinese, Russian, Spanish, Japanese, Brazilian Portuguese, Polish, Turkish, Korean, French, Italian, German, Indonesian, Vietnamese, Ukrainian, Dutch, Traditional Chinese</Program_Language>
-    <Program_Change_Info>A fix for one unusual setup: a program installed by running the copy Windows keeps of its installer in C:\Windows\Installer. Where that copy no longer matched the installed program, 3.9.0 could list it even though a repair could still use it. 3.9.1 keeps it, and lists a few more files it can be sure aren&#x27;t needed.</Program_Change_Info>
+    <Program_Change_Info>Move and Delete no longer set up a start-up task: each file now stays where it is while it&#x27;s checked one last time. InstallerClean also lists files that a leftover Windows Installer record used to hold back, and keeps the installer copy of a program Windows Installer has lost track of, unless the program&#x27;s sources are shown to hold the same package.</Program_Change_Info>
     <Program_Specific_Category>System</Program_Specific_Category>
     <Program_Category_Class>System &amp; Desktop Utilities::File &amp; Disk Management</Program_Category_Class>
     <Program_System_Requirements>Windows 10 or 11 (64-bit). Administrator rights required to access C:\Windows\Installer.</Program_System_Requirements>
     <File_Info>
-      <File_Size_Bytes>6979531</File_Size_Bytes>
-      <File_Size_K>6816</File_Size_K>
+      <File_Size_Bytes>6988418</File_Size_Bytes>
+      <File_Size_K>6825</File_Size_K>
       <File_Size_MB>6.66</File_Size_MB>
     </File_Info>
     <Expire_Info>
@@ -65,9 +65,9 @@ InstallerClean asks for administrator rights, because only an administrator can 
       <Application_XML_File_URL>https://raw.githubusercontent.com/no-faff/InstallerClean/main/pad.xml</Application_XML_File_URL>
     </Application_URLs>
     <Download_URLs>
-      <Primary_Download_URL>https://github.com/no-faff/InstallerClean/releases/download/v3.9.1/InstallerClean-3.9.1-setup.exe</Primary_Download_URL>
-      <Secondary_Download_URL>https://github.com/no-faff/InstallerClean/releases/download/v3.9.1/InstallerClean-portable.exe</Secondary_Download_URL>
-      <Additional_Download_URL_1>https://github.com/no-faff/InstallerClean/releases/download/v3.9.1/installerclean-cli.exe</Additional_Download_URL_1>
+      <Primary_Download_URL>https://github.com/no-faff/InstallerClean/releases/download/v3.9.2/InstallerClean-3.9.2-setup.exe</Primary_Download_URL>
+      <Secondary_Download_URL>https://github.com/no-faff/InstallerClean/releases/download/v3.9.2/InstallerClean-portable.exe</Secondary_Download_URL>
+      <Additional_Download_URL_1>https://github.com/no-faff/InstallerClean/releases/download/v3.9.2/installerclean-cli.exe</Additional_Download_URL_1>
     </Download_URLs>
   </Web_Info>
 
