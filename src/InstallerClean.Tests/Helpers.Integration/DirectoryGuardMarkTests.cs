@@ -158,10 +158,11 @@ public sealed class DirectoryGuardMarkTests : IDisposable
 
     /// <summary>
     /// Why the comparison with the check's reading is made before the second name: making it
-    /// moves the change time, which that reading carries, and nothing else.
+    /// moves the change time, which that reading carries. It also sets the archive attribute,
+    /// which the reading does not carry, and changes nothing else.
     /// </summary>
     [Fact]
-    public void Making_a_second_name_moves_the_change_time_and_no_other()
+    public void Making_a_second_name_moves_the_change_time_and_sets_the_archive_attribute_and_nothing_else()
     {
         var path = Cached("a.msi");
         var before = StateOf(path);
@@ -173,7 +174,8 @@ public sealed class DirectoryGuardMarkTests : IDisposable
         Assert.True(after.Stamp.ChangeTime > before.Stamp.ChangeTime, "the change time did not move");
         Assert.Equal(before.Stamp with { ChangeTime = 0 }, after.Stamp with { ChangeTime = 0 });
         Assert.Equal(before.Created, after.Created);
-        Assert.Equal(before.Attributes, after.Attributes);
+        Assert.Equal((uint)FileAttributes.Normal, before.Attributes);
+        Assert.Equal((uint)FileAttributes.Archive, after.Attributes);
     }
 
     // ---- The hold that shares deletion ----

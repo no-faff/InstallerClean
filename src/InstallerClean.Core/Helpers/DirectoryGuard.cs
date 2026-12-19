@@ -445,7 +445,8 @@ internal static class DirectoryGuard
     /// removing either name leaves it whole under the other, since Windows keeps a file for
     /// as long as any name points to it. A handle opened with
     /// <see cref="HandleInHandFolder.HoldAccess"/> is enough. Making the name moves the
-    /// file's change time, as a rename does, and leaves its other times as they were.
+    /// file's change time, as a rename does, and sets its archive attribute where it was not
+    /// set; its other times and attributes are as they were.
     ///
     /// False where Windows refuses, with its error in <paramref name="failureCode"/>:
     /// <see cref="Kernel32.ERROR_ALREADY_EXISTS"/> where anything has the name,
