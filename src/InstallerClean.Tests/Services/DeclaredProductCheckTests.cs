@@ -8572,21 +8572,64 @@ public class DeclaredProductCheckTests
     }
 
     [Fact]
-    public void A_lost_copy_is_let_through_where_a_source_holds_the_package_and_nothing_more_is_read()
+    public void A_lost_copy_carrying_the_package_code_of_the_package_at_its_source_is_let_through_and_nothing_more_is_read()
     {
+        // The package at the source is the same package as the copy: every route to the sources
+        // opens it by itself.
         var f = ALostCopyBesideItsInstallation();
         f.Files.Opens(SetupPackage, 9);
         f.Packages.Declares(SetupPackage, NoCachedPackage);
+        f.Packages.CarriesPackageCode(SetupPackage, AnotherPackageCode);
 
         var screening = ScreenBesideIt(f, [Package(LostCopy), Package(Candidate)]);
 
         Assert.Equal(
             new[] { DeclaredProductOutcome.DeclaredProductCachedAsAnotherFile, DeclaredProductOutcome.DeclaredProductNotInstalled },
             screening.Outcomes);
-        Assert.Equal(Census(releasedBySources: 1), screening.CachedPackages);
+        Assert.Equal(Census(releasedBySources: 1, heldByProductCodeForLostCopy: 1), screening.CachedPackages);
         Assert.Contains(SetupPackage, f.Packages.Reads);
         Assert.DoesNotContain(f.Msi.RecordReads, read => read.Property == MsiInstallProperty.Transforms);
         Assert.Empty(f.Msi.InstallationPatchAsks);
+    }
+
+    /// <summary>What package code the copy and the package at its source carry, where they are not shown to match.</summary>
+    public enum PackageCodeDoubt
+    {
+        AnotherAtTheSource,
+        UnreadAtTheSource,
+        UnreadOnTheCopy,
+    }
+
+    [Theory]
+    [InlineData(PackageCodeDoubt.AnotherAtTheSource)]
+    [InlineData(PackageCodeDoubt.UnreadAtTheSource)]
+    [InlineData(PackageCodeDoubt.UnreadOnTheCopy)]
+    public void A_lost_copy_beside_its_own_package_at_the_source_is_kept_where_their_package_codes_are_not_shown_to_match(
+        PackageCodeDoubt doubt)
+    {
+        // An install point patched in place or rebuilt as a minor update holds the program's product
+        // code under another package code, which an ordinary repair and a removal refuse.
+        var f = ALostCopyBesideItsInstallation();
+        f.Files.Opens(SetupPackage, 9);
+        f.Packages.Declares(SetupPackage, NoCachedPackage);
+        f.Packages.CarriesPackageCode(SetupPackage, doubt switch
+        {
+            PackageCodeDoubt.AnotherAtTheSource => KeyPackageCode,
+            PackageCodeDoubt.UnreadAtTheSource => null,
+            _ => AnotherPackageCode,
+        });
+        if (doubt == PackageCodeDoubt.UnreadOnTheCopy) f.Packages.CarriesPackageCode(LostCopy, null);
+
+        var screening = ScreenBesideIt(f, [Package(LostCopy), Package(Candidate)]);
+
+        Assert.Equal(
+            new[] { DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductOutcome.DeclaredProductNotInstalled },
+            screening.Outcomes);
+        Assert.Equal(
+            new[] { DeclaredProductInstalledCause.LostCopyByProductCode, DeclaredProductInstalledCause.None },
+            screening.InstalledCauses);
+        Assert.Equal(Census(releasedBySources: 1, heldByProductCodeForLostCopy: 1), screening.CachedPackages);
+        Assert.DoesNotContain(f.Msi.RecordReads, read => read.Property == MsiInstallProperty.Transforms);
     }
 
     /// <summary>A second source folder of the installation, beside <see cref="SetupFolder"/>.</summary>
@@ -8635,6 +8678,7 @@ public class DeclaredProductCheckTests
                 f.Msi.RecordsSources(NoCachedPackage, null, MsiInstallContext.Machine, SetupName, SetupFolder,
                     OtherSetupFolder);
                 f.Packages.Declares(SetupPackage, NoCachedPackage);
+                f.Packages.CarriesPackageCode(SetupPackage, AnotherPackageCode);
                 f.Files.Opens(OtherSetupPackage, 10);
                 f.Packages.Declares(OtherSetupPackage, ProductA);
                 break;
@@ -9046,7 +9090,7 @@ public class DeclaredProductCheckTests
 
         Assert.Equal((DeclaredProductOutcome.DeclaredProductInstalled, DeclaredProductInstalledCause.IsAtItsSources),
             (screening.Outcomes[0], screening.InstalledCauses[0]));
-        Assert.Equal(Census(releasedBySources: 1), screening.CachedPackages);
+        Assert.Equal(Census(releasedBySources: 1, heldByProductCodeForLostCopy: 1), screening.CachedPackages);
     }
 
     [Theory]

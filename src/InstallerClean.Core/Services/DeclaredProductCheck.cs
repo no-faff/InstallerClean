@@ -461,7 +461,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// (<see cref="AsAnUndeclaredPackage"/>). One that carries none of them is kept where
     /// <paramref name="declaredCode"/>, the product code it declares, is that of an installation
     /// whose lost cached copy is known only by its product code
-    /// (<see cref="InstallationLinks.LostCopyProductCodes"/>).
+    /// (<see cref="InstallationLinks.LostCopies"/>).
     /// </summary>
     private DeclaredProductOutcome Settle(
         string candidatePath,
@@ -582,9 +582,16 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             out var carriedCode);
         if (carried == DeclaredProductInstalledCause.None)
         {
-            // Or it can be the lost cached copy of an installation its sources release with nothing
-            // at them and no package code to know the copy by, by the product code it declares.
-            if (links.LostCopyProductCodes?.Any(lost => SameCode(lost, declaredCode)) != true) return outcome;
+            // Or it can be the lost cached copy of an installation its sources release with no
+            // package code to know the copy by, by the product code it declares, unless it carries the
+            // package code of a package its sources hold.
+            if (links.LostCopies?.Where(lost => SameCode(lost.ProductCode, declaredCode)).ToList()
+                    is not { Count: > 0 } lostOf)
+                return outcome;
+            if (lostOf.All(lost => lost.AtSources.Count > 0)
+                && _identityReader.PackageCodeOf(candidatePath) is { } candidateCode
+                && lostOf.All(lost => lost.AtSources.Any(atSource => SameCode(atSource, candidateCode))))
+                return outcome;
 
             cause = DeclaredProductInstalledCause.LostCopyByProductCode;
             return DeclaredProductOutcome.DeclaredProductInstalled;
@@ -1005,7 +1012,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// NOT SHOWN TO BE ITS OWN (<see cref="SourcesHoldOnlyItsOwnPackage"/>), IS LINKED BY ITS
     /// PRODUCT CODE instead, where nothing in its record can have changed that code
     /// (<see cref="NothingCanHaveChangedItsProductCode"/>): a candidate declaring it can be its lost
-    /// cached package, and is kept (<see cref="InstallationLinks.LostCopyProductCodes"/>). Where
+    /// cached package, and is kept (<see cref="InstallationLinks.LostCopies"/>). Where
     /// something can, or a read of it fails, it keeps every file as above, counted apart
     /// (<see cref="CensusTally.KeptForProductCodeThatMayDiffer"/>).
     ///
@@ -1031,7 +1038,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         List<PackageByName> byName = [];
         List<string>? recordedPackageCodes = null;
         List<string>? recordLessPackageCodes = null;
-        List<string>? lostCopyProductCodes = null;
+        List<LostCopy>? lostCopies = null;
         string? unread = null;
         string? ordinaryUnread = null;
         var noneToOpenUnread = false;
@@ -1119,18 +1126,24 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                             // the package name and run with a reinstall, a copy of the program's
                             // package repairs it, whatever package code it carries. Where the record
                             // holds a package code, a copy carrying it is kept by that code
-                            // (AsAnUndeclaredPackage); where a source holds the package, a repair
-                            // takes it from there by itself and the copy is a spare
-                            // (SourcesHoldOnlyItsOwnPackage). Otherwise the
-                            // copy is known only by the product code it declares, and that is the
-                            // installation's own only where nothing in its record can have changed it
-                            // (NothingCanHaveChangedItsProductCode). Where something can, or a read of
-                            // it fails, nothing tells which file the copy is, and every installation
-                            // package is kept.
-                            if (!codeRead
-                                && !SourcesHoldOnlyItsOwnPackage(installation.ProductCode, itsPackagePaths, pass))
+                            // (AsAnUndeclaredPackage). Where every package at its sources declares its
+                            // product code (SourcesHoldOnlyItsOwnPackage), a copy carrying the package
+                            // code of one of them is that same package, which every route Windows
+                            // Installer takes to the sources opens by itself, and the copy is a spare;
+                            // a copy carrying any other package code, or one that does not read, is
+                            // kept by the product code it declares. Otherwise the copy is known only by
+                            // that product code, and it is the installation's own only where nothing in
+                            // its record can have changed it (NothingCanHaveChangedItsProductCode).
+                            // Where something can, or a read of it fails, nothing tells which file the
+                            // copy is, and every installation package is kept.
+                            if (!codeRead)
                             {
-                                if (!NothingCanHaveChangedItsProductCode(
+                                var atSources = new List<string>();
+                                var ownAtSources = SourcesHoldOnlyItsOwnPackage(
+                                    installation.ProductCode, itsPackagePaths, pass, atSources);
+                                if (!ownAtSources) atSources.Clear();
+                                if (!ownAtSources
+                                    && !NothingCanHaveChangedItsProductCode(
                                         installation.ProductCode, installation.UserSid, context, pass))
                                 {
                                     pass.Census.KeptForProductCodeThatMayDiffer();
@@ -1140,7 +1153,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
                                     continue;
                                 }
 
-                                (lostCopyProductCodes ??= []).Add(installation.ProductCode);
+                                (lostCopies ??= []).Add(new LostCopy(installation.ProductCode, atSources));
                                 pass.Census.HeldByProductCodeForLostCopy();
                             }
 
@@ -1238,7 +1251,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
             keepsEvery && !keptOtherwise ? givenUp : null,
             recordedPackageCodes,
             recordLessPackageCodes,
-            lostCopyProductCodes);
+            lostCopies);
     }
 
     /// <summary>
@@ -2115,9 +2128,9 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         internal void HeldByNameForForm() => _heldByNameForForm++;
 
         /// <summary>
-        /// An installation its sources release with no package at them shown to be its own
-        /// (<see cref="SourcesHoldOnlyItsOwnPackage"/>) and no package code that reads, whose lost cached copy is kept by the product code it declares
-        /// (<see cref="InstallationLinks.LostCopyProductCodes"/>), which is counted in
+        /// An installation its sources release with no package code that reads, whose lost cached
+        /// copy is kept by the product code it declares unless it carries the package code of a
+        /// package at its sources (<see cref="InstallationLinks.LostCopies"/>), which is counted in
         /// <see cref="ReleasedBySources"/> as well.
         /// </summary>
         internal void HeldByProductCodeForLostCopy() => _heldByProductCodeForLostCopy++;
@@ -2707,23 +2720,40 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     ///
     /// A PACKAGE AT A SOURCE IS NOT THE PROGRAM'S BECAUSE OF ITS NAME. An install point whose
     /// package has been replaced by a later build can hold, under the same name, a package that
-    /// declares another product code, and that file shows nothing about whether this program can
-    /// be repaired from there.
+    /// declares another product code. Windows Installer opens it all the same and runs it as that
+    /// other product, so a repair from the sources does not reach this program, and it does not go
+    /// on to a later source that holds the right package.
+    ///
+    /// <paramref name="packageCodes"/> gets the package code of each package read that declares
+    /// <paramref name="code"/> and carries one (<see cref="IPackageIdentityReader.PackageCodeOf"/>),
+    /// and is to be used only where the answer is true. A package that
+    /// declares the program's code can still be another build of it, an install point patched in
+    /// place or rebuilt as a minor update, under another package code. An ordinary repair and a
+    /// removal check the source's package code against the one recorded, so only a copy carrying
+    /// one of these codes is shown to be a package the sources hold
+    /// (<see cref="InstallationLinks.LostCopies"/>).
     /// </summary>
-    private bool SourcesHoldOnlyItsOwnPackage(string code, IReadOnlyList<string> paths, PassAnswers pass)
+    private bool SourcesHoldOnlyItsOwnPackage(
+        string code, IReadOnlyList<string> paths, PassAnswers pass, List<string> packageCodes)
     {
         if (paths.Count == 0) return false;
         foreach (var path in paths)
         {
             if (!ReadUnderRoot(
                     path,
-                    () => (true, _identityReader.Read(path, isPatch: false, out _)),
+                    () =>
+                    {
+                        var declared = _identityReader.Read(path, isPatch: false, out _);
+                        var itsOwn = declared is { IsPatch: false } package && SameCode(package.Code, code);
+                        return (true, (ItsOwn: itsOwn, PackageCode: itsOwn ? _identityReader.PackageCodeOf(path) : null));
+                    },
                     pass,
-                    out var declared,
+                    out var read,
                     out _)
-                || declared is not { IsPatch: false } package
-                || !SameCode(package.Code, code))
+                || !read.ItsOwn)
                 return false;
+
+            if (read.PackageCode is { } packageCode) packageCodes.Add(packageCode);
         }
 
         return true;
@@ -2732,7 +2762,7 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// <summary>
     /// Whether nothing in one installation's record can have made the product code it is registered
     /// under differ from the one its packages declare, so that a copy of its package is known by that
-    /// code (<see cref="InstallationLinks.LostCopyProductCodes"/>). True only where all of these hold:
+    /// code (<see cref="InstallationLinks.LostCopies"/>). True only where all of these hold:
     /// its record is one this process can read (<see cref="ReadsItsOwnRecord"/>); the API answers its
     /// <c>Transforms</c> with an empty value, and its product's key (<see cref="ProductKeyPath"/>) is
     /// there and holds no <c>Transforms</c> value; its <c>InstanceType</c> reads as an ordinary
@@ -6265,13 +6295,14 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
     /// Among <paramref name="RecordedPackageCodes"/>, the package code each installation with no
     /// package to open and no <c>InstallProperties</c> key records. Null where there is none.
     /// </param>
-    /// <param name="LostCopyProductCodes">
-    /// The code each installation is registered under that records no cached package, that its
-    /// sources release with no package found at any of them, whose record holds no package code that
-    /// reads, and in whose record nothing can have changed the product code
-    /// (<see cref="NothingCanHaveChangedItsProductCode"/>). A candidate the answer would let through
-    /// that declares one of them is kept as that installation's lost cached copy
-    /// (<see cref="DeclaredProductInstalledCause.LostCopyByProductCode"/>). Null where there is none.
+    /// <param name="LostCopies">
+    /// Each installation its sources release that records no cached package and no package code that
+    /// reads, where every package at its sources declares its product code
+    /// (<see cref="SourcesHoldOnlyItsOwnPackage"/>), or where none is found or one does not and
+    /// nothing in its record can have changed that code (<see cref="NothingCanHaveChangedItsProductCode"/>).
+    /// A candidate the answer would let through that declares its code is kept as its lost cached
+    /// copy (<see cref="DeclaredProductInstalledCause.LostCopyByProductCode"/>), unless the candidate's
+    /// package code reads and is among those of the packages at its sources. Null where there is none.
     /// </param>
     private sealed record InstallationLinks(
         Dictionary<string, List<(string RegisteredCode, string? Sid, MsiInstallContext Context)>> ByDeclaredCode,
@@ -6280,7 +6311,14 @@ public sealed class DeclaredProductCheck : IDeclaredProductCheck
         string? GivenUp,
         IReadOnlyList<string>? RecordedPackageCodes = null,
         IReadOnlyList<string>? RecordLessPackageCodes = null,
-        IReadOnlyList<string>? LostCopyProductCodes = null);
+        IReadOnlyList<LostCopy>? LostCopies = null);
+
+    /// <summary>
+    /// One installation's lost cached copy (<see cref="InstallationLinks.LostCopies"/>): the code it is
+    /// registered under, and the package codes of the packages at its sources, empty where none
+    /// was found or every package there declares another product.
+    /// </summary>
+    private sealed record LostCopy(string ProductCode, IReadOnlyList<string> AtSources);
 
     /// <summary>
     /// What one pass has asked Windows about installations and patch registrations,

@@ -2168,8 +2168,8 @@ public sealed record MachineInfo(
 /// <param name="DeclaredInstalledLostCopyByProductCodeCount">
 /// Of the files in <paramref name="WithheldDeclaredProductInstalledCount"/>, those declaring the
 /// product code of an installation that records no cached package and no package code that reads,
-/// whose sources hold no package shown to be its own and nothing in whose record can have changed
-/// that code: each can be its lost cached copy
+/// where every package at its sources declares that code or nothing in its record can have changed
+/// it, and carrying the package code of no package at its sources: each can be its lost cached copy
 /// (<see cref="DeclaredProductInstalledCauses.LostCopyByProductCode"/>).
 /// </param>
 /// <param name="SecondCopyHeldByProductCodeForLostCopyCount">
