@@ -610,10 +610,19 @@
   <data name="Body.NoProductSelected" xml:space="preserve"><value>Wybierz produkt, aby zobaczyć szczegóły.</value></data>
   <data name="Body.NoMetadata" xml:space="preserve"><value>Brak dostępnych metadanych.</value></data>
   <data name="Body.RegisteredMissingFromDisk" xml:space="preserve">
-    <value>Brakuje tego pliku instalacyjnego. Teraz nie sprawia to kłopotu i nie będzie go sprawiać aż do dnia, w którym spróbujesz zaktualizować lub odinstalować program, do którego należy. Ten krok może się wtedy nie udać, bo Windows szuka tego pliku, a jego nie ma.
+    <value>Windows potrzebuje tego pliku instalacyjnego tylko wtedy, gdy aktualizuje, naprawia lub odinstalowuje program. Skoro go brakuje, Windows szuka wtedy oryginalnego instalatora programu, a jeśli i ten zniknął, krok się nie udaje.
 
 Aby go przywrócić, potrzebujesz instalatora tej wersji, którą już masz, od producenta programu. Nowsza wersja nie wystarczy: musiałaby najpierw usunąć tę, którą masz, a to właśnie ten krok potrzebuje tego pliku. Odinstalowanie najpierw też nie zadziała, z tego samego powodu. Otwarcie instalatora w zwykły sposób też tego nie załatwi. Kroki, które to zrobią, są w README. Powinny przywrócić plik i zostawić twoje ustawienia nietknięte, ale Microsoft tego nie gwarantuje.</value>
-    <comment>Shown in the Registered Files details pane when a selected product's installer file is gone from disk. Generic with no product name interpolated: the recovery advice is identical for every program, and a possessive on a name ending in s reads wrongly.</comment>
+    <comment>Shown in the Registered Files details pane when a selected product's installer (.msi) file is gone from disk. Generic with no product name interpolated: the recovery advice is identical for every program, and a possessive on a name ending in s reads wrongly.</comment>
+  </data>
+  <!-- The same pane's note for an update (.msp) file that is gone. The installer
+       note's advice does not carry over: running an installer puts a missing
+       installer file back, and nothing establishes that of an update, so this one
+       says what the file is for and what its absence can do, and gives no recovery
+       step. -->
+  <data name="Body.RegisteredMissingFromDisk.Update" xml:space="preserve">
+    <value>Windows potrzebuje tego pliku aktualizacji tylko wtedy, gdy naprawia program lub usuwa późniejszą aktualizację. Skoro go brakuje, każda z tych czynności może po cichu cofnąć tę aktualizację, a program traci jej poprawki.</value>
+    <comment>Shown in the Registered Files details pane when a selected product's update (.msp) file is gone from disk. Generic with no product name interpolated.</comment>
   </data>
   <!-- The missing-file note's closing sentence, rendered as a TextBlock
        with one inline Hyperlink built at load time (RegisteredFilesWindow
@@ -1047,30 +1056,7 @@ Same pliki nie zostały przeniesione i nadal są w {InstallerFolder}. Windows ni
   <data name="Summary.RegisteredStillUsed.Plural" xml:space="preserve"><value>{0} plików pozostawionych bez zmian</value></data>
   <data name="Summary.OrphanedToCleanUp.Singular" xml:space="preserve"><value>{0} niepotrzebny plik do wyczyszczenia</value></data>
   <data name="Summary.OrphanedToCleanUp.Plural" xml:space="preserve"><value>{0} niepotrzebnych plików do wyczyszczenia</value></data>
-  <!-- The main window's missing-files line. 0 = how many files, 1 = the programs
-       they belong to (MissingFilesReport.Inline).
-
-       IT NAMES NO CAUSE AND MAY NOT ACQUIRE ONE. Every tool that has ever deleted
-       from this folder leaves the same record, InstallerClean itself included up
-       to v2.3.0, so nothing here can say what removed a file and nothing may
-       imply it. The line fires on machines this app has never run on.
-
-       ONE LINE OVER ONE POPULATION. Being superseded or obsoleted does not on
-       its own keep a registration out of this count. Windows opens every patch
-       registered to a product whether superseded or not, so the record is one
-       Windows will act on and cannot satisfy, and both are the same condition
-       with the same recovery step, which one sentence covers.
-       MissingFilesReport.Affected is the predicate that decides which
-       registrations this line counts. The citations, and why no single
-       consequence may be named, are on RegisteredPackage.IsMissingFromDisk.
-
-       The hedges are load-bearing and are the verified position: "causes no
-       trouble day to day" and "can fail", never "will". Microsoft guarantees
-       nothing here. Details carries the recovery step, which is why this closes
-       by sending the reader there rather than trying to give it. -->
-  <data name="Summary.MissingFromDisk.Singular" xml:space="preserve"><value>Windows ma rekord dla {0} pliku, którego nie ma w {InstallerFolder}: {1}. Na co dzień nie sprawia to kłopotu, ale aktualizacja lub odinstalowanie tego programu może się nie udać. Otwórz Szczegóły, aby dowiedzieć się, co zrobić.</value></data>
-  <data name="Summary.MissingFromDisk.Plural" xml:space="preserve"><value>Windows ma rekordy dla {0} plików, których nie ma w {InstallerFolder}: {1}. Na co dzień nie sprawia to kłopotu, ale aktualizacja lub odinstalowanie tych programów może się nie udać. Otwórz Szczegóły, aby dowiedzieć się, co zrobić.</value></data>
-  <!-- The two tails of that program list, and they are SEPARATE because they are
+  <!-- The two tails of the program list in Cli.MissingFromDisk, and they are SEPARATE because they are
        different findings. The first is a program this app can name and had no
        room for; the second is a registration nothing named at all, which is the
        ordinary state of a row only the registry fallback reached. Merging them
@@ -1959,13 +1945,24 @@ Uruchom InstallerClean ponownie jako administrator.</value></data>
        which is the rule on this channel and is stated above. -->
   <!-- 0 = mode arg ("/s"), 1 = file count, 2 = pluralised noun, 3 = size display -->
   <!-- 0 = how many files, 1 = the programs they belong to
-       (MissingFilesReport.Inline, the same phrase the window builds).
+       (MissingFilesReport.Inline). MissingFilesReport.Affected decides which
+       registrations are counted.
 
-       The window says the same thing in Summary.MissingFromDisk.*, which closes
-       on "Open Details for what to do"; there is no Details window here, so the
-       last sentences carry the recovery step itself. Both count the same
-       registrations, MissingFilesReport.Affected deciding which, and neither
-       names a cause: see the window's remarks for why on both points.
+       IT NAMES NO CAUSE AND MAY NOT ACQUIRE ONE. Every tool that has ever deleted
+       from this folder leaves the same record, InstallerClean itself included up
+       to v2.3.0, so nothing here can say what removed a file and nothing may
+       imply it. The line fires on machines this app has never run on.
+
+       ONE LINE OVER ONE POPULATION. Being superseded or obsoleted does not on
+       its own keep a registration out of the count. Windows opens every patch
+       registered to a product whether superseded or not, so the record is one
+       Windows will act on and cannot satisfy.
+
+       WHAT THE FILE IS FOR AND WHAT ITS ABSENCE DOES is the first half: Windows
+       needs it when it updates, repairs or uninstalls the program, and "can fail,
+       or quietly undo an update" is the verified position, never "will". The
+       advice that follows is about a missing .msi only, which is why it says so;
+       nothing establishes it of an update (.msp) file.
 
        THE INSTRUCTION THAT STOPS HARM STAYS ON THIS HOST WHATEVER ELSE IS
        TRIMMED. "Don't uninstall first" belongs here as much as on the window,
@@ -1997,8 +1994,8 @@ Uruchom InstallerClean ponownie jako administrator.</value></data>
        THE COLON IS NEW AND FRENCH NEEDS A NARROW NO-BREAK SPACE BEFORE IT
        (U+202F), which the Edit tool silently flattens; check-french-spacing
        holds it. -->
-  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>Windows ma rekord dla {0} pliku, którego nie ma w {InstallerFolder}: {1}. Na co dzień nie sprawia to kłopotu, ale aktualizacja lub odinstalowanie tego programu może się nie udać. Aby przywrócić plik, potrzebujesz instalatora tej wersji, którą już masz, od producenta programu. Nowsza wersja nie wystarczy: musiałaby najpierw usunąć tę, którą masz, a to właśnie ten krok potrzebuje tego pliku. Odinstalowanie najpierw też nie zadziała, z tego samego powodu. Otwarcie instalatora w zwykły sposób tego nie załatwi. W przypadku instalatora .msi uruchom jako administrator msiexec /fv "&lt;ścieżka do instalatora&gt;"; w przypadku .exe uruchom go i wybierz Napraw, jeśli to oferuje. To powinno przywrócić plik i zostawić twoje ustawienia nietknięte, ale Microsoft tego nie gwarantuje.</value></data>
-  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>Windows ma rekordy dla {0} plików, których nie ma w {InstallerFolder}: {1}. Na co dzień nie sprawia to kłopotu, ale aktualizacja lub odinstalowanie tych programów może się nie udać. Aby przywrócić plik, potrzebujesz instalatora tej wersji tego programu, którą już masz, od producenta programu. Nowsza wersja nie wystarczy: musiałaby najpierw usunąć tę, którą masz, a to właśnie ten krok potrzebuje tego pliku. Odinstalowanie najpierw też nie zadziała, z tego samego powodu. Otwarcie instalatora w zwykły sposób tego nie załatwi. W przypadku instalatora .msi uruchom jako administrator msiexec /fv "&lt;ścieżka do instalatora&gt;"; w przypadku .exe uruchom go i wybierz Napraw, jeśli to oferuje. To powinno przywrócić plik i zostawić twoje ustawienia nietknięte, ale Microsoft tego nie gwarantuje.</value></data>
+  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>Windows ma rekord dla {0} pliku, którego nie ma w {InstallerFolder}: {1}. Windows potrzebuje go tylko wtedy, gdy aktualizuje, naprawia lub odinstalowuje ten program. Skoro go brakuje, może się to nie udać albo po cichu cofnąć aktualizację. Aby przywrócić brakujący plik .msi, potrzebujesz instalatora tej wersji, którą już masz, od producenta programu. Nowsza wersja nie wystarczy: musiałaby najpierw usunąć tę, którą masz, a to właśnie ten krok potrzebuje tego pliku. Odinstalowanie najpierw też nie zadziała, z tego samego powodu. Otwarcie instalatora w zwykły sposób tego nie załatwi. W przypadku instalatora .msi uruchom jako administrator msiexec /fv "&lt;ścieżka do instalatora&gt;"; w przypadku .exe uruchom go i wybierz Napraw, jeśli to oferuje. To powinno przywrócić plik i zostawić twoje ustawienia nietknięte, ale Microsoft tego nie gwarantuje.</value></data>
+  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>Windows ma rekordy dla {0} plików, których nie ma w {InstallerFolder}: {1}. Windows potrzebuje ich tylko wtedy, gdy aktualizuje, naprawia lub odinstalowuje te programy. Skoro ich brakuje, może się to nie udać albo po cichu cofnąć aktualizację. Aby przywrócić brakujący plik .msi, potrzebujesz instalatora tej wersji tego programu, którą już masz, od producenta programu. Nowsza wersja nie wystarczy: musiałaby najpierw usunąć tę, którą masz, a to właśnie ten krok potrzebuje tego pliku. Odinstalowanie najpierw też nie zadziała, z tego samego powodu. Otwarcie instalatora w zwykły sposób tego nie załatwi. W przypadku instalatora .msi uruchom jako administrator msiexec /fv "&lt;ścieżka do instalatora&gt;"; w przypadku .exe uruchom go i wybierz Napraw, jeśli to oferuje. To powinno przywrócić plik i zostawić twoje ustawienia nietknięte, ale Microsoft tego nie gwarantuje.</value></data>
   <!-- 0 = mode arg, 1 = superseded files held back. Event ID 3003, written wherever
        ScanResult.SupersededHeldBackCount is above nought and carrying that count, so a
        run whose console nobody reads still records that superseded files were held
@@ -2251,8 +2248,8 @@ Uruchom InstallerClean ponownie jako administrator.</value></data>
        CARRIED. The window's reader is told on the main window to check their
        programs still update and uninstall as normal; a console reader is told
        nowhere, so the check goes into the line that asks for it. The words are
-       the ones the command line already uses: Cli.MissingFromDisk says an update
-       or uninstall of that program can fail.
+       the ones the command line already uses: Cli.MissingFromDisk says an update,
+       repair or uninstall of that program can fail.
 
        FLAT AT ANY COUNT. It talks about the folder and not about the files, so
        nothing in it agrees with a number: no Pluralise call, no plural sibling.

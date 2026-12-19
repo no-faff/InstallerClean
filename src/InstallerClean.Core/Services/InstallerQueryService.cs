@@ -1463,6 +1463,8 @@ public sealed class InstallerQueryService : IInstallerQueryService
         var standings = StandingsOf(allUnlisted, publishedLists, missed.Answered);
         var unlistedEntries = allUnlisted
             .Where((_, i) => standings[i] != UnlistedKeyStanding.PublishedNowhere).ToList();
+        MarkRecordsPublishedNowhere(claimed, fallback.PackageRecords, allUnlisted, standings,
+            EnumerationCensus.AnyRegistryRecordUnreadAt(fallback.Failures));
         WithholdOnUnlistedEntries(
             claimed, patchClaims, fallback.PackageRecords, unlistedEntries,
             EnumerationCensus.AnyRegistryRecordUnreadAt(fallback.Failures));
@@ -7321,6 +7323,59 @@ public sealed class InstallerQueryService : IInstallerQueryService
         return answered.Contains(code, StringComparer.OrdinalIgnoreCase)
             ? UnlistedKeyStanding.PublishedNowhere
             : UnlistedKeyStanding.Unsettled;
+    }
+
+    /// <summary>
+    /// Marks each row in <paramref name="claimed"/> that only the registry fallback named, and that
+    /// only keys published nowhere name (<see cref="RegisteredPackage.RecordPublishedNowhere"/>),
+    /// by the verdict <see cref="StandingOf"/> gave each key in <paramref name="standings"/>, in
+    /// the order of <paramref name="unlisted"/>.
+    ///
+    /// A FILE IS MARKED ONLY WHERE EVERY RECORD NAMING IT IS ONE SUCH KEY'S PACKAGE. A record of a
+    /// patch, of a key whose name is not a code, with no account, or of a key a published list names
+    /// or whose standing was not settled leaves the path unmarked, since Windows Installer may open
+    /// the file for that record. A row that an installation Windows Installer lists claimed carries
+    /// that product's code and is left unmarked, the fallback having added no row of its own on
+    /// that path.
+    ///
+    /// NOTHING IS MARKED WHERE A READ OF THE REGISTRY'S RECORDS FAILED
+    /// (<paramref name="anyRecordUnread"/>): a record that did not read may name the same path and
+    /// belong to a program Windows Installer does open, so a missing file is dropped from the count
+    /// only where every record that could name it was read.
+    ///
+    /// The row stays in <paramref name="claimed"/>: it is still claimed by its path and its file is
+    /// kept as before. Only what the missing-files warning counts changes.
+    /// </summary>
+    internal static void MarkRecordsPublishedNowhere(
+        Dictionary<string, RegisteredPackage> claimed,
+        IReadOnlyList<RegistryPackageRecord>? records,
+        IReadOnlyList<RegistryProductEntry> unlisted,
+        IReadOnlyList<UnlistedKeyStanding> standings,
+        bool anyRecordUnread)
+    {
+        if (records is null || anyRecordUnread) return;
+
+        var nowhere = new HashSet<AccountCode>();
+        for (var i = 0; i < unlisted.Count; i++)
+            if (standings[i] == UnlistedKeyStanding.PublishedNowhere)
+                nowhere.Add(new AccountCode(unlisted[i].Account, unlisted[i].Code));
+        if (nowhere.Count == 0) return;
+
+        var named = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var namedElsewhere = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var record in records)
+        {
+            if (!record.IsPatch && record.Account is { } account && record.Code is { } code
+                && nowhere.Contains(new AccountCode(account, code)))
+                named.Add(record.Path);
+            else
+                namedElsewhere.Add(record.Path);
+        }
+
+        foreach (var path in named)
+            if (!namedElsewhere.Contains(path)
+                && claimed.TryGetValue(path, out var row) && row.ProductCode.Length == 0)
+                claimed[path] = row with { RecordPublishedNowhere = true };
     }
 
     /// <summary>

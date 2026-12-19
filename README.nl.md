@@ -494,9 +494,12 @@ Het verschil tussen de twee tools zit hier in wat elk aan Windows vraagt, niet i
 <a id="recovery"></a>
 ## Als er ooit een bestand ontbreekt in `C:\Windows\Installer`
 
-Ontbreekt er een bestand in die map, dan draait het programma waar het bij hoorde gewoon door. Het bestand doet er alleen toe als Windows het nodig heeft: om dat programma bij te werken, te herstellen of te verwijderen. Kan Windows nog bij het installatiebestand waarmee het programma oorspronkelijk is geïnstalleerd, dan gebruikt het dat in plaats daarvan en gaat de stap door. Kan het dat niet, dan loopt de stap vast en blijft het programma zoals het was.
+Windows heeft een bestand in die map alleen nodig als het het bijbehorende programma bijwerkt, herstelt of verwijdert. Ontbreekt het bestand, dan hangt wat er dan gebeurt af van het soort:
 
-InstallerClean merkt een bestand alleen aan als veilig te verwijderen wanneer het niet nodig is, maar het weet wel wanneer er een bestand ontbreekt, dus markeert het elk ontbrekend bestand dat het tegenkomt met een waarschuwingsdriehoek en een link naar deze plek. Zo zet je het bestand terug:
+- **Een installatiebestand** (`.msi`): Windows gebruikt in plaats daarvan het oorspronkelijke installatieprogramma van het programma, als het daar nog bij kan. Kan het dat niet, dan mislukt de stap en blijft het programma zoals het was.
+- **Een update** (`.msp`): een herstelactie, of het verwijderen van een latere update, kan die update ongemerkt ongedaan maken, en het programma verliest zijn fixes.
+
+InstallerClean merkt een bestand alleen aan als veilig te verwijderen wanneer het niet nodig is, maar het weet wel wanneer er een bestand ontbreekt, dus markeert het elk ontbrekend bestand dat het tegenkomt met een waarschuwingsdriehoek en een link naar deze plek. Zo zet je een ontbrekend `.msi`-bestand terug:
 
 1. Zoek het versienummer op van het programma zoals je het hebt geïnstalleerd (Instellingen, Apps, Geïnstalleerde apps).
 2. Download de installer **voor die versie** bij de maker. Een nieuwere werkt niet, en eerst deïnstalleren ook niet: allebei moeten ze weghalen wat er geïnstalleerd staat voordat ze verder kunnen, en juist die stap heeft het ontbrekende bestand nodig.

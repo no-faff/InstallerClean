@@ -494,9 +494,12 @@ La différence entre les deux outils tient ici à ce que chacun demande à Windo
 <a id="recovery"></a>
 ## Si un fichier vient à manquer dans `C:\Windows\Installer`
 
-Si un fichier manque dans ce dossier, le programme auquel il appartenait continue de fonctionner normalement. Le fichier n'a d'importance que lorsque Windows en a besoin : pour mettre à jour, réparer ou désinstaller ce programme. Si Windows peut encore atteindre l'installateur à partir duquel le programme a été installé à l'origine, il l'utilise à la place et l'étape se poursuit. S'il ne le peut pas, l'étape s'arrête et le programme reste tel qu'il était.
+Windows n'a besoin d'un fichier de ce dossier que lorsqu'il met à jour, répare ou désinstalle le programme auquel il appartient. Si le fichier est manquant, ce qui se passe alors dépend de son type :
 
-InstallerClean ne place dans la liste des fichiers que vous pouvez supprimer sans risque que des fichiers qui ne sont pas nécessaires, mais l'application sait reconnaître un fichier manquant : elle signale donc chacun de ceux qu'elle trouve par un triangle d'avertissement et un lien qui renvoie ici. Pour remettre le fichier :
+- **Un installateur** (`.msi`) : Windows utilise à la place l'installateur d'origine du programme, s'il peut encore l'atteindre. S'il ne le peut pas, l'étape échoue et le programme reste tel qu'il était.
+- **Une mise à jour** (`.msp`) : une réparation, ou le retrait d'une mise à jour ultérieure, peut annuler discrètement cette mise à jour, et le programme perd ses correctifs.
+
+InstallerClean ne place dans la liste des fichiers que vous pouvez supprimer sans risque que des fichiers qui ne sont pas nécessaires, mais l'application sait reconnaître un fichier manquant : elle signale donc chacun de ceux qu'elle trouve par un triangle d'avertissement et un lien qui renvoie ici. Pour remettre un fichier `.msi` manquant :
 
 1. Relevez le numéro de version du programme installé (Paramètres, Applications, Applications installées).
 2. Téléchargez chez son éditeur le programme d'installation **de cette version-là**. Un plus récent ne marchera pas, et désinstaller d'abord non plus : l'un comme l'autre doivent retirer ce qui est installé avant de pouvoir continuer, et ce retrait est justement l'étape qui a besoin du fichier manquant.

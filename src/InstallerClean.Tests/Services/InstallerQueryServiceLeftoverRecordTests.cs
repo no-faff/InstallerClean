@@ -1,3 +1,4 @@
+using InstallerClean.Helpers;
 using InstallerClean.Interop;
 using InstallerClean.Models;
 using InstallerClean.Services;
@@ -359,6 +360,223 @@ public class InstallerQueryServiceLeftoverRecordTests
             InstallerQueryService.StandingOf(Leftover, published, [Leftover.ToLowerInvariant()]));
         Assert.Equal(InstallerQueryService.UnlistedKeyStanding.Unsettled,
             InstallerQueryService.StandingOf(Leftover, published, [Other]));
+    }
+
+    // ---- The missing-files warning ----
+
+    private const string LeftoverFile = @"C:\Windows\Installer\leftover-record-own.msi";
+
+    [Fact]
+    public async Task A_missing_file_of_a_key_published_nowhere_is_not_counted_missing()
+    {
+        var (msi, lists) = Machine();
+
+        var result = await ScanNaming(msi, lists, Key(System), Own(System, LeftoverFile));
+
+        var row = Own(result);
+        Assert.True(row.RecordPublishedNowhere);
+        Assert.False(MissingFilesReport.Affected(row with { FileExists = false }));
+        Assert.Empty(MissingFilesReport.Products([row with { FileExists = false }]));
+    }
+
+    [Fact]
+    public async Task A_missing_file_of_a_key_a_list_names_is_still_counted_missing()
+    {
+        var (msi, lists) = Machine();
+        Add(lists, MsiInstallContext.Machine, null, Packed(Leftover));
+
+        var result = await ScanNaming(msi, lists, Key(System), Own(System, LeftoverFile));
+
+        var row = Own(result);
+        Assert.False(row.RecordPublishedNowhere);
+        Assert.True(MissingFilesReport.Affected(row with { FileExists = false }));
+    }
+
+    [Fact]
+    public async Task A_missing_file_of_a_key_the_lists_cannot_settle_is_still_counted_missing()
+    {
+        var (msi, lists) = Machine();
+        msi.KeyedRowResult[(Leftover, 0)] = BadConfiguration;
+
+        var result = await ScanNaming(msi, lists, Key(System), Own(System, LeftoverFile));
+
+        var row = Own(result);
+        Assert.False(row.RecordPublishedNowhere);
+        Assert.True(MissingFilesReport.Affected(row with { FileExists = false }));
+    }
+
+    [Fact]
+    public async Task A_missing_file_whose_lists_did_not_read_is_still_counted_missing()
+    {
+        var (msi, _) = Machine();
+
+        var result = await new InstallerQueryService(msi,
+                (claimed, _) => FallbackNaming(claimed, Key(System), Own(System, LeftoverFile)))
+            .GetRegisteredPackagesAsync();
+
+        Assert.True(MissingFilesReport.Affected(Own(result) with { FileExists = false }));
+    }
+
+    [Fact]
+    public async Task A_file_a_patch_record_also_names_is_still_counted_missing()
+    {
+        var (msi, lists) = Machine();
+
+        var result = await ScanNaming(msi, lists, Key(System), Own(System, LeftoverFile),
+            new InstallerQueryService.RegistryPackageRecord(LeftoverFile, IsPatch: true, Other, System));
+
+        Assert.False(Own(result).RecordPublishedNowhere);
+    }
+
+    [Fact]
+    public async Task A_file_a_second_key_that_is_published_also_names_is_still_counted_missing()
+    {
+        // Two keys record one file: one is published nowhere, the other is named by a list.
+        var (msi, lists) = Machine();
+        Add(lists, MsiInstallContext.UserManaged, User, Packed(Leftover));
+
+        var result = await ScanNaming(msi, lists, [Key(System), Key(User)],
+            [Own(System, LeftoverFile), Own(User, LeftoverFile)]);
+
+        Assert.False(Own(result).RecordPublishedNowhere);
+    }
+
+    [Fact]
+    public async Task A_marked_row_still_claims_its_path_and_changes_no_verdict_on_the_patch()
+    {
+        var (msi, lists) = Machine();
+
+        var result = await ScanNaming(msi, lists, Key(System), Own(System, LeftoverFile));
+
+        Assert.Contains(result.Packages, r => r.LocalPackagePath == LeftoverFile && r.RecordPublishedNowhere);
+
+        var (msiBare, listsBare) = Machine();
+        var bare = await Scan(msiBare, listsBare, Key(System));
+        Assert.Equal((Row(bare).IsRemovable, Row(bare).RemovableWithheld),
+            (Row(result).IsRemovable, Row(result).RemovableWithheld));
+    }
+
+    [Fact]
+    public async Task A_read_of_the_registrys_records_that_failed_leaves_the_file_counted_missing()
+    {
+        // An unread record may name the same file for a program Windows Installer does open.
+        var (msi, lists) = Machine();
+
+        var result = await new InstallerQueryService(msi,
+                (claimed, _) => FallbackNaming(claimed, [Key(System)], [Own(System, LeftoverFile)]) with { Failures = 1 },
+                productLists: lists)
+            .GetRegisteredPackagesAsync();
+
+        var row = Own(result);
+        Assert.False(row.RecordPublishedNowhere);
+        Assert.True(MissingFilesReport.Affected(row with { FileExists = false }));
+    }
+
+    [Fact]
+    public async Task A_patch_record_naming_the_file_in_another_case_leaves_it_counted_missing()
+    {
+        var (msi, lists) = Machine();
+
+        var result = await ScanNaming(msi, lists, Key(System), Own(System, LeftoverFile),
+            new InstallerQueryService.RegistryPackageRecord(LeftoverFile.ToUpperInvariant(), IsPatch: true, Other, System));
+
+        Assert.False(Own(result).RecordPublishedNowhere);
+    }
+
+    [Fact]
+    public async Task A_record_of_a_key_whose_name_is_not_a_code_leaves_the_file_counted_missing()
+    {
+        var (msi, lists) = Machine();
+
+        var result = await ScanNaming(msi, lists, Key(System), Own(System, LeftoverFile),
+            new InstallerQueryService.RegistryPackageRecord(LeftoverFile, IsPatch: false, null, System));
+
+        Assert.False(Own(result).RecordPublishedNowhere);
+    }
+
+    [Fact]
+    public async Task A_file_an_installation_Windows_Installer_lists_claimed_is_left_unmarked()
+    {
+        var (msi, lists) = Machine();
+
+        var result = await ScanNaming(msi, lists, Key(System), Own(System, ProductFile));
+
+        var row = Assert.Single(result.Packages, r => r.LocalPackagePath.EndsWith(
+            Path.GetFileName(ProductFile), StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(Listed, row.ProductCode);
+        Assert.False(row.RecordPublishedNowhere);
+    }
+
+    [Fact]
+    public async Task With_no_package_records_nothing_is_marked()
+    {
+        var (msi, lists) = Machine();
+
+        var result = await new InstallerQueryService(msi,
+                (claimed, _) =>
+                {
+                    InstallerQueryService.MergeClaim(claimed, new RegisteredPackage(LeftoverFile, "", ""),
+                        InstallerQueryService.ClaimSource.RegistryFallback);
+                    return Fallback(Key(System));
+                },
+                productLists: lists)
+            .GetRegisteredPackagesAsync();
+
+        Assert.False(Own(result).RecordPublishedNowhere);
+    }
+
+    [Fact]
+    public async Task A_marked_row_keeps_its_file_and_is_not_offered()
+    {
+        var (msi, lists) = Machine();
+
+        var result = await ScanNaming(msi, lists, Key(System), Own(System, LeftoverFile));
+
+        var row = Own(result);
+        Assert.True(row.RecordPublishedNowhere);
+        Assert.False(row.IsRemovable);
+    }
+
+    [Fact]
+    public void A_row_with_no_such_mark_is_counted_missing_exactly_as_before()
+    {
+        var row = new RegisteredPackage(LeftoverFile, "", "", FileExists: false);
+
+        Assert.True(MissingFilesReport.Affected(row));
+        Assert.False(MissingFilesReport.Affected(row with { RecordPublishedNowhere = true }));
+        // A mark does not turn a present file into a missing one.
+        Assert.False(MissingFilesReport.Affected(row with { FileExists = true }));
+    }
+
+    private static InstallerQueryService.RegistryPackageRecord Own(string account, string path) =>
+        new(path, IsPatch: false, Leftover, account);
+
+    private static RegisteredPackage Own(InstallerQueryResult result) =>
+        Assert.Single(result.Packages, r => r.LocalPackagePath == LeftoverFile);
+
+    private static Task<InstallerQueryResult> ScanNaming(FakeMsiApi msi, FakeProductLists lists,
+        RegistryProductEntry key, params InstallerQueryService.RegistryPackageRecord[] records) =>
+        ScanNaming(msi, lists, [key], records);
+
+    private static Task<InstallerQueryResult> ScanNaming(FakeMsiApi msi, FakeProductLists lists,
+        RegistryProductEntry[] keys, InstallerQueryService.RegistryPackageRecord[] records) =>
+        new InstallerQueryService(msi, (claimed, _) => FallbackNaming(claimed, keys, records), productLists: lists)
+            .GetRegisteredPackagesAsync();
+
+    private static InstallerQueryService.FallbackRead FallbackNaming(
+        Dictionary<string, RegisteredPackage> claimed, RegistryProductEntry key,
+        params InstallerQueryService.RegistryPackageRecord[] records) =>
+        FallbackNaming(claimed, [key], records);
+
+    /// <summary>The fallback's reading with the registry's claim on each recorded path made as the fallback makes it.</summary>
+    private static InstallerQueryService.FallbackRead FallbackNaming(
+        Dictionary<string, RegisteredPackage> claimed, RegistryProductEntry[] keys,
+        InstallerQueryService.RegistryPackageRecord[] records)
+    {
+        foreach (var record in records)
+            InstallerQueryService.MergeClaim(claimed, new RegisteredPackage(record.Path, "", ""),
+                InstallerQueryService.ClaimSource.RegistryFallback);
+        return Fallback(keys) with { PackageRecords = records };
     }
 
     // ---- Helpers ----

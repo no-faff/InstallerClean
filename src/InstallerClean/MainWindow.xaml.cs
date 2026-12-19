@@ -27,14 +27,13 @@ public partial class MainWindow : Window
     private readonly LiveRegionRaises _liveRegions;
 
     /// <summary>
-    /// Whether the pending-reboot line, and the line for files missing from disk, have
-    /// appeared since they were last read out, and wait to be read at the next point the
-    /// main window is in front: straight after a scan's headline where no card is up, as a
-    /// card is closed, or as the Move or Delete card goes where no card follows it. See
-    /// <see cref="OnScanPropertyChanged"/>, which sets them.
+    /// Whether the pending-reboot line has appeared since it was last read out, and waits
+    /// to be read at the next point the main window is in front: straight after a scan's
+    /// headline where no card is up, as a card is closed, or as the Move or Delete card
+    /// goes where no card follows it. See <see cref="OnScanPropertyChanged"/>, which sets
+    /// it.
     /// </summary>
     private bool _pendingRebootToAnnounce;
-    private bool _missingFromDiskToAnnounce;
     // The footnotes under the results, where the last scan ended on a card and has not
     // had them read (AnnounceFootnotes).
     private bool _footnotesToAnnounce;
@@ -70,12 +69,11 @@ public partial class MainWindow : Window
         Deactivated += OnDeactivatedDuringUpdateCheck;
         Activated += OnActivatedDuringUpdateCheck;
 
-        // The startup scan's two warnings appeared before this window existed, so they
-        // are marked to be read here: on closing the card where the scan ended on one,
+        // The startup scan's warning appeared before this window existed, so it is
+        // marked to be read here: on closing the card where the scan ended on one,
         // otherwise around the headline the replay below reads. A failed startup
-        // scan has no result, so neither shows.
+        // scan has no result, so it does not show.
         _pendingRebootToAnnounce = _vm.Scan.HasPendingReboot;
-        _missingFromDiskToAnnounce = _vm.Scan.HasMissingFromDisk;
         // So are its footnotes, where it offered nothing and so ends on a card, which
         // comes up with the window or after the card offering an update.
         _footnotesToAnnounce = _vm.Scan.HasScanned && _vm.Scan.OrphanedFileCount == 0;
@@ -380,17 +378,16 @@ public partial class MainWindow : Window
     /// Reads out what a scan the user can see has put on the main window, in the
     /// order it is drawn: the pending-reboot line, where it has just appeared, the headline ("12
     /// unneeded files to clean up (3.2 GB)"), the line naming any drive or share the
-    /// scan carried on without, and the line for files missing from disk where it has
-    /// just appeared. A scan that offered nothing announces through the completion
+    /// scan carried on without. A scan that offered nothing announces through the completion
     /// card instead, and the silent post-operation refresh must stay silent because
-    /// the completion outcome is about to speak. In both the two warnings stay marked,
+    /// the completion outcome is about to speak. In both the warning stays marked,
     /// and are read as the card is closed, or as the Move or Delete card goes where no
     /// card follows it. So do the footnotes under the results.
     ///
     /// The headline, and the line naming the drives and shares, are read after every
     /// scan that shows them rather than only when they change, so a Re-scan that
-    /// finds the same files, or meets the same drive again, says so. The two
-    /// warnings are read when they appear and not again while they stay as they are.
+    /// finds the same files, or meets the same drive again, says so. The
+    /// warning is read when it appears and not again while it stays as it is.
     /// <see cref="ShowStartupScan"/> replays this method for the startup scan, so that
     /// scan's lines are read too.
     /// </summary>
@@ -423,8 +420,6 @@ public partial class MainWindow : Window
             _footnotesToAnnounce = false;
             AnnounceFootnotes();
         }
-        if (TakeMark(ref _missingFromDiskToAnnounce))
-            AnnounceLiveRegion(MissingFromDiskBannerText, () => _vm.Scan.HasMissingFromDisk);
     }
 
     /// <summary>
@@ -440,7 +435,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Reads out the two warnings and the footnotes still marked from the last scan, in the
+    /// Reads out the warning and the footnotes still marked from the last scan, in the
     /// order they are drawn, at a point where
     /// the main window is in front again with no headline to put them around: a card
     /// closing, or the Move or Delete card going with no card after it. A line gone by
@@ -455,8 +450,6 @@ public partial class MainWindow : Window
             AnnounceLiveRegion(PendingRebootBannerText, () => _vm.Scan.HasPendingReboot);
         if (TakeMark(ref _footnotesToAnnounce))
             AnnounceFootnotes();
-        if (TakeMark(ref _missingFromDiskToAnnounce))
-            AnnounceLiveRegion(MissingFromDiskBannerText, () => _vm.Scan.HasMissingFromDisk);
     }
 
     /// <summary>Returns <paramref name="mark"/> and clears it, so a warning is read once.</summary>
@@ -925,21 +918,17 @@ public partial class MainWindow : Window
             }
         }
 
-        // THE PENDING-REBOOT WARNING AND THE WARNING FOR FILES MISSING FROM DISK ARE
-        // MARKED HERE AND READ WHERE THEY FALL IN WITH WHAT ELSE IS SPOKEN. A scan sets
-        // both before its headline exists and, on a Re-scan ending on a card, before the
-        // card is up, so each is marked as it appears and read in drawn order around the
-        // headline (OnScanCompleted), or after the card, or as the Move or Delete card
-        // goes with no card after it (AnnounceMarkedWarnings). A warning that goes before
-        // then is unmarked. Each is marked on a change of value only, so a Re-scan that
-        // finds a warning as it was reads nothing more, and one whose count of missing
-        // files changes reads the line again.
+        // THE PENDING-REBOOT WARNING IS MARKED HERE AND READ WHERE IT FALLS IN WITH WHAT
+        // ELSE IS SPOKEN. A scan sets it before its headline exists and, on a Re-scan
+        // ending on a card, before the card is up, so it is marked as it appears and read
+        // in drawn order around the headline (OnScanCompleted), or after the card, or as
+        // the Move or Delete card goes with no card after it (AnnounceMarkedWarnings). A
+        // warning that goes before then is unmarked. It is marked on a change of value
+        // only, so a Re-scan that finds the warning as it was reads nothing more.
         //
         // The pending-reboot re-check made at a Move or Delete click runs with no card
         // up and no headline to follow, so the line it puts up is read at once, where it
         // still shows when the raise runs.
-        if (e.PropertyName == nameof(ScanViewModel.HasMissingFromDisk))
-            _missingFromDiskToAnnounce = _vm.Scan.HasMissingFromDisk;
         if (e.PropertyName == nameof(ScanViewModel.HasPendingReboot))
         {
             if (!_vm.Scan.HasPendingReboot)

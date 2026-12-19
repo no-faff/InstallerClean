@@ -37,9 +37,9 @@ namespace InstallerClean.ViewModels;
 /// anything could still reach for the file. The two are separate on purpose:
 /// the flag describes a row, and the filter decides whether there is one.
 ///
-/// THIS IS WHERE THE PROGRAMS ARE NAMED. The main window's line says how many
-/// files and names the first few; this window has room for all of them, which is
-/// what "Open Details for what to do" is sending the reader to.
+/// THIS IS WHERE THE PROGRAMS ARE NAMED. The main window counts the files left
+/// alone and has no line for the missing ones; this window lists every program
+/// with a file missing from disk.
 /// </summary>
 public partial class RegisteredFilesViewModel : ObservableObject, IDisposable
 {
@@ -57,6 +57,8 @@ public partial class RegisteredFilesViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(ShowNoMetadata))]
     [NotifyPropertyChangedFor(nameof(ShowMissing))]
     [NotifyPropertyChangedFor(nameof(SelectedMissingNote))]
+    [NotifyPropertyChangedFor(nameof(ShowUpdateNote))]
+    [NotifyPropertyChangedFor(nameof(ShowUpdateSeeAlso))]
     [NotifyPropertyChangedFor(nameof(SelectedPatches))]
     [NotifyPropertyChangedFor(nameof(HasPatches))]
     private ProductRow? _selectedProduct;
@@ -69,19 +71,39 @@ public partial class RegisteredFilesViewModel : ObservableObject, IDisposable
     public bool HasSelection => SelectedProduct is not null;
     public bool HasPatches => SelectedProduct is not null && SelectedProduct.Patches.Count > 0;
     public bool ShowDetails => SelectedProduct is not null && SelectedDetails is not null;
-    // The note's advice is about a missing .msi: running the installer for the same
-    // version puts it back. Nothing establishes that of a missing patch, so a row
-    // standing for patches alone, and a row whose only missing file is a patch,
-    // show no note.
-    public bool ShowMissing => SelectedProduct is { IsMissing: true, IsPatchesOnly: false };
+    // The note shows on a row whose own file is missing: its .msi, or for a row
+    // standing for patches alone, every one of its patches. SelectedMissingNote
+    // picks the text by the file's kind, and the update's note gives no recovery
+    // step, since nothing establishes that running an installer puts back a
+    // missing patch. A product whose .msi is on the disk and one of whose patches
+    // has gone shows its details, and the patch list marks the patch that is gone.
+    public bool ShowMissing => SelectedProduct is { IsMissing: true };
     // A missing file has no summary stream to read (the file is gone), so the
     // "no metadata" panel stands down in favour of the missing notice.
     public bool ShowNoMetadata => SelectedProduct is not null && SelectedDetails is null && !ShowMissing;
-    // Identical for every product: the recovery advice does not vary by app,
+    // Identical for every product of one kind: the note does not vary by app,
     // and naming the product would force a possessive that breaks on names
-    // ending in s. So the note is one generic string, shown whenever the
-    // selected product's installer file is missing from disk.
-    public string SelectedMissingNote => Strings.Body_RegisteredMissingFromDisk;
+    // ending in s. So there are two generic strings, chosen by the kind of the
+    // file the row stands for: an update (.msp) says what its absence does to the
+    // update, and anything else keeps the installer's note, with its recovery
+    // advice. The kind is read off the row's own path, as the grouping above reads
+    // it.
+    public string SelectedMissingNote =>
+        SelectedProduct?.FullPath.EndsWith(".msp", StringComparison.OrdinalIgnoreCase) == true
+            ? Strings.Body_RegisteredMissingFromDisk_Update
+            : Strings.Body_RegisteredMissingFromDisk;
+    // The update's note under the details, for a product with a patch gone while
+    // its own file is on the disk, and under the installer's note where that is gone
+    // too. A row standing for patches alone with every patch gone already shows the
+    // update's note as its main note (SelectedMissingNote), so it is not shown twice.
+    public bool ShowUpdateNote =>
+        SelectedProduct is { } product
+        && product.Patches.Any(p => p.IsMissing)
+        && !(product.IsMissing && product.IsPatchesOnly);
+    public string UpdateMissingNote => Strings.Body_RegisteredMissingFromDisk_Update;
+    // The README link closes the installer's note where it is shown, and closes the
+    // update's note where it stands alone, so the window shows the link once.
+    public bool ShowUpdateSeeAlso => ShowUpdateNote && !ShowMissing;
     public IReadOnlyList<PatchRow> SelectedPatches => SelectedProduct?.Patches ?? Array.Empty<PatchRow>();
 
     public RegisteredFilesViewModel(
@@ -121,11 +143,10 @@ public partial class RegisteredFilesViewModel : ObservableObject, IDisposable
         // about the disk.
         //
         // THE MISSING ROWS THAT REMAIN ARE WHAT THIS WINDOW IS FOR AND THEY STAY.
-        // The main window's missing-from-disk line ends by sending the reader here
-        // for what to do, and what to do is the note on such a row's own detail
+        // What a missing installer needs is the note on such a row's own detail
         // pane, which the opening selection at the end of this constructor lands
-        // on. Drop those rows and that line points at a window holding no answer to
-        // the instruction it has just given.
+        // on. Drop those rows and the window holds no answer for a reader who
+        // opened it to find out about a missing file.
         var listed = packages
             .Where(p => !p.IsMissingFromDisk || MissingFilesReport.Affected(p))
             .ToList();
@@ -328,10 +349,9 @@ public partial class RegisteredFilesViewModel : ObservableObject, IDisposable
                 DisplayHelpers.FormatCount(missingCount));
 
         // Open on the first product with a file missing from disk, its .msi or a
-        // patch, when there is one. The main window's missing-from-disk banner ends
-        // "Open Details for what to do", and that row's details pane is where the
-        // answer is: the note for a missing .msi, and the patch list marking which
-        // patch is gone. Selecting the top row instead leaves
+        // patch, when there is one. That row's details pane is where the answer
+        // is: the note for a missing .msi, and the patch list marking which patch
+        // is gone. Selecting the top row instead leaves
         // the user hunting for a small amber triangle somewhere in an
         // alphabetical list of every installed product, which is an instruction
         // they cannot follow. Both orders here rank on product name, so a missing

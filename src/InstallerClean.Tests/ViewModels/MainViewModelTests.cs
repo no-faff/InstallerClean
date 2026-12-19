@@ -4724,102 +4724,6 @@ public class MainViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task ScanViewModel_missing_files_line_names_the_programs()
-    {
-        // The line is a count and the programs behind it. A bare count would be
-        // an alarm with nothing in it: the one thing a reader can act on is which
-        // program to run an installer for, and the count alone does not say.
-        var vm = CreateViewModel();
-
-        var scan = new ScanResult(
-            RemovableFiles: Array.Empty<OrphanedFile>(),
-            RegisteredPackages: new[]
-            {
-                new RegisteredPackage(@"C:\Windows\Installer\a.msi", "Contoso Reader", "{aaa}", FileExists: false),
-                new RegisteredPackage(@"C:\Windows\Installer\b.msp", "Contoso Reader", "{aaa}", FileExists: false),
-                new RegisteredPackage(@"C:\Windows\Installer\c.msi", "Fabrikam Suite", "{bbb}", FileExists: false),
-            },
-            RegisteredTotalBytes: 0,
-            MissingAffectedCount: 3);
-        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
-            .Returns(scan);
-
-        await vm.Scan.ScanCommand.ExecuteAsync(null);
-
-        Assert.True(vm.Scan.HasMissingFromDisk);
-        Assert.Equal(3, vm.Scan.MissingFromDiskCount);
-        Assert.Contains("3", vm.Scan.MissingFromDiskSummaryText);
-        Assert.Contains("Contoso Reader", vm.Scan.MissingFromDiskSummaryText);
-        Assert.Contains("Fabrikam Suite", vm.Scan.MissingFromDiskSummaryText);
-    }
-
-    [Fact]
-    public async Task ScanViewModel_missing_files_line_fires_for_a_superseded_patch_too()
-    {
-        // THE REVERSE OF THE TEST THIS REPLACES, which held that a superseded
-        // patch whose file had gone must never reach this line because the file
-        // having gone was its expected end state. Windows opens every registered
-        // patch's cached file whether superseded or not, so the record is the same
-        // condition as any other and the line covers both. The scan result carries
-        // the split apart; the line does not.
-        var vm = CreateViewModel();
-
-        var scan = new ScanResult(
-            RemovableFiles: Array.Empty<OrphanedFile>(),
-            RegisteredPackages: new[]
-            {
-                new RegisteredPackage(@"C:\Windows\Installer\superseded.msp", "Contoso Reader", "{bbb}",
-                    PatchState: 2, FileExists: false),
-            },
-            RegisteredTotalBytes: 0,
-            // AFFECTED, and the swap is the point of this test rather than a detail. A
-            // superseded patch reaches this line when the scan could not establish that
-            // nothing could roll back onto its file, which is what a row carrying no
-            // product verdict means. Built in the other half it would be the one case
-            // the line is right to stay silent about, and the test would be asserting
-            // that the app alarms on a file it has shown to be spare.
-            MissingAffectedCount: 1,
-            MissingUnaffectedCount: 0);
-        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
-            .Returns(scan);
-
-        await vm.Scan.ScanCommand.ExecuteAsync(null);
-
-        Assert.True(vm.Scan.HasMissingFromDisk);
-        Assert.Equal(1, vm.Scan.MissingFromDiskCount);
-        Assert.Contains("Contoso Reader", vm.Scan.MissingFromDiskSummaryText);
-    }
-
-    [Fact]
-    public async Task ScanViewModel_missing_files_line_says_nothing_about_what_removed_them()
-    {
-        // A hard constraint rather than a nuance. Every tool that deletes from
-        // that folder leaves the same record, this one included up to v2.3.0, so
-        // the app cannot tell whose work it is looking at. The line fires on
-        // machines it has never run on.
-        var vm = CreateViewModel();
-
-        var scan = new ScanResult(
-            RemovableFiles: Array.Empty<OrphanedFile>(),
-            RegisteredPackages: new[]
-            {
-                new RegisteredPackage(@"C:\Windows\Installer\a.msi", "Contoso Reader", "{aaa}", FileExists: false),
-            },
-            RegisteredTotalBytes: 0,
-            MissingAffectedCount: 1);
-        _scanService.ScanAsync(Arg.Any<IProgress<ScanProgressUpdate>?>(), Arg.Any<CancellationToken>())
-            .Returns(scan);
-
-        await vm.Scan.ScanCommand.ExecuteAsync(null);
-
-        var line = vm.Scan.MissingFromDiskSummaryText;
-        Assert.DoesNotContain("InstallerClean", line);
-        Assert.DoesNotContain("another tool", line, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("deleted", line, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("removed", line, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
     public void Before_any_scan_the_intro_says_so_and_offers_nothing_to_act_on()
     {
         var vm = CreateViewModel();
@@ -5081,11 +4985,10 @@ public class MainViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task A_failed_rescan_takes_the_two_warnings_with_the_list()
+    public async Task A_failed_rescan_takes_the_warning_with_the_list()
     {
-        // Both lines describe the earlier scan, and both speak of what the list
-        // offers: the pending-reboot banner of Move and Delete being paused, the
-        // missing-files line of its Details window.
+        // The line describes the earlier scan and speaks of what the list offers: the
+        // pending-reboot banner says Move and Delete are paused.
         var vm = CreateViewModel();
         _rebootService.Check().Returns(PendingRebootResult.Block(PendingRebootReason.MsiExecuteMutexHeld));
         ScansReturn(new ScanResult(
@@ -5095,14 +4998,12 @@ public class MainViewModelTests : IDisposable
             MissingAffectedCount: 1));
         await vm.Scan.ScanCommand.ExecuteAsync(null);
         Assert.True(vm.Scan.HasPendingReboot);
-        Assert.True(vm.Scan.HasMissingFromDisk);
 
         ScansThrow(new LocalisedInvalidOperationException(Strings.Error_InstallerDbEmpty));
         await vm.Scan.ScanCommand.ExecuteAsync(null);
 
         Assert.False(vm.Scan.HasPendingReboot);
         Assert.Equal(string.Empty, vm.Scan.PendingRebootBannerText);
-        Assert.False(vm.Scan.HasMissingFromDisk);
     }
 
     [Fact]

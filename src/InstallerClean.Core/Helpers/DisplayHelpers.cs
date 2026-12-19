@@ -412,7 +412,7 @@ internal static class DisplayHelpers
             or "Completion.MoveCancelledSummary" or "Completion.MoveSummary"
             or "Completion.PermanentDeleteCancelledSummary"
             or "Completion.PermanentDeleteSummary"
-            or "Summary.MissingFromDisk" or "Summary.MissingFromDisk.OtherPrograms"
+            or "Summary.MissingFromDisk.OtherPrograms"
             or "Summary.MissingFromDisk.Unnamed" or "Summary.OrphanedToCleanUp"
             or "Summary.RegisteredStillUsed" or "Summary.RegisteredWindow"
             or "Summary.RegisteredWindow.Missing"

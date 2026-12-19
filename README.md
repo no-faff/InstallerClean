@@ -494,9 +494,12 @@ The difference between the two tools here is what each asks Windows for, not a d
 <a id="recovery"></a>
 ## If a file is ever missing from `C:\Windows\Installer`
 
-If a file is missing from that folder, the program it belonged to still runs normally. The file matters only when Windows needs it: to update, repair or uninstall that program. If Windows can still reach the installer the program was first installed from, it uses that instead and the step goes ahead. If it can't, the step stops and the program stays as it was.
+Windows needs a file in that folder only when it updates, repairs or uninstalls the program it belongs to. If the file is missing, what happens then depends on its kind:
 
-InstallerClean lists a file as safe to delete only when it is not needed, but it does know when a file is missing, so it flags any it finds with a warning triangle and a link pointing here. To put the file back:
+- **An installer** (`.msi`): Windows uses the program's original installer instead, if it can still reach it. If it can't, the step fails and the program stays as it was.
+- **An update** (`.msp`): a repair, or removing a later update, can quietly undo that update, and the program loses its fixes.
+
+InstallerClean lists a file as safe to delete only when it is not needed, but it does know when a file is missing, so it flags any it finds with a warning triangle and a link pointing here. To put a missing `.msi` file back:
 
 1. Find out your installed program's version number (Settings, Apps, Installed apps).
 2. Download the installer **for that version** from its maker. A newer one won't work, and neither will uninstalling first: both have to remove what's installed before they can go on, and removing it is the step that needs the missing file.

@@ -610,10 +610,19 @@
   <data name="Body.NoProductSelected" xml:space="preserve"><value>製品を選択して詳細を表示します。</value></data>
   <data name="Body.NoMetadata" xml:space="preserve"><value>メタデータはありません。</value></data>
   <data name="Body.RegisteredMissingFromDisk" xml:space="preserve">
-    <value>このインストーラーファイルが見つかりません。今すぐ困ることはなく、そのファイルが属するプログラムを更新またはアンインストールしようとする日まで問題は起きません。その際、Windows がこのファイルを探しても見つからないため、処理が失敗することがあります。
+    <value>Windows がこのインストーラーファイルを必要とするのは、プログラムを更新、修復、アンインストールするときだけです。ファイルが見つからないため、Windows は代わりにそのプログラムの元のインストーラーを探し、それも失われている場合は、その処理は失敗します。
 
 元に戻すには、今お使いのバージョンのインストーラーを、プログラムの提供元から入手する必要があります。新しいバージョンでは代用できません。新しいバージョンはまず今のものを削除する必要があり、その手順こそがこのファイルを必要とするからです。先にアンインストールする方法も、同じ理由でうまくいきません。通常の方法でインストーラーを開いても戻りません。戻せる手順は README にあります。その手順でファイルが元に戻り、設定はそのまま残るはずですが、Microsoft が保証しているわけではありません。</value>
-    <comment>Shown in the Registered Files details pane when a selected product's installer file is gone from disk. Generic with no product name interpolated: the recovery advice is identical for every program, and a possessive on a name ending in s reads wrongly.</comment>
+    <comment>Shown in the Registered Files details pane when a selected product's installer (.msi) file is gone from disk. Generic with no product name interpolated: the recovery advice is identical for every program, and a possessive on a name ending in s reads wrongly.</comment>
+  </data>
+  <!-- The same pane's note for an update (.msp) file that is gone. The installer
+       note's advice does not carry over: running an installer puts a missing
+       installer file back, and nothing establishes that of an update, so this one
+       says what the file is for and what its absence can do, and gives no recovery
+       step. -->
+  <data name="Body.RegisteredMissingFromDisk.Update" xml:space="preserve">
+    <value>Windows がこの更新ファイルを必要とするのは、プログラムを修復するときや、後の更新を削除するときだけです。ファイルが見つからないため、そのどちらでもこの更新が気づかないうちに取り消され、プログラムは修正を失います。</value>
+    <comment>Shown in the Registered Files details pane when a selected product's update (.msp) file is gone from disk. Generic with no product name interpolated.</comment>
   </data>
   <!-- The missing-file note's closing sentence, rendered as a TextBlock
        with one inline Hyperlink built at load time (RegisteredFilesWindow
@@ -1047,30 +1056,7 @@
   <data name="Summary.RegisteredStillUsed.Plural" xml:space="preserve"><value>{0} 個のファイルをそのままにしました</value></data>
   <data name="Summary.OrphanedToCleanUp.Singular" xml:space="preserve"><value>クリーンアップ対象の不要ファイルが {0} 個</value></data>
   <data name="Summary.OrphanedToCleanUp.Plural" xml:space="preserve"><value>クリーンアップ対象の不要ファイルが {0} 個</value></data>
-  <!-- The main window's missing-files line. 0 = how many files, 1 = the programs
-       they belong to (MissingFilesReport.Inline).
-
-       IT NAMES NO CAUSE AND MAY NOT ACQUIRE ONE. Every tool that has ever deleted
-       from this folder leaves the same record, InstallerClean itself included up
-       to v2.3.0, so nothing here can say what removed a file and nothing may
-       imply it. The line fires on machines this app has never run on.
-
-       ONE LINE OVER ONE POPULATION. Being superseded or obsoleted does not on
-       its own keep a registration out of this count. Windows opens every patch
-       registered to a product whether superseded or not, so the record is one
-       Windows will act on and cannot satisfy, and both are the same condition
-       with the same recovery step, which one sentence covers.
-       MissingFilesReport.Affected is the predicate that decides which
-       registrations this line counts. The citations, and why no single
-       consequence may be named, are on RegisteredPackage.IsMissingFromDisk.
-
-       The hedges are load-bearing and are the verified position: "causes no
-       trouble day to day" and "can fail", never "will". Microsoft guarantees
-       nothing here. Details carries the recovery step, which is why this closes
-       by sending the reader there rather than trying to give it. -->
-  <data name="Summary.MissingFromDisk.Singular" xml:space="preserve"><value>Windows には、{InstallerFolder} にない {0} 件のファイルの記録があります: {1}。普段の使用では問題ありませんが、そのプログラムの更新やアンインストールが失敗することがあります。対処方法は「詳細」を開いてください。</value></data>
-  <data name="Summary.MissingFromDisk.Plural" xml:space="preserve"><value>Windows には、{InstallerFolder} にない {0} 件のファイルの記録があります: {1}。普段の使用では問題ありませんが、それらのプログラムの更新やアンインストールが失敗することがあります。対処方法は「詳細」を開いてください。</value></data>
-  <!-- The two tails of that program list, and they are SEPARATE because they are
+  <!-- The two tails of the program list in Cli.MissingFromDisk, and they are SEPARATE because they are
        different findings. The first is a program this app can name and had no
        room for; the second is a registration nothing named at all, which is the
        ordinary state of a row only the registry fallback reached. Merging them
@@ -1960,13 +1946,24 @@ InstallerClean を管理者としてもう一度実行してください。</val
   <!-- 0 = mode arg ("/s"), 1 = file count, 2 = pluralised noun, 3 = size display -->
   <data name="Cli.EventLogScanFound" xml:space="preserve"><value>スキャンモード ({0})：{1} 個の不要な{2}が見つかりました ({3})。アクションは実行されていません。</value></data>
   <!-- 0 = how many files, 1 = the programs they belong to
-       (MissingFilesReport.Inline, the same phrase the window builds).
+       (MissingFilesReport.Inline). MissingFilesReport.Affected decides which
+       registrations are counted.
 
-       The window says the same thing in Summary.MissingFromDisk.*, which closes
-       on "Open Details for what to do"; there is no Details window here, so the
-       last sentences carry the recovery step itself. Both count the same
-       registrations, MissingFilesReport.Affected deciding which, and neither
-       names a cause: see the window's remarks for why on both points.
+       IT NAMES NO CAUSE AND MAY NOT ACQUIRE ONE. Every tool that has ever deleted
+       from this folder leaves the same record, InstallerClean itself included up
+       to v2.3.0, so nothing here can say what removed a file and nothing may
+       imply it. The line fires on machines this app has never run on.
+
+       ONE LINE OVER ONE POPULATION. Being superseded or obsoleted does not on
+       its own keep a registration out of the count. Windows opens every patch
+       registered to a product whether superseded or not, so the record is one
+       Windows will act on and cannot satisfy.
+
+       WHAT THE FILE IS FOR AND WHAT ITS ABSENCE DOES is the first half: Windows
+       needs it when it updates, repairs or uninstalls the program, and "can fail,
+       or quietly undo an update" is the verified position, never "will". The
+       advice that follows is about a missing .msi only, which is why it says so;
+       nothing establishes it of an update (.msp) file.
 
        THE INSTRUCTION THAT STOPS HARM STAYS ON THIS HOST WHATEVER ELSE IS
        TRIMMED. "Don't uninstall first" belongs here as much as on the window,
@@ -1998,8 +1995,8 @@ InstallerClean を管理者としてもう一度実行してください。</val
        THE COLON IS NEW AND FRENCH NEEDS A NARROW NO-BREAK SPACE BEFORE IT
        (U+202F), which the Edit tool silently flattens; check-french-spacing
        holds it. -->
-  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>Windows には、{InstallerFolder} にない {0} 件のファイルの記録があります: {1}。普段の使用では問題ありませんが、そのプログラムの更新やアンインストールが失敗することがあります。ファイルを元に戻すには、今お使いのバージョンのインストーラーを、プログラムの提供元から入手する必要があります。新しいバージョンでは代用できません。新しいバージョンはまず今のものを削除する必要があり、その手順こそがこのファイルを必要とするからです。先にアンインストールする方法も、同じ理由でうまくいきません。通常の方法でインストーラーを開いても戻りません。.msi のインストーラーなら、管理者として msiexec /fv "&lt;インストーラーのパス&gt;" を実行します。.exe なら、実行して、修復が選べる場合は修復を選びます。これでファイルが元に戻り、設定はそのまま残るはずですが、Microsoft が保証しているわけではありません。</value></data>
-  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>Windows には、{InstallerFolder} にない {0} 件のファイルの記録があります: {1}。普段の使用では問題ありませんが、それらのプログラムの更新やアンインストールが失敗することがあります。ファイルを元に戻すには、そのプログラムの今お使いのバージョンのインストーラーを、プログラムの提供元から入手する必要があります。新しいバージョンでは代用できません。新しいバージョンはまず今のものを削除する必要があり、その手順こそがそのファイルを必要とするからです。先にアンインストールする方法も、同じ理由でうまくいきません。通常の方法でインストーラーを開いても戻りません。.msi のインストーラーなら、管理者として msiexec /fv "&lt;インストーラーのパス&gt;" を実行します。.exe なら、実行して、修復が選べる場合は修復を選びます。これでファイルが元に戻り、設定はそのまま残るはずですが、Microsoft が保証しているわけではありません。</value></data>
+  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>Windows には、{InstallerFolder} にない {0} 件のファイルの記録があります: {1}。Windows がこのファイルを必要とするのは、そのプログラムを更新、修復、アンインストールするときだけです。ファイルが見つからないため、それらが失敗したり、更新が気づかないうちに取り消されたりすることがあります。見つからない .msi ファイルを元に戻すには、今お使いのバージョンのインストーラーを、プログラムの提供元から入手する必要があります。新しいバージョンでは代用できません。新しいバージョンはまず今のものを削除する必要があり、その手順こそがこのファイルを必要とするからです。先にアンインストールする方法も、同じ理由でうまくいきません。通常の方法でインストーラーを開いても戻りません。.msi のインストーラーなら、管理者として msiexec /fv "&lt;インストーラーのパス&gt;" を実行します。.exe なら、実行して、修復が選べる場合は修復を選びます。これでファイルが元に戻り、設定はそのまま残るはずですが、Microsoft が保証しているわけではありません。</value></data>
+  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>Windows には、{InstallerFolder} にない {0} 件のファイルの記録があります: {1}。Windows がこれらのファイルを必要とするのは、それらのプログラムを更新、修復、アンインストールするときだけです。ファイルが見つからないため、それらが失敗したり、更新が気づかないうちに取り消されたりすることがあります。見つからない .msi ファイルを元に戻すには、そのプログラムの今お使いのバージョンのインストーラーを、プログラムの提供元から入手する必要があります。新しいバージョンでは代用できません。新しいバージョンはまず今のものを削除する必要があり、その手順こそがそのファイルを必要とするからです。先にアンインストールする方法も、同じ理由でうまくいきません。通常の方法でインストーラーを開いても戻りません。.msi のインストーラーなら、管理者として msiexec /fv "&lt;インストーラーのパス&gt;" を実行します。.exe なら、実行して、修復が選べる場合は修復を選びます。これでファイルが元に戻り、設定はそのまま残るはずですが、Microsoft が保証しているわけではありません。</value></data>
   <!-- 0 = mode arg, 1 = superseded files held back. Event ID 3003, written wherever
        ScanResult.SupersededHeldBackCount is above nought and carrying that count, so a
        run whose console nobody reads still records that superseded files were held
@@ -2259,8 +2256,8 @@ InstallerClean を管理者としてもう一度実行してください。</val
        CARRIED. The window's reader is told on the main window to check their
        programs still update and uninstall as normal; a console reader is told
        nowhere, so the check goes into the line that asks for it. The words are
-       the ones the command line already uses: Cli.MissingFromDisk says an update
-       or uninstall of that program can fail.
+       the ones the command line already uses: Cli.MissingFromDisk says an update,
+       repair or uninstall of that program can fail.
 
        FLAT AT ANY COUNT. It talks about the folder and not about the files, so
        nothing in it agrees with a number: no Pluralise call, no plural sibling.

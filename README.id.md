@@ -494,9 +494,12 @@ Perbedaan antara kedua alat di sini adalah apa yang masing-masing tanyakan kepad
 <a id="recovery"></a>
 ## Jika ada file yang hilang dari `C:\Windows\Installer`
 
-Kalau ada file yang hilang dari folder itu, program pemiliknya tetap berjalan normal. File itu baru berarti saat Windows membutuhkannya: untuk memperbarui, memperbaiki, atau mencopot program tersebut. Jika Windows masih bisa menjangkau pemasang yang dipakai saat program itu pertama kali dipasang, Windows memakainya sebagai gantinya dan langkahnya berlanjut. Jika tidak bisa, langkahnya berhenti dan program tetap seperti semula.
+Windows hanya membutuhkan file di folder itu saat memperbarui, memperbaiki, atau mencopot program pemiliknya. Jika file itu hilang, apa yang terjadi bergantung pada jenisnya:
 
-InstallerClean mencantumkan sebuah file sebagai aman dihapus hanya kalau file itu tidak diperlukan, tetapi aplikasi memang tahu kapan sebuah file hilang, jadi ia menandai setiap file yang ditemukannya dengan segitiga peringatan dan tautan yang menunjuk ke sini. Untuk mengembalikan file itu:
+- **Pemasang** (`.msi`): Windows memakai pemasang asli program itu sebagai gantinya, jika masih bisa menjangkaunya. Jika tidak bisa, langkahnya gagal dan program tetap seperti semula.
+- **Pembaruan** (`.msp`): perbaikan, atau penghapusan pembaruan yang lebih baru, bisa membatalkan pembaruan itu tanpa terlihat, dan program kehilangan perbaikannya.
+
+InstallerClean mencantumkan sebuah file sebagai aman dihapus hanya kalau file itu tidak diperlukan, tetapi aplikasi memang tahu kapan sebuah file hilang, jadi ia menandai setiap file yang ditemukannya dengan segitiga peringatan dan tautan yang menunjuk ke sini. Untuk mengembalikan file `.msi` yang hilang:
 
 1. Cari tahu nomor versi program yang terpasang itu (Pengaturan, Aplikasi, Aplikasi terinstal).
 2. Unduh penginstal **untuk versi itu** dari pembuatnya. Yang lebih baru tidak akan berhasil, begitu pula mencopot lebih dulu: keduanya harus menghapus apa yang terpasang sebelum bisa melanjutkan, dan penghapusan itulah langkah yang membutuhkan file yang hilang tadi.

@@ -316,7 +316,7 @@ public class FileSystemScanServiceTests
     public async Task ScanAsync_does_not_refuse_a_machine_that_has_merely_lost_most_of_its_cache()
     {
         // Machines with most of their registered files gone are real: another
-        // tool emptying the folder is exactly what the missing-from-disk banner
+        // tool emptying the folder is exactly what the missing-file warning
         // exists for, and refusing that scan would take away a list they can act
         // on. Three survivors is past the absolute bound and stays a scan.
         var result = await ScanWithRegisteredSplit(present: 3, missing: 30);

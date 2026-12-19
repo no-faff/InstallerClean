@@ -1,5 +1,6 @@
 using NSubstitute;
 using InstallerClean.Models;
+using InstallerClean.Resources;
 using InstallerClean.Services;
 using InstallerClean.ViewModels;
 
@@ -301,8 +302,7 @@ public class RegisteredFilesViewModelTests
     public void Opens_on_a_missing_registration_and_never_on_a_withheld_row()
     {
         // A withheld row is never IsMissing, so it cannot take the opening selection
-        // off the missing registration the main window's banner sent the reader here
-        // to find. That is a property of the flag rather than of the order, and this
+        // off the missing registration the reader opens this window to find. That is a property of the flag rather than of the order, and this
         // fixture would pass with no withheld row at all, so it checks the row is
         // really in the list before checking what the selection did.
         var packages = new List<RegisteredPackage>
@@ -414,8 +414,8 @@ public class RegisteredFilesViewModelTests
     {
         // The main window names the program and sends the reader here, so the window
         // opens on it and the triangle marks it, as for a missing .msi. Its own file is
-        // on the disk, so its size stands. The recovery note is about a missing .msi
-        // and stays off.
+        // on the disk, so its size stands, and the note, which is about a file that is
+        // gone from the row itself, stays off.
         var packages = new List<RegisteredPackage>
         {
             Pkg(@"C:\Windows\Installer\aaa.msi", "Product A", "{AAA}"),
@@ -459,7 +459,104 @@ public class RegisteredFilesViewModelTests
     }
 
     [Fact]
-    public void A_patches_only_row_with_every_patch_gone_is_missing_and_shows_no_note()
+    public void A_missing_installer_takes_the_installers_note()
+    {
+        var packages = new List<RegisteredPackage>
+        {
+            new(@"C:\Windows\Installer\gone.msi", "Product A", "{AAA}", FileExists: false),
+        };
+
+        var vm = new RegisteredFilesViewModel(packages, 0, NullInfoService());
+
+        Assert.True(vm.ShowMissing);
+        Assert.Equal(Strings.Body_RegisteredMissingFromDisk, vm.SelectedMissingNote);
+        Assert.NotEqual(Strings.Body_RegisteredMissingFromDisk_Update, vm.SelectedMissingNote);
+    }
+
+    [Fact]
+    public void A_missing_update_takes_the_updates_note()
+    {
+        var packages = new List<RegisteredPackage>
+        {
+            new(@"C:\Windows\Installer\gone.MSP", "Product A", "{AAA}",
+                PatchState: 1, FileExists: false),
+        };
+
+        var vm = new RegisteredFilesViewModel(packages, 0, NullInfoService());
+
+        Assert.True(vm.ShowMissing);
+        Assert.Equal(Strings.Body_RegisteredMissingFromDisk_Update, vm.SelectedMissingNote);
+        Assert.NotEqual(Strings.Body_RegisteredMissingFromDisk, vm.SelectedMissingNote);
+    }
+
+    [Fact]
+    public void A_present_installer_with_a_missing_update_shows_its_details_and_the_updates_note()
+    {
+        var packages = new List<RegisteredPackage>
+        {
+            Pkg(@"C:\Windows\Installer\present.msi", "Product A", "{AAA}"),
+            new(@"C:\Windows\Installer\gone.msp", "Product A", "{AAA}",
+                PatchState: 1, FileExists: false),
+        };
+
+        var vm = new RegisteredFilesViewModel(packages, 0, NullInfoService());
+
+        Assert.False(vm.ShowMissing);
+        Assert.True(vm.ShowUpdateNote);
+        Assert.True(vm.ShowUpdateSeeAlso);
+        Assert.Equal(Strings.Body_RegisteredMissingFromDisk_Update, vm.UpdateMissingNote);
+    }
+
+    [Fact]
+    public void A_missing_installer_with_a_missing_update_shows_both_notes_with_one_link()
+    {
+        var packages = new List<RegisteredPackage>
+        {
+            new(@"C:\Windows\Installer\gone.msi", "Product A", "{AAA}", FileExists: false),
+            new(@"C:\Windows\Installer\gone.msp", "Product A", "{AAA}",
+                PatchState: 1, FileExists: false),
+        };
+
+        var vm = new RegisteredFilesViewModel(packages, 0, NullInfoService());
+
+        Assert.True(vm.ShowMissing);
+        Assert.Equal(Strings.Body_RegisteredMissingFromDisk, vm.SelectedMissingNote);
+        Assert.True(vm.ShowUpdateNote);
+        Assert.False(vm.ShowUpdateSeeAlso);
+        Assert.Equal(Strings.Body_RegisteredMissingFromDisk_Update, vm.UpdateMissingNote);
+    }
+
+    [Fact]
+    public void A_product_with_no_missing_update_shows_no_updates_note()
+    {
+        var packages = new List<RegisteredPackage>
+        {
+            Pkg(@"C:\Windows\Installer\present.msi", "Product A", "{AAA}"),
+            Pkg(@"C:\Windows\Installer\there.msp", "Product A", "{AAA}"),
+        };
+
+        var vm = new RegisteredFilesViewModel(packages, 0, NullInfoService());
+
+        Assert.False(vm.ShowUpdateNote);
+    }
+
+    [Fact]
+    public void A_patches_only_row_with_every_patch_gone_shows_the_updates_note_once()
+    {
+        var packages = new List<RegisteredPackage>
+        {
+            new(@"C:\Windows\Installer\gone.msp", "Product A", "{AAA}",
+                PatchState: 1, FileExists: false),
+        };
+
+        var vm = new RegisteredFilesViewModel(packages, 0, NullInfoService());
+
+        Assert.True(vm.ShowMissing);
+        Assert.False(vm.ShowUpdateNote);
+    }
+
+    [Fact]
+    public void A_patches_only_row_with_every_patch_gone_is_missing_and_shows_the_updates_note()
     {
         var packages = new List<RegisteredPackage>
         {
@@ -474,7 +571,8 @@ public class RegisteredFilesViewModelTests
         var row = Assert.Single(vm.Products);
         Assert.True(row.IsMissing);
         Assert.True(row.HasMissingFile);
-        Assert.False(vm.ShowMissing);
+        Assert.True(vm.ShowMissing);
+        Assert.Equal(Strings.Body_RegisteredMissingFromDisk_Update, vm.SelectedMissingNote);
     }
 
     [Fact]

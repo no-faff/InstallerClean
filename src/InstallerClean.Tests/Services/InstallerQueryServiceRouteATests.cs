@@ -152,7 +152,7 @@ public class InstallerQueryServiceRouteATests
     {
         // THE ROW NOTHING DOWNSTREAM PROTECTS. When the machine-wide enumeration does not
         // answer, the confirmation pass withholds every still-removable path, and that is
-        // what keeps a missing SUPERSEDED registration under the banner on such a run.
+        // what keeps a missing SUPERSEDED registration among the warned-about files on such a run.
         // Downgrade takes a removable verdict away and returns at once where there is
         // none, so it never reaches a row that was never removable. An obsoleted
         // registration is never removable in 3.0.0, for a policy reason rather than a
@@ -177,7 +177,7 @@ public class InstallerQueryServiceRouteATests
     {
         // THE MUST-MISS CONTROL, differing in one field. Without it, a change that simply
         // stopped stamping clean verdicts anywhere would satisfy the test above while
-        // putting every missing obsoleted registration on every machine under a banner
+        // putting every missing obsoleted registration on every machine under a warning
         // about files this app itself removed, which is the direction the whole carve-out
         // exists to avoid.
         var row = await EnumerateWithMissingObsoletedPatch(routeARefuses: false);

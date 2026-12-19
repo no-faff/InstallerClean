@@ -72,7 +72,7 @@ public class CountedStringTests
         "Error.IOFailure", "Error.SourceIsReparsePoint", "Error.SpareCopyStayed", "Error.UnknownError",
         "Plural.Error", "Plural.File", "Plural.Package", "Plural.Patch", "Plural.Product",
         "Summary.LeftInHand",
-        "Summary.MissingFromDisk", "Summary.MissingFromDisk.OtherPrograms",
+        "Summary.MissingFromDisk.OtherPrograms",
         "Summary.MissingFromDisk.Unnamed",
         "Summary.OrphanedToCleanUp", "Summary.RegisteredStillUsed",
         "Summary.RegisteredWindow", "Summary.RegisteredWindow.Missing",

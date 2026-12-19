@@ -40,6 +40,15 @@ public class MainWindowFrameTests
     }
 
     [Fact]
+    public void The_main_window_carries_no_line_for_files_missing_from_disk()
+    {
+        // Each file's own warning triangle and the Details window say which files
+        // are missing; the main window's results hold no line for them.
+        Assert.DoesNotContain(MainWindow.Descendants().SelectMany(e => e.Attributes()),
+            a => a.Value.Contains("MissingFromDisk", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void The_result_stands_in_a_region_of_its_own_under_the_explanation_in_the_order_it_is_read()
     {
         var panel = MainWindow.Descendants(Controls + "ResultsFirstPanel").Single();
@@ -50,7 +59,7 @@ public class MainWindowFrameTests
             .Select(e => (string?)e.Attribute(ThemeXaml.Xaml + "Name"))
             .Where(n => n is not null);
         Assert.Equal(
-            ["PendingRebootBannerText", "ScanSignalText", "SourcesGivenUpText", "PutBackText", "MissingFromDiskBannerText"],
+            ["PendingRebootBannerText", "ScanSignalText", "SourcesGivenUpText", "PutBackText"],
             named);
         Assert.Contains(regions[1].Descendants(ThemeXaml.Presentation + "Button"),
             b => (string?)b.Attribute("Command") == "{Binding Chrome.OpenRegisteredDetailsCommand}");

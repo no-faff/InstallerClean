@@ -182,10 +182,6 @@ const QUOTES_A_LABEL = [
   // called, in both of its forms.
   { sentence: 'Confirm.DeletePermanently.Singular', label: 'Action.Move' },
   { sentence: 'Confirm.DeletePermanently.Plural', label: 'Action.Move' },
-  // The registered-files row's own button, named by the sentence that sends the
-  // reader to it.
-  { sentence: 'Summary.MissingFromDisk.Singular', label: 'Action.Details' },
-  { sentence: 'Summary.MissingFromDisk.Plural', label: 'Action.Details' },
   // A batch that stopped because the backup folder would no longer resolve says
   // which button starts the scan again.
   { sentence: 'Error.DestinationChangedMidBatch', label: 'Action.Rescan' },

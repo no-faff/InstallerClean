@@ -494,9 +494,12 @@ La diferencia entre las dos herramientas está en lo que cada una le pide a Wind
 <a id="recovery"></a>
 ## Si te llega a faltar un archivo de `C:\Windows\Installer`
 
-Si falta un archivo en esa carpeta, el programa al que pertenecía sigue funcionando con normalidad. El archivo solo importa cuando Windows lo necesita: para actualizar, reparar o desinstalar ese programa. Si Windows aún puede acceder al instalador desde el que se instaló el programa por primera vez, usa ese en su lugar y el paso sigue adelante. Si no puede, el paso se detiene y el programa queda como estaba.
+Windows necesita un archivo de esa carpeta solo cuando actualiza, repara o desinstala el programa al que pertenece. Si el archivo falta, lo que ocurre entonces depende de su tipo:
 
-InstallerClean incluye un archivo en la lista de los que puedes eliminar sin riesgo solo cuando no hace falta, pero la aplicación sí sabe cuándo falta un archivo, así que señala los que encuentra con un triángulo de advertencia y un enlace que apunta aquí. Para reponer el archivo:
+- **Un instalador** (`.msi`): Windows usa en su lugar el instalador original del programa, si aún puede acceder a él. Si no puede, el paso falla y el programa queda como estaba.
+- **Una actualización** (`.msp`): una reparación, o quitar una actualización posterior, puede deshacer esa actualización sin avisar, y el programa pierde sus correcciones.
+
+InstallerClean incluye un archivo en la lista de los que puedes eliminar sin riesgo solo cuando no hace falta, pero la aplicación sí sabe cuándo falta un archivo, así que señala los que encuentra con un triángulo de advertencia y un enlace que apunta aquí. Para reponer un archivo `.msi` que falta:
 
 1. Averigua el número de versión de tu programa instalado (Configuración, Aplicaciones, Aplicaciones instaladas).
 2. Descarga el instalador **de esa versión** de su fabricante. Uno más nuevo no servirá, y desinstalar primero tampoco: los dos tienen que quitar lo que está instalado antes de poder seguir, y quitarlo es justo el paso que necesita el archivo que falta.

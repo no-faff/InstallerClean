@@ -205,7 +205,7 @@ public class FileSystemScanServicePathSpellingTests
         // THE CONTROL THIS WHOLE CHANGE STANDS OR FALLS ON, and it is a fact about
         // ordinary machines rather than an edge case. A registration whose cached
         // file has been removed is the commonest failure the identity reader will
-        // ever see: it is what the missing-from-disk banner exists to report, and it
+        // ever see: it is what the missing-file warning exists to report, and it
         // is on any machine that has uninstalled anything.
         //
         // Such a registration claims none of the walked files, because there is no

@@ -610,10 +610,19 @@
   <data name="Body.NoProductSelected" xml:space="preserve"><value>選取一個產品以檢視詳細資料。</value></data>
   <data name="Body.NoMetadata" xml:space="preserve"><value>沒有可用的中繼資料。</value></data>
   <data name="Body.RegisteredMissingFromDisk" xml:space="preserve">
-    <value>這個安裝程式檔案不見了。它現在不會造成任何問題，要等到有一天您嘗試更新或解除安裝它所屬的程式時才會。到時這個步驟可能會失敗，因為 Windows 會尋找這個檔案，而它不在那裡。
+    <value>Windows 只有在更新、修復或解除安裝程式時才需要這個安裝程式檔案。因為它不見了，Windows 會改為尋找該程式的原始安裝程式，如果那個也沒了，這個步驟就會失敗。
 
 要把它放回去，您需要目前所用版本的安裝程式，請向該程式的開發者取得。較新的版本不行：新版本必須先移除您現有的版本，而需要這個檔案的正是這個步驟。先解除安裝也行不通，原因相同。用平常的方式開啟安裝程式也不行。README 裡有可行的步驟。這些步驟應該會復原這個檔案並保留您的設定，但 Microsoft 並不保證。</value>
-    <comment>Shown in the Registered Files details pane when a selected product's installer file is gone from disk. Generic with no product name interpolated: the recovery advice is identical for every program, and a possessive on a name ending in s reads wrongly.</comment>
+    <comment>Shown in the Registered Files details pane when a selected product's installer (.msi) file is gone from disk. Generic with no product name interpolated: the recovery advice is identical for every program, and a possessive on a name ending in s reads wrongly.</comment>
+  </data>
+  <!-- The same pane's note for an update (.msp) file that is gone. The installer
+       note's advice does not carry over: running an installer puts a missing
+       installer file back, and nothing establishes that of an update, so this one
+       says what the file is for and what its absence can do, and gives no recovery
+       step. -->
+  <data name="Body.RegisteredMissingFromDisk.Update" xml:space="preserve">
+    <value>Windows 只有在修復程式或移除較新的更新時才需要這個更新檔案。因為它不見了，這兩種操作都可能悄悄撤銷這次更新，程式也就失去其中的修正。</value>
+    <comment>Shown in the Registered Files details pane when a selected product's update (.msp) file is gone from disk. Generic with no product name interpolated.</comment>
   </data>
   <!-- The missing-file note's closing sentence, rendered as a TextBlock
        with one inline Hyperlink built at load time (RegisteredFilesWindow
@@ -1047,30 +1056,7 @@
   <data name="Summary.RegisteredStillUsed.Plural" xml:space="preserve"><value>{0} 個檔案原樣保留</value></data>
   <data name="Summary.OrphanedToCleanUp.Singular" xml:space="preserve"><value>{0} 個不需要的檔案可清理</value></data>
   <data name="Summary.OrphanedToCleanUp.Plural" xml:space="preserve"><value>{0} 個不需要的檔案可清理</value></data>
-  <!-- The main window's missing-files line. 0 = how many files, 1 = the programs
-       they belong to (MissingFilesReport.Inline).
-
-       IT NAMES NO CAUSE AND MAY NOT ACQUIRE ONE. Every tool that has ever deleted
-       from this folder leaves the same record, InstallerClean itself included up
-       to v2.3.0, so nothing here can say what removed a file and nothing may
-       imply it. The line fires on machines this app has never run on.
-
-       ONE LINE OVER ONE POPULATION. Being superseded or obsoleted does not on
-       its own keep a registration out of this count. Windows opens every patch
-       registered to a product whether superseded or not, so the record is one
-       Windows will act on and cannot satisfy, and both are the same condition
-       with the same recovery step, which one sentence covers.
-       MissingFilesReport.Affected is the predicate that decides which
-       registrations this line counts. The citations, and why no single
-       consequence may be named, are on RegisteredPackage.IsMissingFromDisk.
-
-       The hedges are load-bearing and are the verified position: "causes no
-       trouble day to day" and "can fail", never "will". Microsoft guarantees
-       nothing here. Details carries the recovery step, which is why this closes
-       by sending the reader there rather than trying to give it. -->
-  <data name="Summary.MissingFromDisk.Singular" xml:space="preserve"><value>Windows 記錄了 {0} 個不在 {InstallerFolder} 中的檔案：{1}。平常使用不會有問題，但該程式的更新或解除安裝可能會失敗。請開啟「詳細資料」了解該怎麼做。</value></data>
-  <data name="Summary.MissingFromDisk.Plural" xml:space="preserve"><value>Windows 記錄了 {0} 個不在 {InstallerFolder} 中的檔案：{1}。平常使用不會有問題，但這些程式的更新或解除安裝可能會失敗。請開啟「詳細資料」了解該怎麼做。</value></data>
-  <!-- The two tails of that program list, and they are SEPARATE because they are
+  <!-- The two tails of the program list in Cli.MissingFromDisk, and they are SEPARATE because they are
        different findings. The first is a program this app can name and had no
        room for; the second is a registration nothing named at all, which is the
        ordinary state of a row only the registry fallback reached. Merging them
@@ -1959,13 +1945,24 @@ InstallerClean 本來就是以系統管理員身分執行，所以再用這種�
        which is the rule on this channel and is stated above. -->
   <!-- 0 = mode arg ("/s"), 1 = file count, 2 = pluralised noun, 3 = size display -->
   <!-- 0 = how many files, 1 = the programs they belong to
-       (MissingFilesReport.Inline, the same phrase the window builds).
+       (MissingFilesReport.Inline). MissingFilesReport.Affected decides which
+       registrations are counted.
 
-       The window says the same thing in Summary.MissingFromDisk.*, which closes
-       on "Open Details for what to do"; there is no Details window here, so the
-       last sentences carry the recovery step itself. Both count the same
-       registrations, MissingFilesReport.Affected deciding which, and neither
-       names a cause: see the window's remarks for why on both points.
+       IT NAMES NO CAUSE AND MAY NOT ACQUIRE ONE. Every tool that has ever deleted
+       from this folder leaves the same record, InstallerClean itself included up
+       to v2.3.0, so nothing here can say what removed a file and nothing may
+       imply it. The line fires on machines this app has never run on.
+
+       ONE LINE OVER ONE POPULATION. Being superseded or obsoleted does not on
+       its own keep a registration out of the count. Windows opens every patch
+       registered to a product whether superseded or not, so the record is one
+       Windows will act on and cannot satisfy.
+
+       WHAT THE FILE IS FOR AND WHAT ITS ABSENCE DOES is the first half: Windows
+       needs it when it updates, repairs or uninstalls the program, and "can fail,
+       or quietly undo an update" is the verified position, never "will". The
+       advice that follows is about a missing .msi only, which is why it says so;
+       nothing establishes it of an update (.msp) file.
 
        THE INSTRUCTION THAT STOPS HARM STAYS ON THIS HOST WHATEVER ELSE IS
        TRIMMED. "Don't uninstall first" belongs here as much as on the window,
@@ -1997,8 +1994,8 @@ InstallerClean 本來就是以系統管理員身分執行，所以再用這種�
        THE COLON IS NEW AND FRENCH NEEDS A NARROW NO-BREAK SPACE BEFORE IT
        (U+202F), which the Edit tool silently flattens; check-french-spacing
        holds it. -->
-  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>Windows 記錄了 {0} 個不在 {InstallerFolder} 中的檔案：{1}。平常使用不會有問題，但該程式的更新或解除安裝可能會失敗。要把這個檔案放回去，您需要目前所用版本的安裝程式，請向該程式的開發者取得。較新的版本不行：新版本必須先移除您現有的版本，而需要這個檔案的正是這個步驟。先解除安裝也行不通，原因相同。用平常的方式開啟安裝程式也不行。如果是 .msi 安裝程式，請以系統管理員身分執行 msiexec /fv "&lt;安裝程式的路徑&gt;"；如果是 .exe，請執行它，若有提供「修復」就選擇「修復」。這應該會復原這個檔案並保留您的設定，但 Microsoft 並不保證。</value></data>
-  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>Windows 記錄了 {0} 個不在 {InstallerFolder} 中的檔案：{1}。平常使用不會有問題，但這些程式的更新或解除安裝可能會失敗。要把某個檔案放回去，您需要該程式目前所用版本的安裝程式，請向該程式的開發者取得。較新的版本不行：新版本必須先移除您現有的版本，而需要該檔案的正是這個步驟。先解除安裝也行不通，原因相同。用平常的方式開啟安裝程式也不行。如果是 .msi 安裝程式，請以系統管理員身分執行 msiexec /fv "&lt;安裝程式的路徑&gt;"；如果是 .exe，請執行它，若有提供「修復」就選擇「修復」。這應該會復原該檔案並保留您的設定，但 Microsoft 並不保證。</value></data>
+  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>Windows 記錄了 {0} 個不在 {InstallerFolder} 中的檔案：{1}。Windows 只有在更新、修復或解除安裝該程式時才需要它。因為它不見了，這些操作可能會失敗，或悄悄撤銷某次更新。要把缺少的 .msi 檔案放回去，您需要目前所用版本的安裝程式，請向該程式的開發者取得。較新的版本不行：新版本必須先移除您現有的版本，而需要這個檔案的正是這個步驟。先解除安裝也行不通，原因相同。用平常的方式開啟安裝程式也不行。如果是 .msi 安裝程式，請以系統管理員身分執行 msiexec /fv "&lt;安裝程式的路徑&gt;"；如果是 .exe，請執行它，若有提供「修復」就選擇「修復」。這應該會復原這個檔案並保留您的設定，但 Microsoft 並不保證。</value></data>
+  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>Windows 記錄了 {0} 個不在 {InstallerFolder} 中的檔案：{1}。Windows 只有在更新、修復或解除安裝這些程式時才需要這些檔案。因為它們不見了，這些操作可能會失敗，或悄悄撤銷某次更新。要把缺少的 .msi 檔案放回去，您需要該程式目前所用版本的安裝程式，請向該程式的開發者取得。較新的版本不行：新版本必須先移除您現有的版本，而需要該檔案的正是這個步驟。先解除安裝也行不通，原因相同。用平常的方式開啟安裝程式也不行。如果是 .msi 安裝程式，請以系統管理員身分執行 msiexec /fv "&lt;安裝程式的路徑&gt;"；如果是 .exe，請執行它，若有提供「修復」就選擇「修復」。這應該會復原該檔案並保留您的設定，但 Microsoft 並不保證。</value></data>
   <!-- 0 = mode arg, 1 = superseded files held back. Event ID 3003, written wherever
        ScanResult.SupersededHeldBackCount is above nought and carrying that count, so a
        run whose console nobody reads still records that superseded files were held
@@ -2251,8 +2248,8 @@ InstallerClean 本來就是以系統管理員身分執行，所以再用這種�
        CARRIED. The window's reader is told on the main window to check their
        programs still update and uninstall as normal; a console reader is told
        nowhere, so the check goes into the line that asks for it. The words are
-       the ones the command line already uses: Cli.MissingFromDisk says an update
-       or uninstall of that program can fail.
+       the ones the command line already uses: Cli.MissingFromDisk says an update,
+       repair or uninstall of that program can fail.
 
        FLAT AT ANY COUNT. It talks about the folder and not about the files, so
        nothing in it agrees with a number: no Pluralise call, no plural sibling.

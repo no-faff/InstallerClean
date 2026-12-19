@@ -495,9 +495,12 @@ Onunla birlikte gelen filtre, bir dosyanın meta verisinde ve imzasında “Acro
 <a id="recovery"></a>
 ## `C:\Windows\Installer` içinde bir dosya eksik kalırsa
 
-O klasörden bir dosya eksikse, ait olduğu program yine de normal çalışır. Dosya yalnızca Windows ona ihtiyaç duyduğunda önem taşır: o programı güncellemek, onarmak ya da kaldırmak için. Windows, programın ilk kurulduğu yükleyiciye hâlâ ulaşabiliyorsa onu kullanır ve adım ilerler. Ulaşamıyorsa adım durur ve program olduğu gibi kalır.
+Windows, o klasördeki bir dosyaya yalnızca ait olduğu programı güncellerken, onarırken ya da kaldırırken ihtiyaç duyar. Dosya eksikse ne olacağı türüne bağlıdır:
 
-InstallerClean bir dosyayı silinmesi güvenli dosyalar arasında yalnızca gerekli olmadığında listeler; ama bir dosyanın eksik olduğunu da anlar, dolayısıyla bulduklarını bir uyarı üçgeni ve buraya götüren bir bağlantıyla işaretler. Dosyayı geri koymak için:
+- **Bir kurulum programı** (`.msi`): Windows, hâlâ ulaşabiliyorsa bunun yerine programın özgün kurulum programını kullanır. Ulaşamıyorsa adım başarısız olur ve program olduğu gibi kalır.
+- **Bir güncelleme** (`.msp`): bir onarım ya da sonraki bir güncellemenin kaldırılması o güncellemeyi fark ettirmeden geri alabilir ve program düzeltmelerini kaybeder.
+
+InstallerClean bir dosyayı silinmesi güvenli dosyalar arasında yalnızca gerekli olmadığında listeler; ama bir dosyanın eksik olduğunu da anlar, dolayısıyla bulduklarını bir uyarı üçgeni ve buraya götüren bir bağlantıyla işaretler. Eksik bir `.msi` dosyasını geri koymak için:
 
 1. Kurulu programınızın sürüm numarasını öğrenin (Ayarlar, Uygulamalar, Yüklü uygulamalar).
 2. **O sürümün** yükleyicisini üreticisinden indirin. Daha yenisi işe yaramaz, önce kaldırmak da yaramaz: ikisi de devam edebilmek için kurulu olanı kaldırmak zorundadır ve eksik dosyaya ihtiyaç duyan adım tam da o kaldırma adımıdır.

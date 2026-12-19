@@ -11,9 +11,10 @@ namespace InstallerClean.Helpers;
 ///
 /// It lives in Core rather than in either host for the reason
 /// <see cref="HeldBackReport"/> does: the two hosts must answer identically for
-/// one machine state and they do not share the code that prints it, the window
-/// composing a line for the main screen and the command line writing to stdout.
-/// Rendering the parts here leaves each host only its own joining to do.
+/// one machine state and they do not share the code that uses it, the window
+/// choosing which registrations its Details list shows and the command line
+/// writing to stdout. Deciding the population here leaves each host only its own
+/// presenting to do.
 ///
 /// ONE POPULATION, ONE SENTENCE, AND NO CAUSE NAMED. The patch STATE settles nothing
 /// on its own: Windows opens every patch registered to a product whether or not it
@@ -40,7 +41,7 @@ internal static class MissingFilesReport
 {
     /// <summary>
     /// How many programs to name before the rest become a number. Three fits the
-    /// main window's line at a readable length and is generous for a condition
+    /// command line's sentence at a readable length and is generous for a condition
     /// most machines never meet; the Details window lists every one of them, which
     /// is where somebody who needs the full set is sent.
     /// </summary>
@@ -56,7 +57,7 @@ internal static class MissingFilesReport
     internal readonly record struct AffectedProduct(string ProductName, int FileCount);
 
     /// <summary>
-    /// ONE EXPRESSION FOR THE BANNER'S POPULATION, NAMED SO THE SURFACES CANNOT DRIFT.
+    /// ONE EXPRESSION FOR THE MISSING-FILE WARNINGS' POPULATION, NAMED SO THE SURFACES CANNOT DRIFT.
     /// A missing registration is affected unless the app has positively established that
     /// nothing could reach for the file: the state is superseded or obsoleted AND every
     /// product sharing the patch was shown to hold no patch that could be uninstalled.
@@ -138,9 +139,14 @@ internal static class MissingFilesReport
     /// (<see cref="RegisteredPackage.KeptForLackingProgram"/>). The scan read the file a
     /// moment before it found it gone, and the file named a program the patch can still
     /// be applied to, whose installation of it would open this file.
+    ///
+    /// AND A RECORD PUBLISHED NOWHERE IS LEFT OUT WHATEVER ELSE IS TRUE OF ITS FILE
+    /// (<see cref="RegisteredPackage.RecordPublishedNowhere"/>). Windows Installer reaches a program
+    /// only through its published key, so no repair, removal or upgrade of such a program asks for the
+    /// file its record names, so Windows Installer does not ask for the file.
     /// </summary>
     internal static bool Affected(RegisteredPackage row) =>
-        row.IsMissingFromDisk && !AbsenceShownHarmless(row);
+        row.IsMissingFromDisk && !row.RecordPublishedNowhere && !AbsenceShownHarmless(row);
 
     /// <summary>
     /// The exemption <see cref="Affected"/> grants a missing row, as a fact about the
@@ -174,8 +180,8 @@ internal static class MissingFilesReport
     /// several programs: the registry fallback names none of its rows, so counting them as
     /// one program each would invent a headcount.
     ///
-    /// IT NAMES THE SAME POPULATION THE BANNER COUNTS, WHICH IS NARROWER THAN EVERY
-    /// MISSING REGISTRATION. The banner fires where something could still reach
+    /// IT NAMES THE SAME POPULATION THE COMMAND LINE COUNTS, WHICH IS NARROWER THAN EVERY
+    /// MISSING REGISTRATION. The line fires where something could still reach
     /// for a file that is gone, so a registration whose absence the app has positively
     /// established to be harmless is not one of the programs it should name: listing it
     /// would put a program in front of somebody as affected when the same scan had just

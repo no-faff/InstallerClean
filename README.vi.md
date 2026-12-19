@@ -494,9 +494,12 @@ Khác biệt giữa hai công cụ ở đây nằm ở chỗ mỗi bên hỏi Wi
 <a id="recovery"></a>
 ## Nếu có lúc nào đó thiếu một tệp trong `C:\Windows\Installer`
 
-Nếu thiếu một tệp trong thư mục đó, chương trình mà tệp ấy thuộc về vẫn chạy bình thường. Tệp chỉ quan trọng khi Windows cần đến nó: để cập nhật, sửa chữa hoặc gỡ cài đặt chương trình đó. Nếu Windows vẫn truy cập được trình cài đặt mà chương trình được cài đặt lần đầu, nó sẽ dùng trình cài đặt đó thay thế và bước ấy tiếp tục. Nếu không, bước đó dừng lại và chương trình giữ nguyên như cũ.
+Windows chỉ cần một tệp trong thư mục đó khi cập nhật, sửa chữa hoặc gỡ cài đặt chương trình mà tệp ấy thuộc về. Nếu tệp bị thiếu, điều xảy ra tiếp theo tùy thuộc vào loại tệp:
 
-InstallerClean chỉ liệt kê một tệp là có thể xóa an toàn khi tệp đó không cần đến, nhưng nó có biết khi nào một tệp bị thiếu, nên nó đánh dấu mọi tệp như vậy mà nó tìm thấy bằng một hình tam giác cảnh báo và một liên kết trỏ tới đây. Để đưa tệp trở lại:
+- **Trình cài đặt** (`.msi`): Windows dùng trình cài đặt gốc của chương trình thay thế, nếu vẫn truy cập được. Nếu không, bước đó thất bại và chương trình giữ nguyên như cũ.
+- **Bản cập nhật** (`.msp`): việc sửa chữa, hoặc gỡ một bản cập nhật về sau, có thể âm thầm hoàn tác bản cập nhật đó, và chương trình mất các bản sửa lỗi của nó.
+
+InstallerClean chỉ liệt kê một tệp là có thể xóa an toàn khi tệp đó không cần đến, nhưng nó có biết khi nào một tệp bị thiếu, nên nó đánh dấu mọi tệp như vậy mà nó tìm thấy bằng một hình tam giác cảnh báo và một liên kết trỏ tới đây. Để đưa tệp `.msi` bị thiếu trở lại:
 
 1. Tìm số phiên bản của chương trình đã cài (Cài đặt, Ứng dụng, Ứng dụng đã cài đặt).
 2. Tải trình cài đặt **đúng phiên bản đó** từ nhà sản xuất. Một bản mới hơn sẽ không được, mà gỡ cài đặt trước cũng không: cả hai cách đều phải bỏ đi bản đang cài trước khi đi tiếp, và chính việc bỏ đi ấy là bước cần đến tệp đang thiếu.

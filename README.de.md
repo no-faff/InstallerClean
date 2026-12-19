@@ -494,9 +494,12 @@ Der Unterschied zwischen den beiden Tools liegt hier darin, was jedes von Window
 <a id="recovery"></a>
 ## Wenn dir doch eine Datei aus `C:\Windows\Installer` fehlt
 
-Fehlt eine Datei in diesem Ordner, läuft das Programm, zu dem sie gehörte, weiterhin normal. Die Datei spielt nur dann eine Rolle, wenn Windows sie braucht: um dieses Programm zu aktualisieren, zu reparieren oder zu deinstallieren. Wenn Windows den Installer, mit dem das Programm ursprünglich installiert wurde, noch erreichen kann, nimmt es stattdessen diesen, und der Schritt läuft durch. Wenn nicht, bricht der Schritt ab, und das Programm bleibt, wie es war.
+Windows braucht eine Datei in diesem Ordner nur, wenn es das Programm aktualisiert, repariert oder deinstalliert, zu dem sie gehört. Fehlt die Datei, hängt es von ihrer Art ab, was dann passiert:
 
-InstallerClean führt eine Datei nur dann als bedenkenlos löschbar auf, wenn sie nicht gebraucht wird, aber es erkennt durchaus, wenn eine Datei fehlt, und kennzeichnet jede fehlende, die es findet, mit einem Warndreieck und einem Link hierher. So bringst du die Datei zurück:
+- **Ein Installer** (`.msi`): Windows nimmt stattdessen den ursprünglichen Installer des Programms, wenn es ihn noch erreichen kann. Wenn nicht, schlägt der Schritt fehl, und das Programm bleibt, wie es war.
+- **Ein Update** (`.msp`): Eine Reparatur oder das Entfernen eines späteren Updates kann dieses Update unbemerkt rückgängig machen, und das Programm verliert seine Korrekturen.
+
+InstallerClean führt eine Datei nur dann als bedenkenlos löschbar auf, wenn sie nicht gebraucht wird, aber es erkennt durchaus, wenn eine Datei fehlt, und kennzeichnet jede fehlende, die es findet, mit einem Warndreieck und einem Link hierher. So bringst du eine fehlende `.msi`-Datei zurück:
 
 1. Finde die Versionsnummer deines installierten Programms heraus (Einstellungen, Apps, Installierte Apps).
 2. Lade den Installer **für genau diese Version** beim Hersteller herunter. Ein neuerer funktioniert nicht, und vorher zu deinstallieren auch nicht: Beide müssen das Installierte entfernen, bevor sie weitermachen können, und genau dieses Entfernen ist der Schritt, der die fehlende Datei braucht.

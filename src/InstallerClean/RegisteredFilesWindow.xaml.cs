@@ -78,10 +78,9 @@ public partial class RegisteredFilesWindow : Window
         if (ProductsList.Items.Count > 0)
         {
             // The row to open on is the view-model's when it flagged one with a file
-            // missing from disk: the main window's banner ends "Open Details for
-            // what to do", and that row's details pane is the one about the missing
-            // file, so overriding the selection would send the user who
-            // followed the banner somewhere else. Otherwise the view model's
+            // missing from disk: that row's details pane is the one about the
+            // missing file, and a window opened to find a missing file should not
+            // land anywhere else. Otherwise the view model's
             // intent was simply the top row, and which row that is belongs to the
             // view's order rather than to the pre-sort's, so it is read as index 0
             // rather than trusted to be where the pre-sort left it. The Max guards
@@ -113,7 +112,8 @@ public partial class RegisteredFilesWindow : Window
             CloseButton.Focus();
         }
 
-        BuildSeeAlsoLine();
+        BuildSeeAlsoLine(SeeAlsoText);
+        BuildSeeAlsoLine(UpdateSeeAlsoText);
     }
 
     /// <summary>
@@ -181,16 +181,16 @@ public partial class RegisteredFilesWindow : Window
     /// keys) lets a translator move the link anywhere in it. A string with no
     /// <c>[ ]</c> pair renders verbatim as a single Run.
     /// </summary>
-    private void BuildSeeAlsoLine()
+    private void BuildSeeAlsoLine(TextBlock target)
     {
         var raw = Strings.Body_RegisteredMissingFromDisk_SeeAlso;
-        SeeAlsoText.Inlines.Clear();
+        target.Inlines.Clear();
 
         // Where the sentence splits around its [ ]-delimited link is pure string
         // work in Core (see CompositionParsing); this method only builds inlines.
         if (CompositionParsing.SplitAtBracketedPhrase(raw) is not { } split)
         {
-            SeeAlsoText.Inlines.Add(new Run(raw));
+            target.Inlines.Add(new Run(raw));
             return;
         }
 
@@ -207,9 +207,9 @@ public partial class RegisteredFilesWindow : Window
         // can click the on-screen words.
         AutomationProperties.SetName(link, Strings.Automation_RegisteredMissingSeeAlso);
 
-        if (split.Prefix.Length > 0) SeeAlsoText.Inlines.Add(new Run(split.Prefix));
-        SeeAlsoText.Inlines.Add(link);
-        if (split.Suffix.Length > 0) SeeAlsoText.Inlines.Add(new Run(split.Suffix));
+        if (split.Prefix.Length > 0) target.Inlines.Add(new Run(split.Prefix));
+        target.Inlines.Add(link);
+        if (split.Suffix.Length > 0) target.Inlines.Add(new Run(split.Suffix));
     }
 
     private (string Plain, GridViewColumn Col)[] SortableColumns => new[]

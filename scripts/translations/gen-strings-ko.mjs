@@ -199,7 +199,7 @@ const MAP = {
   'Body.NoFileSelected': `세부 정보를 보려면 파일을 선택하세요.`,
   'Body.NoProductSelected': `세부 정보를 보려면 제품을 선택하세요.`,
   'Body.NoMetadata': `사용할 수 있는 메타데이터가 없습니다.`,
-  'Body.RegisteredMissingFromDisk': `이 설치 파일이 없습니다. 지금은 아무 문제도 일으키지 않으며, 이 파일이 속한 프로그램을 업데이트하거나 제거하려는 날이 오기 전까지는 문제가 없습니다. 그때 Windows가 이 파일을 찾지 못해 그 단계가 실패할 수 있습니다.\n\n되돌리려면 지금 사용 중인 버전의 설치 프로그램이 필요하며, 프로그램 제작사에서 구해야 합니다. 더 새 버전으로는 되지 않습니다. 새 버전은 먼저 지금 있는 것을 제거해야 하는데, 바로 그 단계에 이 파일이 필요하기 때문입니다. 먼저 제거하는 방법도 같은 이유로 되지 않습니다. 설치 프로그램을 평소처럼 여는 것으로도 되지 않습니다. 되는 방법은 README에 있습니다. 그대로 하면 파일이 복원되고 설정은 그대로 남아야 하지만, Microsoft가 보장하지는 않습니다.`,
+  'Body.RegisteredMissingFromDisk': `Windows는 프로그램을 업데이트하거나 복구하거나 제거할 때만 이 설치 파일이 필요합니다. 파일이 없으므로 Windows는 대신 프로그램의 원래 설치 파일을 찾고, 그것마저 없어졌다면 그 단계는 실패합니다.\n\n되돌리려면 지금 사용 중인 버전의 설치 프로그램이 필요하며, 프로그램 제작사에서 구해야 합니다. 더 새 버전으로는 되지 않습니다. 새 버전은 먼저 지금 있는 것을 제거해야 하는데, 바로 그 단계에 이 파일이 필요하기 때문입니다. 먼저 제거하는 방법도 같은 이유로 되지 않습니다. 설치 프로그램을 평소처럼 여는 것으로도 되지 않습니다. 되는 방법은 README에 있습니다. 그대로 하면 파일이 복원되고 설정은 그대로 남아야 하지만, Microsoft가 보장하지는 않습니다.`,
   'Body.RegisteredMissingFromDisk.SeeAlso': `README에는 Microsoft의 표현 그대로 [이 폴더에 대한 설명]과 파일을 복구하는 방법이 담겨 있습니다.`,
   'Body.NoPatches': `(없음)`,
 
@@ -275,8 +275,6 @@ const MAP = {
   'Summary.RegisteredStillUsed.Plural': `파일 {0}개 그대로 둠`,
   'Summary.OrphanedToCleanUp.Singular': `정리할 불필요한 파일 {0}개`,
   'Summary.OrphanedToCleanUp.Plural': `정리할 불필요한 파일 {0}개`,
-  'Summary.MissingFromDisk.Singular': `Windows에 {InstallerFolder}에 없는 파일 {0}개의 기록이 있습니다: {1}. 평소에는 문제가 없지만 그 프로그램의 업데이트나 제거가 실패할 수 있습니다. 어떻게 할지는 세부 정보를 여세요.`,
-  'Summary.MissingFromDisk.Plural': `Windows에 {InstallerFolder}에 없는 파일 {0}개의 기록이 있습니다: {1}. 평소에는 문제가 없지만 그 프로그램들의 업데이트나 제거가 실패할 수 있습니다. 어떻게 할지는 세부 정보를 여세요.`,
   'Summary.MissingFromDisk.OtherPrograms.Singular': `다른 프로그램 {0}개`,
   'Summary.MissingFromDisk.OtherPrograms.Plural': `다른 프로그램 {0}개`,
   'Summary.MissingFromDisk.Unnamed.Singular': `기록에 프로그램 이름이 없는 파일 {0}개`,
@@ -490,8 +488,8 @@ const MAP = {
   'Automation.Scroll.ProductDetails': `제품 세부 정보`,
   'Body.PendingReboot.Other': `Windows Installer에 끝나지 않은 작업이 있어 이동과 삭제가 일시 중지되었고, InstallerClean은 {InstallerFolder}를 건드리지 않습니다. 그 작업이 정리되면 다시 검사하면 두 기능이 돌아옵니다.`,
   'Cli.TooManyArgumentsNoPath': `오류: 예상치 못한 추가 인수 '{0}'. /s와 /d는 다른 인수를 받지 않으며, 한 번 실행에 플래그는 하나만 쓸 수 있습니다.`,
-  'Cli.MissingFromDisk.Singular': `Windows에 {InstallerFolder}에 없는 파일 {0}개의 기록이 있습니다: {1}. 평소에는 문제가 없지만 그 프로그램의 업데이트나 제거가 실패할 수 있습니다. 파일을 되돌리려면 지금 사용 중인 버전의 설치 프로그램이 필요하며, 프로그램 제작사에서 구해야 합니다. 더 새 버전으로는 되지 않습니다. 새 버전은 먼저 지금 있는 것을 제거해야 하는데, 바로 그 단계에 이 파일이 필요하기 때문입니다. 먼저 제거하는 방법도 같은 이유로 되지 않습니다. 설치 프로그램을 평소처럼 여는 것으로는 되지 않습니다. .msi 설치 프로그램이면 관리자 권한으로 msiexec /fv "&lt;설치 프로그램 경로&gt;"를 실행하고, .exe이면 실행한 뒤 복구 옵션이 있으면 복구를 선택하세요. 이렇게 하면 파일이 복원되고 설정은 그대로 남아야 하지만, Microsoft가 보장하지는 않습니다.`,
-  'Cli.MissingFromDisk.Plural': `Windows에 {InstallerFolder}에 없는 파일 {0}개의 기록이 있습니다: {1}. 평소에는 문제가 없지만 그 프로그램들의 업데이트나 제거가 실패할 수 있습니다. 파일을 되돌리려면 그 프로그램의 지금 사용 중인 버전의 설치 프로그램이 필요하며, 프로그램 제작사에서 구해야 합니다. 더 새 버전으로는 되지 않습니다. 새 버전은 먼저 지금 있는 것을 제거해야 하는데, 바로 그 단계에 그 파일이 필요하기 때문입니다. 먼저 제거하는 방법도 같은 이유로 되지 않습니다. 설치 프로그램을 평소처럼 여는 것으로는 되지 않습니다. .msi 설치 프로그램이면 관리자 권한으로 msiexec /fv "&lt;설치 프로그램 경로&gt;"를 실행하고, .exe이면 실행한 뒤 복구 옵션이 있으면 복구를 선택하세요. 이렇게 하면 파일이 복원되고 설정은 그대로 남아야 하지만, Microsoft가 보장하지는 않습니다.`,
+  'Cli.MissingFromDisk.Singular': `Windows에 {InstallerFolder}에 없는 파일 {0}개의 기록이 있습니다: {1}. Windows는 그 프로그램을 업데이트하거나 복구하거나 제거할 때만 이 파일이 필요합니다. 파일이 없으므로 그 단계가 실패하거나 업데이트가 조용히 취소될 수 있습니다. 없는 .msi 파일을 되돌리려면 지금 사용 중인 버전의 설치 프로그램이 필요하며, 프로그램 제작사에서 구해야 합니다. 더 새 버전으로는 되지 않습니다. 새 버전은 먼저 지금 있는 것을 제거해야 하는데, 바로 그 단계에 이 파일이 필요하기 때문입니다. 먼저 제거하는 방법도 같은 이유로 되지 않습니다. 설치 프로그램을 평소처럼 여는 것으로는 되지 않습니다. .msi 설치 프로그램이면 관리자 권한으로 msiexec /fv "&lt;설치 프로그램 경로&gt;"를 실행하고, .exe이면 실행한 뒤 복구 옵션이 있으면 복구를 선택하세요. 이렇게 하면 파일이 복원되고 설정은 그대로 남아야 하지만, Microsoft가 보장하지는 않습니다.`,
+  'Cli.MissingFromDisk.Plural': `Windows에 {InstallerFolder}에 없는 파일 {0}개의 기록이 있습니다: {1}. Windows는 그 프로그램들을 업데이트하거나 복구하거나 제거할 때만 이 파일들이 필요합니다. 파일이 없으므로 그 단계가 실패하거나 업데이트가 조용히 취소될 수 있습니다. 없는 .msi 파일을 되돌리려면 그 프로그램의 지금 사용 중인 버전의 설치 프로그램이 필요하며, 프로그램 제작사에서 구해야 합니다. 더 새 버전으로는 되지 않습니다. 새 버전은 먼저 지금 있는 것을 제거해야 하는데, 바로 그 단계에 그 파일이 필요하기 때문입니다. 먼저 제거하는 방법도 같은 이유로 되지 않습니다. 설치 프로그램을 평소처럼 여는 것으로는 되지 않습니다. .msi 설치 프로그램이면 관리자 권한으로 msiexec /fv "&lt;설치 프로그램 경로&gt;"를 실행하고, .exe이면 실행한 뒤 복구 옵션이 있으면 복구를 선택하세요. 이렇게 하면 파일이 복원되고 설정은 그대로 남아야 하지만, Microsoft가 보장하지는 않습니다.`,
   'Cli.MoveNotEnoughSpace': `오류: {0}에 공간이 부족합니다. 이 파일들을 옮기려면 {1}이(가) 필요한데 {2}만 남아 있습니다. 아무것도 이동하지 않았습니다.`,
   'Cli.PendingRebootBlocked.Other': `오류: Windows Installer에 끝나지 않은 작업이 있어 /m과 /d가 차단되었고 InstallerClean은 {InstallerFolder}를 건드리지 않습니다. 그 작업이 정리되면 다시 시도하세요.`,
   'Cli.ScanSignal.Busy': `검사가 시작될 때 Windows Installer가 Windows 업데이트나 설치 또는 제거 중인 프로그램 등으로 사용 중이었기 때문에, InstallerClean은 Windows Installer가 사용 중인 동안 확인할 수 없는 파일을 그대로 두었습니다. 그 작업이 끝나면 명령을 다시 실행하세요.`,
@@ -713,6 +711,7 @@ const MAP = {
   'Cli.CoverLostFailedDelete.Plural': `파일을 삭제하지 못하고 중지됨: InstallerClean이 다른 InstallerClean이 작업 중이지 않다는 것을 더 이상 확신할 수 없었습니다. 위에 나열된 파일 {0}개를 삭제할 수 없었습니다. 같은 명령을 다시 실행하세요. 종료 코드 1(오류).`,
   'Cli.CoverLostFailedMove.Singular': `파일을 이동하지 못하고 중지됨: InstallerClean이 다른 InstallerClean이 작업 중이지 않다는 것을 더 이상 확신할 수 없었습니다. 위에 나열된 파일을 이동할 수 없었습니다. 같은 명령을 다시 실행하세요. 종료 코드 1(오류).`,
   'Cli.CoverLostFailedMove.Plural': `파일을 이동하지 못하고 중지됨: InstallerClean이 다른 InstallerClean이 작업 중이지 않다는 것을 더 이상 확신할 수 없었습니다. 위에 나열된 파일 {0}개를 이동할 수 없었습니다. 같은 명령을 다시 실행하세요. 종료 코드 1(오류).`,
+  'Body.RegisteredMissingFromDisk.Update': `Windows는 프로그램을 복구하거나 나중 업데이트를 제거할 때만 이 업데이트 파일이 필요합니다. 파일이 없으므로 둘 중 어느 쪽이든 이 업데이트가 조용히 취소될 수 있고, 프로그램은 수정 사항을 잃습니다.`,
 };
 
 // PARSE CONTROL. About the READING and not about the content, and it exits 2,

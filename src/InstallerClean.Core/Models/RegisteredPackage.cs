@@ -176,6 +176,16 @@ namespace InstallerClean.Models;
 /// taken never carries it. A row kept on an answer Windows gave carries no
 /// <paramref name="RemovableWithheld"/>; one kept because the answer was not had carries it.
 /// </param>
+/// <param name="RecordPublishedNowhere">
+/// The registry fallback alone named this file, and every key under <c>UserData</c> that names it is a
+/// program key that no installation Windows Installer lists accounts for and that no published list
+/// of its account names: no program is published under it, so Windows Installer neither repairs,
+/// removes nor upgrades such a program and does not open the file the key records
+/// (<see cref="Services.InstallerQueryService.StandingOf"/>, which decides it). A file that has gone
+/// from such a record is not one Windows Installer will look for, so
+/// <c>MissingFilesReport.Affected</c> leaves it out of the missing-files warning. It decides nothing
+/// else: the row is still claimed by its path and the file is still kept.
+/// </param>
 public record RegisteredPackage(
     string LocalPackagePath,
     string ProductName,
@@ -194,7 +204,8 @@ public record RegisteredPackage(
     bool WithheldOnUnlistedKey = false,
     LackingProgramKeep KeptForLackingProgram = LackingProgramKeep.None,
     bool WithheldOnlyByPatchListing = false,
-    bool WithheldOnlyByRecoveredListing = false)
+    bool WithheldOnlyByRecoveredListing = false,
+    bool RecordPublishedNowhere = false)
 {
     /// <summary>
     /// Windows holds a record naming this file and the file is not there. The one

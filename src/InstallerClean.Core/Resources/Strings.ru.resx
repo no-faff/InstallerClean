@@ -610,10 +610,19 @@
   <data name="Body.NoProductSelected" xml:space="preserve"><value>Выберите продукт, чтобы посмотреть сведения.</value></data>
   <data name="Body.NoMetadata" xml:space="preserve"><value>Метаданные недоступны.</value></data>
   <data name="Body.RegisteredMissingFromDisk" xml:space="preserve">
-    <value>Этот установочный файл отсутствует. Сейчас это не доставляет хлопот и не будет доставлять до того дня, когда вы попробуете обновить или удалить программу, которой он принадлежит. Тогда этот шаг может не выполниться, потому что Windows ищет этот файл и не находит его.
+    <value>Windows нужен этот установочный файл только тогда, когда он обновляет, восстанавливает или удаляет программу. Раз его нет, Windows ищет вместо него исходный установщик программы, и если и тот пропал, шаг не выполняется.
 
 Чтобы вернуть его, вам нужен установщик той версии, которая у вас уже есть, от изготовителя программы. Более новая версия не подойдёт: ей пришлось бы сначала удалить ту, что у вас есть, а именно этому шагу и нужен этот файл. Удалить сначала тоже не получится, по той же причине. Открыть установщик обычным способом тоже не поможет. Нужные шаги описаны в README. Они должны вернуть файл и оставить ваши настройки нетронутыми, но Microsoft этого не гарантирует.</value>
-    <comment>Shown in the Registered Files details pane when a selected product's installer file is gone from disk. Generic with no product name interpolated: the recovery advice is identical for every program, and a possessive on a name ending in s reads wrongly.</comment>
+    <comment>Shown in the Registered Files details pane when a selected product's installer (.msi) file is gone from disk. Generic with no product name interpolated: the recovery advice is identical for every program, and a possessive on a name ending in s reads wrongly.</comment>
+  </data>
+  <!-- The same pane's note for an update (.msp) file that is gone. The installer
+       note's advice does not carry over: running an installer puts a missing
+       installer file back, and nothing establishes that of an update, so this one
+       says what the file is for and what its absence can do, and gives no recovery
+       step. -->
+  <data name="Body.RegisteredMissingFromDisk.Update" xml:space="preserve">
+    <value>Windows нужен этот файл обновления только тогда, когда он восстанавливает программу или удаляет более позднее обновление. Раз его нет, любое из этих действий может незаметно отменить это обновление, и программа лишится его исправлений.</value>
+    <comment>Shown in the Registered Files details pane when a selected product's update (.msp) file is gone from disk. Generic with no product name interpolated.</comment>
   </data>
   <!-- The missing-file note's closing sentence, rendered as a TextBlock
        with one inline Hyperlink built at load time (RegisteredFilesWindow
@@ -1047,30 +1056,7 @@
   <data name="Summary.RegisteredStillUsed.Plural" xml:space="preserve"><value>{0} файлов оставлено без изменений</value></data>
   <data name="Summary.OrphanedToCleanUp.Singular" xml:space="preserve"><value>{0} ненужный файл для очистки</value></data>
   <data name="Summary.OrphanedToCleanUp.Plural" xml:space="preserve"><value>{0} ненужных файлов для очистки</value></data>
-  <!-- The main window's missing-files line. 0 = how many files, 1 = the programs
-       they belong to (MissingFilesReport.Inline).
-
-       IT NAMES NO CAUSE AND MAY NOT ACQUIRE ONE. Every tool that has ever deleted
-       from this folder leaves the same record, InstallerClean itself included up
-       to v2.3.0, so nothing here can say what removed a file and nothing may
-       imply it. The line fires on machines this app has never run on.
-
-       ONE LINE OVER ONE POPULATION. Being superseded or obsoleted does not on
-       its own keep a registration out of this count. Windows opens every patch
-       registered to a product whether superseded or not, so the record is one
-       Windows will act on and cannot satisfy, and both are the same condition
-       with the same recovery step, which one sentence covers.
-       MissingFilesReport.Affected is the predicate that decides which
-       registrations this line counts. The citations, and why no single
-       consequence may be named, are on RegisteredPackage.IsMissingFromDisk.
-
-       The hedges are load-bearing and are the verified position: "causes no
-       trouble day to day" and "can fail", never "will". Microsoft guarantees
-       nothing here. Details carries the recovery step, which is why this closes
-       by sending the reader there rather than trying to give it. -->
-  <data name="Summary.MissingFromDisk.Singular" xml:space="preserve"><value>У Windows есть запись о {0} файле, которого нет в {InstallerFolder}: {1}. В повседневной работе это не мешает, но обновление или удаление этой программы может не выполниться. Откройте «Подробности», чтобы узнать, что делать.</value></data>
-  <data name="Summary.MissingFromDisk.Plural" xml:space="preserve"><value>У Windows есть записи о {0} файлах, которых нет в {InstallerFolder}: {1}. В повседневной работе это не мешает, но обновление или удаление этих программ может не выполниться. Откройте «Подробности», чтобы узнать, что делать.</value></data>
-  <!-- The two tails of that program list, and they are SEPARATE because they are
+  <!-- The two tails of the program list in Cli.MissingFromDisk, and they are SEPARATE because they are
        different findings. The first is a program this app can name and had no
        room for; the second is a registration nothing named at all, which is the
        ordinary state of a row only the registry fallback reached. Merging them
@@ -1933,13 +1919,24 @@ InstallerClean уже был запущен от имени администра
        which is the rule on this channel and is stated above. -->
   <!-- 0 = mode arg ("/s"), 1 = file count, 2 = pluralised noun, 3 = size display -->
   <!-- 0 = how many files, 1 = the programs they belong to
-       (MissingFilesReport.Inline, the same phrase the window builds).
+       (MissingFilesReport.Inline). MissingFilesReport.Affected decides which
+       registrations are counted.
 
-       The window says the same thing in Summary.MissingFromDisk.*, which closes
-       on "Open Details for what to do"; there is no Details window here, so the
-       last sentences carry the recovery step itself. Both count the same
-       registrations, MissingFilesReport.Affected deciding which, and neither
-       names a cause: see the window's remarks for why on both points.
+       IT NAMES NO CAUSE AND MAY NOT ACQUIRE ONE. Every tool that has ever deleted
+       from this folder leaves the same record, InstallerClean itself included up
+       to v2.3.0, so nothing here can say what removed a file and nothing may
+       imply it. The line fires on machines this app has never run on.
+
+       ONE LINE OVER ONE POPULATION. Being superseded or obsoleted does not on
+       its own keep a registration out of the count. Windows opens every patch
+       registered to a product whether superseded or not, so the record is one
+       Windows will act on and cannot satisfy.
+
+       WHAT THE FILE IS FOR AND WHAT ITS ABSENCE DOES is the first half: Windows
+       needs it when it updates, repairs or uninstalls the program, and "can fail,
+       or quietly undo an update" is the verified position, never "will". The
+       advice that follows is about a missing .msi only, which is why it says so;
+       nothing establishes it of an update (.msp) file.
 
        THE INSTRUCTION THAT STOPS HARM STAYS ON THIS HOST WHATEVER ELSE IS
        TRIMMED. "Don't uninstall first" belongs here as much as on the window,
@@ -2181,8 +2178,8 @@ InstallerClean уже был запущен от имени администра
        CARRIED. The window's reader is told on the main window to check their
        programs still update and uninstall as normal; a console reader is told
        nowhere, so the check goes into the line that asks for it. The words are
-       the ones the command line already uses: Cli.MissingFromDisk says an update
-       or uninstall of that program can fail.
+       the ones the command line already uses: Cli.MissingFromDisk says an update,
+       repair or uninstall of that program can fail.
 
        FLAT AT ANY COUNT. It talks about the folder and not about the files, so
        nothing in it agrees with a number: no Pluralise call, no plural sibling.
@@ -2575,8 +2572,8 @@ InstallerClean уже был запущен от имени администра
   <data name="Cli.TooManyArguments" xml:space="preserve"><value>Ошибка: неожиданный лишний аргумент «{0}». Если в пути к папке назначения есть пробел, возьмите весь путь в кавычки: /m "D:\My Backup"</value></data>
   <data name="Cli.Help.MoveScheduledNote" xml:space="preserve"><value>Папка своя у каждого пользователя; запланированным и SYSTEM: /m ПУТЬ.</value></data>
   <data name="Cli.TooManyArgumentsNoPath" xml:space="preserve"><value>Ошибка: непредвиденный лишний аргумент «{0}». /s и /d не принимают других аргументов, и за один запуск можно использовать только один ключ.</value></data>
-  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>У Windows есть запись о {0} файле, которого нет в {InstallerFolder}: {1}. В повседневной работе это не мешает, но обновление или удаление этой программы может не выполниться. Чтобы вернуть файл, вам нужен установщик той версии, которая у вас уже есть, от изготовителя программы. Более новая версия не подойдёт: ей пришлось бы сначала удалить ту, что у вас есть, а именно этому шагу и нужен этот файл. Удалить сначала тоже не получится, по той же причине. Открыть установщик обычным способом не поможет. Для установщика .msi запустите от имени администратора msiexec /fv "&lt;путь к установщику&gt;"; для .exe запустите его и выберите «Восстановить», если такой пункт есть. Это должно вернуть файл и оставить ваши настройки нетронутыми, но Microsoft этого не гарантирует.</value></data>
-  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>У Windows есть записи о {0} файлах, которых нет в {InstallerFolder}: {1}. В повседневной работе это не мешает, но обновление или удаление этих программ может не выполниться. Чтобы вернуть файл, вам нужен установщик той версии этой программы, которая у вас уже есть, от изготовителя программы. Более новая версия не подойдёт: ей пришлось бы сначала удалить ту, что у вас есть, а именно этому шагу и нужен этот файл. Удалить сначала тоже не получится, по той же причине. Открыть установщик обычным способом не поможет. Для установщика .msi запустите от имени администратора msiexec /fv "&lt;путь к установщику&gt;"; для .exe запустите его и выберите «Восстановить», если такой пункт есть. Это должно вернуть файл и оставить ваши настройки нетронутыми, но Microsoft этого не гарантирует.</value></data>
+  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>У Windows есть запись о {0} файле, которого нет в {InstallerFolder}: {1}. Windows нужен он только тогда, когда он обновляет, восстанавливает или удаляет эту программу. Раз его нет, это может не выполниться или незаметно отменить обновление. Чтобы вернуть отсутствующий файл .msi, вам нужен установщик той версии, которая у вас уже есть, от изготовителя программы. Более новая версия не подойдёт: ей пришлось бы сначала удалить ту, что у вас есть, а именно этому шагу и нужен этот файл. Удалить сначала тоже не получится, по той же причине. Открыть установщик обычным способом не поможет. Для установщика .msi запустите от имени администратора msiexec /fv "&lt;путь к установщику&gt;"; для .exe запустите его и выберите «Восстановить», если такой пункт есть. Это должно вернуть файл и оставить ваши настройки нетронутыми, но Microsoft этого не гарантирует.</value></data>
+  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>У Windows есть записи о {0} файлах, которых нет в {InstallerFolder}: {1}. Windows нужны они только тогда, когда он обновляет, восстанавливает или удаляет эти программы. Раз их нет, это может не выполниться или незаметно отменить обновление. Чтобы вернуть отсутствующий файл .msi, вам нужен установщик той версии этой программы, которая у вас уже есть, от изготовителя программы. Более новая версия не подойдёт: ей пришлось бы сначала удалить ту, что у вас есть, а именно этому шагу и нужен этот файл. Удалить сначала тоже не получится, по той же причине. Открыть установщик обычным способом не поможет. Для установщика .msi запустите от имени администратора msiexec /fv "&lt;путь к установщику&gt;"; для .exe запустите его и выберите «Восстановить», если такой пункт есть. Это должно вернуть файл и оставить ваши настройки нетронутыми, но Microsoft этого не гарантирует.</value></data>
   <data name="Cli.MoveNotEnoughSpace" xml:space="preserve"><value>Ошибка: недостаточно места в {0}. Для перемещения этих файлов нужно {1}, а свободно {2}. Ничего не перемещено.</value></data>
   <data name="Cli.PendingRebootBlocked.Other" xml:space="preserve"><value>Ошибка: у Windows Installer есть что-то незавершённое, поэтому /m и /d заблокированы, а InstallerClean не будет трогать {InstallerFolder}. Попробуйте снова, когда это разрешится.</value></data>
   <data name="Cli.ScanSignal.Busy" xml:space="preserve"><value>Когда началось сканирование, Windows Installer был занят, например Центром обновления Windows или программой, которую устанавливали или удаляли, поэтому InstallerClean оставил без изменений файлы, которые он не может проверить, пока Windows Installer занят. Когда это закончится, запустите команду снова.</value></data>

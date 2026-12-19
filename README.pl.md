@@ -494,9 +494,12 @@ Różnica między tymi narzędziami polega tu na tym, z jakim pytaniem każde z 
 <a id="recovery"></a>
 ## Jeśli kiedykolwiek zabraknie pliku w `C:\Windows\Installer`
 
-Jeśli w tym folderze brakuje pliku, program, do którego należał, nadal działa normalnie. Plik ma znaczenie tylko wtedy, gdy Windows go potrzebuje: do aktualizacji, naprawy lub odinstalowania tego programu. Jeśli Windows nadal ma dostęp do instalatora, z którego program został pierwotnie zainstalowany, używa go zamiast tego pliku i krok się powiedzie. Jeśli nie ma, krok się zatrzymuje, a program pozostaje taki, jaki był.
+Windows potrzebuje pliku w tym folderze tylko wtedy, gdy aktualizuje, naprawia lub odinstalowuje program, do którego należy. Jeśli plik jest brakujący, to, co się wtedy stanie, zależy od jego rodzaju:
 
-InstallerClean umieszcza plik na liście plików, które można bezpiecznie usunąć, tylko wtedy, gdy nie jest potrzebny, ale aplikacja rozpoznaje brakujący plik, więc każdy znaleziony oznacza trójkątem ostrzegawczym i odnośnikiem prowadzącym tutaj. Aby przywrócić plik:
+- **Instalator** (`.msi`): Windows używa zamiast niego oryginalnego instalatora programu, jeśli nadal może do niego dotrzeć. Jeśli nie może, krok się nie udaje, a program pozostaje taki, jaki był.
+- **Aktualizacja** (`.msp`): naprawa lub usunięcie późniejszej aktualizacji może po cichu cofnąć tę aktualizację, a program traci jej poprawki.
+
+InstallerClean umieszcza plik na liście plików, które można bezpiecznie usunąć, tylko wtedy, gdy nie jest potrzebny, ale aplikacja rozpoznaje brakujący plik, więc każdy znaleziony oznacza trójkątem ostrzegawczym i odnośnikiem prowadzącym tutaj. Aby przywrócić brakujący plik `.msi`:
 
 1. Sprawdź numer wersji zainstalowanego programu (Ustawienia, Aplikacje, Zainstalowane aplikacje).
 2. Pobierz od producenta instalator **tej właśnie wersji**. Nowszy nie zadziała i odinstalowanie najpierw też nie: jedno i drugie musi usunąć to, co jest zainstalowane, zanim pójdzie dalej, a to właśnie ten krok potrzebuje brakującego pliku.

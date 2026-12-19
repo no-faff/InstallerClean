@@ -941,7 +941,7 @@ public sealed class FileSystemScanService : IFileSystemScanService
             //
             // THAT EXCEPTION HOLDS ON A RUN THAT CAME UP SHORT ELSEWHERE, and the
             // scan-wide withholding leaves the marker alone. Clearing it on a run that
-            // lost a claim would put the row back under the banner on the strength of a
+            // lost a claim would put the row back among the warned-about files on the strength of a
             // count whose terms are all about OTHER products. A registration whose
             // recorded path the run could not settle reaches this branch through the row
             // it lands on, and that row is judged here on its own terms. What either
@@ -963,7 +963,7 @@ public sealed class FileSystemScanService : IFileSystemScanService
             else
             {
                 // Through the one named predicate rather than the expression written out
-                // again, because the banner's population and the programs it names have
+                // again, because the warning's population and the programs it names have
                 // to be the same set and two copies of a conjunction drift.
                 if (MissingFilesReport.Affected(sized)) missingAffected++;
                 else missingUnaffected++;
@@ -1163,12 +1163,12 @@ public sealed class FileSystemScanService : IFileSystemScanService
         // Two rather than a round number, because the absolute bound answers the
         // finding and no more; machines with most of their cache missing are
         // real, another tool having emptied the folder being exactly what the
-        // missing-from-disk banner is for.
+        // missing-file warning is for.
         //
         // The proportional clause is 19P < M, with P floored at one before it is
         // applied. Unfloored it is 0 < M at P = 0, so one missing row refused the
         // whole scan there: a machine with a single registered package whose file
-        // has gone, which is what the missing-from-disk banner exists to report
+        // has gone, which is what the missing-file warning exists to report
         // and not the fault this gate was written for. Floored, a machine with no
         // survivor has to show the same twenty missing rows a machine with one
         // survivor already had to, and P = 1 and P = 2 are arithmetically

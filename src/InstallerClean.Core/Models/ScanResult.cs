@@ -51,17 +51,19 @@ namespace InstallerClean.Models;
 /// <param name="MissingAffectedCount">
 /// Registrations whose <c>LocalPackage</c> file is not on disk and whose absence
 /// this scan could NOT establish to be harmless. It is the population the
-/// missing-files line speaks for, and it is <c>MissingFilesReport.Affected</c> that
+/// command line's missing-files line speaks for, and it is <c>MissingFilesReport.Affected</c> that
 /// decides it.
 ///
 /// THE AXIS IS A CONJUNCTION AND IT IS NOT THE PATCH STATE. A row is left out of
-/// this count only where Windows reports the patch superseded or obsoleted, AND the
+/// this count where it is a program record published under no key (below), and
+/// otherwise only where Windows reports the patch superseded or obsoleted, AND the
 /// per-product condition positively established that nothing on any product sharing
 /// it could be uninstalled and roll back onto its file, AND this scan did not
 /// withhold that row's verdict, unless it was withheld on a failed read of its own
 /// patch file. Everything else is in here: a product's own cached package, an
 /// applied patch, a patch whose state no read established, a path only the registry
-/// fallback named, every superseded row whose product condition could not be
+/// fallback named (unless every key naming it is a program record published under no key,
+/// <see cref="RegisteredPackage.RecordPublishedNowhere"/>), every superseded row whose product condition could not be
 /// settled, and every row withheld on anything else, the scan-wide withholding's
 /// included.
 ///
@@ -82,6 +84,9 @@ namespace InstallerClean.Models;
 /// or obsoleted, every product sharing it was established to hold no patch that
 /// could be uninstalled and roll back onto its file, and the scan did not go on to
 /// withhold that verdict for a claim it lost elsewhere.
+/// A registration that is a program record published under no key
+/// (<see cref="RegisteredPackage.RecordPublishedNowhere"/>) is in this half too: Windows
+/// Installer does not open the file such a record names.
 ///
 /// BOTH HALVES OF THAT CONJUNCTION ARE LOAD-BEARING AND THE STATE ALONE IS NOT
 /// ENOUGH. A split on the state alone would call a superseded patch's absence
@@ -560,16 +565,11 @@ public record ScanResult(
     /// Every registration naming a file that is not on disk, the sum of the two
     /// sub-counts.
     ///
-    /// IT IS THE FIGURE THE ANONYMOUS REPORT CARRIES, AND NOT THE ONE EITHER HOST
-    /// SPEAKS. Both the window and the command line print
-    /// <see cref="MissingAffectedCount"/>: the window through its own property of the
-    /// same name, which is assigned that half, and the command line at every site it
-    /// reads. The report carries this total alongside the affected half, so the
+    /// IT IS THE FIGURE THE ANONYMOUS REPORT CARRIES, AND NOT THE ONE THE COMMAND LINE
+    /// SPEAKS. The command line prints <see cref="MissingAffectedCount"/> at every site
+    /// it reads, and the window shows each affected file in its Details window rather
+    /// than a count. The report carries this total alongside the affected half, so the
     /// series it feeds keeps one meaning across the release.
-    ///
-    /// SO FOLLOW THE ASSIGNMENT AND NOT THE NAME. A view model property spelled the
-    /// same way holds a different quantity, and reading the two as one makes the
-    /// banner look as though it speaks for a population it does not.
     /// </summary>
     public int MissingFromDiskCount => MissingAffectedCount + MissingUnaffectedCount;
 

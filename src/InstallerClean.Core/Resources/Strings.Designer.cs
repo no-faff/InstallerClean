@@ -168,6 +168,7 @@ public static class Strings
     public static string Body_PendingReboot_RegistryCheckUnreadable => Get("Body.PendingReboot.RegistryCheckUnreadable");
     public static string Body_RegisteredMissingFromDisk => Get("Body.RegisteredMissingFromDisk");
     public static string Body_RegisteredMissingFromDisk_SeeAlso => Get("Body.RegisteredMissingFromDisk.SeeAlso");
+    public static string Body_RegisteredMissingFromDisk_Update => Get("Body.RegisteredMissingFromDisk.Update");
     public static string Body_RescanNotFinished_Lead => Get("Body.RescanNotFinished.Lead");
     public static string Body_RescanNotFinished_Recorded => Get("Body.RescanNotFinished.Recorded");
     public static string Body_RescanNotFinished_Why => Get("Body.RescanNotFinished.Why");
@@ -606,8 +607,6 @@ public static class Strings
     public static string Summary_LeftInHand_Singular => Get("Summary.LeftInHand.Singular");
     public static string Summary_MissingFromDisk_OtherPrograms_Plural => Get("Summary.MissingFromDisk.OtherPrograms.Plural");
     public static string Summary_MissingFromDisk_OtherPrograms_Singular => Get("Summary.MissingFromDisk.OtherPrograms.Singular");
-    public static string Summary_MissingFromDisk_Plural => Get("Summary.MissingFromDisk.Plural");
-    public static string Summary_MissingFromDisk_Singular => Get("Summary.MissingFromDisk.Singular");
     public static string Summary_MissingFromDisk_Unnamed_Plural => Get("Summary.MissingFromDisk.Unnamed.Plural");
     public static string Summary_MissingFromDisk_Unnamed_Singular => Get("Summary.MissingFromDisk.Unnamed.Singular");
     public static string Summary_OperationFiles => Get("Summary.OperationFiles");

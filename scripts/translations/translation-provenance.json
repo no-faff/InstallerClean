@@ -1976,22 +1976,22 @@
       "zh-Hant": "c6bab2c3ce9ad039"
     },
     "Body.RegisteredMissingFromDisk": {
-      "de": "a1d3e3d6a7ce4e37",
-      "es": "a1d3e3d6a7ce4e37",
-      "fr": "a1d3e3d6a7ce4e37",
-      "id": "a1d3e3d6a7ce4e37",
-      "it": "a1d3e3d6a7ce4e37",
-      "ja": "a1d3e3d6a7ce4e37",
-      "ko": "a1d3e3d6a7ce4e37",
-      "nl": "a1d3e3d6a7ce4e37",
-      "pl": "a1d3e3d6a7ce4e37",
-      "pt-BR": "a1d3e3d6a7ce4e37",
-      "ru": "a1d3e3d6a7ce4e37",
-      "tr": "a1d3e3d6a7ce4e37",
-      "uk": "a1d3e3d6a7ce4e37",
-      "vi": "a1d3e3d6a7ce4e37",
-      "zh-Hans": "a1d3e3d6a7ce4e37",
-      "zh-Hant": "a1d3e3d6a7ce4e37"
+      "de": "a42cd631fe59c628",
+      "es": "a42cd631fe59c628",
+      "fr": "a42cd631fe59c628",
+      "id": "a42cd631fe59c628",
+      "it": "a42cd631fe59c628",
+      "ja": "a42cd631fe59c628",
+      "ko": "a42cd631fe59c628",
+      "nl": "a42cd631fe59c628",
+      "pl": "a42cd631fe59c628",
+      "pt-BR": "a42cd631fe59c628",
+      "ru": "a42cd631fe59c628",
+      "tr": "a42cd631fe59c628",
+      "uk": "a42cd631fe59c628",
+      "vi": "a42cd631fe59c628",
+      "zh-Hans": "a42cd631fe59c628",
+      "zh-Hant": "a42cd631fe59c628"
     },
     "Body.RegisteredMissingFromDisk.SeeAlso": {
       "de": "55a5ef1dc241ae7f",
@@ -2910,42 +2910,6 @@
       "vi": "4a2fea98e3323a52",
       "zh-Hans": "4a2fea98e3323a52",
       "zh-Hant": "4a2fea98e3323a52"
-    },
-    "Summary.MissingFromDisk.Singular": {
-      "de": "1a2980d9e3a2a3cb",
-      "es": "1a2980d9e3a2a3cb",
-      "fr": "1a2980d9e3a2a3cb",
-      "id": "1a2980d9e3a2a3cb",
-      "it": "1a2980d9e3a2a3cb",
-      "ja": "1a2980d9e3a2a3cb",
-      "ko": "1a2980d9e3a2a3cb",
-      "nl": "1a2980d9e3a2a3cb",
-      "pl": "1a2980d9e3a2a3cb",
-      "pt-BR": "1a2980d9e3a2a3cb",
-      "ru": "1a2980d9e3a2a3cb",
-      "tr": "1a2980d9e3a2a3cb",
-      "uk": "1a2980d9e3a2a3cb",
-      "vi": "1a2980d9e3a2a3cb",
-      "zh-Hans": "1a2980d9e3a2a3cb",
-      "zh-Hant": "1a2980d9e3a2a3cb"
-    },
-    "Summary.MissingFromDisk.Plural": {
-      "de": "1fb15e38015bda04",
-      "es": "1fb15e38015bda04",
-      "fr": "1fb15e38015bda04",
-      "id": "1fb15e38015bda04",
-      "it": "1fb15e38015bda04",
-      "ja": "1fb15e38015bda04",
-      "ko": "1fb15e38015bda04",
-      "nl": "1fb15e38015bda04",
-      "pl": "1fb15e38015bda04",
-      "pt-BR": "1fb15e38015bda04",
-      "ru": "1fb15e38015bda04",
-      "tr": "1fb15e38015bda04",
-      "uk": "1fb15e38015bda04",
-      "vi": "1fb15e38015bda04",
-      "zh-Hans": "1fb15e38015bda04",
-      "zh-Hant": "1fb15e38015bda04"
     },
     "Summary.MissingFromDisk.OtherPrograms.Singular": {
       "de": "b2272a81d613e1e9",
@@ -4874,40 +4838,40 @@
       "zh-Hant": "d80179978c411542"
     },
     "Cli.MissingFromDisk.Singular": {
-      "de": "40913d658dbe8a1d",
-      "es": "40913d658dbe8a1d",
-      "fr": "40913d658dbe8a1d",
-      "id": "40913d658dbe8a1d",
-      "it": "40913d658dbe8a1d",
-      "ja": "40913d658dbe8a1d",
-      "ko": "40913d658dbe8a1d",
-      "nl": "40913d658dbe8a1d",
-      "pl": "40913d658dbe8a1d",
-      "pt-BR": "40913d658dbe8a1d",
-      "ru": "40913d658dbe8a1d",
-      "tr": "40913d658dbe8a1d",
-      "uk": "40913d658dbe8a1d",
-      "vi": "40913d658dbe8a1d",
-      "zh-Hans": "40913d658dbe8a1d",
-      "zh-Hant": "40913d658dbe8a1d"
+      "de": "089979167b085613",
+      "es": "089979167b085613",
+      "fr": "089979167b085613",
+      "id": "089979167b085613",
+      "it": "089979167b085613",
+      "ja": "089979167b085613",
+      "ko": "089979167b085613",
+      "nl": "089979167b085613",
+      "pl": "089979167b085613",
+      "pt-BR": "089979167b085613",
+      "ru": "089979167b085613",
+      "tr": "089979167b085613",
+      "uk": "089979167b085613",
+      "vi": "089979167b085613",
+      "zh-Hans": "089979167b085613",
+      "zh-Hant": "089979167b085613"
     },
     "Cli.MissingFromDisk.Plural": {
-      "de": "c6ecebba3b7f97e5",
-      "es": "c6ecebba3b7f97e5",
-      "fr": "c6ecebba3b7f97e5",
-      "id": "c6ecebba3b7f97e5",
-      "it": "c6ecebba3b7f97e5",
-      "ja": "c6ecebba3b7f97e5",
-      "ko": "c6ecebba3b7f97e5",
-      "nl": "c6ecebba3b7f97e5",
-      "pl": "c6ecebba3b7f97e5",
-      "pt-BR": "c6ecebba3b7f97e5",
-      "ru": "c6ecebba3b7f97e5",
-      "tr": "c6ecebba3b7f97e5",
-      "uk": "c6ecebba3b7f97e5",
-      "vi": "c6ecebba3b7f97e5",
-      "zh-Hans": "c6ecebba3b7f97e5",
-      "zh-Hant": "c6ecebba3b7f97e5"
+      "de": "e603157b65f31e41",
+      "es": "e603157b65f31e41",
+      "fr": "e603157b65f31e41",
+      "id": "e603157b65f31e41",
+      "it": "e603157b65f31e41",
+      "ja": "e603157b65f31e41",
+      "ko": "e603157b65f31e41",
+      "nl": "e603157b65f31e41",
+      "pl": "e603157b65f31e41",
+      "pt-BR": "e603157b65f31e41",
+      "ru": "e603157b65f31e41",
+      "tr": "e603157b65f31e41",
+      "uk": "e603157b65f31e41",
+      "vi": "e603157b65f31e41",
+      "zh-Hans": "e603157b65f31e41",
+      "zh-Hant": "e603157b65f31e41"
     },
     "Cli.DeletingFiles": {
       "de": "148cfcf5e4553a95",
@@ -5816,9 +5780,6 @@
       "ru": "c6cdf54c0310c39c",
       "uk": "c6cdf54c0310c39c"
     },
-    "Summary.MissingFromDisk.Few": {
-      "uk": "1fb15e38015bda04"
-    },
     "Body.PendingReboot.PendingRenameUnresolved": {
       "de": "d14d0710dcfbcd11",
       "es": "d14d0710dcfbcd11",
@@ -5951,7 +5912,7 @@
       "uk": "c4fb47ef1c552f82"
     },
     "Cli.MissingFromDisk.Few": {
-      "uk": "c6ecebba3b7f97e5"
+      "uk": "e603157b65f31e41"
     },
     "Field.NoNamedProduct": {
       "pl": "f6609b048c2dd142",
@@ -9916,6 +9877,24 @@
       "pl": "ff457fa3c5527c5f",
       "ru": "ff457fa3c5527c5f",
       "uk": "ff457fa3c5527c5f"
+    },
+    "Body.RegisteredMissingFromDisk.Update": {
+      "de": "df2cea6dd10671cb",
+      "es": "df2cea6dd10671cb",
+      "fr": "df2cea6dd10671cb",
+      "id": "df2cea6dd10671cb",
+      "it": "df2cea6dd10671cb",
+      "ja": "df2cea6dd10671cb",
+      "ko": "df2cea6dd10671cb",
+      "nl": "df2cea6dd10671cb",
+      "pl": "df2cea6dd10671cb",
+      "pt-BR": "df2cea6dd10671cb",
+      "ru": "df2cea6dd10671cb",
+      "tr": "df2cea6dd10671cb",
+      "uk": "df2cea6dd10671cb",
+      "vi": "df2cea6dd10671cb",
+      "zh-Hans": "df2cea6dd10671cb",
+      "zh-Hant": "df2cea6dd10671cb"
     }
   }
 }

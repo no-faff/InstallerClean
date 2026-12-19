@@ -494,9 +494,12 @@ La differenza fra i due strumenti sta in cosa ciascuno chiede a Windows, non in 
 <a id="recovery"></a>
 ## Se dovesse mancare un file in `C:\Windows\Installer`
 
-Se manca un file in quella cartella, il programma a cui apparteneva continua a funzionare normalmente. Il file conta solo quando Windows ne ha bisogno: per aggiornare, riparare o disinstallare quel programma. Se Windows riesce ancora a raggiungere il programma di installazione da cui il programma era stato installato in origine, usa quello al suo posto e il passaggio procede. Se non ci riesce, il passaggio si ferma e il programma resta com'era.
+Windows ha bisogno di un file in quella cartella solo quando aggiorna, ripara o disinstalla il programma a cui appartiene. Se il file manca, cosa succede dipende dal suo tipo:
 
-InstallerClean indica come sicuri da eliminare solo file che non servono, ma l'app sa riconoscere un file mancante, quindi segnala ognuno di quelli che trova con un triangolo di avviso e un link che porta qui. Per rimettere il file:
+- **Un programma di installazione** (`.msi`): Windows usa invece il programma di installazione originale, se riesce ancora a raggiungerlo. Se non ci riesce, il passaggio fallisce e il programma resta com'era.
+- **Un aggiornamento** (`.msp`): una riparazione, o la rimozione di un aggiornamento successivo, può annullare in silenzio quell'aggiornamento, e il programma perde le sue correzioni.
+
+InstallerClean indica come sicuri da eliminare solo file che non servono, ma l'app sa riconoscere un file mancante, quindi segnala ognuno di quelli che trova con un triangolo di avviso e un link che porta qui. Per rimettere un file `.msi` mancante:
 
 1. Scopri il numero di versione del programma che hai installato (Impostazioni, App, App installate).
 2. Scarica dal produttore il programma di installazione **di quella versione**. Uno più recente non funzionerà, e nemmeno disinstallare prima: entrambe le strade devono rimuovere quello che è installato prima di poter proseguire, e rimuoverlo è proprio il passaggio che ha bisogno del file mancante.

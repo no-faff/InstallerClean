@@ -2770,8 +2770,7 @@ internal static class Program
         // CHECKED AGAINST THEM, on stdout and as Event ID 3004. After the left-alone line
         // above, which also speaks of files the scan left alone, and ahead of the line
         // about registrations naming a file that is not there. The window draws its own
-        // line under its left-alone count and above its missing-files line, which is this
-        // order.
+        // line under its left-alone count.
         var givenUp = SourcesGivenUpReport.CommandLine(sourcesGivenUp);
         if (givenUp.Length > 0) lines.Add(givenUp);
         NoteSourcesGivenUp(arg, sourcesGivenUp, duringTheCheck: false);

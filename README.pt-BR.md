@@ -494,9 +494,12 @@ A diferença entre as duas ferramentas aqui é o que cada uma pergunta ao Window
 <a id="recovery"></a>
 ## Se algum dia faltar um arquivo em `C:\Windows\Installer`
 
-Se falta um arquivo nessa pasta, o programa a que ele pertencia continua rodando normalmente. O arquivo só importa quando o Windows precisa dele: para atualizar, reparar ou desinstalar esse programa. Se o Windows ainda consegue acessar o instalador a partir do qual o programa foi instalado originalmente, ele usa esse no lugar e a etapa segue em frente. Se não consegue, a etapa para e o programa fica como estava.
+O Windows só precisa de um arquivo nessa pasta quando atualiza, repara ou desinstala o programa a que ele pertence. Se o arquivo está faltando, o que acontece depois depende do tipo dele:
 
-O InstallerClean só inclui um arquivo na lista dos que podem ser excluídos com segurança quando o arquivo não é necessário, mas ele sabe quando um arquivo está faltando, então sinaliza cada um que encontra com um triângulo de aviso e um link apontando para cá. Para recolocar o arquivo:
+- **Um instalador** (`.msi`): o Windows usa o instalador original do programa no lugar, se ainda conseguir acessá-lo. Se não conseguir, a etapa falha e o programa fica como estava.
+- **Uma atualização** (`.msp`): um reparo, ou a remoção de uma atualização posterior, pode desfazer essa atualização sem aviso, e o programa perde suas correções.
+
+O InstallerClean só inclui um arquivo na lista dos que podem ser excluídos com segurança quando o arquivo não é necessário, mas ele sabe quando um arquivo está faltando, então sinaliza cada um que encontra com um triângulo de aviso e um link apontando para cá. Para recolocar um arquivo `.msi` que está faltando:
 
 1. Descubra o número da versão do programa instalado (Configurações, Aplicativos, Aplicativos instalados).
 2. Baixe o instalador **daquela versão** no site do fabricante. Um mais novo não funciona, e desinstalar antes também não: os dois precisam remover o que está instalado antes de poder seguir, e remover é justamente a etapa que precisa do arquivo que falta.

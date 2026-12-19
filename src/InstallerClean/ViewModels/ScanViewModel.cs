@@ -11,7 +11,7 @@ namespace InstallerClean.ViewModels;
 /// <summary>
 /// Scanning slice of the main window's state. Owns the scan command,
 /// the displayed registered/orphaned counts, the pending-reboot
-/// warning, the missing-from-disk warning, the line naming the drives and
+/// warning, the line naming the drives and
 /// shares given up and a reference to the last scan result.
 ///
 /// Other slices (CleanupViewModel, ChromeViewModel) read
@@ -214,39 +214,6 @@ public partial class ScanViewModel : ObservableObject
         null => string.Empty,
         _ => Strings.Body_PendingReboot_Other,
     };
-
-    /// <summary>
-    /// The registrations this scan found naming a file that is not on disk AND whose
-    /// absence it could not establish to be harmless. Drives the missing-files line, and
-    /// it is the count the line prints as well as the condition that fires it, so the two
-    /// cannot disagree.
-    ///
-    /// IT IS A HALF, AND THE AXIS IS A CONJUNCTION. A missing registration is left out
-    /// only where its patch state is superseded or obsoleted AND every product sharing the
-    /// patch was shown to hold no patch that could be uninstalled and roll back onto the
-    /// file. The state alone does not make an absence harmless, Windows opening every
-    /// registered patch's cached file whichever state it carries. Counting every missing
-    /// registration would warn about files this app removed after establishing exactly
-    /// that condition.
-    ///
-    /// <see cref="MissingFilesReport.Affected"/> is that expression, named once, and the
-    /// programs this line names come off the same predicate. The full total still travels
-    /// in the scan result and in the report payload, where a public chart reads it with no
-    /// version gate.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasMissingFromDisk))]
-    [NotifyPropertyChangedFor(nameof(MissingFromDiskSummaryText))]
-    private int _missingFromDiskCount;
-
-    /// <summary>
-    /// The programs those files belong to, as the one phrase the line names them
-    /// in, already capped and joined by <see cref="MissingFilesReport"/> so the
-    /// window and the command line say the same thing. Empty when there are none.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(MissingFromDiskSummaryText))]
-    private string _missingFromDiskPrograms = string.Empty;
 
     /// <summary>
     /// The line naming the drives and shares this scan gave up on while files still had
@@ -516,16 +483,6 @@ public partial class ScanViewModel : ObservableObject
     /// </summary>
     public bool HasOrphans => HasScanned && OrphanedFileCount > 0;
 
-    public bool HasMissingFromDisk => MissingFromDiskCount > 0;
-
-    public string MissingFromDiskSummaryText =>
-        string.Format(
-            DisplayHelpers.Pluralise(MissingFromDiskCount,
-                Strings.Summary_MissingFromDisk_Singular,
-                Strings.Summary_MissingFromDisk_Plural,
-                "Summary.MissingFromDisk"),
-            DisplayHelpers.FormatCount(MissingFromDiskCount), MissingFromDiskPrograms);
-
     partial void OnRegisteredFileCountChanged(int value) =>
         OnPropertyChanged(nameof(RegisteredSummaryText));
 
@@ -575,12 +532,6 @@ public partial class ScanViewModel : ObservableObject
             var registeredSize = DisplayHelpers.FormatSize(result.LeftAloneTotalBytes);
             var orphanedCount = result.RemovableFiles.Count;
             var orphanedSize = DisplayHelpers.FormatSize(result.RemovableFiles.Sum(f => f.SizeBytes));
-            // Built here with the rest of the display state rather than in the
-            // property, which is read on every binding refresh: it walks the whole
-            // registered set and groups it, and the answer only changes when a
-            // scan does.
-            var missingPrograms = MissingFilesReport.Inline(
-                MissingFilesReport.Products(result.RegisteredPackages));
             var sourcesGivenUp = SourcesGivenUpReport.WindowLine(result.SourceRootsGivenUpKeepingFiles);
             var scanSignal = ScanSignalReport.WindowLine(result);
             var putBackLine = PutBackReport.WindowLines(
@@ -592,14 +543,6 @@ public partial class ScanViewModel : ObservableObject
             RegisteredSizeDisplay = registeredSize;
             OrphanedFileCount = orphanedCount;
             OrphanedSizeDisplay = orphanedSize;
-            // THE AFFECTED HALF, NOT THE SUM. The banner fires where something could
-            // still reach for a file that is gone, so a registration whose absence the
-            // app positively established to be harmless is not in the count and its
-            // program is not named. Both come off the same predicate in
-            // MissingFilesReport, and the sum still travels in the report payload, where
-            // a public chart reads it with no version gate.
-            MissingFromDiskCount = result.MissingAffectedCount;
-            MissingFromDiskPrograms = missingPrograms;
             SourcesGivenUpText = sourcesGivenUp;
             ScanSignalText = scanSignal;
             PutBackText = putBackLine;
@@ -727,7 +670,7 @@ public partial class ScanViewModel : ObservableObject
     /// <summary>
     /// Takes the last result off the view model, at each ending
     /// <see cref="HasScanned"/> lists. Everything the main window draws from a
-    /// result goes with it: both counts, the missing-files line, the line naming
+    /// result goes with it: both counts, the line naming
     /// the drives and shares given up and the pending-reboot banner. So do the
     /// commands that act on one, Move and Delete having no files to act on and
     /// the Details windows no list to open.
@@ -747,8 +690,6 @@ public partial class ScanViewModel : ObservableObject
         RegisteredSizeDisplay = string.Empty;
         OrphanedFileCount = 0;
         OrphanedSizeDisplay = string.Empty;
-        MissingFromDiskCount = 0;
-        MissingFromDiskPrograms = string.Empty;
         SourcesGivenUpText = string.Empty;
         ScanSignalText = string.Empty;
         _cancelLines = string.Empty;
