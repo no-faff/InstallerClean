@@ -496,14 +496,21 @@ Der Unterschied zwischen den beiden Tools liegt hier darin, was jedes von Window
 
 Fehlt eine Datei in diesem Ordner, läuft das Programm, zu dem sie gehörte, weiterhin normal. Die Datei spielt nur dann eine Rolle, wenn Windows sie braucht: um dieses Programm zu aktualisieren, zu reparieren oder zu deinstallieren. Wenn Windows den Installer, mit dem das Programm ursprünglich installiert wurde, noch erreichen kann, nimmt es stattdessen diesen, und der Schritt läuft durch. Wenn nicht, bricht der Schritt ab, und das Programm bleibt, wie es war.
 
-InstallerClean führt eine Datei nur dann als bedenkenlos löschbar auf, wenn sie nicht gebraucht wird, aber es erkennt durchaus, wenn eine Datei fehlt, und kennzeichnet jede fehlende, die es findet, mit einem Warndreieck und einem Link hierher. So versuchst du, das Programm zu reparieren:
+InstallerClean führt eine Datei nur dann als bedenkenlos löschbar auf, wenn sie nicht gebraucht wird, aber es erkennt durchaus, wenn eine Datei fehlt, und kennzeichnet jede fehlende, die es findet, mit einem Warndreieck und einem Link hierher. So bringst du die Datei zurück:
 
-- Finde die Versionsnummer deines installierten Programms heraus (Einstellungen, Apps, Installierte Apps)
-- Lade den Installer **für genau diese Version** beim Hersteller herunter. Ein neuerer funktioniert nicht, und vorher zu deinstallieren auch nicht: Beide müssen das Installierte entfernen, bevor sie weitermachen können, und genau dieses Entfernen ist der Schritt, der die fehlende Datei braucht.
-- Führe diesen Installer aus
-- Das sollte die Datei wiederherstellen und deine Einstellungen unangetastet lassen. Klicke in InstallerClean auf **Neu scannen**, und die Warnung ist weg, wenn es geklappt hat.
+1. Finde die Versionsnummer deines installierten Programms heraus (Einstellungen, Apps, Installierte Apps).
+2. Lade den Installer **für genau diese Version** beim Hersteller herunter. Ein neuerer funktioniert nicht, und vorher zu deinstallieren auch nicht: Beide müssen das Installierte entfernen, bevor sie weitermachen können, und genau dieses Entfernen ist der Schritt, der die fehlende Datei braucht.
+3. Wenn der Name des Installers auf `.msi` endet, öffne das Startmenü, tippe `cmd`, klicke mit der rechten Maustaste auf Eingabeaufforderung und wähle Als Administrator ausführen. Tippe dann Folgendes, mit dem Pfad zu der heruntergeladenen Datei:
 
-Microsoft garantiert allerdings nicht, dass das funktioniert. Was folgt, ist Microsofts eigene, ausführlichere Darstellung:
+   ```
+   msiexec /fv "C:\Users\you\Downloads\the-installer.msi"
+   ```
+
+   Den Installer auf dem üblichen Weg zu öffnen, genügt nicht: Windows fragt stattdessen nach dem Original.
+4. Endet sein Name auf `.exe`, führe ihn aus und wähle Reparieren, falls angeboten.
+5. Klicke in InstallerClean auf **Neu scannen**. Die Warnung verschwindet, sobald die Datei wieder da ist.
+
+Das sollte die Datei wiederherstellen und deine Einstellungen unangetastet lassen, garantiert wird es von Microsoft aber nicht. Was folgt, ist Microsofts eigene, ausführlichere Darstellung:
 
 <details>
 <summary>Microsofts ausführlichere Darstellung</summary>

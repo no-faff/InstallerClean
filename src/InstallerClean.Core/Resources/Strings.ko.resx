@@ -612,7 +612,7 @@
   <data name="Body.RegisteredMissingFromDisk" xml:space="preserve">
     <value>이 설치 파일이 없습니다. 지금은 아무 문제도 일으키지 않으며, 이 파일이 속한 프로그램을 업데이트하거나 제거하려는 날이 오기 전까지는 문제가 없습니다. 그때 Windows가 이 파일을 찾지 못해 그 단계가 실패할 수 있습니다.
 
-되돌리려면 지금 사용 중인 버전의 설치 프로그램이 필요합니다. 프로그램 제작사에서 구해 기존 설치본 위에 실행하세요. 더 새 버전으로는 되지 않습니다. 새 버전은 먼저 지금 있는 것을 제거해야 하는데, 바로 그 단계에 이 파일이 필요하기 때문입니다. 먼저 제거하는 방법도 같은 이유로 되지 않습니다. 이렇게 하면 파일이 복원되고 설정은 그대로 남아야 하지만, Microsoft가 보장하지는 않습니다.</value>
+되돌리려면 지금 사용 중인 버전의 설치 프로그램이 필요하며, 프로그램 제작사에서 구해야 합니다. 더 새 버전으로는 되지 않습니다. 새 버전은 먼저 지금 있는 것을 제거해야 하는데, 바로 그 단계에 이 파일이 필요하기 때문입니다. 먼저 제거하는 방법도 같은 이유로 되지 않습니다. 설치 프로그램을 평소처럼 여는 것으로도 되지 않습니다. 되는 방법은 README에 있습니다. 그대로 하면 파일이 복원되고 설정은 그대로 남아야 하지만, Microsoft가 보장하지는 않습니다.</value>
     <comment>Shown in the Registered Files details pane when a selected product's installer file is gone from disk. Generic with no product name interpolated: the recovery advice is identical for every program, and a possessive on a name ending in s reads wrongly.</comment>
   </data>
   <!-- The missing-file note's closing sentence, rendered as a TextBlock
@@ -1143,10 +1143,10 @@
        another file has the name, Windows refused, or something other than a running batch
        has the file open. Every later scan tries again. Singular for one file, plural for
        more. -->
-  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>파일 1개({0})가 잘못된 폴더에 있습니다. 이전의 이동 또는 삭제가 그 파일을 처리하던 도중에 중단되었습니다.
+  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>파일 1개({0})가 잘못된 폴더에 있습니다. 이전의 이동 또는 삭제가 그 파일을 그곳에 남겨 두었습니다.
 
 이 파일은 그대로 둔 다른 파일들과 함께 {InstallerFolder}에 있어야 하지만, 지금은 {1} 안에 있습니다. InstallerClean이 이번에는 되돌려 놓지 못했으며 다음 검사에서 다시 시도합니다. 직접 되돌려 놓으셔도 됩니다.</value></data>
-  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>파일 {2}개({0})가 잘못된 폴더에 있습니다. 이전의 이동 또는 삭제가 그 파일들을 처리하던 도중에 중단되었습니다.
+  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>파일 {2}개({0})가 잘못된 폴더에 있습니다. 이전의 이동 또는 삭제가 그 파일들을 그곳에 남겨 두었습니다.
 
 이 파일들은 그대로 둔 다른 파일들과 함께 {InstallerFolder}에 있어야 하지만, 지금은 {1} 안에 있습니다. InstallerClean이 이번에는 되돌려 놓지 못했으며 다음 검사에서 다시 시도합니다. 직접 되돌려 놓으셔도 됩니다.</value></data>
   <!-- 0 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1820,8 +1820,8 @@ InstallerClean을 관리자 권한으로 다시 실행하세요.</value></data>
        Printed after the scanning line by /s, /d and /m where the scan put back
        files an earlier Move or Delete had left in InstallerClean's temporary folder inside
        the Installer folder. Singular for one file, plural for more. -->
-  <data name="Cli.ScanPutBack.Singular" xml:space="preserve"><value>원래 있어야 할 {InstallerFolder}에 되돌려 놓았습니다: {0}. 이전의 이동 또는 삭제가 중단되면서 이 파일을 잘못된 폴더에 남겨 두었습니다.</value></data>
-  <data name="Cli.ScanPutBack.Plural" xml:space="preserve"><value>원래 있어야 할 {InstallerFolder}에 되돌려 놓았습니다: {0}. 이전의 이동 또는 삭제가 중단되면서 이 파일들을 잘못된 폴더에 남겨 두었습니다.</value></data>
+  <data name="Cli.ScanPutBack.Singular" xml:space="preserve"><value>원래 있어야 할 {InstallerFolder}에 되돌려 놓았습니다: {0}. 이전의 이동 또는 삭제가 이 파일을 잘못된 폴더에 남겨 두었습니다.</value></data>
+  <data name="Cli.ScanPutBack.Plural" xml:space="preserve"><value>원래 있어야 할 {InstallerFolder}에 되돌려 놓았습니다: {0}. 이전의 이동 또는 삭제가 이 파일들을 잘못된 폴더에 남겨 두었습니다.</value></data>
   <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
        "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
        1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1831,15 +1831,15 @@ InstallerClean을 관리자 권한으로 다시 실행하세요.</value></data>
        scan did not put back, because another file has the name, Windows refused, or
        something other than a running batch has the file open. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>파일 1개({0})가 잘못된 폴더에 있습니다. 이전의 이동 또는 삭제가 그 파일을 처리하던 도중에 중단되었습니다. 이 파일은 그대로 둔 다른 파일들과 함께 {InstallerFolder}에 있어야 하지만, 지금은 {1} 안에 있습니다. InstallerClean이 이번에는 되돌려 놓지 못했으며 다음 검사에서 다시 시도합니다. 직접 되돌려 놓으셔도 됩니다.</value></data>
-  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>파일 {2}개({0})가 잘못된 폴더에 있습니다. 이전의 이동 또는 삭제가 그 파일들을 처리하던 도중에 중단되었습니다. 이 파일들은 그대로 둔 다른 파일들과 함께 {InstallerFolder}에 있어야 하지만, 지금은 {1} 안에 있습니다. InstallerClean이 이번에는 되돌려 놓지 못했으며 다음 검사에서 다시 시도합니다. 직접 되돌려 놓으셔도 됩니다.</value></data>
+  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>파일 1개({0})가 잘못된 폴더에 있습니다. 이전의 이동 또는 삭제가 그 파일을 그곳에 남겨 두었습니다. 이 파일은 그대로 둔 다른 파일들과 함께 {InstallerFolder}에 있어야 하지만, 지금은 {1} 안에 있습니다. InstallerClean이 이번에는 되돌려 놓지 못했으며 다음 검사에서 다시 시도합니다. 직접 되돌려 놓으셔도 됩니다.</value></data>
+  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>파일 {2}개({0})가 잘못된 폴더에 있습니다. 이전의 이동 또는 삭제가 그 파일들을 그곳에 남겨 두었습니다. 이 파일들은 그대로 둔 다른 파일들과 함께 {InstallerFolder}에 있어야 하지만, 지금은 {1} 안에 있습니다. InstallerClean이 이번에는 되돌려 놓지 못했으며 다음 검사에서 다시 시도합니다. 직접 되돌려 놓으셔도 됩니다.</value></data>
   <!-- 0 = the names of the files put back, without their folder, as a list ending in "and"
        (Display.ListSeparator, then Display.ListLastSeparator before the last).
        Printed by the command line's /putback run when it has put back files an earlier Move or Delete had
        left in InstallerClean's temporary folder inside the Installer folder. Singular for one
        file, plural for more. -->
-  <data name="Cli.PutBackPutBack.Singular" xml:space="preserve"><value>원래 있어야 할 {InstallerFolder}에 되돌려 놓았습니다: {0}. 이전의 이동 또는 삭제가 중단되면서 이 파일을 잘못된 폴더에 남겨 두었습니다.</value></data>
-  <data name="Cli.PutBackPutBack.Plural" xml:space="preserve"><value>원래 있어야 할 {InstallerFolder}에 되돌려 놓았습니다: {0}. 이전의 이동 또는 삭제가 중단되면서 이 파일들을 잘못된 폴더에 남겨 두었습니다.</value></data>
+  <data name="Cli.PutBackPutBack.Singular" xml:space="preserve"><value>원래 있어야 할 {InstallerFolder}에 되돌려 놓았습니다: {0}. 이전의 이동 또는 삭제가 이 파일을 잘못된 폴더에 남겨 두었습니다.</value></data>
+  <data name="Cli.PutBackPutBack.Plural" xml:space="preserve"><value>원래 있어야 할 {InstallerFolder}에 되돌려 놓았습니다: {0}. 이전의 이동 또는 삭제가 이 파일들을 잘못된 폴더에 남겨 두었습니다.</value></data>
   <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
        "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
        1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1849,8 +1849,8 @@ InstallerClean을 관리자 권한으로 다시 실행하세요.</value></data>
        still there once it is done, whatever kept it there, but for a file taken to be
        one a Move or Delete running now has in hand. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>파일 1개({0})가 잘못된 폴더에 있습니다. 이전의 이동 또는 삭제가 그 파일을 처리하던 도중에 중단되었습니다. 이 파일은 그대로 둔 다른 파일들과 함께 {InstallerFolder}에 있어야 하지만, 지금은 {1} 안에 있습니다. InstallerClean이 이번에는 되돌려 놓지 못했으며 다음 검사에서 다시 시도합니다. 직접 되돌려 놓으셔도 됩니다.</value></data>
-  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>파일 {2}개({0})가 잘못된 폴더에 있습니다. 이전의 이동 또는 삭제가 그 파일들을 처리하던 도중에 중단되었습니다. 이 파일들은 그대로 둔 다른 파일들과 함께 {InstallerFolder}에 있어야 하지만, 지금은 {1} 안에 있습니다. InstallerClean이 이번에는 되돌려 놓지 못했으며 다음 검사에서 다시 시도합니다. 직접 되돌려 놓으셔도 됩니다.</value></data>
+  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>파일 1개({0})가 잘못된 폴더에 있습니다. 이전의 이동 또는 삭제가 그 파일을 그곳에 남겨 두었습니다. 이 파일은 그대로 둔 다른 파일들과 함께 {InstallerFolder}에 있어야 하지만, 지금은 {1} 안에 있습니다. InstallerClean이 이번에는 되돌려 놓지 못했으며 다음 검사에서 다시 시도합니다. 직접 되돌려 놓으셔도 됩니다.</value></data>
+  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>파일 {2}개({0})가 잘못된 폴더에 있습니다. 이전의 이동 또는 삭제가 그 파일들을 그곳에 남겨 두었습니다. 이 파일들은 그대로 둔 다른 파일들과 함께 {InstallerFolder}에 있어야 하지만, 지금은 {1} 안에 있습니다. InstallerClean이 이번에는 되돌려 놓지 못했으며 다음 검사에서 다시 시도합니다. 직접 되돌려 놓으셔도 됩니다.</value></data>
   <!-- Printed by the command line's /putback run, and by the scan of /s, /d and /m, when the put-back
        could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
        would not open or list. 0 = the full path of InstallerClean's temporary folder,
@@ -1987,7 +1987,7 @@ InstallerClean을 관리자 권한으로 다시 실행하세요.</value></data>
        counted how often the recovery works, so the word would assert something
        nothing behind it establishes. Both halves sit under the one hedge on
        purpose: nothing here knows more about the settings than about the file.
-       The same sentence ends Body.RegisteredMissingFromDisk. It is one claim on
+       The same claim, with the same hedge, ends Body.RegisteredMissingFromDisk. It is one claim on
        three surfaces and they move together or not at all. The
        version IS knowable, being the program's own and printed in Settings and
        in Programs and Features; what is hard is OBTAINING it, makers usually
@@ -1997,8 +1997,8 @@ InstallerClean을 관리자 권한으로 다시 실행하세요.</value></data>
        THE COLON IS NEW AND FRENCH NEEDS A NARROW NO-BREAK SPACE BEFORE IT
        (U+202F), which the Edit tool silently flattens; check-french-spacing
        holds it. -->
-  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>Windows에 {InstallerFolder}에 없는 파일 {0}개의 기록이 있습니다: {1}. 평소에는 문제가 없지만 그 프로그램의 업데이트나 제거가 실패할 수 있습니다. 파일을 되돌리려면 지금 사용 중인 버전의 설치 프로그램이 필요합니다. 프로그램 제작사에서 구해 기존 설치본 위에 실행하세요. 더 새 버전으로는 되지 않습니다. 새 버전은 먼저 지금 있는 것을 제거해야 하는데, 바로 그 단계에 이 파일이 필요하기 때문입니다. 먼저 제거하는 방법도 같은 이유로 되지 않습니다. 이렇게 하면 파일이 복원되고 설정은 그대로 남아야 하지만, Microsoft가 보장하지는 않습니다.</value></data>
-  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>Windows에 {InstallerFolder}에 없는 파일 {0}개의 기록이 있습니다: {1}. 평소에는 문제가 없지만 그 프로그램들의 업데이트나 제거가 실패할 수 있습니다. 파일을 되돌리려면 그 프로그램의 지금 사용 중인 버전의 설치 프로그램이 필요합니다. 프로그램 제작사에서 구해 기존 설치본 위에 실행하세요. 더 새 버전으로는 되지 않습니다. 새 버전은 먼저 지금 있는 것을 제거해야 하는데, 바로 그 단계에 그 파일이 필요하기 때문입니다. 먼저 제거하는 방법도 같은 이유로 되지 않습니다. 이렇게 하면 파일이 복원되고 설정은 그대로 남아야 하지만, Microsoft가 보장하지는 않습니다.</value></data>
+  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>Windows에 {InstallerFolder}에 없는 파일 {0}개의 기록이 있습니다: {1}. 평소에는 문제가 없지만 그 프로그램의 업데이트나 제거가 실패할 수 있습니다. 파일을 되돌리려면 지금 사용 중인 버전의 설치 프로그램이 필요하며, 프로그램 제작사에서 구해야 합니다. 더 새 버전으로는 되지 않습니다. 새 버전은 먼저 지금 있는 것을 제거해야 하는데, 바로 그 단계에 이 파일이 필요하기 때문입니다. 먼저 제거하는 방법도 같은 이유로 되지 않습니다. 설치 프로그램을 평소처럼 여는 것으로는 되지 않습니다. .msi 설치 프로그램이면 관리자 권한으로 msiexec /fv "&lt;설치 프로그램 경로&gt;"를 실행하고, .exe이면 실행한 뒤 복구 옵션이 있으면 복구를 선택하세요. 이렇게 하면 파일이 복원되고 설정은 그대로 남아야 하지만, Microsoft가 보장하지는 않습니다.</value></data>
+  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>Windows에 {InstallerFolder}에 없는 파일 {0}개의 기록이 있습니다: {1}. 평소에는 문제가 없지만 그 프로그램들의 업데이트나 제거가 실패할 수 있습니다. 파일을 되돌리려면 그 프로그램의 지금 사용 중인 버전의 설치 프로그램이 필요하며, 프로그램 제작사에서 구해야 합니다. 더 새 버전으로는 되지 않습니다. 새 버전은 먼저 지금 있는 것을 제거해야 하는데, 바로 그 단계에 그 파일이 필요하기 때문입니다. 먼저 제거하는 방법도 같은 이유로 되지 않습니다. 설치 프로그램을 평소처럼 여는 것으로는 되지 않습니다. .msi 설치 프로그램이면 관리자 권한으로 msiexec /fv "&lt;설치 프로그램 경로&gt;"를 실행하고, .exe이면 실행한 뒤 복구 옵션이 있으면 복구를 선택하세요. 이렇게 하면 파일이 복원되고 설정은 그대로 남아야 하지만, Microsoft가 보장하지는 않습니다.</value></data>
   <!-- 0 = mode arg, 1 = superseded files held back. Event ID 3003, written wherever
        ScanResult.SupersededHeldBackCount is above nought and carrying that count, so a
        run whose console nobody reads still records that superseded files were held

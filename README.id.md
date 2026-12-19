@@ -496,14 +496,21 @@ Perbedaan antara kedua alat di sini adalah apa yang masing-masing tanyakan kepad
 
 Kalau ada file yang hilang dari folder itu, program pemiliknya tetap berjalan normal. File itu baru berarti saat Windows membutuhkannya: untuk memperbarui, memperbaiki, atau mencopot program tersebut. Jika Windows masih bisa menjangkau pemasang yang dipakai saat program itu pertama kali dipasang, Windows memakainya sebagai gantinya dan langkahnya berlanjut. Jika tidak bisa, langkahnya berhenti dan program tetap seperti semula.
 
-InstallerClean mencantumkan sebuah file sebagai aman dihapus hanya kalau file itu tidak diperlukan, tetapi aplikasi memang tahu kapan sebuah file hilang, jadi ia menandai setiap file yang ditemukannya dengan segitiga peringatan dan tautan yang menunjuk ke sini. Inilah yang harus dilakukan untuk mencoba memperbaiki programnya:
+InstallerClean mencantumkan sebuah file sebagai aman dihapus hanya kalau file itu tidak diperlukan, tetapi aplikasi memang tahu kapan sebuah file hilang, jadi ia menandai setiap file yang ditemukannya dengan segitiga peringatan dan tautan yang menunjuk ke sini. Untuk mengembalikan file itu:
 
-- Cari tahu nomor versi program yang terpasang itu (Pengaturan, Aplikasi, Aplikasi terinstal)
-- Unduh penginstal **untuk versi itu** dari pembuatnya. Yang lebih baru tidak akan berhasil, begitu pula mencopot lebih dulu: keduanya harus menghapus apa yang terpasang sebelum bisa melanjutkan, dan penghapusan itulah langkah yang membutuhkan file yang hilang tadi.
-- Jalankan penginstal itu
-- Langkah ini semestinya memulihkan file tersebut dan membiarkan pengaturan Anda apa adanya. Pindai ulang di InstallerClean dan peringatannya akan hilang kalau berhasil.
+1. Cari tahu nomor versi program yang terpasang itu (Pengaturan, Aplikasi, Aplikasi terinstal).
+2. Unduh penginstal **untuk versi itu** dari pembuatnya. Yang lebih baru tidak akan berhasil, begitu pula mencopot lebih dulu: keduanya harus menghapus apa yang terpasang sebelum bisa melanjutkan, dan penghapusan itulah langkah yang membutuhkan file yang hilang tadi.
+3. Jika nama penginstal berakhiran `.msi`, buka menu Start, ketik `cmd`, klik kanan Command Prompt lalu pilih Jalankan sebagai administrator. Setelah itu ketik ini, dengan jalur ke file yang Anda unduh:
 
-Namun Microsoft tidak menjamin cara itu akan berhasil. Berikut penjelasan Microsoft sendiri yang lebih lengkap:
+   ```
+   msiexec /fv "C:\Users\you\Downloads\the-installer.msi"
+   ```
+
+   Membuka penginstal dengan cara biasa tidak akan berhasil: Windows malah menanyakan di mana aslinya.
+4. Jika namanya berakhiran `.exe`, jalankan lalu pilih Perbaiki jika tersedia.
+5. Pindai ulang di InstallerClean. Peringatannya hilang setelah file itu kembali.
+
+Ini semestinya mengembalikan file itu dan membiarkan pengaturan Anda apa adanya, tetapi Microsoft tidak menjaminnya. Berikut penjelasan Microsoft sendiri yang lebih lengkap:
 
 <details>
 <summary>Penjelasan Microsoft yang lebih lengkap</summary>

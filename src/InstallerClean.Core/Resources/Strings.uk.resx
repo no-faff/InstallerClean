@@ -612,7 +612,7 @@
   <data name="Body.RegisteredMissingFromDisk" xml:space="preserve">
     <value>Цього інсталяційного файлу немає. Зараз це не завдає клопоту і не завдаватиме аж до того дня, коли ви спробуєте оновити або видалити програму, якій він належить. Тоді цей крок може не виконатися, бо Windows шукає цей файл і не знаходить його.
 
-Щоб повернути його, вам потрібен інсталятор тієї версії, яку ви вже маєте. Візьміть його у виробника програми і запустіть поверх наявної копії. Новіша версія не підійде: їй довелося б спершу видалити ту, що у вас є, а саме цьому крокові й потрібен цей файл. Видалити спершу теж не вийде, з тієї самої причини. Це має відновити файл і залишити ваші налаштування недоторканими, але Microsoft цього не гарантує.</value>
+Щоб повернути його, вам потрібен інсталятор тієї версії, яку ви вже маєте, від виробника програми. Новіша версія не підійде: їй довелося б спершу видалити ту, що у вас є, а саме цьому крокові й потрібен цей файл. Видалити спершу теж не вийде, з тієї самої причини. Звичайне відкриття інсталятора теж не допоможе. У README є кроки, які допоможуть. Вони мають повернути файл і залишити ваші налаштування недоторканими, але Microsoft цього не гарантує.</value>
     <comment>Shown in the Registered Files details pane when a selected product's installer file is gone from disk. Generic with no product name interpolated: the recovery advice is identical for every program, and a possessive on a name ending in s reads wrongly.</comment>
   </data>
   <!-- The missing-file note's closing sentence, rendered as a TextBlock
@@ -1143,10 +1143,10 @@
        another file has the name, Windows refused, or something other than a running batch
        has the file open. Every later scan tries again. Singular for one file, plural for
        more. -->
-  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>Один файл ({0}) перебуває не в тій папці. Попередня операція «Перемістити» або «Видалити» була перервана під час роботи з цим файлом.
+  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>Один файл ({0}) перебуває не в тій папці. Попередня операція «Перемістити» або «Видалити» залишила його там.
 
 Він має бути в {InstallerFolder}, разом з іншими файлами, залишеними без змін, але зараз лежить у {1}. InstallerClean не зміг повернути його цього разу й повторить спробу під час наступного сканування, або Ви можете повернути його самі.</value></data>
-  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>{2} файлів ({0}) перебувають не в тій папці. Попередня операція «Перемістити» або «Видалити» була перервана під час роботи з цими файлами.
+  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>{2} файлів ({0}) перебувають не в тій папці. Попередня операція «Перемістити» або «Видалити» залишила їх там.
 
 Вони мають бути в {InstallerFolder}, разом з іншими файлами, залишеними без змін, але зараз лежать у {1}. InstallerClean не зміг повернути їх цього разу й повторить спробу під час наступного сканування, або Ви можете повернути їх самі.</value></data>
   <!-- 0 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1820,8 +1820,8 @@ InstallerClean уже працював від імені адміністрат�
        Printed after the scanning line by /s, /d and /m where the scan put back
        files an earlier Move or Delete had left in InstallerClean's temporary folder inside
        the Installer folder. Singular for one file, plural for more. -->
-  <data name="Cli.ScanPutBack.Singular" xml:space="preserve"><value>Повернено до {InstallerFolder}, де йому й місце: {0}. Попередня операція «Перемістити» або «Видалити» була перервана і залишила його не в тій папці.</value></data>
-  <data name="Cli.ScanPutBack.Plural" xml:space="preserve"><value>Повернено до {InstallerFolder}, де їм і місце: {0}. Попередня операція «Перемістити» або «Видалити» була перервана і залишила їх не в тій папці.</value></data>
+  <data name="Cli.ScanPutBack.Singular" xml:space="preserve"><value>Повернено до {InstallerFolder}, де йому й місце: {0}. Попередня операція «Перемістити» або «Видалити» залишила його не в тій папці.</value></data>
+  <data name="Cli.ScanPutBack.Plural" xml:space="preserve"><value>Повернено до {InstallerFolder}, де їм і місце: {0}. Попередня операція «Перемістити» або «Видалити» залишила їх не в тій папці.</value></data>
   <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
        "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
        1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1831,15 +1831,15 @@ InstallerClean уже працював від імені адміністрат�
        scan did not put back, because another file has the name, Windows refused, or
        something other than a running batch has the file open. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>Один файл ({0}) перебуває не в тій папці. Попередня операція «Перемістити» або «Видалити» була перервана під час роботи з цим файлом. Він має бути в {InstallerFolder}, разом з іншими файлами, залишеними без змін, але зараз лежить у {1}. InstallerClean не зміг повернути його цього разу й повторить спробу під час наступного сканування, або Ви можете повернути його самі.</value></data>
-  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>{2} файлів ({0}) перебувають не в тій папці. Попередня операція «Перемістити» або «Видалити» була перервана під час роботи з цими файлами. Вони мають бути в {InstallerFolder}, разом з іншими файлами, залишеними без змін, але зараз лежать у {1}. InstallerClean не зміг повернути їх цього разу й повторить спробу під час наступного сканування, або Ви можете повернути їх самі.</value></data>
+  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>Один файл ({0}) перебуває не в тій папці. Попередня операція «Перемістити» або «Видалити» залишила його там. Він має бути в {InstallerFolder}, разом з іншими файлами, залишеними без змін, але зараз лежить у {1}. InstallerClean не зміг повернути його цього разу й повторить спробу під час наступного сканування, або Ви можете повернути його самі.</value></data>
+  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>{2} файлів ({0}) перебувають не в тій папці. Попередня операція «Перемістити» або «Видалити» залишила їх там. Вони мають бути в {InstallerFolder}, разом з іншими файлами, залишеними без змін, але зараз лежать у {1}. InstallerClean не зміг повернути їх цього разу й повторить спробу під час наступного сканування, або Ви можете повернути їх самі.</value></data>
   <!-- 0 = the names of the files put back, without their folder, as a list ending in "and"
        (Display.ListSeparator, then Display.ListLastSeparator before the last).
        Printed by the command line's /putback run when it has put back files an earlier Move or Delete had
        left in InstallerClean's temporary folder inside the Installer folder. Singular for one
        file, plural for more. -->
-  <data name="Cli.PutBackPutBack.Singular" xml:space="preserve"><value>Повернено до {InstallerFolder}, де йому й місце: {0}. Попередня операція «Перемістити» або «Видалити» була перервана і залишила його не в тій папці.</value></data>
-  <data name="Cli.PutBackPutBack.Plural" xml:space="preserve"><value>Повернено до {InstallerFolder}, де їм і місце: {0}. Попередня операція «Перемістити» або «Видалити» була перервана і залишила їх не в тій папці.</value></data>
+  <data name="Cli.PutBackPutBack.Singular" xml:space="preserve"><value>Повернено до {InstallerFolder}, де йому й місце: {0}. Попередня операція «Перемістити» або «Видалити» залишила його не в тій папці.</value></data>
+  <data name="Cli.PutBackPutBack.Plural" xml:space="preserve"><value>Повернено до {InstallerFolder}, де їм і місце: {0}. Попередня операція «Перемістити» або «Видалити» залишила їх не в тій папці.</value></data>
   <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
        "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
        1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1849,8 +1849,8 @@ InstallerClean уже працював від імені адміністрат�
        still there once it is done, whatever kept it there, but for a file taken to be
        one a Move or Delete running now has in hand. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>Один файл ({0}) перебуває не в тій папці. Попередня операція «Перемістити» або «Видалити» була перервана під час роботи з цим файлом. Він має бути в {InstallerFolder}, разом з іншими файлами, залишеними без змін, але зараз лежить у {1}. InstallerClean не зміг повернути його цього разу й повторить спробу під час наступного сканування, або Ви можете повернути його самі.</value></data>
-  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>{2} файлів ({0}) перебувають не в тій папці. Попередня операція «Перемістити» або «Видалити» була перервана під час роботи з цими файлами. Вони мають бути в {InstallerFolder}, разом з іншими файлами, залишеними без змін, але зараз лежать у {1}. InstallerClean не зміг повернути їх цього разу й повторить спробу під час наступного сканування, або Ви можете повернути їх самі.</value></data>
+  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>Один файл ({0}) перебуває не в тій папці. Попередня операція «Перемістити» або «Видалити» залишила його там. Він має бути в {InstallerFolder}, разом з іншими файлами, залишеними без змін, але зараз лежить у {1}. InstallerClean не зміг повернути його цього разу й повторить спробу під час наступного сканування, або Ви можете повернути його самі.</value></data>
+  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>{2} файлів ({0}) перебувають не в тій папці. Попередня операція «Перемістити» або «Видалити» залишила їх там. Вони мають бути в {InstallerFolder}, разом з іншими файлами, залишеними без змін, але зараз лежать у {1}. InstallerClean не зміг повернути їх цього разу й повторить спробу під час наступного сканування, або Ви можете повернути їх самі.</value></data>
   <!-- Printed by the command line's /putback run, and by the scan of /s, /d and /m, when the put-back
        could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
        would not open or list. 0 = the full path of InstallerClean's temporary folder,
@@ -1987,7 +1987,7 @@ InstallerClean уже працював від імені адміністрат�
        counted how often the recovery works, so the word would assert something
        nothing behind it establishes. Both halves sit under the one hedge on
        purpose: nothing here knows more about the settings than about the file.
-       The same sentence ends Body.RegisteredMissingFromDisk. It is one claim on
+       The same claim, with the same hedge, ends Body.RegisteredMissingFromDisk. It is one claim on
        three surfaces and they move together or not at all. The
        version IS knowable, being the program's own and printed in Settings and
        in Programs and Features; what is hard is OBTAINING it, makers usually
@@ -1997,8 +1997,8 @@ InstallerClean уже працював від імені адміністрат�
        THE COLON IS NEW AND FRENCH NEEDS A NARROW NO-BREAK SPACE BEFORE IT
        (U+202F), which the Edit tool silently flattens; check-french-spacing
        holds it. -->
-  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>Windows має запис про {0} файл, якого немає в {InstallerFolder}: {1}. У щоденній роботі це не заважає, але оновлення чи видалення цієї програми може не виконатися. Щоб повернути файл, вам потрібен інсталятор тієї версії, яку ви вже маєте. Візьміть його у виробника програми і запустіть поверх наявної копії. Новіша версія не підійде: їй довелося б спершу видалити ту, що у вас є, а саме цьому крокові й потрібен цей файл. Видалити спершу теж не вийде, з тієї самої причини. Це має відновити файл і залишити ваші налаштування недоторканими, але Microsoft цього не гарантує.</value></data>
-  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>Windows має записи про {0} файлів, яких немає в {InstallerFolder}: {1}. У щоденній роботі це не заважає, але оновлення чи видалення цих програм може не виконатися. Щоб повернути файл, вам потрібен інсталятор тієї версії цієї програми, яку ви вже маєте. Візьміть його у виробника програми і запустіть поверх наявної копії. Новіша версія не підійде: їй довелося б спершу видалити ту, що у вас є, а саме цьому крокові й потрібен цей файл. Видалити спершу теж не вийде, з тієї самої причини. Це має відновити файл і залишити ваші налаштування недоторканими, але Microsoft цього не гарантує.</value></data>
+  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>Windows має запис про {0} файл, якого немає в {InstallerFolder}: {1}. У щоденній роботі це не заважає, але оновлення чи видалення цієї програми може не виконатися. Щоб повернути файл, вам потрібен інсталятор тієї версії, яку ви вже маєте, від виробника програми. Новіша версія не підійде: їй довелося б спершу видалити ту, що у вас є, а саме цьому крокові й потрібен цей файл. Видалити спершу теж не вийде, з тієї самої причини. Звичайне відкриття інсталятора не допоможе. Для інсталятора .msi запустіть від імені адміністратора msiexec /fv "&lt;шлях до інсталятора&gt;"; для .exe запустіть його й оберіть «Відновити» (Repair), якщо така пропозиція є. Це має повернути файл і залишити ваші налаштування недоторканими, але Microsoft цього не гарантує.</value></data>
+  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>Windows має записи про {0} файлів, яких немає в {InstallerFolder}: {1}. У щоденній роботі це не заважає, але оновлення чи видалення цих програм може не виконатися. Щоб повернути файл, вам потрібен інсталятор тієї версії цієї програми, яку ви вже маєте, від виробника програми. Новіша версія не підійде: їй довелося б спершу видалити ту, що у вас є, а саме цьому крокові й потрібен цей файл. Видалити спершу теж не вийде, з тієї самої причини. Звичайне відкриття інсталятора не допоможе. Для інсталятора .msi запустіть від імені адміністратора msiexec /fv "&lt;шлях до інсталятора&gt;"; для .exe запустіть його й оберіть «Відновити» (Repair), якщо така пропозиція є. Це має повернути файл і залишити ваші налаштування недоторканими, але Microsoft цього не гарантує.</value></data>
   <!-- 0 = mode arg, 1 = superseded files held back. Event ID 3003, written wherever
        ScanResult.SupersededHeldBackCount is above nought and carrying that count, so a
        run whose console nobody reads still records that superseded files were held
@@ -2641,11 +2641,11 @@ InstallerClean уже працював від імені адміністрат�
   <data name="Automation.ChangeLanguage" xml:space="preserve"><value>Змінити мову</value></data>
   <data name="Automation.ChangeLanguage.HelpText" xml:space="preserve"><value>Програму буде перезапущено.</value></data>
 
-  <data name="Summary.LeftInHand.Few" xml:space="preserve"><value>{2} файли ({0}) перебувають не в тій папці. Попередня операція «Перемістити» або «Видалити» була перервана під час роботи з цими файлами.
+  <data name="Summary.LeftInHand.Few" xml:space="preserve"><value>{2} файли ({0}) перебувають не в тій папці. Попередня операція «Перемістити» або «Видалити» залишила їх там.
 
 Вони мають бути в {InstallerFolder}, разом з іншими файлами, залишеними без змін, але зараз лежать у {1}. InstallerClean не зміг повернути їх цього разу й повторить спробу під час наступного сканування, або Ви можете повернути їх самі.</value></data>
-  <data name="Cli.ScanLeftInHand.Few" xml:space="preserve"><value>{2} файли ({0}) перебувають не в тій папці. Попередня операція «Перемістити» або «Видалити» була перервана під час роботи з цими файлами. Вони мають бути в {InstallerFolder}, разом з іншими файлами, залишеними без змін, але зараз лежать у {1}. InstallerClean не зміг повернути їх цього разу й повторить спробу під час наступного сканування, або Ви можете повернути їх самі.</value></data>
-  <data name="Cli.PutBackLeftInHand.Few" xml:space="preserve"><value>{2} файли ({0}) перебувають не в тій папці. Попередня операція «Перемістити» або «Видалити» була перервана під час роботи з цими файлами. Вони мають бути в {InstallerFolder}, разом з іншими файлами, залишеними без змін, але зараз лежать у {1}. InstallerClean не зміг повернути їх цього разу й повторить спробу під час наступного сканування, або Ви можете повернути їх самі.</value></data>
+  <data name="Cli.ScanLeftInHand.Few" xml:space="preserve"><value>{2} файли ({0}) перебувають не в тій папці. Попередня операція «Перемістити» або «Видалити» залишила їх там. Вони мають бути в {InstallerFolder}, разом з іншими файлами, залишеними без змін, але зараз лежать у {1}. InstallerClean не зміг повернути їх цього разу й повторить спробу під час наступного сканування, або Ви можете повернути їх самі.</value></data>
+  <data name="Cli.PutBackLeftInHand.Few" xml:space="preserve"><value>{2} файли ({0}) перебувають не в тій папці. Попередня операція «Перемістити» або «Видалити» залишила їх там. Вони мають бути в {InstallerFolder}, разом з іншими файлами, залишеними без змін, але зараз лежать у {1}. InstallerClean не зміг повернути їх цього разу й повторить спробу під час наступного сканування, або Ви можете повернути їх самі.</value></data>
   <data name="Completion.FailedCount.Few" xml:space="preserve"><value>Не вдалося перемістити {0} файли.</value></data>
   <data name="Completion.FailedCountDelete.Few" xml:space="preserve"><value>Не вдалося видалити {0} файли.</value></data>
   <data name="Plural.File.Few" xml:space="preserve"><value>файли</value></data>
@@ -2671,5 +2671,5 @@ InstallerClean уже працював від імені адміністрат�
   <data name="Cli.MovedFiles.One" xml:space="preserve"><value>Переміщено {0} непотрібний {1}.</value></data>
   <data name="Cli.MovedFiles.Few" xml:space="preserve"><value>Переміщено {0} непотрібні {1}.</value></data>
   <data name="Completion.HeldBack.Few" xml:space="preserve"><value>Залишено без змін {0} файли. Сканування включило їх до списку файлів, які можна безпечно видалити, але остаточна перевірка перед переміщенням або видаленням не змогла це підтвердити.</value></data>
-  <data name="Cli.MissingFromDisk.Few" xml:space="preserve"><value>Windows має записи про {0} файли, яких немає в {InstallerFolder}: {1}. У щоденній роботі це не заважає, але оновлення чи видалення цих програм може не виконатися. Щоб повернути файл, вам потрібен інсталятор тієї версії цієї програми, яку ви вже маєте. Візьміть його у виробника програми і запустіть поверх наявної копії. Новіша версія не підійде: їй довелося б спершу видалити ту, що у вас є, а саме цьому крокові й потрібен цей файл. Видалити спершу теж не вийде, з тієї самої причини. Це має відновити файл і залишити ваші налаштування недоторканими, але Microsoft цього не гарантує.</value></data>
+  <data name="Cli.MissingFromDisk.Few" xml:space="preserve"><value>Windows має записи про {0} файли, яких немає в {InstallerFolder}: {1}. У щоденній роботі це не заважає, але оновлення чи видалення цих програм може не виконатися. Щоб повернути файл, вам потрібен інсталятор тієї версії цієї програми, яку ви вже маєте, від виробника програми. Новіша версія не підійде: їй довелося б спершу видалити ту, що у вас є, а саме цьому крокові й потрібен цей файл. Видалити спершу теж не вийде, з тієї самої причини. Звичайне відкриття інсталятора не допоможе. Для інсталятора .msi запустіть від імені адміністратора msiexec /fv "&lt;шлях до інсталятора&gt;"; для .exe запустіть його й оберіть «Відновити» (Repair), якщо така пропозиція є. Це має повернути файл і залишити ваші налаштування недоторканими, але Microsoft цього не гарантує.</value></data>
 </root>

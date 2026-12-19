@@ -612,7 +612,7 @@
   <data name="Body.RegisteredMissingFromDisk" xml:space="preserve">
     <value>このインストーラーファイルが見つかりません。今すぐ困ることはなく、そのファイルが属するプログラムを更新またはアンインストールしようとする日まで問題は起きません。その際、Windows がこのファイルを探しても見つからないため、処理が失敗することがあります。
 
-元に戻すには、今お使いのバージョンのインストーラーが必要です。プログラムの提供元から入手し、既存のインストールに上書きして実行してください。新しいバージョンでは代用できません。新しいバージョンはまず今のものを削除する必要があり、その手順こそがこのファイルを必要とするからです。先にアンインストールする方法も、同じ理由でうまくいきません。これでファイルが復元され、設定はそのまま残るはずですが、Microsoft が保証しているわけではありません。</value>
+元に戻すには、今お使いのバージョンのインストーラーを、プログラムの提供元から入手する必要があります。新しいバージョンでは代用できません。新しいバージョンはまず今のものを削除する必要があり、その手順こそがこのファイルを必要とするからです。先にアンインストールする方法も、同じ理由でうまくいきません。通常の方法でインストーラーを開いても戻りません。戻せる手順は README にあります。その手順でファイルが元に戻り、設定はそのまま残るはずですが、Microsoft が保証しているわけではありません。</value>
     <comment>Shown in the Registered Files details pane when a selected product's installer file is gone from disk. Generic with no product name interpolated: the recovery advice is identical for every program, and a possessive on a name ending in s reads wrongly.</comment>
   </data>
   <!-- The missing-file note's closing sentence, rendered as a TextBlock
@@ -1143,10 +1143,10 @@
        another file has the name, Windows refused, or something other than a running batch
        has the file open. Every later scan tries again. Singular for one file, plural for
        more. -->
-  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>1 個のファイル（{0}）が誤ったフォルダーにあります。以前の移動または削除が、そのファイルを処理している途中で中断されました。
+  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>1 個のファイル（{0}）が誤ったフォルダーにあります。以前の移動または削除が、そのファイルをそこに残しました。
 
 このファイルは、そのままにしたほかのファイルと一緒に {InstallerFolder} にあるべきですが、現在は {1} の中にあります。InstallerClean は今回は元に戻せませんでした。次回のスキャンで再試行しますが、ご自身で戻すこともできます。</value></data>
-  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>{2} 個のファイル（{0}）が誤ったフォルダーにあります。以前の移動または削除が、それらのファイルを処理している途中で中断されました。
+  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>{2} 個のファイル（{0}）が誤ったフォルダーにあります。以前の移動または削除が、それらのファイルをそこに残しました。
 
 これらのファイルは、そのままにしたほかのファイルと一緒に {InstallerFolder} にあるべきですが、現在は {1} の中にあります。InstallerClean は今回は元に戻せませんでした。次回のスキャンで再試行しますが、ご自身で戻すこともできます。</value></data>
   <!-- 0 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1820,8 +1820,8 @@ InstallerClean を管理者としてもう一度実行してください。</val
        Printed after the scanning line by /s, /d and /m where the scan put back
        files an earlier Move or Delete had left in InstallerClean's temporary folder inside
        the Installer folder. Singular for one file, plural for more. -->
-  <data name="Cli.ScanPutBack.Singular" xml:space="preserve"><value>本来の場所である {InstallerFolder} に戻しました: {0}。以前の移動または削除が中断され、このファイルを誤ったフォルダーに残していました。</value></data>
-  <data name="Cli.ScanPutBack.Plural" xml:space="preserve"><value>本来の場所である {InstallerFolder} に戻しました: {0}。以前の移動または削除が中断され、これらのファイルを誤ったフォルダーに残していました。</value></data>
+  <data name="Cli.ScanPutBack.Singular" xml:space="preserve"><value>本来の場所である {InstallerFolder} に戻しました: {0}。以前の移動または削除が、このファイルを誤ったフォルダーに残していました。</value></data>
+  <data name="Cli.ScanPutBack.Plural" xml:space="preserve"><value>本来の場所である {InstallerFolder} に戻しました: {0}。以前の移動または削除が、これらのファイルを誤ったフォルダーに残していました。</value></data>
   <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
        "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
        1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1831,15 +1831,15 @@ InstallerClean を管理者としてもう一度実行してください。</val
        scan did not put back, because another file has the name, Windows refused, or
        something other than a running batch has the file open. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>1 個のファイル（{0}）が誤ったフォルダーにあります。以前の移動または削除が、そのファイルを処理している途中で中断されました。このファイルは、そのままにしたほかのファイルと一緒に {InstallerFolder} にあるべきですが、現在は {1} の中にあります。InstallerClean は今回は元に戻せませんでした。次回のスキャンで再試行しますが、ご自身で戻すこともできます。</value></data>
-  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>{2} 個のファイル（{0}）が誤ったフォルダーにあります。以前の移動または削除が、それらのファイルを処理している途中で中断されました。これらのファイルは、そのままにしたほかのファイルと一緒に {InstallerFolder} にあるべきですが、現在は {1} の中にあります。InstallerClean は今回は元に戻せませんでした。次回のスキャンで再試行しますが、ご自身で戻すこともできます。</value></data>
+  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>1 個のファイル（{0}）が誤ったフォルダーにあります。以前の移動または削除が、そのファイルをそこに残しました。このファイルは、そのままにしたほかのファイルと一緒に {InstallerFolder} にあるべきですが、現在は {1} の中にあります。InstallerClean は今回は元に戻せませんでした。次回のスキャンで再試行しますが、ご自身で戻すこともできます。</value></data>
+  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>{2} 個のファイル（{0}）が誤ったフォルダーにあります。以前の移動または削除が、それらのファイルをそこに残しました。これらのファイルは、そのままにしたほかのファイルと一緒に {InstallerFolder} にあるべきですが、現在は {1} の中にあります。InstallerClean は今回は元に戻せませんでした。次回のスキャンで再試行しますが、ご自身で戻すこともできます。</value></data>
   <!-- 0 = the names of the files put back, without their folder, as a list ending in "and"
        (Display.ListSeparator, then Display.ListLastSeparator before the last).
        Printed by the command line's /putback run when it has put back files an earlier Move or Delete had
        left in InstallerClean's temporary folder inside the Installer folder. Singular for one
        file, plural for more. -->
-  <data name="Cli.PutBackPutBack.Singular" xml:space="preserve"><value>本来の場所である {InstallerFolder} に戻しました: {0}。以前の移動または削除が中断され、このファイルを誤ったフォルダーに残していました。</value></data>
-  <data name="Cli.PutBackPutBack.Plural" xml:space="preserve"><value>本来の場所である {InstallerFolder} に戻しました: {0}。以前の移動または削除が中断され、これらのファイルを誤ったフォルダーに残していました。</value></data>
+  <data name="Cli.PutBackPutBack.Singular" xml:space="preserve"><value>本来の場所である {InstallerFolder} に戻しました: {0}。以前の移動または削除が、このファイルを誤ったフォルダーに残していました。</value></data>
+  <data name="Cli.PutBackPutBack.Plural" xml:space="preserve"><value>本来の場所である {InstallerFolder} に戻しました: {0}。以前の移動または削除が、これらのファイルを誤ったフォルダーに残していました。</value></data>
   <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
        "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
        1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1849,8 +1849,8 @@ InstallerClean を管理者としてもう一度実行してください。</val
        still there once it is done, whatever kept it there, but for a file taken to be
        one a Move or Delete running now has in hand. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>1 個のファイル（{0}）が誤ったフォルダーにあります。以前の移動または削除が、そのファイルを処理している途中で中断されました。このファイルは、そのままにしたほかのファイルと一緒に {InstallerFolder} にあるべきですが、現在は {1} の中にあります。InstallerClean は今回は元に戻せませんでした。次回のスキャンで再試行しますが、ご自身で戻すこともできます。</value></data>
-  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>{2} 個のファイル（{0}）が誤ったフォルダーにあります。以前の移動または削除が、それらのファイルを処理している途中で中断されました。これらのファイルは、そのままにしたほかのファイルと一緒に {InstallerFolder} にあるべきですが、現在は {1} の中にあります。InstallerClean は今回は元に戻せませんでした。次回のスキャンで再試行しますが、ご自身で戻すこともできます。</value></data>
+  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>1 個のファイル（{0}）が誤ったフォルダーにあります。以前の移動または削除が、そのファイルをそこに残しました。このファイルは、そのままにしたほかのファイルと一緒に {InstallerFolder} にあるべきですが、現在は {1} の中にあります。InstallerClean は今回は元に戻せませんでした。次回のスキャンで再試行しますが、ご自身で戻すこともできます。</value></data>
+  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>{2} 個のファイル（{0}）が誤ったフォルダーにあります。以前の移動または削除が、それらのファイルをそこに残しました。これらのファイルは、そのままにしたほかのファイルと一緒に {InstallerFolder} にあるべきですが、現在は {1} の中にあります。InstallerClean は今回は元に戻せませんでした。次回のスキャンで再試行しますが、ご自身で戻すこともできます。</value></data>
   <!-- Printed by the command line's /putback run, and by the scan of /s, /d and /m, when the put-back
        could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
        would not open or list. 0 = the full path of InstallerClean's temporary folder,
@@ -1988,7 +1988,7 @@ InstallerClean を管理者としてもう一度実行してください。</val
        counted how often the recovery works, so the word would assert something
        nothing behind it establishes. Both halves sit under the one hedge on
        purpose: nothing here knows more about the settings than about the file.
-       The same sentence ends Body.RegisteredMissingFromDisk. It is one claim on
+       The same claim, with the same hedge, ends Body.RegisteredMissingFromDisk. It is one claim on
        three surfaces and they move together or not at all. The
        version IS knowable, being the program's own and printed in Settings and
        in Programs and Features; what is hard is OBTAINING it, makers usually
@@ -1998,8 +1998,8 @@ InstallerClean を管理者としてもう一度実行してください。</val
        THE COLON IS NEW AND FRENCH NEEDS A NARROW NO-BREAK SPACE BEFORE IT
        (U+202F), which the Edit tool silently flattens; check-french-spacing
        holds it. -->
-  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>Windows には、{InstallerFolder} にない {0} 件のファイルの記録があります: {1}。普段の使用では問題ありませんが、そのプログラムの更新やアンインストールが失敗することがあります。ファイルを元に戻すには、今お使いのバージョンのインストーラーが必要です。プログラムの提供元から入手し、既存のインストールに上書きして実行してください。新しいバージョンでは代用できません。新しいバージョンはまず今のものを削除する必要があり、その手順こそがこのファイルを必要とするからです。先にアンインストールする方法も、同じ理由でうまくいきません。これでファイルが復元され、設定はそのまま残るはずですが、Microsoft が保証しているわけではありません。</value></data>
-  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>Windows には、{InstallerFolder} にない {0} 件のファイルの記録があります: {1}。普段の使用では問題ありませんが、それらのプログラムの更新やアンインストールが失敗することがあります。ファイルを元に戻すには、そのプログラムの今お使いのバージョンのインストーラーが必要です。プログラムの提供元から入手し、既存のインストールに上書きして実行してください。新しいバージョンでは代用できません。新しいバージョンはまず今のものを削除する必要があり、その手順こそがこのファイルを必要とするからです。先にアンインストールする方法も、同じ理由でうまくいきません。これでファイルが復元され、設定はそのまま残るはずですが、Microsoft が保証しているわけではありません。</value></data>
+  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>Windows には、{InstallerFolder} にない {0} 件のファイルの記録があります: {1}。普段の使用では問題ありませんが、そのプログラムの更新やアンインストールが失敗することがあります。ファイルを元に戻すには、今お使いのバージョンのインストーラーを、プログラムの提供元から入手する必要があります。新しいバージョンでは代用できません。新しいバージョンはまず今のものを削除する必要があり、その手順こそがこのファイルを必要とするからです。先にアンインストールする方法も、同じ理由でうまくいきません。通常の方法でインストーラーを開いても戻りません。.msi のインストーラーなら、管理者として msiexec /fv "&lt;インストーラーのパス&gt;" を実行します。.exe なら、実行して、修復が選べる場合は修復を選びます。これでファイルが元に戻り、設定はそのまま残るはずですが、Microsoft が保証しているわけではありません。</value></data>
+  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>Windows には、{InstallerFolder} にない {0} 件のファイルの記録があります: {1}。普段の使用では問題ありませんが、それらのプログラムの更新やアンインストールが失敗することがあります。ファイルを元に戻すには、そのプログラムの今お使いのバージョンのインストーラーを、プログラムの提供元から入手する必要があります。新しいバージョンでは代用できません。新しいバージョンはまず今のものを削除する必要があり、その手順こそがそのファイルを必要とするからです。先にアンインストールする方法も、同じ理由でうまくいきません。通常の方法でインストーラーを開いても戻りません。.msi のインストーラーなら、管理者として msiexec /fv "&lt;インストーラーのパス&gt;" を実行します。.exe なら、実行して、修復が選べる場合は修復を選びます。これでファイルが元に戻り、設定はそのまま残るはずですが、Microsoft が保証しているわけではありません。</value></data>
   <!-- 0 = mode arg, 1 = superseded files held back. Event ID 3003, written wherever
        ScanResult.SupersededHeldBackCount is above nought and carrying that count, so a
        run whose console nobody reads still records that superseded files were held

@@ -496,14 +496,21 @@ Khác biệt giữa hai công cụ ở đây nằm ở chỗ mỗi bên hỏi Wi
 
 Nếu thiếu một tệp trong thư mục đó, chương trình mà tệp ấy thuộc về vẫn chạy bình thường. Tệp chỉ quan trọng khi Windows cần đến nó: để cập nhật, sửa chữa hoặc gỡ cài đặt chương trình đó. Nếu Windows vẫn truy cập được trình cài đặt mà chương trình được cài đặt lần đầu, nó sẽ dùng trình cài đặt đó thay thế và bước ấy tiếp tục. Nếu không, bước đó dừng lại và chương trình giữ nguyên như cũ.
 
-InstallerClean chỉ liệt kê một tệp là có thể xóa an toàn khi tệp đó không cần đến, nhưng nó có biết khi nào một tệp bị thiếu, nên nó đánh dấu mọi tệp như vậy mà nó tìm thấy bằng một hình tam giác cảnh báo và một liên kết trỏ tới đây. Đây là những việc cần làm để thử sửa chương trình:
+InstallerClean chỉ liệt kê một tệp là có thể xóa an toàn khi tệp đó không cần đến, nhưng nó có biết khi nào một tệp bị thiếu, nên nó đánh dấu mọi tệp như vậy mà nó tìm thấy bằng một hình tam giác cảnh báo và một liên kết trỏ tới đây. Để đưa tệp trở lại:
 
-- Tìm số phiên bản của chương trình đã cài (Cài đặt, Ứng dụng, Ứng dụng đã cài đặt)
-- Tải trình cài đặt **đúng phiên bản đó** từ nhà sản xuất. Một bản mới hơn sẽ không được, mà gỡ cài đặt trước cũng không: cả hai cách đều phải bỏ đi bản đang cài trước khi đi tiếp, và chính việc bỏ đi ấy là bước cần đến tệp đang thiếu.
-- Chạy trình cài đặt đó
-- Việc đó hẳn sẽ khôi phục được tệp và không động đến các cài đặt của bạn. Hãy quét lại trong InstallerClean, và cảnh báo sẽ biến mất nếu cách này có tác dụng.
+1. Tìm số phiên bản của chương trình đã cài (Cài đặt, Ứng dụng, Ứng dụng đã cài đặt).
+2. Tải trình cài đặt **đúng phiên bản đó** từ nhà sản xuất. Một bản mới hơn sẽ không được, mà gỡ cài đặt trước cũng không: cả hai cách đều phải bỏ đi bản đang cài trước khi đi tiếp, và chính việc bỏ đi ấy là bước cần đến tệp đang thiếu.
+3. Nếu tên trình cài đặt kết thúc bằng `.msi`, hãy mở menu Start, gõ `cmd`, nhấp chuột phải vào Command Prompt (Dấu nhắc lệnh) và chọn Run as administrator (Chạy với tư cách quản trị viên). Sau đó gõ lệnh này, kèm đường dẫn tới tệp bạn đã tải:
 
-Tuy vậy, Microsoft không bảo đảm cách đó sẽ có tác dụng. Sau đây là trình bày đầy đủ hơn của chính họ:
+   ```
+   msiexec /fv "C:\Users\you\Downloads\the-installer.msi"
+   ```
+
+   Mở trình cài đặt theo cách thông thường sẽ không được: Windows sẽ hỏi bản gốc nằm ở đâu.
+4. Nếu tên kết thúc bằng `.exe`, hãy chạy nó và chọn Repair (Sửa chữa) nếu có.
+5. Quét lại trong InstallerClean. Cảnh báo sẽ biến mất khi tệp đã trở lại.
+
+Việc này sẽ khôi phục tệp và giữ nguyên các cài đặt của bạn, nhưng Microsoft không bảo đảm điều đó. Sau đây là trình bày đầy đủ hơn của chính họ:
 
 <details>
 <summary>Trình bày đầy đủ hơn của Microsoft</summary>

@@ -612,7 +612,7 @@
   <data name="Body.RegisteredMissingFromDisk" xml:space="preserve">
     <value>Brakuje tego pliku instalacyjnego. Teraz nie sprawia to kłopotu i nie będzie go sprawiać aż do dnia, w którym spróbujesz zaktualizować lub odinstalować program, do którego należy. Ten krok może się wtedy nie udać, bo Windows szuka tego pliku, a jego nie ma.
 
-Aby go przywrócić, potrzebujesz instalatora tej wersji, którą już masz. Zdobądź go od producenta programu i uruchom na istniejącej kopii. Nowsza wersja nie wystarczy: musiałaby najpierw usunąć tę, którą masz, a to właśnie ten krok potrzebuje tego pliku. Odinstalowanie najpierw też nie zadziała, z tego samego powodu. To powinno przywrócić plik i zostawić twoje ustawienia nietknięte, ale Microsoft tego nie gwarantuje.</value>
+Aby go przywrócić, potrzebujesz instalatora tej wersji, którą już masz, od producenta programu. Nowsza wersja nie wystarczy: musiałaby najpierw usunąć tę, którą masz, a to właśnie ten krok potrzebuje tego pliku. Odinstalowanie najpierw też nie zadziała, z tego samego powodu. Otwarcie instalatora w zwykły sposób też tego nie załatwi. Kroki, które to zrobią, są w README. Powinny przywrócić plik i zostawić twoje ustawienia nietknięte, ale Microsoft tego nie gwarantuje.</value>
     <comment>Shown in the Registered Files details pane when a selected product's installer file is gone from disk. Generic with no product name interpolated: the recovery advice is identical for every program, and a possessive on a name ending in s reads wrongly.</comment>
   </data>
   <!-- The missing-file note's closing sentence, rendered as a TextBlock
@@ -1143,10 +1143,10 @@ Same pliki nie zostały przeniesione i nadal są w {InstallerFolder}. Windows ni
        another file has the name, Windows refused, or something other than a running batch
        has the file open. Every later scan tries again. Singular for one file, plural for
        more. -->
-  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>Jeden plik ({0}) znajduje się w niewłaściwym folderze. Wcześniejsza operacja Przenieś lub Usuń została przerwana podczas pracy z tym plikiem.
+  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>Jeden plik ({0}) znajduje się w niewłaściwym folderze. Wcześniejsza operacja Przenieś lub Usuń zostawiła go tam.
 
 Powinien być w {InstallerFolder}, razem z pozostałymi plikami pozostawionymi bez zmian, ale teraz jest w {1}. InstallerClean nie zdołał go tym razem przenieść z powrotem i spróbuje ponownie przy następnym skanowaniu, albo możesz przenieść go z powrotem samodzielnie.</value></data>
-  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>{2} plików ({0}) znajduje się w niewłaściwym folderze. Wcześniejsza operacja Przenieś lub Usuń została przerwana podczas pracy z tymi plikami.
+  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>{2} plików ({0}) znajduje się w niewłaściwym folderze. Wcześniejsza operacja Przenieś lub Usuń zostawiła je tam.
 
 Powinny być w {InstallerFolder}, razem z pozostałymi plikami pozostawionymi bez zmian, ale teraz są w {1}. InstallerClean nie zdołał ich tym razem przenieść z powrotem i spróbuje ponownie przy następnym skanowaniu, albo możesz przenieść je z powrotem samodzielnie.</value></data>
   <!-- 0 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1820,8 +1820,8 @@ Uruchom InstallerClean ponownie jako administrator.</value></data>
        Printed after the scanning line by /s, /d and /m where the scan put back
        files an earlier Move or Delete had left in InstallerClean's temporary folder inside
        the Installer folder. Singular for one file, plural for more. -->
-  <data name="Cli.ScanPutBack.Singular" xml:space="preserve"><value>Przeniesiono z powrotem do {InstallerFolder}, gdzie powinien być: {0}. Wcześniejsza operacja Przenieś lub Usuń została przerwana i zostawiła go w niewłaściwym folderze.</value></data>
-  <data name="Cli.ScanPutBack.Plural" xml:space="preserve"><value>Przeniesiono z powrotem do {InstallerFolder}, gdzie powinny być: {0}. Wcześniejsza operacja Przenieś lub Usuń została przerwana i zostawiła je w niewłaściwym folderze.</value></data>
+  <data name="Cli.ScanPutBack.Singular" xml:space="preserve"><value>Przeniesiono z powrotem do {InstallerFolder}, gdzie powinien być: {0}. Wcześniejsza operacja Przenieś lub Usuń zostawiła go w niewłaściwym folderze.</value></data>
+  <data name="Cli.ScanPutBack.Plural" xml:space="preserve"><value>Przeniesiono z powrotem do {InstallerFolder}, gdzie powinny być: {0}. Wcześniejsza operacja Przenieś lub Usuń zostawiła je w niewłaściwym folderze.</value></data>
   <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
        "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
        1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1831,15 +1831,15 @@ Uruchom InstallerClean ponownie jako administrator.</value></data>
        scan did not put back, because another file has the name, Windows refused, or
        something other than a running batch has the file open. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>Jeden plik ({0}) znajduje się w niewłaściwym folderze. Wcześniejsza operacja Przenieś lub Usuń została przerwana podczas pracy z tym plikiem. Powinien być w {InstallerFolder}, razem z pozostałymi plikami pozostawionymi bez zmian, ale teraz jest w {1}. InstallerClean nie zdołał go tym razem przenieść z powrotem i spróbuje ponownie przy następnym skanowaniu, albo możesz przenieść go z powrotem samodzielnie.</value></data>
-  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>{2} plików ({0}) znajduje się w niewłaściwym folderze. Wcześniejsza operacja Przenieś lub Usuń została przerwana podczas pracy z tymi plikami. Powinny być w {InstallerFolder}, razem z pozostałymi plikami pozostawionymi bez zmian, ale teraz są w {1}. InstallerClean nie zdołał ich tym razem przenieść z powrotem i spróbuje ponownie przy następnym skanowaniu, albo możesz przenieść je z powrotem samodzielnie.</value></data>
+  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>Jeden plik ({0}) znajduje się w niewłaściwym folderze. Wcześniejsza operacja Przenieś lub Usuń zostawiła go tam. Powinien być w {InstallerFolder}, razem z pozostałymi plikami pozostawionymi bez zmian, ale teraz jest w {1}. InstallerClean nie zdołał go tym razem przenieść z powrotem i spróbuje ponownie przy następnym skanowaniu, albo możesz przenieść go z powrotem samodzielnie.</value></data>
+  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>{2} plików ({0}) znajduje się w niewłaściwym folderze. Wcześniejsza operacja Przenieś lub Usuń zostawiła je tam. Powinny być w {InstallerFolder}, razem z pozostałymi plikami pozostawionymi bez zmian, ale teraz są w {1}. InstallerClean nie zdołał ich tym razem przenieść z powrotem i spróbuje ponownie przy następnym skanowaniu, albo możesz przenieść je z powrotem samodzielnie.</value></data>
   <!-- 0 = the names of the files put back, without their folder, as a list ending in "and"
        (Display.ListSeparator, then Display.ListLastSeparator before the last).
        Printed by the command line's /putback run when it has put back files an earlier Move or Delete had
        left in InstallerClean's temporary folder inside the Installer folder. Singular for one
        file, plural for more. -->
-  <data name="Cli.PutBackPutBack.Singular" xml:space="preserve"><value>Przeniesiono z powrotem do {InstallerFolder}, gdzie powinien być: {0}. Wcześniejsza operacja Przenieś lub Usuń została przerwana i zostawiła go w niewłaściwym folderze.</value></data>
-  <data name="Cli.PutBackPutBack.Plural" xml:space="preserve"><value>Przeniesiono z powrotem do {InstallerFolder}, gdzie powinny być: {0}. Wcześniejsza operacja Przenieś lub Usuń została przerwana i zostawiła je w niewłaściwym folderze.</value></data>
+  <data name="Cli.PutBackPutBack.Singular" xml:space="preserve"><value>Przeniesiono z powrotem do {InstallerFolder}, gdzie powinien być: {0}. Wcześniejsza operacja Przenieś lub Usuń zostawiła go w niewłaściwym folderze.</value></data>
+  <data name="Cli.PutBackPutBack.Plural" xml:space="preserve"><value>Przeniesiono z powrotem do {InstallerFolder}, gdzie powinny być: {0}. Wcześniejsza operacja Przenieś lub Usuń zostawiła je w niewłaściwym folderze.</value></data>
   <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
        "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
        1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1849,8 +1849,8 @@ Uruchom InstallerClean ponownie jako administrator.</value></data>
        still there once it is done, whatever kept it there, but for a file taken to be
        one a Move or Delete running now has in hand. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>Jeden plik ({0}) znajduje się w niewłaściwym folderze. Wcześniejsza operacja Przenieś lub Usuń została przerwana podczas pracy z tym plikiem. Powinien być w {InstallerFolder}, razem z pozostałymi plikami pozostawionymi bez zmian, ale teraz jest w {1}. InstallerClean nie zdołał go tym razem przenieść z powrotem i spróbuje ponownie przy następnym skanowaniu, albo możesz przenieść go z powrotem samodzielnie.</value></data>
-  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>{2} plików ({0}) znajduje się w niewłaściwym folderze. Wcześniejsza operacja Przenieś lub Usuń została przerwana podczas pracy z tymi plikami. Powinny być w {InstallerFolder}, razem z pozostałymi plikami pozostawionymi bez zmian, ale teraz są w {1}. InstallerClean nie zdołał ich tym razem przenieść z powrotem i spróbuje ponownie przy następnym skanowaniu, albo możesz przenieść je z powrotem samodzielnie.</value></data>
+  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>Jeden plik ({0}) znajduje się w niewłaściwym folderze. Wcześniejsza operacja Przenieś lub Usuń zostawiła go tam. Powinien być w {InstallerFolder}, razem z pozostałymi plikami pozostawionymi bez zmian, ale teraz jest w {1}. InstallerClean nie zdołał go tym razem przenieść z powrotem i spróbuje ponownie przy następnym skanowaniu, albo możesz przenieść go z powrotem samodzielnie.</value></data>
+  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>{2} plików ({0}) znajduje się w niewłaściwym folderze. Wcześniejsza operacja Przenieś lub Usuń zostawiła je tam. Powinny być w {InstallerFolder}, razem z pozostałymi plikami pozostawionymi bez zmian, ale teraz są w {1}. InstallerClean nie zdołał ich tym razem przenieść z powrotem i spróbuje ponownie przy następnym skanowaniu, albo możesz przenieść je z powrotem samodzielnie.</value></data>
   <!-- Printed by the command line's /putback run, and by the scan of /s, /d and /m, when the put-back
        could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
        would not open or list. 0 = the full path of InstallerClean's temporary folder,
@@ -1987,7 +1987,7 @@ Uruchom InstallerClean ponownie jako administrator.</value></data>
        counted how often the recovery works, so the word would assert something
        nothing behind it establishes. Both halves sit under the one hedge on
        purpose: nothing here knows more about the settings than about the file.
-       The same sentence ends Body.RegisteredMissingFromDisk. It is one claim on
+       The same claim, with the same hedge, ends Body.RegisteredMissingFromDisk. It is one claim on
        three surfaces and they move together or not at all. The
        version IS knowable, being the program's own and printed in Settings and
        in Programs and Features; what is hard is OBTAINING it, makers usually
@@ -1997,8 +1997,8 @@ Uruchom InstallerClean ponownie jako administrator.</value></data>
        THE COLON IS NEW AND FRENCH NEEDS A NARROW NO-BREAK SPACE BEFORE IT
        (U+202F), which the Edit tool silently flattens; check-french-spacing
        holds it. -->
-  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>Windows ma rekord dla {0} pliku, którego nie ma w {InstallerFolder}: {1}. Na co dzień nie sprawia to kłopotu, ale aktualizacja lub odinstalowanie tego programu może się nie udać. Aby przywrócić plik, potrzebujesz instalatora tej wersji, którą już masz. Zdobądź go od producenta programu i uruchom na istniejącej kopii. Nowsza wersja nie wystarczy: musiałaby najpierw usunąć tę, którą masz, a to właśnie ten krok potrzebuje tego pliku. Odinstalowanie najpierw też nie zadziała, z tego samego powodu. To powinno przywrócić plik i zostawić twoje ustawienia nietknięte, ale Microsoft tego nie gwarantuje.</value></data>
-  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>Windows ma rekordy dla {0} plików, których nie ma w {InstallerFolder}: {1}. Na co dzień nie sprawia to kłopotu, ale aktualizacja lub odinstalowanie tych programów może się nie udać. Aby przywrócić plik, potrzebujesz instalatora tej wersji tego programu, którą już masz. Zdobądź go od producenta programu i uruchom na istniejącej kopii. Nowsza wersja nie wystarczy: musiałaby najpierw usunąć tę, którą masz, a to właśnie ten krok potrzebuje tego pliku. Odinstalowanie najpierw też nie zadziała, z tego samego powodu. To powinno przywrócić plik i zostawić twoje ustawienia nietknięte, ale Microsoft tego nie gwarantuje.</value></data>
+  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>Windows ma rekord dla {0} pliku, którego nie ma w {InstallerFolder}: {1}. Na co dzień nie sprawia to kłopotu, ale aktualizacja lub odinstalowanie tego programu może się nie udać. Aby przywrócić plik, potrzebujesz instalatora tej wersji, którą już masz, od producenta programu. Nowsza wersja nie wystarczy: musiałaby najpierw usunąć tę, którą masz, a to właśnie ten krok potrzebuje tego pliku. Odinstalowanie najpierw też nie zadziała, z tego samego powodu. Otwarcie instalatora w zwykły sposób tego nie załatwi. W przypadku instalatora .msi uruchom jako administrator msiexec /fv "&lt;ścieżka do instalatora&gt;"; w przypadku .exe uruchom go i wybierz Napraw, jeśli to oferuje. To powinno przywrócić plik i zostawić twoje ustawienia nietknięte, ale Microsoft tego nie gwarantuje.</value></data>
+  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>Windows ma rekordy dla {0} plików, których nie ma w {InstallerFolder}: {1}. Na co dzień nie sprawia to kłopotu, ale aktualizacja lub odinstalowanie tych programów może się nie udać. Aby przywrócić plik, potrzebujesz instalatora tej wersji tego programu, którą już masz, od producenta programu. Nowsza wersja nie wystarczy: musiałaby najpierw usunąć tę, którą masz, a to właśnie ten krok potrzebuje tego pliku. Odinstalowanie najpierw też nie zadziała, z tego samego powodu. Otwarcie instalatora w zwykły sposób tego nie załatwi. W przypadku instalatora .msi uruchom jako administrator msiexec /fv "&lt;ścieżka do instalatora&gt;"; w przypadku .exe uruchom go i wybierz Napraw, jeśli to oferuje. To powinno przywrócić plik i zostawić twoje ustawienia nietknięte, ale Microsoft tego nie gwarantuje.</value></data>
   <!-- 0 = mode arg, 1 = superseded files held back. Event ID 3003, written wherever
        ScanResult.SupersededHeldBackCount is above nought and carrying that count, so a
        run whose console nobody reads still records that superseded files were held
@@ -2641,11 +2641,11 @@ Uruchom InstallerClean ponownie jako administrator.</value></data>
   <data name="Automation.ChangeLanguage" xml:space="preserve"><value>Zmień język</value></data>
   <data name="Automation.ChangeLanguage.HelpText" xml:space="preserve"><value>Program zostanie ponownie uruchomiony.</value></data>
 
-  <data name="Summary.LeftInHand.Few" xml:space="preserve"><value>{2} pliki ({0}) znajdują się w niewłaściwym folderze. Wcześniejsza operacja Przenieś lub Usuń została przerwana podczas pracy z tymi plikami.
+  <data name="Summary.LeftInHand.Few" xml:space="preserve"><value>{2} pliki ({0}) znajdują się w niewłaściwym folderze. Wcześniejsza operacja Przenieś lub Usuń zostawiła je tam.
 
 Powinny być w {InstallerFolder}, razem z pozostałymi plikami pozostawionymi bez zmian, ale teraz są w {1}. InstallerClean nie zdołał ich tym razem przenieść z powrotem i spróbuje ponownie przy następnym skanowaniu, albo możesz przenieść je z powrotem samodzielnie.</value></data>
-  <data name="Cli.ScanLeftInHand.Few" xml:space="preserve"><value>{2} pliki ({0}) znajdują się w niewłaściwym folderze. Wcześniejsza operacja Przenieś lub Usuń została przerwana podczas pracy z tymi plikami. Powinny być w {InstallerFolder}, razem z pozostałymi plikami pozostawionymi bez zmian, ale teraz są w {1}. InstallerClean nie zdołał ich tym razem przenieść z powrotem i spróbuje ponownie przy następnym skanowaniu, albo możesz przenieść je z powrotem samodzielnie.</value></data>
-  <data name="Cli.PutBackLeftInHand.Few" xml:space="preserve"><value>{2} pliki ({0}) znajdują się w niewłaściwym folderze. Wcześniejsza operacja Przenieś lub Usuń została przerwana podczas pracy z tymi plikami. Powinny być w {InstallerFolder}, razem z pozostałymi plikami pozostawionymi bez zmian, ale teraz są w {1}. InstallerClean nie zdołał ich tym razem przenieść z powrotem i spróbuje ponownie przy następnym skanowaniu, albo możesz przenieść je z powrotem samodzielnie.</value></data>
+  <data name="Cli.ScanLeftInHand.Few" xml:space="preserve"><value>{2} pliki ({0}) znajdują się w niewłaściwym folderze. Wcześniejsza operacja Przenieś lub Usuń zostawiła je tam. Powinny być w {InstallerFolder}, razem z pozostałymi plikami pozostawionymi bez zmian, ale teraz są w {1}. InstallerClean nie zdołał ich tym razem przenieść z powrotem i spróbuje ponownie przy następnym skanowaniu, albo możesz przenieść je z powrotem samodzielnie.</value></data>
+  <data name="Cli.PutBackLeftInHand.Few" xml:space="preserve"><value>{2} pliki ({0}) znajdują się w niewłaściwym folderze. Wcześniejsza operacja Przenieś lub Usuń zostawiła je tam. Powinny być w {InstallerFolder}, razem z pozostałymi plikami pozostawionymi bez zmian, ale teraz są w {1}. InstallerClean nie zdołał ich tym razem przenieść z powrotem i spróbuje ponownie przy następnym skanowaniu, albo możesz przenieść je z powrotem samodzielnie.</value></data>
   <data name="Plural.File.Few" xml:space="preserve"><value>pliki</value></data>
   <data name="Plural.Error.Few" xml:space="preserve"><value>błędy</value></data>
   <data name="Plural.Package.Few" xml:space="preserve"><value>pakiety</value></data>

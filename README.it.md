@@ -496,14 +496,21 @@ La differenza fra i due strumenti sta in cosa ciascuno chiede a Windows, non in 
 
 Se manca un file in quella cartella, il programma a cui apparteneva continua a funzionare normalmente. Il file conta solo quando Windows ne ha bisogno: per aggiornare, riparare o disinstallare quel programma. Se Windows riesce ancora a raggiungere il programma di installazione da cui il programma era stato installato in origine, usa quello al suo posto e il passaggio procede. Se non ci riesce, il passaggio si ferma e il programma resta com'era.
 
-InstallerClean indica come sicuri da eliminare solo file che non servono, ma l'app sa riconoscere un file mancante, quindi segnala ognuno di quelli che trova con un triangolo di avviso e un link che porta qui. Ecco cosa fare per provare a riparare il programma:
+InstallerClean indica come sicuri da eliminare solo file che non servono, ma l'app sa riconoscere un file mancante, quindi segnala ognuno di quelli che trova con un triangolo di avviso e un link che porta qui. Per rimettere il file:
 
-- Scopri il numero di versione del programma che hai installato (Impostazioni, App, App installate)
-- Scarica dal produttore il programma di installazione **di quella versione**. Uno più recente non funzionerà, e nemmeno disinstallare prima: entrambe le strade devono rimuovere quello che è installato prima di poter proseguire, e rimuoverlo è proprio il passaggio che ha bisogno del file mancante.
-- Esegui quel programma di installazione
-- Questo dovrebbe rimettere a posto il file e lasciare intatte le tue impostazioni. Clicca su **Ripeti scansione** in InstallerClean e, se ha funzionato, l'avviso sarà sparito.
+1. Scopri il numero di versione del programma che hai installato (Impostazioni, App, App installate).
+2. Scarica dal produttore il programma di installazione **di quella versione**. Uno più recente non funzionerà, e nemmeno disinstallare prima: entrambe le strade devono rimuovere quello che è installato prima di poter proseguire, e rimuoverlo è proprio il passaggio che ha bisogno del file mancante.
+3. Se il nome del programma di installazione termina con `.msi`, apri il menu Start, digita `cmd`, fai clic con il pulsante destro su Prompt dei comandi e scegli Esegui come amministratore. Poi digita questo, con il percorso del file che hai scaricato:
 
-Microsoft però non garantisce che funzioni. Quello che segue è il suo resoconto, più completo:
+   ```
+   msiexec /fv "C:\Users\you\Downloads\the-installer.msi"
+   ```
+
+   Aprire il programma di installazione nel modo consueto non basta: Windows chiede invece dove si trova l'originale.
+4. Se il nome termina con `.exe`, eseguilo e scegli Ripara se lo offre.
+5. Ripeti la scansione in InstallerClean. L'avviso sparisce quando il file è tornato.
+
+Questo dovrebbe rimettere il file e lasciare intatte le tue impostazioni, ma Microsoft non lo garantisce. Quello che segue è il suo resoconto, più completo:
 
 <details>
 <summary>La posizione più completa di Microsoft</summary>

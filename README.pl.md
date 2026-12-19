@@ -496,14 +496,21 @@ Różnica między tymi narzędziami polega tu na tym, z jakim pytaniem każde z 
 
 Jeśli w tym folderze brakuje pliku, program, do którego należał, nadal działa normalnie. Plik ma znaczenie tylko wtedy, gdy Windows go potrzebuje: do aktualizacji, naprawy lub odinstalowania tego programu. Jeśli Windows nadal ma dostęp do instalatora, z którego program został pierwotnie zainstalowany, używa go zamiast tego pliku i krok się powiedzie. Jeśli nie ma, krok się zatrzymuje, a program pozostaje taki, jaki był.
 
-InstallerClean umieszcza plik na liście plików, które można bezpiecznie usunąć, tylko wtedy, gdy nie jest potrzebny, ale aplikacja rozpoznaje brakujący plik, więc każdy znaleziony oznacza trójkątem ostrzegawczym i odnośnikiem prowadzącym tutaj. Oto, co zrobić, żeby spróbować naprawić program:
+InstallerClean umieszcza plik na liście plików, które można bezpiecznie usunąć, tylko wtedy, gdy nie jest potrzebny, ale aplikacja rozpoznaje brakujący plik, więc każdy znaleziony oznacza trójkątem ostrzegawczym i odnośnikiem prowadzącym tutaj. Aby przywrócić plik:
 
-- Sprawdź numer wersji zainstalowanego programu (Ustawienia, Aplikacje, Zainstalowane aplikacje)
-- Pobierz od producenta instalator **tej właśnie wersji**. Nowszy nie zadziała i odinstalowanie najpierw też nie: jedno i drugie musi usunąć to, co jest zainstalowane, zanim pójdzie dalej, a to właśnie ten krok potrzebuje brakującego pliku.
-- Uruchom ten instalator
-- To powinno przywrócić plik i zostawić twoje ustawienia w spokoju. Przeskanuj ponownie w InstallerClean, a ostrzeżenie zniknie, jeśli się udało.
+1. Sprawdź numer wersji zainstalowanego programu (Ustawienia, Aplikacje, Zainstalowane aplikacje).
+2. Pobierz od producenta instalator **tej właśnie wersji**. Nowszy nie zadziała i odinstalowanie najpierw też nie: jedno i drugie musi usunąć to, co jest zainstalowane, zanim pójdzie dalej, a to właśnie ten krok potrzebuje brakującego pliku.
+3. Jeśli nazwa instalatora kończy się na `.msi`, otwórz menu Start, wpisz `cmd`, kliknij prawym przyciskiem myszy Wiersz polecenia i wybierz Uruchom jako administrator. Następnie wpisz to, ze ścieżką do pobranego pliku:
 
-Microsoft nie gwarantuje jednak, że to zadziała. Poniżej jego własne, pełniejsze stanowisko:
+   ```
+   msiexec /fv "C:\Users\you\Downloads\the-installer.msi"
+   ```
+
+   Otwarcie instalatora w zwykły sposób tego nie załatwi: Windows zamiast tego pyta, gdzie jest oryginał.
+4. Jeśli nazwa kończy się na `.exe`, uruchom go i wybierz Napraw, jeśli to oferuje.
+5. Przeskanuj ponownie w InstallerClean. Ostrzeżenie zniknie, gdy plik wróci na miejsce.
+
+To powinno przywrócić plik i zostawić twoje ustawienia w spokoju, ale Microsoft tego nie gwarantuje. Poniżej jego własne, pełniejsze stanowisko:
 
 <details>
 <summary>Pełniejsze stanowisko Microsoftu</summary>

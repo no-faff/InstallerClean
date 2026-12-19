@@ -612,7 +612,7 @@
   <data name="Body.RegisteredMissingFromDisk" xml:space="preserve">
     <value>File pemasang ini hilang. Sekarang tidak menimbulkan masalah, dan tidak akan menimbulkannya sampai suatu hari Anda mencoba memperbarui atau mencopot program pemiliknya. Langkah itu bisa gagal, karena Windows mencari file ini dan tidak menemukannya.
 
-Untuk mengembalikannya, Anda butuh pemasang versi yang sudah Anda miliki. Dapatkan dari pembuat programnya dan jalankan di atas salinan yang ada. Versi yang lebih baru tidak bisa: versi baru harus lebih dulu menghapus versi yang Anda miliki, dan justru langkah itulah yang membutuhkan file ini. Mencopot lebih dulu juga tidak berhasil, karena alasan yang sama. Ini semestinya memulihkan file itu dan membiarkan pengaturan Anda apa adanya, tetapi Microsoft tidak menjaminnya.</value>
+Untuk mengembalikannya, Anda butuh pemasang versi yang sudah Anda miliki, dari pembuat programnya. Versi yang lebih baru tidak bisa: versi baru harus lebih dulu menghapus versi yang Anda miliki, dan justru langkah itulah yang membutuhkan file ini. Mencopot lebih dulu juga tidak berhasil, karena alasan yang sama. Membuka pemasang dengan cara biasa juga tidak akan berhasil. README memuat langkah-langkah yang berhasil. Langkah itu semestinya memulihkan file tersebut dan membiarkan pengaturan Anda apa adanya, tetapi Microsoft tidak menjaminnya.</value>
     <comment>Shown in the Registered Files details pane when a selected product's installer file is gone from disk. Generic with no product name interpolated: the recovery advice is identical for every program, and a possessive on a name ending in s reads wrongly.</comment>
   </data>
   <!-- The missing-file note's closing sentence, rendered as a TextBlock
@@ -1143,10 +1143,10 @@ File-file aslinya tidak dipindahkan dan masih ada di {InstallerFolder}. Windows 
        another file has the name, Windows refused, or something other than a running batch
        has the file open. Every later scan tries again. Singular for one file, plural for
        more. -->
-  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>Satu file ({0}) berada di folder yang salah. Proses Pindahkan atau Hapus sebelumnya terhenti saat sedang mengerjakan file itu.
+  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>Satu file ({0}) berada di folder yang salah. Proses Pindahkan atau Hapus sebelumnya membiarkannya di sana.
 
 File itu seharusnya berada di {InstallerFolder}, bersama file lain yang dibiarkan apa adanya, tetapi sekarang ada di dalam {1}. InstallerClean tidak bisa memindahkannya kembali kali ini dan akan mencoba lagi pada pemindaian berikutnya, atau Anda bisa memindahkannya kembali sendiri.</value></data>
-  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>{2} file ({0}) berada di folder yang salah. Proses Pindahkan atau Hapus sebelumnya terhenti saat sedang mengerjakan file-file itu.
+  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>{2} file ({0}) berada di folder yang salah. Proses Pindahkan atau Hapus sebelumnya membiarkannya di sana.
 
 File-file itu seharusnya berada di {InstallerFolder}, bersama file lain yang dibiarkan apa adanya, tetapi sekarang ada di dalam {1}. InstallerClean tidak bisa memindahkannya kembali kali ini dan akan mencoba lagi pada pemindaian berikutnya, atau Anda bisa memindahkannya kembali sendiri.</value></data>
   <!-- 0 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1820,8 +1820,8 @@ Jalankan InstallerClean lagi sebagai administrator.</value></data>
        Printed after the scanning line by /s, /d and /m where the scan put back
        files an earlier Move or Delete had left in InstallerClean's temporary folder inside
        the Installer folder. Singular for one file, plural for more. -->
-  <data name="Cli.ScanPutBack.Singular" xml:space="preserve"><value>Dikembalikan ke {InstallerFolder}, tempat file itu seharusnya berada: {0}. Proses Pindahkan atau Hapus sebelumnya terhenti dan meninggalkannya di folder yang salah.</value></data>
-  <data name="Cli.ScanPutBack.Plural" xml:space="preserve"><value>Dikembalikan ke {InstallerFolder}, tempat file-file itu seharusnya berada: {0}. Proses Pindahkan atau Hapus sebelumnya terhenti dan meninggalkannya di folder yang salah.</value></data>
+  <data name="Cli.ScanPutBack.Singular" xml:space="preserve"><value>Dikembalikan ke {InstallerFolder}, tempat file itu seharusnya berada: {0}. Proses Pindahkan atau Hapus sebelumnya meninggalkannya di folder yang salah.</value></data>
+  <data name="Cli.ScanPutBack.Plural" xml:space="preserve"><value>Dikembalikan ke {InstallerFolder}, tempat file-file itu seharusnya berada: {0}. Proses Pindahkan atau Hapus sebelumnya meninggalkannya di folder yang salah.</value></data>
   <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
        "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
        1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1831,15 +1831,15 @@ Jalankan InstallerClean lagi sebagai administrator.</value></data>
        scan did not put back, because another file has the name, Windows refused, or
        something other than a running batch has the file open. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>Satu file ({0}) berada di folder yang salah. Proses Pindahkan atau Hapus sebelumnya terhenti saat sedang mengerjakan file itu. File itu seharusnya berada di {InstallerFolder}, bersama file lain yang dibiarkan apa adanya, tetapi sekarang ada di dalam {1}. InstallerClean tidak bisa memindahkannya kembali kali ini dan akan mencoba lagi pada pemindaian berikutnya, atau Anda bisa memindahkannya kembali sendiri.</value></data>
-  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>{2} file ({0}) berada di folder yang salah. Proses Pindahkan atau Hapus sebelumnya terhenti saat sedang mengerjakan file-file itu. File-file itu seharusnya berada di {InstallerFolder}, bersama file lain yang dibiarkan apa adanya, tetapi sekarang ada di dalam {1}. InstallerClean tidak bisa memindahkannya kembali kali ini dan akan mencoba lagi pada pemindaian berikutnya, atau Anda bisa memindahkannya kembali sendiri.</value></data>
+  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>Satu file ({0}) berada di folder yang salah. Proses Pindahkan atau Hapus sebelumnya membiarkannya di sana. File itu seharusnya berada di {InstallerFolder}, bersama file lain yang dibiarkan apa adanya, tetapi sekarang ada di dalam {1}. InstallerClean tidak bisa memindahkannya kembali kali ini dan akan mencoba lagi pada pemindaian berikutnya, atau Anda bisa memindahkannya kembali sendiri.</value></data>
+  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>{2} file ({0}) berada di folder yang salah. Proses Pindahkan atau Hapus sebelumnya membiarkannya di sana. File-file itu seharusnya berada di {InstallerFolder}, bersama file lain yang dibiarkan apa adanya, tetapi sekarang ada di dalam {1}. InstallerClean tidak bisa memindahkannya kembali kali ini dan akan mencoba lagi pada pemindaian berikutnya, atau Anda bisa memindahkannya kembali sendiri.</value></data>
   <!-- 0 = the names of the files put back, without their folder, as a list ending in "and"
        (Display.ListSeparator, then Display.ListLastSeparator before the last).
        Printed by the command line's /putback run when it has put back files an earlier Move or Delete had
        left in InstallerClean's temporary folder inside the Installer folder. Singular for one
        file, plural for more. -->
-  <data name="Cli.PutBackPutBack.Singular" xml:space="preserve"><value>Dikembalikan ke {InstallerFolder}, tempat file itu seharusnya berada: {0}. Proses Pindahkan atau Hapus sebelumnya terhenti dan meninggalkannya di folder yang salah.</value></data>
-  <data name="Cli.PutBackPutBack.Plural" xml:space="preserve"><value>Dikembalikan ke {InstallerFolder}, tempat file-file itu seharusnya berada: {0}. Proses Pindahkan atau Hapus sebelumnya terhenti dan meninggalkannya di folder yang salah.</value></data>
+  <data name="Cli.PutBackPutBack.Singular" xml:space="preserve"><value>Dikembalikan ke {InstallerFolder}, tempat file itu seharusnya berada: {0}. Proses Pindahkan atau Hapus sebelumnya meninggalkannya di folder yang salah.</value></data>
+  <data name="Cli.PutBackPutBack.Plural" xml:space="preserve"><value>Dikembalikan ke {InstallerFolder}, tempat file-file itu seharusnya berada: {0}. Proses Pindahkan atau Hapus sebelumnya meninggalkannya di folder yang salah.</value></data>
   <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
        "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
        1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1849,8 +1849,8 @@ Jalankan InstallerClean lagi sebagai administrator.</value></data>
        still there once it is done, whatever kept it there, but for a file taken to be
        one a Move or Delete running now has in hand. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>Satu file ({0}) berada di folder yang salah. Proses Pindahkan atau Hapus sebelumnya terhenti saat sedang mengerjakan file itu. File itu seharusnya berada di {InstallerFolder}, bersama file lain yang dibiarkan apa adanya, tetapi sekarang ada di dalam {1}. InstallerClean tidak bisa memindahkannya kembali kali ini dan akan mencoba lagi pada pemindaian berikutnya, atau Anda bisa memindahkannya kembali sendiri.</value></data>
-  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>{2} file ({0}) berada di folder yang salah. Proses Pindahkan atau Hapus sebelumnya terhenti saat sedang mengerjakan file-file itu. File-file itu seharusnya berada di {InstallerFolder}, bersama file lain yang dibiarkan apa adanya, tetapi sekarang ada di dalam {1}. InstallerClean tidak bisa memindahkannya kembali kali ini dan akan mencoba lagi pada pemindaian berikutnya, atau Anda bisa memindahkannya kembali sendiri.</value></data>
+  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>Satu file ({0}) berada di folder yang salah. Proses Pindahkan atau Hapus sebelumnya membiarkannya di sana. File itu seharusnya berada di {InstallerFolder}, bersama file lain yang dibiarkan apa adanya, tetapi sekarang ada di dalam {1}. InstallerClean tidak bisa memindahkannya kembali kali ini dan akan mencoba lagi pada pemindaian berikutnya, atau Anda bisa memindahkannya kembali sendiri.</value></data>
+  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>{2} file ({0}) berada di folder yang salah. Proses Pindahkan atau Hapus sebelumnya membiarkannya di sana. File-file itu seharusnya berada di {InstallerFolder}, bersama file lain yang dibiarkan apa adanya, tetapi sekarang ada di dalam {1}. InstallerClean tidak bisa memindahkannya kembali kali ini dan akan mencoba lagi pada pemindaian berikutnya, atau Anda bisa memindahkannya kembali sendiri.</value></data>
   <!-- Printed by the command line's /putback run, and by the scan of /s, /d and /m, when the put-back
        could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
        would not open or list. 0 = the full path of InstallerClean's temporary folder,
@@ -1987,7 +1987,7 @@ Jalankan InstallerClean lagi sebagai administrator.</value></data>
        counted how often the recovery works, so the word would assert something
        nothing behind it establishes. Both halves sit under the one hedge on
        purpose: nothing here knows more about the settings than about the file.
-       The same sentence ends Body.RegisteredMissingFromDisk. It is one claim on
+       The same claim, with the same hedge, ends Body.RegisteredMissingFromDisk. It is one claim on
        three surfaces and they move together or not at all. The
        version IS knowable, being the program's own and printed in Settings and
        in Programs and Features; what is hard is OBTAINING it, makers usually
@@ -1997,8 +1997,8 @@ Jalankan InstallerClean lagi sebagai administrator.</value></data>
        THE COLON IS NEW AND FRENCH NEEDS A NARROW NO-BREAK SPACE BEFORE IT
        (U+202F), which the Edit tool silently flattens; check-french-spacing
        holds it. -->
-  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>Windows punya catatan untuk {0} file yang tidak ada di {InstallerFolder}: {1}. Sehari-hari ini tidak menimbulkan masalah, tetapi pembaruan atau pencopotan program itu bisa gagal. Untuk mengembalikan file itu, Anda butuh pemasang versi yang sudah Anda miliki. Dapatkan dari pembuat programnya dan jalankan di atas salinan yang ada. Versi yang lebih baru tidak bisa: versi baru harus lebih dulu menghapus versi yang Anda miliki, dan justru langkah itulah yang membutuhkan file ini. Mencopot lebih dulu juga tidak berhasil, karena alasan yang sama. Ini semestinya memulihkan file itu dan membiarkan pengaturan Anda apa adanya, tetapi Microsoft tidak menjaminnya.</value></data>
-  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>Windows punya catatan untuk {0} file yang tidak ada di {InstallerFolder}: {1}. Sehari-hari ini tidak menimbulkan masalah, tetapi pembaruan atau pencopotan program-program itu bisa gagal. Untuk mengembalikan sebuah file, Anda butuh pemasang versi program itu yang sudah Anda miliki. Dapatkan dari pembuat programnya dan jalankan di atas salinan yang ada. Versi yang lebih baru tidak bisa: versi baru harus lebih dulu menghapus versi yang Anda miliki, dan justru langkah itulah yang membutuhkan file itu. Mencopot lebih dulu juga tidak berhasil, karena alasan yang sama. Ini semestinya memulihkan file itu dan membiarkan pengaturan Anda apa adanya, tetapi Microsoft tidak menjaminnya.</value></data>
+  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>Windows punya catatan untuk {0} file yang tidak ada di {InstallerFolder}: {1}. Sehari-hari ini tidak menimbulkan masalah, tetapi pembaruan atau pencopotan program itu bisa gagal. Untuk mengembalikan file itu, Anda butuh pemasang versi yang sudah Anda miliki, dari pembuat programnya. Versi yang lebih baru tidak bisa: versi baru harus lebih dulu menghapus versi yang Anda miliki, dan justru langkah itulah yang membutuhkan file ini. Mencopot lebih dulu juga tidak berhasil, karena alasan yang sama. Membuka pemasang dengan cara biasa tidak akan berhasil. Untuk pemasang .msi, jalankan msiexec /fv "&lt;jalur ke pemasang&gt;" sebagai administrator; untuk .exe, jalankan lalu pilih Perbaiki jika tersedia. Ini semestinya mengembalikan file itu dan membiarkan pengaturan Anda apa adanya, tetapi Microsoft tidak menjaminnya.</value></data>
+  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>Windows punya catatan untuk {0} file yang tidak ada di {InstallerFolder}: {1}. Sehari-hari ini tidak menimbulkan masalah, tetapi pembaruan atau pencopotan program-program itu bisa gagal. Untuk mengembalikan sebuah file, Anda butuh pemasang versi program itu yang sudah Anda miliki, dari pembuat programnya. Versi yang lebih baru tidak bisa: versi baru harus lebih dulu menghapus versi yang Anda miliki, dan justru langkah itulah yang membutuhkan file itu. Mencopot lebih dulu juga tidak berhasil, karena alasan yang sama. Membuka pemasang dengan cara biasa tidak akan berhasil. Untuk pemasang .msi, jalankan msiexec /fv "&lt;jalur ke pemasang&gt;" sebagai administrator; untuk .exe, jalankan lalu pilih Perbaiki jika tersedia. Ini semestinya mengembalikan file itu dan membiarkan pengaturan Anda apa adanya, tetapi Microsoft tidak menjaminnya.</value></data>
   <!-- 0 = mode arg, 1 = superseded files held back. Event ID 3003, written wherever
        ScanResult.SupersededHeldBackCount is above nought and carrying that count, so a
        run whose console nobody reads still records that superseded files were held

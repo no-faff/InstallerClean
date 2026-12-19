@@ -612,7 +612,7 @@
   <data name="Body.RegisteredMissingFromDisk" xml:space="preserve">
     <value>Ce fichier d'installation est manquant. Il ne cause aucun problème pour l'instant, et n'en causera pas avant le jour où vous essaierez de mettre à jour ou de désinstaller le programme auquel il appartient. Cette étape peut alors échouer, parce que Windows cherche ce fichier et qu'il n'est pas là.
 
-Pour le remettre, il vous faut l'installateur de la version que vous avez déjà. Procurez-vous-le auprès de l'éditeur du programme et exécutez-le par-dessus votre copie actuelle. Une version plus récente ne fera pas l'affaire : elle devrait d'abord retirer celle que vous avez, et c'est justement l'étape qui a besoin de ce fichier. Désinstaller d'abord ne marchera pas non plus, pour la même raison. Cela devrait restaurer le fichier et laisser vos réglages intacts, mais Microsoft ne le garantit pas.</value>
+Pour le remettre, il vous faut l'installateur de la version que vous avez déjà, auprès de l'éditeur du programme. Une version plus récente ne fera pas l'affaire : elle devrait d'abord retirer celle que vous avez, et c'est justement l'étape qui a besoin de ce fichier. Désinstaller d'abord ne marchera pas non plus, pour la même raison. Ouvrir l'installateur de la manière habituelle n'y suffira pas non plus. Le README décrit les étapes qui y parviennent. Elles devraient remettre le fichier et laisser vos réglages intacts, mais Microsoft ne le garantit pas.</value>
     <comment>Shown in the Registered Files details pane when a selected product's installer file is gone from disk. Generic with no product name interpolated: the recovery advice is identical for every program, and a possessive on a name ending in s reads wrongly.</comment>
   </data>
   <!-- The missing-file note's closing sentence, rendered as a TextBlock
@@ -1143,10 +1143,10 @@ Les fichiers eux-mêmes n'ont pas été déplacés et se trouvent toujours dans 
        another file has the name, Windows refused, or something other than a running batch
        has the file open. Every later scan tries again. Singular for one file, plural for
        more. -->
-  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>Un fichier ({0}) se trouve dans le mauvais dossier. Une précédente opération Déplacer ou Supprimer a été interrompue pendant qu'elle traitait ce fichier.
+  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>Un fichier ({0}) se trouve dans le mauvais dossier. Une précédente opération Déplacer ou Supprimer l'a laissé là.
 
 Il doit se trouver dans {InstallerFolder}, avec les autres fichiers laissés de côté, mais il est maintenant dans {1}. InstallerClean n'a pas pu le remettre en place cette fois et réessaiera à la prochaine analyse, ou vous pouvez le remettre en place vous-même.</value></data>
-  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>{2} fichiers ({0}) se trouvent dans le mauvais dossier. Une précédente opération Déplacer ou Supprimer a été interrompue pendant qu'elle traitait ces fichiers.
+  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>{2} fichiers ({0}) se trouvent dans le mauvais dossier. Une précédente opération Déplacer ou Supprimer les a laissés là.
 
 Ils doivent se trouver dans {InstallerFolder}, avec les autres fichiers laissés de côté, mais ils sont maintenant dans {1}. InstallerClean n'a pas pu les remettre en place cette fois et réessaiera à la prochaine analyse, ou vous pouvez les remettre en place vous-même.</value></data>
   <!-- 0 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1820,8 +1820,8 @@ Relancez InstallerClean en tant qu'administrateur.</value></data>
        Printed after the scanning line by /s, /d and /m where the scan put back
        files an earlier Move or Delete had left in InstallerClean's temporary folder inside
        the Installer folder. Singular for one file, plural for more. -->
-  <data name="Cli.ScanPutBack.Singular" xml:space="preserve"><value>Remis dans {InstallerFolder}, là où il doit se trouver : {0}. Une précédente opération Déplacer ou Supprimer a été interrompue et l'avait laissé dans le mauvais dossier.</value></data>
-  <data name="Cli.ScanPutBack.Plural" xml:space="preserve"><value>Remis dans {InstallerFolder}, là où ils doivent se trouver : {0}. Une précédente opération Déplacer ou Supprimer a été interrompue et les avait laissés dans le mauvais dossier.</value></data>
+  <data name="Cli.ScanPutBack.Singular" xml:space="preserve"><value>Remis dans {InstallerFolder}, là où il doit se trouver : {0}. Une précédente opération Déplacer ou Supprimer l'avait laissé dans le mauvais dossier.</value></data>
+  <data name="Cli.ScanPutBack.Plural" xml:space="preserve"><value>Remis dans {InstallerFolder}, là où ils doivent se trouver : {0}. Une précédente opération Déplacer ou Supprimer les avait laissés dans le mauvais dossier.</value></data>
   <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
        "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
        1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1831,15 +1831,15 @@ Relancez InstallerClean en tant qu'administrateur.</value></data>
        scan did not put back, because another file has the name, Windows refused, or
        something other than a running batch has the file open. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>Un fichier ({0}) se trouve dans le mauvais dossier. Une précédente opération Déplacer ou Supprimer a été interrompue pendant qu'elle traitait ce fichier. Il doit se trouver dans {InstallerFolder}, avec les autres fichiers laissés de côté, mais il est maintenant dans {1}. InstallerClean n'a pas pu le remettre en place cette fois et réessaiera à la prochaine analyse, ou vous pouvez le remettre en place vous-même.</value></data>
-  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>{2} fichiers ({0}) se trouvent dans le mauvais dossier. Une précédente opération Déplacer ou Supprimer a été interrompue pendant qu'elle traitait ces fichiers. Ils doivent se trouver dans {InstallerFolder}, avec les autres fichiers laissés de côté, mais ils sont maintenant dans {1}. InstallerClean n'a pas pu les remettre en place cette fois et réessaiera à la prochaine analyse, ou vous pouvez les remettre en place vous-même.</value></data>
+  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>Un fichier ({0}) se trouve dans le mauvais dossier. Une précédente opération Déplacer ou Supprimer l'a laissé là. Il doit se trouver dans {InstallerFolder}, avec les autres fichiers laissés de côté, mais il est maintenant dans {1}. InstallerClean n'a pas pu le remettre en place cette fois et réessaiera à la prochaine analyse, ou vous pouvez le remettre en place vous-même.</value></data>
+  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>{2} fichiers ({0}) se trouvent dans le mauvais dossier. Une précédente opération Déplacer ou Supprimer les a laissés là. Ils doivent se trouver dans {InstallerFolder}, avec les autres fichiers laissés de côté, mais ils sont maintenant dans {1}. InstallerClean n'a pas pu les remettre en place cette fois et réessaiera à la prochaine analyse, ou vous pouvez les remettre en place vous-même.</value></data>
   <!-- 0 = the names of the files put back, without their folder, as a list ending in "and"
        (Display.ListSeparator, then Display.ListLastSeparator before the last).
        Printed by the command line's /putback run when it has put back files an earlier Move or Delete had
        left in InstallerClean's temporary folder inside the Installer folder. Singular for one
        file, plural for more. -->
-  <data name="Cli.PutBackPutBack.Singular" xml:space="preserve"><value>Remis dans {InstallerFolder}, là où il doit se trouver : {0}. Une précédente opération Déplacer ou Supprimer a été interrompue et l'avait laissé dans le mauvais dossier.</value></data>
-  <data name="Cli.PutBackPutBack.Plural" xml:space="preserve"><value>Remis dans {InstallerFolder}, là où ils doivent se trouver : {0}. Une précédente opération Déplacer ou Supprimer a été interrompue et les avait laissés dans le mauvais dossier.</value></data>
+  <data name="Cli.PutBackPutBack.Singular" xml:space="preserve"><value>Remis dans {InstallerFolder}, là où il doit se trouver : {0}. Une précédente opération Déplacer ou Supprimer l'avait laissé dans le mauvais dossier.</value></data>
+  <data name="Cli.PutBackPutBack.Plural" xml:space="preserve"><value>Remis dans {InstallerFolder}, là où ils doivent se trouver : {0}. Une précédente opération Déplacer ou Supprimer les avait laissés dans le mauvais dossier.</value></data>
   <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
        "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
        1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1849,8 +1849,8 @@ Relancez InstallerClean en tant qu'administrateur.</value></data>
        still there once it is done, whatever kept it there, but for a file taken to be
        one a Move or Delete running now has in hand. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>Un fichier ({0}) se trouve dans le mauvais dossier. Une précédente opération Déplacer ou Supprimer a été interrompue pendant qu'elle traitait ce fichier. Il doit se trouver dans {InstallerFolder}, avec les autres fichiers laissés de côté, mais il est maintenant dans {1}. InstallerClean n'a pas pu le remettre en place cette fois et réessaiera à la prochaine analyse, ou vous pouvez le remettre en place vous-même.</value></data>
-  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>{2} fichiers ({0}) se trouvent dans le mauvais dossier. Une précédente opération Déplacer ou Supprimer a été interrompue pendant qu'elle traitait ces fichiers. Ils doivent se trouver dans {InstallerFolder}, avec les autres fichiers laissés de côté, mais ils sont maintenant dans {1}. InstallerClean n'a pas pu les remettre en place cette fois et réessaiera à la prochaine analyse, ou vous pouvez les remettre en place vous-même.</value></data>
+  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>Un fichier ({0}) se trouve dans le mauvais dossier. Une précédente opération Déplacer ou Supprimer l'a laissé là. Il doit se trouver dans {InstallerFolder}, avec les autres fichiers laissés de côté, mais il est maintenant dans {1}. InstallerClean n'a pas pu le remettre en place cette fois et réessaiera à la prochaine analyse, ou vous pouvez le remettre en place vous-même.</value></data>
+  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>{2} fichiers ({0}) se trouvent dans le mauvais dossier. Une précédente opération Déplacer ou Supprimer les a laissés là. Ils doivent se trouver dans {InstallerFolder}, avec les autres fichiers laissés de côté, mais ils sont maintenant dans {1}. InstallerClean n'a pas pu les remettre en place cette fois et réessaiera à la prochaine analyse, ou vous pouvez les remettre en place vous-même.</value></data>
   <!-- Printed by the command line's /putback run, and by the scan of /s, /d and /m, when the put-back
        could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
        would not open or list. 0 = the full path of InstallerClean's temporary folder,
@@ -1987,7 +1987,7 @@ Relancez InstallerClean en tant qu'administrateur.</value></data>
        counted how often the recovery works, so the word would assert something
        nothing behind it establishes. Both halves sit under the one hedge on
        purpose: nothing here knows more about the settings than about the file.
-       The same sentence ends Body.RegisteredMissingFromDisk. It is one claim on
+       The same claim, with the same hedge, ends Body.RegisteredMissingFromDisk. It is one claim on
        three surfaces and they move together or not at all. The
        version IS knowable, being the program's own and printed in Settings and
        in Programs and Features; what is hard is OBTAINING it, makers usually
@@ -1997,8 +1997,8 @@ Relancez InstallerClean en tant qu'administrateur.</value></data>
        THE COLON IS NEW AND FRENCH NEEDS A NARROW NO-BREAK SPACE BEFORE IT
        (U+202F), which the Edit tool silently flattens; check-french-spacing
        holds it. -->
-  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>Windows a un enregistrement pour {0} fichier qui n'est pas dans {InstallerFolder} : {1}. Cela ne pose aucun problème au quotidien, mais une mise à jour ou une désinstallation de ce programme peut échouer. Pour remettre le fichier, il vous faut l'installateur de la version que vous avez déjà. Procurez-vous-le auprès de l'éditeur du programme et exécutez-le par-dessus votre copie actuelle. Une version plus récente ne fera pas l'affaire : elle devrait d'abord retirer celle que vous avez, et c'est justement l'étape qui a besoin de ce fichier. Désinstaller d'abord ne marchera pas non plus, pour la même raison. Cela devrait restaurer le fichier et laisser vos réglages intacts, mais Microsoft ne le garantit pas.</value></data>
-  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>Windows a des enregistrements pour {0} fichiers qui ne sont pas dans {InstallerFolder} : {1}. Cela ne pose aucun problème au quotidien, mais une mise à jour ou une désinstallation de ces programmes peut échouer. Pour remettre un fichier, il vous faut l'installateur de la version que vous avez déjà de ce programme. Procurez-vous-le auprès de l'éditeur du programme et exécutez-le par-dessus votre copie actuelle. Une version plus récente ne fera pas l'affaire : elle devrait d'abord retirer celle que vous avez, et c'est justement l'étape qui a besoin du fichier. Désinstaller d'abord ne marchera pas non plus, pour la même raison. Cela devrait restaurer le fichier et laisser vos réglages intacts, mais Microsoft ne le garantit pas.</value></data>
+  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>Windows a un enregistrement pour {0} fichier qui n'est pas dans {InstallerFolder} : {1}. Cela ne pose aucun problème au quotidien, mais une mise à jour ou une désinstallation de ce programme peut échouer. Pour remettre le fichier, il vous faut l'installateur de la version que vous avez déjà, auprès de l'éditeur du programme. Une version plus récente ne fera pas l'affaire : elle devrait d'abord retirer celle que vous avez, et c'est justement l'étape qui a besoin de ce fichier. Désinstaller d'abord ne marchera pas non plus, pour la même raison. Ouvrir l'installateur de la manière habituelle n'y suffira pas. Pour un installateur .msi, exécutez en tant qu'administrateur msiexec /fv "&lt;chemin de l'installateur&gt;" ; pour un .exe, lancez-le et choisissez Réparer s'il le propose. Cela devrait remettre le fichier et laisser vos réglages intacts, mais Microsoft ne le garantit pas.</value></data>
+  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>Windows a des enregistrements pour {0} fichiers qui ne sont pas dans {InstallerFolder} : {1}. Cela ne pose aucun problème au quotidien, mais une mise à jour ou une désinstallation de ces programmes peut échouer. Pour remettre un fichier, il vous faut, auprès de l'éditeur du programme, l'installateur de la version que vous avez déjà de ce programme. Une version plus récente ne fera pas l'affaire : elle devrait d'abord retirer celle que vous avez, et c'est justement l'étape qui a besoin du fichier. Désinstaller d'abord ne marchera pas non plus, pour la même raison. Ouvrir l'installateur de la manière habituelle n'y suffira pas. Pour un installateur .msi, exécutez en tant qu'administrateur msiexec /fv "&lt;chemin de l'installateur&gt;" ; pour un .exe, lancez-le et choisissez Réparer s'il le propose. Cela devrait remettre le fichier et laisser vos réglages intacts, mais Microsoft ne le garantit pas.</value></data>
   <!-- 0 = mode arg, 1 = superseded files held back. Event ID 3003, written wherever
        ScanResult.SupersededHeldBackCount is above nought and carrying that count, so a
        run whose console nobody reads still records that superseded files were held

@@ -496,14 +496,21 @@ La différence entre les deux outils tient ici à ce que chacun demande à Windo
 
 Si un fichier manque dans ce dossier, le programme auquel il appartenait continue de fonctionner normalement. Le fichier n'a d'importance que lorsque Windows en a besoin : pour mettre à jour, réparer ou désinstaller ce programme. Si Windows peut encore atteindre l'installateur à partir duquel le programme a été installé à l'origine, il l'utilise à la place et l'étape se poursuit. S'il ne le peut pas, l'étape s'arrête et le programme reste tel qu'il était.
 
-InstallerClean ne place dans la liste des fichiers que vous pouvez supprimer sans risque que des fichiers qui ne sont pas nécessaires, mais l'application sait reconnaître un fichier manquant : elle signale donc chacun de ceux qu'elle trouve par un triangle d'avertissement et un lien qui renvoie ici. Voici quoi faire pour essayer de réparer le programme :
+InstallerClean ne place dans la liste des fichiers que vous pouvez supprimer sans risque que des fichiers qui ne sont pas nécessaires, mais l'application sait reconnaître un fichier manquant : elle signale donc chacun de ceux qu'elle trouve par un triangle d'avertissement et un lien qui renvoie ici. Pour remettre le fichier :
 
-- Relevez le numéro de version du programme installé (Paramètres, Applications, Applications installées)
-- Téléchargez chez son éditeur le programme d'installation **de cette version-là**. Un plus récent ne marchera pas, et désinstaller d'abord non plus : l'un comme l'autre doivent retirer ce qui est installé avant de pouvoir continuer, et ce retrait est justement l'étape qui a besoin du fichier manquant.
-- Lancez ce programme d'installation
-- Cela devrait rétablir le fichier sans toucher à vos réglages. Cliquez sur **Réanalyser** dans InstallerClean : si cela a marché, l'avertissement aura disparu.
+1. Relevez le numéro de version du programme installé (Paramètres, Applications, Applications installées).
+2. Téléchargez chez son éditeur le programme d'installation **de cette version-là**. Un plus récent ne marchera pas, et désinstaller d'abord non plus : l'un comme l'autre doivent retirer ce qui est installé avant de pouvoir continuer, et ce retrait est justement l'étape qui a besoin du fichier manquant.
+3. Si le nom de l'installateur se termine par `.msi`, ouvrez le menu Démarrer, tapez `cmd`, faites un clic droit sur Invite de commandes et choisissez Exécuter en tant qu'administrateur. Tapez ensuite ceci, avec le chemin du fichier que vous avez téléchargé :
 
-Microsoft ne garantit pas pour autant que cela marchera. Ce qui suit est son propre exposé, plus complet :
+   ```
+   msiexec /fv "C:\Users\you\Downloads\the-installer.msi"
+   ```
+
+   Ouvrir l'installateur de la manière habituelle n'y suffira pas : Windows demande où se trouve l'original.
+4. Si son nom se termine par `.exe`, lancez-le et choisissez Réparer s'il le propose.
+5. Cliquez sur **Réanalyser** dans InstallerClean. L'avertissement disparaît dès que le fichier est de retour.
+
+Cela devrait remettre le fichier et laisser vos réglages intacts, mais Microsoft ne le garantit pas. Ce qui suit est son propre exposé, plus complet :
 
 <details>
 <summary>La position complète de Microsoft</summary>

@@ -496,14 +496,21 @@ Het verschil tussen de twee tools zit hier in wat elk aan Windows vraagt, niet i
 
 Ontbreekt er een bestand in die map, dan draait het programma waar het bij hoorde gewoon door. Het bestand doet er alleen toe als Windows het nodig heeft: om dat programma bij te werken, te herstellen of te verwijderen. Kan Windows nog bij het installatiebestand waarmee het programma oorspronkelijk is geïnstalleerd, dan gebruikt het dat in plaats daarvan en gaat de stap door. Kan het dat niet, dan loopt de stap vast en blijft het programma zoals het was.
 
-InstallerClean merkt een bestand alleen aan als veilig te verwijderen wanneer het niet nodig is, maar het weet wel wanneer er een bestand ontbreekt, dus markeert het elk ontbrekend bestand dat het tegenkomt met een waarschuwingsdriehoek en een link naar deze plek. Zo probeer je het programma te repareren:
+InstallerClean merkt een bestand alleen aan als veilig te verwijderen wanneer het niet nodig is, maar het weet wel wanneer er een bestand ontbreekt, dus markeert het elk ontbrekend bestand dat het tegenkomt met een waarschuwingsdriehoek en een link naar deze plek. Zo zet je het bestand terug:
 
-- Zoek het versienummer op van het programma zoals je het hebt geïnstalleerd (Instellingen, Apps, Geïnstalleerde apps)
-- Download de installer **voor die versie** bij de maker. Een nieuwere werkt niet, en eerst deïnstalleren ook niet: allebei moeten ze weghalen wat er geïnstalleerd staat voordat ze verder kunnen, en juist die stap heeft het ontbrekende bestand nodig.
-- Voer die installer uit
-- Dat zou het bestand moeten terugzetten en je instellingen ongemoeid moeten laten. Scan opnieuw in InstallerClean: is de waarschuwing dan weg, dan is het gelukt.
+1. Zoek het versienummer op van het programma zoals je het hebt geïnstalleerd (Instellingen, Apps, Geïnstalleerde apps).
+2. Download de installer **voor die versie** bij de maker. Een nieuwere werkt niet, en eerst deïnstalleren ook niet: allebei moeten ze weghalen wat er geïnstalleerd staat voordat ze verder kunnen, en juist die stap heeft het ontbrekende bestand nodig.
+3. Eindigt de naam van de installer op `.msi`, open dan het Startmenu, typ `cmd`, klik met de rechtermuisknop op Opdrachtprompt en kies Als administrator uitvoeren. Typ dan dit, met het pad naar het bestand dat je hebt gedownload:
 
-Microsoft garandeert echter niet dat dat werkt. Wat volgt is het eigen, uitgebreidere verhaal van Microsoft:
+   ```
+   msiexec /fv "C:\Users\you\Downloads\the-installer.msi"
+   ```
+
+   De installer op de gewone manier openen werkt niet: Windows vraagt dan waar het origineel staat.
+4. Eindigt de naam op `.exe`, voer de installer dan uit en kies Herstellen als dat wordt aangeboden.
+5. Scan opnieuw in InstallerClean. De waarschuwing verdwijnt zodra het bestand terug is.
+
+Dit zou het bestand moeten terugzetten en je instellingen ongemoeid moeten laten, maar Microsoft geeft daar geen garantie op. Wat volgt is het eigen, uitgebreidere verhaal van Microsoft:
 
 <details>
 <summary>Het uitgebreidere standpunt van Microsoft</summary>

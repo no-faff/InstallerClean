@@ -612,7 +612,7 @@
   <data name="Body.RegisteredMissingFromDisk" xml:space="preserve">
     <value>Thiếu tệp cài đặt này. Hiện tại nó không gây rắc rối gì, và sẽ không gây rắc rối cho tới ngày bạn thử cập nhật hoặc gỡ cài đặt chương trình mà nó thuộc về. Khi đó bước này có thể thất bại, vì Windows tìm tệp này mà không thấy.
 
-Để đưa nó trở lại, bạn cần bộ cài của đúng phiên bản bạn đang có. Hãy lấy từ nhà sản xuất chương trình và chạy đè lên bản đang cài. Phiên bản mới hơn không dùng được: nó phải gỡ bản bạn đang có trước, và chính bước đó mới cần tệp này. Gỡ cài đặt trước cũng không được, vì cùng lý do. Việc này sẽ khôi phục tệp và giữ nguyên các thiết lập của bạn, nhưng Microsoft không bảo đảm điều đó.</value>
+Để đưa nó trở lại, bạn cần bộ cài của đúng phiên bản bạn đang có, từ nhà sản xuất chương trình. Phiên bản mới hơn không dùng được: nó phải gỡ bản bạn đang có trước, và chính bước đó mới cần tệp này. Gỡ cài đặt trước cũng không được, vì cùng lý do. Mở bộ cài theo cách thông thường cũng không được. README có các bước sẽ làm được. Các bước đó sẽ khôi phục tệp và giữ nguyên các thiết lập của bạn, nhưng Microsoft không bảo đảm điều đó.</value>
     <comment>Shown in the Registered Files details pane when a selected product's installer file is gone from disk. Generic with no product name interpolated: the recovery advice is identical for every program, and a possessive on a name ending in s reads wrongly.</comment>
   </data>
   <!-- The missing-file note's closing sentence, rendered as a TextBlock
@@ -1143,10 +1143,10 @@ Bản thân các tệp đó không bị chuyển đi và vẫn còn trong {Insta
        another file has the name, Windows refused, or something other than a running batch
        has the file open. Every later scan tries again. Singular for one file, plural for
        more. -->
-  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>Một tệp ({0}) đang nằm sai thư mục. Một lần Chuyển hoặc Xóa trước đó đã bị dừng giữa chừng khi đang xử lý tệp đó.
+  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>Một tệp ({0}) đang nằm sai thư mục. Một lần Chuyển hoặc Xóa trước đó đã để nó lại đó.
 
 Tệp này thuộc về {InstallerFolder}, cùng với các tệp khác được để nguyên, nhưng hiện đang nằm trong {1}. Lần này InstallerClean không thể chuyển nó trở lại và sẽ thử lại ở lần quét tiếp theo, hoặc bạn có thể tự chuyển nó trở lại.</value></data>
-  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>{2} tệp ({0}) đang nằm sai thư mục. Một lần Chuyển hoặc Xóa trước đó đã bị dừng giữa chừng khi đang xử lý các tệp đó.
+  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>{2} tệp ({0}) đang nằm sai thư mục. Một lần Chuyển hoặc Xóa trước đó đã để chúng lại đó.
 
 Các tệp này thuộc về {InstallerFolder}, cùng với các tệp khác được để nguyên, nhưng hiện đang nằm trong {1}. Lần này InstallerClean không thể chuyển chúng trở lại và sẽ thử lại ở lần quét tiếp theo, hoặc bạn có thể tự chuyển chúng trở lại.</value></data>
   <!-- 0 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1820,8 +1820,8 @@ Hãy chạy lại InstallerClean với tư cách quản trị viên.</value></da
        Printed after the scanning line by /s, /d and /m where the scan put back
        files an earlier Move or Delete had left in InstallerClean's temporary folder inside
        the Installer folder. Singular for one file, plural for more. -->
-  <data name="Cli.ScanPutBack.Singular" xml:space="preserve"><value>Đã chuyển trở lại {InstallerFolder}, nơi tệp thuộc về: {0}. Một lần Chuyển hoặc Xóa trước đó đã bị dừng giữa chừng và để tệp ở sai thư mục.</value></data>
-  <data name="Cli.ScanPutBack.Plural" xml:space="preserve"><value>Đã chuyển trở lại {InstallerFolder}, nơi các tệp thuộc về: {0}. Một lần Chuyển hoặc Xóa trước đó đã bị dừng giữa chừng và để các tệp ở sai thư mục.</value></data>
+  <data name="Cli.ScanPutBack.Singular" xml:space="preserve"><value>Đã chuyển trở lại {InstallerFolder}, nơi tệp thuộc về: {0}. Một lần Chuyển hoặc Xóa trước đó đã để tệp ở sai thư mục.</value></data>
+  <data name="Cli.ScanPutBack.Plural" xml:space="preserve"><value>Đã chuyển trở lại {InstallerFolder}, nơi các tệp thuộc về: {0}. Một lần Chuyển hoặc Xóa trước đó đã để các tệp ở sai thư mục.</value></data>
   <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
        "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
        1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1831,15 +1831,15 @@ Hãy chạy lại InstallerClean với tư cách quản trị viên.</value></da
        scan did not put back, because another file has the name, Windows refused, or
        something other than a running batch has the file open. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>Một tệp ({0}) đang nằm sai thư mục. Một lần Chuyển hoặc Xóa trước đó đã bị dừng giữa chừng khi đang xử lý tệp đó. Tệp này thuộc về {InstallerFolder}, cùng với các tệp khác được để nguyên, nhưng hiện đang nằm trong {1}. Lần này InstallerClean không thể chuyển nó trở lại và sẽ thử lại ở lần quét tiếp theo, hoặc bạn có thể tự chuyển nó trở lại.</value></data>
-  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>{2} tệp ({0}) đang nằm sai thư mục. Một lần Chuyển hoặc Xóa trước đó đã bị dừng giữa chừng khi đang xử lý các tệp đó. Các tệp này thuộc về {InstallerFolder}, cùng với các tệp khác được để nguyên, nhưng hiện đang nằm trong {1}. Lần này InstallerClean không thể chuyển chúng trở lại và sẽ thử lại ở lần quét tiếp theo, hoặc bạn có thể tự chuyển chúng trở lại.</value></data>
+  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>Một tệp ({0}) đang nằm sai thư mục. Một lần Chuyển hoặc Xóa trước đó đã để nó lại đó. Tệp này thuộc về {InstallerFolder}, cùng với các tệp khác được để nguyên, nhưng hiện đang nằm trong {1}. Lần này InstallerClean không thể chuyển nó trở lại và sẽ thử lại ở lần quét tiếp theo, hoặc bạn có thể tự chuyển nó trở lại.</value></data>
+  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>{2} tệp ({0}) đang nằm sai thư mục. Một lần Chuyển hoặc Xóa trước đó đã để chúng lại đó. Các tệp này thuộc về {InstallerFolder}, cùng với các tệp khác được để nguyên, nhưng hiện đang nằm trong {1}. Lần này InstallerClean không thể chuyển chúng trở lại và sẽ thử lại ở lần quét tiếp theo, hoặc bạn có thể tự chuyển chúng trở lại.</value></data>
   <!-- 0 = the names of the files put back, without their folder, as a list ending in "and"
        (Display.ListSeparator, then Display.ListLastSeparator before the last).
        Printed by the command line's /putback run when it has put back files an earlier Move or Delete had
        left in InstallerClean's temporary folder inside the Installer folder. Singular for one
        file, plural for more. -->
-  <data name="Cli.PutBackPutBack.Singular" xml:space="preserve"><value>Đã chuyển trở lại {InstallerFolder}, nơi tệp thuộc về: {0}. Một lần Chuyển hoặc Xóa trước đó đã bị dừng giữa chừng và để tệp ở sai thư mục.</value></data>
-  <data name="Cli.PutBackPutBack.Plural" xml:space="preserve"><value>Đã chuyển trở lại {InstallerFolder}, nơi các tệp thuộc về: {0}. Một lần Chuyển hoặc Xóa trước đó đã bị dừng giữa chừng và để các tệp ở sai thư mục.</value></data>
+  <data name="Cli.PutBackPutBack.Singular" xml:space="preserve"><value>Đã chuyển trở lại {InstallerFolder}, nơi tệp thuộc về: {0}. Một lần Chuyển hoặc Xóa trước đó đã để tệp ở sai thư mục.</value></data>
+  <data name="Cli.PutBackPutBack.Plural" xml:space="preserve"><value>Đã chuyển trở lại {InstallerFolder}, nơi các tệp thuộc về: {0}. Một lần Chuyển hoặc Xóa trước đó đã để các tệp ở sai thư mục.</value></data>
   <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
        "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
        1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1849,8 +1849,8 @@ Hãy chạy lại InstallerClean với tư cách quản trị viên.</value></da
        still there once it is done, whatever kept it there, but for a file taken to be
        one a Move or Delete running now has in hand. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>Một tệp ({0}) đang nằm sai thư mục. Một lần Chuyển hoặc Xóa trước đó đã bị dừng giữa chừng khi đang xử lý tệp đó. Tệp này thuộc về {InstallerFolder}, cùng với các tệp khác được để nguyên, nhưng hiện đang nằm trong {1}. Lần này InstallerClean không thể chuyển nó trở lại và sẽ thử lại ở lần quét tiếp theo, hoặc bạn có thể tự chuyển nó trở lại.</value></data>
-  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>{2} tệp ({0}) đang nằm sai thư mục. Một lần Chuyển hoặc Xóa trước đó đã bị dừng giữa chừng khi đang xử lý các tệp đó. Các tệp này thuộc về {InstallerFolder}, cùng với các tệp khác được để nguyên, nhưng hiện đang nằm trong {1}. Lần này InstallerClean không thể chuyển chúng trở lại và sẽ thử lại ở lần quét tiếp theo, hoặc bạn có thể tự chuyển chúng trở lại.</value></data>
+  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>Một tệp ({0}) đang nằm sai thư mục. Một lần Chuyển hoặc Xóa trước đó đã để nó lại đó. Tệp này thuộc về {InstallerFolder}, cùng với các tệp khác được để nguyên, nhưng hiện đang nằm trong {1}. Lần này InstallerClean không thể chuyển nó trở lại và sẽ thử lại ở lần quét tiếp theo, hoặc bạn có thể tự chuyển nó trở lại.</value></data>
+  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>{2} tệp ({0}) đang nằm sai thư mục. Một lần Chuyển hoặc Xóa trước đó đã để chúng lại đó. Các tệp này thuộc về {InstallerFolder}, cùng với các tệp khác được để nguyên, nhưng hiện đang nằm trong {1}. Lần này InstallerClean không thể chuyển chúng trở lại và sẽ thử lại ở lần quét tiếp theo, hoặc bạn có thể tự chuyển chúng trở lại.</value></data>
   <!-- Printed by the command line's /putback run, and by the scan of /s, /d and /m, when the put-back
        could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
        would not open or list. 0 = the full path of InstallerClean's temporary folder,
@@ -1987,7 +1987,7 @@ Hãy chạy lại InstallerClean với tư cách quản trị viên.</value></da
        counted how often the recovery works, so the word would assert something
        nothing behind it establishes. Both halves sit under the one hedge on
        purpose: nothing here knows more about the settings than about the file.
-       The same sentence ends Body.RegisteredMissingFromDisk. It is one claim on
+       The same claim, with the same hedge, ends Body.RegisteredMissingFromDisk. It is one claim on
        three surfaces and they move together or not at all. The
        version IS knowable, being the program's own and printed in Settings and
        in Programs and Features; what is hard is OBTAINING it, makers usually
@@ -1997,8 +1997,8 @@ Hãy chạy lại InstallerClean với tư cách quản trị viên.</value></da
        THE COLON IS NEW AND FRENCH NEEDS A NARROW NO-BREAK SPACE BEFORE IT
        (U+202F), which the Edit tool silently flattens; check-french-spacing
        holds it. -->
-  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>Windows có hồ sơ về {0} tệp không nằm trong {InstallerFolder}: {1}. Trong sử dụng hằng ngày điều này không gây rắc rối, nhưng việc cập nhật hoặc gỡ cài đặt chương trình đó có thể thất bại. Để đưa tệp trở lại, bạn cần bộ cài của đúng phiên bản bạn đang có. Hãy lấy từ nhà sản xuất chương trình và chạy đè lên bản đang cài. Phiên bản mới hơn không dùng được: nó phải gỡ bản bạn đang có trước, và chính bước đó mới cần tệp này. Gỡ cài đặt trước cũng không được, vì cùng lý do. Việc này sẽ khôi phục tệp và giữ nguyên các thiết lập của bạn, nhưng Microsoft không bảo đảm điều đó.</value></data>
-  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>Windows có hồ sơ về {0} tệp không nằm trong {InstallerFolder}: {1}. Trong sử dụng hằng ngày điều này không gây rắc rối, nhưng việc cập nhật hoặc gỡ cài đặt các chương trình đó có thể thất bại. Để đưa một tệp trở lại, bạn cần bộ cài của đúng phiên bản chương trình đó mà bạn đang có. Hãy lấy từ nhà sản xuất chương trình và chạy đè lên bản đang cài. Phiên bản mới hơn không dùng được: nó phải gỡ bản bạn đang có trước, và chính bước đó mới cần tệp đó. Gỡ cài đặt trước cũng không được, vì cùng lý do. Việc này sẽ khôi phục tệp và giữ nguyên các thiết lập của bạn, nhưng Microsoft không bảo đảm điều đó.</value></data>
+  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>Windows có hồ sơ về {0} tệp không nằm trong {InstallerFolder}: {1}. Trong sử dụng hằng ngày điều này không gây rắc rối, nhưng việc cập nhật hoặc gỡ cài đặt chương trình đó có thể thất bại. Để đưa tệp trở lại, bạn cần bộ cài của đúng phiên bản bạn đang có, từ nhà sản xuất chương trình. Phiên bản mới hơn không dùng được: nó phải gỡ bản bạn đang có trước, và chính bước đó mới cần tệp này. Gỡ cài đặt trước cũng không được, vì cùng lý do. Mở bộ cài theo cách thông thường cũng không được. Với bộ cài .msi, hãy chạy msiexec /fv "&lt;đường dẫn tới bộ cài&gt;" với quyền quản trị; với tệp .exe, hãy chạy nó và chọn Repair (Sửa chữa) nếu có. Việc này sẽ khôi phục tệp và giữ nguyên các thiết lập của bạn, nhưng Microsoft không bảo đảm điều đó.</value></data>
+  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>Windows có hồ sơ về {0} tệp không nằm trong {InstallerFolder}: {1}. Trong sử dụng hằng ngày điều này không gây rắc rối, nhưng việc cập nhật hoặc gỡ cài đặt các chương trình đó có thể thất bại. Để đưa một tệp trở lại, bạn cần bộ cài của đúng phiên bản chương trình đó mà bạn đang có, từ nhà sản xuất chương trình. Phiên bản mới hơn không dùng được: nó phải gỡ bản bạn đang có trước, và chính bước đó mới cần tệp đó. Gỡ cài đặt trước cũng không được, vì cùng lý do. Mở bộ cài theo cách thông thường cũng không được. Với bộ cài .msi, hãy chạy msiexec /fv "&lt;đường dẫn tới bộ cài&gt;" với quyền quản trị; với tệp .exe, hãy chạy nó và chọn Repair (Sửa chữa) nếu có. Việc này sẽ khôi phục tệp và giữ nguyên các thiết lập của bạn, nhưng Microsoft không bảo đảm điều đó.</value></data>
   <!-- 0 = mode arg, 1 = superseded files held back. Event ID 3003, written wherever
        ScanResult.SupersededHeldBackCount is above nought and carrying that count, so a
        run whose console nobody reads still records that superseded files were held

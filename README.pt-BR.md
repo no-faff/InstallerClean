@@ -496,14 +496,21 @@ A diferença entre as duas ferramentas aqui é o que cada uma pergunta ao Window
 
 Se falta um arquivo nessa pasta, o programa a que ele pertencia continua rodando normalmente. O arquivo só importa quando o Windows precisa dele: para atualizar, reparar ou desinstalar esse programa. Se o Windows ainda consegue acessar o instalador a partir do qual o programa foi instalado originalmente, ele usa esse no lugar e a etapa segue em frente. Se não consegue, a etapa para e o programa fica como estava.
 
-O InstallerClean só inclui um arquivo na lista dos que podem ser excluídos com segurança quando o arquivo não é necessário, mas ele sabe quando um arquivo está faltando, então sinaliza cada um que encontra com um triângulo de aviso e um link apontando para cá. Veja o que fazer para tentar reparar o programa:
+O InstallerClean só inclui um arquivo na lista dos que podem ser excluídos com segurança quando o arquivo não é necessário, mas ele sabe quando um arquivo está faltando, então sinaliza cada um que encontra com um triângulo de aviso e um link apontando para cá. Para recolocar o arquivo:
 
-- Descubra o número da versão do programa instalado (Configurações, Aplicativos, Aplicativos instalados)
-- Baixe o instalador **daquela versão** no site do fabricante. Um mais novo não funciona, e desinstalar antes também não: os dois precisam remover o que está instalado antes de poder seguir, e remover é justamente a etapa que precisa do arquivo que falta.
-- Execute esse instalador
-- Isso deve restaurar o arquivo e deixar as suas configurações intactas. Clique em **Reanalisar** no InstallerClean e o aviso terá sumido, se o reparo tiver funcionado.
+1. Descubra o número da versão do programa instalado (Configurações, Aplicativos, Aplicativos instalados).
+2. Baixe o instalador **daquela versão** no site do fabricante. Um mais novo não funciona, e desinstalar antes também não: os dois precisam remover o que está instalado antes de poder seguir, e remover é justamente a etapa que precisa do arquivo que falta.
+3. Se o nome do instalador terminar em `.msi`, abra o menu Iniciar, digite `cmd`, clique com o botão direito em Prompt de Comando e escolha Executar como administrador. Depois digite isto, com o caminho do arquivo que você baixou:
 
-A Microsoft não garante que isso vá funcionar, no entanto. O que vem a seguir é o relato mais completo dela própria:
+   ```
+   msiexec /fv "C:\Users\you\Downloads\the-installer.msi"
+   ```
+
+   Abrir o instalador do jeito de sempre não resolve: o Windows pergunta onde está o original.
+4. Se o nome terminar em `.exe`, execute-o e escolha Reparar, se ele oferecer.
+5. Clique em **Reanalisar** no InstallerClean. O aviso some quando o arquivo voltar.
+
+Isso deve recolocar o arquivo e deixar as suas configurações intactas, mas a Microsoft não garante. O que vem a seguir é o relato mais completo dela própria:
 
 <details>
 <summary>A posição mais completa da Microsoft</summary>

@@ -497,14 +497,21 @@ Onunla birlikte gelen filtre, bir dosyanın meta verisinde ve imzasında “Acro
 
 O klasörden bir dosya eksikse, ait olduğu program yine de normal çalışır. Dosya yalnızca Windows ona ihtiyaç duyduğunda önem taşır: o programı güncellemek, onarmak ya da kaldırmak için. Windows, programın ilk kurulduğu yükleyiciye hâlâ ulaşabiliyorsa onu kullanır ve adım ilerler. Ulaşamıyorsa adım durur ve program olduğu gibi kalır.
 
-InstallerClean bir dosyayı silinmesi güvenli dosyalar arasında yalnızca gerekli olmadığında listeler; ama bir dosyanın eksik olduğunu da anlar, dolayısıyla bulduklarını bir uyarı üçgeni ve buraya götüren bir bağlantıyla işaretler. Programı onarmayı denemek için yapılacaklar şunlar:
+InstallerClean bir dosyayı silinmesi güvenli dosyalar arasında yalnızca gerekli olmadığında listeler; ama bir dosyanın eksik olduğunu da anlar, dolayısıyla bulduklarını bir uyarı üçgeni ve buraya götüren bir bağlantıyla işaretler. Dosyayı geri koymak için:
 
-- Kurulu programınızın sürüm numarasını öğrenin (Ayarlar, Uygulamalar, Yüklü uygulamalar)
-- **O sürümün** yükleyicisini üreticisinden indirin. Daha yenisi işe yaramaz, önce kaldırmak da yaramaz: ikisi de devam edebilmek için kurulu olanı kaldırmak zorundadır ve eksik dosyaya ihtiyaç duyan adım tam da o kaldırma adımıdır.
-- O yükleyiciyi çalıştırın
-- Bu, dosyayı geri getirmeli ve ayarlarınıza dokunmamalı. InstallerClean'de yeniden tarayın; işe yaradıysa uyarı kaybolmuş olur.
+1. Kurulu programınızın sürüm numarasını öğrenin (Ayarlar, Uygulamalar, Yüklü uygulamalar).
+2. **O sürümün** yükleyicisini üreticisinden indirin. Daha yenisi işe yaramaz, önce kaldırmak da yaramaz: ikisi de devam edebilmek için kurulu olanı kaldırmak zorundadır ve eksik dosyaya ihtiyaç duyan adım tam da o kaldırma adımıdır.
+3. Yükleyicinin adı `.msi` ile bitiyorsa Başlat menüsünü açın, `cmd` yazın, Komut İstemi'ne sağ tıklayın ve Yönetici olarak çalıştır'ı seçin. Sonra indirdiğiniz dosyanın yoluyla şunu yazın:
 
-Yine de Microsoft bunun işe yarayacağını garanti etmiyor. Aşağıdaki, onun kendi daha ayrıntılı açıklaması:
+   ```
+   msiexec /fv "C:\Users\you\Downloads\the-installer.msi"
+   ```
+
+   Yükleyiciyi her zamanki gibi açmak işe yaramaz: Windows bunun yerine aslının nerede olduğunu sorar.
+4. Adı `.exe` ile bitiyorsa çalıştırın ve sunuyorsa Onar'ı seçin.
+5. InstallerClean'de yeniden tarayın. Dosya yerine geldiğinde uyarı kaybolur.
+
+Bunun dosyayı geri getirmesi ve ayarlarınıza dokunmaması beklenir, ancak Microsoft bunu garanti etmez. Aşağıdaki, onun kendi daha ayrıntılı açıklaması:
 
 <details>
 <summary>Microsoft'un daha ayrıntılı görüşü</summary>

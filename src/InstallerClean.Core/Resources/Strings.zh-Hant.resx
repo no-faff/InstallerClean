@@ -612,7 +612,7 @@
   <data name="Body.RegisteredMissingFromDisk" xml:space="preserve">
     <value>這個安裝程式檔案不見了。它現在不會造成任何問題，要等到有一天您嘗試更新或解除安裝它所屬的程式時才會。到時這個步驟可能會失敗，因為 Windows 會尋找這個檔案，而它不在那裡。
 
-要把它放回去，您需要目前所用版本的安裝程式。請向該程式的開發者取得，然後直接執行它，覆蓋安裝現有的程式。較新的版本不行：新版本必須先移除您現有的版本，而需要這個檔案的正是這個步驟。先解除安裝也行不通，原因相同。這應該會復原這個檔案並保留您的設定，但 Microsoft 並不保證。</value>
+要把它放回去，您需要目前所用版本的安裝程式，請向該程式的開發者取得。較新的版本不行：新版本必須先移除您現有的版本，而需要這個檔案的正是這個步驟。先解除安裝也行不通，原因相同。用平常的方式開啟安裝程式也不行。README 裡有可行的步驟。這些步驟應該會復原這個檔案並保留您的設定，但 Microsoft 並不保證。</value>
     <comment>Shown in the Registered Files details pane when a selected product's installer file is gone from disk. Generic with no product name interpolated: the recovery advice is identical for every program, and a possessive on a name ending in s reads wrongly.</comment>
   </data>
   <!-- The missing-file note's closing sentence, rendered as a TextBlock
@@ -1143,10 +1143,10 @@
        another file has the name, Windows refused, or something other than a running batch
        has the file open. Every later scan tries again. Singular for one file, plural for
        more. -->
-  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>有 1 個檔案（{0}）位於錯誤的資料夾中。先前的一次移動或刪除在處理該檔案時被中斷。
+  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>有 1 個檔案（{0}）位於錯誤的資料夾中。先前的一次移動或刪除把它留在了那裡。
 
 它應當與其他原樣保留的檔案一起位於 {InstallerFolder}，但現在在 {1} 中。InstallerClean 這次未能把它移回，下次掃描時會再試一次，您也可以自行把它移回。</value></data>
-  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>有 {2} 個檔案（{0}）位於錯誤的資料夾中。先前的一次移動或刪除在處理這些檔案時被中斷。
+  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>有 {2} 個檔案（{0}）位於錯誤的資料夾中。先前的一次移動或刪除把它們留在了那裡。
 
 它們應當與其他原樣保留的檔案一起位於 {InstallerFolder}，但現在在 {1} 中。InstallerClean 這次未能把它們移回，下次掃描時會再試一次，您也可以自行把它們移回。</value></data>
   <!-- 0 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1820,8 +1820,8 @@ InstallerClean 本來就是以系統管理員身分執行，所以再用這種�
        Printed after the scanning line by /s, /d and /m where the scan put back
        files an earlier Move or Delete had left in InstallerClean's temporary folder inside
        the Installer folder. Singular for one file, plural for more. -->
-  <data name="Cli.ScanPutBack.Singular" xml:space="preserve"><value>已移回 {InstallerFolder}（檔案本應在此）：{0}。先前的一次移動或刪除被中斷，把它留在了錯誤的資料夾中。</value></data>
-  <data name="Cli.ScanPutBack.Plural" xml:space="preserve"><value>已移回 {InstallerFolder}（檔案本應在此）：{0}。先前的一次移動或刪除被中斷，把它們留在了錯誤的資料夾中。</value></data>
+  <data name="Cli.ScanPutBack.Singular" xml:space="preserve"><value>已移回 {InstallerFolder}（檔案本應在此）：{0}。先前的一次移動或刪除把它留在了錯誤的資料夾中。</value></data>
+  <data name="Cli.ScanPutBack.Plural" xml:space="preserve"><value>已移回 {InstallerFolder}（檔案本應在此）：{0}。先前的一次移動或刪除把它們留在了錯誤的資料夾中。</value></data>
   <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
        "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
        1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1831,15 +1831,15 @@ InstallerClean 本來就是以系統管理員身分執行，所以再用這種�
        scan did not put back, because another file has the name, Windows refused, or
        something other than a running batch has the file open. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>有 1 個檔案（{0}）位於錯誤的資料夾中。先前的一次移動或刪除在處理該檔案時被中斷。它應當與其他原樣保留的檔案一起位於 {InstallerFolder}，但現在在 {1} 中。InstallerClean 這次未能把它移回，下次掃描時會再試一次，您也可以自行把它移回。</value></data>
-  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>有 {2} 個檔案（{0}）位於錯誤的資料夾中。先前的一次移動或刪除在處理這些檔案時被中斷。它們應當與其他原樣保留的檔案一起位於 {InstallerFolder}，但現在在 {1} 中。InstallerClean 這次未能把它們移回，下次掃描時會再試一次，您也可以自行把它們移回。</value></data>
+  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>有 1 個檔案（{0}）位於錯誤的資料夾中。先前的一次移動或刪除把它留在了那裡。它應當與其他原樣保留的檔案一起位於 {InstallerFolder}，但現在在 {1} 中。InstallerClean 這次未能把它移回，下次掃描時會再試一次，您也可以自行把它移回。</value></data>
+  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>有 {2} 個檔案（{0}）位於錯誤的資料夾中。先前的一次移動或刪除把它們留在了那裡。它們應當與其他原樣保留的檔案一起位於 {InstallerFolder}，但現在在 {1} 中。InstallerClean 這次未能把它們移回，下次掃描時會再試一次，您也可以自行把它們移回。</value></data>
   <!-- 0 = the names of the files put back, without their folder, as a list ending in "and"
        (Display.ListSeparator, then Display.ListLastSeparator before the last).
        Printed by the command line's /putback run when it has put back files an earlier Move or Delete had
        left in InstallerClean's temporary folder inside the Installer folder. Singular for one
        file, plural for more. -->
-  <data name="Cli.PutBackPutBack.Singular" xml:space="preserve"><value>已移回 {InstallerFolder}（檔案本應在此）：{0}。先前的一次移動或刪除被中斷，把它留在了錯誤的資料夾中。</value></data>
-  <data name="Cli.PutBackPutBack.Plural" xml:space="preserve"><value>已移回 {InstallerFolder}（檔案本應在此）：{0}。先前的一次移動或刪除被中斷，把它們留在了錯誤的資料夾中。</value></data>
+  <data name="Cli.PutBackPutBack.Singular" xml:space="preserve"><value>已移回 {InstallerFolder}（檔案本應在此）：{0}。先前的一次移動或刪除把它留在了錯誤的資料夾中。</value></data>
+  <data name="Cli.PutBackPutBack.Plural" xml:space="preserve"><value>已移回 {InstallerFolder}（檔案本應在此）：{0}。先前的一次移動或刪除把它們留在了錯誤的資料夾中。</value></data>
   <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
        "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
        1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
@@ -1849,8 +1849,8 @@ InstallerClean 本來就是以系統管理員身分執行，所以再用這種�
        still there once it is done, whatever kept it there, but for a file taken to be
        one a Move or Delete running now has in hand. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>有 1 個檔案（{0}）位於錯誤的資料夾中。先前的一次移動或刪除在處理該檔案時被中斷。它應當與其他原樣保留的檔案一起位於 {InstallerFolder}，但現在在 {1} 中。InstallerClean 這次未能把它移回，下次掃描時會再試一次，您也可以自行把它移回。</value></data>
-  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>有 {2} 個檔案（{0}）位於錯誤的資料夾中。先前的一次移動或刪除在處理這些檔案時被中斷。它們應當與其他原樣保留的檔案一起位於 {InstallerFolder}，但現在在 {1} 中。InstallerClean 這次未能把它們移回，下次掃描時會再試一次，您也可以自行把它們移回。</value></data>
+  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>有 1 個檔案（{0}）位於錯誤的資料夾中。先前的一次移動或刪除把它留在了那裡。它應當與其他原樣保留的檔案一起位於 {InstallerFolder}，但現在在 {1} 中。InstallerClean 這次未能把它移回，下次掃描時會再試一次，您也可以自行把它移回。</value></data>
+  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>有 {2} 個檔案（{0}）位於錯誤的資料夾中。先前的一次移動或刪除把它們留在了那裡。它們應當與其他原樣保留的檔案一起位於 {InstallerFolder}，但現在在 {1} 中。InstallerClean 這次未能把它們移回，下次掃描時會再試一次，您也可以自行把它們移回。</value></data>
   <!-- Printed by the command line's /putback run, and by the scan of /s, /d and /m, when the put-back
        could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
        would not open or list. 0 = the full path of InstallerClean's temporary folder,
@@ -1987,7 +1987,7 @@ InstallerClean 本來就是以系統管理員身分執行，所以再用這種�
        counted how often the recovery works, so the word would assert something
        nothing behind it establishes. Both halves sit under the one hedge on
        purpose: nothing here knows more about the settings than about the file.
-       The same sentence ends Body.RegisteredMissingFromDisk. It is one claim on
+       The same claim, with the same hedge, ends Body.RegisteredMissingFromDisk. It is one claim on
        three surfaces and they move together or not at all. The
        version IS knowable, being the program's own and printed in Settings and
        in Programs and Features; what is hard is OBTAINING it, makers usually
@@ -1997,8 +1997,8 @@ InstallerClean 本來就是以系統管理員身分執行，所以再用這種�
        THE COLON IS NEW AND FRENCH NEEDS A NARROW NO-BREAK SPACE BEFORE IT
        (U+202F), which the Edit tool silently flattens; check-french-spacing
        holds it. -->
-  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>Windows 記錄了 {0} 個不在 {InstallerFolder} 中的檔案：{1}。平常使用不會有問題，但該程式的更新或解除安裝可能會失敗。要把這個檔案放回去，您需要目前所用版本的安裝程式。請向該程式的開發者取得，然後直接執行它，覆蓋安裝現有的程式。較新的版本不行：新版本必須先移除您現有的版本，而需要這個檔案的正是這個步驟。先解除安裝也行不通，原因相同。這應該會復原這個檔案並保留您的設定，但 Microsoft 並不保證。</value></data>
-  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>Windows 記錄了 {0} 個不在 {InstallerFolder} 中的檔案：{1}。平常使用不會有問題，但這些程式的更新或解除安裝可能會失敗。要把某個檔案放回去，您需要該程式目前所用版本的安裝程式。請向該程式的開發者取得，然後直接執行它，覆蓋安裝現有的程式。較新的版本不行：新版本必須先移除您現有的版本，而需要該檔案的正是這個步驟。先解除安裝也行不通，原因相同。這應該會復原該檔案並保留您的設定，但 Microsoft 並不保證。</value></data>
+  <data name="Cli.MissingFromDisk.Singular" xml:space="preserve"><value>Windows 記錄了 {0} 個不在 {InstallerFolder} 中的檔案：{1}。平常使用不會有問題，但該程式的更新或解除安裝可能會失敗。要把這個檔案放回去，您需要目前所用版本的安裝程式，請向該程式的開發者取得。較新的版本不行：新版本必須先移除您現有的版本，而需要這個檔案的正是這個步驟。先解除安裝也行不通，原因相同。用平常的方式開啟安裝程式也不行。如果是 .msi 安裝程式，請以系統管理員身分執行 msiexec /fv "&lt;安裝程式的路徑&gt;"；如果是 .exe，請執行它，若有提供「修復」就選擇「修復」。這應該會復原這個檔案並保留您的設定，但 Microsoft 並不保證。</value></data>
+  <data name="Cli.MissingFromDisk.Plural" xml:space="preserve"><value>Windows 記錄了 {0} 個不在 {InstallerFolder} 中的檔案：{1}。平常使用不會有問題，但這些程式的更新或解除安裝可能會失敗。要把某個檔案放回去，您需要該程式目前所用版本的安裝程式，請向該程式的開發者取得。較新的版本不行：新版本必須先移除您現有的版本，而需要該檔案的正是這個步驟。先解除安裝也行不通，原因相同。用平常的方式開啟安裝程式也不行。如果是 .msi 安裝程式，請以系統管理員身分執行 msiexec /fv "&lt;安裝程式的路徑&gt;"；如果是 .exe，請執行它，若有提供「修復」就選擇「修復」。這應該會復原該檔案並保留您的設定，但 Microsoft 並不保證。</value></data>
   <!-- 0 = mode arg, 1 = superseded files held back. Event ID 3003, written wherever
        ScanResult.SupersededHeldBackCount is above nought and carrying that count, so a
        run whose console nobody reads still records that superseded files were held
