@@ -496,14 +496,21 @@ The difference between the two tools here is what each asks Windows for, not a d
 
 If a file is missing from that folder, the program it belonged to still runs normally. The file matters only when Windows needs it: to update, repair or uninstall that program. If Windows can still reach the installer the program was first installed from, it uses that instead and the step goes ahead. If it can't, the step stops and the program stays as it was.
 
-InstallerClean lists a file as safe to delete only when it is not needed, but it does know when a file is missing, so it flags any it finds with a warning triangle and a link pointing here. This is what to do to try and repair the program:
+InstallerClean lists a file as safe to delete only when it is not needed, but it does know when a file is missing, so it flags any it finds with a warning triangle and a link pointing here. To put the file back:
 
-- Find out your installed program's version number (Settings, Apps, Installed apps)
-- Download the installer **for that version** from its maker. A newer one won't work, and neither will uninstalling first: both have to remove what's installed before they can go on, and removing it is the step that needs the missing file.
-- Run that installer
-- That should restore the file and leave your settings alone. Re-scan in InstallerClean and the warning will be gone if it worked.
+1. Find out your installed program's version number (Settings, Apps, Installed apps).
+2. Download the installer **for that version** from its maker. A newer one won't work, and neither will uninstalling first: both have to remove what's installed before they can go on, and removing it is the step that needs the missing file.
+3. If the installer's name ends in `.msi`, open the Start menu, type `cmd`, right-click Command Prompt and choose Run as administrator. Then type this, with the path to the file you downloaded:
 
-Microsoft doesn't guarantee that will work, though. What follows is its own, fuller account:
+   ```
+   msiexec /fv "C:\Users\you\Downloads\the-installer.msi"
+   ```
+
+   Opening the installer the usual way won't do it: Windows asks where the original is instead.
+4. If its name ends in `.exe`, run it and choose Repair if it offers that.
+5. Scan again in InstallerClean. The warning goes once the file is back.
+
+This should put the file back and leave your settings alone, but Microsoft doesn't guarantee it. What follows is its own, fuller account:
 
 <details>
 <summary>Microsoft's fuller position</summary>
