@@ -253,7 +253,7 @@ Wersje 3.9.0 i 3.9.1 tworzyły zaplanowane zadanie, które przenosiło takie pli
 Trzy warianty, wybierz jeden:
 
 - **Portable** (`InstallerClean-portable.exe`): jeden plik. Bez instalacji, bez deinstalatora: kliknij dwa razy i działa. Zachowaj plik na następny raz albo usuń go, gdy skończysz.
-- **Setup** (`InstallerClean-3.9.1-setup.exe`): zwykły instalator Windows. Dodaje wpis w menu Start i deinstalator. Schowany wśród programów, więc łatwo go znaleźć za pół roku albo uruchamiać częściej, jeśli dużo instalujesz i odinstalowujesz.
+- **Setup** (`InstallerClean-3.9.2-setup.exe`): zwykły instalator Windows. Dodaje wpis w menu Start i deinstalator. Schowany wśród programów, więc łatwo go znaleźć za pół roku albo uruchamiać częściej, jeśli dużo instalujesz i odinstalowujesz.
 - **CLI** (`installerclean-cli.exe`): sama wersja wiersza poleceń, jeden plik. Bez instalacji, bez deinstalatora. Wrzuć go na komputer kliencki, uruchom skanowanie albo czyszczenie, usuń. Stworzony do skryptowania, zaplanowanych zadań i masowego wdrażania, gdy chcesz wykonać operacje bez aplikacji desktopowej na komputerze klienta. Zob. [Wiersz poleceń](#wiersz-poleceń), aby poznać argumenty i kody wyjścia.
 
 Nazwa pliku instalatora zawiera numer wersji, więc pobrana kopia mówi, czym jest. Wersja wiersza poleceń zachowuje zwykłą nazwę `installerclean-cli.exe`, żeby zaplanowane zadania i skrypty, które na nią wskazują, działały dalej mimo aktualizacji.

@@ -254,7 +254,7 @@ Bir şey değişirse ya da ters giderse dosyayı yerinde bırakır. Windows'un b
 Üç yapı, birini seçin:
 
 - **Taşınabilir** (`InstallerClean-portable.exe`): tek bir dosya. Kurulum yok, kaldırıcı yok: çift tıklayın, çalışır. Dosyayı bir sonraki sefer için bir yerde tutun ya da işiniz bitince silin.
-- **Kurulum** (`InstallerClean-3.9.1-setup.exe`): sıradan bir Windows yükleyicisi. Başlat menüsüne bir giriş ve bir kaldırıcı ekler. Programların arasına yerleşir, böylece altı ay sonra bulması kolay olur; bol bol yazılım kurup kaldırıyorsanız daha sık çalıştırmak da kolay olur.
+- **Kurulum** (`InstallerClean-3.9.2-setup.exe`): sıradan bir Windows yükleyicisi. Başlat menüsüne bir giriş ve bir kaldırıcı ekler. Programların arasına yerleşir, böylece altı ay sonra bulması kolay olur; bol bol yazılım kurup kaldırıyorsanız daha sık çalıştırmak da kolay olur.
 - **CLI** (`installerclean-cli.exe`): komut satırı sürümü tek başına, tek bir dosya. Kurulum yok, kaldırıcı yok. Bir istemciye bırakın, bir tarama ya da temizlik çalıştırın, silin. Betik yazma, zamanlanmış görevler ve istemcide bir masaüstü uygulaması istemediğiniz toplu dağıtım için yapıldı. Argümanlar ve çıkış kodları için [Komut satırı](#komut-satırı) bölümüne bakın.
 
 Kurulumun dosya adı sürüm numarasını taşır, böylece indirilen bir kopya ne olduğunu söyler. Komut satırı aracı sade `installerclean-cli.exe` adını korur, ki ona işaret eden zamanlanmış görevler ve betikler güncellemeler boyunca çalışmayı sürdürsün.

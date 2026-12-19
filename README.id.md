@@ -253,7 +253,7 @@ Versi 3.9.0 dan 3.9.1 membuat tugas terjadwal untuk mengembalikan file semacam i
 Tiga varian, pilih salah satu:
 
 - **Portable** (`InstallerClean-portable.exe`): satu file. Tanpa pemasangan, tanpa program pencopot: klik dua kali dan aplikasi berjalan. Simpan file-nya di suatu tempat untuk lain kali, atau hapus setelah Anda selesai.
-- **Setup** (`InstallerClean-3.9.1-setup.exe`): penginstal Windows biasa. Menambahkan entri di menu Mulai dan program pencopot. Tertata rapi di daftar Program agar mudah ditemukan enam bulan dari sekarang, atau dijalankan lebih sering dari itu kalau Anda banyak memasang dan mencopot perangkat lunak.
+- **Setup** (`InstallerClean-3.9.2-setup.exe`): penginstal Windows biasa. Menambahkan entri di menu Mulai dan program pencopot. Tertata rapi di daftar Program agar mudah ditemukan enam bulan dari sekarang, atau dijalankan lebih sering dari itu kalau Anda banyak memasang dan mencopot perangkat lunak.
 - **CLI** (`installerclean-cli.exe`): versi baris perintah tersendiri, satu file. Tanpa pemasangan, tanpa program pencopot. Taruh di sebuah komputer klien, jalankan pemindaian atau pembersihan, lalu hapus. Dibuat untuk skrip, tugas terjadwal dan penyebaran massal, ketika yang Anda inginkan adalah operasinya tanpa aplikasi desktop di klien. Lihat [Baris perintah](#baris-perintah) untuk argumen dan kode keluar.
 
 Nama file setup memuat nomor versinya, sehingga nama salinan yang diunduh sudah menunjukkan versinya. CLI tetap memakai nama polos `installerclean-cli.exe`, agar tugas terjadwal dan skrip yang menunjuk ke sana tetap berjalan dari satu pembaruan ke pembaruan berikutnya.

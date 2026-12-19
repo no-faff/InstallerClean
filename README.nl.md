@@ -253,7 +253,7 @@ Versies 3.9.0 en 3.9.1 maakten een geplande taak aan om zulke bestanden terug te
 Drie varianten, kies er een:
 
 - **Portable** (`InstallerClean-portable.exe`): één bestand. Geen installatie, geen de-installatieprogramma: dubbelklikken en het draait. Bewaar het bestand ergens voor de volgende keer, of verwijder het als je klaar bent.
-- **Setup** (`InstallerClean-3.9.1-setup.exe`): een gewone Windows-installer. Voegt een vermelding in het Startmenu en een de-installatieprogramma toe. Staat tussen je programma's, zodat je het over een half jaar zo terugvindt, of vaker kunt draaien als je veel software installeert en verwijdert.
+- **Setup** (`InstallerClean-3.9.2-setup.exe`): een gewone Windows-installer. Voegt een vermelding in het Startmenu en een de-installatieprogramma toe. Staat tussen je programma's, zodat je het over een half jaar zo terugvindt, of vaker kunt draaien als je veel software installeert en verwijdert.
 - **CLI** (`installerclean-cli.exe`): de opdrachtregelversie op zichzelf, één bestand. Geen installatie, geen de-installatieprogramma. Zet hem op een client, draai een scan of een opschoning, verwijder hem weer. Gemaakt voor scripts, geplande taken en massa-uitrol, waar je de bewerkingen wilt zonder desktopapp op de client. Zie [Opdrachtregel](#opdrachtregel) voor de argumenten en afsluitcodes.
 
 De bestandsnaam van de setup bevat het versienummer, zodat een gedownloade kopie zegt wat hij is. De CLI houdt zijn kale naam `installerclean-cli.exe`, zodat geplande taken en scripts die ernaar wijzen over updates heen blijven werken.
