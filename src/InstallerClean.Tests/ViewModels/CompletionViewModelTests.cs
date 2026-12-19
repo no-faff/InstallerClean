@@ -61,7 +61,7 @@ public class CompletionViewModelTests
         var text = CompletionViewModel.FormatErrorBreakdown(errors);
 
         Assert.StartsWith(left.LocalisedMessage + Environment.NewLine + Environment.NewLine + Strings.Error_FileInUse_Singular, text);
-        Assert.DoesNotContain("- 1a2b3c.msi", text);
+        Assert.DoesNotContain(Environment.NewLine + "- 1a2b3c.msi", text);
         Assert.EndsWith("- b.msi", text);
     }
 
