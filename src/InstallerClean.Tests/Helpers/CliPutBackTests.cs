@@ -388,7 +388,8 @@ public class CliPutBackTests
         Run(new ScriptedRecovery(() => InHandRecoveryResult.None), hand);
 
         Assert.Equal(
-            ["held? " + BatchA, "gone? b.msp", "gone? c.msi", "held? " + BatchRunningOne, "gone? d.msi"],
+            ["held? " + BatchA, "gone? b.msp", "second? b.msp", "gone? c.msi", "second? c.msi",
+                "held? " + BatchRunningOne, "gone? d.msi", "second? d.msi"],
             hand.Steps.Where(step => step.Contains("? ")));
     }
 

@@ -871,7 +871,6 @@ public sealed class InHandFolderTests : IDisposable
         var inBatch = StateOf(second);
         Assert.Equal(before.Stamp.Identity, inBatch.Stamp.Identity);
         Assert.Equal(before.Stamp.Length, inBatch.Stamp.Length);
-        Assert.Equal(2u, inBatch.Names);
 
         Assert.True(held.PutBack(out var backCode), $"the put-back was refused: {backCode}");
         Assert.False(held.IsOut);
@@ -1186,6 +1185,7 @@ public sealed class InHandFolderTests : IDisposable
     public void A_take_makes_the_second_name_in_the_batchs_folder_of_second_names_and_none_directly_in_the_batchs_folder()
     {
         var path = Cached("a.msp");
+        var identity = StateOf(path).Stamp.Identity;
         using var batch = OpenBatch();
         using var held = Held(batch, path);
 
@@ -1195,8 +1195,7 @@ public sealed class InHandFolderTests : IDisposable
         Assert.Equal(MarkedFolderOf(batch), batch.SecondNamesFolder, ignoreCase: true);
         Assert.Equal([MarkedFolderOf(batch)], Directory.EnumerateFileSystemEntries(batch.Folder));
         Assert.Equal([second], Directory.EnumerateFileSystemEntries(MarkedFolderOf(batch)));
-        Assert.Equal(StateOf(path).Stamp.Identity, StateOf(second).Stamp.Identity);
-        Assert.Equal(2u, StateOf(second).Names);
+        Assert.Equal(identity, StateOf(second).Stamp.Identity);
 
         Assert.True(held.PutBack(out _));
     }

@@ -400,7 +400,7 @@ public sealed class PutBackTasksTests : IDisposable
         return result!;
     }
 
-    /// <summary>Holds the mutex <paramref name="name"/> names on a thread of its own until it is disposed of, as another process would.</summary>
+    /// <summary>Holds a named mutex on a thread of its own until it is disposed of, as another process would.</summary>
     private sealed class LockHeldOnAnotherThread : IDisposable
     {
         private readonly ManualResetEventSlim _taken = new();

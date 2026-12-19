@@ -1050,10 +1050,37 @@ internal sealed class HandleInHandFolder : IInHandFolder
 
         public bool PutBack(out int failureCode)
         {
+            // Windows lets a rename that replaces nothing through onto another name of the same
+            // file, and the name renamed then goes. A second name beside the file in its place
+            // is answered as a name taken, so that it is removed as a second name
+            // (RemoveIfItsPlaceHoldsTheSameFile) and never counted as a file put back. This
+            // hold shares nothing, so no name of the file can be made between the look and the
+            // rename.
+            if (IsTheFileInItsPlace(PathText.GetFileName(RecordedPath)))
+            {
+                failureCode = Kernel32.ERROR_ALREADY_EXISTS;
+                return false;
+            }
+
             if (!DirectoryGuard.RenameByHandle(_handle, _home, PathText.GetFileName(RecordedPath), out failureCode))
                 return false;
             IsOut = false;
             return true;
+        }
+
+        /// <summary>
+        /// Whether the name <paramref name="leaf"/> in the Installer folder is this very file,
+        /// its identity read through an open that asks only to read attributes and shares
+        /// everything, which Windows lets in beside this hold, where any open to read the bytes
+        /// would be refused as the same file in use.
+        /// </summary>
+        private bool IsTheFileInItsPlace(string leaf)
+        {
+            using var there = DirectoryGuard.OpenChildNoFollow(
+                _home, leaf, Kernel32.FILE_READ_ATTRIBUTES, Ntdll.FILE_OPEN,
+                Ntdll.FILE_OPEN_REPARSE_POINT | Ntdll.FILE_NON_DIRECTORY_FILE);
+            return there is not null && DirectoryGuard.IdOf(there) is { } inPlace
+                && DirectoryGuard.IdOf(_handle) is { } here && inPlace == here;
         }
 
         public bool Delete(out int failureCode)
@@ -1079,18 +1106,8 @@ internal sealed class HandleInHandFolder : IInHandFolder
             var leaf = PathText.GetFileName(RecordedPath);
 
             // The name in the Installer folder may be this very file: a batch cut short by a
-            // power cut leaves the file in its place and its second name here. The identity is
-            // read through an open that asks only to read attributes and shares everything,
-            // which Windows lets in beside this hold, where any open to read the bytes would
-            // be refused as the same file in use.
-            using (var there = DirectoryGuard.OpenChildNoFollow(
-                       _home, leaf, Kernel32.FILE_READ_ATTRIBUTES, Ntdll.FILE_OPEN,
-                       Ntdll.FILE_OPEN_REPARSE_POINT | Ntdll.FILE_NON_DIRECTORY_FILE))
-            {
-                if (there is not null && DirectoryGuard.IdOf(there) is { } inPlace
-                    && DirectoryGuard.IdOf(_handle) is { } here && inPlace == here)
-                    return RemoveSecondName(leaf, out failureCode);
-            }
+            // power cut leaves the file in its place and its second name here.
+            if (IsTheFileInItsPlace(leaf)) return RemoveSecondName(leaf, out failureCode);
 
             // Shares reading alone, so nothing can write, rename or delete the file in the
             // Installer folder while it is compared, nor before this hold has closed on the
