@@ -20,7 +20,7 @@
   <a href="https://github.com/no-faff/InstallerClean/actions/workflows/ci.yml"><img src="https://github.com/no-faff/InstallerClean/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4.svg" alt="Windows 10/11"></a>
   <a href="https://github.com/no-faff/InstallerClean/releases/latest"><img src="https://img.shields.io/badge/release-v3.9.1-blue" alt="GitHub-release"></a>
-  <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-168k-brightgreen" alt="Totaal aantal downloads"></a>
+  <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-169k-brightgreen" alt="Totaal aantal downloads"></a>
 </p>
 
 - **Wat:** `C:\Windows\Installer` is een verborgen map waarin Windows de installers en updates bewaart van programma's die met een `.msi`-pakket zijn geïnstalleerd, zoals Adobe Acrobat Reader, LibreOffice en de Visual C++-runtimes die andere software meebrengt. Na verloop van tijd verzamelen zich daar bestanden die niets op de pc nog nodig heeft. Schijfopruiming en Opslaginzicht, die bij Windows zitten, laten de map met rust, en cleaners van derden zoals CCleaner en BleachBit ook. InstallerClean doet alleen dit ene werk: het vindt die bestanden en verwijdert ze of verplaatst ze naar een back-up.
@@ -51,7 +51,7 @@
 - **Hoeveel ruimte:** De grafiek hierboven toont de uitkomsten van de optionele rapporten die via de app zijn verstuurd (bedankt allemaal). Van de <!-- reports-freedpct-start -->63%<!-- reports-freedpct-end --> die ruimte heeft vrijgemaakt, is de mediaan van wat er vrijkwam <!-- reports-median-start -->1,4 GB<!-- reports-median-end -->. Dat zijn bestanden waarvan je waarschijnlijk niet wist dat ze bestonden en die alleen maar ruimte innemen. <!-- reports-over5gb-start -->19,4%<!-- reports-over5gb-end --> van *alle* machines haalde er 5 GB of meer uit, en sommige maakten honderden GB vrij. Hoe meer MSI-software je installeert, hoe meer overbodige bestanden je krijgt.
   <!-- reports-scaled-start -->
   <details>
-  <summary><kbd>Klik om te zien</kbd> hoe de grafiek eruit zou zien als de rapporten een exact beeld gaven van alle 168.675 downloads</summary>
+  <summary><kbd>Klik om te zien</kbd> hoe de grafiek eruit zou zien als de rapporten een exact beeld gaven van alle 169.177 downloads</summary>
   <p align="center">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/reports-nl-scaled-dark.svg" />
@@ -287,7 +287,7 @@ InstallerClean is niet ondertekend. Dit kun je controleren voordat je het uitvoe
 - De SHA-256 van elke download staat op de bijbehorende releasepagina, zodat je kunt nagaan dat jouw exemplaar het gepubliceerde bestand is.
 - De broncode staat hier op [github.com/no-faff/InstallerClean](https://github.com/no-faff/InstallerClean). De services voor scannen, opvragen, verplaatsen, verwijderen, instellingen en een openstaande herstart worden gedekt door een geautomatiseerde testsuite die op Windows draait bij elke push naar `main` en bij elke pull request, en de CI-badge boven aan deze pagina meldt de uitkomst.
 - Release-builds zijn deterministisch: dezelfde broncode, dezelfde SDK en dezelfde publicatieopties leveren dezelfde bytes op, en een release kan pas worden getagd als elke bouwinvoer overeenkomt met de broncode op die tag. Je kunt de tag dus uitchecken, zelf bouwen en de hashes vergelijken met de gepubliceerde. In de release-notes van elke versie staat wat je daarvoor nodig hebt: de SDK-versie waarmee is gebouwd, en de publicatieopties voor elke download die niet met de standaardopties is gebouwd. De setup wordt door Inno Setup gecompileerd in plaats van door de SDK, dus om die hash te reproduceren heb je ook dezelfde Inno Setup-versie nodig en een compilatie via `scripts/compile-setup.ps1`, dat elk bestand dat de setup inpakt de datum en tijd van de commit geeft.
-- <!-- downloads-start -->168.000+<!-- downloads-end --> downloads via GitHub, MajorGeeks en Softpedia.
+- <!-- downloads-start -->169.000+<!-- downloads-end --> downloads via GitHub, MajorGeeks en Softpedia.
 - [MajorGeeks](https://www.majorgeeks.com/files/details/installerclean.html) test elke inzending in een virtuele machine en neemt haar alleen op als ze hun beoordeling doorstaat.<br><a href="https://www.majorgeeks.com/files/details/installerclean.html"><img src="docs/badges/majorgeeks-certified.webp" alt="Door MajorGeeks gecertificeerd: 100% schoon" width="263"></a>
 - [Softpedia](https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml) heeft het beoordeeld en gecertificeerd als vrij van spyware, adware en virussen.<br><a href="https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml"><img src="docs/badges/softpedia-100-free2.webp" alt="Softpedia-award 100% gratis, gecertificeerd vrij van spyware, adware en virussen" width="190"></a>
 
