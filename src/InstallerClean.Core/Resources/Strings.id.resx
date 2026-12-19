@@ -132,6 +132,7 @@
        language that separates list items with something other than a comma, or
        that wants no space after it, says so here. -->
   <data name="Display.ListSeparator" xml:space="preserve"><value>, </value></data>
+  <data name="Display.ListLastSeparator" xml:space="preserve"><value> dan </value><comment>Between the last two items of a list that ends with "and", such as the names of files: "a.msi, b.msp and c.msi". The items before them take Display.ListSeparator. Spaces included.</comment></data>
   <!-- A drive standing on its own in a list, as Summary.SourcesGivenUp names each drive
        inside its brackets. 0 = a drive letter and its colon in capitals, e.g. "D:" -->
   <data name="Display.DriveName" xml:space="preserve"><value>drive {0}</value></data>
@@ -1132,23 +1133,28 @@ File-file aslinya tidak dipindahkan dan masih ada di {InstallerFolder}. Windows 
        set back and one slowed beyond the allowance. Never shown beside a
        Summary.ScanSignal.* line above: where a signal was set, no file's times are read. -->
   <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>Jam PC ini mundur atau tertinggal selama pemindaian berjalan, jadi InstallerClean membiarkan apa adanya file yang tidak bisa dipastikan apakah baru saja ditambahkan atau diubah. Tekan Pindai ulang.</value></data>
-  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
-       in the Installer folder, separated by a comma and a space. Three lines under the
-       left-alone count in the main window, shown with the result of the scan that left
-       them, and under the message of a scan that failed: files an earlier Move or Delete had left in InstallerClean's temporary folder that this
-       scan did not put back, because another file has the name, Windows refused, or
-       something other than a running batch has the file open. Every later scan tries
-       again. Singular for one file, plural for more. -->
-  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>InstallerClean tidak bisa mengembalikan file penginstal ini ke {InstallerFolder}: {0}
-Sebelum memindahkan atau menghapus file, InstallerClean menyisihkannya ke folder sementaranya di sana untuk satu pemeriksaan terakhir. Proses Pindahkan atau Hapus sebelumnya meninggalkan file ini di sana, dan Windows Installer mungkin masih memerlukannya untuk memperbaiki, mengubah, atau menghapus program.
-Anda bisa memindahkannya sendiri kembali ke {InstallerFolder}. Kalau Windows menyatakan file dengan nama yang sama sudah ada di sana, pilih "Lewati file ini". InstallerClean juga mencoba mengembalikannya setiap kali memindai.</value></data>
-  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>InstallerClean tidak bisa mengembalikan file-file penginstal ini ke {InstallerFolder}: {0}
-Sebelum memindahkan atau menghapus file, InstallerClean menyisihkannya ke folder sementaranya di sana untuk satu pemeriksaan terakhir. Proses Pindahkan atau Hapus sebelumnya meninggalkan file-file ini di sana, dan Windows Installer mungkin masih memerlukannya untuk memperbaiki, mengubah, atau menghapus program.
-Anda bisa memindahkannya sendiri kembali ke {InstallerFolder}. Kalau Windows menyatakan file dengan nama yang sama sudah ada di sana, pilih "Lewati file-file ini". InstallerClean juga mencoba mengembalikannya setiap kali memindai.</value></data>
-  <!-- Shown under the scan's results, under the lines naming any files left, when the scan's put-back
-       could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
-       would not open or list. Also added under the message of a scan that failed or was cancelled. -->
-  <data name="Summary.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean tidak bisa menyelesaikan pengembalian file penginstal yang disisihkan oleh proses Pindahkan atau Hapus sebelumnya ke folder sementaranya di {InstallerFolder}. InstallerClean mencoba lagi setiap kali memindai.</value></data>
+  <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
+       "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
+       1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
+       2 = how many files (plural only). Two paragraphs, kept apart by an empty line, under
+       the left-alone count in the main window, shown with the result of the scan that left
+       them, and under the message of a scan that failed: files an earlier Move or Delete had
+       left in InstallerClean's temporary folder that this scan did not put back, because
+       another file has the name, Windows refused, or something other than a running batch
+       has the file open. Every later scan tries again. Singular for one file, plural for
+       more. -->
+  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>Satu file ({0}) berada di folder yang salah. Proses Pindahkan atau Hapus sebelumnya terhenti saat sedang mengerjakan file itu.
+
+File itu seharusnya berada di {InstallerFolder}, bersama file lain yang dibiarkan apa adanya, tetapi sekarang ada di dalam {1}. InstallerClean tidak bisa memindahkannya kembali kali ini dan akan mencoba lagi pada pemindaian berikutnya, atau Anda bisa memindahkannya kembali sendiri.</value></data>
+  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>{2} file ({0}) berada di folder yang salah. Proses Pindahkan atau Hapus sebelumnya terhenti saat sedang mengerjakan file-file itu.
+
+File-file itu seharusnya berada di {InstallerFolder}, bersama file lain yang dibiarkan apa adanya, tetapi sekarang ada di dalam {1}. InstallerClean tidak bisa memindahkannya kembali kali ini dan akan mencoba lagi pada pemindaian berikutnya, atau Anda bisa memindahkannya kembali sendiri.</value></data>
+  <!-- 0 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
+       Shown under the scan's results, under the lines naming any files left after an empty line, or
+       alone, when the scan's put-back could not finish: it failed part way, or InstallerClean's
+       temporary folder or a folder inside it would not open or list. Also added under the message
+       of a scan that failed or was cancelled. -->
+  <data name="Summary.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean tidak bisa selesai memeriksa folder miliknya sendiri, {0}, untuk mencari file yang ditinggalkan proses Pindahkan atau Hapus sebelumnya, jadi mungkin masih ada yang berada di folder yang salah. File .msi atau .msp apa pun di sana seharusnya berada di {InstallerFolder}, bersama file lain yang dibiarkan apa adanya. InstallerClean akan mencoba lagi pada pemindaian berikutnya, atau Anda bisa memindahkannya kembali sendiri.</value></data>
   <!-- 0 = current file count, 1 = total count, 2 = pluralised noun. -->
   <data name="Summary.OperationFiles" xml:space="preserve"><value>{0} dari {1} {2}</value></data>
   <!-- Orphaned-window footer summary. 0 = file count, 1 = pluralised
@@ -1475,7 +1481,12 @@ Detail di {1}.</value></data>
        "remove" rather than "move": both discriminate a sharing or lock
        violation from the IOException HResult and both leave the file where it
        is, so one sentence covers the pair and neither has a code worth showing
-       (the detail goes to crash.log). -->
+       (the detail goes to crash.log).
+
+       Error.FileLeftInHand, after these, is the one that names its file, by
+       the file's own name in the Installer folder and no other path. It is
+       shown whole, with no filename before it and no "- name" line under it,
+       and so has no plural. -->
   <data name="Error.AccessDenied.Singular" xml:space="preserve"><value>Windows menolak akses InstallerClean, jadi file ini dibiarkan di tempatnya.</value></data>
   <data name="Error.AccessDenied.Plural" xml:space="preserve"><value>Windows menolak akses InstallerClean, jadi file-file ini dibiarkan di tempatnya.</value></data>
   <data name="Error.FileInUse.Singular" xml:space="preserve"><value>Program lain sedang memakai file ini, jadi file ini dibiarkan di tempatnya. Coba lagi nanti.</value></data>
@@ -1486,7 +1497,9 @@ Detail di {1}.</value></data>
   <data name="Error.IOFailure.Plural" xml:space="preserve"><value>Membaca atau menulis file-file ini gagal, jadi semuanya dibiarkan di tempatnya.</value></data>
   <data name="Error.UnknownError.Singular" xml:space="preserve"><value>Terjadi masalah tak terduga pada file ini, jadi file ini dibiarkan di tempatnya.</value></data>
   <data name="Error.UnknownError.Plural" xml:space="preserve"><value>Terjadi masalah tak terduga pada file-file ini, jadi semuanya dibiarkan di tempatnya.</value></data>
-  <data name="Error.FileLeftInHand" xml:space="preserve"><value>InstallerClean menyisihkan file ini untuk satu pemeriksaan terakhir dan Windows tidak mengizinkannya mengembalikan file itu. File ini ada di {0}. Pemindaian berikutnya akan mencoba lagi.</value><comment>A per-file error on the finished screen and in the command line's list: Windows would not take the mark off the file's name in the Installer folder, nor give it its name back, so it is under its second name in its batch's folder inside InstallerClean's temporary folder there. 0 = the full path of that folder.</comment></data>
+  <data name="Error.FileLeftInHand" xml:space="preserve"><value>Satu file ({0}) berakhir di folder yang salah. Pada saat terakhir InstallerClean melihat bahwa file itu harus dibiarkan apa adanya, tetapi Windows tidak mengizinkannya mengembalikan file tersebut.
+
+File itu seharusnya berada di {InstallerFolder}, bersama file lain yang dibiarkan apa adanya, tetapi sekarang ada di dalam {1}. InstallerClean akan mencoba memindahkannya kembali pada pemindaian berikutnya, atau Anda bisa memindahkannya kembali sendiri.</value><comment>A per-file error on the finished screen and in the command line's list, shown whole and alone: it names its file itself, so no filename is printed before it and no "- name" line under it. Two paragraphs, kept apart by an empty line. Windows would not take the deletion mark off the file's name in the Installer folder, nor give it its name back, so the file is whole under a second name in a folder inside InstallerClean's temporary folder there. 0 = the file's name in the Installer folder, such as 1a2b3c.msi. 1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.</comment></data>
   <!-- 0 = destination -->
   <data name="Error.MoveIntoInstaller" xml:space="preserve"><value>Menolak memindahkan file ke dalam folder Windows Installer (tujuan: {0}).</value></data>
   <!-- 0 = the relative path the caller passed. Shown to a user who typed a
@@ -1802,38 +1815,47 @@ Jalankan InstallerClean lagi sebagai administrator.</value></data>
   <data name="Cli.GenericError" xml:space="preserve"><value>Kesalahan: kegagalan tak terduga ({0}). Rincian ditulis ke {1}.</value></data>
   <data name="Cli.GenericError.NoLog" xml:space="preserve"><value>Kesalahan: kegagalan tak terduga ({0}). Log kerusakan tidak bisa ditulis.</value></data>
   <data name="Cli.ScanningInstaller" xml:space="preserve"><value>Memindai {InstallerFolder}...</value></data>
-  <!-- 0 = the names of the files put back, separated by a comma and a space.
+  <!-- 0 = the names of the files put back, without their folder, as a list ending in "and"
+       (Display.ListSeparator, then Display.ListLastSeparator before the last).
        Printed after the scanning line by /s, /d and /m where the scan put back
        files an earlier Move or Delete had left in InstallerClean's temporary folder inside
-       the Installer folder. One sentence for one file or several. -->
-  <data name="Cli.ScanPutBack" xml:space="preserve"><value>Pemindaian ini mengembalikan ke {InstallerFolder} file penginstal yang telah disisihkan oleh proses Pindahkan atau Hapus sebelumnya dan belum dikembalikan: {0}</value></data>
-  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
-       in the Installer folder, separated by a comma and a space. Printed after the
+       the Installer folder. Singular for one file, plural for more. -->
+  <data name="Cli.ScanPutBack.Singular" xml:space="preserve"><value>Dikembalikan ke {InstallerFolder}, tempat file itu seharusnya berada: {0}. Proses Pindahkan atau Hapus sebelumnya terhenti dan meninggalkannya di folder yang salah.</value></data>
+  <data name="Cli.ScanPutBack.Plural" xml:space="preserve"><value>Dikembalikan ke {InstallerFolder}, tempat file-file itu seharusnya berada: {0}. Proses Pindahkan atau Hapus sebelumnya terhenti dan meninggalkannya di folder yang salah.</value></data>
+  <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
+       "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
+       1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
+       2 = how many files (plural only). One paragraph. Printed after the
        put-back line, or after the scanning line where nothing was put back, by /s, /d
        and /m: files an earlier Move or Delete had left in InstallerClean's temporary folder that this
        scan did not put back, because another file has the name, Windows refused, or
        something other than a running batch has the file open. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>Pemindaian ini tidak bisa mengembalikan file penginstal ini ke {InstallerFolder}: {0}. Sebelum memindahkan atau menghapus file, InstallerClean menyisihkannya ke folder sementaranya di sana untuk satu pemeriksaan terakhir; proses Pindahkan atau Hapus sebelumnya meninggalkan file ini di sana, dan Windows Installer mungkin masih memerlukannya. Anda bisa memindahkannya sendiri kembali ke {InstallerFolder}; kalau Windows menyatakan file dengan nama yang sama sudah ada di sana, pilih "Lewati file ini". InstallerClean juga mencoba lagi setiap kali memindai.</value></data>
-  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>Pemindaian ini tidak bisa mengembalikan file-file penginstal ini ke {InstallerFolder}: {0}. Sebelum memindahkan atau menghapus file, InstallerClean menyisihkannya ke folder sementaranya di sana untuk satu pemeriksaan terakhir; proses Pindahkan atau Hapus sebelumnya meninggalkan file-file ini di sana, dan Windows Installer mungkin masih memerlukannya. Anda bisa memindahkannya sendiri kembali ke {InstallerFolder}; kalau Windows menyatakan file dengan nama yang sama sudah ada di sana, pilih "Lewati file-file ini". InstallerClean juga mencoba lagi setiap kali memindai.</value></data>
-  <!-- 0 = the names of the files put back, separated by a comma and a space.
+  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>Satu file ({0}) berada di folder yang salah. Proses Pindahkan atau Hapus sebelumnya terhenti saat sedang mengerjakan file itu. File itu seharusnya berada di {InstallerFolder}, bersama file lain yang dibiarkan apa adanya, tetapi sekarang ada di dalam {1}. InstallerClean tidak bisa memindahkannya kembali kali ini dan akan mencoba lagi pada pemindaian berikutnya, atau Anda bisa memindahkannya kembali sendiri.</value></data>
+  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>{2} file ({0}) berada di folder yang salah. Proses Pindahkan atau Hapus sebelumnya terhenti saat sedang mengerjakan file-file itu. File-file itu seharusnya berada di {InstallerFolder}, bersama file lain yang dibiarkan apa adanya, tetapi sekarang ada di dalam {1}. InstallerClean tidak bisa memindahkannya kembali kali ini dan akan mencoba lagi pada pemindaian berikutnya, atau Anda bisa memindahkannya kembali sendiri.</value></data>
+  <!-- 0 = the names of the files put back, without their folder, as a list ending in "and"
+       (Display.ListSeparator, then Display.ListLastSeparator before the last).
        Printed by the command line's /putback run when it has put back files an earlier Move or Delete had
-       left in InstallerClean's temporary folder inside the Installer folder. One sentence for
-       one file or several. -->
-  <data name="Cli.PutBackPutBack" xml:space="preserve"><value>InstallerClean mengembalikan ke {InstallerFolder} file penginstal yang telah disisihkan oleh proses Pindahkan atau Hapus sebelumnya dan belum dikembalikan: {0}</value></data>
-  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
-       in the Installer folder, separated by a comma and a space. Printed by the
+       left in InstallerClean's temporary folder inside the Installer folder. Singular for one
+       file, plural for more. -->
+  <data name="Cli.PutBackPutBack.Singular" xml:space="preserve"><value>Dikembalikan ke {InstallerFolder}, tempat file itu seharusnya berada: {0}. Proses Pindahkan atau Hapus sebelumnya terhenti dan meninggalkannya di folder yang salah.</value></data>
+  <data name="Cli.PutBackPutBack.Plural" xml:space="preserve"><value>Dikembalikan ke {InstallerFolder}, tempat file-file itu seharusnya berada: {0}. Proses Pindahkan atau Hapus sebelumnya terhenti dan meninggalkannya di folder yang salah.</value></data>
+  <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
+       "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
+       1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
+       2 = how many files (plural only). One paragraph. Printed by the
        command line's /putback run
        for every file an earlier Move or Delete had left in InstallerClean's temporary folder that is
        still there once it is done, whatever kept it there, but for a file taken to be
-       one a Move or Delete running now has set aside. Every later scan tries
+       one a Move or Delete running now has in hand. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>InstallerClean tidak bisa mengembalikan file penginstal ini ke {InstallerFolder}: {0}. Sebelum memindahkan atau menghapus file, InstallerClean menyisihkannya ke folder sementaranya di sana untuk satu pemeriksaan terakhir; proses Pindahkan atau Hapus sebelumnya meninggalkan file ini di sana, dan Windows Installer mungkin masih memerlukannya. Anda bisa memindahkannya sendiri kembali ke {InstallerFolder}; kalau Windows menyatakan file dengan nama yang sama sudah ada di sana, pilih "Lewati file ini". InstallerClean juga mencoba lagi setiap kali memindai.</value></data>
-  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>InstallerClean tidak bisa mengembalikan file-file penginstal ini ke {InstallerFolder}: {0}. Sebelum memindahkan atau menghapus file, InstallerClean menyisihkannya ke folder sementaranya di sana untuk satu pemeriksaan terakhir; proses Pindahkan atau Hapus sebelumnya meninggalkan file-file ini di sana, dan Windows Installer mungkin masih memerlukannya. Anda bisa memindahkannya sendiri kembali ke {InstallerFolder}; kalau Windows menyatakan file dengan nama yang sama sudah ada di sana, pilih "Lewati file-file ini". InstallerClean juga mencoba lagi setiap kali memindai.</value></data>
+  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>Satu file ({0}) berada di folder yang salah. Proses Pindahkan atau Hapus sebelumnya terhenti saat sedang mengerjakan file itu. File itu seharusnya berada di {InstallerFolder}, bersama file lain yang dibiarkan apa adanya, tetapi sekarang ada di dalam {1}. InstallerClean tidak bisa memindahkannya kembali kali ini dan akan mencoba lagi pada pemindaian berikutnya, atau Anda bisa memindahkannya kembali sendiri.</value></data>
+  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>{2} file ({0}) berada di folder yang salah. Proses Pindahkan atau Hapus sebelumnya terhenti saat sedang mengerjakan file-file itu. File-file itu seharusnya berada di {InstallerFolder}, bersama file lain yang dibiarkan apa adanya, tetapi sekarang ada di dalam {1}. InstallerClean tidak bisa memindahkannya kembali kali ini dan akan mencoba lagi pada pemindaian berikutnya, atau Anda bisa memindahkannya kembali sendiri.</value></data>
   <!-- Printed by the command line's /putback run, and by the scan of /s, /d and /m, when the put-back
        could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
-       would not open or list. No placeholder but the folder. Only /putback's exit code, 1 or 2, counts it. -->
-  <data name="Cli.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean tidak bisa menyelesaikan pengembalian file penginstal yang disisihkan oleh proses Pindahkan atau Hapus sebelumnya ke folder sementaranya di {InstallerFolder}. InstallerClean mencoba lagi setiap kali memindai.</value></data>
+       would not open or list. 0 = the full path of InstallerClean's temporary folder,
+       C:\Windows\Installer\InstallerClean-temp. Only /putback's exit code, 1 or 2, counts it. -->
+  <data name="Cli.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean tidak bisa selesai memeriksa folder miliknya sendiri, {0}, untuk mencari file yang ditinggalkan proses Pindahkan atau Hapus sebelumnya, jadi mungkin masih ada yang berada di folder yang salah. File .msi atau .msp apa pun di sana seharusnya berada di {InstallerFolder}, bersama file lain yang dibiarkan apa adanya. InstallerClean akan mencoba lagi pada pemindaian berikutnya, atau Anda bisa memindahkannya kembali sendiri.</value></data>
   <!-- Printed by /s, /d and /m when the scan has waited about a second for another
        InstallerClean run to finish putting files back into the Installer folder. Printed
        once; nothing is printed when the wait ends. No placeholder but the folder. -->

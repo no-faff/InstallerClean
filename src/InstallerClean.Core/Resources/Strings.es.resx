@@ -132,6 +132,7 @@
        language that separates list items with something other than a comma, or
        that wants no space after it, says so here. -->
   <data name="Display.ListSeparator" xml:space="preserve"><value>, </value></data>
+  <data name="Display.ListLastSeparator" xml:space="preserve"><value> y </value><comment>Between the last two items of a list that ends with "and", such as the names of files: "a.msi, b.msp and c.msi". The items before them take Display.ListSeparator. Spaces included.</comment></data>
   <!-- A drive standing on its own in a list, as Summary.SourcesGivenUp names each drive
        inside its brackets. 0 = a drive letter and its colon in capitals, e.g. "D:" -->
   <data name="Display.DriveName" xml:space="preserve"><value>unidad {0}</value></data>
@@ -1132,23 +1133,28 @@ Los archivos en sí no se movieron y siguen en {InstallerFolder}. Windows no per
        set back and one slowed beyond the allowance. Never shown beside a
        Summary.ScanSignal.* line above: where a signal was set, no file's times are read. -->
   <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>El reloj de este equipo retrocedió o se atrasó mientras se ejecutaba el análisis, así que InstallerClean dejó en paz los archivos de los que no pudo saber si se acababan de añadir o modificar. Pulsa Volver a analizar.</value></data>
-  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
-       in the Installer folder, separated by a comma and a space. Three lines under the
-       left-alone count in the main window, shown with the result of the scan that left
-       them, and under the message of a scan that failed: files an earlier Move or Delete had left in InstallerClean's temporary folder that this
-       scan did not put back, because another file has the name, Windows refused, or
-       something other than a running batch has the file open. Every later scan tries
-       again. Singular for one file, plural for more. -->
-  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>InstallerClean no pudo devolver este archivo de instalación a {InstallerFolder}: {0}
-Antes de mover o eliminar un archivo, InstallerClean lo aparta en su carpeta temporal allí para una última comprobación. Una operación anterior de Mover o Eliminar dejó este archivo allí, y puede que Windows Installer todavía lo necesite para reparar, cambiar o desinstalar un programa.
-Puedes moverlo tú mismo de vuelta a {InstallerFolder}. Si Windows indica que ya hay allí un archivo con el mismo nombre, elige “Omitir este archivo”. InstallerClean también intenta devolverlo cada vez que hace un análisis.</value></data>
-  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>InstallerClean no pudo devolver estos archivos de instalación a {InstallerFolder}: {0}
-Antes de mover o eliminar un archivo, InstallerClean lo aparta en su carpeta temporal allí para una última comprobación. Una operación anterior de Mover o Eliminar los dejó allí, y puede que Windows Installer todavía los necesite para reparar, cambiar o desinstalar un programa.
-Puedes moverlos tú mismo de vuelta a {InstallerFolder}. Si Windows indica que ya hay allí archivos con los mismos nombres, elige “Omitir estos archivos”. InstallerClean también intenta devolverlos cada vez que hace un análisis.</value></data>
-  <!-- Shown under the scan's results, under the lines naming any files left, when the scan's put-back
-       could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
-       would not open or list. Also added under the message of a scan that failed or was cancelled. -->
-  <data name="Summary.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean no pudo terminar de devolver los archivos de instalación que una operación anterior de Mover o Eliminar había apartado en su carpeta temporal en {InstallerFolder}. Lo vuelve a intentar cada vez que hace un análisis.</value></data>
+  <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
+       "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
+       1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
+       2 = how many files (plural only). Two paragraphs, kept apart by an empty line, under
+       the left-alone count in the main window, shown with the result of the scan that left
+       them, and under the message of a scan that failed: files an earlier Move or Delete had
+       left in InstallerClean's temporary folder that this scan did not put back, because
+       another file has the name, Windows refused, or something other than a running batch
+       has the file open. Every later scan tries again. Singular for one file, plural for
+       more. -->
+  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>Un archivo ({0}) está en la carpeta equivocada. Una operación anterior de Mover o Eliminar se interrumpió mientras trabajaba con ese archivo.
+
+Debe estar en {InstallerFolder}, con los demás archivos dejados en paz, pero ahora está dentro de {1}. InstallerClean no pudo devolverlo esta vez y lo volverá a intentar en el próximo análisis, o puedes devolverlo tú mismo.</value></data>
+  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>{2} archivos ({0}) están en la carpeta equivocada. Una operación anterior de Mover o Eliminar se interrumpió mientras trabajaba con esos archivos.
+
+Deben estar en {InstallerFolder}, con los demás archivos dejados en paz, pero ahora están dentro de {1}. InstallerClean no pudo devolverlos esta vez y lo volverá a intentar en el próximo análisis, o puedes devolverlos tú mismo.</value></data>
+  <!-- 0 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
+       Shown under the scan's results, under the lines naming any files left after an empty line, or
+       alone, when the scan's put-back could not finish: it failed part way, or InstallerClean's
+       temporary folder or a folder inside it would not open or list. Also added under the message
+       of a scan that failed or was cancelled. -->
+  <data name="Summary.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean no pudo terminar de examinar su propia carpeta, {0}, en busca de archivos que una operación anterior de Mover o Eliminar dejó allí, así que puede que algunos sigan en la carpeta equivocada. Los archivos .msi o .msp que haya allí deben estar en {InstallerFolder}, con los demás archivos dejados en paz. InstallerClean lo volverá a intentar en el próximo análisis, o puedes devolverlos tú mismo.</value></data>
   <!-- 0 = current file count, 1 = total count, 2 = pluralised noun. -->
   <data name="Summary.OperationFiles" xml:space="preserve"><value>{0} de {1} {2}</value></data>
   <!-- Orphaned-window footer summary. 0 = file count, 1 = pluralised
@@ -1475,7 +1481,12 @@ Detalles en {1}.</value></data>
        "remove" rather than "move": both discriminate a sharing or lock
        violation from the IOException HResult and both leave the file where it
        is, so one sentence covers the pair and neither has a code worth showing
-       (the detail goes to crash.log). -->
+       (the detail goes to crash.log).
+
+       Error.FileLeftInHand, after these, is the one that names its file, by
+       the file's own name in the Installer folder and no other path. It is
+       shown whole, with no filename before it and no "- name" line under it,
+       and so has no plural. -->
   <data name="Error.AccessDenied.Singular" xml:space="preserve"><value>Windows denegó el acceso a InstallerClean, así que este archivo se dejó donde estaba.</value></data>
   <data name="Error.AccessDenied.Plural" xml:space="preserve"><value>Windows denegó el acceso a InstallerClean, así que estos archivos se dejaron donde estaban.</value></data>
   <data name="Error.FileInUse.Singular" xml:space="preserve"><value>Otro programa está usando este archivo, así que se dejó donde estaba. Inténtalo más tarde.</value></data>
@@ -1486,7 +1497,9 @@ Detalles en {1}.</value></data>
   <data name="Error.IOFailure.Plural" xml:space="preserve"><value>Falló la lectura o la escritura de estos archivos, así que se dejaron donde estaban.</value></data>
   <data name="Error.UnknownError.Singular" xml:space="preserve"><value>Algo inesperado salió mal con este archivo, así que se dejó donde estaba.</value></data>
   <data name="Error.UnknownError.Plural" xml:space="preserve"><value>Algo inesperado salió mal con estos archivos, así que se dejaron donde estaban.</value></data>
-  <data name="Error.FileLeftInHand" xml:space="preserve"><value>InstallerClean apartó este archivo para una última comprobación y Windows no le permitió devolverlo a su sitio. Está en {0}. El próximo análisis lo volverá a intentar.</value><comment>A per-file error on the finished screen and in the command line's list: Windows would not take the mark off the file's name in the Installer folder, nor give it its name back, so it is under its second name in its batch's folder inside InstallerClean's temporary folder there. 0 = the full path of that folder.</comment></data>
+  <data name="Error.FileLeftInHand" xml:space="preserve"><value>Un archivo ({0}) ha acabado en la carpeta equivocada. En el último momento, InstallerClean vio que debía dejarlo en paz, pero Windows no le permitió devolver el archivo a su sitio.
+
+Debe estar en {InstallerFolder}, con los demás archivos dejados en paz, pero ahora está dentro de {1}. InstallerClean intentará devolverlo la próxima vez que haga un análisis, o puedes devolverlo tú mismo.</value><comment>A per-file error on the finished screen and in the command line's list, shown whole and alone: it names its file itself, so no filename is printed before it and no "- name" line under it. Two paragraphs, kept apart by an empty line. Windows would not take the deletion mark off the file's name in the Installer folder, nor give it its name back, so the file is whole under a second name in a folder inside InstallerClean's temporary folder there. 0 = the file's name in the Installer folder, such as 1a2b3c.msi. 1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.</comment></data>
   <!-- 0 = destination -->
   <data name="Error.MoveIntoInstaller" xml:space="preserve"><value>Se rechaza mover archivos a la carpeta de Windows Installer (destino: {0}).</value></data>
   <!-- 0 = the relative path the caller passed. Shown to a user who typed a
@@ -1802,38 +1815,47 @@ Vuelve a ejecutar InstallerClean como administrador.</value></data>
   <data name="Cli.GenericError" xml:space="preserve"><value>Error: fallo inesperado ({0}). Detalles escritos en {1}.</value></data>
   <data name="Cli.GenericError.NoLog" xml:space="preserve"><value>Error: fallo inesperado ({0}). No se pudo escribir el registro de fallos.</value></data>
   <data name="Cli.ScanningInstaller" xml:space="preserve"><value>Analizando {InstallerFolder}...</value></data>
-  <!-- 0 = the names of the files put back, separated by a comma and a space.
+  <!-- 0 = the names of the files put back, without their folder, as a list ending in "and"
+       (Display.ListSeparator, then Display.ListLastSeparator before the last).
        Printed after the scanning line by /s, /d and /m where the scan put back
        files an earlier Move or Delete had left in InstallerClean's temporary folder inside
-       the Installer folder. One sentence for one file or several. -->
-  <data name="Cli.ScanPutBack" xml:space="preserve"><value>Este análisis devolvió a {InstallerFolder} archivos de instalación que una operación anterior de Mover o Eliminar había apartado y no había devuelto: {0}</value></data>
-  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
-       in the Installer folder, separated by a comma and a space. Printed after the
+       the Installer folder. Singular for one file, plural for more. -->
+  <data name="Cli.ScanPutBack.Singular" xml:space="preserve"><value>Devuelto a {InstallerFolder}, que es donde debe estar: {0}. Una operación anterior de Mover o Eliminar se interrumpió y lo había dejado en la carpeta equivocada.</value></data>
+  <data name="Cli.ScanPutBack.Plural" xml:space="preserve"><value>Devueltos a {InstallerFolder}, que es donde deben estar: {0}. Una operación anterior de Mover o Eliminar se interrumpió y los había dejado en la carpeta equivocada.</value></data>
+  <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
+       "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
+       1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
+       2 = how many files (plural only). One paragraph. Printed after the
        put-back line, or after the scanning line where nothing was put back, by /s, /d
        and /m: files an earlier Move or Delete had left in InstallerClean's temporary folder that this
        scan did not put back, because another file has the name, Windows refused, or
        something other than a running batch has the file open. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>Este análisis no pudo devolver este archivo de instalación a {InstallerFolder}: {0}. Antes de mover o eliminar un archivo, InstallerClean lo aparta en su carpeta temporal allí para una última comprobación; una operación anterior de Mover o Eliminar dejó este archivo allí, y puede que Windows Installer todavía lo necesite. Puedes moverlo tú mismo de vuelta a {InstallerFolder}; si Windows indica que ya hay allí un archivo con el mismo nombre, elige “Omitir este archivo”. InstallerClean también lo vuelve a intentar cada vez que hace un análisis.</value></data>
-  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>Este análisis no pudo devolver estos archivos de instalación a {InstallerFolder}: {0}. Antes de mover o eliminar un archivo, InstallerClean lo aparta en su carpeta temporal allí para una última comprobación; una operación anterior de Mover o Eliminar los dejó allí, y puede que Windows Installer todavía los necesite. Puedes moverlos tú mismo de vuelta a {InstallerFolder}; si Windows indica que ya hay allí archivos con los mismos nombres, elige “Omitir estos archivos”. InstallerClean también lo vuelve a intentar cada vez que hace un análisis.</value></data>
-  <!-- 0 = the names of the files put back, separated by a comma and a space.
+  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>Un archivo ({0}) está en la carpeta equivocada. Una operación anterior de Mover o Eliminar se interrumpió mientras trabajaba con ese archivo. Debe estar en {InstallerFolder}, con los demás archivos dejados en paz, pero ahora está dentro de {1}. InstallerClean no pudo devolverlo esta vez y lo volverá a intentar en el próximo análisis, o puedes devolverlo tú mismo.</value></data>
+  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>{2} archivos ({0}) están en la carpeta equivocada. Una operación anterior de Mover o Eliminar se interrumpió mientras trabajaba con esos archivos. Deben estar en {InstallerFolder}, con los demás archivos dejados en paz, pero ahora están dentro de {1}. InstallerClean no pudo devolverlos esta vez y lo volverá a intentar en el próximo análisis, o puedes devolverlos tú mismo.</value></data>
+  <!-- 0 = the names of the files put back, without their folder, as a list ending in "and"
+       (Display.ListSeparator, then Display.ListLastSeparator before the last).
        Printed by the command line's /putback run when it has put back files an earlier Move or Delete had
-       left in InstallerClean's temporary folder inside the Installer folder. One sentence for
-       one file or several. -->
-  <data name="Cli.PutBackPutBack" xml:space="preserve"><value>InstallerClean devolvió a {InstallerFolder} archivos de instalación que una operación anterior de Mover o Eliminar había apartado y no había devuelto: {0}</value></data>
-  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
-       in the Installer folder, separated by a comma and a space. Printed by the
+       left in InstallerClean's temporary folder inside the Installer folder. Singular for one
+       file, plural for more. -->
+  <data name="Cli.PutBackPutBack.Singular" xml:space="preserve"><value>Devuelto a {InstallerFolder}, que es donde debe estar: {0}. Una operación anterior de Mover o Eliminar se interrumpió y lo había dejado en la carpeta equivocada.</value></data>
+  <data name="Cli.PutBackPutBack.Plural" xml:space="preserve"><value>Devueltos a {InstallerFolder}, que es donde deben estar: {0}. Una operación anterior de Mover o Eliminar se interrumpió y los había dejado en la carpeta equivocada.</value></data>
+  <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
+       "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
+       1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
+       2 = how many files (plural only). One paragraph. Printed by the
        command line's /putback run
        for every file an earlier Move or Delete had left in InstallerClean's temporary folder that is
        still there once it is done, whatever kept it there, but for a file taken to be
-       one a Move or Delete running now has set aside. Every later scan tries
+       one a Move or Delete running now has in hand. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>InstallerClean no pudo devolver este archivo de instalación a {InstallerFolder}: {0}. Antes de mover o eliminar un archivo, InstallerClean lo aparta en su carpeta temporal allí para una última comprobación; una operación anterior de Mover o Eliminar dejó este archivo allí, y puede que Windows Installer todavía lo necesite. Puedes moverlo tú mismo de vuelta a {InstallerFolder}; si Windows indica que ya hay allí un archivo con el mismo nombre, elige “Omitir este archivo”. InstallerClean también lo vuelve a intentar cada vez que hace un análisis.</value></data>
-  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>InstallerClean no pudo devolver estos archivos de instalación a {InstallerFolder}: {0}. Antes de mover o eliminar un archivo, InstallerClean lo aparta en su carpeta temporal allí para una última comprobación; una operación anterior de Mover o Eliminar los dejó allí, y puede que Windows Installer todavía los necesite. Puedes moverlos tú mismo de vuelta a {InstallerFolder}; si Windows indica que ya hay allí archivos con los mismos nombres, elige “Omitir estos archivos”. InstallerClean también lo vuelve a intentar cada vez que hace un análisis.</value></data>
+  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>Un archivo ({0}) está en la carpeta equivocada. Una operación anterior de Mover o Eliminar se interrumpió mientras trabajaba con ese archivo. Debe estar en {InstallerFolder}, con los demás archivos dejados en paz, pero ahora está dentro de {1}. InstallerClean no pudo devolverlo esta vez y lo volverá a intentar en el próximo análisis, o puedes devolverlo tú mismo.</value></data>
+  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>{2} archivos ({0}) están en la carpeta equivocada. Una operación anterior de Mover o Eliminar se interrumpió mientras trabajaba con esos archivos. Deben estar en {InstallerFolder}, con los demás archivos dejados en paz, pero ahora están dentro de {1}. InstallerClean no pudo devolverlos esta vez y lo volverá a intentar en el próximo análisis, o puedes devolverlos tú mismo.</value></data>
   <!-- Printed by the command line's /putback run, and by the scan of /s, /d and /m, when the put-back
        could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
-       would not open or list. No placeholder but the folder. Only /putback's exit code, 1 or 2, counts it. -->
-  <data name="Cli.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean no pudo terminar de devolver los archivos de instalación que una operación anterior de Mover o Eliminar había apartado en su carpeta temporal en {InstallerFolder}. Lo vuelve a intentar cada vez que hace un análisis.</value></data>
+       would not open or list. 0 = the full path of InstallerClean's temporary folder,
+       C:\Windows\Installer\InstallerClean-temp. Only /putback's exit code, 1 or 2, counts it. -->
+  <data name="Cli.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean no pudo terminar de examinar su propia carpeta, {0}, en busca de archivos que una operación anterior de Mover o Eliminar dejó allí, así que puede que algunos sigan en la carpeta equivocada. Los archivos .msi o .msp que haya allí deben estar en {InstallerFolder}, con los demás archivos dejados en paz. InstallerClean lo volverá a intentar en el próximo análisis, o puedes devolverlos tú mismo.</value></data>
   <!-- Printed by /s, /d and /m when the scan has waited about a second for another
        InstallerClean run to finish putting files back into the Installer folder. Printed
        once; nothing is printed when the wait ends. No placeholder but the folder. -->

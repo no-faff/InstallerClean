@@ -132,6 +132,7 @@
        language that separates list items with something other than a comma, or
        that wants no space after it, says so here. -->
   <data name="Display.ListSeparator" xml:space="preserve"><value>、</value></data>
+  <data name="Display.ListLastSeparator" xml:space="preserve"><value>和</value><comment>Between the last two items of a list that ends with "and", such as the names of files: "a.msi, b.msp and c.msi". The items before them take Display.ListSeparator. Spaces included.</comment></data>
   <!-- A drive standing on its own in a list, as Summary.SourcesGivenUp names each drive
        inside its brackets. 0 = a drive letter and its colon in capitals, e.g. "D:" -->
   <data name="Display.DriveName" xml:space="preserve"><value>磁碟機 {0}</value></data>
@@ -1132,23 +1133,28 @@
        set back and one slowed beyond the allowance. Never shown beside a
        Summary.ScanSignal.* line above: where a signal was set, no file's times are read. -->
   <data name="Summary.ScanSignal.ClockSetBack" xml:space="preserve"><value>掃描期間，這台電腦的時鐘倒退或變慢了，因此 InstallerClean 把無法判斷是否剛被新增或變更的檔案原樣保留了下來。請按「重新掃描」。</value></data>
-  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
-       in the Installer folder, separated by a comma and a space. Three lines under the
-       left-alone count in the main window, shown with the result of the scan that left
-       them, and under the message of a scan that failed: files an earlier Move or Delete had left in InstallerClean's temporary folder that this
-       scan did not put back, because another file has the name, Windows refused, or
-       something other than a running batch has the file open. Every later scan tries
-       again. Singular for one file, plural for more. -->
-  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>InstallerClean 無法把這個安裝程式檔案放回 {InstallerFolder}：{0}
-在移動或刪除檔案之前，InstallerClean 會先把它移到一旁，放進自己在那裡的暫存資料夾，做最後一次檢查。先前的一次移動或刪除把這個檔案留在了那裡，而 Windows Installer 可能仍需要它來修復、變更或解除安裝程式。
-您可以自行把它移回 {InstallerFolder}。如果 Windows 表示那裡已有同名的檔案，請選擇「跳過這個檔案」。InstallerClean 每次掃描時也會嘗試把它放回去。</value></data>
-  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>InstallerClean 無法把這些安裝程式檔案放回 {InstallerFolder}：{0}
-在移動或刪除檔案之前，InstallerClean 會先把它移到一旁，放進自己在那裡的暫存資料夾，做最後一次檢查。先前的一次移動或刪除把這些檔案留在了那裡，而 Windows Installer 可能仍需要它們來修復、變更或解除安裝程式。
-您可以自行把它們移回 {InstallerFolder}。如果 Windows 表示那裡已有同名的檔案，請選擇「略過這些檔案」。InstallerClean 每次掃描時也會嘗試把它們放回去。</value></data>
-  <!-- Shown under the scan's results, under the lines naming any files left, when the scan's put-back
-       could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
-       would not open or list. Also added under the message of a scan that failed or was cancelled. -->
-  <data name="Summary.PutBackStoppedPartWay" xml:space="preserve"><value>先前的一次移動或刪除移到一旁、放進 {InstallerFolder} 中 InstallerClean 暫存資料夾裡的安裝程式檔案，InstallerClean 未能全部放回。它每次掃描時都會再試一次。</value></data>
+  <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
+       "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
+       1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
+       2 = how many files (plural only). Two paragraphs, kept apart by an empty line, under
+       the left-alone count in the main window, shown with the result of the scan that left
+       them, and under the message of a scan that failed: files an earlier Move or Delete had
+       left in InstallerClean's temporary folder that this scan did not put back, because
+       another file has the name, Windows refused, or something other than a running batch
+       has the file open. Every later scan tries again. Singular for one file, plural for
+       more. -->
+  <data name="Summary.LeftInHand.Singular" xml:space="preserve"><value>有 1 個檔案（{0}）位於錯誤的資料夾中。先前的一次移動或刪除在處理該檔案時被中斷。
+
+它應當與其他原樣保留的檔案一起位於 {InstallerFolder}，但現在在 {1} 中。InstallerClean 這次未能把它移回，下次掃描時會再試一次，您也可以自行把它移回。</value></data>
+  <data name="Summary.LeftInHand.Plural" xml:space="preserve"><value>有 {2} 個檔案（{0}）位於錯誤的資料夾中。先前的一次移動或刪除在處理這些檔案時被中斷。
+
+它們應當與其他原樣保留的檔案一起位於 {InstallerFolder}，但現在在 {1} 中。InstallerClean 這次未能把它們移回，下次掃描時會再試一次，您也可以自行把它們移回。</value></data>
+  <!-- 0 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
+       Shown under the scan's results, under the lines naming any files left after an empty line, or
+       alone, when the scan's put-back could not finish: it failed part way, or InstallerClean's
+       temporary folder or a folder inside it would not open or list. Also added under the message
+       of a scan that failed or was cancelled. -->
+  <data name="Summary.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean 未能查完它自己的資料夾 {0}，該資料夾中可能有先前的一次移動或刪除留下的檔案，因此有些檔案可能仍在錯誤的資料夾中。其中的 .msi 或 .msp 檔案都應當與其他原樣保留的檔案一起位於 {InstallerFolder}。下次掃描時會再試一次，您也可以自行把它們移回。</value></data>
   <!-- 0 = current file count, 1 = total count, 2 = pluralised noun. -->
   <data name="Summary.OperationFiles" xml:space="preserve"><value>{1} 個{2}中的 {0} 個</value></data>
   <!-- Orphaned-window footer summary. 0 = file count, 1 = pluralised
@@ -1475,7 +1481,12 @@ InstallerClean 本來就是以系統管理員身分執行，所以再用這種�
        "remove" rather than "move": both discriminate a sharing or lock
        violation from the IOException HResult and both leave the file where it
        is, so one sentence covers the pair and neither has a code worth showing
-       (the detail goes to crash.log). -->
+       (the detail goes to crash.log).
+
+       Error.FileLeftInHand, after these, is the one that names its file, by
+       the file's own name in the Installer folder and no other path. It is
+       shown whole, with no filename before it and no "- name" line under it,
+       and so has no plural. -->
   <data name="Error.AccessDenied.Singular" xml:space="preserve"><value>Windows 拒絕 InstallerClean 存取，因此這個檔案已留在原處。</value></data>
   <data name="Error.AccessDenied.Plural" xml:space="preserve"><value>Windows 拒絕 InstallerClean 存取，因此這些檔案已留在原處。</value></data>
   <data name="Error.FileInUse.Singular" xml:space="preserve"><value>另一個程式正在使用這個檔案，因此它已留在原處。請稍後再試。</value></data>
@@ -1486,7 +1497,9 @@ InstallerClean 本來就是以系統管理員身分執行，所以再用這種�
   <data name="Error.IOFailure.Plural" xml:space="preserve"><value>讀取或寫入這些檔案失敗，因此這些檔案已留在原處。</value></data>
   <data name="Error.UnknownError.Singular" xml:space="preserve"><value>這個檔案發生了非預期的問題，因此它已留在原處。</value></data>
   <data name="Error.UnknownError.Plural" xml:space="preserve"><value>這些檔案發生了非預期的問題，因此它們已留在原處。</value></data>
-  <data name="Error.FileLeftInHand" xml:space="preserve"><value>InstallerClean 為了做最後一次檢查而把這個檔案移到一旁，但 Windows 不讓它把檔案放回去。這個檔案位於 {0}。下次掃描時會再試一次。</value><comment>A per-file error on the finished screen and in the command line's list: Windows would not take the mark off the file's name in the Installer folder, nor give it its name back, so it is under its second name in its batch's folder inside InstallerClean's temporary folder there. 0 = the full path of that folder.</comment></data>
+  <data name="Error.FileLeftInHand" xml:space="preserve"><value>有 1 個檔案（{0}）落在了錯誤的資料夾中。InstallerClean 在最後一刻發現必須原樣保留該檔案，但 Windows 不讓它把檔案放回去。
+
+它應當與其他原樣保留的檔案一起位於 {InstallerFolder}，但現在在 {1} 中。InstallerClean 下次掃描時會嘗試把它移回，您也可以自行把它移回。</value><comment>A per-file error on the finished screen and in the command line's list, shown whole and alone: it names its file itself, so no filename is printed before it and no "- name" line under it. Two paragraphs, kept apart by an empty line. Windows would not take the deletion mark off the file's name in the Installer folder, nor give it its name back, so the file is whole under a second name in a folder inside InstallerClean's temporary folder there. 0 = the file's name in the Installer folder, such as 1a2b3c.msi. 1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.</comment></data>
   <!-- 0 = destination -->
   <data name="Error.MoveIntoInstaller" xml:space="preserve"><value>拒絕將檔案移到 Windows Installer 資料夾（目的地：{0}）。</value></data>
   <!-- 0 = the relative path the caller passed. Shown to a user who typed a
@@ -1802,38 +1815,47 @@ InstallerClean 本來就是以系統管理員身分執行，所以再用這種�
   <data name="Cli.GenericError" xml:space="preserve"><value>錯誤：未預期的失敗（{0}）。詳細資料已寫入 {1}。</value></data>
   <data name="Cli.GenericError.NoLog" xml:space="preserve"><value>錯誤：未預期的失敗（{0}）。無法寫入當機記錄檔。</value></data>
   <data name="Cli.ScanningInstaller" xml:space="preserve"><value>正在掃描 {InstallerFolder}...</value></data>
-  <!-- 0 = the names of the files put back, separated by a comma and a space.
+  <!-- 0 = the names of the files put back, without their folder, as a list ending in "and"
+       (Display.ListSeparator, then Display.ListLastSeparator before the last).
        Printed after the scanning line by /s, /d and /m where the scan put back
        files an earlier Move or Delete had left in InstallerClean's temporary folder inside
-       the Installer folder. One sentence for one file or several. -->
-  <data name="Cli.ScanPutBack" xml:space="preserve"><value>本次掃描已把下列安裝程式檔案放回 {InstallerFolder}，它們是先前的一次移動或刪除移到一旁後沒有放回的：{0}</value></data>
-  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
-       in the Installer folder, separated by a comma and a space. Printed after the
+       the Installer folder. Singular for one file, plural for more. -->
+  <data name="Cli.ScanPutBack.Singular" xml:space="preserve"><value>已移回 {InstallerFolder}（檔案本應在此）：{0}。先前的一次移動或刪除被中斷，把它留在了錯誤的資料夾中。</value></data>
+  <data name="Cli.ScanPutBack.Plural" xml:space="preserve"><value>已移回 {InstallerFolder}（檔案本應在此）：{0}。先前的一次移動或刪除被中斷，把它們留在了錯誤的資料夾中。</value></data>
+  <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
+       "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
+       1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
+       2 = how many files (plural only). One paragraph. Printed after the
        put-back line, or after the scanning line where nothing was put back, by /s, /d
        and /m: files an earlier Move or Delete had left in InstallerClean's temporary folder that this
        scan did not put back, because another file has the name, Windows refused, or
        something other than a running batch has the file open. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>這次掃描無法把這個安裝程式檔案放回 {InstallerFolder}：{0}。在移動或刪除檔案之前，InstallerClean 會先把它移到一旁，放進自己在那裡的暫存資料夾，做最後一次檢查；先前的一次移動或刪除把這個檔案留在了那裡，而 Windows Installer 可能仍需要它。您可以自行把它移回 {InstallerFolder}；如果 Windows 表示那裡已有同名的檔案，請選擇「跳過這個檔案」。InstallerClean 每次掃描時也會再試一次。</value></data>
-  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>這次掃描無法把這些安裝程式檔案放回 {InstallerFolder}：{0}。在移動或刪除檔案之前，InstallerClean 會先把它移到一旁，放進自己在那裡的暫存資料夾，做最後一次檢查；先前的一次移動或刪除把這些檔案留在了那裡，而 Windows Installer 可能仍需要它們。您可以自行把它們移回 {InstallerFolder}；如果 Windows 表示那裡已有同名的檔案，請選擇「略過這些檔案」。InstallerClean 每次掃描時也會再試一次。</value></data>
-  <!-- 0 = the names of the files put back, separated by a comma and a space.
+  <data name="Cli.ScanLeftInHand.Singular" xml:space="preserve"><value>有 1 個檔案（{0}）位於錯誤的資料夾中。先前的一次移動或刪除在處理該檔案時被中斷。它應當與其他原樣保留的檔案一起位於 {InstallerFolder}，但現在在 {1} 中。InstallerClean 這次未能把它移回，下次掃描時會再試一次，您也可以自行把它移回。</value></data>
+  <data name="Cli.ScanLeftInHand.Plural" xml:space="preserve"><value>有 {2} 個檔案（{0}）位於錯誤的資料夾中。先前的一次移動或刪除在處理這些檔案時被中斷。它們應當與其他原樣保留的檔案一起位於 {InstallerFolder}，但現在在 {1} 中。InstallerClean 這次未能把它們移回，下次掃描時會再試一次，您也可以自行把它們移回。</value></data>
+  <!-- 0 = the names of the files put back, without their folder, as a list ending in "and"
+       (Display.ListSeparator, then Display.ListLastSeparator before the last).
        Printed by the command line's /putback run when it has put back files an earlier Move or Delete had
-       left in InstallerClean's temporary folder inside the Installer folder. One sentence for
-       one file or several. -->
-  <data name="Cli.PutBackPutBack" xml:space="preserve"><value>InstallerClean 已把下列安裝程式檔案放回 {InstallerFolder}，它們是先前的一次移動或刪除移到一旁後沒有放回的：{0}</value></data>
-  <!-- 0 = the full path of each file, in the batch's folder inside InstallerClean's temporary folder
-       in the Installer folder, separated by a comma and a space. Printed by the
+       left in InstallerClean's temporary folder inside the Installer folder. Singular for one
+       file, plural for more. -->
+  <data name="Cli.PutBackPutBack.Singular" xml:space="preserve"><value>已移回 {InstallerFolder}（檔案本應在此）：{0}。先前的一次移動或刪除被中斷，把它留在了錯誤的資料夾中。</value></data>
+  <data name="Cli.PutBackPutBack.Plural" xml:space="preserve"><value>已移回 {InstallerFolder}（檔案本應在此）：{0}。先前的一次移動或刪除被中斷，把它們留在了錯誤的資料夾中。</value></data>
+  <!-- 0 = the file's name, or the files' names, without their folder, as a list ending in
+       "and" (Display.ListSeparator, then Display.ListLastSeparator before the last).
+       1 = the full path of InstallerClean's temporary folder, C:\Windows\Installer\InstallerClean-temp.
+       2 = how many files (plural only). One paragraph. Printed by the
        command line's /putback run
        for every file an earlier Move or Delete had left in InstallerClean's temporary folder that is
        still there once it is done, whatever kept it there, but for a file taken to be
-       one a Move or Delete running now has set aside. Every later scan tries
+       one a Move or Delete running now has in hand. Every later scan tries
        again. Singular for one file, plural for more. -->
-  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>InstallerClean 無法把這個安裝程式檔案放回 {InstallerFolder}：{0}。在移動或刪除檔案之前，InstallerClean 會先把它移到一旁，放進自己在那裡的暫存資料夾，做最後一次檢查；先前的一次移動或刪除把這個檔案留在了那裡，而 Windows Installer 可能仍需要它。您可以自行把它移回 {InstallerFolder}；如果 Windows 表示那裡已有同名的檔案，請選擇「跳過這個檔案」。InstallerClean 每次掃描時也會再試一次。</value></data>
-  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>InstallerClean 無法把這些安裝程式檔案放回 {InstallerFolder}：{0}。在移動或刪除檔案之前，InstallerClean 會先把它移到一旁，放進自己在那裡的暫存資料夾，做最後一次檢查；先前的一次移動或刪除把這些檔案留在了那裡，而 Windows Installer 可能仍需要它們。您可以自行把它們移回 {InstallerFolder}；如果 Windows 表示那裡已有同名的檔案，請選擇「略過這些檔案」。InstallerClean 每次掃描時也會再試一次。</value></data>
+  <data name="Cli.PutBackLeftInHand.Singular" xml:space="preserve"><value>有 1 個檔案（{0}）位於錯誤的資料夾中。先前的一次移動或刪除在處理該檔案時被中斷。它應當與其他原樣保留的檔案一起位於 {InstallerFolder}，但現在在 {1} 中。InstallerClean 這次未能把它移回，下次掃描時會再試一次，您也可以自行把它移回。</value></data>
+  <data name="Cli.PutBackLeftInHand.Plural" xml:space="preserve"><value>有 {2} 個檔案（{0}）位於錯誤的資料夾中。先前的一次移動或刪除在處理這些檔案時被中斷。它們應當與其他原樣保留的檔案一起位於 {InstallerFolder}，但現在在 {1} 中。InstallerClean 這次未能把它們移回，下次掃描時會再試一次，您也可以自行把它們移回。</value></data>
   <!-- Printed by the command line's /putback run, and by the scan of /s, /d and /m, when the put-back
        could not finish: it failed part way, or InstallerClean's temporary folder or a folder inside it
-       would not open or list. No placeholder but the folder. Only /putback's exit code, 1 or 2, counts it. -->
-  <data name="Cli.PutBackStoppedPartWay" xml:space="preserve"><value>先前的一次移動或刪除移到一旁、放進 {InstallerFolder} 中 InstallerClean 暫存資料夾裡的安裝程式檔案，InstallerClean 未能全部放回。它每次掃描時都會再試一次。</value></data>
+       would not open or list. 0 = the full path of InstallerClean's temporary folder,
+       C:\Windows\Installer\InstallerClean-temp. Only /putback's exit code, 1 or 2, counts it. -->
+  <data name="Cli.PutBackStoppedPartWay" xml:space="preserve"><value>InstallerClean 未能查完它自己的資料夾 {0}，該資料夾中可能有先前的一次移動或刪除留下的檔案，因此有些檔案可能仍在錯誤的資料夾中。其中的 .msi 或 .msp 檔案都應當與其他原樣保留的檔案一起位於 {InstallerFolder}。下次掃描時會再試一次，您也可以自行把它們移回。</value></data>
   <!-- Printed by /s, /d and /m when the scan has waited about a second for another
        InstallerClean run to finish putting files back into the Installer folder. Printed
        once; nothing is printed when the wait ends. No placeholder but the folder. -->
