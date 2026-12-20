@@ -51,7 +51,7 @@
 - **Giải phóng được bao nhiêu:** Biểu đồ ở trên cho thấy kết quả của các báo cáo tùy chọn gửi qua ứng dụng (cảm ơn mọi người). Trong số <!-- reports-freedpct-start -->63%<!-- reports-freedpct-end --> đã giải phóng được dung lượng, trung vị giải phóng được là <!-- reports-median-start -->1,4 GB<!-- reports-median-end -->. Đó là những tệp có lẽ bạn không hề biết là tồn tại, cứ nằm đó chiếm chỗ. <!-- reports-over5gb-start -->19,4%<!-- reports-over5gb-end --> trong *tất cả* các máy đã thu hồi được từ 5 GB trở lên, và một số máy đã giải phóng hàng trăm GB. Càng cài nhiều phần mềm dựa trên MSI thì càng có nhiều tệp không cần thiết.
   <!-- reports-scaled-start -->
   <details>
-  <summary><kbd>Nhấp để xem</kbd> biểu đồ sẽ trông thế nào nếu các báo cáo phản ánh chính xác toàn bộ 169.532 lượt tải</summary>
+  <summary><kbd>Nhấp để xem</kbd> biểu đồ sẽ trông thế nào nếu các báo cáo phản ánh chính xác toàn bộ 169.546 lượt tải</summary>
   <p align="center">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/reports-vi-scaled-dark.svg" />

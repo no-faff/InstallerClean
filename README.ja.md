@@ -51,7 +51,7 @@
 - **どれくらい空くか：** 上のグラフは、アプリから送られた任意のレポートの結果です（みなさん、ありがとうございます）。レポートのうち容量を解放できたのは <!-- reports-freedpct-start -->63%<!-- reports-freedpct-end --> で、解放できた容量の中央値は <!-- reports-median-start -->1.4 GB<!-- reports-median-end --> です。おそらく存在すら知らなかったファイルが、ただ場所を取っているのです。*すべて*のマシンのうち <!-- reports-over5gb-start -->19.4%<!-- reports-over5gb-end --> が 5 GB 以上を取り戻し、数百 GB を解放した人もいます。MSI ベースのソフトを入れるほど、不要なファイルは増えます。
   <!-- reports-scaled-start -->
   <details>
-  <summary><kbd>クリックして表示</kbd> レポートが全 169,532 回のダウンロードを正確に映していたら、グラフはどう見えるか</summary>
+  <summary><kbd>クリックして表示</kbd> レポートが全 169,546 回のダウンロードを正確に映していたら、グラフはどう見えるか</summary>
   <p align="center">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/reports-ja-scaled-dark.svg" />
