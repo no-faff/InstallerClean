@@ -20,7 +20,7 @@
   <a href="https://github.com/no-faff/InstallerClean/actions/workflows/ci.yml"><img src="https://github.com/no-faff/InstallerClean/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4.svg" alt="Windows 10/11"></a>
   <a href="https://github.com/no-faff/InstallerClean/releases/latest"><img src="https://img.shields.io/badge/release-v3.9.2-blue" alt="GitHub Release"></a>
-  <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-169k-brightgreen" alt="Total downloads"></a>
+  <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-170k-brightgreen" alt="Total downloads"></a>
 </p>
 
 - **What:** `C:\Windows\Installer` is a hidden folder where Windows keeps the installers and updates of programs installed from an `.msi` package, such as Adobe Acrobat Reader, LibreOffice and the Visual C++ runtimes that other software brings with it. Over time it collects files that nothing on the PC needs any more. Disk Cleanup and Storage Sense, which come with Windows, leave it alone, and so do third-party cleaners such as CCleaner and BleachBit. InstallerClean does that one job: it finds those files, and deletes them or moves them to a backup.
@@ -48,10 +48,10 @@
 </p>
 <!-- reports-stats-end -->
 
-- **How much space:** The chart above shows the results of the optional reports sent in via the app (thanks, everyone). Of the <!-- reports-freedpct-start -->63%<!-- reports-freedpct-end --> that freed space, the median reclaimed is <!-- reports-median-start -->1.4 GB<!-- reports-median-end -->. That's files you probably didn't know existed just sitting there taking up space. <!-- reports-over5gb-start -->19.4%<!-- reports-over5gb-end --> of *all* machines reclaimed 5 GB or more, and some freed hundreds of GB. The more MSI-based software you install, the more unneeded files you'll have.
+- **How much space:** The chart above shows the results of the optional reports sent in via the app (thanks, everyone). Of the <!-- reports-freedpct-start -->63%<!-- reports-freedpct-end --> that freed space, the median reclaimed is <!-- reports-median-start -->1.4 GB<!-- reports-median-end -->. That's files you probably didn't know existed just sitting there taking up space. <!-- reports-over5gb-start -->19.3%<!-- reports-over5gb-end --> of *all* machines reclaimed 5 GB or more, and some freed hundreds of GB. The more MSI-based software you install, the more unneeded files you'll have.
   <!-- reports-scaled-start -->
   <details>
-  <summary><kbd>Click to see</kbd> how the chart would look if the reports were an exact picture of all 169,546 downloads</summary>
+  <summary><kbd>Click to see</kbd> how the chart would look if the reports were an exact picture of all 170,185 downloads</summary>
   <p align="center">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/reports-en-scaled-dark.svg" />
@@ -61,7 +61,7 @@
   </p>
   </details>
   <!-- reports-scaled-end -->
-- <a id="is-it-safe"></a>**Is it safe:** Yes. It lists a file only when Windows Installer's records, read two ways, show that nothing installed on the PC needs it, and it checks each file again just before it moves or deletes it. Anything it can't settle, it leaves alone. [How it works](#how-it-works) has the detail. InstallerClean has been downloaded more than <!-- downloads-round-start -->160,000<!-- downloads-round-end --> times, and more than <!-- reports-count-round-start -->8,000<!-- reports-count-round-end --> PCs have sent in the optional, detailed report of how their first run went. Of the [issues](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue) people have raised, none is about it breaking anything; where it has been wrong about the files, it has been wrong on the careful side, and that has been fixed. If you manage PCs through WSUS or a shared install point, [read this first](#sysadmins).
+- <a id="is-it-safe"></a>**Is it safe:** Yes. It lists a file only when Windows Installer's records, read two ways, show that nothing installed on the PC needs it, and it checks each file again just before it moves or deletes it. Anything it can't settle, it leaves alone. [How it works](#how-it-works) has the detail. InstallerClean has been downloaded more than <!-- downloads-round-start -->170,000<!-- downloads-round-end --> times, and more than <!-- reports-count-round-start -->8,000<!-- reports-count-round-end --> PCs have sent in the optional, detailed report of how their first run went. Of the [issues](https://github.com/no-faff/InstallerClean/issues?q=is%3Aissue) people have raised, none is about it breaking anything; where it has been wrong about the files, it has been wrong on the careful side, and that has been fixed. If you manage PCs through WSUS or a shared install point, [read this first](#sysadmins).
 - **Nothing about you:** Open source (Apache 2.0). No account, no ads, no tracking, and nothing running in the background. It checks GitHub for a newer version when you run it, which you can turn off, and the first time you run it on a PC it sends one anonymous report of how the run went (and, in rare cases, one follow-up report), unless you untick the box on the result screen.
 - **Get it:** [Download the latest release](../../releases/latest). Run it; click through [any warning Windows shows](#unknown-publisher) and [the admin prompt](#admin). Move or delete what it finds. Done.
 
@@ -287,7 +287,7 @@ InstallerClean is unsigned. Here's what you can check before you run it:
 - Every download's SHA-256 is on its release page, so you can confirm your copy is the file that was published.
 - Source is here at [github.com/no-faff/InstallerClean](https://github.com/no-faff/InstallerClean). The scan, query, move, delete, settings and pending-reboot services are covered by an automated test suite that runs on Windows on every push to `main` and on every pull request, and the CI badge at the top of this page reports the result.
 - Release builds are deterministic: the same source, the same SDK and the same publish flags produce the same bytes, and a release can't be tagged unless every build input matches the source at that tag. So you can check out the tag, build it yourself and compare hashes with the published ones. Each release's notes carry what you need for that: the SDK version it was built with, and the publish flags for any download that wasn't built with the defaults. The setup is compiled by Inno Setup rather than by the SDK, so reproducing its hash also needs the same Inno Setup version and a compile through `scripts/compile-setup.ps1`, which gives every file the setup packs the commit's date and time.
-- <!-- downloads-start -->169,000+<!-- downloads-end --> downloads across GitHub, MajorGeeks and Softpedia.
+- <!-- downloads-start -->170,000+<!-- downloads-end --> downloads across GitHub, MajorGeeks and Softpedia.
 - [MajorGeeks](https://www.majorgeeks.com/files/details/installerclean.html) test each submission in a virtual machine and list it only if it passes their review.<br><a href="https://www.majorgeeks.com/files/details/installerclean.html"><img src="docs/badges/majorgeeks-certified.webp" alt="MajorGeeks certified 100% clean" width="263"></a>
 - [Softpedia](https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml) reviewed it and certified it free of spyware, adware and viruses.<br><a href="https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml"><img src="docs/badges/softpedia-100-free2.webp" alt="Softpedia 100% free award, certified no spyware, no adware and no viruses" width="190"></a>
 
