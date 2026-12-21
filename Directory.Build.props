@@ -69,7 +69,7 @@
        as the ILRepack property. Named in the two exes' lock files, so a locked
        restore takes only the package those files record. -->
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'InstallerClean' Or '$(MSBuildProjectName)' == 'InstallerClean.Cli'">
-    <PackageReference Include="ILRepack" Version="2.0.48" PrivateAssets="all" />
+    <PackageReference Include="ILRepack" Version="2.0.49" PrivateAssets="all" />
   </ItemGroup>
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
