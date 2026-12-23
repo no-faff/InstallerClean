@@ -20,7 +20,7 @@
   <a href="https://github.com/no-faff/InstallerClean/actions/workflows/ci.yml"><img src="https://github.com/no-faff/InstallerClean/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4.svg" alt="Windows 10/11"></a>
   <a href="https://github.com/no-faff/InstallerClean/releases/latest"><img src="https://img.shields.io/badge/release-v3.9.2-blue" alt="Релиз на GitHub"></a>
-  <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-174k-brightgreen" alt="Всего загрузок"></a>
+  <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-175k-brightgreen" alt="Всего загрузок"></a>
 </p>
 
 - **Что это:** `C:\Windows\Installer` — скрытая папка, в которой Windows хранит установщики и обновления программ, установленных из пакета `.msi`, например Adobe Acrobat Reader, LibreOffice и среды выполнения Visual C++, которые приносит с собой другое ПО. Со временем в ней накапливаются файлы, которые на компьютере больше никому не нужны. «Очистка диска» и «Контроль памяти», которые входят в Windows, эту папку не трогают, как и сторонние чистильщики вроде CCleaner и BleachBit. InstallerClean занимается только этим: находит такие файлы и удаляет их или перемещает в резервную копию.
@@ -48,10 +48,10 @@
 </p>
 <!-- reports-stats-end -->
 
-- **Сколько места:** На диаграмме выше — результаты необязательных отчётов, отправленных из приложения (всем спасибо). Среди тех <!-- reports-freedpct-start -->63 %<!-- reports-freedpct-end -->, у которых место освободилось, медиана освобождённого — <!-- reports-median-start -->1,4 ГБ<!-- reports-median-end -->. Это файлы, о существовании которых вы, скорее всего, и не знали, а они просто занимают место. <!-- reports-over5gb-start -->19,1 %<!-- reports-over5gb-end --> *всех* машин освободили 5 ГБ и больше, а некоторые освободили сотни ГБ. Чем больше программ на основе MSI вы ставите, тем больше у вас будет ненужных файлов.
+- **Сколько места:** На диаграмме выше — результаты необязательных отчётов, отправленных из приложения (всем спасибо). Среди тех <!-- reports-freedpct-start -->63 %<!-- reports-freedpct-end -->, у которых место освободилось, медиана освобождённого — <!-- reports-median-start -->1,4 ГБ<!-- reports-median-end -->. Это файлы, о существовании которых вы, скорее всего, и не знали, а они просто занимают место. <!-- reports-over5gb-start -->19,0 %<!-- reports-over5gb-end --> *всех* машин освободили 5 ГБ и больше, а некоторые освободили сотни ГБ. Чем больше программ на основе MSI вы ставите, тем больше у вас будет ненужных файлов.
   <!-- reports-scaled-start -->
   <details>
-  <summary><kbd>Нажмите, чтобы увидеть</kbd>, как выглядела бы диаграмма, если бы отчёты точно отражали все загрузки (их 174 100)</summary>
+  <summary><kbd>Нажмите, чтобы увидеть</kbd>, как выглядела бы диаграмма, если бы отчёты точно отражали все загрузки (их 175 215)</summary>
   <p align="center">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/reports-ru-scaled-dark.svg" />
@@ -287,7 +287,7 @@ InstallerClean не подписан. Вот что можно проверит�
 - Хеш SHA-256 каждой загрузки есть на странице её выпуска, так что можно убедиться, что ваша копия — именно опубликованный файл.
 - Исходный код здесь, на [github.com/no-faff/InstallerClean](https://github.com/no-faff/InstallerClean). Службы сканирования, запросов, перемещения, удаления, настроек и проверки отложенной перезагрузки покрыты набором автоматических тестов, который выполняется на Windows при каждой отправке в `main` и при каждом пул-реквесте, а значок CI вверху этой страницы показывает результат.
 - Сборки выпусков детерминированы: одни и те же исходники, тот же SDK и те же флаги публикации дают одни и те же байты, а поставить тег на выпуск нельзя, пока все входные данные сборки не совпадают с исходным кодом на этом теге. Так что вы можете переключиться на тег, собрать всё сами и сверить хеши с опубликованными. В примечаниях к каждому выпуску есть всё, что для этого нужно: версия SDK, с которой собран выпуск, и флаги публикации для любой загрузки, собранной не со значениями по умолчанию. Установщик компилирует Inno Setup, а не SDK, поэтому для воспроизведения его хеша нужны ещё та же версия Inno Setup и сборка через `scripts/compile-setup.ps1`, который ставит каждому упакованному в установщик файлу дату и время коммита.
-- <!-- downloads-start -->174 000+<!-- downloads-end --> загрузок на GitHub, MajorGeeks и Softpedia.
+- <!-- downloads-start -->175 000+<!-- downloads-end --> загрузок на GitHub, MajorGeeks и Softpedia.
 - [MajorGeeks](https://www.majorgeeks.com/files/details/installerclean.html) тестирует каждую присланную сборку в виртуальной машине и публикует её, только если она прошла их проверку.<br><a href="https://www.majorgeeks.com/files/details/installerclean.html"><img src="docs/badges/majorgeeks-certified.webp" alt="MajorGeeks: сертифицировано как 100 % чистое" width="263"></a>
 - [Softpedia](https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml) проверила InstallerClean и подтвердила, что в нём нет ни шпионского, ни рекламного ПО, ни вирусов.<br><a href="https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml"><img src="docs/badges/softpedia-100-free2.webp" alt="Награда Softpedia «100 % бесплатно»: подтверждено отсутствие шпионского и рекламного ПО и вирусов" width="190"></a>
 

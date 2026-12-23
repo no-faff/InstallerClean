@@ -20,7 +20,7 @@
   <a href="https://github.com/no-faff/InstallerClean/actions/workflows/ci.yml"><img src="https://github.com/no-faff/InstallerClean/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4.svg" alt="Windows 10/11"></a>
   <a href="https://github.com/no-faff/InstallerClean/releases/latest"><img src="https://img.shields.io/badge/release-v3.9.2-blue" alt="Versión de GitHub"></a>
-  <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-174k-brightgreen" alt="Descargas totales"></a>
+  <a href="https://github.com/no-faff/InstallerClean/releases"><img src="https://img.shields.io/badge/downloads-175k-brightgreen" alt="Descargas totales"></a>
 </p>
 
 - **Qué es:** `C:\Windows\Installer` es una carpeta oculta donde Windows guarda los instaladores y las actualizaciones de los programas instalados desde un paquete `.msi`, como Adobe Acrobat Reader, LibreOffice y los runtimes de Visual C++ que traen consigo otros programas. Con el tiempo acumula archivos que ya no hacen falta en el equipo. El Liberador de espacio en disco y el Sensor de almacenamiento, que vienen con Windows, no la tocan, y los limpiadores de terceros como CCleaner y BleachBit tampoco. InstallerClean hace ese único trabajo: encuentra esos archivos y los elimina o los mueve a una copia de seguridad.
@@ -48,10 +48,10 @@
 </p>
 <!-- reports-stats-end -->
 
-- **Cuánto espacio:** El gráfico de arriba muestra los resultados de los informes opcionales enviados desde la aplicación (gracias a todos). Del <!-- reports-freedpct-start -->63 %<!-- reports-freedpct-end --> que liberó espacio, la mediana liberada es de <!-- reports-median-start -->1,4 GB<!-- reports-median-end -->. Son archivos que probablemente no sabías que existían, ahí ocupando espacio sin más. El <!-- reports-over5gb-start -->19,1 %<!-- reports-over5gb-end --> de *todos* los equipos recuperó 5 GB o más, y algunos liberaron cientos de GB. Cuanto más software basado en MSI instales, más archivos innecesarios tendrás.
+- **Cuánto espacio:** El gráfico de arriba muestra los resultados de los informes opcionales enviados desde la aplicación (gracias a todos). Del <!-- reports-freedpct-start -->63 %<!-- reports-freedpct-end --> que liberó espacio, la mediana liberada es de <!-- reports-median-start -->1,4 GB<!-- reports-median-end -->. Son archivos que probablemente no sabías que existían, ahí ocupando espacio sin más. El <!-- reports-over5gb-start -->19,0 %<!-- reports-over5gb-end --> de *todos* los equipos recuperó 5 GB o más, y algunos liberaron cientos de GB. Cuanto más software basado en MSI instales, más archivos innecesarios tendrás.
   <!-- reports-scaled-start -->
   <details>
-  <summary><kbd>Haz clic para ver</kbd> cómo sería el gráfico si los informes fueran un reflejo exacto de todas las 174.100 descargas</summary>
+  <summary><kbd>Haz clic para ver</kbd> cómo sería el gráfico si los informes fueran un reflejo exacto de todas las 175.215 descargas</summary>
   <p align="center">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/reports-es-scaled-dark.svg" />
@@ -287,7 +287,7 @@ InstallerClean no está firmado. Esto es lo que puedes comprobar antes de ejecut
 - El SHA-256 de cada descarga está en su página de versión, para que puedas confirmar que tu copia es el archivo que se publicó.
 - El código fuente está aquí, en [github.com/no-faff/InstallerClean](https://github.com/no-faff/InstallerClean). Los servicios de análisis, consulta, movimiento, eliminación, configuración y comprobación de reinicio pendiente están cubiertos por una batería de pruebas automatizadas que se ejecuta en Windows en cada push a `main` y en cada pull request, y la insignia de CI de arriba informa del resultado.
 - Las versiones publicadas se compilan de forma determinista: el mismo código fuente, el mismo SDK y los mismos parámetros de publicación producen los mismos bytes, y una versión no se puede etiquetar si algún elemento de la compilación no coincide con el código fuente de esa etiqueta. Así que puedes hacer checkout de la etiqueta, compilarla tú mismo y comparar los hashes con los publicados. Las notas de cada versión llevan lo que hace falta para eso: la versión del SDK con la que se compiló, y los parámetros de publicación de cualquier descarga que no se compilara con los valores por defecto. El instalador lo compila Inno Setup y no el SDK, así que reproducir su hash necesita además la misma versión de Inno Setup y compilarlo con `scripts/compile-setup.ps1`, que da a cada archivo que empaqueta la fecha y la hora del commit.
-- <!-- downloads-start -->174.000+<!-- downloads-end --> descargas entre GitHub, MajorGeeks y Softpedia.
+- <!-- downloads-start -->175.000+<!-- downloads-end --> descargas entre GitHub, MajorGeeks y Softpedia.
 - [MajorGeeks](https://www.majorgeeks.com/files/details/installerclean.html) prueba cada envío en una máquina virtual y solo lo publica si pasa su revisión.<br><a href="https://www.majorgeeks.com/files/details/installerclean.html"><img src="docs/badges/majorgeeks-certified.webp" alt="Certificado 100 % limpio por MajorGeeks" width="263"></a>
 - [Softpedia](https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml) lo revisó y lo certificó libre de spyware, adware y virus.<br><a href="https://www.softpedia.com/get/System/Hard-Disk-Utils/InstallerClean.shtml"><img src="docs/badges/softpedia-100-free2.webp" alt="Premio 100 % gratis de Softpedia, certificado sin spyware, sin adware y sin virus" width="190"></a>
 
