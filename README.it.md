@@ -51,7 +51,7 @@
 - **Quanto spazio:** Il grafico qui sopra mostra i risultati dei rapporti facoltativi inviati dall'app (grazie a tutti). Tra il <!-- reports-freedpct-start -->63%<!-- reports-freedpct-end --> che ha liberato spazio, la quantità mediana recuperata è di <!-- reports-median-start -->1,4 GB<!-- reports-median-end -->. Sono file di cui probabilmente non conoscevi l'esistenza e che stanno lì a occupare spazio. Il <!-- reports-over5gb-start -->18,9%<!-- reports-over5gb-end --> di *tutti* i computer ha recuperato 5 GB o più, e alcuni hanno liberato centinaia di GB. Più software basato su MSI installi, più file non necessari avrai.
   <!-- reports-scaled-start -->
   <details>
-  <summary><kbd>Clicca per vedere</kbd> come sarebbe il grafico se i rapporti fossero un'immagine esatta di tutti i 176.168 download</summary>
+  <summary><kbd>Clicca per vedere</kbd> come sarebbe il grafico se i rapporti fossero un'immagine esatta di tutti i 176.686 download</summary>
   <p align="center">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/reports-it-scaled-dark.svg" />

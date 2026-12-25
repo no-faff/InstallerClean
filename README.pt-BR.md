@@ -51,7 +51,7 @@
 - **Quanto espaço:** O gráfico acima mostra os resultados dos relatórios opcionais enviados pelo aplicativo (obrigado a todos). Dos <!-- reports-freedpct-start -->63%<!-- reports-freedpct-end --> que liberaram espaço, a mediana liberada é <!-- reports-median-start -->1,4 GB<!-- reports-median-end -->. São arquivos que você provavelmente nem sabia que existiam, só ocupando espaço. <!-- reports-over5gb-start -->18,9%<!-- reports-over5gb-end --> de *todas* as máquinas recuperaram 5 GB ou mais, e algumas liberaram centenas de GB. Quanto mais programas baseados em MSI você instala, mais arquivos desnecessários vai ter.
   <!-- reports-scaled-start -->
   <details>
-  <summary><kbd>Clique para ver</kbd> como o gráfico ficaria se os relatórios fossem um retrato exato de todos os 176.168 downloads</summary>
+  <summary><kbd>Clique para ver</kbd> como o gráfico ficaria se os relatórios fossem um retrato exato de todos os 176.686 downloads</summary>
   <p align="center">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/reports-pt-BR-scaled-dark.svg" />
